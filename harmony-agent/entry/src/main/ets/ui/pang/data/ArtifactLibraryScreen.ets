@@ -1,9 +1,14 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/library/LibraryScreen.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // Only committed app-local artifact metadata, never webpage execution.
+import { FoundationController } from '../../../core/foundation/controller';
+import { scanLibraryCatalog,currentLibraryAsset,selectedLibraryVersion } from '../../../core/pang/data/libraryCatalog';
+import { ImageEntry } from '../../../core/pang/media/imageGen';
+import { TypedText } from '../../../core/eta/typedText';
+import { ChatImageViewer } from '../media/ChatImageViewer';
 import { LengthMetrics } from '@kit.ArkUI';
 import { ConversationDocument } from '../../../core/conversations';
-import { ArtifactKind, CatalogResult, CatalogEntry, LocalPreview, localArtifactCatalog } from '../../../core/eta/presentation/localArtifactCatalog';
+import { ArtifactKind, CatalogResult, CatalogEntry, LocalPreview } from '../../../core/eta/presentation/localArtifactCatalog';
 import { localGallerySourceId } from '../../../core/eta/presentation/localGalleryView';
 import { GalleryConversationDate, GalleryDisplayFilter, GalleryDisplayLayout, GalleryDisplayDay, GalleryDisplayRow, galleryConversationDates, galleryDisplayLayout, galleryDisplayDayKey, galleryDisplayRowKey } from '../../../core/pang/data/galleryDisplayLayout';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../../core/eta/pangTokens';
@@ -15,10 +20,29 @@ import { GalleryFullAccess, galleryPreviewBack } from '../../../core/pang/data/g
 import { currentGallerySample, gallerySampleMatches } from '../../../core/pang/data/gallerySamplePreview';
 import { SelectedCsvArtifact } from '../../../core/pang/data/selectedCsvArtifact';
 import { SelectedCsvArtifactViewer } from './SelectedCsvArtifactViewer';
-import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
+import { MiuixBackButton } from '../../eta/components/MiuixBackButton';
+import { LibraryTile } from './LibraryTile';
+import { i18n } from '@kit.LocalizationKit';
 
 @Component
 export struct ArtifactLibraryScreen {
+  controller:FoundationController|undefined=undefined;
+  @State private scanning:boolean=true;
+  @State private scanFailed:boolean=false;
+  @State private versionId:string='';
+  @State private imageSource:string='';
+  @State private detail:CatalogEntry|null=null;
+  @State private detailVisible:boolean=false;
+  private queryEdit:TypedText=new TypedText();
+  private scanEpoch:number=0;
+  private latestRevision:number=-1;
+  private scanTimer:number=-1;
+  private receiptTimer:number=-1;
+  private releaseImages:(()=>void)|undefined=undefined;
+  @State private refreshed:boolean=false;
+  @State private names:string[]=[];
+  private grid:Scroller=new Scroller();
+  private toolImages=(owner:string,turn:string):ImageEntry[]=>this.controller?.ports.images?.chatImages(owner,turn)||[];
   // Root must supply its already-loaded ConversationRepository.snapshot and existing local select action.
   readSnapshot: () => ConversationDocument | null = () => null;
   onOpenSource: (id: string) => Promise<boolean> = async (_id: string) => false;
@@ -49,6 +73,13 @@ export struct ArtifactLibraryScreen {
   private closeFull():void{this.fullArtifact=null;this.fullEntry=null;}
   private syncFullOwner():void{
     this.fullAllowed=this.fullAccess?.allowed()===true;
+    const revision=this.controller?.ports.chats.contentRevision;
+    if(this.latestRevision>=0&&revision!==undefined&&revision!==this.latestRevision){
+      this.latestRevision=revision;this.rescan();
+    }
+    if(this.detail&&this.detailVisible&&!this.exactSource(selectedLibraryVersion(this.detail,this.versionId))){
+      this.refresh();this.failed=true;return;
+    }
     if(!this.fullArtifact||!this.fullEntry){
       if(this.sampleEntry&&this.retainedSample&&!gallerySampleMatches(this.readSnapshot(),this.sampleEntry,this.retainedSample)){
         this.refresh();
@@ -59,6 +90,7 @@ export struct ArtifactLibraryScreen {
     if(!fresh||fresh.id!==this.fullArtifact.id||fresh.body!==this.fullArtifact.body||fresh.title!==this.fullArtifact.title||fresh.format!==this.fullArtifact.format)this.closePreview();
   }
   private localBack():boolean{
+    if(this.detailVisible){this.detailVisible=false;return true;}
     const action=galleryPreviewBack(this.fullArtifact!==null,this.previewId!=='');
     if(action==='full'){this.closeFull();return true;}
     if(action==='sample'){this.closePreview();return true;}
@@ -93,23 +125,158 @@ export struct ArtifactLibraryScreen {
     this.previewId=entry.id;
   }
 
-  aboutToAppear(): void { this.generation++; this.opening = false; this.fullAccess=this.attachFullOwner(()=>this.localBack(),()=>this.syncFullOwner());this.syncFullOwner();this.refresh(); }
-  aboutToDisappear(): void { this.generation++; this.fullAccess?.release();this.fullAccess=null;this.fullAllowed=false;this.catalog = { entries: [], complete: true };this.displayDates=[];this.widthVp=0; this.query = ''; this.closePreview(); }
-
-  private refresh(): void {
-    this.closePreview();
-    const document = this.readSnapshot();
-    this.available = document !== null;
-    this.catalog = document ? localArtifactCatalog(document) : { entries: [], complete: true };
-    this.displayDates=galleryConversationDates(document);
-    this.pages = 1;
+  aboutToAppear():void{
+    this.generation++;this.opening=false;
+    this.fullAccess=this.attachFullOwner(()=>this.localBack(),()=>this.syncFullOwner());
+    this.syncFullOwner();
+    let initial=true;
+    this.releaseImages=this.controller?.ports.images?.observe(()=>{if(!initial)this.rescan();});
+    initial=false;
+    this.refresh();
   }
-  private view(): GalleryDisplayLayout { return galleryDisplayLayout(this.catalog,this.displayDates,this.query,this.kind,this.pages,this.widthVp,this.previewId); }
+  aboutToDisappear():void{
+    this.generation++;this.scanEpoch++;this.latestRevision=-1;
+    clearTimeout(this.scanTimer);clearTimeout(this.receiptTimer);
+    this.releaseImages?.();this.releaseImages=undefined;
+    this.imageSource='';this.detail=null;this.detailVisible=false;
+    this.fullAccess?.release();this.fullAccess=null;this.fullAllowed=false;
+    this.catalog={entries:[],complete:true};this.displayDates=[];this.names=[];this.widthVp=0;this.query='';
+    this.closePreview();
+  }
+  private rescan():void{
+    this.scanEpoch++;
+    clearTimeout(this.scanTimer);
+    this.scanTimer=setTimeout(()=>{void this.scan(++this.scanEpoch);},400);
+  }
+  private refresh(manual:boolean=false):void{
+    clearTimeout(this.scanTimer);clearTimeout(this.receiptTimer);
+    this.closePreview();this.detailVisible=false;this.versionId='';this.pages=1;
+    this.refreshed=false;this.scanning=true;this.scanFailed=false;
+    this.latestRevision=this.controller?.ports.chats.contentRevision??-1;
+    void this.scan(++this.scanEpoch,manual);
+  }
+  private async scan(epoch:number,manual:boolean=false):Promise<void>{
+    const current=():boolean=>this.scanEpoch===epoch;
+    try{
+      const document=this.readSnapshot();
+      this.available=document!==null;
+      const next:CatalogResult|null=document?await scanLibraryCatalog(document,current,this.toolImages):null;
+      if(!current())return;
+      let names:string[]=[];
+      if(next?.entries.some(entry=>entry.reference.kind==='file')&&this.controller?.ports.workspace){
+        try{names=(await this.controller.ports.workspace.list()).map(item=>item.name);}catch(_){names=[];}
+      }
+      if(!current())return;
+      this.names=names;
+      if(next)this.catalog=next;
+      else this.catalog={entries:[],complete:true};
+      this.displayDates=galleryConversationDates(document);
+      if(this.detail&&this.detailVisible&&!this.exactSource(selectedLibraryVersion(this.detail,this.versionId))){
+        this.detailVisible=false;this.failed=true;
+      }
+      if(manual&&next){
+        this.refreshed=true;
+        this.receiptTimer=setTimeout(()=>{this.refreshed=false;},2800);
+      }
+    }catch(_){
+      if(!current())return;
+      this.scanFailed=true;this.catalog={entries:[],complete:true};this.displayDates=[];
+    }finally{
+      if(current())this.scanning=false;
+    }
+  }
+  private image(entry:CatalogEntry):string{
+    const found=this.controller?.ports.images?.chatImage(entry.reference.conversationId,entry.asset||'');
+    return found?.turn===entry.reference.turnId?found.uri:'';
+  }
+  private showImage(entry:CatalogEntry):void{
+    const asset=currentLibraryAsset(this.readSnapshot(),entry,this.toolImages);
+    const uri=asset?this.image(asset):'';
+    if(!uri){this.refresh();this.failed=true;return;}
+    this.detail=entry;this.imageSource=uri;this.detailVisible=true;
+  }
+  @Builder private imageViewer(){
+    ChatImageViewer({source:this.imageSource,label:this.getUIContext().getHostContext()?.resourceManager
+      .getStringSync($r('app.string.library39_image').id)||'',onDismiss:()=>{this.detailVisible=false;}})
+  }
+  private exactSource(entry:CatalogEntry):string|null{
+    const latest=this.readSnapshot();
+    if(entry.asset)return currentLibraryAsset(latest,entry,this.toolImages)?.reference.conversationId||null;
+    return latest?localGallerySourceId(latest, entry):null;
+  }
+  private showDetail(entry:CatalogEntry):void{
+    const current=selectedLibraryVersion(entry,'');
+    if(current.reference.kind==='image'){this.showImage(current);return;}
+    if(!this.exactSource(current)){this.refresh();this.failed=true;return;}
+    this.versionId=current.id;this.detail=entry;this.detailVisible=true;
+    this.detailPreview(current);
+  }
+  private detailPreview(entry:CatalogEntry):void{
+    this.closePreview();
+    if(entry.reference.kind==='chart'||entry.reference.kind==='table'||entry.graphicPreview)this.showPreview(entry);
+  }
+  @Builder private detailBody(entry:CatalogEntry){
+    Scroll(){
+      Column({space:12}){
+        Row(){
+          Text(entry.title||this.category(entry.reference.kind)).layoutWeight(1)
+            .fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+          Button({type:ButtonType.Circle}){
+            Image($r('app.media.ic_rounded_close')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
+          }.width(44).height(44).backgroundColor(Color.Transparent).accessibilityText($r('app.string.action_close'))
+            .id('library-detail-close').onClick(()=>{this.detailVisible=false;})
+        }.width('100%')
+        if(entry.versions?.length){this.versions(entry)}
+        if(this.previewKind==='graphic'&&this.previewGraphic){
+          PangStaticGraphicPreview({view:this.previewGraphic})
+        }else if(this.previewKind==='chart'||this.previewKind==='table'){
+          PangLocalArtifactPreview({kind:this.previewKind,chart:this.previewChart,table:this.previewRows})
+        }else{
+          Text(this.category(entry.reference.kind)).fontSize(T.Callout).fontColor($r('app.color.pang_text_secondary'))
+        }
+        Button($r('app.string.library39_original')).width('100%').constraintSize({minHeight:S.MinTouchTarget})
+          .enabled(!this.opening).id('library-detail-source').onClick(()=>{
+            const selected=selectedLibraryVersion(entry,this.versionId);
+            this.detailVisible=false;void this.open(selected);
+          })
+      }.width('100%').padding(16).id('library-detail')
+    }.width('100%').constraintSize({maxHeight:'100%'})
+  }
+  @Builder private panel(){
+    if(this.imageSource){this.imageViewer()}
+    else if(this.detail){this.detailBody(this.detail)}
+  }
+  private version(entry:CatalogEntry):number{
+    const versions=entry.versions||[];
+    const index=versions.findIndex(row=>row.id===this.versionId);
+    return index<0?versions.length-1:index;
+  }
+  private select(entry:CatalogEntry,change:number):void{
+    const target=entry.versions?.[this.version(entry)+change];
+    if(!target)return;
+    if(!this.exactSource(target)){this.refresh();this.failed=true;return;}
+    this.versionId=target.id;
+    this.detailPreview(target);
+  }
+  @Builder private versions(entry:CatalogEntry){
+    Row(){
+      Button({type:ButtonType.Circle}){
+        Image($r('app.media.ic_rounded_chevron_left')).width(18).height(18).fillColor($r('app.color.pang_text_primary'))
+      }.width(44).height(44).backgroundColor(Color.Transparent).enabled(this.version(entry)>0).id('library-version-previous')
+        .accessibilityText($r('app.string.longimage39_previous')).onClick(()=>this.select(entry,-1))
+      Text($r('app.string.artifact_version',this.version(entry)+1)).layoutWeight(1).textAlign(TextAlign.Center)
+        .fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('library-version')
+      Button({type:ButtonType.Circle}){
+        Image($r('app.media.ic_rounded_chevron_right')).width(18).height(18).fillColor($r('app.color.pang_text_primary'))
+      }.width(44).height(44).backgroundColor(Color.Transparent).enabled(this.version(entry)<(entry.versions?.length||0)-1)
+        .accessibilityText($r('app.string.longimage39_next')).id('library-version-next').onClick(()=>this.select(entry,1))
+    }.width('100%')
+  }
+  private view(): GalleryDisplayLayout { return galleryDisplayLayout(this.catalog,this.displayDates,this.query,this.kind,this.pages,this.widthVp,this.detailVisible?'':this.previewId); }
   private async open(entry: CatalogEntry): Promise<void> {
     if (this.opening) return;
     this.failed = false;
-    const latest = this.readSnapshot();
-    const id = latest ? localGallerySourceId(latest, entry) : null;
+    const id=this.exactSource(entry);
     if (id === null) { this.refresh(); this.failed = true; return; }
     const generation = this.generation;
     this.opening = true;
@@ -124,35 +291,57 @@ export struct ArtifactLibraryScreen {
   }
   private category(kind: ArtifactKind): Resource {
     switch (kind) {
+      case 'image':return $r('app.string.library39_image');
+      case 'file':return $r('app.string.library39_file');
       case 'page': return $r('app.string.pang_gallery_page');
       case 'graphic': return $r('app.string.pang_gallery_graphic');
       case 'chart': return $r('app.string.pang_gallery_chart');
       default: return $r('app.string.pang_gallery_table');
     }
   }
+  private dateLabel(time:number):string{
+    try{return new Intl.DateTimeFormat(i18n.System.getSystemLocaleInstance().toString(),
+      {year:'numeric',month:'short',day:'numeric'}).format(new Date(time));}
+    catch(_){return new Date(time).toLocaleDateString();}
+  }
+  private thumbnail(entry:CatalogEntry):LocalPreview|null{
+    if(entry.reference.kind!=='chart'&&entry.reference.kind!=='table')return null;
+    const source=this.controller?.ports.chats.get(entry.reference.conversationId);
+    if(!source)return currentGallerySample(this.readSnapshot(),entry);
+    const latest:ConversationDocument={version:1,selectedId:source.id,conversations:[source]};
+    return currentGallerySample(latest,entry);
+  }
   @Builder private filter(label: Resource, value: GalleryDisplayFilter) {
     Button({ type: ButtonType.Normal }) {
       Text(label).fontSize(T.Callout).fontColor(this.kind === value ? $r('app.color.pang_on_primary_button') : $r('app.color.pang_text_primary'))
-    }.id('pang-gallery-filter-'+(value??'all')).accessibilitySelected(this.kind===value).accessibilityText(label).constraintSize({ minHeight: S.MinTouchTarget, minWidth: S.MinTouchTarget })
+    }.id('pang-gallery-filter-'+(value??'all')).accessibilitySelected(this.kind===value).accessibilityText(label).constraintSize({minHeight:44,minWidth:44})
       .padding({left:S.Md,right:S.Md,top:S.Sm,bottom:S.Sm})
-      .borderRadius(R.Md).backgroundColor(this.kind === value ? $r('app.color.pang_primary_button') : $r('app.color.pang_surface_raised'))
-      .onClick(() => { this.closePreview(); this.kind = value; this.pages = 1; })
+      .borderRadius(R.Sm).backgroundColor(this.kind===value?$r('app.color.pang_primary_button'):Color.Transparent)
+      .onClick(() => { this.closePreview(); this.kind=value;this.pages=1;this.grid.scrollEdge(Edge.Top); })
   }
-  @Builder private item(entry: CatalogEntry) {
-    Column({space:S.Sm}) {
-    Button({ type: ButtonType.Normal }) {
-      Column({space:S.Sm}) {
-        Text(this.category(entry.reference.kind)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
-        if (entry.title.length > 0) {
-          Text(entry.title).fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
-        } else {
-          Text($r('app.string.pang_gallery_untitled')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+  @Builder private item(entry:CatalogEntry,group:CatalogEntry) {
+    Column({space:4}){
+      Column({space:4}){
+        if(this.kind===null||entry.reference.kind==='image'){
+          LibraryTile({kind:entry.reference.kind,photo:entry.reference.kind==='image'?this.image(entry):'',
+            filePresent:this.names.includes(entry.asset||''),load:()=>this.thumbnail(entry)})
+        }else{
+          Text(this.category(entry.reference.kind)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            .width('100%').textAlign(TextAlign.Center).height(64).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
         }
-        Text($r('app.string.pang_gallery_open')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
-      }.width('100%').alignItems(HorizontalAlign.Start)
-    }.width('100%').constraintSize({ minHeight:S.MinTouchTarget }).padding(S.Lg)
-      .borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface')).enabled(!this.opening)
-      .onClick(() => { void this.open(entry); })
+        Column({space:4}){
+          Text(entry.title||this.category(entry.reference.kind)).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight)
+            .fontColor($r('app.color.pang_text_primary')).width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+          if(group.versions?.length){
+            Text($r('app.string.artifact_version',group.versions?.length||1)).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
+          }
+        }.width('100%').alignItems(HorizontalAlign.Start).padding({left:4,right:4,bottom:6})
+      }.width('100%').enabled(!this.opening).accessibilityRole(AccessibilityRoleType.BUTTON)
+        .id('library-entry-'+group.id).onClick(()=>this.showDetail(group))
+      if(this.kind!==null){
+      Button($r('app.string.pang_gallery_open')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
+        .backgroundColor(Color.Transparent).width('100%').constraintSize({minHeight:S.MinTouchTarget})
+        .enabled(!this.opening).onClick(()=>{void this.open(entry);})
       if (entry.reference.kind==='chart' || entry.reference.kind==='table' || entry.graphicPreview===true) {
         Row({space:S.Sm}){
         Button(this.previewId===entry.id?$r('app.string.pang_artifact_close_preview'):$r('app.string.pang_artifact_preview'))
@@ -168,10 +357,11 @@ export struct ArtifactLibraryScreen {
               .backgroundColor($r('app.color.pang_surface_raised')).enabled(!this.opening).onClick(()=>this.showFull(entry))
           }
         }.width('100%')
-        if (this.previewId===entry.id) {
+        if (!this.detailVisible&&this.previewId===entry.id) {
           if(this.previewKind==='graphic'&&this.previewGraphic){PangStaticGraphicPreview({view:this.previewGraphic})}
           else{PangLocalArtifactPreview({kind:this.previewKind,chart:this.previewChart,table:this.previewRows})}
         }
+      }
       }
     }.width('100%')
   }
@@ -183,19 +373,21 @@ export struct ArtifactLibraryScreen {
     }
     ForEach(this.view().days,(day:GalleryDisplayDay)=>{
       Column({space:S.Md}){
-        if(day.time!==null){Text(new Date(day.time).toLocaleDateString()).id('pang-gallery-date-'+day.key)
-          .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')}
+        if(day.time!==null){Text(this.dateLabel(day.time)).id('pang-gallery-date-'+day.key)
+          .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary')).width('100%').margin({top:12})}
         ForEach(day.rows,(row:GalleryDisplayRow)=>{
           Row({space:S.Md}){
             ForEach(row.entries,(entry:CatalogEntry)=>{
-              Column(){this.item(entry)}.layoutWeight(1).id('pang-gallery-grid-card-'+entry.id)
+              Column(){
+                this.item(selectedLibraryVersion(entry,''),entry)
+              }.layoutWeight(1).id('pang-gallery-grid-card-'+entry.id)
             },(entry:CatalogEntry)=>entry.id)
             if(!row.selected&&row.entries.length<row.columns){Blank().layoutWeight(1)}
             if(!row.selected&&row.entries.length+1<row.columns){Blank().layoutWeight(1)}
           }.width('100%').alignItems(VerticalAlign.Top)
         },(row:GalleryDisplayRow)=>galleryDisplayRowKey(row))
       }.width('100%').alignItems(HorizontalAlign.Start)
-    },(day:GalleryDisplayDay)=>galleryDisplayDayKey(day))
+    },(day:GalleryDisplayDay)=>String(this.kind)+galleryDisplayDayKey(day))
     if(this.view().more){
       Button($r('app.string.pang_gallery_more')).fontSize(T.Callout).constraintSize({minHeight:S.MinTouchTarget})
         .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_raised'))
@@ -203,18 +395,32 @@ export struct ArtifactLibraryScreen {
     }
   }
 
-  @Builder private content() {
-    Column({space:S.Md}) {
-      Text(this.catalog.entries.some(entry=>entry.graphicPreview===true)?$r('app.string.pang_gallery_static_scope'):$r('app.string.pang_gallery_scope')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
-      if (!this.available) {
+  @Builder private content(){
+    Column({space:8}){
+      Row(){
+        MiuixBackButton({chevron:true,onAction:()=>{if(!this.localBack())this.onBack();}})
+        Text($r('app.string.pang_gallery_title')).fontSize(T.Headline).fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        if(this.refreshed){
+          Text($r('app.string.a11y_probe_refreshed')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            .id('library-refreshed')
+        }
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.ic_rounded_refresh')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))
+        }.width(44).height(44).backgroundColor(Color.Transparent).accessibilityText($r('app.string.pang_gallery_refresh'))
+          .enabled(!this.opening&&!this.scanning).id('library-refresh').onClick(()=>{this.failed=false;this.refresh(true);})
+      }.width('100%')
+      if(this.scanFailed){
+        Text($r('app.string.library39_failed')).fontSize(T.Body).fontColor($r('app.color.pang_danger')).id('library-scan-failed')
+      }else if(!this.available){
         Text($r('app.string.pang_gallery_unavailable')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-      } else {
-        TextInput({placeholder:$r('app.string.pang_gallery_search'),text:this.query})
-          .accessibilityText($r('app.string.pang_gallery_search'))
-          .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface'))
-          .constraintSize({minHeight:S.MinTouchTarget}).borderRadius(R.Lg)
-          .onChange((value:string) => { this.closePreview(); this.query=value; this.pages=1; })
-        Flex({wrap:FlexWrap.Wrap,space:{ main:LengthMetrics.vp(S.Sm), cross:LengthMetrics.vp(S.Sm) }}) {
+      }else{
+        TextInput({placeholder:this.catalog.entries.length?$r('app.string.library39_search'):$r('app.string.pang_gallery_search'),
+          text:this.queryEdit.show(this.query)})
+          .accessibilityText($r('app.string.library39_search')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+          .backgroundColor($r('app.color.miuix_surface_container')).height(57).borderRadius(R.Md).padding({left:16,right:16})
+          .onChange((value:string)=>{this.closePreview();this.query=this.queryEdit.typed(value);this.pages=1;this.grid.scrollEdge(Edge.Top);})
+        Flex({wrap:FlexWrap.Wrap,space:{ main:LengthMetrics.vp(4), cross:LengthMetrics.vp(4) }}) {
           this.filter($r('app.string.library39_all'),null)
           this.filter($r('app.string.library39_web'),'web')
           this.filter($r('app.string.library39_chart'),'chart')
@@ -222,22 +428,35 @@ export struct ArtifactLibraryScreen {
           this.filter($r('app.string.library39_image'),'image')
           this.filter($r('app.string.library39_file'),'file')
         }.width('100%')
+        Scroll(this.grid){
+          Column({space:12}){
         if (!this.catalog.complete) {
           Text($r('app.string.pang_gallery_partial')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
         }
         if (this.failed) {
           Text($r('app.string.pang_gallery_missing')).fontSize(T.Body).fontColor($r('app.color.pang_danger'))
         }
-        this.displayRows()
+        if(this.scanning&&!this.catalog.entries.length){
+          Row({space:8}){
+            LoadingProgress().width(20).height(20).color($r('app.color.pang_accent'))
+            Text($r('app.string.library39_scanning')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))
+          }.width('100%').justifyContent(FlexAlign.Center).id('library-scanning')
+        }else{
+          this.displayRows()
+          if(!this.catalog.entries.length&&!this.query&&!this.kind){
+            Text($r('app.string.pang_gallery_scope')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
+          }
+        }
+          }.width('100%').alignItems(HorizontalAlign.Start).padding({bottom:24})
+        }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Auto)
       }
-      Button($r('app.string.pang_gallery_refresh')).fontSize(T.Callout).constraintSize({minHeight:S.MinTouchTarget})
-        .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_raised'))
-        .enabled(!this.opening).onClick(() => { this.failed=false; this.refresh(); })
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg)
+    }.width('100%').height('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16}).backgroundColor($r('app.color.pang_canvas'))
       .onAreaChange((_old,area)=>{const measured=Number(area.width),width=Number.isFinite(measured)?Math.max(0,measured-2*S.Lg):0;if(this.widthVp!==width)this.widthVp=width;})
   }
   build() {
     if(this.fullArtifact!==null){SelectedCsvArtifactViewer({artifact:this.fullArtifact,onClose:()=>this.closeFull()})}
-    else{MiuixScaffoldPage({title:$r('app.string.pang_gallery_title'),alignContentTop:true,onBack:()=>{if(!this.localBack())this.onBack();},content:():void => {this.content();}})}
+    else{Column(){this.content()}.width('100%').height('100%')
+      .bindSheet($$this.detailVisible,this.panel,{height:this.imageSource?SheetSize.LARGE:SheetSize.FIT_CONTENT,
+        showClose:false,dragBar:false,onDisappear:()=>{this.detail=null;this.imageSource='';this.closePreview();}})}
   }
 }

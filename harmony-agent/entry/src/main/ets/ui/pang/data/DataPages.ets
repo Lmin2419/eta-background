@@ -18,7 +18,7 @@ export struct DataPages {
   build(){
     Column(){
       if(this.name==='ArtifactLibrary'){
-        ArtifactLibraryScreen({readSnapshot:this.readSnapshot,onOpenSource:this.onOpenSource,onBack:()=>{this.controller?.back();},attachFullOwner:this.attachFullOwner})
+        ArtifactLibraryScreen({controller:this.controller,readSnapshot:this.readSnapshot,onOpenSource:this.onOpenSource,onBack:()=>{this.controller?.back();},attachFullOwner:this.attachFullOwner})
       }else if(this.name==='DataBackup'){
         DataBackupScreen({state:this.state,controller:this.controller,pickerEnabled:this.pickerEnabled})
       }else if(this.name==='LocalDiagnostics'){

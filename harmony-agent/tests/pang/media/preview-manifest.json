@@ -90,5 +90,9 @@
   {
     "file": "media49-browser-receipts-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-catalog-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

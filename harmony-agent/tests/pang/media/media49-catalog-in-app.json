@@ -1,0 +1,344 @@
+{
+  "name": "media49-catalog-in-app",
+  "page": "pages/FoundationPreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "catalog-49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "catalog-49"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "contains": "Initial catalog entry."
+      },
+      "timeout": 30
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 35
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "revise-catalog-49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "revise-catalog-49"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "contains": "Revised catalog entry."
+      },
+      "timeout": 30
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 35
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-gallery"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-gallery"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "library-entry-[\"c1\",\"r2\",0,\"table\"]"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "library-refresh",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "library-refresh"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "library-refreshed",
+        "text": "已刷新"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "library-refresh",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "Quarter · Revenue"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Catalog"
+    },
+    {
+      "tap": {
+        "id": "pang-gallery-filter-file"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "没有找到符合条件的成品"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "NoFiles"
+    },
+    {
+      "tap": {
+        "id": "pang-gallery-filter-table"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "Quarter · Revenue"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "library-entry-[\"c1\",\"r2\",0,\"table\"]"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "library-version",
+        "text": "第 2 版"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "Summer",
+        "within": {
+          "id": "library-detail"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Summer"
+    },
+    {
+      "waitFor": {
+        "id": "library-version-next",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "library-version-previous"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "library-version",
+        "text": "第 1 版"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "Spring",
+        "within": {
+          "id": "library-detail"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Spring"
+    },
+    {
+      "waitFor": {
+        "id": "library-version-previous",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "library-version-next"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "library-version",
+        "text": "第 2 版"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "Summer",
+        "within": {
+          "id": "library-detail"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "library-detail-source"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "Revised catalog entry."
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-gallery"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-gallery"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "library-entry-[\"c1\",\"r2\",0,\"table\"]"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "library-entry-[\"c1\",\"r2\",0,\"table\"]"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "library-version",
+        "text": "第 2 版"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "Summer",
+        "within": {
+          "id": "library-detail"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "library-detail-close"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "library-detail"
+      }
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320
+  }
+}

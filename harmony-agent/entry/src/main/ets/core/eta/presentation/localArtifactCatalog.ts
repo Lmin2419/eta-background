@@ -7,12 +7,12 @@ import type { ConversationDocument, Conversation, ChatTurn } from '../../convers
 import { fenceMarker, sourceLines } from '../markdown/sourceLines';
 import { parseStaticGraphic, StaticGraphic } from '../../pang/data/staticGraphic';
 
-export type ArtifactKind = 'page' | 'graphic' | 'chart' | 'table';
+export type ArtifactKind = 'page' | 'graphic' | 'chart' | 'table' | 'image' | 'file';
 export type ChartKind = 'bar' | 'line' | 'area' | 'share' | 'number';
 export interface ChartMark { label: string; value: number }
 export interface LocalChart { kind: ChartKind; title: string; points: ChartMark[] }
 export interface ArtifactReference { conversationId: string; turnId: string; offset: number; kind: ArtifactKind }
-export interface CatalogEntry { id: string; reference: ArtifactReference; title: string; time: number; graphicPreview?:boolean }
+export interface CatalogEntry { id: string; reference: ArtifactReference; title: string; time: number; graphicPreview?:boolean;asset?:string;versions?:CatalogEntry[] }
 export interface CatalogResult { entries: CatalogEntry[]; complete: boolean }
 export type LocalPreview =
   | { kind: 'chart'; chart: LocalChart }
@@ -21,12 +21,14 @@ export type LocalPreview =
   | { kind: 'openOriginal' }
   | { kind: 'missing' };
 
+// Keep the bounded, synchronous preview API for lightweight callers. The
+// production library uses the incremental scanner and Android's card budget.
+const MAX_CARD_MESSAGE=660_000;
 const MAX_MESSAGE = 32_000;
 const MAX_CATALOG_CHARS = 2_000_000;
 const MAX_ITEMS = 2_000;
 const MAX_CHART = 24_000;
-const MAX_ROWS = 1_000;
-const MAX_COLUMNS = 128;
+const MAX_ARTIFACT_BODY=320_000;
 
 interface ClosedFence { offset: number; language: string; body: string }
 interface Candidate { offset: number; kind: ArtifactKind; title: string; preview: LocalPreview; graphicPreview?:boolean }
@@ -43,7 +45,7 @@ function closedFences(text: string): ClosedFence[] {
     const opening = lines[i];
     const indent = opening.text.length - opening.text.trimStart().length;
     const info = opening.text.trimStart().slice(marker.length).trim();
-    const language = info.toLowerCase();
+    const language = info.split(/\s+/,1)[0].toLowerCase();
     const body: string[] = [];
     let closed = false;
     while (++i < lines.length) {
@@ -111,12 +113,13 @@ function tableSample(body: string, separator: string): TableSample | null {
   let first: string[] = []; let cell = ''; let count = 0; let columns = 0;
   let quoted = false; let closedQuote = false;
   const finishCell = (): boolean => {
-    if (++columns > MAX_COLUMNS) return false;
+    ++columns;
     if (count < 4 && columns <= 3) first.push(cell.slice(0, 72));
     cell = ''; closedQuote = false; return true;
   };
   const finishRow = (): boolean => {
-    if (!finishCell() || columns < 2 || ++count > MAX_ROWS) return false;
+    if (!finishCell() || columns < 2) return false;
+    ++count;
     if (count <= 4) rows.push(first);
     first = []; columns = 0; return true;
   };
@@ -146,9 +149,10 @@ function tableSample(body: string, separator: string): TableSample | null {
 }
 
 function candidates(reply: string,selectedGraphicOffset?:number): Candidate[] {
-  if (!reply || reply.length > MAX_MESSAGE) return [];
+  if (!reply || reply.length > MAX_CARD_MESSAGE) return [];
   const result: Candidate[] = [];
   for (const fence of closedFences(reply)) {
+    if(fence.body.length>MAX_ARTIFACT_BODY)continue;
     const body = fence.body.trim();
     if (!body) continue;
     switch (fence.language) {
@@ -195,6 +199,16 @@ function entriesFor(conversation: Conversation, turn: ChatTurn): CatalogEntry[] 
     if(candidate.graphicPreview)entry.graphicPreview=true;
     return entry;
   });
+}
+export function libraryCardsForTurn(conversation:Conversation,turn:ChatTurn):CatalogEntry[]{
+  if(!completed(turn)||turn.deletedAssistant||!turn.reply||turn.reply.length>MAX_CARD_MESSAGE||
+     !turn.reply.includes('```')&&!turn.reply.includes('~~~'))return [];
+  return entriesFor(conversation,turn);
+}
+export function selectedLibraryCards(doc:ConversationDocument):CatalogResult{
+  const conversation=doc.conversations[0];
+  if(doc.conversations.length!==1||conversation.turns.length!==1)return {entries:[],complete:false};
+  return {entries:libraryCardsForTurn(conversation,conversation.turns[0]),complete:true};
 }
 /** Pure, transient metadata projection. Caller owns the already-loaded snapshot;
  * no background scanning, separate persistent index, or copy of artifact bodies. */

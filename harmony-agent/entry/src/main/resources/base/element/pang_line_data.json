@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "artifact_others",
+      "value": "其他"
+    },
+    {
       "name": "artifact_saved",
       "value": "已保存"
     },
