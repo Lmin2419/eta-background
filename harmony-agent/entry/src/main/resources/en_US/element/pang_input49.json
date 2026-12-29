@@ -1,0 +1,52 @@
+{
+  "string": [
+    {
+      "name": "chat_view_image",
+      "value": "View image"
+    },
+    {
+      "name": "doc_switch_vision",
+      "value": "Scanned page · Use %1$s to read the image"
+    },
+    {
+      "name": "eta_edit_resend",
+      "value": "Save and resend"
+    },
+    {
+      "name": "eta_effort_deep",
+      "value": "Deep"
+    },
+    {
+      "name": "eta_effort_quick",
+      "value": "Quick"
+    },
+    {
+      "name": "eta_effort_standard",
+      "value": "Standard"
+    },
+    {
+      "name": "eta_hold_to_talk",
+      "value": "Hold to talk"
+    },
+    {
+      "name": "eta_input_placeholder",
+      "value": "Message PANG…"
+    },
+    {
+      "name": "eta_interrupt_release",
+      "value": "Release to interrupt and send"
+    },
+    {
+      "name": "eta_interrupt_send",
+      "value": "Interrupt and send"
+    },
+    {
+      "name": "eta_queue_message",
+      "value": "Queue message"
+    },
+    {
+      "name": "speech_hold_release_to_cancel",
+      "value": "Release to cancel"
+    }
+  ]
+}

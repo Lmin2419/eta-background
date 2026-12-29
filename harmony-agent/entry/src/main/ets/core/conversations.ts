@@ -551,6 +551,25 @@ export class ConversationRepository {
   async remove(id:string):Promise<void> {
     return this.queue(async()=>{this.requireLoaded();const next=this.edit();this.idle(this.find(next,id));next.conversations=next.conversations.filter(c=>c.id!==id);if(next.selectedId===id) next.selectedId=next.conversations[0]?.id||'';await this.commit(next);});
   }
+  /** RoleplayConversationReducer.edit keeps both sides of every later turn.
+   * Clear the old model checkpoint so the next prompt uses the revised text. */
+  async editStoryText(id:string,messageId:string,expected:string,text:string):Promise<void>{
+    return this.queue(async()=>{
+      this.requireLoaded();
+      const assistant=messageId.endsWith('-assistant');
+      const turnId=messageId.slice(0,assistant?-10:-5);
+      const next=this.edit(id,turnId),chat=this.find(next,id),turn=chat.turns.find(t=>t.id===turnId);
+      this.idle(chat);
+      if(next.selectedId!==id||!chat.story||chat.mode!=='chat'||!text.trim()||!turn||
+        (assistant?turn.deletedAssistant||turn.reply!==expected:
+          !messageId.endsWith('-user')||turn.deletedUser||turn.request!==expected))throw Error('要编辑的消息不存在');
+      if(assistant)turn.reply=text;
+      else turn.request=text;
+      delete chat.modelCheckpoint;
+      chat.updatedAt=this.now();
+      await this.commit(next);
+    });
+  }
   async preferences(id:string,profileId:string,requestedMode:ConversationMode,preferredModel?:string):Promise<void> {
     return this.queue(async()=>{this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);if(c.profileId!==profileId||preferredModel!==undefined&&c.preferredModel!==preferredModel)delete c.reasoningOverride;c.profileId=profileId;c.mode=requestedMode;if(preferredModel!==undefined)c.preferredModel=preferredModel;await this.commit(next);});
   }

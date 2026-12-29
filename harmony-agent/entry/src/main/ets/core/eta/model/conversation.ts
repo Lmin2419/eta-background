@@ -51,7 +51,7 @@ export interface ConversationMessage {
 export function conversationMessage(role: string, content: string = ''): ConversationMessage {
   return { role, content, contentJson: '', toolCallId: '', reasoningContent: '', toolCallsJson: '', contextSummary: false, compactedUserTurns: 0, summaryThroughUserTurn: 0, messageId: '' };
 }
-export interface MessageEditUiState { targetMessageId: string; previousInput: string; previousImages: PendingImageUi[]; previousFileReferences: PendingFileReferenceUi[]; hasLaterTurns: boolean; preserveFollowingMessages: boolean; }
+export interface MessageEditUiState { targetMessageId: string; previousInput: string; previousImages: PendingImageUi[]; previousFileReferences: PendingFileReferenceUi[]; hasLaterTurns: boolean; preserveFollowingMessages: boolean; originalStoryText?:string; }
 export interface AgentChatUiState {
   roleplay: RoleplayBinding | null; roleplayMessages: RoleplayMessageState; roleplayOriginalContents: Map<string, string>;
   messages: AgentChatMessageUi[]; history: ConversationMessage[]; journal: ConversationMessage[];

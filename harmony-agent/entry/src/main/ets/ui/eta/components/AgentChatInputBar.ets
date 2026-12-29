@@ -9,7 +9,8 @@ import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { homeModelThinking, shortHomePrompt } from '../../../core/pang/shell/homeComposer';
-import { modelCount } from '../../../core/eta/modelPicker';
+import { attachmentExt } from '../../../core/pang/media/attachmentKeys';
+import { AgentModelOptionUi,modelCount } from '../../../core/eta/modelPicker';
 import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { AgentModelPicker } from '../../pang/model/AgentModelPicker';
 import { ModelBrandMark } from './ModelBrandMark';
@@ -25,10 +26,84 @@ export struct AgentChatInputBar {
   private revision: number = -1;
   private selectionStart:number=-1;
   private selectionEnd:number=-1;
-  private holdingMic:boolean=false;
+  @State private holdingMic:boolean=false;
+  @State private holdCancelling:boolean=false;
+  @State private interruptArmed:boolean=false;
+  @State private needsVision:boolean=false;
+  private documentKey:string='';
+  private scanGeneration:number=0;
+  private interruptChat:string='';
+  private interruptTurn:string='';
+  private interruptText:string='';
+  private interruptAttachments:string='';
+  private clearHold():void{this.holdingMic=false;this.holdCancelling=false;}
+  private armInterrupt():void{
+    const chat=this.state.chat;
+    if(!chat.active||!this.canSend()||this.state.busy)return;
+    this.interruptArmed=true;
+    this.interruptChat=chat.id;
+    this.interruptTurn=this.controller?.runtime.activity(chat.id)?.id||'';
+    this.interruptText=this.text;
+    this.interruptAttachments=(chat.attachments||[]).join('|');
+    EtaHaptics.perform(EtaHaptic.LongPress);
+  }
+  private releaseInterrupt():void{
+    if(!this.interruptArmed)return;
+    this.interruptArmed=false;
+    const chat=this.state.chat;
+    if(chat.id===this.interruptChat&&this.interruptTurn&&this.controller?.runtime.activity(chat.id)?.id===this.interruptTurn&&
+      chat.active&&!this.state.busy&&this.text===this.interruptText&&(chat.attachments||[]).join('|')===this.interruptAttachments){
+      this.send(true);
+    }
+  }
+  private scanDocuments():void{
+    const chat=this.state.chat;
+    const files=(chat.attachments||[]).filter((key:string)=>attachmentExt(key)==='pdf');
+    const key=chat.id+'|'+files.join('|');
+    if(this.documentKey===key)return;
+    this.documentKey=key;this.needsVision=false;
+    void this.checkVision(files,++this.scanGeneration);
+  }
+  private async checkVision(files:string[],generation:number):Promise<void>{
+    for(const key of files){
+      if(generation!==this.scanGeneration)return;
+      try{
+        const result=await this.controller?.previewAttachment(key,0,{page:1});
+        if(generation!==this.scanGeneration)return;
+        if(result?.scanned){this.needsVision=true;return;}
+      }catch(_){
+        // A locked or removed attachment is reported by the document preview.
+      }
+    }
+  }
+  private visionChoice():AgentModelOptionUi|null{
+    if(this.state.chat.active||this.state.busy||this.state.picker.isChanging)return null;
+    for(const group of this.state.picker.providerGroups){
+      const model=group.models.find((m:AgentModelOptionUi)=>m.vision===true);
+      if(model)return model;
+    }
+    return null;
+  }
+  @Builder private documentHint(){
+    Text(this.visionChoice()?$r('app.string.doc_switch_vision',this.visionChoice()!.displayName):$r('app.string.doc_vision'))
+      .id('composer-needs-vision').fontSize(F.Footnote1).fontColor($r('app.color.pang_text_secondary'))
+      .width('100%').constraintSize({minHeight:S.Dp44}).padding({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})
+      .enabled(this.visionChoice()!==null).onClick(()=>{
+        const m=this.visionChoice();
+        if(m&&this.needsVision)void this.controller?.useModel({key:m.id,profileId:m.providerId,provider:m.providerName,model:m.modelId});
+      })
+  }
   private sentFromKeyboard: boolean = false;
   aboutToAppear(): void { this.syncInput(); }
+  aboutToDisappear():void{
+    this.scanGeneration++;
+    this.documentKey='';
+    if(this.holdingMic)this.controller?.voice.stop();
+    this.clearHold();this.interruptArmed=false;
+  }
   private syncInput(): void {
+    this.scanDocuments();
+    if(!this.state.chat.active||this.state.chat.id!==this.interruptChat)this.interruptArmed=false;
     if(this.identity!==this.state.chat.id||this.revision!==this.state.chat.inputVersion) {
       this.selectionStart=-1;this.selectionEnd=-1;this.identity=this.state.chat.id;this.revision=this.state.chat.inputVersion;this.text=this.state.chat.input;
     }
@@ -73,6 +148,7 @@ export struct AgentChatInputBar {
   }
   private speechText():ResourceStr {
     const voice=this.state.voice;
+    if(this.holdingMic&&this.holdCancelling)return $r('app.string.speech_hold_release_to_cancel');
     if(voice.hold)return voice.phase==='recognizing'?$r('app.string.speech_hold_recognizing_send'):$r('app.string.voice_release_to_send');
     if(voice.text)return voice.text;
     if(voice.phase==='error')return $r('app.string.voice_no_speech');
@@ -98,20 +174,29 @@ export struct AgentChatInputBar {
         .fillColor(this.recording()?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
     }.id('pang-dictate').width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .accessibilityText(this.recording()?$r('app.string.speech_dictation_finish'):$r('app.string.speech_dictation'))
+      .accessibilityDescription($r('app.string.eta_hold_to_talk'))
       .onTouch((event:TouchEvent)=>{
         if(!this.holdingMic)return;
         const touch=event.changedTouches[0];
-        if(event.type===TouchType.Cancel||(touch&&(touch.x<0||touch.y<0||touch.x>S.Dp48||touch.y>S.Dp48))){
-          this.holdingMic=false;this.controller?.voice.stop();
+        if(event.type===TouchType.Cancel){this.clearHold();this.controller?.voice.stop();return;}
+        if(touch&&event.type===TouchType.Move){
+          const outside=touch.x<0||touch.y<0||touch.x>S.Dp48||touch.y>S.Dp48;
+          if(this.holdCancelling!==outside)EtaHaptics.perform(EtaHaptic.LongPress);
+          this.holdCancelling=outside;
         }
       })
       .gesture(GestureGroup(GestureMode.Exclusive,
         LongPressGesture().onAction(()=>{
           if(!this.recording()&&!this.holdingMic){
-            this.holdingMic=true;EtaHaptics.perform(EtaHaptic.LongPress);this.controller?.dictate(true,this.selectionStart,this.selectionEnd);
+            this.holdingMic=true;this.holdCancelling=false;EtaHaptics.perform(EtaHaptic.LongPress);this.controller?.dictate(true,this.selectionStart,this.selectionEnd);
           }
-        }).onActionEnd(()=>{if(this.holdingMic)void this.controller?.voice.finish();this.holdingMic=false;})
-          .onActionCancel(()=>{if(this.holdingMic)this.controller?.voice.stop();this.holdingMic=false;}),
+        }).onActionEnd(()=>{
+          if(this.holdingMic){
+            if(this.holdCancelling)this.controller?.voice.stop();
+            else void this.controller?.voice.finish();
+          }
+          this.clearHold();
+        }).onActionCancel(()=>{if(this.holdingMic)this.controller?.voice.stop();this.clearHold();}),
         TapGesture().onAction(()=>{
           if(this.recording())void this.controller?.voice.finish();
           else this.controller?.dictate(false,this.selectionStart,this.selectionEnd);
@@ -145,6 +230,20 @@ export struct AgentChatInputBar {
       .enabled(!this.state.chat.active&&!this.state.busy&&modelCount(this.state.picker)>0)
       .id(productChatModelId(this.state)).accessibilityText($r('app.string.model_switch_current',this.state.chat.model))
       .onClick(()=>{hideKeyboard(this.getUIContext());this.controller?.chooseModel();})
+  }
+  private composerAction():Resource{
+    if(this.state.chat.active&&this.canSend())return $r('app.string.eta_queue_message');
+    if(this.state.chat.messageEdit)return this.state.chat.messageEdit.preserveFollowingMessages?
+      $r('app.string.chat_save_message'):$r('app.string.eta_edit_resend');
+    return this.primaryStop()?$r('app.string.chat_stop'):$r('app.string.chat_send');
+  }
+  private prompt():Resource{
+    if(this.holdingMic)return this.holdCancelling?$r('app.string.speech_hold_release_to_cancel'):$r('app.string.voice_release_to_send');
+    const character=this.state.chat.characterName;
+    if(character)return this.state.chat.active?$r('app.string.chat_character_typing',character):$r('app.string.chat_character_input_hint',character);
+    if(this.state.chat.active)return $r('app.string.chat_eta_working');
+    if(this.state.chat.projectName)return $r('app.string.project_hub_input_placeholder',this.state.chat.projectName);
+    return this.home()&&this.compactPrompt?$r('app.string.layout_home_short_prompt'):$r('app.string.eta_input_placeholder');
   }
   @Builder private composer() {
     Column() {
@@ -186,9 +285,8 @@ export struct AgentChatInputBar {
         }.width('100%').padding(S.Dp8)
       }
       if(this.state.chat.attachments?.length){ChatAttachmentStrip({controller:this.controller,refs:this.state.chat.attachments||[],draft:true})}
-      TextArea({text:this.text,placeholder:this.state.chat.active?$r('app.string.chat_eta_working'):
-        this.state.chat.projectName?$r('app.string.project_hub_input_placeholder',this.state.chat.projectName):
-        this.home()&&this.compactPrompt?$r('app.string.layout_home_short_prompt'):$r('app.string.chat_input_hint')})
+      if(this.needsVision&&!this.state.picker.selectedModel?.vision){this.documentHint()}
+      TextArea({text:this.text,placeholder:this.prompt()})
         .id('eta-composer').fontSize(F.Body1).lineHeight(C.InputLineHeight).fontColor($r('app.color.miuix_on_surface'))
         .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
         .minLines(1).maxLines(C.InputMaxLines).constraintSize({minHeight:S.Dp48})
@@ -221,8 +319,10 @@ export struct AgentChatInputBar {
           .enabled(this.primaryStop()||(!this.state.busy&&this.canSend()))
           .id(this.primaryStop()?'eta-stop':(!this.state.busy&&this.canSend()?'eta-send':'eta-send-disabled'))
           .accessibilityText(this.primaryStop()?$r('app.string.chat_stop'):$r('app.string.chat_send'))
+          .accessibilityDescription(this.composerAction())
           .gesture(GestureGroup(GestureMode.Exclusive,
-            LongPressGesture().onAction(()=>{if(this.state.chat.active&&this.canSend()&&!this.state.busy){EtaHaptics.perform(EtaHaptic.LongPress);this.send(true);}}),
+            LongPressGesture().onAction(()=>this.armInterrupt()).onActionEnd(()=>this.releaseInterrupt())
+              .onActionCancel(()=>{this.interruptArmed=false;}),
             TapGesture().onAction(()=>{if(this.primaryStop())this.controller?.stop();else if(!this.state.busy&&this.canSend())this.send();})
           ))
       }.width('100%')
@@ -236,7 +336,11 @@ export struct AgentChatInputBar {
   build(){Column(){
     if(this.state.chat.queuedMessages.length){AgentChatQueueStrip({items:this.state.chat.queuedMessages,streaming:this.state.chat.active,
       onSteer:(id:string)=>{void this.controller?.steerQueued(id);},onRecall:(id:string)=>this.controller?.recallQueued(id,this.text),onRemove:(id:string)=>this.controller?.removeQueued(id)}).margin({bottom:S.Dp8})}
-    if(this.state.chat.messageEdit){Text(this.state.chat.messageEdit.hasLaterTurns?$r('app.string.chat_edit_replace_later'):$r('app.string.chat_edit_replace_message'))
+    if(this.interruptArmed){
+      Text($r('app.string.eta_interrupt_release')).id('composer-armed').fontSize(F.Footnote1)
+        .fontColor($r('app.color.pang_danger')).accessibilityDescription($r('app.string.eta_interrupt_send'))
+    }
+    if(this.state.chat.messageEdit){Text(this.state.chat.messageEdit.preserveFollowingMessages?$r('app.string.chat_edit_preserve_following'):this.state.chat.messageEdit.hasLaterTurns?$r('app.string.chat_edit_replace_later'):$r('app.string.chat_edit_replace_message'))
       .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({left:S.Dp18,right:S.Dp18,bottom:S.Dp8}).width('100%')}
     if(productChatFixtureBadge(this.state).length>0){Text(productChatFixtureBadge(this.state)).id('eta-fixture-model-badge').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({bottom:S.Dp4})}
     this.composer()

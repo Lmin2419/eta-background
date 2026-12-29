@@ -196,7 +196,8 @@ export struct ChatMessageItem {
     }else if(choice==='fragment'&&this.message.kind==='user'&&this.message.content===this.menuText){
       this.selectingText=true;
     }else if(this.message.kind==='assistant'&&!this.message.isStreaming&&this.message.content===this.menuText){
-      if(choice==='export')this.exportAnswerConversation();
+      if(choice==='edit')this.controller?.editMessage(this.message.id);
+      else if(choice==='export')this.exportAnswerConversation();
       else if(choice==='read'&&this.controller?.canReadReply()&&this.selection.conversationId===this.menuSelectionConversation){
         this.controller.readReply(this.menuSelectionConversation,this.menuSelectionMessage,this.menuText);
       }
@@ -221,6 +222,11 @@ export struct ChatMessageItem {
     if(!this.selection.active){
       MenuItem({content:$r('app.string.eta_select_text'),startIcon:$r('app.media.ic_outlined_short_text')})
         .id('pang-answer-select-text').enabled(this.content().length>0).onClick(()=>{this.menuChoice='fragment';})
+      if(this.controller?.ports.chats.get(this.selection.conversationId)?.story){
+        MenuItem({content:$r('app.string.ui_edit_a7f814'),startIcon:$r('app.media.ic_rounded_edit')})
+          .id('pang-story-edit-reply').enabled(this.actionsEnabled&&!(this.message as AgentMessageUi).isStreaming)
+          .onClick(()=>{this.menuChoice='edit';})
+      }
       MenuItem({content:$r('app.string.copy_answer'),startIcon:$r('app.media.pang_native_reply_content_copy')})
         .id('pang-answer-copy').onClick(()=>this.copy())
       if(this.controller?.canReadReply()&&this.selection.conversationId){

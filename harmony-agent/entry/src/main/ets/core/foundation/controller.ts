@@ -308,7 +308,7 @@ export class FoundationController {
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
     for(const key of this.messageCache.keys()) if(key!==id)this.messageCache.delete(key);
-    const visibleMessages=Revision.visibleMessagesForEdit(messages,messageEdit?.targetMessageId||null);
+    const visibleMessages=Revision.visibleMessagesForEdit(messages,messageEdit?.preserveFollowingMessages?null:messageEdit?.targetMessageId||null);
     const messageSelection=this.localSelection.view(this.messageSelectionContext(selected??null,visibleMessages,projected.length===0));
     const choices: ModelChoice[] = [];
     for (const p of this.ports.profiles.document.profiles.filter(p=>p.isEnabled!==false)) for (const model of modelCatalog(p.models, p.model)) {
@@ -1180,6 +1180,16 @@ export class FoundationController {
       const id=this.ports.chats.selectedId,text=this.ports.drafts.message(id).text;
       const keys=this.pendingKeys(id),editing=this.edits.has(id);
       if(!text.trim()&&!keys.length)throw new Error('请输入消息');
+      const storyEdit=this.edits.get(id);
+      if(storyEdit?.preserveFollowingMessages){
+        if(this.runtime.active(id)||storyEdit.originalStoryText===undefined)throw Error('要编辑的消息不存在');
+        await this.ports.chats.editStoryText(id,storyEdit.targetMessageId,storyEdit.originalStoryText,text);
+        this.runtime.forget(id);this.messageCache.delete(id);
+        this.edits.delete(id);this.editAttachments.delete(id);
+        this.ports.drafts.setMessage(id,storyEdit.previousInput);
+        this.inputVersion++;await this.flush();
+        return;
+      }
       if(this.queuedHandoffs.has(id)&&!this.runtime.active(id))throw Error('排队消息正在准备，请先停止或等待');
       if(this.runtime.active(id)){
         const queued=queuedMessage('queue-'+this.ports.uuid(),text,[],[],immediateInterrupt);
@@ -1285,6 +1295,18 @@ export class FoundationController {
   editMessage(messageId:string):void {
     if(this.localSelection.active())return;
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
+    const chat=this.ports.chats.get(id);
+    if(chat?.story){
+      const turn=chat.turns.find(t=>!t.deletedUser&&t.id+'-user'===messageId||!t.deletedAssistant&&t.id+'-assistant'===messageId);
+      if(!turn||turn.status==='running')return;
+      const original=messageId===turn.id+'-user'?turn.request:turn.reply;
+      if(!original)return;
+      this.edits.set(id,{targetMessageId:messageId,previousInput:this.ports.drafts.message(id).text,previousImages:[],
+        previousFileReferences:[],hasLaterTurns:false,preserveFollowingMessages:true,originalStoryText:original});
+      this.editAttachments.set(id,[]);
+      this.ports.drafts.setMessage(id,original);this.inputVersion++;this.changed();
+      return;
+    }
     const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary||boundary.userMessage.id!==messageId)return;
     this.editAttachments.set(id,this.ports.chats.get(id)?.turns.find(t=>t.id+'-user'===boundary.userMessage.id)?.attachments?.filter(validAttachment)||[]);
     this.edits.set(id,{targetMessageId:boundary.userMessage.id,previousInput:this.ports.drafts.message(id).text,previousImages:[],previousFileReferences:[],hasLaterTurns:boundary.laterTurnCount>0,preserveFollowingMessages:false});
