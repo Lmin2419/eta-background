@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "refine37_usage_summary",
+      "value": "各模型今天及近 7 天用量"
+    },
+    {
+      "name": "eta_permissions_ready",
+      "value": "全部正常"
+    },
+    {
+      "name": "assistant_role_status_unset",
+      "value": "未設定"
+    },
+    {
+      "name": "pang49_microphone",
+      "value": "麥克風"
+    },
+    {
+      "name": "pang49_allowed",
+      "value": "已允許"
+    },
+    {
+      "name": "pang49_denied",
+      "value": "尚未允許"
+    },
+    {
+      "name": "pang49_unknown_permission",
+      "value": "無法讀取權限狀態"
+    },
+    {
+      "name": "pang49_permission_manage_failed",
+      "value": "無法變更權限，請在系統應用程式設定中查看。"
+    },
+    {
+      "name": "pang49_display_language",
+      "value": "中文"
+    }
+  ]
+}

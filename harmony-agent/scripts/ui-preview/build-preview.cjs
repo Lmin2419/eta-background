@@ -27,20 +27,17 @@ fs.writeFileSync(path.join(src, 'core/pang/model/previewCatalogAsset.ts'),
   'export const previewCatalog:string=' + JSON.stringify(catalog) + ';\n');
 // SDK 26 mocks the ability's resource manager, although ArkUI itself can
 // render $r(). Build the settings search index from the same locale files.
-const settingKeys = fs.readFileSync(path.join(src,'core/pang/shell/settingsCategories.ts'),'utf8');
 const searchTerms = {};
 const locale = process.env.REVIEW_LOCALE || 'zh_CN';
 const variant = {zh_CN:'base', zh_TW:'zh_Hant', en_US:'en_US'}[locale];
 if (!variant) throw Error('Unsupported settings preview locale '+locale);
 const elements = path.join(moduleDir,'src/main/resources',variant,'element');
 for (const file of fs.readdirSync(elements).filter(n=>n.endsWith('.json'))) {
-  const table = JSON.parse(fs.readFileSync(path.join(elements,file),'utf8'));
-  for (const item of table.string || []) {
-    if (settingKeys.includes("'"+item.name+"'") || /^(character_worldbook_|character_list_separator_|world_reason_)/.test(item.name))
-      searchTerms[item.name]=item.value;
-  }
-  for (const item of table.plural || []) if (item.name==='character_worldbook_entry_count')
+  const values = JSON.parse(fs.readFileSync(path.join(elements,file),'utf8'));
+  for (const item of values.string || []) searchTerms[item.name]=item.value;
+  for (const item of values.plural || []) {
     for (const form of item.value) searchTerms[item.name+'.'+form.quantity]=form.value;
+  }
 }
 fs.writeFileSync(path.join(src,'core/pang/shell/previewSettingLabels.ts'),
   'export const previewSettingLabels:Record<string,string>='+JSON.stringify(searchTerms)+';\n');

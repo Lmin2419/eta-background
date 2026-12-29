@@ -1,7 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/AppearanceSettingsScreen.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { AppearanceColorSection } from './AppearanceColorSection';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
-import { AppearanceThemeMode, AppearanceTopBarBlurStyle } from '../../../core/eta/appearanceSettings';
+import { AppearanceSettings, AppearanceThemeMode, AppearanceTopBarBlurStyle } from '../../../core/eta/appearanceSettings';
 import { EtaAppearanceDefaults as A, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { MiuixScaffoldPage } from '../components/MiuixScaffoldPage';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceDivider } from '../components/EtaPreferenceStyle';
@@ -71,8 +72,8 @@ export struct AppearanceSettingsScreen {
     this.themeModeRow()
   }}
   @Builder private content(){Column(){
-    // Accent and glow palettes have no working Harmony appearance adapter yet.
+    AppearanceColorSection({settings:this.state.appearance,busy:this.state.busy,update:(patch:Partial<AppearanceSettings>)=>{void this.controller?.updateAppearance(patch);}})
     EtaPreferenceGroupTitle({title:$r('app.string.appearance_group_interface')});EtaPreferenceGroup({content:() => { this.interfaceGroup(); }})
   }}
-  build(){MiuixScaffoldPage({title:$r('app.string.appearance_title'),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
+  build(){MiuixScaffoldPage({settingsInsets:true,title:$r('app.string.appearance_title'),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
 }

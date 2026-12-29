@@ -94,6 +94,7 @@ export struct AgentTopBar {
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
         .backgroundColor(this.conversationTitle.length===0?$r('app.color.eta_transparent'):$r('app.color.pang_bar_button_fill'))
         .id('eta-history-open').accessibilityText($r('app.string.action_conversation_history'))
+        .accessibilityDescription($r('app.string.sidebar_open'))
         .enabled(this.isEnabled).onClick(this.onOpenPane)
     } else { MiuixBackButton({ onAction: this.onBack }) }
   }

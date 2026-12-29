@@ -173,6 +173,7 @@ export struct AgentChatInputBar {
       Image($r('app.media.ic_rounded_mic')).width(C.ActionIconSize).height(C.ActionIconSize)
         .fillColor(this.recording()?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
     }.id('pang-dictate').width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+      .accessibilityDescription($r('app.string.hub_compose_voice'))
       .accessibilityText(this.recording()?$r('app.string.speech_dictation_finish'):$r('app.string.speech_dictation'))
       .accessibilityDescription($r('app.string.eta_hold_to_talk'))
       .onTouch((event:TouchEvent)=>{
@@ -287,10 +288,14 @@ export struct AgentChatInputBar {
       if(this.state.chat.attachments?.length){ChatAttachmentStrip({controller:this.controller,refs:this.state.chat.attachments||[],draft:true})}
       if(this.needsVision&&!this.state.picker.selectedModel?.vision){this.documentHint()}
       TextArea({text:this.text,placeholder:this.prompt()})
+        .enterKeyType(this.home()?EnterKeyType.Send:EnterKeyType.NEW_LINE)
+        .onSubmit((key:EnterKeyType)=>{
+          if(key===EnterKeyType.Send&&this.home()&&!this.state.busy&&this.canSend())this.send();
+        })
         .id('eta-composer').fontSize(F.Body1).lineHeight(C.InputLineHeight).fontColor($r('app.color.miuix_on_surface'))
         .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
         .minLines(1).maxLines(C.InputMaxLines).constraintSize({minHeight:S.Dp48})
-        .padding({left:S.Dp8,right:S.Dp8,top:S.Dp6,bottom:S.Dp6}).backgroundColor($r('app.color.eta_transparent'))
+        .padding({left:this.home()?S.Dp14:S.Dp8,right:this.home()?S.Dp14:S.Dp8,top:this.home()?S.Dp12:S.Dp6,bottom:this.home()?S.Dp12:S.Dp6}).backgroundColor($r('app.color.eta_transparent'))
         .onTextSelectionChange((start:number,end:number)=>{this.selectionStart=start;this.selectionEnd=end;})
         .onChange((value:string)=>{this.text=value;this.controller?.draft(value);})
       Row() {
@@ -305,9 +310,10 @@ export struct AgentChatInputBar {
           Row(){this.modelButton(true)}.layoutWeight(1)
         }else{Blank()}
         if(this.canConverse()){this.converse()}
-        if(canDictate(this.state.voice)&&!this.state.chat.messageEdit){this.microphone()}
+        if(canDictate(this.state.voice)&&!this.state.chat.messageEdit&&(!this.home()||!this.canSend()||this.recording())){this.microphone()}
         if(!this.home()||!this.state.picker.selectedModel){this.modelButton(false)}
         if(this.state.chat.active&&this.canSend()) { this.stop() }
+        if(!this.home()||this.canSend()||!canDictate(this.state.voice)){
         Button({type:ButtonType.Normal}) {
           Stack() {
             Image(this.primaryStop()?$r('app.media.pang_native_stop'):$r('app.media.pang_native_arrow_upward'))
@@ -318,6 +324,7 @@ export struct AgentChatInputBar {
         }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
           .enabled(this.primaryStop()||(!this.state.busy&&this.canSend()))
           .id(this.primaryStop()?'eta-stop':(!this.state.busy&&this.canSend()?'eta-send':'eta-send-disabled'))
+          .accessibilityDescription(this.primaryStop()?$r('app.string.chat_stop'):$r('app.string.focus_send'))
           .accessibilityText(this.primaryStop()?$r('app.string.chat_stop'):$r('app.string.chat_send'))
           .accessibilityDescription(this.composerAction())
           .gesture(GestureGroup(GestureMode.Exclusive,
@@ -325,8 +332,9 @@ export struct AgentChatInputBar {
               .onActionCancel(()=>{this.interruptArmed=false;}),
             TapGesture().onAction(()=>{if(this.primaryStop())this.controller?.stop();else if(!this.state.busy&&this.canSend())this.send();})
           ))
+        }
       }.width('100%')
-    }.width('100%').padding({left:S.Dp6,right:S.Dp6,top:S.Dp4,bottom:S.Dp4})
+    }.width('100%').padding({left:this.home()?S.Dp4:S.Dp6,right:this.home()?S.Dp4:S.Dp6,top:this.home()?S.Dp6:S.Dp4,bottom:this.home()?S.Dp2:S.Dp4})
       .backgroundColor($r('app.color.pang_surface')).border({width:S.Dp0_5,color:$r('app.color.pang_outline_strong')}).borderRadius(PangComposerShapes.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
       .bindSheet(this.state.sheet==='models'&&(!this.state.chat.active||!!this.state.chat.nextTurnModel),this.sheetModels,{height:SheetSize.FIT_CONTENT,detents:[SheetSize.FIT_CONTENT,SheetSize.LARGE],showClose:false,

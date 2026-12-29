@@ -112,6 +112,8 @@
         "id": "eta-appearance-open"
       }
     },
+    {"swipe":{"direction":"up","distance":0.42,"on":{"type":"Scroll"},"duration":0.42},"settle":1},
+    {"scrollTo":{"id":"pang-appearance-theme"},"only":"device"},
     {
       "waitFor": {
         "text": "主题模式"

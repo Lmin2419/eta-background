@@ -1,0 +1,15 @@
+{"name":"shell49-home-gallery","page":"pages/PangHomeGallery49","screen":{"width":822,"height":1792,"density":320,"color":"light"},"steps":[
+  {"waitFor":{"id":"eta-composer"},"timeout":18},
+  {"waitFor":{"id":"pang-dictate","enabled":true},"timeout":12},
+  {"expect":{"id":"hub-badge-tasks","text":"2"}},
+  {"expect":{"id":"hub-badge-desktop","text":"1"}},
+  {"expect":{"id":"pang-home-model-label","contains":"深度思考"}},
+  {"expectMissing":{"id":"eta-send"}},
+  {"dump":"HomeGallery"},
+  {"tap":{"id":"pang-dictate"},"settle":1.2},
+  {"waitFor":{"id":"eta-composer","contains":"周末去哪里"},"timeout":12},
+  {"expectMissing":{"id":"pang-dictate"}},
+  {"waitFor":{"id":"eta-send","enabled":true},"timeout":12},
+  {"tap":{"id":"eta-send"},"settle":1},
+  {"waitFor":{"contains":"周末去哪里","within":{"id":"eta-chat-message-list"}},"timeout":15}
+]}
