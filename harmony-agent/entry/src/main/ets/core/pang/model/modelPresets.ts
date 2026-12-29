@@ -73,11 +73,21 @@ export function presetGroupRenderKey(rows:readonly ModelPreset[]):string{
  */
 export class ModelPresetRepository{
   private tail:Promise<void>=Promise.resolve();
+  private populated=false;
+  hasSaved():boolean{return this.populated;}
   constructor(private storage:PresetStorage,private newId:()=>string){}
   private serial<T>(fn:()=>Promise<T>):Promise<T>{
     const result=this.tail.then(fn);this.tail=result.then(()=>{},()=>{});return result;
   }
-  async list():Promise<ModelPreset[]>{return this.serial(async()=>readStoredPresets(await this.storage.read()).presets);}
+  async list():Promise<ModelPreset[]>{
+    return this.serial(async()=>{
+      try{
+        const rows=readStoredPresets(await this.storage.read()).presets;
+        this.populated=rows.length>0;
+        return rows;
+      }catch(error){this.populated=false;throw error;}
+    });
+  }
   /** Keep the exact stored preset stable during one explicit local selection; no preset write. */
   selectStored(expected:ModelPreset,apply:(preset:PresetTarget)=>Promise<void>):Promise<void>{
     const captured={...expected};
@@ -100,6 +110,7 @@ export class ModelPresetRepository{
       if(!stillAvailable(selected))throw Error('model unavailable');
       doc.presets.push({id,name:name.trim(),...selected});
       await this.storage.write(JSON.stringify(doc));
+      this.populated=doc.presets.length>0;
       return doc.presets.map(preset=>({...preset}));
     });
   }
@@ -111,6 +122,7 @@ export class ModelPresetRepository{
       if(index<0||!same(doc.presets[index],old))throw Error('model preset changed');
       doc.presets[index]={...doc.presets[index],name:name.trim()};
       await this.storage.write(JSON.stringify(doc));
+      this.populated=doc.presets.length>0;
       return doc.presets.map(preset=>({...preset}));
     });
   }
@@ -122,6 +134,7 @@ export class ModelPresetRepository{
       if(index<0||!same(doc.presets[index],old))throw Error('model preset changed');
       doc.presets.splice(index,1);
       await this.storage.write(JSON.stringify(doc));
+      this.populated=doc.presets.length>0;
       return doc.presets.map(preset=>({...preset}));
     });
   }

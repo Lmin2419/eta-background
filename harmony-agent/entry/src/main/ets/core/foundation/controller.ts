@@ -330,7 +330,7 @@ export class FoundationController {
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
         attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:current.ordinary?ordinaryFailedRetryNoticeIds(presented,id,rows,messages):[], model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
         active: Boolean(activity?.active),
-        nextTurnPreset:!!this.ports.modelPresets&&!!activity?.active&&latest?.status==='running'&&latest.id===activity.id&&
+        nextTurnPreset:!!this.ports.modelPresets?.hasSaved()&&!!activity?.active&&latest?.status==='running'&&latest.id===activity.id&&
           !messageEdit&&!messageSelection.active&&!this.queueStates.get(id)?.length&&!this.queuedHandoffs.has(id), phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
       editor: this.editor.snapshot(), choices, modelQuery: this.modelQuery,
       appVersion: this.environment.appVersion+(this.environment.versionCode?' ('+this.environment.versionCode+')':''), diagnostics: this.diagnosticView()
@@ -501,6 +501,7 @@ export class FoundationController {
       this.initialLoadStarted=true;
       await this.ports.load();
       await this.ports.voicePreferences?.load().catch(()=>{});
+      await this.ports.modelPresets?.list().catch(()=>{});
       const unsent=this.ready?undefined:this.ports.drafts.unsent(this.ports.chats.conversationIds());
       if (unsent||!this.ports.chats.selectedId) {
         const opened=await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');

@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/ModelPresetsScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // The picker and settings screen share the validated preset name form.
+import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController,ShellState,emptyShellState } from '../../../core/foundation/controller';
 import { ModelPresetRepository,ModelPreset,PresetTarget,validPresetName,availablePresetModel,presetGroupRenderKey } from '../../../core/pang/model/modelPresets';
 import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
@@ -17,6 +18,7 @@ export struct PresetNameDialog{
   @Prop title:ResourceStr='';
   @Prop initial:string='';
   @State private name:string='';
+  private typedName:TypedText=new TypedText();
   @State private busy:boolean=false;
   @State private failed:boolean=false;
   onSave:(name:string)=>Promise<boolean>=async()=>false;
@@ -37,10 +39,10 @@ export struct PresetNameDialog{
     finally{if(token===this.generation)this.busy=false;}
   }
   @Builder private content(){
-    TextInput({text:this.name,placeholder:$r('app.string.model_presets_name_hint')})
+    TextInput({text:this.typedName.show(this.name),placeholder:$r('app.string.model_presets_name_hint')})
       .fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
       .backgroundColor($r('app.color.pang_surface_sunken')).caretColor($r('app.color.pang_accent')).enabled(!this.busy)
-      .id('model-preset-name').onChange((name:string)=>{this.name=name;})
+      .id('model-preset-name').onChange((name:string)=>{this.name=this.typedName.typed(name);})
     if(this.failed){
       Text($r('app.string.provider_save_failed')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_error')).margin({top:S.Dp8})
     }
