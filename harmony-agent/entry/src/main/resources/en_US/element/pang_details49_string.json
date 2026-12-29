@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "character_delete_confirm_message",
-      "value": "Delete “%1$s”? Its artwork and character memories will be removed. Existing chats are kept."
+      "value": "Delete this character profile? Artwork and memories for “%1$s” will be removed. Existing chats are kept."
     }
   ]
 }
