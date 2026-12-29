@@ -86,7 +86,7 @@ function turnElapsedMs(turn:ChatTurn):number|null {
 }
 export interface ModelChoice { key: string; profileId: string; provider: string; model: string }
 export interface PaneMutation {id:string;kind:'rename'|'delete';title:string;input:string;active:boolean;}
-export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate' }
+export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate'; modelKey?:string }
 type CompactionProblem='stopped'|'failed';
 interface ManualCompaction {id:string;turnId:string;cancelled:boolean;problem?:CompactionProblem}
 export interface ChatView {
@@ -1350,9 +1350,15 @@ export class FoundationController {
     this.queueState(id,state);
     if(!this.runtime.acceptsSupplement(id))this.runtime.stop(id,undefined,false);
   }
-  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[],voiceTurn?:VoiceTurn):Promise<void>{
+  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[],voiceTurn?:VoiceTurn,retryModelKey?:string):Promise<void>{
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
-    const choice=this.selection(id);if(!choice)throw new Error('先在“模型服务”添加服务，再选择聊天模型');
+    // Resolve only enabled models, after any destructive history prompt.
+    // Prepare attachments against that exact model before updating the chat.
+    const retryModel=retryModelKey?this.regenerationModel(retryModelKey):undefined;
+    if(retryModelKey&&!retryModel)throw Error('模型已移除或未启用，请重新选择');
+    const choice:ModelChoice|undefined=retryModel?{key:retryModel.id,profileId:retryModel.providerId,
+      provider:retryModel.providerName,model:retryModel.modelId}:this.selection(id);
+    if(!choice)throw new Error('先在“模型服务”添加服务，再选择聊天模型');
     const profile=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
     const vision=profile?.metadata?.find(m=>m.id===choice.model)?.vision!==false;
     if(keys.length&&!this.ports.attachments)throw Error('附件不可用');
@@ -1363,7 +1369,13 @@ export class FoundationController {
     }
     const input=(keys.length||prior.length)&&this.ports.attachments?await prepareAttachments(this.ports.attachments,id,keys,vision,profile?.protocol==='anthropic',prior):undefined;
     const before=reviseFromTurnId?this.attachmentSet(id):undefined;
-    await this.ports.chats.preferences(id,choice.profileId,'chat',choice.model);
+    if(retryModel&&this.selection(id)?.key!==retryModel.id){
+      const available=():boolean=>this.ports.chats.selectedId===id&&!!this.regenerationModel(retryModel.id);
+      await this.ports.chats.applyLocalModelPreset(id,choice.profileId,choice.model,null,available);
+      if(!available()||this.selection(id)?.key!==retryModel.id)throw Error('模型切换失败，请稍后重试');
+    }else{
+      await this.ports.chats.preferences(id,choice.profileId,'chat',choice.model);
+    }
     // Stop/background may occur while the durable model preference write is pending.
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     if(voiceTurn&&(this.voice.waiting()!==voiceTurn||id!==this.voiceOwner()))return;
@@ -1588,10 +1600,27 @@ export class FoundationController {
     if(durable.length!==1||live.length>1)return false;
     return failedNoticeRetryEligible(expectedConversationId,selectedId,allowed,noticeId,row,live[0]??durable[0]);
   }
-  async requestMessageMutation(messageId:string,kind:'delete'|'regenerate'):Promise<void>{
+  regenerationPicker():AgentModelPickerUiState{
+    const choice=this.selection();
+    const result=projectModelPicker(foundationPickerProviders(this.ports.profiles.document.profiles),choice?.profileId??null,choice?.key??null);
+    result.isChanging=!!this.pickerSession.pendingId;
+    return result;
+  }
+  private regenerationModel(key:string):AgentModelOptionUi|undefined{
+    const picker=this.regenerationPicker();
+    if(!picker.isChanging)for(const group of picker.providerGroups){
+      const option=group.models.find(model=>model.id===key);
+      if(option)return option;
+    }
+    return undefined;
+  }
+  async requestMessageMutation(messageId:string,kind:'delete'|'regenerate',modelKey?:string):Promise<void>{
     if(this.localSelection.active()||this.mutation||this.paneMutation)return;
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
-    this.mutation=this.revisionTarget(id,messageId,kind);this.changed();
+    if(modelKey&&(kind!=='regenerate'||!this.regenerationModel(modelKey)))return;
+    this.mutation=this.revisionTarget(id,messageId,kind);
+    if(this.mutation&&modelKey)this.mutation.modelKey=modelKey;
+    this.changed();
     if(this.mutation?.kind==='regenerate'&&this.mutation.laterTurns===0)await this.confirmMessageMutation();
   }
   dismissMessageMutation():void{this.mutation=null;this.changed();}
@@ -1604,7 +1633,8 @@ export class FoundationController {
       if(!fresh||fresh.turnId!==target.turnId||fresh.laterTurns!==target.laterTurns)throw new Error('消息状态已改变，请重新选择');
       if(target.kind==='regenerate'){
         const turn=this.ports.chats.get(target.conversationId)?.turns.find(t=>t.id===target.turnId);if(!turn)throw new Error('消息不存在');
-        await this.submit(target.conversationId,turn.request,target.turnId,undefined,turn.attachments?.filter(validAttachment));
+        await this.submit(target.conversationId,turn.request,target.turnId,undefined,
+          turn.attachments?.filter(validAttachment),undefined,target.modelKey);
       }else{
         const revised=Revision.deleteFromTurn(this.etaState(target.conversationId),target.messageId);if(!revised)throw new Error('消息不存在');
         const keys=this.attachmentSet(target.conversationId);

@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatMessageItem.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { AgentModelOptionUi,AgentModelPickerUiState,AgentModelProviderGroupUi,filterModelGroups,modelCount } from '../../../core/eta/modelPicker';
 import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
 import { capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { TaskCompletionCard } from '../../pang/tasks/TaskCompletionCard';
@@ -73,7 +74,11 @@ export struct ChatMessageItem {
   @State private replySegments:TurnSegment[]=[];
   @State private selectingText:boolean=false;
   private exportDialog:CustomDialogController|undefined=undefined;
-  private menuChoice:'select'|'edit'|'delete'|'fragment'|'export'|'regenerate'|'read'|''='';
+  @State private modelMenu:boolean=false;
+  @State private modelSheet:boolean=false;
+  @State private modelQuery:string='';
+  @State private regenModels:AgentModelPickerUiState={providerGroups:[],selectedModel:null,isChanging:false};
+  private menuChoice:'models'|'select'|'edit'|'delete'|'fragment'|'export'|'regenerate'|'read'|''='';
   private menuSelectionToken:number=0;
   private menuSelectionConversation:string='';
   private menuSelectionMessage:string='';
@@ -199,6 +204,7 @@ export struct ChatMessageItem {
     }else if(this.message.kind==='assistant'&&!this.message.isStreaming&&this.message.content===this.menuText){
       if(choice==='edit')this.controller?.editMessage(this.message.id);
       else if(choice==='export')this.exportAnswerConversation();
+      else if(choice==='models'&&this.actionsEnabled&&!this.message.unpaired)this.showRegenModels();
       else if(choice==='read'&&this.controller?.canReadReply()&&this.selection.conversationId===this.menuSelectionConversation){
         this.controller.readReply(this.menuSelectionConversation,this.menuSelectionMessage,this.menuText);
       }
@@ -219,6 +225,55 @@ export struct ChatMessageItem {
     if(this.selection.active&&receipt.active&&receipt.selectable)this.controller?.toggleMessageSelection(receipt.pageToken,receipt.conversationId,receipt.session,this.message.id);
   }
   @Builder private replySelection(){TurnSelectionContent({segments:this.replySegments})}
+  private showRegenModels():void{
+    const models=this.controller?.regenerationPicker();
+    if(!models||models.isChanging||!modelCount(models))return;
+    this.regenModels=models;this.modelQuery='';
+    if(modelCount(models)<=8)this.modelMenu=true;
+    else this.modelSheet=true;
+  }
+  private pickReplyModel(key:string):void{
+    this.modelSheet=false;this.modelMenu=false;
+    if(!this.controller||this.menuSelectionConversation!==this.controller.ports.chats.selectedId||
+      this.menuSelectionMessage!==this.message.id||this.menuText!==this.content()||
+      this.selection.active||!this.actionsEnabled||this.message.kind!=='assistant'||this.message.isStreaming)return;
+    void this.controller.requestMessageMutation(this.message.id,'regenerate',key);
+  }
+  private modelGroups():AgentModelProviderGroupUi[]{return filterModelGroups(this.regenModels,this.modelQuery);}
+  @Builder private largeModelList(){this.regenerationList(false)}
+  @Builder private smallModelList(){this.regenerationList(true)}
+  @Builder private regenerationList(compact:boolean){
+    Column({space:8}){
+      Text($r('app.string.regenerate_with_model')).fontSize(18).fontWeight(FontWeight.Medium)
+      if(!compact){
+        TextInput({text:this.modelQuery,placeholder:$r('app.string.ui_search_model_df5586')}).id('chat-regenerate-search')
+          .onChange((q:string)=>{this.modelQuery=q;})
+      }
+      Scroll(){
+        Column(){
+          ForEach(this.modelGroups(),(group:AgentModelProviderGroupUi,index:number)=>{
+            if(compact&&index>0){Divider()}
+            if(!compact&&this.modelGroups().length>1){
+              Text(group.providerName).fontSize(12).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+                .padding({left:12,top:8,bottom:2}).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+            }
+            ForEach(group.models,(model:AgentModelOptionUi)=>{
+              Button({type:ButtonType.Normal}){
+                Row({space:8}){
+                  Text(compact&&this.regenModels.providerGroups.length>1?group.providerName+' · '+model.displayName:model.displayName).layoutWeight(1).fontSize(16).fontColor($r('app.color.miuix_on_surface'))
+                  if(this.regenModels.selectedModel?.id===model.id){
+                    Image($r('app.media.ic_rounded_check')).width(20).height(20).fillColor($r('app.color.miuix_primary'))
+                  }
+                }.width('100%').padding({left:12,right:12,top:8,bottom:8})
+              }.width('100%').constraintSize({minHeight:48}).padding(0).backgroundColor(Color.Transparent)
+                .id('chat-regenerate-option-'+model.displayName).onClick(()=>this.pickReplyModel(model.id))
+                .accessibilitySelected(this.regenModels.selectedModel?.id===model.id).accessibilityText(model.displayName)
+            },(model:AgentModelOptionUi)=>model.id)
+          },(group:AgentModelProviderGroupUi)=>group.providerId)
+        }.width('100%').alignItems(HorizontalAlign.Start)
+      }.width('100%').flexShrink(1)
+    }.width(compact?232:'100%').padding(compact?8:16)
+  }
   @Builder private selectionMenu(){Menu(){
     if(!this.selection.active){
       MenuItem({content:$r('app.string.eta_select_text'),startIcon:$r('app.media.ic_outlined_short_text')})
@@ -239,6 +294,11 @@ export struct ChatMessageItem {
         MenuItem({content:$r('app.string.action_regenerate'),startIcon:$r('app.media.pang_native_reply_refresh')})
           .id('pang-answer-regenerate').enabled(this.actionsEnabled&&!(this.message as AgentMessageUi).isStreaming)
           .onClick(()=>{this.menuChoice='regenerate';})
+        if(this.controller?.regenerationPicker().providerGroups.length){
+          MenuItem({content:$r('app.string.regenerate_with_model_ellipsis'),startIcon:$r('app.media.ic_rounded_swap_vert')})
+            .id('pang-answer-models').enabled(this.actionsEnabled&&!(this.message as AgentMessageUi).isStreaming&&
+              !this.controller?.regenerationPicker().isChanging).onClick(()=>{this.menuChoice='models';})
+        }
       }
     }
     if(this.selection.selectable&&!this.selection.active){MenuItem({content:$r('app.string.message_selection_menu'),startIcon:$r('app.media.ic_rounded_checklist')})
@@ -381,6 +441,9 @@ export struct ChatMessageItem {
       bottomLeft:this.replyPage?.prefix?S.Dp0:S.Dp14,bottomRight:this.replyPage?.prefix?S.Dp0:S.Dp14}).backgroundColor(this.selection.selected?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent'))
       .id(this.selection.active?'pang-message-selection-row-'+this.message.id+(this.replyPage?.prefix?'-page-'+this.replyPage.start:''):'')
       .accessibilityGroup(this.selection.active).accessibilitySelected(this.selection.selected)
+      .bindMenu(this.modelMenu,this.smallModelList,{onDisappear:()=>{this.modelMenu=false;}})
+      .bindSheet(this.modelSheet,this.largeModelList,{height:SheetSize.FIT_CONTENT,showClose:false,
+        onWillDismiss:(dismiss:DismissSheetAction)=>{this.modelSheet=false;dismiss.dismiss();}})
       .onTouch(this.selection.active?(event:TouchEvent)=>{if(event.type===TouchType.Down)this.tappedSelection={active:this.selection.active,selectable:this.selection.selectable,selected:this.selection.selected,pageToken:this.selection.pageToken,session:this.selection.session,conversationId:this.selection.conversationId};else if(event.type===TouchType.Cancel)this.tappedSelection=null;}:undefined)
       .onClick(this.selection.active&&this.selection.selectable?()=>this.toggleSelection():undefined)
   }
