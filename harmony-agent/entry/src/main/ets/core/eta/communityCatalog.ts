@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/data/provider/CommunityCatalog.kt,
 // data/repository/CommunityCatalogRepository.kt, ui/app/CommunityCatalogStore.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { utf8Size } from './searchSuggestionsBudget';
 import { ModelDraft, emptyModelDraft } from '../modelForm';
 import { ModelProtocol, protocolName } from '../protocols';
 import { ModelReasoningCapabilities, REASONING_EFFORTS } from './protocol/providerTypes';
@@ -113,14 +114,68 @@ export function newCommunityProvider(selection:CommunityCatalogProvider,modelIds
 }
 export interface CatalogCache {raw:string;fetchedAt:number}
 export interface CommunityCatalogPort {readCache():Promise<CatalogCache|null>;readSnapshot():Promise<string>;fetch():Promise<string>;writeCache(cache:CatalogCache):Promise<void>;cancel():void;}
+// CommunityCatalogRepository.kt applies the same byte budget to the inflated
+// asset, the cache and a network response. Harmony's HTTP default is smaller.
+export const CATALOG_JSON_BYTES=16*1024*1024;
+export type CatalogFailureKind='http'|'timeout'|'host'|'ssl'|'size'|'format'|'io'|'generic';
+export class CatalogFailure extends Error {
+  kind:CatalogFailureKind;
+  status:number;
+  constructor(kind:CatalogFailureKind,status=0){
+    super('catalog '+kind);this.kind=kind;this.status=status;
+  }
+}
+export function catalogNetworkFailure(code:number):CatalogFailure{
+  switch(code){
+    case 2300006: return new CatalogFailure('host');
+    case 2300028: return new CatalogFailure('timeout');
+    case 2300035: case 2300058: case 2300059: case 2300060: case 2300077: case 2300090:
+      return new CatalogFailure('ssl');
+    case 2300063: return new CatalogFailure('size');
+    default:return new CatalogFailure(code>=2300000&&code<2400000?'io':'generic');
+  }
+}
+function readCatalog(raw:string,source:CommunityCatalogSource,at:number|null):CommunityCatalog{
+  if(raw.length>CATALOG_JSON_BYTES||raw.length>CATALOG_JSON_BYTES/3&&utf8Size(raw)>CATALOG_JSON_BYTES)
+    throw new CatalogFailure('size');
+  try{return parseCommunityCatalog(raw,source,at);}
+  catch(_){throw new CatalogFailure('format');}
+}
+function catalogIssue(error:unknown,otherwise:CatalogFailureKind):CatalogFailure{
+  return error instanceof CatalogFailure?error:new CatalogFailure(otherwise);
+}
 export class CommunityCatalogRepository {
-  constructor(private port:CommunityCatalogPort,private now:()=>number=Date.now){}
-  async loadLocal():Promise<CommunityCatalog>{try{const cache=await this.port.readCache();if(cache)return parseCommunityCatalog(cache.raw,'cache',cache.fetchedAt);}catch(_){}return parseCommunityCatalog(await this.port.readSnapshot(),'snapshot');}
-  async refresh():Promise<CommunityCatalog>{const raw=await this.port.fetch(),at=this.now();const value=parseCommunityCatalog(raw,'online',at);await this.port.writeCache({raw,fetchedAt:at});return value;}
+  constructor(private port:CommunityCatalogPort,private now:()=>number=Date.now,
+      private report:(stage:string,detail:string)=>void=()=>{}){}
+  private fail(stage:string,e:unknown,fallback:CatalogFailureKind):CatalogFailure{
+    const issue=catalogIssue(e,fallback);
+    this.report(stage,issue.kind+(issue.status?' '+String(issue.status):''));
+    return issue;
+  }
+  async loadLocal():Promise<CommunityCatalog>{
+    try{
+      const cache=await this.port.readCache();
+      if(cache)return readCatalog(cache.raw,'cache',cache.fetchedAt);
+    }catch(e){this.fail('catalog.cache.read',e,'io');}
+    try{return readCatalog(await this.port.readSnapshot(),'snapshot',null);}
+    catch(e){throw this.fail('catalog.snapshot.read',e,'io');}
+  }
+  async refresh():Promise<CommunityCatalog>{
+    let raw:string;
+    try{raw=await this.port.fetch();}
+    catch(e){throw this.fail('catalog.online.fetch',e,'generic');}
+    const at=this.now();
+    let value:CommunityCatalog;
+    try{value=readCatalog(raw,'online',at);}
+    catch(e){throw this.fail('catalog.online.parse',e,'format');}
+    try{await this.port.writeCache({raw,fetchedAt:at});}
+    catch(e){throw this.fail('catalog.cache.write',e,'io');}
+    return value;
+  }
   cancel():void{this.port.cancel();}
 }
 export interface CatalogInfo {source:CommunityCatalogSource;fetchedAt:number|null;providerCount:number}
-export interface CommunityCatalogState {info?:CatalogInfo;catalog:CommunityCatalog|null;loading:boolean;refreshing:boolean;loadError:boolean;refreshError:string;importing:boolean;query:string;modelQuery:string;protocolFilter?:ModelProtocol;selectedIds:string[];selection:CommunityCatalogProvider|null;importError:string}
+export interface CommunityCatalogState {info?:CatalogInfo;catalog:CommunityCatalog|null;loading:boolean;refreshing:boolean;loadError:boolean;loadFailure?:CatalogFailureKind;refreshError:string;failureKind?:CatalogFailureKind;httpStatus?:number;importing:boolean;query:string;modelQuery:string;protocolFilter?:ModelProtocol;selectedIds:string[];selection:CommunityCatalogProvider|null;importError:string;importIssue?:'expired'|'busy'|'write'}
 export function emptyCatalogState():CommunityCatalogState{return{catalog:null,loading:false,refreshing:false,loadError:false,refreshError:'',importing:false,query:'',modelQuery:'',selectedIds:[],selection:null,importError:''};}
 export class CommunityCatalogStore {
   state=emptyCatalogState();private loadJob:Promise<void>|undefined;private refreshJob:Promise<void>|undefined;private lastAutomaticAttempt:number|null=null;
@@ -131,11 +186,38 @@ export class CommunityCatalogStore {
     return {...this.state,info,selectedIds:this.state.selectedIds.slice()};
   }
   async openCatalog():Promise<void>{await this.ensureLoaded();const now=this.now(),c=this.state.catalog;const stale=!c||c.source==='snapshot'||c.fetchedAt===null||c.fetchedAt>now||now-c.fetchedAt>=86400000;if(stale&&(this.lastAutomaticAttempt===null||now<this.lastAutomaticAttempt||now-this.lastAutomaticAttempt>=3600000)){this.lastAutomaticAttempt=now;void this.refresh();}}
-  async ensureLoaded():Promise<void>{if(this.state.catalog)return;if(this.loadJob)return this.loadJob;this.loadJob=(async()=>{this.state.loading=true;this.state.loadError=false;this.changed();try{this.state.catalog=await this.repository.loadLocal();}catch(_){this.state.loadError=true;}finally{this.state.loading=false;this.loadJob=undefined;this.changed();}})();return this.loadJob;}
-  async refresh():Promise<void>{if(this.refreshJob)return this.refreshJob;this.refreshJob=(async()=>{this.state.refreshing=true;this.state.refreshError='';this.changed();try{this.state.catalog=await this.repository.refresh();this.state.loadError=false;}catch(_){this.state.refreshError='在线目录更新失败，仍可使用当前目录';}finally{this.state.refreshing=false;this.refreshJob=undefined;this.changed();}})();return this.refreshJob;}
+  async ensureLoaded():Promise<void>{
+    if(this.state.catalog)return;
+    if(this.loadJob)return this.loadJob;
+    this.loadJob=(async()=>{
+      this.state.loading=true;this.state.loadError=false;this.state.loadFailure=undefined;this.changed();
+      try{
+        const local=await this.repository.loadLocal();
+        if(!this.state.catalog)this.state.catalog=local;
+      }catch(e){
+        if(!this.state.catalog){this.state.loadError=true;this.state.loadFailure=catalogIssue(e,'io').kind;}
+      }finally{this.state.loading=false;this.loadJob=undefined;this.changed();}
+    })();
+    return this.loadJob;
+  }
+  async refresh():Promise<void>{
+    if(this.refreshJob)return this.refreshJob;
+    this.refreshJob=(async()=>{
+      this.state.refreshing=true;this.state.refreshError='';this.state.failureKind=undefined;
+      this.state.httpStatus=undefined;this.changed();
+      try{
+        this.state.catalog=await this.repository.refresh();this.state.loadError=false;this.state.loadFailure=undefined;
+      }catch(e){
+        const issue=catalogIssue(e,'generic');
+        this.state.failureKind=issue.kind;this.state.httpStatus=issue.status;
+        this.state.refreshError=this.state.catalog?'在线目录更新失败，仍可使用当前目录':'在线目录更新失败';
+      }finally{this.state.refreshing=false;this.refreshJob=undefined;this.changed();}
+    })();
+    return this.refreshJob;
+  }
   search(query:string):void{this.state.query=query;this.changed();}
-  providers():CommunityCatalogProvider[]{const q=this.state.query.trim().toLowerCase();return this.state.catalog?.providers.filter(p=>[p.name,p.id,p.baseUrl,catalogProtocolNames(p)].some(v=>v.toLowerCase().includes(q)))||[];}
-  choose(id:string):void{const p=this.state.catalog?.providers.find(p=>p.id===id);this.state.selection=p?{...p,models:p.models.map(m=>({...m,inputModalities:m.inputModalities.slice()}))}:null;this.state.selectedIds=[];this.state.modelQuery='';this.state.protocolFilter=undefined;this.state.importError='';this.changed();}
+  providers():CommunityCatalogProvider[]{const q=this.state.query.trim().toLowerCase();return this.state.catalog?.providers.filter(p=>[p.name,p.id,p.baseUrl,catalogProtocolNames(p),...catalogProtocols(p).map(catalogProtocolLabel)].some(v=>v.toLowerCase().includes(q)))||[];}
+  choose(id:string):void{const p=this.state.catalog?.providers.find(p=>p.id===id);this.state.selection=p?{...p,models:p.models.map(m=>({...m,inputModalities:m.inputModalities.slice()}))}:null;this.state.selectedIds=[];this.state.modelQuery='';this.state.protocolFilter=undefined;this.state.importIssue=undefined;this.state.importError='';this.changed();}
   filterProtocol(value?:ModelProtocol):void{
     if(this.state.importing||value&&!catalogProtocols(this.state.selection).includes(value))return;
     this.state.protocolFilter=value;this.changed();
@@ -145,7 +227,23 @@ export class CommunityCatalogStore {
   toggle(id:string):void{if(this.state.importing)return;this.state.selectedIds=this.state.selectedIds.includes(id)?this.state.selectedIds.filter(x=>x!==id):this.state.selectedIds.concat(id);this.changed();}
   selectVisible():void{if(this.state.importing)return;this.state.selectedIds=[...new Set([...this.state.selectedIds,...this.models().map(m=>m.modelId)])];this.changed();}
   clear():void{if(this.state.importing)return;this.state.selectedIds=[];this.changed();}
-  async importProvider():Promise<string|null>{if(this.state.importing||!this.state.selection)return null;this.state.importing=true;this.state.importError='';const selected=this.state.selection,ids=this.state.selectedIds.slice();this.changed();try{return await this.add(newCommunityProvider(selected,ids));}catch(_){this.state.importError='保存提供商失败，请重试';return null;}finally{this.state.importing=false;this.changed();}}
+  async importProvider():Promise<string|null>{
+    if(this.state.importing){
+      this.state.importIssue='busy';this.state.importError='目录导入正在进行';this.changed();return null;
+    }
+    const selected=this.state.selection,ids=this.state.selectedIds.slice();
+    if(!selected||!ids.length||ids.some(id=>!selected.models.some(model=>model.modelId===id))){
+      this.state.importIssue='expired';this.state.importError='模型选择已失效，请重新选择';this.changed();return null;
+    }
+    this.state.importing=true;this.state.importIssue=undefined;this.state.importError='';this.changed();
+    try{const id=await this.add(newCommunityProvider(selected,ids));this.state.importIssue=undefined;this.state.importError='';return id;}
+    catch(_){
+      if(this.state.selection===selected){this.state.importIssue='write';this.state.importError='保存提供商失败，请重试';}
+      return null;
+    }finally{
+      this.state.importing=false;this.changed();
+    }
+  }
 }
 
 /** Restore the newer model records omitted by the original Chat Completions-only asset.

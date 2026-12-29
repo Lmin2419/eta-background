@@ -1,4 +1,4 @@
-// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/CommunityCatalogScreens.kt @ 3b1794d.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/CommunityCatalogScreens.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TypedText } from '../../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
@@ -22,12 +22,45 @@ export struct CommunityCatalogScreen {
   private refreshRows():void{const rows=this.controller?.community?.providers()||[];const key=rows.map(p=>p.id+':'+p.models.length).join(',')+this.state.catalog.info?.fetchedAt;if(key!==this.entriesKey){this.entriesKey=key;this.source.replace(rows);}}
   private sourceLabel():Resource{return this.state.catalog.info?.source==='snapshot'?$r('app.string.eta_catalog_snapshot'):this.state.catalog.info?.source==='cache'?$r('app.string.eta_catalog_cache'):this.state.catalog.info?.source==='online'?$r('app.string.eta_catalog_online'):this.state.catalog.loading?$r('app.string.eta_catalog_loading'):$r('app.string.eta_catalog_missing');}
   @Builder private refreshButton(){Button({type:ButtonType.Normal}){Image($r('app.media.ic_rounded_refresh')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface'))}.width(S.Dp48).height(S.Dp48).backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.eta_catalog_refresh')).enabled(!this.state.catalog.loading&&!this.state.catalog.refreshing).onClick(()=>{void this.controller?.community?.refresh();})}
+  private failureText():Resource{
+    switch(this.state.catalog.failureKind){
+      case 'http':return $r('app.string.catalog_i18n_error_http',String(this.state.catalog.httpStatus));
+      case 'timeout':return $r('app.string.catalog_i18n_error_timeout');
+      case 'host':return $r('app.string.catalog_i18n_error_host');
+      case 'ssl':return $r('app.string.catalog_i18n_error_ssl');
+      case 'size':return $r('app.string.catalog_i18n_error_too_large');
+      case 'format':return $r('app.string.catalog_i18n_error_invalid_format');
+      case 'io':return $r('app.string.catalog_i18n_error_io');
+      default:return $r('app.string.catalog_i18n_error_generic');
+    }
+  }
+  private failureSummary():Resource{
+    const message=this.failureText();
+    if(!this.state.catalog.info)return message;
+    // On the Previewer the resource manager can return an empty string.
+    if(this.state.catalog.failureKind==='generic')return $r('app.string.pang_catalog_refresh_error');
+    try{
+      const resources=this.getUIContext().getHostContext()?.resourceManager;
+      const detail=this.state.catalog.failureKind==='http'?
+        resources?.getStringSync(message.id,String(this.state.catalog.httpStatus)):resources?.getStringSync(message.id);
+      if(detail)return $r('app.string.catalog_i18n_update_failed_fallback',detail);
+    }catch(_){}
+    return message;
+  }
   @Builder private status(){Column(){
     EtaPreferenceRow({title:$r('app.string.eta_catalog_title'),summary:$r('app.string.eta_catalog_key_hint')});EtaPreferenceDivider({hasLeading:false})
     EtaPreferenceRow({title:$r('app.string.eta_catalog_candidates'),summary:$r('app.string.eta_catalog_candidates_hint')});EtaPreferenceDivider({hasLeading:false})
     EtaPreferenceRow({title:this.sourceLabel(),summary:$r('app.string.eta_catalog_provider_count',this.state.catalog.info?.providerCount||0)})
     if(this.state.catalog.refreshing){EtaPreferenceDivider({hasLeading:false});EtaPreferenceRow({title:$r('app.string.eta_catalog_refreshing')})}
-    if(this.state.catalog.refreshError){EtaPreferenceDivider({hasLeading:false});EtaPreferenceRow({title:$r('app.string.pang_catalog_refresh_error')})}
+    if(this.state.catalog.refreshError){
+      EtaPreferenceDivider({hasLeading:false})
+      EtaPreferenceRow({controlId:'catalog-update-error',title:$r('app.string.catalog_i18n_update_failed'),summary:this.failureSummary()})
+    }
+    if(this.state.catalog.loadError&&!this.state.catalog.info){
+      EtaPreferenceDivider({hasLeading:false})
+      EtaPreferenceRow({controlId:'catalog-read-error',title:$r('app.string.catalog_i18n_local_load_failed'),
+        summary:this.state.catalog.loadFailure==='size'?$r('app.string.repo_err_catalog_size_limit'):$r('app.string.catalog_i18n_local_load_failed_summary')})
+    }
   }}
   @Builder private provider(p:CommunityCatalogProvider){Column(){
     Text(p.name).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
@@ -82,7 +115,12 @@ export struct CommunityCatalogProviderScreen {
     ListItem(){Column({space:S.Dp4}){
       Text($r('app.string.eta_catalog_selected',this.state.catalog.selectedIds.length,this.selectedProvider()?.models.length||0)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
       Text($r('app.string.eta_catalog_import_hint')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-      if(this.state.catalog.importError){Text($r('app.string.pang_catalog_save_error')).fontSize(F.Body2).fontColor($r('app.color.miuix_error'))}
+      if(this.state.catalog.importing){
+        Text($r('app.string.catalog_i18n_import_in_progress')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      }else if(this.state.catalog.importError){
+        Text(this.state.catalog.importIssue==='expired'?$r('app.string.catalog_i18n_selection_expired'):$r('app.string.pang_catalog_save_error'))
+          .id('catalog-import-error').fontSize(F.Body2).fontColor($r('app.color.miuix_error'))
+      }
     }.padding({left:S.Dp20,right:S.Dp20,top:S.Dp4,bottom:S.Dp4}).width('100%').alignItems(HorizontalAlign.Start)}
     ListItem(){TextInput({text:this.typedModelQuery.show(this.state.catalog.modelQuery),placeholder:$r('app.string.eta_catalog_search_models')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8}).onChange((v:string)=>this.controller?.community?.searchModels(this.typedModelQuery.typed(v)))}
     if(catalogProtocols(this.selectedProvider()).length>1){
