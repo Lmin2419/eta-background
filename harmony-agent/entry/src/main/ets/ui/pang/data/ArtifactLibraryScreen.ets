@@ -406,6 +406,9 @@ export struct ArtifactLibraryScreen {
     }.width('100%')
   }
 
+  private hasGraphicPreview():boolean{
+    return this.view().days.some(day=>day.rows.some(row=>row.entries.some(item=>item.graphicPreview===true)));
+  }
   @Builder private displayRows(){
     if(this.view().total===0&&this.view().complete){
       if(this.kind===null&&!this.query.trim()){
@@ -488,6 +491,10 @@ export struct ArtifactLibraryScreen {
             Text($r('app.string.library39_scanning')).fontSize(galleryType(T.Body,this.galleryScale)).fontColor($r('app.color.pang_text_secondary'))
           }.width('100%').justifyContent(FlexAlign.Center).id('library-scanning')
         }else{
+          if(this.kind==='web'&&this.hasGraphicPreview()){
+            Text($r('app.string.pang_gallery_static_scope')).fontSize(T.Subhead)
+              .fontColor($r('app.color.pang_text_secondary')).width('100%')
+          }
           this.displayRows()
           if(!this.catalog.entries.length&&!this.query&&!this.kind){
             Text($r('app.string.pang_gallery_scope')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
