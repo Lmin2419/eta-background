@@ -44,13 +44,17 @@ class Table(Smoke):
     def short(self):
         """筹码很少、盲注很大，几手就会输光：专门看输光以后能不能自己重开。"""
         self.shell("monkey", "-p", GAME, "-c", "android.intent.category.LAUNCHER", "1")
-        find = f"find /data/data/{GAME} /data/local/tmp/play -name config.xml 2>/dev/null || true"
+        # 安卓版直接把 HOME 和文件名拼在一起，中间没有斜杠：/data/local/tmp/playconfig.xml。
+        find = f"find /data/data/{GAME} /data/local/tmp -name '*config.xml' 2>/dev/null || true"
         path = []
         for _ in range(20):
             time.sleep(3)
             path = self.shell("sh", "-c", find).split()
             if path:
                 break
+        if not path:
+            self.main_frame("no-config")
+            self.record(self.shell("sh", "-c", f"pidof {GAME}; ls -la /data/local/tmp /data/local/tmp/play || true"))
         check(path, "the game has no config")
         time.sleep(5)
         self.shell("am", "force-stop", GAME)
@@ -60,8 +64,8 @@ class Table(Smoke):
             check(changed == 1, "no " + key)
         local = self.out / "config.xml"
         local.write_text(raw)
-        self.adb("push", str(local), "/data/local/tmp/config.xml")
-        self.shell("sh", "-c", f"cat /data/local/tmp/config.xml > {path[0]}")
+        self.adb("push", str(local), "/data/local/tmp/seed.xml")
+        self.shell("sh", "-c", f"cat /data/local/tmp/seed.xml > {path[0]}")
 
     def play(self, seconds):
         self.install()
