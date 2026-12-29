@@ -219,6 +219,8 @@ export struct SelectedTextAttachmentButton {
               this.tile('file',$r('app.string.attachment_file'),$r('app.media.pang_symbol_description'))
               this.tile('folder',$r('app.string.attachment_folder'),$r('app.media.ic_rounded_folder'))
             }.width('100%').margin({bottom:12})
+            Text($r('app.string.chat50_folder_purpose')).id('pang-attachment-folder-purpose').width('100%')
+              .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({bottom:S.Dp8})
             AttachmentEffortSlider({controller:this.controller,owner:this.owner})
             if(this.onCommand){this.pick('commands',$r('app.string.hig_commands'),$r('app.media.ic_rounded_keyboard_command_key'))}
             this.pick('path',$r('app.string.attachment_enter_path'),$r('app.media.ic_rounded_insert_drive_file'))

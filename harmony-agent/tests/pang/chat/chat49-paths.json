@@ -27,6 +27,13 @@
       "timeout": 10
     },
     {
+      "waitFor": {
+        "id": "pang-attachment-folder-purpose",
+        "contains": "发送时模型能看到这份清单"
+      },
+      "timeout": 10
+    },
+    {
       "screenshot": "tiles"
     },
     {
