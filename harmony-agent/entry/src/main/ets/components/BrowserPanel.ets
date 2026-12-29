@@ -1,5 +1,7 @@
 // Embedded ArkWeb counterpart of the PANG browser. Only site origins are saved.
 import { common } from '@kit.AbilityKit';
+import { webview } from '@kit.ArkWeb';
+import { clearBrowserData,userBrowserTarget,browserDisplayHost } from '../core/eta/browser/browserStage';
 import { preferences } from '@kit.ArkData';
 import { BrowserNavigation,BrowserPageConfirmation } from '../core/eta/browser/browserPanelState';
 import { BrowserHost } from '../platform/BrowserHost';
@@ -36,9 +38,76 @@ struct BrowserConfirmationDialog {
   }
 }
 
+@CustomDialog
+struct BrowserDataConfirmation {
+  controller?:CustomDialogController;
+  accept:()=>void=()=>{};
+  @Builder private actions(){
+    MiuixDialogActions({confirmText:$r('app.string.browser_clear_shared_data'),confirmId:'browser-data-delete',cancelId:'browser-data-cancel',
+      destructive:true,onCancel:():void=>{this.controller?.close();},onConfirm:():void=>{this.controller?.close();this.accept();}})
+  }
+  build(){
+    EtaDialogContent({title:$r('app.string.browser_clear_shared_data'),summary:$r('app.string.browser_clear_shared_data_message'),
+      content:()=>{this.actions();}}).margin(16)
+  }
+}
+
 @Component
 export struct BrowserPanel {
   chatId:string='';
+  @Prop fullScreen:boolean=false;
+  onFull:(active:boolean)=>void=()=>{};
+  @State private manual:boolean=false;
+  @State private agentUsed:boolean=false;
+  @State private menuOpen:boolean=false;
+  @State private committed:string='';
+  @State private clearing:boolean=false;
+  @State private focused:boolean=false;
+  private clearDialog?:CustomDialogController;
+  private mounted:boolean=false;
+  private setManual(value:boolean):void{
+    this.manual=value;this.host.setPaused(value);
+  }
+  private showStage(full:boolean):void{
+    this.menuOpen=false;this.setManual(full);this.onFull(full);
+  }
+  private async externalPage():Promise<void>{
+    const current=this.committed;
+    if(!current||!this.host.frameReady())return;
+    const ui=this.getUIContext();
+    try{
+      if(this.host.controller.getUrl()!==current)throw Error();
+      const safe=browserAddress(current);
+      const context=ui.getHostContext() as common.UIAbilityContext;
+      await context.startAbility({action:'ohos.want.action.viewData',uri:safe});
+    }catch(_){if(this.mounted)ui.getPromptAction().showToast({message:$r('app.string.browser_no_external_app')});}
+  }
+  private confirmSharedData():void{
+    if(this.clearing||!this.mounted)return;
+    this.clearDialog=new CustomDialogController({customStyle:true,builder:BrowserDataConfirmation({
+      accept:()=>{void this.resetBrowsing();}
+    })});
+    this.clearDialog.open();
+  }
+  private async resetBrowsing():Promise<void>{
+    if(this.clearing||!this.mounted||BrowserHost.current!==this.host)return;
+    const ui=this.getUIContext(),context=ui.getHostContext() as common.UIAbilityContext;
+    this.clearing=true;this.cancelPageDialog();this.setManual(true);
+    const ok=await clearBrowserData({
+      closePages:():void=>{
+        try{this.host.controller.stop();}catch(_){}
+        try{this.host.controller.clearHistory();}finally{this.host.release(this.chatId);this.onClose();}
+      },
+      clearCookies:async():Promise<void>=>{await webview.WebCookieManager.clearAllCookies();},
+      clearStorage:():void=>{webview.WebStorage.deleteAllData();},
+      clearCache:():void=>{webview.WebviewController.removeAllCache(true);},
+      clearSites:():void=>{
+        const store=preferences.getPreferencesSync(context,{name:'pang_browser'});
+        store.clearSync();store.flushSync();
+      }
+    });
+    if(!ok)ui.getPromptAction().showToast({message:$r('app.string.browser_user_action_failed')});
+  }
   onClose:()=>void=()=>{};
   @State private siteCount:number=0;
   private tabs:EtaListDataSource<string>=new EtaListDataSource<string>();
@@ -65,7 +134,7 @@ export struct BrowserPanel {
     const url=event.url;
     const owner=this.chatId;
     try{
-      const request=this.confirmation.ask(url,event.message,():boolean=>this.host.ready()&&this.host.owner===owner&&
+      const request=this.confirmation.ask(url,event.message,():boolean=>this.host.frameReady()&&this.host.owner===owner&&
         this.chatId===owner&&browserNavigationAllowed(url)&&this.host.controller.getUrl()===url,
         (accepted:boolean):void=>{if(accepted)event.result.handleConfirm();else event.result.handleCancel();});
       if(!request)return true;
@@ -97,13 +166,15 @@ export struct BrowserPanel {
       message:$r('app.string.pang_browser_clear_sites_hint'),
       primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
       secondaryButton:{value:$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{
-        if(this.sites!==sites||!this.host.ready())return;
+        if(this.sites!==sites||!this.host.frameReady())return;
         try{sites.clear();this.displaySites([]);this.shortcutsUnavailable=false;}catch(_){this.shortcutsUnavailable=true;}
       }}
     });
   }
   aboutToAppear():void{
+    this.mounted=true;
     this.host.activate(this.chatId,()=>this.cancelPageDialog());
+    this.host.onAgentUse=()=>{if(this.mounted)this.agentUsed=true;};
     try{
       const store=preferences.getPreferencesSync(this.getUIContext().getHostContext() as common.UIAbilityContext,{name:'pang_browser'});
       this.sites=new BrowserSites(this.chatId,{
@@ -115,6 +186,7 @@ export struct BrowserPanel {
     }catch(_){this.displaySites([]);this.shortcutsUnavailable=true;}
   }
   aboutToDisappear():void{
+    this.mounted=false;this.clearDialog?.close();this.host.onAgentUse=undefined;
     this.host.release(this.chatId);
     this.sites=undefined;
   }
@@ -122,7 +194,7 @@ export struct BrowserPanel {
     this.cancelPageDialog();
     this.external=false;
     try{
-      this.url=browserAddress(text);
+      this.url=userBrowserTarget(text);
       this.failed=false;
       this.host.invalidate();
       this.host.controller.loadUrl(this.url);
@@ -130,7 +202,7 @@ export struct BrowserPanel {
   }
   private refreshOrStop():void{
     this.cancelPageDialog();
-    if(!this.host.ready())return;
+    if(!this.host.frameReady())return;
     this.host.invalidate();
     try{
       if(this.navigation.loading){
@@ -142,7 +214,7 @@ export struct BrowserPanel {
     }catch(_){this.failed=true;}
   }
   private loadFailed(request:WebResourceRequest|undefined):void{
-    if(!request||!this.host.ready())return;
+    if(!request||!this.host.frameReady())return;
     try{
       if(!this.navigation.fail(request.getRequestUrl(),request.isMainFrame()))return;
       this.cancelPageDialog();
@@ -152,18 +224,33 @@ export struct BrowserPanel {
     this.failed=true;
   }
   private loaded(url:string):void{
-    if(!this.host.ready()||!url)return;
+    if(!this.host.frameReady()||!url)return;
     try{
       if(!this.navigation.end(url,this.host.controller.getUrl()))return;
       this.loading=false;
       if(url==='about:blank'){this.canGoBack=false;return;}
       this.canGoBack=this.host.controller.accessBackward();
-      this.url=browserAddress(url);
+      this.committed=browserAddress(url);
+      if(!this.focused)this.url=this.committed;
       if(this.sites){
         try{this.displaySites(this.sites.visit(this.url));this.shortcutsUnavailable=false;}
         catch(_){this.shortcutsUnavailable=true;}
       }
     }catch(_){this.failed=true;}
+  }
+  @Builder private browserOptions(){
+    Menu(){
+      if(!this.fullScreen){
+        MenuItem({content:$r('app.string.browser_stage_companion_title')}).id('browser-stage-open').onClick(()=>this.showStage(true))
+      }
+      if(this.committed){
+        MenuItem({content:$r('app.string.browser_open_external')}).id('browser-open-external')
+          .onClick(()=>{this.menuOpen=false;void this.externalPage();})
+      }
+      MenuItem({content:$r('app.string.browser_clear_shared_data')}).id('browser-shared-data').onClick(()=>{
+        this.menuOpen=false;this.confirmSharedData();
+      })
+    }
   }
   @Builder private icon(symbol:Resource,title:Resource,key:string,action:()=>void){
     Button({type:ButtonType.Normal}){
@@ -173,6 +260,14 @@ export struct BrowserPanel {
   }
   build(){
     Column(){
+      if(this.fullScreen){
+        Row({space:8}){
+          Text($r('app.string.browser_stage_companion_title')).fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+          Button(this.agentUsed?$r('app.string.browser_stage_resume_ai'):$r('app.string.action_back'))
+            .constraintSize({minHeight:44}).backgroundColor($r('app.color.pang_primary_button'))
+            .fontColor($r('app.color.pang_on_primary_button')).id('browser-stage-exit').onClick(()=>this.showStage(false))
+        }.width('100%').padding({left:16,right:12,top:4,bottom:4})
+      }
       Row(){
         this.icon($r('app.media.ic_rounded_arrow_back'),this.canGoBack?$r('app.string.browser_back'):$r('app.string.action_back'),'browser-back',()=>{
           this.cancelPageDialog();
@@ -183,14 +278,20 @@ export struct BrowserPanel {
             else this.onClose();
           }catch(_){this.failed=true;}
         })
-        TextInput({text:this.typed.show(this.url),placeholder:$r('app.string.browser_search_or_address')})
+        TextInput({text:this.typed.show(!this.focused&&this.committed&&this.url===this.committed?browserDisplayHost(this.committed):this.url),placeholder:$r('app.string.browser_search_or_address')})
           .layoutWeight(1).constraintSize({minHeight:48}).padding({left:8,right:8})
           .accessibilityText($r('app.string.browser_search_or_address')).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);this.external=false;this.failed=false;})
+          .onFocus(()=>{this.focused=true;}).onBlur(()=>{this.focused=false;})
           .onSubmit(()=>this.open(this.url))
         Button($r('app.string.action_open')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).constraintSize({minHeight:48,minWidth:48}).id('browser-open').onClick(()=>this.open(this.url))
         this.icon(this.loading?$r('app.media.ic_rounded_close'):$r('app.media.ic_rounded_refresh'),
           this.loading?$r('app.string.browser_stop_loading'):$r('app.string.browser_refresh'),
           'browser-refresh',()=>this.refreshOrStop())
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.ic_rounded_more_vert')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
+        }.width(40).height(40).padding(0).id('browser-options').accessibilityText($r('app.string.action_more'))
+          .backgroundColor(Color.Transparent).onClick(()=>{this.menuOpen=!this.menuOpen;})
+          .bindMenu(this.menuOpen,this.browserOptions,{onDisappear:()=>{this.menuOpen=false;}})
         this.icon($r('app.media.ic_rounded_close'),$r('app.string.browser_close_page'),'browser-close',this.onClose)
       }.width('100%')
       // The status and shortcuts share one row. A new page or an invalid
@@ -216,8 +317,9 @@ export struct BrowserPanel {
           }.width('100%')
         }
       }.width('100%').constraintSize({minHeight:48}).padding({left:8,right:8})
+      Stack(){
       Web({src:'about:blank',controller:this.host.controller}).javaScriptAccess(true).fileAccess(false)
-        .domStorageAccess(true).mixedMode(MixedMode.None).layoutWeight(1).width('100%')
+        .domStorageAccess(true).mixedMode(MixedMode.None).height('100%').width('100%')
         .onAppear(()=>{this.host.attached=true;}).onDisAppear(()=>{this.host.attached=false;this.cancelPageDialog();this.host.invalidate();})
         .onAreaChange((_previous:Area,current:Area)=>{
           this.host.setViewport(this.getUIContext().vp2px(Number(current.width)),this.getUIContext().vp2px(Number(current.height)));
@@ -225,8 +327,9 @@ export struct BrowserPanel {
         .onConfirm((event)=>event?this.confirmPage(event):false)
         .onPageBegin((event)=>{
           this.cancelPageDialog();
-          if(this.host.ready()){
+          if(this.host.frameReady()){
             this.navigation.begin(event?.url||'');
+            this.committed='';
             this.external=false;
             if(event?.url&&event.url!=='about:blank')this.failed=false;
             this.progress=this.navigation.progress;
@@ -234,7 +337,7 @@ export struct BrowserPanel {
           }
         })
         .onProgressChange((event)=>{
-          if(!this.host.ready()||!this.navigation.loading||!event)return;
+          if(!this.host.frameReady()||!this.navigation.loading||!event)return;
           this.navigation.progressChanged(event.newProgress);
           this.progress=this.navigation.progress;
         })
@@ -253,6 +356,16 @@ export struct BrowserPanel {
           this.failed=true;
           return true;
         })
+        if(!this.committed&&!this.loading&&!this.agentUsed){
+          Column({space:8}){
+            Text($r('app.string.browser_stage_companion_title')).fontSize(F.Body1).fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+            Text(this.failed?$r('app.string.browser_user_action_failed'):$r('app.string.browser_search_or_address'))
+              .fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+          }.width('100%').height('100%').padding(16).justifyContent(FlexAlign.Center)
+            .backgroundColor($r('app.color.pang_canvas')).hitTestBehavior(HitTestMode.None)
+        }
+      }.layoutWeight(1).width('100%')
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
   }
 }

@@ -70,5 +70,9 @@
   {
     "file": "media49-gallery-in-app.json",
     "page": "pages/PangGeneratedPreview"
+  },
+  {
+    "file": "media49-browser-stage-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

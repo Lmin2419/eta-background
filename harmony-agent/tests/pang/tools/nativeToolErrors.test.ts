@@ -281,3 +281,31 @@ test('modelScreenshotRetainsViewportPixelsWhilePreviewStaysIndependent',async()=
   assert.deepEqual([draws,encoded,released,closed],[2,2,2,2]);
   host.release('visible');
 });
+
+test('full-screen takeover revokes an in-flight read and blocks AI until the user returns control',async()=>{
+  let loads=0,scripts=0,finish:(value:string)=>void=()=>{};
+  class Controller {
+    static enableWholeWebPageDrawing(){}
+    loadUrl(){loads++;}
+    runJavaScript():Promise<string>{scripts++;return new Promise(resolve=>{finish=resolve;});}
+  }
+  interface ManagedHost extends Host {
+    ready():boolean;frameReady():boolean;setPaused(paused:boolean):void;onAgentUse?:()=>void;
+  }
+  const {BrowserHost}=adapter<{BrowserHost:new()=>ManagedHost}>('BrowserHost',{
+    '@kit.ArkWeb':{webview:{WebviewController:Controller}},
+    '@kit.ArkTS':{},'@kit.ImageKit':{},
+    '../core/browser':{BrowserTools:class {invalidate(){}}},
+    '../core/eta/browser/browserPanelState':panel
+  });
+  const host=new BrowserHost();let badges=0;
+  host.activate('owner');host.attached=true;host.onAgentUse=()=>{badges++;};
+  const pending=host.script('read');host.setPaused(true);finish('old');
+  await assert.rejects(pending);assert.equal(host.ready(),false);assert.equal(host.frameReady(),true);
+  await assert.rejects(host.navigate('https://example.com'));await assert.rejects(host.script('read'));
+  await assert.rejects(host.snapshot());
+  assert.deepEqual([loads,scripts,badges],[0,1,1]);
+  host.setPaused(false);await host.navigate('https://example.com');
+  assert.deepEqual([loads,scripts,badges],[1,1,2]);host.release('owner');
+  host.setPaused(false);assert.equal(host.frameReady(),false);
+});
