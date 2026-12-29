@@ -7,9 +7,19 @@ import { FrameWindow, FrameWindowStats } from '../core/diagnostic/renderMetrics'
 // API 20 does not publish Android's TOTAL_DURATION or GPU_DURATION.
 // Measure only work from the frame callback to ArkUI's willDraw event.
 // A single monotonic clock is used at both ends, even on variable-rate panels.
-function activeNs():number{return systemDateTime.getUptime(systemDateTime.TimeType.ACTIVE,true);}
+function activeNs():number{
+  const value=systemDateTime.getUptime(systemDateTime.TimeType.ACTIVE,true);
+  if(!Number.isFinite(value)||value<0)throw Error('Invalid frame timestamp');
+  return value;
+}
 export function renderDevice():string{
-  return deviceInfo.manufacture+' '+deviceInfo.productModel+' · '+deviceInfo.osFullName+' (API '+deviceInfo.sdkApiVersion+')';
+  // A simulator or unavailable device profile must not prevent copying real timing data.
+  try{
+    const product=[deviceInfo.manufacture,deviceInfo.productModel].filter((s:string)=>!!s?.trim()).join(' ');
+    const os=deviceInfo.osFullName?.trim()||'HarmonyOS';
+    const api=deviceInfo.sdkApiVersion;
+    return (product?product+' · ':'')+os+(Number.isInteger(api)&&api>0?' (API '+api+')':'');
+  }catch(_){return 'HarmonyOS';}
 }
 
 export class RenderTiming extends FrameCallback {
@@ -25,6 +35,7 @@ export class RenderTiming extends FrameCallback {
     if(!this.live||this.begin<0)return;
     try{
       const end=activeNs();
+      if(end<this.begin||end<this.refreshed)throw Error('Clock moved backwards');
       this.window.add(end,end-this.begin);
       this.begin=-1;
       if(this.refreshed<0||end-this.refreshed>=250000000){

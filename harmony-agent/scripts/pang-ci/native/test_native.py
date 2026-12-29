@@ -114,6 +114,13 @@ class Native(unittest.TestCase):
         self.addCleanup(server.server_close); self.addCleanup(server.shutdown); model_server.time.sleep = lambda _: None
         ask = lambda text: urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(f'http://127.0.0.1:{server.server_port}/v1/chat/completions', json.dumps({'stream': True, 'messages': [{'role': 'user', 'content': text}]}).encode())).read().decode()
         self.assertIn('[DONE]', ask('hi')); self.assertNotIn('usage', ask('hi')); self.assertIn('"total_tokens": 15', ask('usage-fixture-40'))
+        for text, amount in (('chart-card-49', 24), ('revise-chart-49', 57)):
+            rows = ask(text).splitlines()
+            events = [json.loads(row[6:]) for row in rows if row.startswith('data: {')]
+            card = ''.join(e['choices'][0]['delta'].get('content', '') for e in events if e.get('choices'))
+            self.assertEqual(card, '```chart\n{"kind":"bar","title":"Weekly","data":[["Mon",'+str(amount)+'],["Tue",33]]}\n```')
+            self.assertIn('data: [DONE]', rows)
+            self.assertNotIn('Weekly', ask(text + '-other'))
         thinking = ask('thinking-fixture-41')
         self.assertLess(thinking.index('Recorded fixture thought A.'), thinking.index('Recorded fixture thought B.'))
         self.assertLess(thinking.index('Recorded fixture thought B.'), thinking.index('Synthetic final answer.'))
