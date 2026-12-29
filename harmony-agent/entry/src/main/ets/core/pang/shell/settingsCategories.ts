@@ -70,6 +70,7 @@ const SETTING_WORDS:Record<string,string>={
   background_notifications_title:'eta_settings_background',
   task37_show_locked:'eta_settings_background',
   appearance_title:'settings_words_appearance',
+  run_indicators_title:'settings_words_run_indicators',
   ui_permission_health_3048bb:'settings_words_permissions',
   desktop_title:'settings_words_computer',
   speech_settings_title:'settings_words_speech',
@@ -121,12 +122,17 @@ export interface PangSettingsAvailability {
   readonly localRoles?: boolean;
   /** 手机操作、试一试、导出运行诊断：本应用自己的页面，都接好了才显示。 */
   readonly harmonyEntries?: boolean;
+  readonly appUpdates?:boolean;
   readonly sourceLink?: boolean;
   /** 各条线已经能打开的页面，对应的行自动出现。 */
   readonly linePages?: boolean;
   readonly runtimePreferences?:boolean;
+  readonly runIndicators?:boolean;
   readonly defaultEffort?:boolean;
   readonly completionReview?:boolean;
+  readonly browserTools?:boolean;
+  readonly startupConversation?:boolean;
+  readonly foldFinished?:boolean;
   readonly taskScreen?:boolean;
   readonly taskVisibility?:boolean;
   readonly storageCleanup?:boolean;
@@ -136,8 +142,12 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   const rows=['ui_model_provider_e8c7f5','ui_about_version_title'];
   if(value.memory)rows.push('ui_memory_b55ff5');
   if(value.appearance)rows.push('appearance_title','appearance_turn_stats');
+  if(value.appearance&&value.runIndicators)rows.push('run_indicators_title');
   if(value.runtimePreferences&&value.defaultEffort)rows.push('settings_default_reasoning_effort');
   if(value.appearance&&value.completionReview)rows.push('completion_review_setting');
+  if(value.runtimePreferences&&value.startupConversation)rows.push('settings_startup_conversation');
+  if(value.appearance&&value.foldFinished)rows.push('appearance_fold_process');
+  if(value.browserTools)rows.push('ui_enable_web_browsing_tools_8b6b03');
   if(value.taskScreen)rows.push('settings_keep_screen_on');
   if(value.taskVisibility){
     rows.push('background_notifications_title');
@@ -152,6 +162,7 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.appearance&&value.harmonyEntries)rows.push('appearance_render_diagnostics');
   if(value.localRoles&&(!value.linePages||!linePageForSettingRow('eta_characters')))rows.push('pang_role_title');
   if(value.harmonyEntries)rows.push('phone_ops_title','pang_probe_title','background_diagnostics_title');
+  if(value.appUpdates)rows.push('ui_about_update_title');
   if(value.sourceLink)rows.push('ui_about_github_star_title');
   if(value.linePages)rows.push(...linePageSettingRows().filter(row=>(row!=='task_evidence_storage'||value.storageCleanup===true)&&(row!=='capability_workspace'||value.workspace===true)&&(row!=='eta_characters'||value.localRoles===true)&&((row!=='compaction_settings_title'&&row!=='conversation_title_settings_title')||value.runtimePreferences===true)));
   return rows;

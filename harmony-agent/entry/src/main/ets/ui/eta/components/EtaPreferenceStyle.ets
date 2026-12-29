@@ -37,15 +37,16 @@ export struct EtaPreferenceGroupTitle {
 }
 @Component
 export struct EtaPreferenceIcon {
+  @Consume('pangSettingsRows49') private settings:boolean=false;
   @Prop icon: Resource = $r('app.media.ic_rounded_settings');
   @Prop optical: boolean = false;
   @Prop isEnabled: boolean = true;
   @Prop color: ResourceColor = $r('app.color.miuix_on_background');
   build() {
     Stack() {
-      Image(this.icon).width(this.optical ? P.OpticalIconSize : P.IconSize)
-        .height(this.optical ? P.OpticalIconSize : P.IconSize)
-        .fillColor(this.isEnabled ? this.color : $r('app.color.miuix_disabled_on_surface'))
+      Image(this.icon).width(this.settings||this.optical ? P.OpticalIconSize : P.IconSize)
+        .height(this.settings||this.optical ? P.OpticalIconSize : P.IconSize)
+        .fillColor(this.isEnabled ? (this.settings?$r('app.color.pang_text_secondary'):this.color) : $r('app.color.miuix_disabled_on_surface'))
     }.width(P.IconSize).height(P.IconSize).accessibilityLevel('no')
   }
 }

@@ -75,10 +75,6 @@
     {
       "name": "pang_task_running_here",
       "value": "正在运行，离开应用会停止"
-    },
-    {
-      "name": "pang_task_archive_missing",
-      "value": "归档对话已移除，请在任务详情查看结果"
     }
   ]
 }

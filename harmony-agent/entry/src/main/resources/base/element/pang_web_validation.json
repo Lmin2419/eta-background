@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_web_invalid_body",
+      "value": "请检查请求体模板的 JSON 格式"
+    },
+    {
+      "name": "pang_web_enhancement_access",
+      "value": "普通网页直接读取。需要 JavaScript 时，可在对话的内置浏览器打开页面，确认后读取动态正文。接口地址仅支持 HTTPS。"
+    }
+  ]
+}

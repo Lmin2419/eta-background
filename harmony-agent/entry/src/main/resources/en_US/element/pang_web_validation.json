@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_web_invalid_body",
+      "value": "Check the JSON request body template"
+    },
+    {
+      "name": "pang_web_enhancement_access",
+      "value": "Regular pages are read directly. For JavaScript pages, open the page in the in-chat browser and confirm access to its rendered text. Endpoints must use HTTPS."
+    }
+  ]
+}

@@ -1,4 +1,11 @@
 [
+  {"file":"task49-startup-notice.json","page":"pages/PangStartupNoticePreview"},
+  {"file":"task49-settings-rows.json","page":"pages/FoundationPreview"},
+  {"file":"task49-update.json","page":"pages/FoundationPreview"},
+  {"file":"task49-run-indicators.json","page":"pages/FoundationPreview"},
+  {"file":"task49-tool-actions.json","page":"pages/PangPersonalRemindersPreview"},
+  {"file":"task49-browser-group.json","page":"pages/FoundationPreview"},
+  {"file":"task49-web-tools.json","page":"pages/FoundationPreview"},
   {"file":"task49-runtime.json","page":"pages/PangPersonalRemindersPreview"},
   {"file":"task49-lock.json","page":"pages/PangPersonalRemindersPreview"},
   {"file":"task49-completion.json","page":"pages/FoundationPreview"},

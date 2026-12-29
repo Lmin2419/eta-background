@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "task49_run_indicators_summary",
+      "value": "屏幕流光、顶部横条和电脑任务提示"
+    },
+    {
+      "name": "task49_update_open_failed",
+      "value": "打不开下载页，请稍后重试"
+    },
+    {
+      "name": "task49_no_harmony_package",
+      "value": "暂无鸿蒙安装包"
+    },
+    {
+      "name": "task49_github_source_hint",
+      "value": "PANG 基于开源项目 Eta 改造（GPL-3.0）"
+    }
+  ]
+}

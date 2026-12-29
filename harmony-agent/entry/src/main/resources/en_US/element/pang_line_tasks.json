@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "appearance_fold_process",
+      "value": "Fold Finished Process"
+    },
+    {
       "name": "common_tasks_conflict",
       "value": "This task changed elsewhere. Close the editor and reopen the latest version before saving."
     },
@@ -97,6 +101,14 @@
       "value": "Details"
     },
     {
+      "name": "crash_notice_last_exit",
+      "value": "PANG closed unexpectedly last time. The record is saved on this phone."
+    },
+    {
+      "name": "crash_notice_view",
+      "value": "View"
+    },
+    {
       "name": "desktop_entry",
       "value": "Computer"
     },
@@ -141,6 +153,14 @@
       "value": "Unlock to see details."
     },
     {
+      "name": "image_gen_configure_action",
+      "value": "Set up image generation"
+    },
+    {
+      "name": "image_gen_enabled_with_backend",
+      "value": "On · %1$s"
+    },
+    {
       "name": "keep_screen_on_mode_all",
       "value": "All tasks"
     },
@@ -155,6 +175,14 @@
     {
       "name": "keep_screen_on_mode_off_summary",
       "value": "Running tasks never keep the screen awake; it sleeps as the system decides"
+    },
+    {
+      "name": "launcher_conversation_missing",
+      "value": "This conversation is no longer available."
+    },
+    {
+      "name": "model_presets_saved",
+      "value": "Saved preset “%1$s”"
     },
     {
       "name": "route_scheduled_task_detail",
@@ -585,6 +613,10 @@
       "value": "Quick start"
     },
     {
+      "name": "scheduled_run_no_conversation",
+      "value": "This run has no conversation to show yet"
+    },
+    {
       "name": "scheduled_schedule_wifi",
       "value": "When joining Wi-Fi \"%1$s\""
     },
@@ -925,6 +957,10 @@
       "value": "PANG is working on a task"
     },
     {
+      "name": "tools_shared_requirement",
+      "value": "%1$d tools below are waiting for this"
+    },
+    {
       "name": "turn_no_prompt",
       "value": "Couldn't find the request for this answer"
     },
@@ -947,6 +983,42 @@
     {
       "name": "turn_saved_common",
       "value": "Saved to common tasks"
+    },
+    {
+      "name": "ui_misc_not_enabled",
+      "value": "Off"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_headers_invalid",
+      "value": "Invalid custom fetch header format"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_url_invalid",
+      "value": "Custom fetch endpoint must be a valid HTTP(S) address"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_url_required",
+      "value": "Enter a custom fetch endpoint URL"
+    },
+    {
+      "name": "ui_misc_web_custom_search_headers_invalid",
+      "value": "Invalid custom search header format"
+    },
+    {
+      "name": "ui_misc_web_custom_search_url_invalid",
+      "value": "Custom search endpoint must be a valid HTTP(S) address"
+    },
+    {
+      "name": "ui_misc_web_custom_search_url_required",
+      "value": "Enter a custom search endpoint URL"
+    },
+    {
+      "name": "ui_misc_web_deepseek_key_required",
+      "value": "Enter a DeepSeek API Key, or configure DeepSeek in Model Providers first"
+    },
+    {
+      "name": "ui_misc_web_deepseek_url_invalid",
+      "value": "DeepSeek Base URL must be a valid HTTP(S) address"
     }
   ]
 }

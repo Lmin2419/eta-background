@@ -6,6 +6,15 @@ export type HealthKind='anr'|'native'|'js'|'low_memory'|'resource';
 export interface Incident {
   time:number; kind:HealthKind; observed?:boolean; uptimeMs?:number; code?:number;
 }
+// StartupGuard.kt: memory pressure and ordinary resource reclamation are not crashes.
+export function unseenCrashTime(rows:Incident[],seen:number,now:number):number{
+  let latest=0;
+  for(const row of rows){
+    if(row.kind!=='js'&&row.kind!=='native'&&row.kind!=='anr')continue;
+    if(row.time>seen&&row.time<=now&&now-row.time<=72*60*60*1000)latest=Math.max(latest,row.time);
+  }
+  return latest;
+}
 export interface TimedStep { step:string; elapsed:number }
 export interface StartTiming {
   time:number; cold:boolean; total:number; process:number; activity:number; frame:number;

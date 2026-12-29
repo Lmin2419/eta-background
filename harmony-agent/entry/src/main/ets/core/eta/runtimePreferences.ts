@@ -3,6 +3,7 @@
 import { ReasoningEffort, REASONING_EFFORTS } from './protocol/providerTypes';
 export interface RuntimePreferences {
   thinkingEnabled:boolean;
+  startupConversationMode?:'new_conversation'|'resume_last';
   defaultEffort?:ReasoningEffort;
   autoCompactionEnabled:boolean;
   backgroundCompaction?:boolean;
@@ -29,6 +30,10 @@ function validated(value:RuntimePreferences):RuntimePreferences {
     (value.titleModel!==undefined&&(typeof value.titleModel!=='string'||value.titleModel.length>385))||
     (value.titleEffort!=null&&!REASONING_EFFORTS.includes(value.titleEffort)))throw Error('运行偏好无效，原文件已保留');
   const result:RuntimePreferences={thinkingEnabled:value.thinkingEnabled,autoCompactionEnabled:value.autoCompactionEnabled};
+  // Settings.kt: missing or unrecognised values retain the previous selection.
+  if(value.startupConversationMode==='new_conversation'||value.startupConversationMode==='resume_last'){
+    result.startupConversationMode=value.startupConversationMode;
+  }
   if(value.defaultEffort!==undefined)result.defaultEffort=value.defaultEffort;
   if(value.backgroundCompaction!==undefined)result.backgroundCompaction=value.backgroundCompaction;
   if(value.compactionModel!==undefined)result.compactionModel=value.compactionModel;
