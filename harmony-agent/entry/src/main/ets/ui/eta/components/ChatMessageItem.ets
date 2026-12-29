@@ -4,6 +4,7 @@ import { MessageSourcesPill } from '../../pang/chat/MessageSourcesSheet';
 import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
 import { capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { FoundationController } from '../../../core/foundation/controller';
+import { CitationSource } from '../../../core/pang/chat/messageSources';
 import { CitationHost,CitationPreview,resolveDocumentCitation } from '../../../core/pang/media/documentCitation';
 import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
 import { AgentChatMessageUi, UserMessageUi, AgentMessageUi, ThinkingMessageUi, SystemNoticeMessageUi, userMessage } from '../../../core/eta/model/conversation';
@@ -48,13 +49,21 @@ export struct ThinkingRow {
 export struct ChatMessageItem {
   controller:FoundationController|undefined=undefined;
   @Prop replyPage:ReplyPage|undefined=undefined;
-  @Prop message:AgentChatMessageUi=userMessage('','');
-  @Prop selection:ChatSelectionRow={active:false,selectable:false,selected:false,pageToken:0,session:0,conversationId:''};
+  @Prop @Watch('synchronizeSources') message:AgentChatMessageUi=userMessage('','');
+  @Prop @Watch('synchronizeSources') selection:ChatSelectionRow={active:false,selectable:false,selected:false,pageToken:0,session:0,conversationId:''};
   @Prop actionsEnabled:boolean=true;
   @Prop showTurnStats:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
   @State private citation:CitationPreview|undefined=undefined;
+  @Provide('pangAnswerSources') private answerSources:CitationSource[]=[];
+  private synchronizeSources():void {
+    const sources=this.message.kind==='assistant'&&!this.message.isStreaming&&!this.selection.active?this.message.sources:undefined;
+    if(!this.answerSources.length&&!sources?.length)return;
+    if(sources&&this.answerSources.length===sources.length&&sources.every((source:CitationSource,index:number)=>
+      this.answerSources[index].url===source.url&&this.answerSources[index].title===source.title))return;
+    this.answerSources=sources||[];
+  }
   @Provide('pangCitationHost') private citations:CitationHost={open:(link:string):void=>this.openCitation(link)};
   private openCitation(link:string):void{
     if(this.selection.active||this.message.kind!=='assistant'||this.message.isStreaming||this.citation)return;
@@ -79,6 +88,7 @@ export struct ChatMessageItem {
   private menuText:string='';
   private tappedSelection:ChatSelectionRow|null=null;
   aboutToAppear():void {
+    this.synchronizeSources();
     if(this.replyPage&&!this.replyPage.prefix&&this.message.kind==='assistant'&&!this.message.isStreaming){
       const state=this.store?.get(this.message.id).state;
       this.revealed=!!state?.snapshot?.completedDocumentFor(this.message.content)&&state.revealCoordinator.drained;

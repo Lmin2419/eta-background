@@ -21,3 +21,4 @@
 | CharacterLibraryStore.kt | 8 → 0 | 本行所在提交 | library49-character-editor-in-app、character-in-app-preview | 新建角色、复制与删除等写入操作接入本地化反馈，失败不丢编辑内容。预览确认空名不能保存、原有角色可重开，已验证高级字段、复制与删除。 |
 | CharacterDetailScreen.kt 反馈 | 删除确认 | c439680f0 | 40-pang-local-role-library、character-original-layout-preview | 云检 52509207151 发现新版说明丢失原确认句，现同时说明删除的是哪一位角色、对应图片与剧情记忆会删除、已有会话会保留。未改用例。分享云检 52507097299、二维码云检 52508142552 已通过。 |
 | MessageSourcesSheet.kt | 2 → 0 | 本行所在提交 | library49-sources-in-app、messageSources49.test.ts | 搜索工具或服务商提供的网址按原序去重，持久化并往返安卓备份。回答下方来源入口打开标题、域名与原始链接，拒绝危险网址。原生首页发问、展开、关掉和重开 20 步通过。55 项测试和 SDK 编译通过，系统外链待设备验证。角色库上版云检 52513626969 通过。 |
+| MessageCitation.kt | 1 → 0 | 本行所在提交 | library49-citations-in-app、messageCitation49.test.ts | 编号与来源列表共用同一顺序，点编号先显示标题和真实域名，确认后才打开。原始公式、代码、普通链接、失效来源不误触。22 项测试、首页点击两个不同编号 19 步、重开链接和公式复制 94 步通过。预览器将同一行所有 Span 边界报告为整行，测试用实测偏移点击对应编号。 |
