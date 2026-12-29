@@ -16,6 +16,26 @@ function title(value:string):string{
   return (value.split(/[\r\n]/).map(line=>line.trim()).find(Boolean)||'')
     .replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,80).replace(/[\ud800-\udbff]$/,'');
 }
+// Old and interrupted preference writes must never supply arbitrary fields to FormKit.
+export function readCachedWidget(raw:string):WidgetState|undefined{
+  if(!raw)return undefined;
+  try{
+    const state=JSON.parse(raw) as WidgetState;
+    if(!state||!Number.isSafeInteger(state.active)||state.active<0||typeof state.task!=='string'||
+      !Array.isArray(state.recent)||state.recent.some(chat=>!chat||typeof chat.id!=='string'||!chat.id||
+        typeof chat.title!=='string'))return undefined;
+    const result:WidgetState={active:state.active,task:state.task,
+      recent:state.recent.map(chat=>({id:chat.id,title:title(chat.title)}))};
+    if(typeof state.taskTitle==='string')result.taskTitle=title(state.taskTitle);
+    if(state.finished==='success'||state.finished==='failed'||state.finished==='attention')result.finished=state.finished;
+    if(state.needsSetup===true)result.needsSetup=true;
+    if(state.step!==undefined&&state.total!==undefined&&Number.isSafeInteger(state.step)&&
+      Number.isSafeInteger(state.total)&&state.step>=0&&state.step<=state.total){
+      result.step=state.step;result.total=state.total;
+    }
+    return result;
+  }catch(_){return undefined;}
+}
 type WidgetSource=Pick<ConversationSummary,'id'|'title'|'count'|'archived'|'updatedAt'>;
 /** The desktop receives a title, numeric step and terminal status only. Neither
  * the plan text nor the prompts, tool details or provider configuration leave the app. */
