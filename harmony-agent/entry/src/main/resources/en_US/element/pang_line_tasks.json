@@ -947,6 +947,38 @@
     {
       "name": "turn_saved_common",
       "value": "Saved to common tasks"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_headers_invalid",
+      "value": "Invalid custom fetch header format"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_url_invalid",
+      "value": "Custom fetch endpoint must be a valid HTTP(S) address"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_url_required",
+      "value": "Enter a custom fetch endpoint URL"
+    },
+    {
+      "name": "ui_misc_web_custom_search_headers_invalid",
+      "value": "Invalid custom search header format"
+    },
+    {
+      "name": "ui_misc_web_custom_search_url_invalid",
+      "value": "Custom search endpoint must be a valid HTTP(S) address"
+    },
+    {
+      "name": "ui_misc_web_custom_search_url_required",
+      "value": "Enter a custom search endpoint URL"
+    },
+    {
+      "name": "ui_misc_web_deepseek_key_required",
+      "value": "Enter a DeepSeek API Key, or configure DeepSeek in Model Providers first"
+    },
+    {
+      "name": "ui_misc_web_deepseek_url_invalid",
+      "value": "DeepSeek Base URL must be a valid HTTP(S) address"
     }
   ]
 }
