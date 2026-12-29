@@ -1,0 +1,159 @@
+{
+  "name": "media50-browser-submit-in-app",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 780,
+    "height": 1648,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-chat-browser"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "browser-options"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "browser-stage-open"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "browser-stage-open"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "browser-stage-exit"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "tap": {
+        "id": "browser-address"
+      },
+      "settle": 1.2
+    },
+    {
+      "expectMissing": {
+        "id": "browser-forward"
+      }
+    },
+    {
+      "tap": {
+        "id": "browser-open"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "browser-error"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "browser-forward"
+      }
+    },
+    {
+      "screenshot": "BlankError"
+    },
+    {
+      "type": "https://example.invalid/notes"
+    },
+    {
+      "waitFor": {
+        "id": "browser-address",
+        "contains": "https://example.invalid/notes"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Typing"
+    },
+    {
+      "tap": {
+        "id": "browser-open"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "browser-forward",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Address"
+    },
+    {
+      "waitFor": {
+        "id": "browser-stage-exit"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "browser-stage-exit"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "browser-error"
+      }
+    }
+  ],
+  "devicePage": "pages/Index"
+}

@@ -299,6 +299,9 @@ export struct BrowserPanel {
     this.external=false;
     try{
       this.url=userBrowserTarget(text);
+      // Android navigate() dismisses the keyboard only after resolving a valid target.
+      // ArkWeb can reject the request without ever taking focus from the address field.
+      if(this.focused)this.getUIContext().getFocusController().clearFocus();
       this.failed=false;
       this.host.invalidate();
       this.applyViewport(this.desktop);
