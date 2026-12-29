@@ -36,6 +36,7 @@ export struct HomeRunningStrip {
       }.width('100%')
     }.width('100%').constraintSize({minHeight:52,maxWidth:640}).padding({left:14,right:14,top:8,bottom:8})
       .borderRadius(16).backgroundColor($r('app.color.pang_surface_raised')).id('pang-local-task-capsule')
-      .enabled(!this.busy).accessibilityText($r('app.string.pang_tasks_title')).onClick(this.onOpen)
+      .enabled(!this.busy).accessibilityText(this.item.extra>0?
+        $r('app.string.eta_background_tasks_count',this.item.extra+1):$r('app.string.pang_tasks_title')).onClick(this.onOpen)
   }
 }
