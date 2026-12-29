@@ -76,7 +76,7 @@ export struct AgentAppShell {
     if(!this.state.browserOpen||this.browserFull||this.browserWidthVp>0||this.browserMode==='hidden')return 0;
     if(this.browserMode==='capsule')return 52;
     const canvas=stageCanvasHeight(this.desktopCanvas,this.widthVp-44,this.homeHeight+56);
-    return canvas+48+48+44+12;
+    return canvas+56+48+44+12;
   }
   private browserReply():boolean{
     const messages=this.state.chat.messages;
@@ -212,16 +212,16 @@ export struct AgentAppShell {
             .visibility(this.state.browserOpen&&this.browserFull?Visibility.None:Visibility.Visible)
           if(this.state.browserOpen){
             Column(){
-              BrowserPanel({chatId:this.state.chat.id,fullScreen:this.browserFull,wide:this.browserWidthVp>0,
+              BrowserPanel({chatId:this.state.chat.id,fullScreen:this.browserFull,wide:this.browserWidthVp>0,compactBar:this.widthVp<380,
                 running:this.state.chat.active,reply:this.browserReply(),requestOpen:this.browserReopen,
                 keyboard:this.keyboardVisible,hasAttachments:!!this.state.chat.attachments?.length,
-                onDockMode:(mode:DockMode)=>{this.browserMode=mode;},onFull:(active:boolean)=>{this.browserFull=active;},
+                onDesktop:(value:boolean)=>{this.desktopCanvas=value;},onDockMode:(mode:DockMode)=>{this.browserMode=mode;},onFull:(active:boolean)=>{this.browserFull=active;},
                 onClose:()=>{this.browserFull=false;this.controller?.toggleBrowser();}})
             }.id(this.browserWidthVp>0?'pang-browser-companion':'pang-browser-inline')
               .width(this.browserFull?'100%':this.browserWidthVp>0?this.browserWidthVp:'100%')
               .height(this.browserFull||this.browserWidthVp>0?'100%':this.browserHeight())
               .margin({bottom:this.browserFull||this.browserWidthVp>0?0:this.composerHeight})
-              .onDisAppear(()=>{this.browserFull=false;this.browserMode='expanded';})
+              .onDisAppear(()=>{this.browserFull=false;this.browserMode='expanded';this.desktopCanvas=false;})
           }
         }.width('100%').layoutWeight(1).onAreaChange((_before:Area,current:Area)=>{
           const pane=browserCompanionPaneWidth(Number(current.width));

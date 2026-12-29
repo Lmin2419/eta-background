@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "browser_stage_desktop_mode",
+      "value": "桌面版视图"
+    },
+    {
+      "name": "browser_stage_mobile_mode",
+      "value": "移动版视图"
+    }
+  ]
+}

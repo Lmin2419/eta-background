@@ -78,5 +78,9 @@
   {
     "file": "media49-browser-dock-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-browser-address-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
