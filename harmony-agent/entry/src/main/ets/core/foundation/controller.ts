@@ -62,7 +62,7 @@ import type { LocalMessageSelectionContext } from '../pang/data/localMessageSele
 import type { ExplicitLongImageSelection } from '../pang/data/selectedLongImageText';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
 import { chatFallback, ChatFeedback, historyPreview, revisionWasCompacted } from '../pang/chat/appState';
-import { NetworkAvailability,requiresNetwork,waitingMarker } from '../pang/chat/network';
+import { NetworkAvailability,requiresNetwork,waitingMarker,waitingHost } from '../pang/chat/network';
 import { branchPoint,canRecheck } from '../pang/chat/replyActions';
 import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
@@ -1447,7 +1447,9 @@ export class FoundationController {
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     if(voiceTurn&&(this.voice.waiting()!==voiceTurn||id!==this.voiceOwner()))return;
     if(!this.isForeground)throw Error(this.label('capability_background_failed','无法开始后台任务，请回到 PANG 后重试'));
-    const run=this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id,rewrite);
+    const deferUnsent=!!this.ports.network?.check&&!voiceTurn&&!handoff&&!rewrite&&!retryModelKey&&
+      !!profile&&requiresNetwork(profile.baseUrl)&&(!reviseFromTurnId||!!this.ports.chats.get(id)?.turns.some(t=>t.id===reviseFromTurnId&&t.waitingNetwork));
+    const run=this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id,rewrite,deferUnsent);
     if(voiceTurn)voiceTurn.run=run;
     await this.runtime.admitted(id);
     if(before)await this.discardUnused(id,before);
@@ -1697,9 +1699,26 @@ export class FoundationController {
     await this.action(()=>this.ports.chats.chooseStoryReply(owner,message.slice(0,-10),expected,index));
   }
   private networkMissing(owner:string):boolean{
-    if(!this.ports.network)return false;
+    if(!this.ports.network?.online)return false;
     const choice=this.selection(owner),profile=this.ports.profiles.document.profiles.find(p=>p.id===choice?.profileId);
     return !!profile&&requiresNetwork(profile.baseUrl)&&!this.ports.network.online();
+  }
+  private waitingEndpoint(owner:string,marker:string):string{
+    if(!this.canConfirmTool(owner)||this.navigation.sheet!=='none'||this.navigation.localPanel||this.navigation.linePages.size)return '';
+    const chat=this.ports.chats.get(owner);
+    if(!chat||chat.story||!chat.turns.some(t=>t.waitingNetwork&&waitingMarker(t.id)===marker))return '';
+    const choice=this.selection(owner);
+    return this.ports.profiles.document.profiles.find(p=>p.id===choice?.profileId&&p.isEnabled!==false)?.baseUrl||'';
+  }
+  async checkWaiting(owner:string,marker:string):Promise<boolean>{
+    const endpoint=this.waitingEndpoint(owner,marker),network=this.ports.network;
+    if(!endpoint)return false;
+    if(!requiresNetwork(endpoint))return true;
+    if(!network?.check)return !this.networkMissing(owner);
+    const host=waitingHost(endpoint);
+    if(!host)return false;
+    try{return await network.check(host)&&endpoint===this.waitingEndpoint(owner,marker);}
+    catch(_){return false;}
   }
   async confirmWaiting(owner:string,marker:string):Promise<void>{
     if(!this.actionAvailable(owner)||this.networkMissing(owner))return;
@@ -1710,7 +1729,8 @@ export class FoundationController {
     const shown=this.snapshot().chat.messages,at=shown.findIndex(m=>m.id===marker&&m.kind==='notice'&&m.code==='Marker');
     if(at<=0||shown[at-1].id!==row.id+'-user'||shown[at-1].kind!=='user')return;
     await this.action(async()=>{
-      if(this.networkMissing(owner)||!this.actionAvailable(owner))return;
+      if(this.ports.network?.check&&!await this.checkWaiting(owner,marker))return;
+      if(this.networkMissing(owner)||!this.actionAvailable(owner)||!this.canConfirmTool(owner))return;
       await this.submit(owner,row.request,row.id,undefined,row.attachments||[]);
     });
   }
@@ -1856,6 +1876,7 @@ export class FoundationController {
   }
   foreground(value: boolean): void {
     this.isForeground=value;
+    if(value)this.ports.network?.resume?.();
     this.ports.desktop?.foreground(value);
     void this.ports.localMcp?.foreground(value).catch(()=>{});
     this.voice.foreground(value);

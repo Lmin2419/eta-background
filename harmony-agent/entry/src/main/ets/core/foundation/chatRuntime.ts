@@ -13,7 +13,7 @@ import { directoryGuide, ProjectDirectory } from '../pang/library/projectDirecto
 import { projectGuidance } from '../eta/presentation/localProjects';
 import { ConversationRun } from '../conversationRun';
 import { ProfileRepository, modelCatalog } from '../profiles';
-import { modelNetworkFailure } from '../pang/model/networkFailure';
+import { modelNetworkFailure, ModelNotConnected } from '../pang/model/networkFailure';
 import { HttpTransport, OpenAIClient } from '../model';
 import { AgentLoop } from '../loop';
 import { ChatDevice, RunEvent } from '../types';
@@ -41,6 +41,8 @@ interface Execution { retry?:ChatRetryTransport;activity: ChatActivity; run: Con
  */
 class LifecycleTextTransport implements HttpTransport {
   private pending = 0;
+  private attempts=0;
+  unsent=false;
   private expire:()=>boolean=()=>false;
   checkAfterResume():void { this.expire(); }
   get?: HttpTransport['get'];
@@ -60,6 +62,9 @@ class LifecycleTextTransport implements HttpTransport {
   private async issue<T>(request: (touch:()=>boolean) => Promise<T>, idleMs=60000): Promise<T> {
     if (!this.mayStart()) throw Error('助手在后台，未发起新的模型请求');
     this.pending++;
+    const attempt=++this.attempts;
+    this.unsent=false;
+    let received=false;
     // NetworkKit owns the live timer. During OS suspension a late callback can
     // precede that timer, so check the very same idle deadline on every wake.
     let last=this.elapsed(),closed=false;
@@ -74,11 +79,16 @@ class LifecycleTextTransport implements HttpTransport {
       return true;
     };
     this.expire=expire;
-    const touch=():boolean=>{if(expire())return false;last=this.elapsed();return true;};
+    const touch=():boolean=>{if(expire())return false;received=true;last=this.elapsed();return true;};
     try{
       const result=await Promise.race([timeout,request(touch)]);
       if(expire())throw modelNetworkFailure(2300028);
       return result;
+    }catch(error){
+      // Never mark a partial reply, continuation, retry, timeout or tool
+      // follow-up as an unsent question, even if the last connection failed.
+      this.unsent=attempt===1&&this.attempts===1&&!received&&error instanceof ModelNotConnected;
+      throw error;
     }finally{
       closed=true;this.pending--;
       if(this.expire===expire)this.expire=()=>false;
@@ -127,7 +137,7 @@ export class FoundationChatRuntime {
   active(id?: string): boolean {
     return id ? Boolean(this.executions.get(id)?.activity.active) : [...this.executions.values()].some(e => e.activity.active);
   }
-  start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = '',attachments?:AttachmentInput,queueId='',rewrite=false): string {
+  start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = '',attachments?:AttachmentInput,queueId='',rewrite=false,deferUnsent=false): string {
     if (!this.foreground) throw new Error('请返回助手后发送');
     if (this.active(conversationId)) throw new Error('本会话正在回复，请先停止或等待完成');
     if ([...this.executions.values()].filter(e => e.activity.active).length >= MAX_ACTIVE_CHAT_RUNS) throw new Error('运行和等待中的任务已达上限，请等待完成或取消排队任务后再试');
@@ -150,6 +160,7 @@ export class FoundationChatRuntime {
     const run = new ConversationRun(this.chats, {
       runId: activity.id, conversationId, text, modelLabel: model, profileId, mode: 'chat', secrets, reviseFromTurnId, rewrite, attachments:attachments?.keys,
       contextUsageSource:{profileId,contextWindow:typeof snapshot.contextWindow==='number'&&Number.isSafeInteger(snapshot.contextWindow)&&snapshot.contextWindow>0?snapshot.contextWindow:null},
+      disconnected:()=>deferUnsent&&execution.transport?.unsent===true,
       onAdmitted:()=>{admitted=true;resolveAdmission();}
     }, (context, journal) => ({
       stop: () => { stopped = true; loop?.stop(); },
@@ -233,12 +244,12 @@ export class FoundationChatRuntime {
         if(!admitted)rejectAdmission(new Error(activity.error||'本轮未保存'));
         this.changed();
         const owner=this.chats.get(conversationId),turn=owner?.turns.find(t=>t.id===activity.id);
-        if(owner&&!owner.archived&&turn&&turn.status!=='running'&&turn.status!=='stopped'&&!execution.stoppedByUser){
+        if(owner&&!owner.archived&&turn&&!turn.waitingNetwork&&turn.status!=='running'&&turn.status!=='stopped'&&!execution.stoppedByUser){
           for(const listener of this.completions){
             try{listener({id:turn.id,title:owner.title,failed:turn.status!=='completed',desktop:false,target:owner.id});}catch(_){}
           }
         }
-        await this.settled(conversationId,execution.stoppedByUser,Boolean(turn&&turn.status!=='running'));
+        if(!turn?.waitingNetwork)await this.settled(conversationId,execution.stoppedByUser,Boolean(turn&&turn.status!=='running'));
       }
     });
     return activity.id;

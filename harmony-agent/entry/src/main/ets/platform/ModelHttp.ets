@@ -26,16 +26,17 @@ export class HarmonyHttpTransport implements HttpTransport {
     try {
       await new Promise<void>((resolve,reject)=>{
         const parser=new ModelHttpStream(onChunk);
-        let settled=false;
+        let settled=false,received=false;
         let timer:number=-1;
         const fail=(error:Error):void=>{if(settled)return;settled=true;clearTimeout(timer);reject(error);};
         const finish=():void=>{if(!settled){settled=true;clearTimeout(timer);resolve();}};
         const idle=():void=>{clearTimeout(timer);timer=setTimeout(()=>fail(modelNetworkFailure(2300028)),300000);};
         this.abortStream=():void=>fail(new Error('CANCELLED'));
-        request.on('headersReceive',(value:Object):void=>{if(!settled)parser.headers(value);});
+        request.on('headersReceive',(value:Object):void=>{if(!settled){received=true;parser.headers(value);}});
         request.on('dataReceive',(data:ArrayBuffer):void=>{
           if(settled)return;
           try {
+            received=true;
             if(parser.push(decoder.decodeToString(new Uint8Array(data),{stream:true})))finish();
             if(!settled)idle();
           }catch(e){fail(e as Error);}
@@ -52,7 +53,7 @@ export class HarmonyHttpTransport implements HttpTransport {
             if(settled)return;
             try {onStatus?.(code);if(parser.status(code))finish();}
             catch(e){fail(e as Error);}
-          }).catch((e:BusinessError)=>fail(modelNetworkFailure(e.code)));
+          }).catch((e:BusinessError)=>fail(modelNetworkFailure(e.code,received)));
       });
     } finally {this.abortStream=undefined;request.destroy();if(this.request===request)this.request=undefined;}
   }

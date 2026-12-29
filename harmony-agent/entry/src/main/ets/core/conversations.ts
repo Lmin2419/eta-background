@@ -917,7 +917,7 @@ export class ConversationRepository {
       await this.commit(next);
     });
   }
-  async finish(id:string,turnId:string,status:Exclude<TurnStatus,'running'|'interrupted'>,reply='',notice=''):Promise<void> {
+  async finish(id:string,turnId:string,status:Exclude<TurnStatus,'running'|'interrupted'>,reply='',notice='',unsent=false):Promise<void> {
     return this.queue(async()=>{
       this.requireLoaded();const next=this.edit(id,turnId),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
       if(!t || t.status!=='running') throw new Error('运行记录已经结束，拒绝迟到回复');
@@ -932,6 +932,13 @@ export class ConversationRepository {
         c.turns[index]=target;c.turns.pop();
         c.updatedAt=this.now();await this.commit(next);
         return;
+      }
+      if(unsent&&status==='failed'&&t.mode==='chat'&&!c.story&&!reply&&!t.reply&&!t.reasoning&&!t.steps.length&&
+        !t.supplements&&!t.reviewFailures&&!t.retryRounds&&!t.usage&&!t.revisionOf){
+        // Preserve the original durable row and attachment identities. Never
+        // write a terminal failure first: it would enter the next prompt.
+        t.waitingNetwork=true;t.status='interrupted';t.modelLabel='';t.notice='';t.endedAt=this.now();
+        c.updatedAt=t.endedAt;await this.commit(next);return;
       }
       t.status=status;t.reply=reply;t.notice=notice;t.endedAt=this.now();
       for(const s of t.steps) if(s.status==='running') {s.status='interrupted';s.endedAt=this.now();}
