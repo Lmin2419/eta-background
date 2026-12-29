@@ -1,4 +1,7 @@
 [
+  {"file":"desktop-terminal-exit.json","page":"pages/PangDesktopToolsReferencePreview"},
+  {"file":"desktop-job-logs.json","page":"pages/PangDesktopToolsReferencePreview"},
+  {"file":"desktop-tool-details.json","page":"pages/PangDesktopToolsReferencePreview"},
   {"file":"desktop-reask.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop-desk-tabs.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-workflow.json","page":"pages/PangDesktopSchedulesReferencePreview"},
