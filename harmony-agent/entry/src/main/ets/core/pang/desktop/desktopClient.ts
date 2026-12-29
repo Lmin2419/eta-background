@@ -14,6 +14,7 @@ import { ChildSession, childSessions, DisplayTool, describeTool, hiddenTrigger, 
 import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession } from './desktopReminders';
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 import {DeskCommand,commandLine,failedPrompt,readCommands} from './desktopInline';
+import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
 type Frame=DeskFrame;
 import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,addQuestion,validAnswers,questionKey} from './desktopQuestions';
 import {AgentPreset,DesktopFailure,desktopFailure,presetAction,safeDiagnostic} from './desktopFailure';
@@ -46,7 +47,7 @@ function metadata(meta:Frame):string{
   return lines.filter(Boolean).join('\n');
 }
 export interface DeskState extends DeskModelState {
-  server?:DesktopServer;rowsLoaded?:boolean;
+  server?:DesktopServer;rowsLoaded?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
   prefs:DesktopLinkPrefs;child?:ChildSession;hasChildren:boolean;subagentsRunning:number;commands:DeskCommand[];compact:boolean;
   failure?:DesktopFailure;searchFailure?:DesktopFailure;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
@@ -151,6 +152,7 @@ export class DesktopClient {
   private refollow?:ReturnType<typeof setTimeout>;
   private handoff?:ReturnType<typeof setTimeout>;
   private failures=0;
+  private listing=0;
   private started=0;
   private foregrounded=true;
   private readingOnOpen=false;
@@ -159,6 +161,7 @@ export class DesktopClient {
   private followed='';
   private lastSearch='';
   private roster:AgentPreset[]=[];
+  private drafts=new Map<string,string>();
   private calls=new Map<string,Pending>();
   private cursor=-1;
   private olderBefore=-1;
@@ -271,7 +274,7 @@ export class DesktopClient {
     try{
       if(code)await this.ports.save(code.trim());else await this.ports.clear();
       if(this.ports.notices)await this.reminders.save(()=>linkPrefs());
-      this.stop();this.children.clear();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
+      this.stop();this.children.clear();this.drafts.clear();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
       this.loaded=true;this.failures=0;this.turns.clear();this.manual.clear();this.readingOnOpen=false;
       if(code)this.start(code);
       return true;
@@ -282,7 +285,7 @@ export class DesktopClient {
   stop():void{
     ++this.generation;clearTimeout(this.handoff);this.state.queuePending=false;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
-    this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
+    this.listing++;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
     if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
     this.roster=[];this.state.failure=undefined;this.state.searchFailure=undefined;this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
@@ -308,6 +311,7 @@ export class DesktopClient {
   }
   private drop(error:DesktopError):void{
     this.stop();this.state.error=error;
+    this.state.reconnectReason=error==='network'||error==='timeout'?error:undefined;
     if(['network','timeout'].includes(error)){
       this.failures=Date.now()-this.started>10000?0:Math.min(this.failures+1,4);
       this.retry=setTimeout(()=>this.reconnect(),[300,1000,2000,4000,8000][this.failures]);
@@ -374,7 +378,7 @@ export class DesktopClient {
     if(version!==this.generation)return;
     if(data?.protocol!==1){this.drop('protocol');return;}
     this.state.latency=Math.max(0,Date.now()-before);
-    this.state.online=true;this.state.connecting=false;
+    this.state.online=true;this.state.connecting=false;this.state.reconnectReason=undefined;
     this.state.server=desktopServer(data);
     this.connection(true);
     this.state.features=Array.isArray(data.features)?data.features.map(str).filter(Boolean):[];
@@ -412,9 +416,19 @@ export class DesktopClient {
     // changed the selection while our response was in flight.
     return true;
   }
+  async refreshList():Promise<void>{
+    if(!this.state.online||this.state.refreshing)return;
+    if(this.state.error==='request'){this.state.error='';this.state.requestError='';this.state.failure=undefined;}
+    await this.refresh();
+  }
   async refresh():Promise<void>{
+    if(!this.state.online)return;
+    const listing=++this.listing;
+    this.state.refreshing=true;this.emit();
     const data=await this.call('sessions.list');
-    if(!data)return;
+    if(listing!==this.listing)return;
+    this.state.refreshing=false;
+    if(!data){this.emit();return;}
     this.state.rowsLoaded=true;this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
     this.state.workPaths=list(data.workspaces).map(w=>str(w.path));
     this.state.workspaces=list(data.workspaces).map(w=>({id:str(w.id),title:str(w.title)}));
@@ -664,6 +678,17 @@ export class DesktopClient {
   async ledger(beforeSeq?:number):Promise<DeskLedger|null>{
     const data=await this.query('ledger','stats.turns',{beforeSeq});
     return data?readLedger(data):null;
+  }
+  // DesktopBridge.drafts is process-local. Forget and pairing clear all previous host drafts.
+  draft(id:string):string{return this.drafts.get(id)||'';}
+  setDraft(id:string,text:string):void{
+    if(!id||this.snapshot().sessionId!==id)return;
+    if(text)this.drafts.set(id,text);else this.drafts.delete(id);
+  }
+  async completeFiles(id:string,query:string):Promise<DeskFileCandidate[]|null>{
+    if(this.state.sessionId!==id||this.state.child)return null;
+    const data=await this.query('file-references','files.complete',{query:query.trim()});
+    return data&&Array.isArray(data.items)?fileCandidates(data.items):null;
   }
   async files(path:string,search=''):Promise<DeskDirectory|null>{
     if(!workspacePath(path))return null;
@@ -963,6 +988,7 @@ export class DesktopClient {
       this.applyReading(list(frame.items),frame.baseline===true);
     }
     if(frame.t==='session'||frame.t==='session-removed'||frame.t==='workspaces')void this.refresh();
+    if(frame.t==='session-removed')this.drafts.delete(id);
     if(frame.t==='session-removed'&&current){s.loaded=false;s.error='request';}
     const r=s.rows.find(candidate=>candidate.id===id);
     if(r&&frame.t==='session-flags'){r.archived=frame.archived===true;r.pinned=frame.pinned===true;}

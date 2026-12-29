@@ -13,3 +13,5 @@
 | DesktopFailureHint.kt | 12 → 0 | fd15b82f8 | desktop49-failure-hint 15 步与 4 项分类、限流误判、诊断遮盖、损坏默认预设测试通过。 | 用户点开详情后才能复制过滤后的诊断。安卓独立错误卡的重试入口随 DesktopInlineCards 接入，预设选择随 DesktopSessionControls 接入。 |
 | DesktopSessionControls.kt | 20 → 0 | de02d5d1d | 真插件列出、拒绝失效预设、按指定预设创建，19 步选择及取消，63 步原权限与目标、59 步发送队列和 48 步看板预览通过。 | 逐项对 desktop-preset-dialog-light 的标题 656、两行 764/836，修正顶栏、抓手和行侧距。云端跟进编译与原场景。 |
 | DesktopInlineCards.kt | 2 → 0 | 8d6a6ff1f | 真插件命令列表和执行、3 项单测、29 步斜杠命令/失败重试/停止与原错误详情 15 步通过。 | 限制只对齐安卓六个可见候选，保留全目录。仅宿主明确 unsupported 或 unknown-op 时依照原样重发，离线、换会话、已有新输入不重发。 |
+| DesktopComponents.kt | 15 → 0 | 65972e586 | 4 项连接条刷新与断线测试，16 步连接、关闭、再启用预览通过。 | 失败消息优先显示可操作分类，未知错误不回显宿主原文。权限预设弹窗重测标题中心 655.5 vp，第二行中心 835 vp，与安卓差 1 vp 内。 |
+| DesktopFileReferenceDialog.kt | 4 → 0 | dc3eb0d1c | 实插件 files.complete、2 项路径与会话草稿测试、31 步 UI 查无结果、打开目录、引用空格文件、返回重开再发送均通过。 | 按安卓进程内分会话存草稿，删除、忘记与切换主机清理。仅请求路径，不主动取文件内容。 |

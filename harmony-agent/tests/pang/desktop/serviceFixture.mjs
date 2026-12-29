@@ -19,6 +19,10 @@ export function serviceFixture(png){
     return goal;
   }
   const services={
+    fileReferences:{async list(target,query,signal){
+      assert.equal(target,agent);assert.equal(query,'doc');assert.ok(signal instanceof AbortSignal);
+      return [{path:'docs/my notes.md',kind:'file',body:'hidden'},{path:'docs',kind:'directory'}];
+    }},
     agentOf:id=>id===agent.id?agent:undefined,
     permissionPresets:{
       catalog:()=>({options:[{value:'read-only',name:'Read'},{value:'full-access',name:'Full'}]}),
@@ -90,6 +94,9 @@ export function serviceFixture(png){
   ].map(([type,time,data],seq)=>({type:'event',event:{type,time,data,seq}}));
   async function verify(client,until){
     const controls=()=>client.snapshot().controls;
+    assert.deepEqual(await client.completeFiles('s1',' doc '),[
+      {path:'docs/my notes.md',directory:false},{path:'docs',directory:true}]);
+    assert.equal(await client.completeFiles('other','doc'),null);
     await client.permissions();
     assert.equal(await client.permission('full-access'),false);
     assert.equal(await client.permission('read-only'),true);

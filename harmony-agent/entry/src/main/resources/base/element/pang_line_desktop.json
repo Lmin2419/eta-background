@@ -33,6 +33,10 @@
       "value": "找不到工作区目录。请在电脑上重新打开工作区，然后刷新列表。"
     },
     {
+      "name": "desk39_diagnose",
+      "value": "电脑没有完成这次操作。请检查 DSH 和插件，或打开详情。"
+    },
+    {
       "name": "desk39_duplicate_host",
       "value": "电脑连接已被占用。请检查是否有另一个 DSH 进程正在运行。"
     },
@@ -51,6 +55,10 @@
     {
       "name": "desk39_rate_limit",
       "value": "电脑端模型服务达到限流，稍后再试，或检查电脑上的 DSH 模型服务。"
+    },
+    {
+      "name": "desk39_timeout",
+      "value": "电脑还没有回复。请先刷新列表，再试一次。"
     },
     {
       "name": "desk39_workspace_moved_unconfirmed",
@@ -185,6 +193,10 @@
       "value": "电脑上的命令"
     },
     {
+      "name": "desktop_connection_version_line",
+      "value": "%1$s · 插件 %2$s"
+    },
+    {
       "name": "desktop_context_breakdown_missing",
       "value": "下一次回复后就能看到明细。"
     },
@@ -289,16 +301,56 @@
       "value": "电脑响应超时"
     },
     {
+      "name": "desktop_error_archived",
+      "value": "那个会话在电脑上已归档，换一个吧。"
+    },
+    {
+      "name": "desktop_error_busy",
+      "value": "会话还在运行，先停止再操作"
+    },
+    {
       "name": "desktop_error_conflict",
       "value": "电脑上刚改过，刷新后再试。"
+    },
+    {
+      "name": "desktop_error_fork_unavailable",
+      "value": "这里还没有可以分支的内容，等这一轮结束后再试。"
+    },
+    {
+      "name": "desktop_error_not_found",
+      "value": "这个会话在电脑上已经不存在了。"
+    },
+    {
+      "name": "desktop_error_not_live",
+      "value": "这个会话在电脑上没有运行，请到电脑上回答"
     },
     {
       "name": "desktop_error_not_queued",
       "value": "这条消息已经送达，不在队列里了"
     },
     {
+      "name": "desktop_error_not_retryable",
+      "value": "没有可以重试的出错轮次，或者已经有新消息在等着。"
+    },
+    {
+      "name": "desktop_error_offline",
+      "value": "未连接到电脑"
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "电脑上的插件版本太旧，不支持这个操作。请更新 dsh-bridge 并重启 DSH。"
+    },
+    {
+      "name": "desktop_error_refused",
+      "value": "电脑没有同意这个操作。"
+    },
+    {
+      "name": "desktop_error_unavailable",
+      "value": "电脑上运行的 DSH 没有这项功能。"
+    },
+    {
+      "name": "desktop_error_unsupported",
+      "value": "电脑上的 DeepSeek Harness 还不支持这个操作。"
     },
     {
       "name": "desktop_exit_code",
@@ -307,6 +359,30 @@
     {
       "name": "desktop_exit_signal",
       "value": "被 %1$s 终止"
+    },
+    {
+      "name": "desktop_file_browse",
+      "value": "电脑上的文件"
+    },
+    {
+      "name": "desktop_file_empty",
+      "value": "没有匹配的路径"
+    },
+    {
+      "name": "desktop_file_open_folder",
+      "value": "打开目录"
+    },
+    {
+      "name": "desktop_file_query",
+      "value": "搜索工作区路径"
+    },
+    {
+      "name": "desktop_file_retry",
+      "value": "重试"
+    },
+    {
+      "name": "desktop_file_searching",
+      "value": "正在搜索…"
     },
     {
       "name": "desktop_files_back",
@@ -1231,6 +1307,10 @@
     {
       "name": "desktop_state_connecting",
       "value": "正在连接…"
+    },
+    {
+      "name": "desktop_state_reconnecting",
+      "value": "重连中 · %1$s"
     },
     {
       "name": "desktop_state_refused",

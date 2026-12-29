@@ -1,0 +1,18 @@
+{"name":"desktop49-connection-status","page":"pages/PangDesktopSchedulesReferencePreview","screen":{"width":822,"height":1792,"density":320},"steps":[
+  {"waitFor":{"id":"eta-composer"},"timeout":20},
+  {"tap":{"id":"pang-hub-tab-desktop"},"settle":1},
+  {"waitFor":{"id":"desktop-status","contains":"插件 0.5.0"}},
+  {"expect":{"id":"desktop-status","contains":"studio.example"}},
+  {"expectMissing":{"id":"desktop-retry"}},
+  {"screenshot":"desktop-connected"},
+  {"tap":{"id":"desktop-settings"},"settle":1},
+  {"waitFor":{"id":"desktop-link-enabled"}},
+  {"tap":{"id":"desktop-link-enabled"}},
+  {"waitFor":{"id":"desktop-link-sound","enabled":false}},
+  {"back":true,"settle":1},
+  {"waitFor":{"id":"desktop-link-enable"}},
+  {"expectMissing":{"id":"desktop-retry"}},
+  {"expectMissing":{"id":"desktop-status","contains":"插件 0.5.0"}},
+  {"tap":{"id":"desktop-link-enable"}},
+  {"waitFor":{"id":"desktop-status","contains":"插件 0.5.0"}}
+]}

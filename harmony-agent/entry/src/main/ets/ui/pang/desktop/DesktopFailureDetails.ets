@@ -4,7 +4,29 @@ import {DesktopFailure} from '../../../core/pang/desktop/desktopFailure';
 import {PangTypography as T,PangSpacing as S,PangShapes as R} from '../../../core/eta/pangTokens';
 import {copyEtaText} from '../../../platform/EtaTextActions';
 
-export function failureLabel(failure:DesktopFailure,turn:boolean):Resource{
+export function desktopErrorLabel(code:string):Resource{
+  switch(code){
+    case 'not-queued':return $r('app.string.desktop_error_not_queued');
+    case 'busy':return $r('app.string.desktop_error_busy');
+    case 'not-live':return $r('app.string.desktop_error_not_live');
+    case 'bad-request':
+    case 'unknown-op':return $r('app.string.desktop_error_old_plugin');
+    case 'fork-unavailable':return $r('app.string.desktop_error_fork_unavailable');
+    case 'not-retryable':return $r('app.string.desktop_error_not_retryable');
+    case 'unsupported':return $r('app.string.desktop_error_unsupported');
+    case 'not-found':return $r('app.string.desktop_error_not_found');
+    case 'conflict':return $r('app.string.desktop_error_conflict');
+    case 'archived':return $r('app.string.desktop_error_archived');
+    case 'invalid':
+    case 'refused':return $r('app.string.desktop_error_refused');
+    case 'unavailable':return $r('app.string.desktop_error_unavailable');
+    case 'offline':return $r('app.string.desktop_error_offline');
+    case 'timeout':return $r('app.string.desk39_timeout');
+    default:return $r('app.string.desk39_diagnose');
+  }
+}
+
+export function failureLabel(failure:DesktopFailure,turn:boolean,code:string=''):Resource{
   switch(failure.hint){
     case 'key':return $r('app.string.desk37_need_key');
     case 'model':return $r('app.string.desk37_model');
@@ -18,7 +40,7 @@ export function failureLabel(failure:DesktopFailure,turn:boolean):Resource{
     case 'identity':return $r('app.string.desk39_missing_session');
     case 'moved':return $r('app.string.desk39_workspace_moved_unconfirmed');
     case 'rate':return $r('app.string.desk39_rate_limit');
-    default:return turn?$r('app.string.desktop_retry_title'):$r('app.string.desktop_err_request_failed');
+    default:return turn?$r('app.string.desktop_retry_title'):desktopErrorLabel(code);
   }
 }
 
@@ -26,6 +48,7 @@ export function failureLabel(failure:DesktopFailure,turn:boolean):Resource{
 export struct DesktopFailureDetails{
   @Prop @Watch('reset') failure:DesktopFailure={hint:'',detail:'',chooseModel:false};
   @Prop turn:boolean=false;
+  @Prop code:string='';
   @Prop canChoose:boolean=false;
   choose:()=>void=()=>{};
   @Prop retryable:boolean=false;
@@ -45,7 +68,7 @@ export struct DesktopFailureDetails{
   @Builder private sheet(){
     Scroll(){
       Column({space:S.Md}){
-        Text(failureLabel(this.failure,this.turn)).width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+        Text(failureLabel(this.failure,this.turn,this.code)).width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
         Text(this.failure.detail).id('desktop-failure-text').width('100%').fontSize(T.Caption)
           .fontColor($r('app.color.pang_text_secondary')).copyOption(CopyOptions.LocalDevice)
         Button(this.copied?$r('app.string.copy_copied'):$r('app.string.desk37_copy'))
@@ -59,15 +82,18 @@ export struct DesktopFailureDetails{
     }.width('100%').constraintSize({maxHeight:620})
   }
   build(){
-    Column({space:10}){
+    Column({space:9}){
       Row({space:8}){
-        Circle().width(16).height(16).fill(Color.Transparent).stroke($r('app.color.pang_attention')).strokeWidth(2)
-        Text(failureLabel(this.failure,this.turn)).layoutWeight(1).fontSize(T.Subhead).fontWeight(FontWeight.Medium)
+        Stack(){
+          Circle().width(16).height(16).fill($r('app.color.pang_attention'))
+          Text('!').fontSize(12).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_on_accent'))
+        }.width(16).height(16).accessibilityLevel('no')
+        Text(failureLabel(this.failure,this.turn,this.code)).layoutWeight(1).fontSize(T.Subhead).lineHeight(20)
           .fontColor($r('app.color.pang_text_primary')).id('desktop-failure-title')
       }.width('100%')
       if(this.failure.detail){
         Text($r('app.string.desk37_details')).id('desktop-failure-details').fontSize(T.Caption)
-          .fontColor($r('app.color.pang_accent')).padding({top:2,bottom:2})
+          .fontColor($r('app.color.pang_text_secondary')).lineHeight(14)
           .onClick(()=>{this.copied=false;this.copyError=false;this.details=true;})
       }
       if(this.retryable||this.failure.chooseModel&&this.canChoose){
@@ -77,12 +103,12 @@ export struct DesktopFailureDetails{
               .layoutWeight(1).backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary')).onClick(this.choose)
           }
           if(this.retryable){
-            Button($r('app.string.desktop_retry_action')).id('desktop-failure-retry').constraintSize({minHeight:S.MinTouchTarget})
-              .layoutWeight(1).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).onClick(this.retry)
+            Button($r('app.string.desktop_retry_action')).id('desktop-failure-retry').constraintSize({minHeight:44}).responseRegion({x:0,y:-2,width:'100%',height:S.MinTouchTarget})
+              .layoutWeight(1).backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button')).onClick(this.retry)
           }
         }.width('100%').enabled(!this.busy)
       }
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(14).borderRadius(R.Lg)
+    }.width('100%').alignItems(HorizontalAlign.Start).padding({left:10,right:10,top:14,bottom:14}).borderRadius(R.Lg)
       .backgroundColor($r('app.color.pang_surface_raised'))
       .bindSheet($$this.details,this.sheet,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.desk37_details')}})
   }

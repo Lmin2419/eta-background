@@ -11,6 +11,8 @@ import { scheduleDateText } from './DesktopScheduleText';
 import { DesktopNotificationPreferences, DesktopDiagnostics } from './DesktopLinkSettings';
 import { DesktopSchedules } from './DesktopSchedules';
 import { DesktopTurn, desktopToolLabel, desktopTrigger } from './DesktopMarkers';
+import { DesktopFileReferenceDialog } from './DesktopFileReferenceDialog';
+import { appendMention,DeskFileCandidate } from '../../../core/pang/desktop/desktopFileReference';
 import { DesktopChildren } from './DesktopChildren';
 import { ChildSession, DisplayTool, sessionMarkdown } from '../../../core/pang/desktop/desktopSession';
 import { reminds } from '../../../core/pang/desktop/desktopReminders';
@@ -24,7 +26,7 @@ import { AgentPreset,presetAction } from '../../../core/pang/desktop/desktopFail
 import { DesktopPresetDialog } from './DesktopPresetDialog';
 import { commandSuggestions, failedPrompt, runningSince } from '../../../core/pang/desktop/desktopInline';
 import { DesktopApprovalCard, DesktopCommandSuggestions, DesktopRunStrip } from './DesktopInlineCards';
-import { DesktopFailureDetails } from './DesktopFailureDetails';
+import { DesktopFailureDetails, desktopErrorLabel } from './DesktopFailureDetails';
 import { DesktopAskCard } from './DesktopQuestionSheet';
 import { DesktopQuestion,questionKey } from '../../../core/pang/desktop/desktopQuestions';
 import { DesktopPairingCard } from './DesktopPairingCard';
@@ -45,7 +47,9 @@ export struct DesktopPages {
   @State private desk:DeskState=emptyDesk();
   @State private tip:boolean=true;
   @State private query:string='';
-  @State private draft:string='';
+  @State private showReferences:boolean=false;
+  @State @Watch('updateDraft') private draft:string='';
+  private updateDraft():void{if(this.name==='DesktopChat')this.client()?.setDraft(this.argument,this.draft);}
   @State private unavailable:boolean=false;
   @State private projected:DesktopReferenceProjection=projectDesktopReference([],[],'',[]);
   @State private showControls:boolean=false;
@@ -78,7 +82,10 @@ export struct DesktopPages {
   private unsubscribe:(()=>void)|undefined;
   private client():DesktopClient|undefined{return this.controller?.ports.desktop;}
   aboutToAppear():void{
-    if(this.name==='DesktopChat')this.client()?.select(this.argument);
+    if(this.name==='DesktopChat'){
+      this.client()?.select(this.argument);
+      this.draft=this.client()?.draft(this.argument)||'';
+    }
     this.unsubscribe=this.client()?.observe(()=>{
       const next=this.client()?.snapshot();
       if(!next)return;
@@ -90,6 +97,7 @@ export struct DesktopPages {
       const changedConnection=this.desk.online!==next.online||this.desk.address!==next.address;
       if(this.desk.address!==next.address)this.showSessionMenu=false;
       if(changedConnection)this.showPresets=false;
+      if(!next.online||!next.features.includes('file-references'))this.showReferences=false;
       this.desk=next;
       if(this.name==='DesktopSessions'){
         if(changedConnection&&this.query.trim())this.search(this.query);
@@ -164,6 +172,13 @@ export struct DesktopPages {
     if(id&&this.isVisible()&&this.controller?.snapshot().linePages.slice(-1)[0]?.name==='DesktopSessions')this.open(id);
     else if(!id&&this.isVisible()&&!this.desk.error)this.notifyUser($r('app.string.desk37_preset'));
   }
+  @Builder private referencePanel(){
+    DesktopFileReferenceDialog({client:this.client(),sessionId:this.argument,select:(file:DeskFileCandidate)=>{
+      if(this.client()?.snapshot().sessionId!==this.argument)return;
+      this.draft=appendMention(this.draft,file);
+      this.showReferences=false;
+    }})
+  }
   @Builder private presetsPanel(){
     DesktopPresetDialog({options:this.presetList,pending:this.preparingSession,close:()=>{this.showPresets=false;},
       choose:(id:string)=>{void this.createWith(id);}})
@@ -231,7 +246,7 @@ export struct DesktopPages {
     if(this.desk.error==='protocol')return $r('app.string.desktop_error_old_plugin');
     if(this.desk.error==='large')return $r('app.string.desktop_files_too_large');
     if(this.unavailable||this.desk.error==='network')return $r('app.string.desktop_err_disconnected');
-    if(this.desk.error==='request'&&this.desk.requestError==='not-queued')return $r('app.string.desktop_error_not_queued');
+    if(this.desk.error==='request')return desktopErrorLabel(this.desk.requestError);
     if(this.desk.error)return $r('app.string.desktop_err_request_failed');
     if(this.desk.online)return $r('app.string.desktop_state_connected',this.desk.address,this.desk.latency);
     if(this.desk.connecting||this.desk.loading)return $r('app.string.desktop_state_connecting');
@@ -251,16 +266,37 @@ export struct DesktopPages {
   }
   @Builder private status(){
     if(this.desk.error==='request'&&this.desk.failure&&(this.desk.failure.hint||this.desk.failure.detail)){
-      DesktopFailureDetails({failure:this.desk.failure,canChoose:this.name==='DesktopChat'&&!!this.desk.catalog.groups.length,
-        choose:()=>{this.showControls=true;}})
+      DesktopFailureDetails({failure:this.desk.failure,code:this.desk.requestError,
+        canChoose:this.name==='DesktopChat'&&!!this.desk.catalog.groups.length,choose:()=>{this.showControls=true;}})
+    }else{
+      Row({space:S.Sm}){
+        if(this.desk.refreshing){
+          LoadingProgress().width(8).height(8).color($r('app.color.pang_accent'))
+        }else{
+          Row().width(8).height(8).borderRadius(4).backgroundColor(this.desk.online?$r('app.color.pang_accent'):
+            this.desk.connecting?$r('app.color.pang_attention'):this.desk.error?$r('app.color.pang_danger'):$r('app.color.pang_text_tertiary'))
+        }
+        Text(){
+          if(this.desk.connecting&&this.desk.reconnectReason){
+            Span($r('app.string.desktop_state_reconnecting',''))
+            Span(this.desk.reconnectReason==='timeout'?$r('app.string.desktop_err_timeout'):$r('app.string.desktop_err_disconnected'))
+          }else{
+            if(this.desk.error==='auth'){Span($r('app.string.desktop_state_refused',''))}
+            Span(this.statusLabel())
+            if(this.desk.online&&this.desk.server?.version&&!this.desk.error){
+              Span($r('app.string.desktop_connection_version_line','',this.desk.server.version))
+            }
+          }
+        }.layoutWeight(1).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-status')
+          .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+        if(!this.desk.online&&this.desk.address&&this.desk.prefs.enabled){
+          Button($r('app.string.desktop_retry')).id('desktop-retry').backgroundColor(Color.Transparent)
+            .fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+            .enabled(!this.desk.loading).onClick(()=>{this.client()?.reconnect();})
+        }
+      }.width('100%').padding({left:12,right:12,top:8,bottom:8}).borderRadius(R.Md)
+        .onClick(()=>{if(this.desk.online&&this.name==='DesktopSessions')void this.client()?.refreshList();})
     }
-    Row({space:S.Sm}){
-      Row().width(8).height(8).borderRadius(4).backgroundColor(this.desk.online?$r('app.color.pang_accent'):$r('app.color.pang_text_tertiary'))
-      Text(this.statusLabel()).layoutWeight(1).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-status')
-      if(this.desk.error&&this.desk.address&&!this.desk.connecting){
-        Button($r('app.string.desktop_retry')).id('desktop-retry').backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(!this.desk.loading).onClick(()=>{this.client()?.reconnect();})
-      }
-    }.width('100%').padding(S.Md)
   }
   @Builder private settings(){
     Column({space:S.Md}){
@@ -752,6 +788,15 @@ export struct DesktopPages {
           }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
             .enabled(!this.attaching&&!this.desk.pending).id('desktop-attach').accessibilityText($r('app.string.desktop_image'))
             .onClick(()=>{void this.attach();})
+          if(this.desk.online&&this.desk.features.includes('file-references')){
+            Button({type:ButtonType.Circle}){
+              Image($r('app.media.pang_native_folder')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
+            }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
+              .id('desktop-reference').accessibilityText($r('app.string.desktop_file_browse'))
+              .enabled(this.desk.loaded&&!this.desk.pending).onClick(()=>{this.showReferences=true;})
+              .bindSheet($$this.showReferences,this.referencePanel,{height:SheetSize.FIT_CONTENT,
+                title:{title:$r('app.string.desktop_file_browse')}})
+          }
           }
           TextArea({text:this.draft,placeholder:this.desk.running?$r('app.string.desktop_working_hint'):$r('app.string.desktop_idle_hint')})
             .layoutWeight(1).fontSize(T.Body).maxLines(5).backgroundColor(Color.Transparent)
