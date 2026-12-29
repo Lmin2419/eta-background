@@ -39,6 +39,11 @@ test('independent assistant resolves the enabled default, persists its override 
   assert.equal(sent.messages.at(-1).content,'help');assert.ok(!sent.tools?.length);
   assert.equal(profiles.document.profiles.find(p=>p.id===profile.id)!.model,'gpt-4o');
   const disabled={...profile,metadata:[{...profile.metadata![0],enabled:false}]};
+  assert.equal(assistantChoice49([disabled],profile.id,prefs.snapshot()).unavailable,true);
+  assert.equal(assistantChoice49([],profile.id,reopened.snapshot()).unavailable,true);
+  assert.equal(assistantChoice49([profile],profile.id,reopened.snapshot()).unavailable,false);
+  assert.equal(assistantChoice49([disabled],profile.id,{...prefs.snapshot(),assistantModel:''}).unavailable,false);
+  assert.equal(reopened.snapshot().assistantModel,profile.id+':o3');
   assert.equal(assistantChoice49([disabled],profile.id,prefs.snapshot()).target?.model,'gpt-4o');
   assert.equal(choose().target?.model,'o3');
   assert.equal(assistantModelPatch([profile],profile.id,prefs.snapshot(),'').assistantEffort,null);

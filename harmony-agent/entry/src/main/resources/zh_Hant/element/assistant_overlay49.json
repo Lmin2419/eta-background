@@ -9,6 +9,10 @@
       "value": "模型與思考"
     },
     {
+      "name": "assistant_model_unavailable",
+      "value": "所選模型已停用或移除，點這裡重新選擇。"
+    },
+    {
       "name": "assistant_overlay_settings_model",
       "value": "浮窗助手模型"
     },

@@ -217,6 +217,89 @@
       "expectChange": false
     },
     {
+      "type": "limit-48"
+    },
+    {
+      "waitFor": {
+        "id": "ask-question",
+        "text": "limit-48"
+      },
+      "timeout": 20
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "ask-main"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "ask-error"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "ask-question",
+        "text": "limit-48"
+      }
+    },
+    {
+      "expect": {
+        "id": "ask-main",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "AssistantFailed"
+    },
+    {
+      "tap": {
+        "id": "ask-close"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "assistant-test"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "assistant-test"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "ask-question"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "ask-error"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "ask-question",
+        "text": "limit-48"
+      }
+    },
+    {
+      "tap": {
+        "id": "ask-question"
+      },
+      "settle": 1.2,
+      "expectChange": false
+    },
+    {
       "type": "shorter"
     },
     {
@@ -284,6 +367,50 @@
     },
     {
       "screenshot": "AssistantArchive"
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "text": "limit-48",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "text": "limit-48",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
     }
   ],
   "screen": {

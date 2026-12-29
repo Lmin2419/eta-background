@@ -9,6 +9,10 @@
       "value": "Model & Reasoning"
     },
     {
+      "name": "assistant_model_unavailable",
+      "value": "The selected model was disabled or removed. Tap here to choose another."
+    },
+    {
       "name": "assistant_overlay_settings_model",
       "value": "Assistant model"
     },

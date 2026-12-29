@@ -15,6 +15,7 @@ export struct AssistantOverlaySettings49 {
   @Prop state:ShellState=emptyShellState();
   controller:FoundationController|undefined=undefined;
   @State private sheet:boolean=false;
+  @State private selectionFailed:boolean=false;
   private selection():AssistantChoice49{
     return assistantChoice49(this.state.providers,this.state.selectedProviderId,this.state.runtimePreferences);
   }
@@ -28,9 +29,11 @@ export struct AssistantOverlaySettings49 {
     this.sheet=false;
     if(this.state.busy)return;
     try{
-      void this.controller?.updateRuntimePreferences(assistantModelPatch(this.state.providers,this.state.selectedProviderId,
-        this.state.runtimePreferences,key));
-    }catch(_){this.controller?.log('app','assistant.model','unavailable');}
+      const change=assistantModelPatch(this.state.providers,this.state.selectedProviderId,
+        this.state.runtimePreferences,key);
+      this.selectionFailed=false;
+      void this.controller?.updateRuntimePreferences(change);
+    }catch(_){this.selectionFailed=true;this.controller?.log('app','assistant.model','unavailable');}
   }
   private label(effort:ReasoningEffort|null):Resource{
     switch(effort){
@@ -74,6 +77,10 @@ export struct AssistantOverlaySettings49 {
       Text($r('app.string.assistant_overlay_settings_model')).width('100%').fontSize(16).fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.miuix_on_background'))
       Text(this.modelSummary()).width('100%').fontSize(14).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      if(this.selectionFailed||this.selection().unavailable){
+        Text($r('app.string.assistant_model_unavailable')).width('100%').fontSize(14)
+          .fontColor($r('app.color.miuix_error')).id('assistant-model-unavailable')
+      }
     }.width('100%')
   }
   @Builder private arrow(){

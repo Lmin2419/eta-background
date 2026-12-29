@@ -9,6 +9,7 @@ import { auxiliaryModels, AuxiliaryModel } from '../chat/conversationTitle';
 export interface AssistantChoice49 {
   primaryName:string;
   customKey:string;
+  unavailable:boolean;
   customName:string;
   target?:AuxiliaryModel;
   choices:ReasoningEffort[];
@@ -24,7 +25,7 @@ export function assistantChoice49(profiles:ModelProfile[],primaryId:string,prefs
   const chosen=models.find(m=>m.key===prefs.assistantModel);
   const target=chosen||primary;
   const choices=target?foundationReasoningChoices(target.profile,target.model):[];
-  return {primaryName:display(primary),customKey:chosen?.key||'',customName:chosen?chosen.provider+' / '+display(chosen):'',
+  return {primaryName:display(primary),unavailable:!!prefs.assistantModel&&!chosen,customKey:chosen?.key||'',customName:chosen?chosen.provider+' / '+display(chosen):'',
     target,choices,effort:prefs.assistantEffort&&choices.includes(prefs.assistantEffort)?prefs.assistantEffort:null};
 }
 export function assistantModelPatch(profiles:ModelProfile[],primaryId:string,prefs:RuntimePreferences,key:string):Partial<RuntimePreferences>{
