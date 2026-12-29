@@ -88,7 +88,10 @@ export class BrowserHost implements BrowserPort {
       const packer=image.createImagePacker();
       try{
         const bytes=await packer.packToData(pixel,{format:'image/png',quality:90});
-        return 'data:image/png;base64,'+new util.Base64Helper().encodeToStringSync(new Uint8Array(bytes));
+        if(!bytes?.byteLength)throw Error('BROWSER_CAPTURE_FAILED');
+        const encoded=new util.Base64Helper().encodeToStringSync(new Uint8Array(bytes));
+        if(!encoded?.trim())throw Error('BROWSER_CAPTURE_FAILED');
+        return 'data:image/png;base64,'+encoded;
       }finally{await packer.release();}
     }catch(_){
       throw new Error('BROWSER_CAPTURE_FAILED');

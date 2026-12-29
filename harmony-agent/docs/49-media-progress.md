@@ -30,3 +30,4 @@
 | SpeechRecognitionScreen.kt、SystemSpeechProbe.kt | 二轮复查 | 本行所在提交 | media49-probe-in-app、platformMicrophone50 | 系统与云端入口都在用户发起时才询问麦克风。空结果、拒绝、调用报错和取消页面后返回的授权分别处理，录音失败不向用户抛原始系统消息。原生接口替身 8 项加相关测试共 31 项通过，补设备重开检查。 |
 | SpeechAccountVoices.kt、SpeechAccountVoiceSheet.kt | 二轮复查 | 本行所在提交 | media49-account-voices-in-app、platformVoiceCatalog50 | 空音色、访问被拒、取消、创建请求失败及异常状态码等 10 项通过。确认安卓本身每次最多取 500 条、5 页、20 秒超时。未发送真实服务请求。 |
 | GeneratedImageMessageCard.kt、ImageGenGalleryScreen.kt、AgentChatFileAttachments.kt | 二轮复查 | 本行所在提交 | media49-generated-in-app、media49-gallery-in-app、platformPhotos50 | 读不到或长度为零的图片不打开系统保存框，不分享。取消、授权拒绝、重复目标及写入不完整分别处理，仅计算成功副本。相册与文件平台接口替身 14 项通过。真机路径和重开验收见 50-media-device.md。 |
+| AgentBrowserScreen.kt、AgentBrowserSession.kt | 二轮复查 | 本行所在提交 | nativeToolErrors、media49-browser-stage-in-app、media49-browser-receipts-in-app | 复现 ArkWeb 返回空图片仍作为截图上报的问题。空 PNG 或空编码结果都释放像素图与编码器，用户看到“网页截图不可用”，不会标记画面可用。浏览器入口、前台与接管、回执与截图测试合计 31 项通过。真实网页和系统分享需另用设备确认。 |
