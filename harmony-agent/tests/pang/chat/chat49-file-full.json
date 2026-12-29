@@ -1,0 +1,186 @@
+{
+  "name": "chat49-file-full",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 2280,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "file-fixture-49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "file-fixture-49"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-send"
+      },
+      "settle": 1.0
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 40
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "workspace-activity-title",
+        "text": "读取 Notes.md"
+      },
+      "timeout": 18
+    },
+    {
+      "expect": {
+        "text": "Preview row 1",
+        "within": {
+          "id": "workspace-activity-preview"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "Preview row 14",
+        "within": {
+          "id": "workspace-activity-preview"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Preview row 7",
+        "within": {
+          "id": "workspace-activity-preview"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "file-open-full",
+        "text": "查看完整内容"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "file-open-full"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "file-full-rows"
+      },
+      "timeout": 14
+    },
+    {
+      "expect": {
+        "text": "Preview row 7",
+        "within": {
+          "id": "file-full-rows"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "Notes.md",
+        "within": {
+          "id": "file-full-rows"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "file-wrap",
+        "text": "横向滑动"
+      }
+    },
+    {
+      "tap": {
+        "id": "file-wrap"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "file-wrap",
+        "text": "自动换行"
+      }
+    },
+    {
+      "screenshot": "full-file"
+    },
+    {
+      "tap": {
+        "id": "file-full-copy",
+        "within": {
+          "id": "file-full"
+        }
+      },
+      "settle": 0.15
+    },
+    {
+      "waitFor": {
+        "id": "file-full-copy",
+        "within": {
+          "id": "file-full"
+        },
+        "text": "已复制"
+      },
+      "timeout": 4
+    },
+    {
+      "waitFor": {
+        "id": "file-full-copy",
+        "within": {
+          "id": "file-full"
+        },
+        "text": "复制内容"
+      },
+      "timeout": 8
+    },
+    {
+      "tap": {
+        "id": "file-full-close"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "file-full"
+      }
+    },
+    {
+      "expect": {
+        "id": "workspace-activity-title",
+        "text": "读取 Notes.md"
+      }
+    }
+  ]
+}

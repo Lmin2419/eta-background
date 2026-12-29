@@ -147,3 +147,16 @@ export function inlineFileRows(activity:WorkspaceActivity):FileActivityRow[]{
   if(rows.length<=edge*2)return rows;
   return [...rows.slice(0,edge),{no:'',text:'⋯',mark:''},...rows.slice(-edge)];
 }
+
+export function copyFileActivity(entry:WorkspaceActivity):string{
+  if(entry.kind==='edit')return fileChanges(entry.before||'',entry.text||'').map(line=>line.mark+' '+line.text).join('\n');
+  if(entry.matches)return entry.matches.map(hit=>hit.name+':'+hit.line+': '+hit.text).join('\n');
+  if(entry.entries)return entry.entries.map(item=>item.name).join('\n');
+  return entry.text??entry.path;
+}
+export function showFullFileActivity(entry:WorkspaceActivity,rows:FileActivityRow[]):boolean{
+  if(entry.truncated)return true;
+  if(entry.matches)return rows.length>5||entry.matches.some(hit=>hit.text.length>46);
+  if(entry.entries)return rows.length>6;
+  return rows.length>6||rows.some(row=>row.text.length>46);
+}

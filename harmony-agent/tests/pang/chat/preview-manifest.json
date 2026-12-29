@@ -222,5 +222,9 @@
   {
     "file": "chat49-file-preview.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-file-full.json",
+    "page": "pages/FoundationPreview"
   }
 ]

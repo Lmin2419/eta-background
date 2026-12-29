@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { productTools } from '../../../entry/src/main/ets/core/foundation/productTools';
 import { TaskEvidence } from '../../../entry/src/main/ets/core/pang/tasks/taskEvidence';
-import { activitySnapshot, fileChanges, fileRows, identifyToolStep, inlineFileRows, workspaceGlob } from '../../../entry/src/main/ets/core/pang/chat/fileActivity';
+import { copyFileActivity,showFullFileActivity,activitySnapshot, fileChanges, fileRows, identifyToolStep, inlineFileRows, workspaceGlob } from '../../../entry/src/main/ets/core/pang/chat/fileActivity';
 import { RunControl } from '../../../entry/src/main/ets/core/types';
 import { toolOutcome, toolSummary } from '../../../entry/src/main/ets/core/toolSummary';
 
@@ -85,4 +85,19 @@ test('preview folds preserve both ends while private full content and first/last
   assert.equal(workspaceGlob('../*','../notes'),false);
   const diff=fileChanges('one\na\nb\nc','one\nx\nb\ny');
   assert.deepEqual(diff.filter(row=>row.mark!== ' ').map(row=>row.mark+row.text),['-a','+x','-c','+y']);
+});
+
+test('copy preserves full content, original names and diff signs without annotated UI line numbers',()=>{
+  const raw=Array.from({length:8},(_,i)=>'line '+i).join('\n');
+  const read={kind:'read' as const,path:'notes',text:raw};
+  assert.equal(copyFileActivity(read),raw);
+  assert.ok(showFullFileActivity(read,fileRows(read)));
+  assert.equal(copyFileActivity({kind:'edit',path:'x',before:'start\nold',text:'start\nnew'}),'  start\n- old\n+ new');
+  assert.equal(copyFileActivity({kind:'glob',path:'',entries:[{name:'A',size:1},{name:'B',size:2}]}),'A\nB');
+  assert.equal(copyFileActivity({kind:'grep',path:'',matches:[{name:'notes',line:9,text:'word'}]}),'notes:9: word');
+  const short={...read,text:'123'};
+  assert.equal(showFullFileActivity(short,fileRows(short)),false);
+  assert.equal(showFullFileActivity({...short,truncated:true},fileRows(short)),true);
+  const long={...read,text:'a'.repeat(47)};
+  assert.equal(showFullFileActivity(long,fileRows(long)),true);
 });

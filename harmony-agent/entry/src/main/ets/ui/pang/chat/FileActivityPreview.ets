@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FileActivityRow,WorkspaceActivity,inlineFileRows } from '../../../core/pang/chat/fileActivity';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
+import { FileActivityCardActions } from './FileActivityCard';
 import { settingText } from '../shell/SettingText';
 
 @Component
@@ -41,6 +42,7 @@ export struct FileActivityPreview {
           },(line:FileActivityRow,index:number)=>String(index)+line.no+line.mark+line.text)
         }.width('100%').padding(8).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(10)
       }
+      FileActivityCardActions({entry:this.entry})
     }.width('100%').padding({top:6,bottom:6}).alignItems(HorizontalAlign.Start).id('workspace-activity-preview')
   }
 }
