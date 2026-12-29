@@ -195,7 +195,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   const appearance = new AppearanceSettingsRepository(memory(JSON.stringify(defaultAppearance())), { apply: async () => {} }, () => controller?.changed());
   const runtimePreferences=new RuntimePreferencesRepository(memory(),()=>controller?.changed());
   const workspaceData=new Map<string,string>();
-  const toolSettings=new ToolSettingsStore(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'web-'+ ++counter);
+  const toolSettings=new ToolSettingsStore(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'web-'+ ++counter,profiles);
   // Linux Previewer returns empty labels from the mocked resourceManager.
   // Use the same localized fixture labels as the in-memory long image page.
   // Keep speech preferences local to this preview process. It has no

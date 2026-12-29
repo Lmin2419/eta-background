@@ -18,3 +18,5 @@
 | SettingsScreen.kt 后台执行、通知和常亮 | 13 → 0（6 条手机操作排除） | 6f5a9131a / 2daf82612 | 从设置的手机任务入口切换常亮、打开系统通知设置、切换任务横幅并保留通知卡。38 项单测、SDK 类型和界面结构检查通过。搜索「后台执行」找到四行设置。 | 默认为前台和对话，所有任务档也覆盖定时任务，仅在 PANG 窗口可见时保持常亮。跟随系统息屏，不唤醒手机。完成、停止、失败保留原卡，横幅遵循选择、屏幕状态和当前会话。需真机核实系统能否展示。 |
 | components/BackgroundReadiness.kt | 3 → 0（3 条排除） | 同提交 | 逐个核对 Android 引用。readinessItems 仅供 PermissionHealthCard 和 Stage5 测试。正式 AppRoot 和 PermissionHealthScreen 仅调用引擎诊断等手机操作逻辑。 | 无障碍代操作、悬浮层、Root 与 ADB 引擎不接。真实通知权限和任务通知开关已在原权限页和设置读取，回到窗口自动刷新。 |
 | components/PermissionHealthCard.kt | 5 → 0（5 条排除） | 同提交 | 检查 app/src 引用，生产代码只有定义。Stage8LayoutTest 使用模拟权限状态渲染卡片。 | 不新增测试专用入口。正式权限页仍检查真实通知与麦克风授权，系统开关按点击打开，通知关闭或授权失败时保留可重试操作。 |
+| SettingsScreen.kt 复测 | 0 | 1858cc5f3 | 直接在行回调构造图标会导致运行时异常，已拆成 Builder。29 步常亮和横幅、17 步锁屏详情、原 51 步系统通知权限全部通过。 | 使用原断言，保留 API 26 以下系统设置返回时刷新授权状态。 |
+| screens/tools/WebToolsSettingsStore.kt | 10 → 0 | d6632869d | 9 项存储、配置和网页运行测试通过。验证各类错误、损坏记录、未保存修改、GET 参数、POST 模板和密钥轮换。 | 仅在选择 DeepSeek 服务且目标与模型服务相符时读取该模型现有密钥，运行时解析，不写入工具文档。延续鸿蒙 HTTPS 传输要求。 |

@@ -110,7 +110,7 @@ export class FoundationHost {
     const chatNotifications=new ChatNotifications(this.ledger,new DatabaseDocumentStorage(db,'chat_notice_enabled'),
       new ChatNoticeDriver(()=>context,(id:string)=>chats.get(id)?.title||'',(id:string)=>this.controller?.mayAlertChat(id)===true),()=>this.controller?.changed(),
       new DatabaseDocumentStorage(db,'task_visibility'),taskLog);
-    const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
+    const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid,profiles);
     const attachments=new ChatAttachmentStore(context);
     const evidence=new TaskEvidence(new DatabaseDocumentStorage(db,'task_evidence'),new TaskEvidenceDevice(context),uuid);
     const images=new ImageStudio(new DatabaseDocumentStorage(db,'pang_image_studio'),new AssetSecretStorage(),new ImageStudioPort(context),uuid);
@@ -150,7 +150,7 @@ export class FoundationHost {
           tools:async(task:ScheduledTask):Promise<ChatTools>=>{
             const deny:ApproveTool=async()=>false;
             const remote:ChatTools[]=task.mcpTools?[await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),deny)]:[];
-            return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,()=>false),files,deny,remote,toolSettings.runtime());
+            return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,()=>false),files,deny,remote,await toolSettings.resolvedRuntime());
           }
         }),alarms,Date.now,new ScheduledEnvironment(context,chats,diagnostics)),
       workspace:new WorkspaceFiles(files,{
@@ -195,7 +195,7 @@ export class FoundationHost {
             script:(code:string):Promise<string>=>host.script(code)
           });
         }
-        const tools=productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime(),render);
+        const tools=productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,await toolSettings.resolvedRuntime(),render);
         return evidence.attach(tools,id,()=>this.controller.runtime.activity(id)?.id||'',()=>images.snapshot().gallery,
           ()=>this.controller.log('ui','task.evidence.store'));
       },
@@ -236,7 +236,9 @@ export class FoundationHost {
       recordProductChatStage('LOAD_START');
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
       await this.runtimePreferences.load();
-      await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
+      try{await this.controller.ports.toolSettings?.load();}
+      catch(_){this.diagnostics.record('app','tools.settings.load','');}
+      recordProductChatStage('PREFERENCES_READY');
       try{await this.controller.ports.localMcp?.load();}catch(_){this.diagnostics.record('app','启动本地 MCP 失败','');}
       try{await this.controller.ports.subagents?.load();}catch(_){this.diagnostics.record('app','恢复分身失败','');}
       try{await this.controller.ports.userSkills?.load();}catch(_){this.diagnostics.record('app','恢复用户技能失败','');}

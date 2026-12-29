@@ -4,7 +4,8 @@ import { TypedText } from '../../../core/eta/typedText';
 // Ported from ui/screens/tools/{AgentToolsScreen,WebToolsSettingsScreen}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
-import { ToolSettings, Endpoint, Backend, toolDefaults } from '../../../core/pang/tools/toolSettings';
+import { settingText } from '../shell/SettingText';
+import { ToolSettings, Endpoint, Backend, toolDefaults, webIssue, WebIssue } from '../../../core/pang/tools/toolSettings';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle } from '../../eta/components/EtaPreferenceStyle';
@@ -76,6 +77,11 @@ export struct ToolPreferences {
   @State saving:boolean=false;
   @State feedback:number=0;
   @State private lost:boolean=false;
+  @State private loadFailed:boolean=false;
+  @State private loading:boolean=false;
+  @State private issue:WebIssue='save';
+  private revision:number=0;
+  private viewId:number=0;
   private feedbackTimer:number=-1;
   private option(name:string,title:Resource,summary:Resource,icon:Resource):ToolLabel{
     return {name,title,summary,icon};
@@ -129,15 +135,65 @@ export struct ToolPreferences {
     return {reminders:!!ports?.reminders,images:!!ports?.images,workspace:!!ports?.workspace,
       memory:!!ports?.memory&&!!ports?.approveMemory,roles:!!ports?.localRoles};
   }
-  aboutToDisappear():void{clearTimeout(this.feedbackTimer);}
-  aboutToAppear():void{this.lost=!!this.controller?.ports.toolSettings?.credentialsLost;this.config=this.controller?.ports.toolSettings?.snapshot()||toolDefaults();}
+  aboutToDisappear():void{this.viewId++;clearTimeout(this.feedbackTimer);}
+  aboutToAppear():void{void this.restore();}
+  private async restore():Promise<void>{
+    const view=++this.viewId;
+    const repo=this.controller?.ports.toolSettings;
+    if(!repo){this.loadFailed=true;return;}
+    if(repo.loadFailed||repo.credentialsLost){
+      this.loading=true;
+      try{await repo.load();}
+      catch(_){this.controller?.log('app','tools.settings.reload','');}
+      if(view!==this.viewId)return;
+      this.loading=false;
+    }
+    this.loadFailed=repo.loadFailed;
+    this.lost=repo.credentialsLost;
+    this.config=repo.snapshot();this.feedback=0;
+  }
+  private edited():void{this.revision++;this.feedback=0;}
+  private issueKey():string{
+    switch(this.issue){
+      case 'deepKey':return 'ui_misc_web_deepseek_key_required';
+      case 'deepUrl':return 'ui_misc_web_deepseek_url_invalid';
+      case 'searchRequired':return 'ui_misc_web_custom_search_url_required';
+      case 'searchUrl':return 'ui_misc_web_custom_search_url_invalid';
+      case 'searchHeaders':return 'ui_misc_web_custom_search_headers_invalid';
+      case 'fetchRequired':return 'ui_misc_web_custom_fetch_url_required';
+      case 'fetchUrl':return 'ui_misc_web_custom_fetch_url_invalid';
+      case 'fetchHeaders':return 'ui_misc_web_custom_fetch_headers_invalid';
+      case 'body':return 'pang_web_invalid_body';
+      default:return 'speech_save_retry';
+    }
+  }
+  private message():ResourceStr{
+    if(this.feedback>0)return this.feedback===2?$r('app.string.speech_saved_with_pending'):$r('app.string.speech_saved');
+    const format=settingText(this.getUIContext(),'speech_save_failed');
+    const reason=settingText(this.getUIContext(),this.issueKey());
+    return format&&reason?format.replace('%1$s',()=>reason):$r('app.string.speech_save_retry');
+  }
   private async save():Promise<void>{
     const repo=this.controller?.ports.toolSettings;
-    if(!repo||this.saving)return;
+    if(!repo||this.saving||this.loading||this.loadFailed)return;
+    const pending=this.revision,view=this.viewId;
     clearTimeout(this.feedbackTimer);this.feedback=0;this.saving=true;
-    try{await repo.save(this.config);this.lost=false;this.feedback=1;}
-    catch(_){this.feedback=-1;if(!this.web)this.config=repo.snapshot();}
-    finally{this.saving=false;if(this.feedback>0)this.feedbackTimer=setTimeout(()=>{this.feedback=0;},3000);}
+    try{
+      await repo.save(this.config);
+      this.controller?.changed();
+      if(view===this.viewId){this.lost=false;this.feedback=pending===this.revision?1:2;}
+    }catch(error){
+      if(view!==this.viewId)return;
+      this.issue=webIssue(error as Error);
+      this.controller?.log('app','tools.settings.save.'+this.issue,'');
+      this.feedback=-1;
+      if(!this.web)this.config=repo.snapshot();
+    }finally{
+      if(view===this.viewId){
+        this.saving=false;
+        if(this.feedback>0)this.feedbackTimer=setTimeout(()=>{this.feedback=0;},3000);
+      }
+    }
   }
   private switchTool(name:string,on:boolean):void{
     if(this.saving||this.lost)return;
@@ -155,12 +211,13 @@ export struct ToolPreferences {
       Text(search?$r('app.string.web_tools_search_service'):$r('app.string.web_tools_fetch_service'))
         .fontColor($r('app.color.miuix_on_surface')).fontSize(F.Body1).layoutWeight(1)
       Select([{value:this.label('builtin')},{value:this.label('deepseek')},{value:this.label('custom')}])
+        .id(search?'web-backend-search':'web-backend-fetch')
         .selected(this.indexOfBackend(search?this.config.search.backend:this.config.fetch.backend))
         .value(this.label(search?this.config.search.backend:this.config.fetch.backend))
         .onSelect((index:number)=>{
           const next:ToolSettings=JSON.parse(JSON.stringify(this.config));
           if(search)next.search.backend=this.backend(index);else next.fetch.backend=this.backend(index);
-          this.config=next;this.feedback=0;
+          this.config=next;this.edited();
         })
     }.width('100%').padding(S.Dp12)
   }
@@ -172,16 +229,21 @@ export struct ToolPreferences {
   }
   @Builder private deep(){
     Column(){
-      WebField({label:$r('app.string.web_tools_endpoint_url'),value:this.config.deepUrl,change:(v:string)=>{this.config.deepUrl=v;this.feedback=0;}})
-      WebField({label:$r('app.string.web_tools_api_key_optional'),secret:true,value:this.config.deepKey,change:(v:string)=>{this.config.deepKey=v;this.feedback=0;}})
+      WebField({label:$r('app.string.web_tools_endpoint_url'),value:this.config.deepUrl,change:(v:string)=>{this.config.deepUrl=v.trim();this.edited();}})
+      WebField({label:$r('app.string.web_tools_api_key_optional'),secret:true,value:this.config.deepKey,change:(v:string)=>{this.config.deepKey=v.trim();this.edited();}})
     }
   }
   @Builder private content(){
     Column(){
+      if(this.loading){LoadingProgress().width(32).height(32).margin(16)}
+      if(this.loadFailed){
+        Text($r('app.string.web_tools_load_failed')).id('web-settings-load-failed')
+          .fontColor($r('app.color.miuix_error')).padding(S.Dp16)
+      }
       if(this.lost){
         Text($r('app.string.web_tools_credentials_lost')).fontColor($r('app.color.miuix_error')).padding(S.Dp12)
       }
-      if(this.web){
+      if(!this.loading&&!this.loadFailed&&this.web){
         EtaPreferenceGroupTitle({title:$r('app.string.web_tools_group_service')})
         EtaPreferenceGroup({content:()=>{this.services();}})
         if(this.config.search.backend==='deepseek'||this.config.fetch.backend==='deepseek'){
@@ -189,24 +251,24 @@ export struct ToolPreferences {
           EtaPreferenceGroup({content:()=>{this.deep();}})
         }
         if(this.config.search.backend==='custom'){
-          WebServiceForm({endpoint:this.config.search,search:true,onEdit:(e:Endpoint)=>{this.config.search=e;this.feedback=0;}})
+          WebServiceForm({endpoint:this.config.search,search:true,onEdit:(e:Endpoint)=>{this.config.search=e;this.edited();}})
         }
         if(this.config.fetch.backend==='custom'){
-          WebServiceForm({endpoint:this.config.fetch,search:false,onEdit:(e:Endpoint)=>{this.config.fetch=e;this.feedback=0;}})
+          WebServiceForm({endpoint:this.config.fetch,search:false,onEdit:(e:Endpoint)=>{this.config.fetch=e;this.edited();}})
         }
         EtaTextButton({text:$r('app.string.speech_save'),controlId:'web-settings-save',primary:true,isEnabled:!this.saving,onAction:()=>{void this.save();}}).padding(S.Dp16)
-      }else{
+      }else if(!this.loading&&!this.loadFailed){
         ToolCapabilityList({labels:this.options(),device:this.capabilities(),disabled:this.config.disabled,lost:this.lost,
           change:(name:string,enabled:boolean)=>{this.switchTool(name,enabled);}})
       }
-    }.width('100%').enabled(!this.saving)
+    }.width('100%').enabled(this.web||!this.saving)
   }
   @Builder private result(){
     if(this.feedback!==0){
       // HitTestMode.None on the parent still allows its descendants to
       // consume touches. A full-height Blank blocked subsequent tool rows.
       Column(){
-        Text(this.feedback>0?$r('app.string.speech_saved'):$r('app.string.speech_save_failed'))
+        Text(this.message())
           .fontColor(this.feedback>0?$r('app.color.miuix_on_surface'):$r('app.color.miuix_error'))
           .fontSize(F.Body2).padding(S.Dp12).borderRadius(S.Dp16)
           .backgroundColor($r('app.color.miuix_surface_container_high')).id('tool-settings-result')

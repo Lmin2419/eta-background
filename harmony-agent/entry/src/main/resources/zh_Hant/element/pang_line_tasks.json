@@ -947,6 +947,38 @@
     {
       "name": "turn_saved_common",
       "value": "已存為常用任務"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_headers_invalid",
+      "value": "自訂讀取請求標頭格式無效"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_url_invalid",
+      "value": "自訂讀取介面須為合法的 HTTP(S) 網址"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_url_required",
+      "value": "請填寫自訂讀取介面網址"
+    },
+    {
+      "name": "ui_misc_web_custom_search_headers_invalid",
+      "value": "自訂搜尋請求標頭格式無效"
+    },
+    {
+      "name": "ui_misc_web_custom_search_url_invalid",
+      "value": "自訂搜尋介面須為合法的 HTTP(S) 網址"
+    },
+    {
+      "name": "ui_misc_web_custom_search_url_required",
+      "value": "請填寫自訂搜尋介面網址"
+    },
+    {
+      "name": "ui_misc_web_deepseek_key_required",
+      "value": "請填寫 DeepSeek API Key，或先在模型供應商中設定 DeepSeek"
+    },
+    {
+      "name": "ui_misc_web_deepseek_url_invalid",
+      "value": "DeepSeek Base URL 須為合法的 HTTP(S) 網址"
     }
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "pang_web_invalid_body",
+      "value": "Check the JSON request body template"
+    }
+  ]
+}
