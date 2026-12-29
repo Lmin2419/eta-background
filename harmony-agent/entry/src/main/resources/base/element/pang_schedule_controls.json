@@ -67,6 +67,18 @@
     {
       "name": "pang_schedule_readonly",
       "value": "无人值守时只使用已启用的只读工具，需要确认的操作会被拒绝。"
+    },
+    {
+      "name": "pang_task_manual_started",
+      "value": "已开始试跑，离开应用会停止运行"
+    },
+    {
+      "name": "pang_task_running_here",
+      "value": "正在运行，离开应用会停止"
+    },
+    {
+      "name": "pang_task_archive_missing",
+      "value": "归档对话已移除，请在任务详情查看结果"
     }
   ]
 }

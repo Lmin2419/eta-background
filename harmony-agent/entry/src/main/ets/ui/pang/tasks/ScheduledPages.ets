@@ -1,6 +1,7 @@
 // Ported from ui/screens/scheduled/{ScheduledTasksScreen,ScheduledTaskDetailScreen,ScheduledTaskEditorScreen}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { presetDraft, schedulePreset, schedulePresets } from '../../../core/pang/tasks/schedulePresets';
+import { DesktopConfirmDialog } from '../desktop/DesktopConfirmDialog';
 import { ScheduleInlineDateTime } from '../base/ScheduleInlineDateTime';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
@@ -14,6 +15,7 @@ import { ScheduleSnapshot, emptyTasks, newTask, ScheduledTask, TaskDraft, TaskRe
 import { Schedule, Trigger, dateLabel, timeLabel } from '../../../core/pang/tasks/schedule';
 import { EtaControlDefaults as C } from '../../../core/eta/tokens';
 import { PangShapes as R, PangSpacing as G, PangTypography as T } from '../../../core/eta/pangTokens';
+import { ScheduleTimeline, deliveryPolicy, sessionPolicy, runState, runStamp } from './ScheduleTimeline';
 import { schedulerWarning,taskRecordText } from './TaskNotices';
 import { PersonalReminderBox } from './PersonalReminderBox';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -29,6 +31,8 @@ export struct ScheduledPages{
   name:string='';
   argument:string='';
   @State private data:ScheduleSnapshot=emptyTasks();
+  @State private showingLive:boolean=false;
+  @State private liveAt:number=0;
   @State private task:TaskDraft=newTask();
   @State private plan:Schedule=newTask().schedule;
   @State private time:string='09:00';
@@ -103,7 +107,11 @@ export struct ScheduledPages{
     if(!this.cooldownChoices.includes(this.plan.cooldown??30))this.cooldownChoices.push(this.plan.cooldown??30);
     this.start=timeLabel(this.plan.start);this.end=timeLabel(this.plan.end);this.windowMinutes=String(this.plan.window);
   }
-  aboutToDisappear():void{this.unsubscribe?.();this.unsubscribe=undefined;}
+  private confirmation:CustomDialogController|undefined;
+  aboutToDisappear():void{
+    this.confirmation?.close();this.confirmation=undefined;
+    this.unsubscribe?.();this.unsubscribe=undefined;
+  }
   private current():ScheduledTask|undefined{return this.data.tasks.find(t=>t.id===this.argument);}
   private scheduleTitle(task:ScheduledTask):ResourceStr{
     const plan=task.schedule;
@@ -139,20 +147,22 @@ export struct ScheduledPages{
     return '';
   }
   private next(task:ScheduledTask):ResourceStr{
+    if(this.data.active===task.id)return $r('app.string.pang_task_running_here');
     if(task.failures>=5)return $r('app.string.port_task_failed_paused');
     if(!task.enabled)return $r('app.string.port_task_paused');
-    if(task.schedule.kind==='wifi')return this.wifiPreview(task.schedule);
+    if(task.schedule.kind==='wifi')return this.waitingForWifi(task.schedule.cooldown??30);
     if(!task.next)return $r('app.string.port_task_ended');
     return task.alarm!==undefined?$r('app.string.port_task_alarm',dateLabel(task.next)):$r('app.string.port_task_next',dateLabel(task.next));
   }
-  private status(record:TaskRecord):ResourceStr{
-    switch(record.status){
-      case 'completed':return $r('app.string.port_task_complete',dateLabel(record.at));
-      case 'running':return $r('app.string.port_task_running',dateLabel(record.at));
-      case 'stopped':return $r('app.string.port_task_stopped',dateLabel(record.at));
-      case 'skipped':return $r('app.string.port_task_skipped',dateLabel(record.at));
-      default:return $r('app.string.port_task_failed',dateLabel(record.at));
-    }
+  private waitingForWifi(minutes:number):Resource{
+    const hours=minutes>0&&minutes%60===0,value=hours?minutes/60:minutes;
+    const sample=this.controller?.ports.scheduled?.sampleText(hours?'scheduled_cooldown_hours':'scheduled_cooldown_minutes');
+    try{
+      const time=sample?sample.replace('%1$d',String(value)):
+        this.getUIContext().getHostContext()?.resourceManager.getStringSync(this.duration(minutes).id,value);
+      if(time)return $r('app.string.scheduled_event_waiting',time);
+    }catch(_){this.controller?.log('ui','scheduled.wifi.wait');}
+    return this.duration(minutes);
   }
   private modelIndex():number{return this.models.findIndex(m=>m.id===this.task.profileId&&m.model===this.task.model);}
   private successors():ScheduledTask[]{return this.data.tasks.filter(t=>t.id!==this.task.id);}
@@ -234,13 +244,17 @@ export struct ScheduledPages{
   }
   private async remove():Promise<void>{
     this.busy=true;
-    try{await this.controller?.ports.scheduled?.remove(this.argument);if(this.unsubscribe)this.controller?.back();}
-    catch(_){this.error=$r('app.string.port_task_stop_first');}finally{this.busy=false;}
+    try{await this.controller?.ports.scheduled?.stopAndRemove(this.argument);if(this.unsubscribe)this.controller?.back();}
+    catch(e){this.error=schedulerWarning(e instanceof Error?e.message:'');}finally{this.busy=false;}
   }
   private confirmRemove(task:ScheduledTask):void{
-    this.getUIContext().showAlertDialog({title:$r('app.string.scheduled_action_delete_task'),message:$r('app.string.port_schedule_delete',task.name),
-      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.remove();}}});
+    this.confirmation=new CustomDialogController({
+      builder:DesktopConfirmDialog({prefix:'scheduled-remove',title:$r('app.string.scheduled_action_delete_task'),
+        summary:$r('app.string.scheduled_delete_dialog_message',task.name),action:$r('app.string.action_delete'),
+        confirm:():void=>{if(this.current()?.id===task.id)void this.remove();}}),
+      customStyle:true,closeAnimation:{duration:0}
+    });
+    this.confirmation.open();
   }
   @Builder private label(title:ResourceStr){
     Text(title).fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).width('100%')
@@ -342,12 +356,108 @@ export struct ScheduledPages{
     }
     this.limitations()
   }
-  @Builder private record(r:TaskRecord){
-    Column({space:8}){
-      this.note(this.status(r))
-      if(r.output||r.summary){Text(taskRecordText(r)).fontSize(T.Callout).width('100%').copyOption(CopyOptions.InApp).fontColor($r('app.color.pang_text_primary'))}
-    }.width('100%').padding(G.Lg).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
-      .margin({bottom:G.Lg})
+  private toast(message:Resource):void{
+    if(!this.unsubscribe)return;
+    try{this.getUIContext().getPromptAction().showToast({message});}
+    catch(_){this.controller?.log('ui','scheduled.toast');}
+  }
+  private async clearMemo():Promise<void>{
+    if(this.busy||!this.controller?.ports.scheduled)return;
+    this.busy=true;
+    try{
+      await this.controller.ports.scheduled.clearMemo(this.argument);
+      this.toast($r('app.string.scheduled_toast_memo_cleared'));
+    }catch(e){this.error=schedulerWarning(e instanceof Error?e.message:'');}
+    finally{this.busy=false;}
+  }
+  private confirmMemo():void{
+    const taskId=this.argument;
+    this.confirmation=new CustomDialogController({
+      builder:DesktopConfirmDialog({prefix:'scheduled-memo',title:$r('app.string.scheduled_clear_memo_dialog_title'),
+        summary:$r('app.string.scheduled_clear_memo_dialog_message'),action:$r('app.string.scheduled_action_clear'),
+        confirm:():void=>{if(this.current()?.id===taskId)void this.clearMemo();}}),
+      customStyle:true,closeAnimation:{duration:0}
+    });
+    this.confirmation.open();
+  }
+  private async runOrStop(task:ScheduledTask,running:boolean):Promise<void>{
+    const service=this.controller?.ports.scheduled;
+    if(!service||!this.current()){this.toast($r('app.string.scheduled_toast_task_not_found'));return;}
+    if(running){
+      if(service.snapshot().active===task.id){
+        service.stop();this.toast($r('app.string.scheduled_toast_stopping'));
+      }
+      return;
+    }
+    if(service.snapshot().active){this.toast($r('app.string.scheduled_toast_already_running'));return;}
+    try{
+      let launched=false;
+      await service.run(task.id,'manual','',1,'',()=>{
+        launched=true;this.toast($r('app.string.pang_task_manual_started'));
+      });
+      if(!launched)this.toast(this.current()?$r('app.string.scheduled_toast_already_running'):$r('app.string.scheduled_toast_task_not_found'));
+    }catch(_){this.controller?.log('ui','scheduled.manual.run');this.error=$r('app.string.port_task_log_failed');}
+  }
+  private modelName(task:ScheduledTask):ResourceStr{
+    if(task.followDefault)return $r('app.string.scheduled_model_follow_default');
+    const profile=this.controller?.ports.profiles.document.profiles.find(p=>p.id===task.profileId);
+    const model=profile?.metadata?.find(m=>m.id===task.model);
+    if(profile&&profile.isEnabled!==false&&profile.models?.includes(task.model)&&model?.enabled!==false)
+      return profile.name+' / '+(model?.name||task.model);
+    return $r('app.string.scheduled_model_unavailable_fallback');
+  }
+  private async openResult(run:TaskRecord):Promise<void>{
+    if(run.status==='running'&&this.data.active===this.argument){
+      this.liveAt=run.at;this.showingLive=true;return;
+    }
+    const controller=this.controller,id=run.conversationId;
+    if(!controller||!id||!controller.ports.chats.get(id)){this.error=$r('app.string.pang_task_archive_missing');return;}
+    this.showingLive=false;
+    try{
+      await controller.selectConversation(id);
+      if(controller.ports.chats.selectedId===id&&controller.navigation.screen==='chat'){
+        controller.navigation.linePages.clear();controller.changed();
+      }else if(this.unsubscribe)this.error=$r('app.string.pang_task_archive_missing');
+    }catch(_){controller.log('ui','scheduled.archive.open');this.error=$r('app.string.pang_task_archive_missing');}
+  }
+  @Builder private livePanel(){
+    Scroll(){
+      Column({space:G.Md}){
+        ForEach(this.data.tasks.filter((t:ScheduledTask)=>t.id===this.argument),(t:ScheduledTask)=>{
+          Text(t.prompt).width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+          ForEach(t.history.filter((r:TaskRecord)=>r.at===this.liveAt),(r:TaskRecord)=>{
+            Text(runState(r)).width('100%').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            if(r.status==='running'){
+              if(this.data.progress){
+                Text(this.data.progress).width('100%').fontSize(T.Body).copyOption(CopyOptions.InApp)
+                  .fontColor($r('app.color.pang_text_primary')).id('scheduled-current-output')
+              }else{LoadingProgress().width(32).height(32)}
+              Button($r('app.string.scheduled_action_stop')).id('scheduled-live-stop')
+                .onClick(()=>{void this.runOrStop(t,true);})
+            }else{
+              Text(taskRecordText(r)).width('100%').fontSize(T.Body).copyOption(CopyOptions.InApp)
+                .fontColor($r('app.color.pang_text_primary'))
+              if(r.conversationId){
+                Button($r('app.string.scheduled_timeline_tap_conversation')).onClick(()=>{void this.openResult(r);})
+              }
+            }
+          },(r:TaskRecord)=>renderKey(String(r.at),r))
+        },(t:ScheduledTask)=>renderKey(t.id,t.history[0]))
+      }.width('100%').padding(G.Lg)
+    }.width('100%').constraintSize({maxHeight:560}).align(Alignment.Top)
+  }
+  @Builder private timeline(t:ScheduledTask){
+    ForEach(t.history,(r:TaskRecord,i:number)=>{
+      if(i>0){EtaPreferenceDivider({hasLeading:false})}
+      ScheduleTimeline({run:r,runIndex:i,live:r.status==='running'&&this.data.active===t.id,
+        onOpen:(run:TaskRecord)=>{void this.openResult(run);}})
+    },(r:TaskRecord,i:number)=>renderKey(String(i),r))
+  }
+  @Builder private memo(t:ScheduledTask){
+    Column(){this.note(t.memo?.slice(0,1200)||'')}.padding(G.Lg).width('100%').id('scheduled-memo')
+    EtaPreferenceDivider({hasLeading:false})
+    EtaArrowPreference({controlId:'scheduled-clear-memo',title:$r('app.string.scheduled_action_clear_memo'),
+      isEnabled:this.data.active!==t.id&&!this.busy,onAction:()=>this.confirmMemo()})
   }
   @Builder private information(icon:Resource,title:ResourceStr,value:ResourceStr){
     Row({space:G.Lg}){
@@ -370,29 +480,53 @@ export struct ScheduledPages{
       onCheckedChange:(enabled:boolean)=>{void this.toggle(t,enabled);}})
     if(t.then){
       EtaPreferenceDivider()
-      this.information($r('app.media.ic_rounded_schedule'),$r('app.string.scheduled_chain_then'),
-        this.data.tasks.find((item:ScheduledTask)=>item.id===t.then)?.name||$r('app.string.port_task_removed'))
+      this.information($r('app.media.ic_rounded_schedule'),
+        $r('app.string.scheduled_chain_detail',this.data.tasks.find((item:ScheduledTask)=>item.id===t.then)?.name||''),
+        $r('app.string.scheduled_chain_hint',5))
+    }
+    if(t.failures>=5){
+      EtaPreferenceDivider()
+      this.information($r('app.media.ic_rounded_schedule'),$r('app.string.scheduled_auto_paused_title'),
+        $r('app.string.port_task_failed_paused'))
     }
     EtaPreferenceDivider()
     EtaArrowPreference({controlId:'scheduled-run',isEnabled:!this.busy&&(!this.data.active||this.data.active===t.id),
       title:this.data.active===t.id?$r('app.string.scheduled_action_stop'):$r('app.string.scheduled_action_run_now'),
       summary:this.data.active===t.id?$r('app.string.scheduled_action_stop_summary'):$r('app.string.pang_schedule_run_summary'),
       hasLeading:true,startAction:()=>{this.actionIcon(this.data.active===t.id?$r('app.media.ic_rounded_stop'):$r('app.media.ic_rounded_play_arrow'))},
-      onAction:()=>{
-        if(this.data.active===t.id)this.controller?.ports.scheduled?.stop();
-        else this.controller?.ports.scheduled?.run(t.id).catch(()=>{this.error=$r('app.string.port_task_log_failed');});
-      }})
+      onAction:()=>{void this.runOrStop(t,this.data.active===t.id);}})
+  }
+  @Builder private badgeSummary(t:ScheduledTask,tools:boolean){
+    Row({space:G.Lg}){
+      EtaPreferenceIcon({icon:tools?$r('app.media.ic_rounded_tune'):$r('app.media.ic_rounded_notifications')})
+      Column({space:G.Xxs}){
+        this.label(tools?$r('app.string.scheduled_detail_field_capabilities'):$r('app.string.scheduled_detail_field_notify_session'))
+        Text(){
+          if(!tools){
+            Span(deliveryPolicy(t))
+            Span(' · ')
+            Span(t.progress?$r('app.string.scheduled_progress_badge_show_full'):$r('app.string.scheduled_progress_badge_silent'))
+            Span(' · ')
+            Span(sessionPolicy(t))
+          }else{
+            if(!t.mcpTools&&!t.webTools){Span($r('app.string.scheduled_cap_none'))}
+            if(t.webTools){Span($r('app.string.scheduled_cap_short_browser'))}
+            if(t.webTools&&t.mcpTools){Span(' · ')}
+            if(t.mcpTools){Span($r('app.string.scheduled_ed_cap_mcp'))}
+          }
+        }.fontSize(T.Subhead).lineHeight(T.SubheadLineHeight).width('100%').fontColor($r('app.color.pang_text_secondary'))
+      }.layoutWeight(1)
+    }.width('100%').constraintSize({minHeight:G.RowWithSummaryMinHeight})
+      .padding({left:G.Lg,right:G.Lg,top:G.Md,bottom:G.Md})
   }
   @Builder private configuration(t:ScheduledTask){
     this.information($r('app.media.pang_symbol_chat'),$r('app.string.scheduled_field_prompt'),t.prompt)
     EtaPreferenceDivider()
-    this.information($r('app.media.ic_rounded_cloud'),$r('app.string.scheduled_field_model'),t.model)
+    this.information($r('app.media.ic_rounded_cloud'),$r('app.string.scheduled_field_model'),this.modelName(t))
     EtaPreferenceDivider()
-    this.information($r('app.media.ic_rounded_notifications'),$r('app.string.scheduled_detail_field_notify_session'),
-      t.alarm!==undefined?$r('app.string.pang_scheduled_with_alarm'):$r('app.string.pang_scheduled_no_alarm'))
+    this.badgeSummary(t,false)
     EtaPreferenceDivider()
-    this.information($r('app.media.ic_rounded_tune'),$r('app.string.scheduled_detail_field_capabilities'),
-      $r('app.string.pang_scheduled_foreground_text',t.timeout))
+    this.badgeSummary(t,true)
   }
   @Builder private emptyTimeline(){
     Column(){this.note($r('app.string.scheduled_detail_timeline_empty'))}.padding(G.Lg)
@@ -401,11 +535,17 @@ export struct ScheduledPages{
     EtaPreferenceGroup({content:()=>{this.detailControls(t)}})
     EtaPreferenceGroupTitle({title:$r('app.string.scheduled_detail_section_config')})
     EtaPreferenceGroup({content:()=>{this.configuration(t)}})
+    if(t.memo?.trim()){
+      EtaPreferenceGroupTitle({title:$r('app.string.scheduled_detail_memo_title_with_hint')})
+      EtaPreferenceGroup({content:()=>{this.memo(t)}})
+    }
     EtaPreferenceGroupTitle({title:$r('app.string.scheduled_detail_section_timeline')})
     if(!t.history.length){
       EtaPreferenceGroup({content:()=>{this.emptyTimeline()}})
+    }else{
+      EtaPreferenceGroup({content:()=>{this.timeline(t)}})
+        .bindSheet($$this.showingLive,this.livePanel,{height:SheetSize.FIT_CONTENT,title:{title:t.name}})
     }
-    ForEach(t.history,(r:TaskRecord)=>{this.record(r)},(r:TaskRecord,index:number)=>renderKey(String(index),r))
     Column(){
       Button({type:ButtonType.Normal}){
         Row({space:G.Lg}){
@@ -416,7 +556,7 @@ export struct ScheduledPages{
       }.id('scheduled-delete').width('100%').constraintSize({minHeight:G.RowMinHeight}).borderRadius(R.Lg)
         .backgroundColor($r('app.color.pang_canvas')).accessibilityText($r('app.string.scheduled_action_delete_task'))
         .padding({left:G.Lg,right:G.Lg,top:G.Md,bottom:G.Md})
-        .enabled(!this.busy&&this.data.active!==t.id).onClick(()=>this.confirmRemove(t))
+        .enabled(!this.busy).onClick(()=>this.confirmRemove(t))
     }.padding({left:G.Lg,right:G.Lg,bottom:G.Lg}).width('100%')
   }
   @Builder private modelChoices(){

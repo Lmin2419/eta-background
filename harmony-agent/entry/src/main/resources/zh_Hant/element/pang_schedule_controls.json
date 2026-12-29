@@ -67,6 +67,18 @@
     {
       "name": "pang_schedule_readonly",
       "value": "無人值守時只使用已啟用的唯讀工具，需要確認的操作會被拒絕。"
+    },
+    {
+      "name": "pang_task_manual_started",
+      "value": "已開始試跑，離開應用程式會停止執行"
+    },
+    {
+      "name": "pang_task_running_here",
+      "value": "正在執行，離開應用程式會停止"
+    },
+    {
+      "name": "pang_task_archive_missing",
+      "value": "封存的對話已移除，請在任務詳情查看結果"
     }
   ]
 }

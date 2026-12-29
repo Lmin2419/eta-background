@@ -67,6 +67,18 @@
     {
       "name": "pang_schedule_readonly",
       "value": "Only enabled read-only tools can run unattended. Requests requiring confirmation are declined."
+    },
+    {
+      "name": "pang_task_manual_started",
+      "value": "Trial started. Leaving PANG will stop the run."
+    },
+    {
+      "name": "pang_task_running_here",
+      "value": "Running while PANG is open"
+    },
+    {
+      "name": "pang_task_archive_missing",
+      "value": "The archive was removed. Open the task details to see the result."
     }
   ]
 }

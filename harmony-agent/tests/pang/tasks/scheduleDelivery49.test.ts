@@ -139,3 +139,42 @@ test('a notification tap includes the application URI accepted by EntryAbility a
   assert.ok(open&&entry.includes("want.uri === '"+open[1]+"'"));
   assert.match(host,/openSchedules===true\)\{this\.controller\.openLinePage\('ScheduledTasks'\)/);
 });
+
+test('task detail memo clear persists independently of schedule, run status and duration',async()=>{
+ const store=memory();let now=at;
+ const open=async()=>{
+   const svc=new ScheduledTasks(store,()=>'id',async(_t,_p,_c,_abort,report)=>{
+     report.memo='one-time cursor';report.progress?.('partial');
+     now+=2170;return 'answer';
+   },undefined,()=>now);
+   await svc.load();svc.foreground(true);return svc;
+ };
+ let svc=await open();
+ try{
+   const id=await svc.save({...draft(),enabled:false});
+   const live:string[]=[];
+   const off=svc.observe(()=>{const row=svc.snapshot();if(row.progress)live.push(row.progress);});
+   await svc.run(id);off();
+   const row=svc.snapshot().tasks[0];
+   assert.deepEqual(live,['partial','partial']);assert.equal(svc.snapshot().progress,'');
+   assert.equal(row.memo,'one-time cursor');assert.equal(row.history[0].duration,2170);
+   assert.ok(!store.value.includes('partial'));
+   await svc.clearMemo(id);svc.foreground(false);svc=await open();
+   assert.deepEqual(svc.snapshot().tasks[0],{...row,memo:''});
+   await assert.rejects(svc.clearMemo('deleted'),/任务已删除/);
+ }finally{svc.foreground(false);}
+});
+
+test('removing on reservation stops before dispatch and clears referencing chains', {timeout:3000},async()=>{
+ const store=memory();let n=0,dispatched=0;
+ const svc=new ScheduledTasks(store,()=>String(++n),async()=>{dispatched++;return 'unreachable';},undefined,()=>at);
+ await svc.load();svc.foreground(true);
+ try{
+   const id=await svc.save({...draft(),enabled:false});
+   const previous=await svc.save({...draft(),enabled:false,name:'Before',then:id});
+   let removed:Promise<void>|undefined;
+   const off=svc.observe(()=>{if(!removed&&svc.snapshot().active===id)removed=svc.stopAndRemove(id);});
+   await svc.run(id);assert.ok(removed);await removed;off();
+   assert.equal(dispatched,0);assert.deepEqual(svc.snapshot().tasks.map(t=>[t.id,t.then]),[[previous,'']]);
+ }finally{svc.foreground(false);}
+});
