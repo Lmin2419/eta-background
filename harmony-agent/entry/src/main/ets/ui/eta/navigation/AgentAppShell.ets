@@ -68,7 +68,9 @@ export struct AgentAppShell {
   private legacyCharacterBack:(()=>boolean)|null=null;
   private attachLegacyCharacterBack(handler:()=>boolean):()=>void{this.legacyCharacterBack=handler;return ()=>{if(this.legacyCharacterBack===handler)this.legacyCharacterBack=null;};}
   @State private browserWidthVp:number=0;
-  @State private browserFull:boolean=false;
+  onBrowserFull:(active:boolean)=>void=()=>{};
+  @State @Watch('browserStageChanged') private browserFull:boolean=false;
+  private browserStageChanged():void{this.onBrowserFull(this.browserFull);}
   @State private browserMode:DockMode='expanded';
   @State private browserReopen:number=0;
   @State private composerHeight:number=118;

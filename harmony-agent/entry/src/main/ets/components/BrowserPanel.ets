@@ -220,6 +220,7 @@ export struct BrowserPanel {
     }catch(_){this.failed=true;}
   }
   private typed:TypedText=new TypedText();
+  private addressController:TextInputController=new TextInputController();
   private host:BrowserHost=new BrowserHost();
   private navigation:BrowserNavigation=new BrowserNavigation();
   private confirmation=new BrowserPageConfirmation();
@@ -301,7 +302,11 @@ export struct BrowserPanel {
       this.url=userBrowserTarget(text);
       // Android navigate() dismisses the keyboard only after resolving a valid target.
       // ArkWeb can reject the request without ever taking focus from the address field.
-      if(this.focused)this.getUIContext().getFocusController().clearFocus();
+      if(this.focused){
+        // A narrow field otherwise keeps the horizontal scroll offset of the editing cursor.
+        if(this.fullScreen)this.addressController.caretPosition(0);
+        this.getUIContext().getFocusController().clearFocus();
+      }
       this.failed=false;
       this.host.invalidate();
       this.applyViewport(this.desktop);
@@ -438,7 +443,7 @@ export struct BrowserPanel {
       Row(){
         Image(this.committed.startsWith('https://')&&this.url===this.committed?$r('app.media.ic_rounded_lock'):$r('app.media.ic_rounded_language'))
           .width(15).height(15).margin({right:8}).fillColor($r('app.color.pang_text_secondary'))
-        TextInput({text:this.typed.show(!this.focused&&this.committed&&this.url===this.committed?browserDisplayHost(this.committed):this.url),placeholder:$r('app.string.browser_search_or_address')})
+        TextInput({controller:this.addressController,text:this.typed.show(!this.focused&&this.committed&&this.url===this.committed?browserDisplayHost(this.committed):this.url),placeholder:$r('app.string.browser_search_or_address')})
           .layoutWeight(1).height(44).padding(0).fontSize(F.Body2).backgroundColor(Color.Transparent)
           .accessibilityText($r('app.string.browser_search_or_address')).id('browser-address').enterKeyType(EnterKeyType.Go)
           .onChange((v:string)=>{this.url=this.typed.typed(v);this.external=false;this.failed=false;})

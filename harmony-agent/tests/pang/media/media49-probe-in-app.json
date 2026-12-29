@@ -115,6 +115,24 @@
       "timeout": 20
     },
     {
+      "expect": {
+        "id": "speech-probe-heading",
+        "text": "检测结果"
+      }
+    },
+    {
+      "expect": {
+        "id": "speech-probe-close",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "id": "speech-probe-copy",
+        "enabled": true
+      }
+    },
+    {
       "screenshot": "SystemServiceResult"
     },
     {
