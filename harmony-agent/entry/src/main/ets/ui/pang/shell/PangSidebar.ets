@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/hub/PangDrawer.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import {homeTextLength,homeSpacing,sidebarLineHeight} from '../../../core/pang/shell/homeType50';
 import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
 import { projectPangSidebar, PangSidebarProjection } from '../../../core/pang/chat/conversationPane';
 import { PangSpacing as G, PangTypography as T, PangShapes as SH } from '../../../core/eta/pangTokens';
@@ -38,7 +39,15 @@ export struct PangSidebar {
   onNew:()=>void=()=>{};
   onOpenGallery:(()=>void)|undefined=undefined;
   @State private projection:PangSidebarProjection={pinned:[],recent:[],archiveCount:0};
-  aboutToAppear():void{this.refresh();}
+  @State private sideScale:number=1;
+  private readScale():void{
+    const ui=this.getUIContext();
+    const scale=ui.px2vp(ui.fp2px(1));
+    if(Number.isFinite(scale)&&scale>0&&scale!==this.sideScale)this.sideScale=scale;
+  }
+  private typeSize(size:number):string{return homeTextLength(size,size,this.sideScale);}
+  private sideLine():string{return sidebarLineHeight(this.sideScale);}
+  aboutToAppear():void{this.readScale();this.refresh();}
   private refresh():void{this.projection=projectPangSidebar(this.groups);}
   @Builder private circle(icon:Resource,label:Resource,id:string,action:()=>void,primary:boolean=false){
     Button({type:ButtonType.Normal}){
@@ -47,14 +56,14 @@ export struct PangSidebar {
     }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor($r('app.color.eta_transparent')).id(id)
       .accessibilityText(label).onClick(action)
   }
-  @Builder private heading(title:Resource){Text(title).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
+  @Builder private heading(title:Resource){Text(title).fontSize(this.typeSize(T.Footnote)).fontColor($r('app.color.pang_text_secondary')).width('100%')
     .constraintSize({minHeight:36}).padding({left:G.Sm,top:G.Xs})}
   @Builder private recentHeading(){
     Row(){
-      Text($r('app.string.history_recent')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1)
+      Text($r('app.string.history_recent')).fontSize(this.typeSize(T.Footnote)).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1)
       Button({type:ButtonType.Normal}){
         Row(){
-          Text($r('app.string.sidebar_view_all')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+          Text($r('app.string.sidebar_view_all')).fontSize(this.typeSize(T.Footnote)).fontColor($r('app.color.pang_text_secondary'))
           Image($r('app.media.ic_rounded_chevron_right')).width(G.Lg).height(G.Lg).fillColor($r('app.color.pang_text_secondary'))
         }
       }.constraintSize({minHeight:44}).padding({left:G.Sm,right:G.Xs}).backgroundColor($r('app.color.eta_transparent'))
@@ -65,7 +74,7 @@ export struct PangSidebar {
     Button({type:ButtonType.Normal}){
       Row({space:G.Md}){
         Image($r('app.media.pang_symbol_history')).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary'))
-        Text($r('app.string.sidebar_view_all')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        Text($r('app.string.sidebar_view_all')).fontSize(this.typeSize(T.Body)).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
         Image($r('app.media.ic_rounded_chevron_right')).width(G.Lg).height(G.Lg).fillColor($r('app.color.pang_text_secondary'))
       }.width('100%')
     }.width('100%').constraintSize({minHeight:45}).padding({left:G.Md,right:G.Md,top:10,bottom:10}).backgroundColor($r('app.color.eta_transparent'))
@@ -124,10 +133,10 @@ export struct PangSidebar {
     Button({type:ButtonType.Normal}){
       Row({space:G.Md}){
         Image(icon).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')
-        Text(label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        Text(label).fontSize(this.typeSize(T.Body)).lineHeight(this.sideLine()).translate({y:-1.5*homeSpacing(this.sideScale)}).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
       }.width('100%')
     }.width('100%').constraintSize({minHeight:45})
-      .padding({left:G.Md,right:G.Md,top:10,bottom:10}).borderRadius(SH.Xl).backgroundColor($r('app.color.eta_transparent'))
+      .padding({left:G.Md,right:G.Md,top:9-4*homeSpacing(this.sideScale),bottom:11+4*homeSpacing(this.sideScale)}).borderRadius(SH.Xl).backgroundColor($r('app.color.eta_transparent'))
       .id('sidebar-more-'+id).accessibilityText(label).accessibilityDescription(pin?settingText(this.getUIContext(),'sidebar_pin_to_bar'):'')
       .onClick(action).gestureModifier(new PinGesture(pin))
   }
@@ -139,7 +148,7 @@ export struct PangSidebar {
     Button({type:ButtonType.Normal}){
       Row({space:G.Md}){
         Image($r('app.media.pang_symbol_image')).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary'))
-        Text($r('app.string.library39_title')).id('pang-hub-tab-gallery').fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        Text($r('app.string.library39_title')).id('pang-hub-tab-gallery').fontSize(this.typeSize(T.Body)).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
       }.width('100%')
     }.width('100%').constraintSize({minHeight:45}).padding({left:G.Md,right:G.Md,top:10,bottom:10}).backgroundColor($r('app.color.eta_transparent'))
       .id('pang-sidebar-gallery').accessibilityText($r('app.string.library39_title')).onClick(()=>this.onOpenGallery?.())
@@ -154,12 +163,12 @@ export struct PangSidebar {
           .id('pang-sidebar-search').accessibilityText($r('app.string.hub_settings_search')).onClick(this.onOpenSearch)
         if(this.onFilter){
           TextInput({text:this.typed.show(this.query),placeholder:$r('app.string.hub_settings_search')})
-            .id('eta-conversation-search').padding(0).fontSize(T.Body).placeholderFont({size:T.Body}).placeholderColor($r('app.color.pang_text_secondary')).fontColor($r('app.color.pang_text_primary'))
+            .id('eta-conversation-search').padding(0).fontSize(this.typeSize(T.Body)).placeholderFont({size:this.typeSize(T.Body)}).placeholderColor($r('app.color.pang_text_secondary')).fontColor($r('app.color.pang_text_primary'))
             .height(44).enterKeyType(EnterKeyType.Search).backgroundColor($r('app.color.eta_transparent')).layoutWeight(1)
             .onChange((value:string)=>this.onFilter?.(this.typed.typed(value)))
             .onSubmit(()=>{this.onOpenSearch();})
         }else{
-          Text($r('app.string.hub_settings_search')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))
+          Text($r('app.string.hub_settings_search')).fontSize(this.typeSize(T.Body)).fontColor($r('app.color.pang_text_secondary'))
             .layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).onClick(this.onOpenSearch)
         }
       }.layoutWeight(1).constraintSize({minHeight:44}).borderRadius(22)
@@ -170,9 +179,9 @@ export struct PangSidebar {
   build(){
     Column(){
       Row(){
-        Text('PANG').fontSize(T.BrandTitle).lineHeight(T.BrandTitleLineHeight).padding({top:2}).fontFamily(EtaFontFamilies.BrandMedium).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        Text('PANG').fontSize(this.typeSize(T.BrandTitle)).lineHeight(homeTextLength(T.BrandTitleLineHeight,T.BrandTitle,this.sideScale)).onAreaChange(()=>this.readScale()).padding({top:2}).fontFamily(EtaFontFamilies.BrandMedium).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
         this.circle($r('app.media.pang_symbol_chevron_left'),$r('app.string.sidebar_close'),'pang-sidebar-close',this.onClose)
-      }.width('100%').padding({left:G.Xl,right:G.Sm,top:G.Sm,bottom:G.Xs})
+      }.width('100%').padding({left:G.Xl,right:G.Sm,top:G.Sm+4.5*homeSpacing(this.sideScale),bottom:G.Xs+homeSpacing(this.sideScale)})
       Column(){
       List({space:0}){
         if(this.projection.pinned.length>0){

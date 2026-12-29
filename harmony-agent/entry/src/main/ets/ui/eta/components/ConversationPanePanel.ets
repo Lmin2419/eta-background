@@ -5,6 +5,7 @@ import { StatusRing } from './StatusRing';
 import { PaneGroupPicker, PaneGroupDialog } from '../../pang/chat/ConversationGroupDialogs';
 import { ConversationSelectionControls } from '../../pang/chat/ConversationSelectionControls';
 import { ConversationChangeResult,TrashIdentity } from '../../../core/pang/chat/conversationManagement';
+import {homeTextLength,sidebarLineHeight} from '../../../core/pang/shell/homeType50';
 import { ownsPaneMutation } from '../../../core/eta/etaShellNavigation';
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -82,7 +83,16 @@ struct ConversationPaneRow {
   @Prop item:ConversationSummaryUi={id:'',title:'',preview:'',updatedAtMillis:0,timeLabel:'',isActiveRun:false,runStatus:null,isPinned:false};
   @Prop selectedId:string='';
   @Prop busy:boolean=false;
+  @State private sideScale:number=1;
+  private readScale():void{
+    const ui=this.getUIContext();
+    const scale=ui.px2vp(ui.fp2px(1));
+    if(Number.isFinite(scale)&&scale>0&&scale!==this.sideScale)this.sideScale=scale;
+  }
+  private typeSize(size:number):string{return homeTextLength(size,size,this.sideScale);}
+  private sideLine():string{return sidebarLineHeight(this.sideScale);}
   @Prop quick:boolean=false;
+  aboutToAppear():void{if(this.quick)this.readScale();}
   controller:FoundationController|undefined=undefined;
   private createDialog?:CustomDialogController;
   private createGroup():void{
@@ -131,7 +141,7 @@ struct ConversationPaneRow {
   build(){Row(){
     if(this.quick){
       Row(){if(this.item.isActiveRun){this.runningRing()}}.width(S.Dp24)
-      Text(this.item.title.trim()||this.item.preview).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
+      Text(this.item.title.trim()||this.item.preview).fontSize(this.typeSize(T.Body)).lineHeight(this.sideLine()).onAreaChange(()=>this.readScale()).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
     }else{
       Column(){
         Text(this.item.title.trim()||this.item.preview).fontSize(F.Body1).fontColor(this.item.id===this.selectedId?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface')).fontWeight(this.item.id===this.selectedId?W.SemiBold:FontWeight.Medium).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
