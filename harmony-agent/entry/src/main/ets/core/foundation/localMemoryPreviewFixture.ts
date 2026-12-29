@@ -1,5 +1,5 @@
-// Dedicated synthetic memory preview only; not imported by production or the
-// existing FoundationPreview. It exercises the actual controller/repository.
+// Dedicated synthetic memory preview only; never imported by production.
+// The full homepage uses an empty instance. It exercises the actual controller/repository.
 import { ConversationRepository } from '../conversations';
 import { DraftRepository } from '../drafts';
 import { ProfileRepository } from '../profiles';
@@ -17,10 +17,13 @@ async function fixtureRevision(content:string):Promise<string>{
   for(let i=0;i<content.length;i++)value=(Math.imul(value,31)+content.charCodeAt(i))|0;
   return 'synthetic-'+String(content.length)+'-'+String(value);
 }
+export function previewMemoryRepository(seed:string=''):AgentMemoryRepository{
+  return new AgentMemoryRepository(new MemoryPreviewStorage(seed),fixtureRevision,new MemoryPreviewStorage());
+}
 export function localMemoryPreviewController(seed:string=''):FoundationController{
   let sequence=0;
   const id=()=> 'memory-preview-'+String(++sequence);
-  const memory=new AgentMemoryRepository(new MemoryPreviewStorage(seed),fixtureRevision,new MemoryPreviewStorage());
+  const memory=previewMemoryRepository(seed);
   const drafts=new DraftRepository(new MemoryPreviewStorage());
   const profiles=new ProfileRepository(new MemoryPreviewStorage(),{put:async()=>{},get:async()=>'',remove:async()=>{}},id);
   let controller:FoundationController;

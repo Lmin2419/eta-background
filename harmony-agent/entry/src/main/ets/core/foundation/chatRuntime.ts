@@ -104,6 +104,7 @@ export class FoundationChatRuntime {
   activity(id: string): ChatActivity | undefined {
     const a = this.executions.get(id)?.activity; return a ? { ...a } : undefined;
   }
+  activeCount(): number {return [...this.executions.values()].filter(e=>e.activity.active).length;}
   active(id?: string): boolean {
     return id ? Boolean(this.executions.get(id)?.activity.active) : [...this.executions.values()].some(e => e.activity.active);
   }

@@ -17,6 +17,7 @@ import {McpServersScreen} from '../screens/McpServersScreen';
 import { PangMemoryScreen } from '../../pang/library/PangMemoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AppearanceSettingsScreen } from '../screens/AppearanceSettingsScreen';
+import { runningAtHome } from '../../../core/pang/shell/homeRunning';
 import { CapsuleAction,capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { PangTaskCapsule } from '../../harmony/PangTaskCapsule';
 import { PangLocalChatNotice } from '../../harmony/PangLocalChatNotice';
@@ -182,10 +183,12 @@ export struct AgentAppShell {
             Stack({alignContent:Alignment.Top}) {
               AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
               Row({space:S.Dp4}) {
+                if(!runningAtHome(this.controller,this.state,this.keyboardVisible).length){
                 PangTaskCapsule({ view: localTasksFor(this.controller, this.state),
                   action:capsuleAction(this.state,localTasksFor(this.controller,this.state)),
                   onAct:(action:CapsuleAction)=>{if(this.controller)void performCapsuleAction(this.controller,action);},
                   onOpen: () => { this.controller?.navigate('tasks'); } })
+                }
                 PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })
               }.width('96%').justifyContent(FlexAlign.Center).hitTestBehavior(HitTestMode.Transparent)
             }.width('100%').layoutWeight(1)
@@ -317,7 +320,8 @@ export struct AgentAppShell {
       (this.state.screen === 'chat' || this.state.screen === 'projects' || this.state.screen === 'gallery' || this.state.screen === 'tasks');
   }
   @Builder private tabs(vertical: boolean) {
-    PangHomeTabs({active:this.hubTab(),vertical:vertical,galleryInSidebar:true,onSelectDesktop:()=>{this.controller?.openLinePage('DesktopSessions');},interactive:!this.state.busy,onSelect:(tab:PangHubTab)=>this.controller?.navigateHub(tab)})
+    PangHomeTabs({controller:this.controller,running:this.state.runningCount??0,
+      pending:this.state.pendingDesktopCount??-1,configured:this.state.appearance.barSlots,active:this.hubTab(),vertical:vertical,galleryInSidebar:true,onSelectDesktop:()=>{this.controller?.openLinePage('DesktopSessions');},interactive:!this.state.busy,onSelect:(tab:PangHubTab)=>this.controller?.navigateHub(tab)})
   }
   @Builder private navigationBody() {
     Navigation(this.pathStack) {

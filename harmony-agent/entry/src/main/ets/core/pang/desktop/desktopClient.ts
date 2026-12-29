@@ -131,6 +131,17 @@ export class DesktopClient {
     return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)})),
       approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
   }
+  pendingActionCount():number{return this.state.approvals.length;}
+  // Watching a badge must never start a connection or restore a session.
+  observePendingActions(listener:(count:number)=>void):()=>void{
+    let previous=-1;
+    const sync=():void=>{
+      const current=this.pendingActionCount();
+      if(previous!==current){previous=current;listener(current);}
+    };
+    this.listeners.add(sync);sync();
+    return ()=>this.listeners.delete(sync);
+  }
   observe(listener:()=>void):()=>void{
     this.listeners.add(listener);listener();
     if(!this.loaded&&!this.busyStorage)void this.restore();

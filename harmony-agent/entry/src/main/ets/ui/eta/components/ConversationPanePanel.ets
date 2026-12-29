@@ -73,6 +73,19 @@ struct DeleteConversationDialog {
 // named, zero-argument @Builder, just like ChatMessageItem's working userMenu.
 @Component
 struct ConversationPaneRow {
+  @Consume('pangRunColors') private runColors:string[]=[];
+  @Builder private runningRing(){
+    Stack(){
+      Circle().width(S.Dp14).height(S.Dp14).fill($r('app.color.eta_transparent'))
+        .stroke(this.runColors[2]||$r('app.color.pang_brand')).strokeWidth(S.Dp2)
+      if(this.runColors.length===4){
+        ForEach(this.runColors,(color:string,index:number)=>{
+          Circle().width(S.Dp14).height(S.Dp14).fill($r('app.color.eta_transparent'))
+            .stroke(color).strokeWidth(S.Dp2).strokeDashArray([9.5,40]).rotate({angle:index*90})
+        },(color:string,index:number)=>index+color)
+      }
+    }.width(S.Dp14).height(S.Dp14)
+  }
   @Prop item:ConversationSummaryUi={id:'',title:'',preview:'',updatedAtMillis:0,timeLabel:'',isActiveRun:false,runStatus:null,isPinned:false};
   @Prop selectedId:string='';
   @Prop busy:boolean=false;
@@ -104,16 +117,16 @@ struct ConversationPaneRow {
   }}
   build(){Row(){
     if(this.quick){
-      Row(){if(this.item.isActiveRun){Row(){}.width(S.Dp14).height(S.Dp14).borderRadius(S.Dp14/2).border({color:$r('app.color.pang_brand'),width:S.Dp2})}}.width(S.Dp24)
+      Row(){if(this.item.isActiveRun){this.runningRing()}}.width(S.Dp24)
       Text(this.item.title.trim()||this.item.preview).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
     }else{
       Column(){
         Text(this.item.title.trim()||this.item.preview).fontSize(F.Body1).fontColor(this.item.id===this.selectedId?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface')).fontWeight(this.item.id===this.selectedId?W.SemiBold:FontWeight.Medium).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
         if(this.item.runStatus){Text(this.item.runStatus).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')}
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      if(this.item.isActiveRun){Row(){}.width(M.ActiveDotSize).height(M.ActiveDotSize).borderRadius(M.ActiveDotSize/2).backgroundColor($r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
+      if(this.item.isActiveRun){Row(){}.width(M.ActiveDotSize).height(M.ActiveDotSize).borderRadius(M.ActiveDotSize/2).backgroundColor(this.runColors[2]||$r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
     }
-  }.width('100%').constraintSize({minHeight:this.quick?S.Dp48:M.RowMinHeight}).padding({left:this.quick?S.Dp12:M.RowHorizontalPadding,right:this.quick?S.Dp12:M.RowHorizontalPadding,top:this.quick?S.Dp10:M.RowVerticalPadding,bottom:this.quick?S.Dp10:M.RowVerticalPadding})
+  }.width('100%').constraintSize({minHeight:this.quick?45:M.RowMinHeight}).padding({left:this.quick?S.Dp12:M.RowHorizontalPadding,right:this.quick?S.Dp12:M.RowHorizontalPadding,top:this.quick?S.Dp10:M.RowVerticalPadding,bottom:this.quick?S.Dp10:M.RowVerticalPadding})
     .id('eta-conversation-row-'+this.item.id)
     // The platform reads the row description separately from its spoken label.
     .accessibilityLevel('yes').accessibilityDescription(this.item.title.trim()||this.item.preview)
@@ -192,7 +205,7 @@ export struct ConversationPanePanel {
         rowContent:(item:ConversationSummaryUi)=>{this.historyRow(item)},onBack:()=>this.onHistoryBack?.(),onArchiveMode:(archived:boolean)=>this.onArchiveMode?.(archived),
         onSearchChange:(query:string)=>this.controller?.searchHistoryConversations(query),onNew:()=>this.onNewHistoryConversation?.()})
     }else if(this.viewMode==='sidebar'&&this.onCloseSidebar&&this.onOpenHistory&&this.onOpenLocalSearch){
-      PangSidebar({groups:this.state.paneGroups,query:this.state.search,onFilter:(text:string)=>this.controller?.searchConversations(text),rowContent:(item:ConversationSummaryUi)=>{this.quickRow(item)},
+      PangSidebar({controller:this.controller,configured:this.state.appearance.barSlots,groups:this.state.paneGroups,query:this.state.search,onFilter:(text:string)=>this.controller?.searchConversations(text),rowContent:(item:ConversationSummaryUi)=>{this.quickRow(item)},
         onClose:()=>this.onCloseSidebar?.(),onOpenHistory:()=>this.onOpenHistory?.(),onOpenSearch:()=>this.onOpenLocalSearch?.(),onOpenGallery:this.onOpenGallery,
         onOpenSettings:()=>this.controller?.navigate('settings'),
         onNew:()=>{this.controller?.drawer(false);void this.controller?.newConversation();}})

@@ -1,0 +1,12 @@
+{"name":"shell49-settings-gallery","page":"pages/PangSettingsGallery49","screen":{"width":1600,"height":1800,"density":320,"color":"light"},"steps":[
+  {"waitFor":{"id":"eta-composer"},"timeout":12},
+  {"tap":{"id":"pang-workspace-settings","enabled":true},"settle":1},
+  {"waitFor":{"id":"pang-settings-search"},"timeout":12},
+  {"waitFor":{"id":"settings-home-permissions","enabled":true},"timeout":12},
+  {"waitFor":{"id":"settings-default-name","text":"GPT-6.1 Sol"},"timeout":12},
+  {"waitFor":{"text":"OpenAI","within":{"id":"pang-settings-category-Models"}},"timeout":12},
+  {"waitFor":{"text":"未设置","within":{"id":"pang-settings-category-Assistant"}},"timeout":12},
+  {"waitFor":{"text":"还差 11 项","within":{"id":"pang-settings-category-Permissions"}},"timeout":12},
+  {"waitFor":{"text":"2026122606","within":{"id":"pang-settings-category-About"}},"timeout":12},
+  {"dump":"HomeUnfolded"}
+]}

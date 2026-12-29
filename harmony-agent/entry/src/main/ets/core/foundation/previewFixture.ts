@@ -100,6 +100,9 @@ export function previewTerminalChunk(body:string):string{
 
 /** Preview-only data and transport. The production entry does not import this module. */
 export interface PreviewServices {
+  localMemory?:import('../eta/memory/agentMemoryRepository').AgentMemoryRepository;
+  settingsGallery?:boolean;
+  voice?:import('../speech/voiceSession').VoiceDevice;
   beforeLoad?:()=>void;
   profileSecrets?:SecretStorage;
   beforeChatWrite?:(document:string)=>void;
@@ -120,7 +123,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     const write=chatData.write;
     chatData.write=async(document:string)=>{beforeChatWrite(document);await write(document);};
   }
-  const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
+  const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview',
+    name:services.settingsGallery?'OpenAI':'示例模型服务',baseUrl:'https://preview.example/v1',
+    model:services.settingsGallery?'GPT-6.1 Sol':'示例模型',models:services.settingsGallery?['GPT-6.1 Sol']:['示例模型','示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
   const profiles = new ProfileRepository(profileData, services.profileSecrets??{ put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
   const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), MAX_ACTIVE_CHAT_RUNS), drafts = new DraftRepository(draftData);
@@ -169,6 +174,10 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(prompt==='work-48'||prompt==='stop-48'||prompt==='lost-48'){
           chunk('data: '+JSON.stringify({choices:[{delta:{reasoning_content:'Recorded thought 48.'},finish_reason:null}]})+'\n\n');
         }
+        if(prompt==='running-strip-49'){
+          chunk('data: '+JSON.stringify({choices:[{delta:{content:'Preparing\nCollecting sources'},finish_reason:null}]})+'\n\n');
+          for(let i=0;i<240&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
+        }
         for (const text of previewReplyChunks(_body)) {
           // Keep the second delta pending while the user stops generation.
           if(prompt==='stop-48'&&text.startsWith('\n\n')){
@@ -198,8 +207,8 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     remove:async(alias:string)=>{speechEntries.delete(alias);}
   },()=>String(++nextSpeechEntry));
   let scheduleNotifications=false;
-  controller = new FoundationController({ cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
-    voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
+  controller = new FoundationController({ memory:services.localMemory, cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
+    voice:services.voice,voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     // The home journey must have the same route as the app, with predictable
     // offline refresh and no credentials or HTTP in the preview environment.
     communityCatalog:readCatalog?new CommunityCatalogRepository({
