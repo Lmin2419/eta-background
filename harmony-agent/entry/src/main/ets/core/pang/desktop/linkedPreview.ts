@@ -1,3 +1,4 @@
+import {workflowExample} from './desktopWorkflowExample';
 import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
 // Test fixture for PangDesktopLinkedPreview only. No device, socket, credentials,
 // files or network. Protocol behavior is exercised separately against dsh-bridge.
@@ -50,6 +51,7 @@ class LinkedPreview extends DesktopClient {
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
     if(exampleSchedules){
       this.example=true;this.view.approvals=[];
+      this.threads.set('s6',mergeDesktopMessages([],workflowExample));
       // DesktopScreensRenderTest.kt / questionSheetLight and planReviewSheetLight
       this.view.features.push('questions');
       this.view.questions=[activeQuestion({id:'q1',sessionId:'s4',callId:'call',questions:[
@@ -95,8 +97,9 @@ class LinkedPreview extends DesktopClient {
     const row=this.view.rows.find(entry=>entry.id===id);
     this.view={...this.view,sessionId:id,title:row?.title||'',loaded:!!row,running:!!row?.busy,queue:this.inbox.get(id)||[]};
     const parent=this.example&&id==='s1';
-    this.view.commands=parent?[{name:'compact',description:'压缩上下文',hint:''}]:[];this.view.hasChildren=parent;this.view.compact=parent;
+    this.view.commands=parent?[{name:'compact',description:'压缩上下文',hint:''}]:[];this.view.workflowLinks=this.example&&id==='s6'?['c8']:[];this.view.hasChildren=parent||this.view.workflowLinks.length>0;this.view.compact=parent;
     this.view.child=this.example&&id==='c9'?this.childExamples()[0]:undefined;
+    if(this.example&&id==='c8')this.view.child=this.childExamples().find(c=>c.id==='c8');
     if(this.view.child){this.view.title=this.view.child.title;this.view.loaded=true;}
     this.view.catalog=id==='s1'?readCatalog({
       default:{provider:'studio',model:'fast'},groups:[{id:'studio',name:'Studio',models:[
@@ -114,6 +117,9 @@ class LinkedPreview extends DesktopClient {
     else this.publish();
   }
   private childExamples():ChildSession[]{
+    if(this.view.sessionId==='s6'||this.view.sessionId==='c8'){
+      return childSessions({children:[{id:'c8',label:'补单测',mode:'read-only',running:true}]});
+    }
     return childSessions({children:chatExample.subagents});
   }
   override get supportsNotices():boolean{return this.example;}

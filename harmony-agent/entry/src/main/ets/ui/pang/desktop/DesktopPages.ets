@@ -13,6 +13,7 @@ import { DesktopSchedules } from './DesktopSchedules';
 import { DesktopTurn, desktopToolLabel, desktopTrigger } from './DesktopMarkers';
 import { DesktopFileReferenceDialog } from './DesktopFileReferenceDialog';
 import { appendMention,DeskFileCandidate } from '../../../core/pang/desktop/desktopFileReference';
+import { DesktopWorkflowCard } from './DesktopWorkflowCard';
 import { DesktopChildren } from './DesktopChildren';
 import { ChildSession, DisplayTool, sessionMarkdown } from '../../../core/pang/desktop/desktopSession';
 import { reminds } from '../../../core/pang/desktop/desktopReminders';
@@ -47,6 +48,7 @@ export struct DesktopPages {
   @State private desk:DeskState=emptyDesk();
   @State private tip:boolean=true;
   @State private query:string='';
+  @State private workflowChanges:string[]=[];
   @State private showReferences:boolean=false;
   @State @Watch('updateDraft') private draft:string='';
   private updateDraft():void{if(this.name==='DesktopChat')this.client()?.setDraft(this.argument,this.draft);}
@@ -515,8 +517,20 @@ export struct DesktopPages {
       }
     }
   }
+  private async openMember(id:string):Promise<void>{
+    if(!this.desk.online||!this.desk.workflowLinks.includes(id))return;
+    const children=await this.client()?.childrenOfSession();
+    if(!this.isVisible()||this.client()?.snapshot().sessionId!==this.argument)return;
+    if(children?.some(c=>c.id===id&&c.mode!=='external'))this.open(id);
+    else this.notifyUser($r('app.string.desktop_error_not_found'));
+  }
   @Builder private message(item:DeskMessage){
     Column({space:S.Sm}){
+      if(item.workflow){
+        DesktopWorkflowCard({run:item.workflow,links:this.desk.online?this.desk.workflowLinks:[],changes:this.workflowChanges,
+          onFold:(changes:string[])=>{this.workflowChanges=changes;},
+          openMember:(id:string)=>{void this.openMember(id);}})
+      }
       if(item.trigger){
         Text(){
           Span(desktopTrigger(item.trigger))

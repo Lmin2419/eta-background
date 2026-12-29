@@ -1677,8 +1677,76 @@
       "value": "Yesterday %1$s"
     },
     {
+      "name": "desktop_workflow_cancelled",
+      "value": "Cancelled"
+    },
+    {
+      "name": "desktop_workflow_completed",
+      "value": "Completed"
+    },
+    {
+      "name": "desktop_workflow_count_cancelled",
+      "value": "Cancelled %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_completed",
+      "value": "Completed %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_failed",
+      "value": "Failed %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_interrupted",
+      "value": "Interrupted %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_running",
+      "value": "Running %1$d"
+    },
+    {
+      "name": "desktop_workflow_empty_member",
+      "value": "Empty member name"
+    },
+    {
+      "name": "desktop_workflow_empty_phase",
+      "value": "Empty phase name"
+    },
+    {
+      "name": "desktop_workflow_failed",
+      "value": "Failed"
+    },
+    {
+      "name": "desktop_workflow_interrupted",
+      "value": "Interrupted"
+    },
+    {
+      "name": "desktop_workflow_members",
+      "value": "%1$d members"
+    },
+    {
+      "name": "desktop_workflow_members_one",
+      "value": "1 member"
+    },
+    {
+      "name": "desktop_workflow_no_members",
+      "value": "No members started"
+    },
+    {
+      "name": "desktop_workflow_open_member",
+      "value": "Open %1$s"
+    },
+    {
+      "name": "desktop_workflow_running",
+      "value": "Running"
+    },
+    {
       "name": "desktop_workflow_tool",
       "value": "Run workflow · %1$s"
+    },
+    {
+      "name": "desktop_workflow_unphased",
+      "value": "Unphased"
     },
     {
       "name": "desktop_working_hint",
@@ -1691,6 +1759,10 @@
     {
       "name": "speech_list_separator",
       "value": ", "
+    },
+    {
+      "name": "tool_workflow",
+      "value": "Run workflow"
     }
   ]
 }
