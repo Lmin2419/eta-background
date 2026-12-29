@@ -1,11 +1,13 @@
 // Ported from DesktopLinkSettings.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import type { LinkResult } from './desktopLink';
+import {toggleDesktopReferenceGroup} from './desktopReference';
 import {DeskFrame,num,object,str} from './desktopControls';
 
 export type DesktopNoticeKind='completed'|'approval'|'question'|'error';
 export interface DesktopLinkPrefs {
   enabled:boolean;showStatus:boolean;quiet:boolean;sound:boolean;completed:boolean;approval:boolean;question:boolean;error:boolean;
-  all:boolean;watched:string[];muted:string[];
+  all:boolean;watched:string[];muted:string[];toggledGroups:string[];
 }
 export interface DesktopNoticePort {
   read():Promise<string>;write(raw:string):Promise<void>;
@@ -19,7 +21,17 @@ export function linkPrefs(raw=''):DesktopLinkPrefs{
   const ids=(items:unknown):string[]=>Array.isArray(items)?Array.from(new Set(items.map(str).filter(Boolean))):[];
   return {enabled:value.enabled!==false,showStatus:value.showStatus!==false,quiet:value.quiet!==false,sound:value.sound===true,
     completed:value.completed!==false,approval:value.approval!==false,question:value.question!==false,error:value.error!==false,
-    all:value.all===true,watched:ids(value.watched),muted:ids(value.muted)};
+    all:value.all===true,watched:ids(value.watched),muted:ids(value.muted),
+    toggledGroups:ids(value.toggledGroups).filter(persistentGroup)};
+}
+// The archived section uses page state in DesktopSessionsScreen.kt. Only
+// groups listed in DesktopLinkSettings.kt survive navigation and relaunch.
+export function persistentGroup(key:string):boolean{
+  return key==='recent'||key==='other'||key.startsWith('workspace:')&&key.length>'workspace:'.length;
+}
+export function toggleGroup(prefs:DesktopLinkPrefs,key:string):DesktopLinkPrefs{
+  if(!persistentGroup(key))return prefs;
+  return {...prefs,toggledGroups:toggleDesktopReferenceGroup(prefs.toggledGroups,key)};
 }
 export function reminds(options:DesktopLinkPrefs,sessionId:string):boolean{
   return !!sessionId&&!options.muted.includes(sessionId)&&(options.all||options.watched.includes(sessionId));
@@ -41,14 +53,20 @@ export class DesktopReminders {
       this.loaded=true;this.changed(this.state);
     }catch(e){this.port?.log('desktop.notifications.load');throw e;}
   }
-  async save(update:(current:DesktopLinkPrefs)=>DesktopLinkPrefs,request=false):Promise<'saved'|'permission'|'storage'>{
-    let result:'saved'|'permission'|'storage'='storage';
+  async save(update:(current:DesktopLinkPrefs)=>DesktopLinkPrefs,request=false):Promise<LinkResult>{
+    let result:LinkResult='storage';
     const write=async()=>{
       await this.load();
       if(request){
         try{
-          if(!await this.port?.request()){result='permission';this.port?.log('desktop.notifications.disabled');return;}
-        }catch(_){result='permission';this.port?.log('desktop.notifications.request');return;}
+          const granted=await this.port?.request();
+          if(typeof granted!=='boolean')throw Error('unavailable');
+          if(!granted){result='permission';this.port?.log('desktop.notifications.disabled');return;}
+        }catch(cause){
+          const code=(cause as {code?:number}|undefined)?.code;
+          result=code===201||code===1600004?'permission':'service';
+          this.port?.log('desktop.notifications.request');return;
+        }
       }
       const next=update(this.state);
       if(next===this.state){result='saved';return;}

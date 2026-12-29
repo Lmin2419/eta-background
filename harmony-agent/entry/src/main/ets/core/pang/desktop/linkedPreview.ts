@@ -10,7 +10,7 @@ import { canChangeSession,SessionChange } from './desktopSessionChange';
 import { chatExample } from './desktopExample';
 import { ChildSession, childSessions } from './desktopSession';
 import { list } from './desktopControls';
-import { watchSession } from './desktopReminders';
+import { toggleGroup, watchSession } from './desktopReminders';
 import { DesktopClient,DeskMessage,DeskState,emptyDesk,mergeDesktopMessages } from './desktopClient';
 import { desktopReferenceRows,desktopReferenceWorkspaces,DesktopReferenceRow } from './desktopReference';
 import { DeskDirectory, DeskLedger, DeskPreview, directory, emptyUsage, readLedger, usageProjection,
@@ -151,6 +151,9 @@ class LinkedPreview extends DesktopClient {
     return childSessions({children:chatExample.subagents});
   }
   override get supportsNotices():boolean{return this.example;}
+  override async toggleSessionGroup(key:string):Promise<boolean>{
+    this.view.prefs=toggleGroup(this.view.prefs,key);this.publish();return true;
+  }
   override async linkOption(option:LinkOption,on:boolean):Promise<LinkResult>{
     this.view={...this.view,prefs:changeLinkSetting(this.view.prefs,option,on)};
     if(option==='enabled')this.view.online=on;

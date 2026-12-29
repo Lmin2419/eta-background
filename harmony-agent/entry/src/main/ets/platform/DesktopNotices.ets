@@ -17,7 +17,10 @@ export class DesktopNotices implements DesktopNoticePort {
   write(raw:string):Promise<void>{return this.store.write(raw);}
   log(stage:string):void{this.logbook.record('app',stage,'');}
   async request():Promise<boolean>{
-    if(!await notificationManager.isNotificationEnabled())await notificationManager.requestEnableNotification(this.context);
+    const enabled=await notificationManager.isNotificationEnabled();
+    if(typeof enabled!=='boolean')throw Error('notification service unavailable');
+    if(enabled)return true;
+    await notificationManager.requestEnableNotification(this.context);
     return notificationManager.isNotificationEnabled();
   }
   async connection(online:boolean,quiet:boolean,refresh:boolean):Promise<void>{

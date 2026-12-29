@@ -31,6 +31,30 @@
     {
       "name": "pang_desktop_link_failure",
       "value": "設定未儲存，請檢查儲存空間後再試。"
+    },
+    {
+      "name": "pang_desktop_upload_denied",
+      "value": "沒有權限讀取這個檔案，請重新選擇允許存取的檔案。"
+    },
+    {
+      "name": "pang_desktop_upload_empty",
+      "value": "檔案是空的，請選擇有內容的檔案。"
+    },
+    {
+      "name": "pang_desktop_upload_changed",
+      "value": "檔案已刪除或在讀取時發生變化，請重新選擇。"
+    },
+    {
+      "name": "pang_desktop_upload_failed",
+      "value": "讀取附件失敗，請重新選擇。"
+    },
+    {
+      "name": "pang_desktop_upload_cleanup",
+      "value": "無法清理暫存圖片，請在儲存設定中清理。"
+    },
+    {
+      "name": "pang_desktop_notification_failure",
+      "value": "系統通知服務暫時無法使用，提醒設定未變更，請稍後再試。"
     }
   ]
 }

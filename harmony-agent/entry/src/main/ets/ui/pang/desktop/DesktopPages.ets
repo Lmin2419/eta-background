@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/desktop/{DesktopSessionsScreen,DesktopBridgeSettingsScreen,DesktopChatScreen}.kt @ bc97071
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceWorkspace, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
-  referenceGroupStatus,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
+  referenceGroupStatus,projectDesktopReference } from '../../../core/pang/desktop/desktopReference';
 import { DesktopChange, DesktopChanges, DesktopDiff, DesktopResult, DesktopClient, DeskState, DeskMessage, DeskApproval, emptyDesk } from '../../../core/pang/desktop/desktopClient';
 import { modelCaption, DeskModelState } from '../../../core/pang/desktop/desktopModels';
 import { DesktopSessionSearch, DesktopSearchState, mergeSessionHits } from '../../../core/pang/desktop/desktopSessionSearch';
@@ -14,8 +14,9 @@ import { DesktopTurn, desktopToolLabel, desktopTrigger } from './DesktopMarkers'
 import { DesktopFileReferenceDialog } from './DesktopFileReferenceDialog';
 import { appendMention,DeskFileCandidate } from '../../../core/pang/desktop/desktopFileReference';
 import { common } from '@kit.AbilityKit';
+import { uploadIssue } from '../../../core/pang/desktop/desktopUpload';
 import { chooseDesktopUploads } from '../../../platform/DesktopUploadPicker';
-import { DesktopUpload,desktopFileCount,filesAllowed,rewindPoint } from '../../../core/pang/desktop/desktopBranches';
+import { DesktopUpload,desktopFileCount,rewindPoint } from '../../../core/pang/desktop/desktopBranches';
 import { DesktopActionCard,DesktopDiffLines,DesktopToolDetail } from './DesktopToolDetail';
 import { DeskCard,ToolDetail } from '../../../core/pang/desktop/desktopToolDetail';
 import { DesktopWorkflowCard } from './DesktopWorkflowCard';
@@ -88,10 +89,11 @@ export struct DesktopPages {
   @State private diagnostics:boolean=false;
   @State private attaching:boolean=false;
   @State private photos:string[]=[];
-  @State private photoError:boolean=false;
+  @State private fileUnavailable:boolean=false;
+  private attachmentGeneration:number=0;
   private forgetDialog:CustomDialogController|undefined;
   private request:number=0;
-  private toggled:string[]=[];
+  private archivedExpanded:boolean=false;
   @State private searchState:DesktopSearchState={pending:false,failed:false,hits:[]};
   private sessionSearch:DesktopSessionSearch=new DesktopSessionSearch();
   private scroller:Scroller=new Scroller();
@@ -107,12 +109,12 @@ export struct DesktopPages {
       if(!next)return;
       // A NavDestination underneath a child stays mounted. Keep its view
       // anchored to its own conversation while the child is active.
-      if(this.name==='DesktopChat'&&next.sessionId!==this.argument)return;
+      if(this.name==='DesktopChat'&&next.sessionId!==this.argument){this.attachmentGeneration++;return;}
       const scroll=this.name==='DesktopChat'&&(!this.desk.loaded||this.desk.live!==next.live||
         this.desk.items[this.desk.items.length-1]?.seq!==next.items[next.items.length-1]?.seq);
       const changedConnection=this.desk.online!==next.online||this.desk.address!==next.address;
       if(this.desk.address!==next.address)this.showSessionMenu=false;
-      if(changedConnection)this.showPresets=false;
+      if(changedConnection){this.showPresets=false;this.attachmentGeneration++;}
       if(!next.online||!next.features.includes('file-references'))this.showReferences=false;
       if(!next.online){this.showAttachments=false;this.showRewind=false;}
       if(this.desk.address&&this.desk.address!==next.address){this.uploads=[];this.photos=[];}
@@ -129,7 +131,7 @@ export struct DesktopPages {
   }
   aboutToDisappear():void{
     this.forgetDialog?.close();this.forgetDialog=undefined;
-    this.unsubscribe?.();this.unsubscribe=undefined;this.sessionSearch.clear();this.photos=[];this.uploads=[];this.request++;
+    this.unsubscribe?.();this.unsubscribe=undefined;this.sessionSearch.clear();this.photos=[];this.uploads=[];this.request++;this.attachmentGeneration++;
     if(this.name==='DesktopChat'&&this.client()?.snapshot().sessionId===this.argument){
       const pages=this.controller?.navigation.linePages.snapshot()||[];
       const next=pages[pages.length-1];
@@ -137,7 +139,9 @@ export struct DesktopPages {
     }
   }
   private refresh():void{
-    const projected=projectDesktopReference(this.desk.rows,this.desk.workspaces,this.query,this.toggled);
+    const toggled=this.desk.prefs.toggledGroups;
+    const projected=projectDesktopReference(this.desk.rows,this.desk.workspaces,this.query,
+      this.archivedExpanded?toggled.concat(['archived']):toggled);
     if(projected.searching)projected.results=mergeSessionHits(this.desk.rows,projected.results,this.searchState.hits);
     this.projected=projected;
   }
@@ -147,7 +151,10 @@ export struct DesktopPages {
     this.sessionSearch.run(text,this.desk.online,async(query:string)=>client?await client.searchSessions(query):null,
       (state:DesktopSearchState)=>{this.searchState=state;this.refresh();});
   }
-  private toggle(key:string):void{this.toggled=toggleDesktopReferenceGroup(this.toggled,key);this.refresh();}
+  private async toggle(key:string):Promise<void>{
+    if(key==='archived'){this.archivedExpanded=!this.archivedExpanded;this.refresh();return;}
+    if(!await this.client()?.toggleSessionGroup(key))this.notifyUser($r('app.string.pang_desktop_link_failure'));
+  }
   private configure():void{this.controller?.openLinePage('DesktopBridgeSettings');}
   private async pair(code:string):Promise<boolean>{
     const client=this.client();
@@ -207,23 +214,32 @@ export struct DesktopPages {
     DesktopPresetDialog({options:this.presetList,pending:this.preparingSession,close:()=>{this.showPresets=false;},
       choose:(id:string)=>{void this.createWith(id);}})
   }
+  private pickingForCurrentChat(generation:number):boolean{
+    return generation===this.attachmentGeneration&&this.isVisible()&&this.client()?.snapshot().sessionId===this.argument;
+  }
+  private uploadFailed(error:Error):void{
+    switch(uploadIssue(error)){
+      case 'large':this.notifyUser($r('app.string.desktop_files_too_large'));break;
+      case 'denied':this.notifyUser($r('app.string.pang_desktop_upload_denied'));break;
+      case 'empty':this.notifyUser($r('app.string.pang_desktop_upload_empty'));break;
+      case 'changed':this.notifyUser($r('app.string.pang_desktop_upload_changed'));break;
+      default:this.notifyUser($r('app.string.pang_desktop_upload_failed'));
+    }
+  }
   private async attachFiles():Promise<void>{
     if(this.attaching)return;
+    if(!this.desk.features.includes('files')){this.fileUnavailable=true;return;}
     this.showAttachments=false;
-    if(!this.desk.features.includes('files')){this.notifyUser($r('app.string.desktop_attachments_unsupported'));return;}
     const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
     if(!context){this.notifyUser($r('app.string.desktop_action_unsupported'));return;}
-    this.attaching=true;this.photoError=false;
-    const address=this.desk.address;
+    this.attaching=true;
+    const generation=this.attachmentGeneration;
     try{
       const chosen=await chooseDesktopUploads(context,this.uploads);
-      if(!this.isVisible()||this.desk.address!==address)return;
-      const next=this.uploads.concat(chosen);
-      if(!filesAllowed(next)){this.photoError=true;return;}
-      this.uploads=next;
+      if(!this.pickingForCurrentChat(generation)||!chosen.length)return;
+      this.uploads=this.uploads.concat(chosen);
     }catch(error){
-      if((error as Error).message==='large')this.notifyUser($r('app.string.desktop_files_too_large'));
-      else this.photoError=true;
+      if(this.pickingForCurrentChat(generation))this.uploadFailed(error as Error);
     }finally{this.attaching=false;}
   }
   @Builder private attachmentOptions(){
@@ -235,6 +251,10 @@ export struct DesktopPages {
         .width('100%').constraintSize({minHeight:S.MinTouchTarget}).backgroundColor($r('app.color.pang_control_fill'))
         .fontColor($r('app.color.pang_text_primary')).enabled(this.uploads.length<desktopFileCount)
         .onClick(()=>{void this.attachFiles();})
+      if(this.fileUnavailable){
+        Text($r('app.string.desktop_attachments_unsupported')).id('desktop-file-unavailable')
+          .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
+      }
     }.width('100%').padding(S.Lg)
   }
   private async send():Promise<void>{
@@ -244,27 +264,32 @@ export struct DesktopPages {
     }
     if(await this.client()?.send(text,this.photos,this.uploads)){
       if(this.draft===text)this.draft='';
-      this.photos=[];this.uploads=[];this.photoError=false;
+      this.photos=[];this.uploads=[];
     }
   }
   private async attach():Promise<void>{
     const shelf=this.controller?.ports.attachments;
-    if(!shelf||this.attaching)return;
-    this.attaching=true;this.photoError=false;
+    if(this.attaching)return;
+    if(!shelf){this.notifyUser($r('app.string.desktop_action_unsupported'));return;}
+    const generation=this.attachmentGeneration;
+    this.attaching=true;
     const owner='desktop-selection';
     let keys:string[]=[];
     try{
       keys=await shelf.select(owner,'image');
       const selected:string[]=[];
       for(const key of keys){
+        if(!this.pickingForCurrentChat(generation))return;
         const image=(await shelf.read(owner,key,0,0,16*1024*1024)).image;
         if(!image)throw Error('image');
         selected.push(image);
       }
-      if(this.unsubscribe)this.photos=this.photos.concat(selected);
-    }catch(_){this.photoError=true;}
+      if(this.pickingForCurrentChat(generation)&&selected.length)this.photos=this.photos.concat(selected);
+    }catch(error){if(this.pickingForCurrentChat(generation))this.uploadFailed(error as Error);}
     finally{
-      for(const key of keys)await shelf.remove(owner,key).catch(()=>{this.photoError=true;});
+      let cleanupFailed=false;
+      for(const key of keys)await shelf.remove(owner,key).catch(()=>{cleanupFailed=true;});
+      if(cleanupFailed&&this.pickingForCurrentChat(generation))this.notifyUser($r('app.string.pang_desktop_upload_cleanup'));
       this.attaching=false;
     }
   }
@@ -465,7 +490,7 @@ export struct DesktopPages {
           .accessibilityText($r('app.string.desktop_new_session_in',group.title)).enabled(!this.desk.pending)
           .onClick(()=>{void this.createConversation(group.key.slice(10));})
       }else{Blank().width(48)}
-    }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-group-'+group.key).onClick(()=>{this.toggle(group.key);})
+    }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-group-'+group.key).onClick(()=>{void this.toggle(group.key);})
   }
   @Builder private grouped(){
     if(this.projected.searching){
@@ -715,6 +740,8 @@ export struct DesktopPages {
     try{
       const result=await this.client()?.sessionReminder(this.argument,on);
       if(result==='permission')this.notifyUser($r('app.string.pang_desktop_allow_notifications'));
+      else if(result==='service')this.notifyUser($r('app.string.pang_desktop_notification_failure'));
+      else if(result==='storage')this.notifyUser($r('app.string.pang_desktop_link_failure'));
       else if(result!=='saved')this.notifyUser($r('app.string.desktop_err_request_failed'));
     }finally{this.busySession=false;}
   }
@@ -897,7 +924,6 @@ export struct DesktopPages {
           }.width('100%').padding(S.Sm)
         }.width('100%').constraintSize({maxHeight:'32%'}).id('desktop-queue')
       }
-      if(this.photoError){this.detailText({value:$r('app.string.desktop_err_request_failed')})}
       if(this.uploads.length){
         Scroll(){
           Row({space:S.Sm}){
@@ -956,7 +982,7 @@ export struct DesktopPages {
             Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
           }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
             .enabled(!this.attaching&&!this.desk.pending).id('desktop-attach').accessibilityText($r('app.string.desktop_attachment'))
-            .onClick(()=>{this.showAttachments=true;})
+            .onClick(()=>{this.fileUnavailable=false;this.showAttachments=true;})
             .bindSheet($$this.showAttachments,this.attachmentOptions,{height:SheetSize.FIT_CONTENT,
               title:{title:$r('app.string.desktop_attachment')}})
           if(this.desk.online&&this.desk.features.includes('file-references')){

@@ -31,6 +31,30 @@
     {
       "name": "pang_desktop_link_failure",
       "value": "Settings could not be saved. Check free storage and try again."
+    },
+    {
+      "name": "pang_desktop_upload_denied",
+      "value": "Access denied. Choose a file you have permission to read."
+    },
+    {
+      "name": "pang_desktop_upload_empty",
+      "value": "This file is empty. Choose a file with content."
+    },
+    {
+      "name": "pang_desktop_upload_changed",
+      "value": "This file was moved or changed. Choose it again."
+    },
+    {
+      "name": "pang_desktop_upload_failed",
+      "value": "Could not read the attachment. Choose it again."
+    },
+    {
+      "name": "pang_desktop_upload_cleanup",
+      "value": "Could not clear temporary images. Try clearing them in Storage settings."
+    },
+    {
+      "name": "pang_desktop_notification_failure",
+      "value": "Notifications are unavailable. Your reminder settings were not changed. Try again later."
     }
   ]
 }
