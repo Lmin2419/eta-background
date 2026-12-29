@@ -96,7 +96,7 @@ export struct AgentAppShell {
     return ():void=>{c.openLocalRolesFromSettings();};
   }
   private settingAvailability():PangSettingsAvailability{
-    return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
+    return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,haptics:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
       completionReview:!!this.controller?.ports.appearance,
       defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
       localImport:!!this.localImportEntryAction(),localBackup:!!this.backupInventoryEntryAction(),localDiagnostics:!!this.localDiagnosticsEntryAction(),localRoles:!!this.localRolesEntryAction(),harmonyEntries:!!this.harmonyEntryAction(),sourceLink:true,linePages:this.localPanelsReady()};
@@ -253,7 +253,7 @@ export struct AgentAppShell {
           else if (name === AppRouteName.Settings) { this.settingsContent('') }
           else if (destinationSettingsCategory(name)!=='') { this.settingsContent(destinationSettingsCategory(name)) }
           else if (name === 'PangLocalSearch') {
-            PangLocalSearch({controller:this.controller,conversations:this.state.conversations,availableSettingRows:availableShellSettingRows(this.settingAvailability()),resultQuery:this.state.search,
+            PangLocalSearch({controller:this.controller,hapticEnabled:this.state.appearance.hapticsEnabled!==false,saving:this.state.busy,conversations:this.state.conversations,availableSettingRows:availableShellSettingRows(this.settingAvailability()),resultQuery:this.state.search,
               ready:this.state.ready,pending:this.controller?.searchPending()||false,failed:this.controller?.searchFailed()||false,onSearchChange:(query:string)=>this.controller?.searchConversations(query),
               onSelectConversation:(id:string)=>{void this.controller?.selectConversation(id);},
               onOpenSetting:(category:PangSettingsCategoryKey,row:string)=>this.openSearchSetting(category,row),onBack:()=>{this.controller?.back();}})

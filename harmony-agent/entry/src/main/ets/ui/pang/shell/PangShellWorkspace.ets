@@ -103,7 +103,7 @@ export struct PangShellWorkspace {
     const c=this.controller;
     if(!c)return [];
     const ready=this.state.ready;
-    const rows=availableShellSettingRows({memory:!!c.memory,appearance:!!c.ports.appearance,language:!!c.ports.setLanguage,
+    const rows=availableShellSettingRows({memory:!!c.memory,appearance:!!c.ports.appearance,haptics:!!c.ports.appearance,language:!!c.ports.setLanguage,
       localImport:ready&&!!c.ports.chats.selectedId,localBackup:ready,localDiagnostics:ready,localRoles:ready&&!!c.ports.localRoles,
       harmonyEntries:true,runtimePreferences:!!c.ports.runtimePreferences,sourceLink:true,linePages:ready});
     return availableSettingsCategories(rows);

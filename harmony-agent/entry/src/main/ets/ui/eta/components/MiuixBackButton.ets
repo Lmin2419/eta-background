@@ -3,10 +3,11 @@
 import { MiuixIconButtonDefaults as B, EtaComponentSizes as S } from '../../../core/eta/tokens';
 @Component
 export struct MiuixBackButton {
+  @Prop chevron:boolean=false;
   onAction: () => void = () => {};
   build() {
     Button({ type: ButtonType.Normal }) {
-      Image($r('app.media.ic_rounded_arrow_back')).width(S.Dp24).height(S.Dp24)
+      Image(this.chevron?$r('app.media.pang_symbol_chevron_left'):$r('app.media.ic_rounded_arrow_back')).width(this.chevron?28:S.Dp24).height(this.chevron?28:S.Dp24)
         .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
     }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).borderRadius(B.CornerRadius)
       .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.action_back'))
