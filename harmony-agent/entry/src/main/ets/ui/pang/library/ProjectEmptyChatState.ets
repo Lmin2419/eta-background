@@ -36,26 +36,26 @@ export struct ProjectEmptyChatState {
         .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).maxLines(1).width('100%')
         .textOverflow({overflow:TextOverflow.Ellipsis}).margin({top:G.Md,bottom:S.Dp6}).id('project-empty-name')
       if(this.directory){
-        Text(projectDirectoryLabel(this.directory)).fontSize(T.Footnote).fontFamily('monospace').maxLines(1)
+        Text(projectDirectoryLabel(this.directory)).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+          .fontFamily('monospace').maxLines(1).ellipsisMode(EllipsisMode.CENTER)
           .fontColor($r('app.color.pang_text_secondary')).textOverflow({overflow:TextOverflow.Ellipsis})
           .textAlign(TextAlign.Center).width('100%').id('project-empty-path')
         Text(this.lost?$r('app.string.project_folder_grant_lost'):this.guide?$r('app.string.project_hub_guide_detected',this.guide):' ')
-          .fontSize(T.Footnote).fontColor(this.lost?$r('app.color.pang_danger'):$r('app.color.pang_text_secondary'))
+          .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+          .fontColor(this.lost?$r('app.color.pang_danger'):$r('app.color.pang_accent'))
           .margin({top:G.Xs}).textAlign(TextAlign.Center).id('project-empty-guide')
       }else{
-        Text($r('app.string.project_empty_topic_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
+        Text($r('app.string.project_empty_topic_hint')).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp').fontColor($r('app.color.pang_text_secondary'))
           .textAlign(TextAlign.Center).width('100%')
       }
       Row({space:G.Sm}){
         if(this.directory){
-          EtaTextButton({controlId:'project-empty-files',text:$r('app.string.project_hub_open_files'),
+          EtaTextButton({controlId:'project-empty-files',small:true,text:$r('app.string.project_hub_open_files'),
             isEnabled:!this.lost,onAction:()=>{void this.controller?.pickAttachment('file');}})
         }
-        Button($r('app.string.project_edit')).id('project-empty-edit').fontSize(T.Footnote).fontWeight(FontWeight.Medium)
-          .constraintSize({minHeight:S.Dp44}).padding({left:G.Md,right:G.Md})
-          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
-          .onClick(()=>{this.controller?.editChatProject(this.projectId);})
+        EtaTextButton({controlId:'project-empty-edit',small:true,ghost:true,text:$r('app.string.project_edit'),
+          onAction:()=>{this.controller?.editChatProject(this.projectId);}})
       }.margin({top:G.Lg})
-    }.width('100%').padding({left:S.Dp28,right:S.Dp28,bottom:G.Lg}).id('project-empty')
+    }.width('100%').padding({left:S.Dp28,right:S.Dp28}).id('project-empty')
   }
 }

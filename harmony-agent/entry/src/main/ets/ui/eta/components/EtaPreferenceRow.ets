@@ -1,6 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaPreferenceRow.kt @ 3b1794d.
+// PANG changes from ui/components/EtaPreferenceStyle.kt and EtaPreferenceRow.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { EtaPreferenceDefaults as P, EtaComponentSizes as S, EtaComponentBehavior as B, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { EtaPreferenceDefaults as P, EtaComponentSizes as S, EtaComponentBehavior as B } from '../../../core/eta/tokens';
+import { PangTypography as T, PangSpacing as G } from '../../../core/eta/pangTokens';
 import { measurePreferenceRow } from '../../../core/eta/etaPreferenceRowLayout';
 import { EmptyEtaSlot } from './EtaCard';
 
@@ -53,11 +55,15 @@ export struct EtaPreferenceRow {
         Column() {
           if (this.hasCustomTitle) { this.titleAction() }
           else {
-            Text(this.title).width('100%').fontSize(F.Body1).fontWeight(FontWeight.Medium)
+            Text(this.title).width('100%').fontSize(T.RowTitle)
+              .fontWeight(FontWeight.Normal)
+              .lineHeight(T.RowTitleLineHeight + 'fp')
               .fontColor(this.isEnabled ? $r('app.color.miuix_on_background') : $r('app.color.miuix_disabled_on_secondary_variant'))
           }
           if (!this.hasCustomTitle && this.summary !== '') {
-            Text(this.summary).width('100%').fontSize(F.Body2)
+            Text(this.summary).width('100%').fontSize(T.Footnote)
+              .lineHeight(T.FootnoteLineHeight + 'fp')
+              .margin({ top: G.Xxs })
               .fontColor(this.isEnabled ? $r('app.color.miuix_on_surface_variant_summary') : $r('app.color.miuix_disabled_on_secondary_variant'))
           }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
@@ -65,8 +71,9 @@ export struct EtaPreferenceRow {
           Row() { this.endActions() }.margin({ left: measurePreferenceRow(this.availableWidth, this.hasLeading ? this.leadingWidth : null, true).actionGap })
             .constraintSize({ maxWidth: measurePreferenceRow(this.availableWidth, this.hasLeading ? this.leadingWidth : null, true).actionMaxWidth })
         }
-      }.width('100%').constraintSize({ minHeight: P.RowMinHeight })
-        .padding({ left: P.SidePadding, right: P.SidePadding, top: S.Dp12, bottom: S.Dp12 })
+      }.width('100%').constraintSize({ minHeight: G.MinTouchTarget })
+        .padding({ left: P.SidePadding, right: P.SidePadding, top: S.Dp10,
+          bottom: S.Dp10 })
         .onAreaChange((_old, area) => {
           const width = Number(area.width) - P.SidePadding - P.SidePadding;
           if (Number.isFinite(width) && width !== this.availableWidth) this.availableWidth = width;
