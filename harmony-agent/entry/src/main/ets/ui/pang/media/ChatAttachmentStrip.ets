@@ -88,6 +88,11 @@ export struct ChatAttachmentStrip {
       Text((this.page.merged||[]).join(' · ')).fontSize(F.Footnote1).maxLines(2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
     }
   }
+  private imageRemovalLabel(key:string):string{
+    try{
+      return this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.ui_remove_image_089db3').id)+' '+attachmentLabel(key);
+    }catch(_){return attachmentLabel(key);}
+  }
   @Builder private imagePage(source:string){
     Image(source).id('pang-attachment-image').width('100%').layoutWeight(1).objectFit(ImageFit.Contain)
       .accessibilityText(attachmentLabel(this.selected)).onError(()=>{
@@ -160,7 +165,7 @@ export struct ChatAttachmentStrip {
               // Reserve a separate tap target. A 48vp overlay would remove a 64vp image on a centre tap.
               Image(this.controller?.attachmentThumbnail(key)||'').width(S.Dp64).height(S.Dp64).borderRadius(S.Dp12).objectFit(ImageFit.Cover)
                 .margin({right:this.draft?S.Dp48:S.Dp0})
-                .accessibilityText(attachmentLabel(key)).onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
+                .accessibilityText(attachmentLabel(key)).accessibilityDescription($r('app.string.chat_view_image')).onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
             }else{
               Row({space:S.Dp6}){
                 Image($r('app.media.pang_symbol_description')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_primary'))
@@ -172,7 +177,7 @@ export struct ChatAttachmentStrip {
               Button({type:ButtonType.Circle}){
                 Image($r('app.media.pang_symbol_close')).width(S.Dp24).height(S.Dp24).padding(S.Dp4)
                   .fillColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface')).borderRadius(S.Dp12)
-              }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor(Color.Transparent).accessibilityText($r('app.string.action_remove')).accessibilityDescription(attachmentLabel(key)).onClick(()=>{void this.controller?.removeAttachment(key);})
+              }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor(Color.Transparent).accessibilityText($r('app.string.action_remove')).accessibilityDescription(isChatImage(key)?this.imageRemovalLabel(key):attachmentLabel(key)).onClick(()=>{void this.controller?.removeAttachment(key);})
             }
           }
         },(key:string)=>key)

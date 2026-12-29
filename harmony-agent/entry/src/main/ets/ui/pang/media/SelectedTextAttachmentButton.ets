@@ -11,6 +11,77 @@ import { SelectedTextDocumentViewer } from './SelectedTextDocumentViewer';
 import { EtaChatDefaults as C,EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 
+import { pickerEffortLevels,commitPickerEffort,EffortSnapshot,SliderChoice } from '../../../core/pang/model/modelPickerPresentation';
+import { EtaHaptic } from '../../../core/eta/hapticFeedback';
+import { EtaHaptics } from '../../../platform/EtaHaptics';
+
+// Ported from ui/components/EtaEffortSlider.kt. Sliding only previews a level.
+// A tap or release commits against the exact model and conversation on opening.
+@Component
+struct AttachmentEffortSlider {
+  controller:FoundationController|undefined=undefined;
+  @Prop owner:string='';
+  @State private levels:SliderChoice[]=[];
+  @State private levelIndex:number=0;
+  @State private saving:boolean=false;
+  private original:EffortSnapshot|undefined=undefined;
+  private snapshot():EffortSnapshot|undefined{
+    const owner=this.controller;
+    if(!owner)return undefined;
+    const chat=owner.snapshot().chat,choice=owner.reasoningChoices(chat.id);
+    if(chat.id!==this.owner||chat.active||chat.messageEdit||choice.locked)return undefined;
+    return {chatId:chat.id,profileId:chat.profileId,modelId:chat.model,efforts:choice.efforts,locked:false};
+  }
+  aboutToAppear():void{this.refresh();}
+  private refresh():void{
+    this.original=this.snapshot();
+    this.levels=pickerEffortLevels(this.original?.efforts||[]);
+    this.levelIndex=Math.max(0,this.levels.indexOf(this.controller?.reasoningChoices(this.owner).override??null));
+  }
+  private async select(index:number):Promise<void>{
+    const now=this.snapshot(),owner=this.controller;
+    if(!now||!this.original||!owner||this.saving)return;
+    const choice=commitPickerEffort(this.original,now,index);
+    if(choice===undefined){this.refresh();return;}
+    this.saving=true;
+    try{await owner.setConversationReasoning(now.chatId,choice);}
+    finally{this.saving=false;this.refresh();}
+  }
+  private label(choice:SliderChoice):Resource{
+    switch(choice){
+      case null:return $r('app.string.pang_reasoning_inherit');
+      case 'off':return $r('app.string.eta_effort_off');
+      case 'minimal':case 'low':return $r('app.string.eta_effort_quick');
+      case 'high':case 'xhigh':case 'max':return $r('app.string.eta_effort_deep');
+      default:return $r('app.string.eta_effort_standard');
+    }
+  }
+  build(){
+    if(this.levels.length>1){
+      Column(){
+        Row(){
+          Text($r('app.string.hig_reasoning')).fontColor($r('app.color.pang_text_primary')).fontSize(F.Headline1)
+          Blank()
+          Text(this.label(this.levels[this.levelIndex])).id('attachment-effort-caption')
+            .fontColor($r('app.color.pang_text_secondary')).fontSize(F.Body2)
+        }.width('100%')
+        Slider({min:0,max:this.levels.length-1,value:this.levelIndex,step:1,style:SliderStyle.OutSet})
+          .id('attachment-effort-slider').showSteps(true).width('100%').height(S.Dp44).enabled(!this.saving)
+          .accessibilityText($r('app.string.hig_reasoning'))
+          .onChange((value:number,mode:SliderChangeMode)=>{
+            if(value!==this.levelIndex&&mode===SliderChangeMode.Moving)EtaHaptics.perform(EtaHaptic.TextHandleMove);
+            this.levelIndex=value;
+            if(mode===SliderChangeMode.Click||mode===SliderChangeMode.End)void this.select(value);
+          })
+        Row(){
+          Text($r('app.string.eta_effort_faster')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
+          Text($r('app.string.eta_effort_deeper')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
+        }.width('100%').justifyContent(FlexAlign.SpaceBetween)
+      }.padding(S.Dp16).width('100%')
+    }
+  }
+}
+
 @Component
 export struct SelectedTextAttachmentButton {
   controller:FoundationController|undefined=undefined;
@@ -72,6 +143,7 @@ export struct SelectedTextAttachmentButton {
             this.pick('image',$r('app.string.attachment_image'),$r('app.media.pang_symbol_image'))
             this.pick('camera',$r('app.string.attachment_camera'),$r('app.media.ic_rounded_photo_camera'))
             this.pick('file',$r('app.string.attachment_file'),$r('app.media.pang_symbol_description'))
+            AttachmentEffortSlider({controller:this.controller,owner:this.owner})
             Divider().margin({top:S.Dp8,bottom:S.Dp12})
             Row(){
               Button({type:ButtonType.Normal}){

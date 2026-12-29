@@ -1,0 +1,52 @@
+{
+  "string": [
+    {
+      "name": "chat_view_image",
+      "value": "查看圖片"
+    },
+    {
+      "name": "doc_switch_vision",
+      "value": "掃描件 · 點此換用 %1$s 看圖"
+    },
+    {
+      "name": "eta_edit_resend",
+      "value": "儲存並重新傳送"
+    },
+    {
+      "name": "eta_effort_deep",
+      "value": "深入"
+    },
+    {
+      "name": "eta_effort_quick",
+      "value": "快"
+    },
+    {
+      "name": "eta_effort_standard",
+      "value": "標準"
+    },
+    {
+      "name": "eta_hold_to_talk",
+      "value": "按住說話"
+    },
+    {
+      "name": "eta_input_placeholder",
+      "value": "給 PANG 傳訊息…"
+    },
+    {
+      "name": "eta_interrupt_release",
+      "value": "放開以中斷並傳送"
+    },
+    {
+      "name": "eta_interrupt_send",
+      "value": "中斷並傳送"
+    },
+    {
+      "name": "eta_queue_message",
+      "value": "加入佇列"
+    },
+    {
+      "name": "speech_hold_release_to_cancel",
+      "value": "放開取消"
+    }
+  ]
+}
