@@ -23,3 +23,5 @@
 | MessageSourcesSheet.kt | 2 → 0 | 本行所在提交 | library49-sources-in-app、messageSources49.test.ts | 搜索工具或服务商提供的网址按原序去重，持久化并往返安卓备份。回答下方来源入口打开标题、域名与原始链接，拒绝危险网址。原生首页发问、展开、关掉和重开 20 步通过。55 项测试和 SDK 编译通过，系统外链待设备验证。角色库上版云检 52513626969 通过。 |
 | MessageCitation.kt | 1 → 0 | 本行所在提交 | library49-citations-in-app、messageCitation49.test.ts | 编号与来源列表共用同一顺序，点编号先显示标题和真实域名，确认后才打开。原始公式、代码、普通链接、失效来源不误触。22 项测试、首页点击两个不同编号 19 步、重开链接和公式复制 94 步通过。预览器将同一行所有 Span 边界报告为整行，测试用实测偏移点击对应编号。 |
 | EtaSheet.kt | 2 → 0 | 本行所在提交 | library49-sheet-in-app、library49-sheet-scroll-in-app、library49-sources-in-app | 来源面板随内容定高，40×4 手柄可拖动、点击和读屏切换，44dp 关闭热区。首次长列表截图发现最后一行的域名被截，改为按宿主高度扣除实际标题和边距，新增末行域名断言。重跑三组 65 步全部通过，末行底部距滚动区下边 8dp，另有 17 项测试通过。本机 OpenHarmony 预览可用，商业 SDK 的 ShareKit、PDF 与语音依赖由云端 HAP 检查。 |
+| ProjectEditorSheet.kt、DirectoryBrowserDialog.kt | 二轮复查 | 本行所在提交 | library49-project-folder-in-app | 从首页进项目，新建后选择本机目录，挑选前说明保存后只保留所选目录的读取权限、附件及说明用途。取消保留原设置，失败提示重选，没选目录不能保存。模拟选择、保存、重新进入、取消解绑、确认解绑在 SDK 预览通过，设备脚本仍需验证系统选择器。 |
+| ProjectRunContext.kt | 二轮复查 | 本行所在提交 | projectDirectory49、platformProjectDirectory50 | 只在确认保存时持久化。首次、空结果、拒绝、授权结果不完整、激活失败撤销、文件只读到一半、重新打开、共享目录及撤销在 10 个测试通过；接口异常不会把残缺内容送给模型。系统接口使用替身注入故障，真机需复核。 |
