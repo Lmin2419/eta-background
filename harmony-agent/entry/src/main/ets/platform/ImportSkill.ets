@@ -27,7 +27,8 @@ export async function importSkill(context:common.UIAbilityContext):Promise<Impor
     }
     const file=await fs.open(selected[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
     try{
-      const size=(await fs.stat(file.fd)).size;
+      const before=await fs.stat(file.fd);
+      const size=before.size;
       if(size>SKILL_LIMITS.maxArchiveBytes){problem='ARCHIVE_TOO_LARGE';throw Error(problem);}
       if(!Number.isSafeInteger(size)||size<=0){problem='INVALID_ARCHIVE';throw Error(problem);}
       bytes=new Uint8Array(size);
@@ -35,8 +36,13 @@ export async function importSkill(context:common.UIAbilityContext):Promise<Impor
       let pos=0;
       while(pos<size){
         const n=await fs.read(file.fd,chunk);
-        if(n<=0||pos+n>size)throw Error('READ_ERROR');
+        if(!Number.isSafeInteger(n)||n<=0||n>chunk.byteLength||pos+n>size)throw Error('READ_ERROR');
         bytes.set(new Uint8Array(chunk,0,n),pos);pos+=n;
+      }
+      const after=await fs.stat(file.fd);
+      if(after.size!==size||before.mtime!==after.mtime){
+        problem='PACKAGE_CHANGED';
+        throw Error(problem);
       }
     }finally{await fs.close(file);}
   }catch(_){

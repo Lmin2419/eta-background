@@ -198,6 +198,109 @@
       }
     },
     {
+      "screenshot": "InstalledSkill"
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "skill-manage"
+      }
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-route_skills"
+      }
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Tools"
+      },
+      "settle": 1,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-route_skills"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-route_skills"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "skill-manage"
+      }
+    },
+    {
+      "tap": {
+        "id": "skill-manage"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "skill-import-zip"
+      },
+      "timeout": 12
+    },
+    {
+      "waitFor": {
+        "id": "user-skill-timer"
+      },
+      "timeout": 12
+    },
+    {
+      "screenshot": "ReopenedSkill"
+    },
+    {
       "tap": {
         "id": "skill-menu-timer"
       },
