@@ -1,3 +1,4 @@
+import { CloudSpeechPlayer } from './CloudSpeechPlayer';
 // Qwen file/flash speech recording and OSS transport for HarmonyOS.
 // Adapted from agent/voice/FileSpeechRecognition.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -57,6 +58,7 @@ class SpeechNetwork implements SpeechHttp {
 }
 
 export class CloudVoiceDevice {
+  readonly player:CloudSpeechPlayer;
   readonly available:boolean=deviceInfo.sdkApiVersion>=23;
   private store:CloudSpeechStore;
   private service:CloudSpeech;
@@ -74,12 +76,13 @@ export class CloudVoiceDevice {
   private account:CloudAccount|undefined=undefined;
   private diagnostics:DiagnosticLog|undefined=undefined;
   constructor(context:common.UIAbilityContext,store:CloudSpeechStore,journal:ConversationStorage,uuid:()=>string,diagnostics?:DiagnosticLog){
+    this.player=new CloudSpeechPlayer(context,store,diagnostics);
     this.diagnostics=diagnostics;
     this.context=context;this.store=store;this.service=new CloudSpeech(new SpeechSignatures(),journal,uuid);
   }
   foreground(active:boolean):void{
     this.visible=active;
-    if(!active)this.cancel();
+    if(!active){this.cancel();this.player.stop();}
   }
   private async release():Promise<void>{
     clearTimeout(this.timer);this.timer=-1;

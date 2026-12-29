@@ -26,5 +26,9 @@
   {
     "file": "media49-asr-providers-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-tts-providers-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

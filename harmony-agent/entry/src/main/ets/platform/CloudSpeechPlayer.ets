@@ -1,0 +1,151 @@
+// Harmony adapter for Android agent/voice/{SpeechPlaybackController,SpeechPcmOutput}.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { audio } from '@kit.AudioKit';
+import { http } from '@kit.NetworkKit';
+import { common } from '@kit.AbilityKit';
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { util } from '@kit.ArkTS';
+import { DiagnosticLog } from '../core/diagnostics';
+import { VoiceStatus } from '../core/speech/voiceSession';
+import { CloudSpeechStore } from '../core/speech/cloudSpeech';
+import { TtsProvider, TtsConnection, TtsRequest, ttsAudio, ttsChunks, ttsRequest } from '../core/speech/providerTts';
+
+/** Each read is owned by the visible voice session. Do not submit another
+ * segment after the user stops, navigates away or backgrounds the app. */
+export class CloudSpeechPlayer {
+  private context:common.UIAbilityContext;
+  private store:CloudSpeechStore;
+  private diagnostics?:DiagnosticLog;
+  private generation:number=0;
+  private active:http.HttpRequest|undefined=undefined;
+  private renderer:audio.AudioRenderer|undefined=undefined;
+  private paused:boolean=false;
+  private playing:boolean=false;
+  private releaseWait:()=>void=()=>{};
+  private status:VoiceStatus=()=>{};
+  constructor(context:common.UIAbilityContext,store:CloudSpeechStore,diagnostics?:DiagnosticLog){
+    this.context=context;this.store=store;this.diagnostics=diagnostics;
+  }
+  private async request(input:TtsRequest,provider:TtsProvider,token:number):Promise<Uint8Array>{
+    // The public SDK exposes maxRedirects starting at 23. Never send a provider
+    // credential through an automatic cross-origin redirect.
+    if(deviceInfo.sdkApiVersion<23||token!==this.generation)throw Error('tts unavailable');
+    const request=http.createHttp();this.active=request;
+    try{
+      const options:http.HttpRequestOptions={method:http.RequestMethod.POST,header:input.headers,usingCache:false,
+        connectTimeout:15000,readTimeout:90000,maxRedirects:0,maxLimit:100*1024*1024,
+        expectDataType:input.sse?http.HttpDataType.STRING:http.HttpDataType.ARRAY_BUFFER,extraData:input.body};
+      const response=await request.request(input.url,options);
+      if(token!==this.generation)throw Error('tts cancelled');
+      if(response.responseCode<200||response.responseCode>=300)throw Error('tts http '+response.responseCode);
+      const headers=response.header as Record<string,string>;
+      const mime=headers['content-type']||headers['Content-Type']||'';
+      const body=response.result;
+      const decode=(value:string):Uint8Array=>new util.Base64Helper().decodeSync(value);
+      if(input.sse&&typeof body==='string')return ttsAudio(provider,mime,body,decode);
+      if(!input.sse&&body instanceof ArrayBuffer)return ttsAudio(provider,mime,new Uint8Array(body),decode);
+      throw Error('tts audio');
+    }finally{
+      if(this.active===request)this.active=undefined;
+      try{request.destroy();}catch(_){}
+    }
+  }
+  private async release(renderer:audio.AudioRenderer):Promise<void>{
+    try{renderer.off('writeData');}catch(_){}
+    try{await renderer.release();}catch(_){this.diagnostics?.record('app','speech.tts.release');}
+  }
+  private async output(pcm:Uint8Array,token:number):Promise<void>{
+    const renderer=await audio.createAudioRenderer({
+      streamInfo:{samplingRate:audio.AudioSamplingRate.SAMPLE_RATE_24000,channels:audio.AudioChannel.CHANNEL_1,
+        sampleFormat:audio.AudioSampleFormat.SAMPLE_FORMAT_S16LE,encodingType:audio.AudioEncodingType.ENCODING_TYPE_RAW},
+      rendererInfo:{usage:audio.StreamUsage.STREAM_USAGE_AUDIOBOOK,rendererFlags:0}
+    });
+    if(token!==this.generation){await this.release(renderer);return;}
+    this.renderer=renderer;
+    try{
+      let cursor=0;
+      let consumed:()=>void=()=>{};
+      const done=new Promise<void>(resolve=>{consumed=resolve;this.releaseWait=resolve;});
+      renderer.on('writeData',(buffer:ArrayBuffer):audio.AudioDataCallbackResult=>{
+        if(token!==this.generation||this.paused||cursor>=pcm.length)return audio.AudioDataCallbackResult.INVALID;
+        const output=new Uint8Array(buffer),count=Math.min(output.length,pcm.length-cursor);
+        output.set(pcm.subarray(cursor,cursor+count));cursor+=count;
+        if(cursor===pcm.length){
+          output.fill(0,count);
+          // Finish outside the audio callback, once the final frame was submitted.
+          setTimeout(consumed,0);
+        }
+        return audio.AudioDataCallbackResult.VALID;
+      });
+      await renderer.start();
+      if(token!==this.generation)return;
+      if(!this.playing){this.playing=true;this.status('','started');}
+      await done;
+      if(token===this.generation)await renderer.drain();
+    }finally{
+      if(this.renderer===renderer){
+        this.renderer=undefined;
+        this.releaseWait=()=>{};
+        await this.release(renderer);
+      }
+    }
+  }
+  private failure(provider:TtsProvider,code:string):Resource{
+    if(code==='tts incomplete')return $r('app.string.voice_i18n_audio_incomplete');
+    if(code==='tts format'||code==='tts audio')return $r('app.string.voice_i18n_audio_format_or_length_invalid');
+    if(code==='tts filter')return $r('app.string.voice_i18n_mimo_tts_content_filter');
+    if(provider==='gemini')return $r('app.string.voice_i18n_gemini_tts_failed');
+    if(provider==='minimax')return $r('app.string.voice_i18n_minimax_tts_invalid_config');
+    if(provider==='deepseek')return $r('app.string.voice_i18n_deepseek_tts_invalid_input');
+    if(provider==='mimo')return $r('app.string.voice_i18n_mimo_tts_failed');
+    return $r('app.string.voice_i18n_openai_tts_failed');
+  }
+  async speak(text:string,status:VoiceStatus,provider:TtsProvider,preview?:TtsConnection):Promise<void>{
+    this.stop();
+    const token=this.generation;
+    this.status=status;
+    let stage='settings';
+    try{
+      const config=await this.store.effectiveTts(provider,preview);
+      const chunks=ttsChunks(text);
+      if(!chunks.length)throw Error('tts empty');
+      for(let i=0;i<chunks.length;i++){
+        if(token!==this.generation)return;
+        if(this.paused)await new Promise<void>(resolve=>{this.releaseWait=resolve;});
+        if(token!==this.generation)return;
+        stage='request';
+        const pcm=await this.request(ttsRequest(provider,config,chunks[i]),provider,token);
+        try{
+          if(token!==this.generation)return;
+          stage='playback';
+          await this.output(pcm,token);
+        }finally{pcm.fill(0);}
+      }
+      if(this.paused&&token===this.generation)await new Promise<void>(resolve=>{this.releaseWait=resolve;});
+      if(token===this.generation)status('','completed');
+    }catch(error){
+      if(token===this.generation){
+        const label=stage==='playback'?$r('app.string.pang_speech_synthesis_unavailable'):this.failure(provider,(error as Error).message);
+        this.diagnostics?.record(stage==='request'?'http':'app','speech.tts.'+stage,provider+' '+label.id);
+        status(this.context.resourceManager.getStringSync(label.id),'failed');
+      }
+    }finally{if(token===this.generation)this.stop();}
+  }
+  pause():void{this.paused=true;}
+  resume():void{
+    if(!this.paused)return;
+    this.paused=false;
+    if(!this.renderer)this.releaseWait();
+    this.status('','started');
+  }
+  stop():void{
+    this.generation++;
+    this.paused=false;this.playing=false;
+    this.releaseWait();this.releaseWait=()=>{};this.status=()=>{};
+    try{this.active?.destroy();}catch(_){}
+    this.active=undefined;
+    const renderer=this.renderer;
+    this.renderer=undefined;
+    if(renderer)void this.release(renderer);
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "string": [
+    {
+      "name": "speech_deepseek_tts_connection_note",
+      "value": "Streaming speech synthesis is supported. Enter your DeepSeek API key, or leave it blank to use the key from your DeepSeek model provider."
+    },
+    {
+      "name": "speech_deepseek_tts_connection_note_with_provider",
+      "value": "Leave this field blank to use your existing DeepSeek key, or enter a separate key."
+    },
+    {
+      "name": "speech_filter_markdown",
+      "value": "Remove Markdown formatting before reading aloud"
+    },
+    {
+      "name": "speech_mimo_tts_connection_note",
+      "value": "Use your MiMo API key. Speech synthesis credentials are stored separately. For a custom base URL, include /v1 and omit the endpoint path."
+    },
+    {
+      "name": "speech_model_id",
+      "value": "Model ID"
+    },
+    {
+      "name": "speech_openai_tts_connection_note",
+      "value": "Enter an API Key and base URL containing /v1 (without /audio/speech). Requests 24 kHz PCM16 or 24 kHz WAV."
+    },
+    {
+      "name": "speech_style",
+      "value": "Reading style (optional, up to 500 characters)"
+    },
+    {
+      "name": "speech_tts_deepseek",
+      "value": "DeepSeek"
+    },
+    {
+      "name": "speech_tts_mimo",
+      "value": "Mimo"
+    },
+    {
+      "name": "speech_tts_openai",
+      "value": "OpenAI-compatible"
+    },
+    {
+      "name": "voice_i18n_audio_format_or_length_invalid",
+      "value": "Invalid speech audio format or length"
+    },
+    {
+      "name": "voice_i18n_audio_incomplete",
+      "value": "Speech audio is incomplete. Please try again."
+    },
+    {
+      "name": "voice_i18n_deepseek_tts_invalid_input",
+      "value": "Invalid DeepSeek speech synthesis parameters or text"
+    },
+    {
+      "name": "voice_i18n_field_tts_model",
+      "value": "speech model"
+    },
+    {
+      "name": "voice_i18n_gemini_tts_failed",
+      "value": "Gemini speech synthesis failed. Check model permissions and configuration."
+    },
+    {
+      "name": "voice_i18n_mimo_tts_content_filter",
+      "value": "MiMo could not synthesize this text. Adjust it and try again."
+    },
+    {
+      "name": "voice_i18n_mimo_tts_failed",
+      "value": "MiMo speech synthesis failed. Check service permissions and configuration."
+    },
+    {
+      "name": "voice_i18n_minimax_tts_invalid_config",
+      "value": "MiniMax cannot process the current text or voice. Check your configuration."
+    },
+    {
+      "name": "voice_i18n_openai_tts_failed",
+      "value": "Speech synthesis returned an error response. Check model and voice configuration."
+    }
+  ]
+}
