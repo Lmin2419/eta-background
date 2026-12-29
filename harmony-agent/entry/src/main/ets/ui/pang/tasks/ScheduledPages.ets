@@ -11,6 +11,7 @@ import { i18n } from '@kit.LocalizationKit';
 import { editedSchedule, previewSchedule, ScheduleFields, SchedulePreview } from '../../../core/pang/tasks/scheduleEditor';
 import { scheduleDayShortName, toggleScheduleDay } from '../../../core/pang/tasks/scheduleWeekdays';
 import { FoundationController } from '../../../core/foundation/controller';
+import { openScheduledArchive } from '../../../core/pang/tasks/scheduledArchive';
 import { ScheduleSnapshot, emptyTasks, newTask, ScheduledTask, TaskDraft, TaskRecord } from '../../../core/pang/tasks/scheduledTasks';
 import { Schedule, Trigger, dateLabel, timeLabel } from '../../../core/pang/tasks/schedule';
 import { EtaControlDefaults as C } from '../../../core/eta/tokens';
@@ -526,15 +527,11 @@ export struct ScheduledPages{
     if(run.status==='running'&&this.data.active===this.argument){
       this.liveAt=run.at;this.showingLive=true;return;
     }
-    const controller=this.controller,id=run.conversationId;
-    if(!controller||!id||!controller.ports.chats.get(id)){this.error=$r('app.string.pang_task_archive_missing');return;}
     this.showingLive=false;
-    try{
-      await controller.selectConversation(id);
-      if(controller.ports.chats.selectedId===id&&controller.navigation.screen==='chat'){
-        controller.navigation.linePages.clear();controller.changed();
-      }else if(this.unsubscribe)this.error=$r('app.string.pang_task_archive_missing');
-    }catch(_){controller.log('ui','scheduled.archive.open');this.error=$r('app.string.pang_task_archive_missing');}
+    if(!await openScheduledArchive(this.controller,run.conversationId)&&this.unsubscribe){
+      // The original run stays visible. Its conversation may have been removed independently.
+      this.toast($r('app.string.scheduled_run_no_conversation'));
+    }
   }
   @Builder private livePanel(){
     Scroll(){
@@ -807,7 +804,7 @@ export struct ScheduledPages{
     try{
       const ssid=await service.currentWifi();
       if(this.unsubscribe&&this.plan.kind==='wifi'&&this.plan.ssid===previous)this.plan.ssid=ssid;
-    }catch(_){if(this.unsubscribe&&this.plan.kind==='wifi')this.error=$r('app.string.pang_schedule_wifi_error');}
+    }catch(e){if(this.unsubscribe&&this.plan.kind==='wifi'&&this.plan.ssid===previous)this.error=schedulerWarning(e instanceof Error?e.message:'WIFI_FAILED');}
     finally{this.wifiBusy=false;}
   }
   @Builder private cloudIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_cloud')})}
@@ -849,10 +846,11 @@ export struct ScheduledPages{
         TextInput({text:this.plan.ssid||'',placeholder:$r('app.string.scheduled_wifi_ssid_label')}).id('scheduled-wifi')
           .accessibilityText($r('app.string.scheduled_wifi_ssid_label')).constraintSize({minHeight:G.MinTouchTarget})
           .onChange((v:string)=>{this.plan.ssid=v;this.error='';})
+        Text($r('app.string.pang_schedule_wifi_foreground')).id('scheduled-wifi-purpose')
+          .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary')).width('100%')
         Button($r('app.string.scheduled_wifi_use_current')).id('scheduled-fill-wifi').enabled(!this.wifiBusy)
           .fontColor($r('app.color.pang_accent')).backgroundColor(Color.Transparent)
           .constraintSize({minHeight:G.MinTouchTarget}).onClick(()=>{void this.fillWifi();})
-        this.note($r('app.string.pang_schedule_wifi_foreground'))
       }.width('100%').padding(G.Lg)
       EtaOverlayDropdownPreference({controlId:'scheduled-gap',title:$r('app.string.scheduled_event_cooldown'),
         items:this.durationItems(this.cooldownChoices),selectedIndex:this.cooldownChoices.indexOf(this.plan.cooldown??30),

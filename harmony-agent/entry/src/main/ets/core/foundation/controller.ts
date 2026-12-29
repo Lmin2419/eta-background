@@ -18,6 +18,7 @@ import { LauncherIntent } from '../pang/shell/chatWidget';
 import { storyGreeting } from '../pang/library/story';
 import { roleThumbnail } from '../role/rolePortrait';
 import { AskSession49, AskState, AskEdit, AskInput, Asked } from '../pang/shell/askSession49';
+import { assistantChoice49 } from '../pang/shell/assistantOverlay49';
 import { answerQuestion, quotedText, shareQuestion } from '../pang/shell/askActivity49';
 import { normalizeSharedContent,ShareRecord } from '../pang/shell/incomingShare';
 import { voiceReply } from '../speech/voiceConversation';
@@ -120,6 +121,7 @@ export interface ShellState {
   ask?:AskState;
   runningCount?:number; pendingDesktopCount?:number; greetingHour?:number;
   browserOpen?:boolean;
+  browserToolsEnabled?:boolean;
   voice:VoiceState;
   mcp:McpUiState;
   memory:MemoryUiState;
@@ -156,6 +158,7 @@ export interface FoundationDependencies {
   userSkills?:import('../pang/tools/userSkills').UserSkills;
   activeSkills?:import('../pang/tools/activeSkills').ActiveSkills;
   workspace?:import('../pang/tools/workspaceFiles').WorkspaceFiles;
+  appUpdates?:import('../pang/shell/appUpdate').AppUpdateSource;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
   attachments?:AttachmentShelf;
@@ -166,6 +169,7 @@ export interface FoundationDependencies {
   testOnlyLocalImportInput?:(source:import('../import/conversationPreview').ConversationImportSource,stillCurrent:()=>boolean)=>Promise<string|null>;
   /** Optional so tests and the preview can run without a persistent log. */
   modelPresets?:ModelPresetRepository;
+  claimStartupCrash?:()=>boolean;
   /** 这一轮聊天能用的工具；没有就是纯文字聊天。每轮开始时问一次。 */
   backup?:BackupPort;
   chatTools?:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>;
@@ -195,6 +199,19 @@ export class FoundationController {
   readonly memory:AgentMemoryUiStore|undefined;
   private ready = false;
   private initialLoadStarted = false;
+  private explicitLaunch=false;
+  private pendingRecentMissing=false;
+  private startupNoticeChecked=false;
+  takeStartupNotice():'missing'|'crash'|''{
+    if(!this.ready||this.busy)return '';
+    if(this.pendingRecentMissing){this.pendingRecentMissing=false;return 'missing';}
+    if(!this.startupNoticeChecked){
+      this.startupNoticeChecked=true;
+      if(this.ports.claimStartupCrash?.())return 'crash';
+    }
+    return '';
+  }
+  preserveStartupConversation():void{if(!this.ready)this.explicitLaunch=true;}
   private busy = false;
   private error = '';
   private search = '';
@@ -409,7 +426,7 @@ export class FoundationController {
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
-      ask:this.ask.snapshot(),runningCount:this.runtime.activeCount(),browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
+      ask:this.ask.snapshot(),runningCount:this.runtime.activeCount(),browserOpen:this.browserAvailable(id),browserToolsEnabled:this.ports.toolSettings?.browserEnabled,voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       paneSelected:this.paneSelection.slice(),paneArchived:this.paneArchived,conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { earlierTurns,find:this.findInChat?.snapshot(),projectId:selected?.projectId,
@@ -728,6 +745,19 @@ export class FoundationController {
       if (this.ready && this.ports.drafts.showing(this.ports.chats.selectedId)) void this.flush();
     }
   }
+  private async blankStartupConversation():Promise<void>{
+    if(this.ready||this.explicitLaunch||this.ports.runtimePreferences?.snapshot().startupConversationMode!=='new_conversation')return;
+    const chats=this.ports.chats,drafts=this.ports.drafts,selected=chats.selectedId;
+    const prior=chats.get(selected),draft=drafts.message(selected);
+    if(prior&&!prior.archived&&!prior.story&&!prior.projectId&&!prior.turns.length&&!draft.text&&
+      !draft.attachments?.length&&!drafts.queue(selected).length)return;
+    // Empty conversations normally disappear on deselection. Retain an unsent draft first.
+    if(!prior?.turns.length&&draft.text){
+      drafts.rememberText(selected);
+      await drafts.flush();
+    }
+    if(!this.explicitLaunch)await chats.create(this.ports.profiles.document.selectedId,'chat');
+  }
   async initialize(): Promise<void> {
     await this.action(async () => {
       this.initialLoadStarted=true;
@@ -741,6 +771,7 @@ export class FoundationController {
         const opened=await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
         if(unsent)this.ports.drafts.carry(unsent.id,opened);
       }
+      await this.blankStartupConversation();
       if(!this.ready)for(const chatId of this.ports.chats.conversationIds()){
         const restored=this.ports.drafts.queue(chatId).filter(item=>!this.ports.chats.hasRun(chatId,item.id));
         if(restored.length){
@@ -953,11 +984,16 @@ export class FoundationController {
     return this.ready;
   }
   launchFromDesktop(action:LauncherIntent,id:string):Promise<boolean>{
+    this.preserveStartupConversation();
     const operation=this.incoming.then(async()=>{
       if(!await this.launcherReady())return false;
       const chats=this.ports.chats,previous=chats.selectedId,prior=chats.get(previous);
       const target=id?chats.get(id):undefined;
-      if(action==='recent'&&(!target||target.archived||!target.turns.length))return false;
+      if(action==='recent'&&(!target||target.archived||!target.turns.length)){
+        this.pendingRecentMissing=true;
+        this.changed();
+        return false;
+      }
       if(action==='common_tasks'&&!this.ports.savedTasks)return false;
       if(action!=='recent'&&action!=='common_tasks'&&action!=='tasks'&&action!=='voice'&&action!=='new_chat')return false;
       this.voice.stop();this.promptOnForeground='';this.pickerSession.cancel();this.localSelection.clear();
@@ -993,10 +1029,14 @@ export class FoundationController {
   /** Receive grants in launch order. Native sharing never starts a model request. */
   readonly ask=new AskSession49({
     changed:()=>this.changed(),
-    complete:request=>answerQuestion(request,this.ports.profiles,this.selection(),()=>this.ports.transport(),()=>this.ports.uuid()),
+    complete:request=>answerQuestion(request,this.ports.profiles,this.selection(),()=>this.ports.transport(),()=>this.ports.uuid(),this.ports.runtimePreferences?.snapshot()),
     open:(input,question,turns)=>this.openAsked(input,question,turns),
     replace:(edit,body)=>this.replaceAsked(edit,body)
   });
+  openAssistant49():boolean{
+    if(!this.ready||this.busy||this.ask.snapshot())return false;
+    this.ask.present({assistant:true,selection:''});return true;
+  }
   async askShared(rows:ShareRecord[],self:string):Promise<void>{
     if(!await this.launcherReady())return;
     this.promptOnForeground='';
@@ -1032,7 +1072,9 @@ export class FoundationController {
       return this.receiveShare(rows,input.self||'');
     }
     return this.action(async()=>{
-      const previous=this.ports.chats.selectedId,choice=this.selection();
+      const previous=this.ports.chats.selectedId,doc=this.ports.profiles.document;
+      const target=input.assistant?assistantChoice49(doc.profiles,doc.selectedId,this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences()).target:undefined;
+      const choice=target?{profileId:target.profile.id,model:target.model}:this.selection();
       if(!this.ports.chats.get(previous)?.turns.length)this.ports.drafts.rememberText(previous);
       await this.ports.drafts.flush();
       await this.ports.chats.openAskedConversation(input.selection,turns,choice?.profileId||'',choice?.model||'');
@@ -1041,6 +1083,7 @@ export class FoundationController {
     });
   }
   receiveShare(rows:ShareRecord[],selfBundle:string):Promise<boolean>{
+    this.preserveStartupConversation();
     const operation=this.incoming.then(async()=>{
       if(!await this.launcherReady())return false;
       this.promptOnForeground='';
@@ -1337,7 +1380,7 @@ export class FoundationController {
     });
     return navigated;
   }
-  restoreNavigation(encoded: string): void { this.navigation.restore(encoded); this.changed(); }
+  restoreNavigation(encoded: string): void { this.preserveStartupConversation();this.navigation.restore(encoded); this.changed(); }
   async startCharacterChat(role:LocalRole,usePersona:boolean,greetingIndex=0):Promise<boolean>{
     const roles=this.ports.localRoles,pages=this.navigation.linePages.snapshot();
     if(!this.localPanelAllowed()||!roles||!pages.length||!pages[pages.length-1].name.startsWith('Character'))return false;

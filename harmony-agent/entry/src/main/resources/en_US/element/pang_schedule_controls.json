@@ -46,7 +46,7 @@
     },
     {
       "name": "pang_schedule_wifi_foreground",
-      "value": "Only new connections while PANG is open in the foreground trigger a run."
+      "value": "Fill from Wi-Fi reads the connected network name. You can also enter it manually. An enabled task checks new connections only while PANG is open in the foreground and runs on a match."
     },
     {
       "name": "pang_schedule_progress_foreground",
@@ -77,8 +77,16 @@
       "value": "Running while PANG is open"
     },
     {
-      "name": "pang_task_archive_missing",
-      "value": "The archive was removed. Open the task details to see the result."
+      "name": "pang_schedule_wifi_denied",
+      "value": "Wi-Fi name access was denied. You can enter a name manually. Automatic runs require access."
+    },
+    {
+      "name": "pang_schedule_wifi_unsupported",
+      "value": "This device cannot read Wi-Fi names. Choose another trigger."
+    },
+    {
+      "name": "pang_schedule_wifi_failed",
+      "value": "Could not read the Wi-Fi name. Retry or enter it manually."
     }
   ]
 }

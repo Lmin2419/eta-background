@@ -46,7 +46,7 @@
     },
     {
       "name": "pang_schedule_wifi_foreground",
-      "value": "僅在 PANG 位於前景時監聽新連線。回到前景不會補跑已有連線。"
+      "value": "點「填入目前 Wi-Fi」會讀取網路名稱，也可手動輸入。啟用後僅在 PANG 前景讀取新連線的名稱，符合時觸發任務。"
     },
     {
       "name": "pang_schedule_progress_foreground",
@@ -77,8 +77,16 @@
       "value": "正在執行，離開應用程式會停止"
     },
     {
-      "name": "pang_task_archive_missing",
-      "value": "封存的對話已移除，請在任務詳情查看結果"
+      "name": "pang_schedule_wifi_denied",
+      "value": "系統未允許讀取 Wi-Fi 名稱。可手動填入名稱，恢復存取後才能自動觸發。"
+    },
+    {
+      "name": "pang_schedule_wifi_unsupported",
+      "value": "此裝置不支援讀取 Wi-Fi 名稱，請改用其他觸發方式。"
+    },
+    {
+      "name": "pang_schedule_wifi_failed",
+      "value": "讀取 Wi-Fi 名稱失敗，請重試或手動填寫。"
     }
   ]
 }

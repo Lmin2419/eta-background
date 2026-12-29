@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "appearance_fold_process",
+      "value": "過程收成一行"
+    },
+    {
       "name": "common_tasks_conflict",
       "value": "此任務剛被修改。請關閉編輯視窗，重新開啟最新流程後再儲存。"
     },
@@ -97,6 +101,14 @@
       "value": "詳細資料"
     },
     {
+      "name": "crash_notice_last_exit",
+      "value": "PANG 上次意外結束了，記錄已存在本機"
+    },
+    {
+      "name": "crash_notice_view",
+      "value": "查看"
+    },
+    {
       "name": "desktop_entry",
       "value": "電腦"
     },
@@ -141,6 +153,14 @@
       "value": "解鎖後查看詳情。"
     },
     {
+      "name": "image_gen_configure_action",
+      "value": "設定生圖"
+    },
+    {
+      "name": "image_gen_enabled_with_backend",
+      "value": "已開啟 · %1$s"
+    },
+    {
       "name": "keep_screen_on_mode_all",
       "value": "所有任務"
     },
@@ -155,6 +175,14 @@
     {
       "name": "keep_screen_on_mode_off_summary",
       "value": "任務執行時不額外恆亮，依系統設定熄屏"
+    },
+    {
+      "name": "launcher_conversation_missing",
+      "value": "這段對話已無法開啟。"
+    },
+    {
+      "name": "model_presets_saved",
+      "value": "已存為預設「%1$s」"
     },
     {
       "name": "route_scheduled_task_detail",
@@ -585,6 +613,10 @@
       "value": "快速開始"
     },
     {
+      "name": "scheduled_run_no_conversation",
+      "value": "這次執行暫無可查看的對話記錄"
+    },
+    {
       "name": "scheduled_schedule_wifi",
       "value": "連上 Wi-Fi「%1$s」時"
     },
@@ -925,6 +957,10 @@
       "value": "PANG 正在執行任務"
     },
     {
+      "name": "tools_shared_requirement",
+      "value": "下面 %1$d 個工具在等這項權限"
+    },
+    {
       "name": "turn_no_prompt",
       "value": "沒找到這條回答對應的那句話"
     },
@@ -947,6 +983,42 @@
     {
       "name": "turn_saved_common",
       "value": "已存為常用任務"
+    },
+    {
+      "name": "ui_misc_not_enabled",
+      "value": "未開啟"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_headers_invalid",
+      "value": "自訂讀取請求標頭格式無效"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_url_invalid",
+      "value": "自訂讀取介面須為合法的 HTTP(S) 網址"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_url_required",
+      "value": "請填寫自訂讀取介面網址"
+    },
+    {
+      "name": "ui_misc_web_custom_search_headers_invalid",
+      "value": "自訂搜尋請求標頭格式無效"
+    },
+    {
+      "name": "ui_misc_web_custom_search_url_invalid",
+      "value": "自訂搜尋介面須為合法的 HTTP(S) 網址"
+    },
+    {
+      "name": "ui_misc_web_custom_search_url_required",
+      "value": "請填寫自訂搜尋介面網址"
+    },
+    {
+      "name": "ui_misc_web_deepseek_key_required",
+      "value": "請填寫 DeepSeek API Key，或先在模型供應商中設定 DeepSeek"
+    },
+    {
+      "name": "ui_misc_web_deepseek_url_invalid",
+      "value": "DeepSeek Base URL 須為合法的 HTTP(S) 網址"
     }
   ]
 }

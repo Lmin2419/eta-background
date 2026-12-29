@@ -15,6 +15,7 @@
   {"waitFor":{"id":"scheduled-kind-wifi"}},
   {"tap":{"id":"scheduled-kind-wifi"},"settle":1},
   {"waitFor":{"id":"scheduled-wifi"}},
+  {"waitFor":{"id":"scheduled-wifi-purpose","contains":"读取网络名称"}},
   {"tap":{"id":"scheduled-save"}},
   {"waitFor":{"id":"scheduled-error","text":"请填写要连上的 Wi-Fi 名称"}},
   {"tap":{"id":"scheduled-error-close"}},

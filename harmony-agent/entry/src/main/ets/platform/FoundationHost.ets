@@ -1,4 +1,5 @@
 import { ProjectDirectories } from './ProjectDirectories';
+import { RuntimeHealth } from './RuntimeHealth';
 import { DesktopNotices } from './DesktopNotices';
 import { UsageLedger } from '../core/pang/model/usageLedger';
 import { compactUsageCount } from '../core/pang/model/usagePresentation';
@@ -24,6 +25,7 @@ import { CloudSpeechStore } from '../core/speech/cloudSpeech';
 import { CloudVoiceDevice } from './CloudVoiceDevice';
 import { HarmonyVoiceDevice } from './VoiceDevice';
 import {createDesktopClient} from './DesktopLink';
+import { HarmonyAppUpdates } from './AppUpdates';
 import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/data/repository/RuntimeConfigRepository.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -99,7 +101,7 @@ export class FoundationHost {
   readonly diagnostics: DiagnosticLog;
   constructor(context: common.UIAbilityContext) {
     this.context = context;
-    this.appearance=new EtaAppearance(context,()=>this.controller?.changed());
+    this.appearance=new EtaAppearance(context,()=>this.controller?.changed(),(step:string)=>this.diagnostics?.record('app',step,''));
     const db = new RuntimeDatabase(context);
     const diagnostics = new DiagnosticLog(new DatabaseDocumentStorage(db, 'diagnostics'));
     this.diagnostics = diagnostics;
@@ -118,7 +120,7 @@ export class FoundationHost {
     const chatNotifications=new ChatNotifications(this.ledger,new DatabaseDocumentStorage(db,'chat_notice_enabled'),
       new ChatNoticeDriver(()=>context,(id:string)=>chats.get(id)?.title||'',(id:string)=>this.controller?.mayAlertChat(id)===true),()=>this.controller?.changed(),
       new DatabaseDocumentStorage(db,'task_visibility'),taskLog);
-    const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
+    const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid,profiles);
     const attachments=new ChatAttachmentStore(context);
     const evidence=new TaskEvidence(new DatabaseDocumentStorage(db,'task_evidence'),new TaskEvidenceDevice(context),uuid);
     const images=new ImageStudio(new DatabaseDocumentStorage(db,'pang_image_studio'),new AssetSecretStorage(),new ImageStudioPort(context),uuid,profiles);
@@ -148,6 +150,7 @@ export class FoundationHost {
         const amount=compactUsageCount(total,lang)??String(total);
         prompt.showToast({message:$r('app.string.usage_alert_toast',amount),duration:3500});
       },(stage:string)=>this.controller?.log('chat',stage)),
+      claimStartupCrash:()=>RuntimeHealth.claimStartupCrash(),
       approveMemory:approveFor,
       reminders,
       cloudSpeech,voice:new HarmonyVoiceDevice(context,cloudVoice),
@@ -165,14 +168,14 @@ export class FoundationHost {
           tools:async(task:ScheduledTask):Promise<ChatTools>=>{
             const deny:ApproveTool=async()=>false;
             const remote:ChatTools[]=task.mcpTools?[await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),deny)]:[];
-            return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,()=>false),files,deny,remote,toolSettings.runtime());
+            return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,()=>false),files,deny,remote,await toolSettings.resolvedRuntime());
           }
         }),alarms,Date.now,new ScheduledEnvironment(context,chats,diagnostics)),
       workspace:new WorkspaceFiles(files,{
         importFiles:()=>files.importFiles(context),
         exportFile:(name:string)=>files.exportFile(context,name)
       }),
-      toolSettings,
+      appUpdates:new HarmonyAppUpdates(),toolSettings,
       taskScreen,chatNotifications,
       attachments,images,pickCharacterFile:()=>chooseCharacterFile(context),
       chatTools:async (id:string):Promise<ChatTools>=>{
@@ -210,7 +213,7 @@ export class FoundationHost {
             script:(code:string):Promise<string>=>host.script(code)
           });
         }
-        const tools=productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime(),render);
+        const tools=productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,await toolSettings.resolvedRuntime(),render);
         return evidence.attach(tools,id,()=>this.controller.runtime.activity(id)?.id||'',()=>images.snapshot().gallery,
           ()=>this.controller.log('ui','task.evidence.store'));
       },
@@ -256,7 +259,9 @@ export class FoundationHost {
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
       this.controller.ports.desktop?.restoreSavedLink();
       await this.runtimePreferences.load();
-      await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
+      try{await this.controller.ports.toolSettings?.load();}
+      catch(_){this.diagnostics.record('app','tools.settings.load','');}
+      recordProductChatStage('PREFERENCES_READY');
       try{await this.controller.ports.localMcp?.load();}catch(_){this.diagnostics.record('app','启动本地 MCP 失败','');}
       try{await this.controller.ports.subagents?.load();}catch(_){this.diagnostics.record('app','恢复分身失败','');}
       try{await this.controller.ports.userSkills?.load();}catch(_){this.diagnostics.record('app','恢复用户技能失败','');}
