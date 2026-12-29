@@ -40,5 +40,5 @@ export struct ProviderHeadersEditor {
       EtaPreferenceRow({controlId:'provider-header-add',title:$r('app.string.eta_provider_header_add'),isEnabled:!this.state.editor.busy,onAction:()=>this.controller?.editor.addHeader()})
     }
   }}
-  build(){ProviderSection({title:$r('app.string.eta_provider_headers'),content:() => { this.content(); }})}
+  build(){ProviderSection({titleSize:S.Dp13,title:$r('app.string.eta_provider_headers'),content:() => { this.content(); }})}
 }

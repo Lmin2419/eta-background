@@ -10,8 +10,9 @@ import { TopBarBackdrop } from '../../components/TopBarBackdrop';
 import { modelBrandResource } from '../../components/ModelBrandResources';
 @Component
 export struct ProviderSection {
+  @Prop titleSize:number=F.Subtitle;
   @Prop title:ResourceStr='';@BuilderParam content:()=>void=EmptyEtaSlot;
-  build(){Column(){if(this.title!==''){EtaPreferenceGroupTitle({title:this.title})}EtaPreferenceGroup({content:() => { this.content(); }})}.width('100%')}
+  build(){Column(){if(this.title!==''){EtaPreferenceGroupTitle({title:this.title,titleSize:this.titleSize})}EtaPreferenceGroup({content:() => { this.content(); }})}.width('100%')}
 }
 @Component
 export struct ProviderBrandIcon {

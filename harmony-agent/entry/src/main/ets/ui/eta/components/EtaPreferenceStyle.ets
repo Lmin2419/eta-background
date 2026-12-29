@@ -29,9 +29,10 @@ export struct EtaPreferenceGroup {
 }
 @Component
 export struct EtaPreferenceGroupTitle {
+  @Prop titleSize:number=F.Subtitle;
   @Prop title: ResourceStr = '';
   build() {
-    Text(this.title).width('100%').fontSize(F.Subtitle).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+    Text(this.title).width('100%').fontSize(this.titleSize).fontColor($r('app.color.miuix_on_surface_variant_summary'))
       .padding({ left: S.Dp32, right: S.Dp32, top: S.Dp4, bottom: S.Dp8 })
   }
 }

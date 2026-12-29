@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ModelProviderListScreen.kt @ bc970716.
 // Search field interactions from ui/components/EtaSearchField.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { providerTextFp } from '../../../core/pang/model/providerSizing';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { providerSections, ProviderSections, moveProviderOrder, providerCustomHost, providerDragTarget } from '../../../core/pang/model/providerList';
 import { resolveProviderSource } from '../../../core/eta/providerSourceRegistry';
@@ -93,7 +94,7 @@ export struct ModelProviderListScreen {
   private scaled(base:number,large:number):number{
     const ui=this.getUIContext();
     const scale=ui.px2vp(ui.fp2px(base))/base;
-    return scale<=1.3?scale*base:scale>=2?large*scale/2:base*1.3+(large-base*1.3)*(scale-1.3)/0.7;
+    return Number.isFinite(scale)&&scale>0?providerTextFp(base,large,scale)*scale:base;
   }
   private searchHeight():number{return Math.max(44,20+this.scaled(20,40));}
   @Builder private search() {
