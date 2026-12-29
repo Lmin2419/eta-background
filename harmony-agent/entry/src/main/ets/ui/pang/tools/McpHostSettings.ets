@@ -60,6 +60,7 @@ struct LocalHostChoice {
 
 @Component
 export struct McpHostSettings {
+  @Provide('pangSettingsRows49') private useSettingsStyle:boolean=true;
   controller:FoundationController|undefined=undefined;
   showCalls:boolean=false;
   @State private listening:boolean=false;
@@ -70,16 +71,32 @@ export struct McpHostSettings {
   @State private notice:ResourceStr='';
   @State private availableTools:string='';
   @State private basic:boolean=true;
+  @State private unavailable:boolean=false;
+  @State private retries:number=0;
+  private visible:boolean=false;
   private unsubscribe:(()=>void)|undefined;
-  aboutToAppear():void{
+  aboutToAppear():void{this.visible=true;this.refreshSettings();}
+  private async retryRead():Promise<void>{
     const host=this.controller?.ports.localMcp;
-    if(!host)return;
+    if(!host||this.busy)return;
+    this.busy=true;
+    try{
+      await host.retrySettingsRead();
+      if(this.visible)this.refreshSettings();
+    }catch(_){if(this.visible)this.retries++;}
+    finally{this.busy=false;}
+  }
+  private refreshSettings():void{
+    const host=this.controller?.ports.localMcp;
+    this.unsubscribe?.();this.unsubscribe=undefined;
+    if(!host||host.settingsUnavailable){this.unavailable=true;return;}
+    this.unavailable=false;this.retries=0;
     this.availableTools=host.toolNames().join(' · ');this.basic=host.basicEnabled();
     this.hostEnabled=host.settings().enabled;
     this.listening=host.active();
     this.portText=String(host.settings().port);
     this.calls=host.calls();
-    if(this.hostEnabled&&!this.listening)this.notice=$r('app.string.mcp_host_status_bind_failed');
+    if(this.hostEnabled&&!this.listening)this.notice=$r('app.string.mcp_host_inactive');
     this.unsubscribe=host.observeActivity((visible:boolean)=>{
       this.basic=host.basicEnabled();this.availableTools=host.toolNames().join(' · ');
       this.listening=host.active();
@@ -89,7 +106,7 @@ export struct McpHostSettings {
         this.confirmation?.close();
         this.confirmation=undefined;
       }
-      if(!this.busy)this.notice=visible&&this.hostEnabled&&!this.listening?$r('app.string.mcp_host_status_bind_failed'):'';
+      if(!this.busy)this.notice=visible&&this.hostEnabled&&!this.listening?$r('app.string.mcp_host_inactive'):'';
     });
   }
   private async change(enabled:boolean,rotate:boolean=false):Promise<void>{
@@ -104,6 +121,7 @@ export struct McpHostSettings {
   }
   private confirmation:CustomDialogController|undefined;
   aboutToDisappear():void{
+    this.visible=false;
     this.unsubscribe?.();this.unsubscribe=undefined;
     this.confirmation?.close();this.confirmation=undefined;
   }
@@ -249,10 +267,23 @@ export struct McpHostSettings {
     EtaPreferenceGroup({content:()=>{this.security();}})
   }
   @Builder private content(){
-    if(this.showCalls){this.log()}else{this.prefs()}
+    if(this.unavailable){
+      Column({space:12}){
+        Text($r('app.string.mcp_host_read_failed')).id('mcp-host-read-failed')
+          .fontSize(16).fontColor($r('app.color.miuix_error'))
+        if(this.retries>0){
+          Text($r('app.string.tool_settings_retry_failed',this.retries)).fontSize(14)
+            .fontColor($r('app.color.pang_text_secondary'))
+        }
+        if(this.controller?.ports.localMcp){
+          EtaTextButton({text:$r('app.string.action_retry'),controlId:'mcp-host-read-retry',onAction:()=>{void this.retryRead();}})
+            .enabled(!this.busy)
+        }
+      }.width('100%').padding(24)
+    }else if(this.showCalls){this.log()}else{this.prefs()}
   }
   build(){
-    MiuixScaffoldPage({title:this.showCalls?$r('app.string.mcp_host_calls'):$r('app.string.mcp_host_title'),
+    MiuixScaffoldPage({chevronBack:true,settingsInsets:true,capLargeHeading:true,title:this.showCalls?$r('app.string.mcp_host_calls'):$r('app.string.mcp_host_title'),
       onBack:()=>{this.controller?.back();},content:()=>{this.content();}})
   }
 }

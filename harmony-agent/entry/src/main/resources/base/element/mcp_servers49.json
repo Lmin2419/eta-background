@@ -1,6 +1,22 @@
 {
   "string": [
     {
+      "name": "mcp_host_inactive",
+      "value": "本地服务暂未运行，请检查设置后重试。"
+    },
+    {
+      "name": "mcp_external_tools_title",
+      "value": "外部工具（MCP）"
+    },
+    {
+      "name": "mcp_host_read_failed",
+      "value": "无法读取本地 MCP 设置和调用记录。"
+    },
+    {
+      "name": "mcp_servers_read_failed",
+      "value": "无法读取 MCP 服务器列表"
+    },
+    {
       "name": "mcp_group_local_service",
       "value": "对外开放"
     },

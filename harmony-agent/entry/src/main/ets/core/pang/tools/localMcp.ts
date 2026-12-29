@@ -35,6 +35,8 @@ export function completeRequest(raw:string):boolean{
 }
 export class LocalMcp {
   private doc:HostState={enabled:false,port:8790,alias:'',calls:[]};
+  private readFailed=false;
+  get settingsUnavailable():boolean{return this.readFailed;}
   private binding?:ServerBinding;
   private token='';
   private visible=true;
@@ -59,7 +61,10 @@ export class LocalMcp {
   settings():Config{return {enabled:this.doc.enabled,port:this.doc.port,alias:this.doc.alias};}
   calls():LocalCall[]{return this.doc.calls.filter(c=>c.time>=this.now()-86400000).map(c=>({...c}));}
   private update(fn:(doc:HostState)=>HostState):Promise<void>{
-    const task=this.writes.then(async()=>{const doc=fn(this.doc);await this.storage.write(JSON.stringify(doc));this.doc=doc;});
+    const task=this.writes.then(async()=>{
+      if(this.readFailed)throw Error('LOCAL_SETTINGS_UNAVAILABLE');
+      const doc=fn(this.doc);await this.storage.write(JSON.stringify(doc));this.doc=doc;
+    });
     this.writes=task.catch(()=>{});return task;
   }
   // ArkTS can notify foreground while the previous close or bind is still
@@ -74,13 +79,25 @@ export class LocalMcp {
     const old=this.binding;this.binding=undefined;
     await this.ordered(async()=>{if(old)await old.close();});
   }
-  async load():Promise<void>{
-    const raw=await this.storage.read();if(!raw)return;
+  private async readSettings():Promise<boolean>{
+    this.readFailed=true;
+    const raw=await this.storage.read();
+    if(raw===''){this.readFailed=false;return false;}
     const doc=JSON.parse(raw) as HostState;
     if(!Number.isInteger(doc.port)||doc.port<1024||doc.port>65535||typeof doc.enabled!=='boolean'||!Array.isArray(doc.calls)||
       (doc.alias&&!/^pang-local-mcp-[a-z0-9-]+$/i.test(doc.alias)))throw Error('INVALID_HOST');
     if(doc.basic!==undefined&&typeof doc.basic!=='boolean')throw Error('INVALID_HOST');
-    this.doc=doc;await this.start();
+    if(!doc.calls.every(c=>c&&Number.isFinite(c.time)&&typeof c.name==='string'&&typeof c.ok==='boolean'&&
+      (c.duration===undefined||Number.isFinite(c.duration))&&(c.code===undefined||typeof c.code==='string')&&
+      (c.client===undefined||typeof c.client==='string')))throw Error('INVALID_HOST');
+    this.doc=doc;this.readFailed=false;return true;
+  }
+  async load():Promise<void>{
+    if(await this.readSettings())await this.start();
+  }
+  async retrySettingsRead():Promise<void>{
+    // A settings-page retry only reloads the local document.
+    if(this.readFailed)await this.readSettings();
   }
   observeActivity(listener:(visible:boolean)=>void):()=>void{
     this.observers.add(listener);
@@ -124,6 +141,7 @@ export class LocalMcp {
     this.token=token;this.binding=binding;
   }
   async configure(enabled:boolean,port:number,rotate=false):Promise<void>{
+    if(this.readFailed)throw Error('LOCAL_SETTINGS_UNAVAILABLE');
     if(!Number.isInteger(port)||port<1024||port>65535)throw Error('INVALID_PORT');
     const change=this.configuration.then(()=>this.applyConfig(enabled,port,rotate));
     this.configuration=change.catch(()=>{});

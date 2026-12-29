@@ -9,13 +9,17 @@ import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaSwitchPreference, EtaRadioButtonPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaDropdownItem, EtaOverlayDropdownPreference } from '../../eta/components/EtaDropdownPreference';
 import { EtaPreferenceGroupTitle, EtaPreferenceGroup, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 
 @Component
 export struct SubagentSettings {
+  @Provide('pangSettingsRows49') private useSettingsStyle:boolean=true;
   controller:FoundationController|undefined=undefined;
   @State private config:ChildSettings=childDefaults();
   @State private stateText:ResourceStr='';
+  @State private unavailable:boolean=false;
+  @State private retries:number=0;
   @State private sheet:boolean=false;
   @State private saving:boolean=false;
   @State private provider:string='';
@@ -24,8 +28,24 @@ export struct SubagentSettings {
   private primary:string='';
   private counts:number[]=[2,3,4,6,8];
   private budgets:number[]=[16,24,32,48];
-  aboutToAppear():void{
-    this.config=this.controller?.ports.subagents?.snapshot()||childDefaults();
+  aboutToAppear():void{this.refresh();}
+  private async retry():Promise<void>{
+    const store=this.controller?.ports.subagents;
+    if(!store||this.saving)return;
+    this.saving=true;
+    try{await store.load();}
+    catch(_){this.unavailable=true;this.retries++;}
+    finally{this.saving=false;this.refresh();}
+  }
+  private refresh():void{
+    const store=this.controller?.ports.subagents;
+    if(!store||store.unavailable){this.unavailable=true;return;}
+    this.config=store.snapshot();
+    this.unavailable=false;
+    this.retries=0;
+    this.stateText='';
+    this.counts=[2,3,4,6,8];
+    this.budgets=[16,24,32,48];
     // Android shows the current restored value even if it is not one of the presets.
     if(!this.counts.includes(this.config.maxConcurrent))this.counts=this.counts.concat(this.config.maxConcurrent).sort((a:number,b:number)=>a-b);
     if(!this.budgets.includes(this.config.maxSteps))this.budgets=this.budgets.concat(this.config.maxSteps).sort((a:number,b:number)=>a-b);
@@ -39,15 +59,19 @@ export struct SubagentSettings {
     if(!group||!group.models.includes(this.config.model))return $r('app.string.subagent_model_unavailable');
     return group.provider+' / '+this.config.model;
   }
-  private canConfigure():boolean{return this.config.enabled&&!this.saving&&!!this.controller?.ports.subagents;}
+  private canConfigure():boolean{return !this.unavailable&&this.config.enabled&&!this.saving&&!!this.controller?.ports.subagents;}
   private async save():Promise<void>{
     const store=this.controller?.ports.subagents;
     if(!store||this.saving)return;
     this.saving=true;
     try{
       await store.save(this.config);
+      this.refresh();
       this.stateText=this.config.enabled?$r('app.string.status_enabled'):$r('app.string.ui_disabled_0fe5a9');
-    }catch(_){this.config=store.snapshot();this.stateText=$r('app.string.page_save_failed_40525a');}
+    }catch(_){
+      if(store.unavailable){this.unavailable=true;return;}
+      this.config=store.snapshot();this.stateText=$r('app.string.page_save_failed_40525a');
+    }
     finally{this.saving=false;}
   }
   private effortChoices():string[]{
@@ -61,6 +85,8 @@ export struct SubagentSettings {
     return options.map((n:number)=>{
       const item=new EtaDropdownItem(String(n),String(n));
       item.menuLabel=steps?$r('app.string.subagent_settings_max_steps_item',n):$r('app.string.subagent_settings_max_concurrent_item',n);
+      item.valuePrefix=steps?$r('app.string.subagent_steps_prefix'):$r('app.string.subagent_concurrent_prefix');
+      item.valueSuffix=steps?$r('app.string.subagent_steps_unit'):$r('app.string.subagent_concurrent_unit');
       return item;
     });
   }
@@ -93,7 +119,7 @@ export struct SubagentSettings {
       if(this.groups.length>1){
         EtaOverlayDropdownPreference({controlId:'subagent-provider',title:$r('app.string.model_picker_filter_all'),
           selectedIndex:this.groups.findIndex(g=>g.id===this.provider)+1,items:this.filters(),
-          onSelectedIndexChange:(index:number)=>{this.provider=index===0?'':this.groups[index-1].id;}})
+          onSelectedIndexChange:(index:number)=>{this.provider=this.groups[index-1]?.id||'';}})
       }
       List(){
         if(!this.search.trim()&&!this.provider){
@@ -169,7 +195,7 @@ export struct SubagentSettings {
       isEnabled:this.canConfigure(),selectedIndex:Math.max(0,this.effortChoices().indexOf(this.config.effort)),hasLeading:true,
       startAction:()=>{this.effortIcon();},
       items:this.effortChoices().map((s:string)=>new EtaDropdownItem(s||'default',this.effortLabel(s))),
-      onSelectedIndexChange:(i:number)=>{this.config.effort=this.effortChoices()[i];void this.save();}})
+      onSelectedIndexChange:(i:number)=>{const value=this.effortChoices()[i];if(this.canConfigure()&&value!==undefined){this.config.effort=value;void this.save();}}})
     }
   }
   @Builder private limitRows(){
@@ -177,29 +203,46 @@ export struct SubagentSettings {
       hasLeading:true,startAction:()=>{this.concurrentIcon();},
       isEnabled:this.canConfigure(),selectedIndex:this.counts.indexOf(this.config.maxConcurrent),
       items:this.limits(this.counts,false),
-      onSelectedIndexChange:(i:number)=>{this.config.maxConcurrent=this.counts[i];void this.save();}})
+      onSelectedIndexChange:(i:number)=>{if(this.canConfigure()&&this.counts[i]!==undefined){this.config.maxConcurrent=this.counts[i];void this.save();}}})
     EtaPreferenceDivider()
     EtaOverlayDropdownPreference({controlId:'subagent-steps',title:$r('app.string.subagent_settings_max_steps'),
       hasLeading:true,startAction:()=>{this.stepsIcon();},
       isEnabled:this.canConfigure(),selectedIndex:this.budgets.indexOf(this.config.maxSteps),
       items:this.limits(this.budgets,true),
-      onSelectedIndexChange:(i:number)=>{this.config.maxSteps=this.budgets[i];void this.save();}})
+      onSelectedIndexChange:(i:number)=>{if(this.canConfigure()&&this.budgets[i]!==undefined){this.config.maxSteps=this.budgets[i];void this.save();}}})
   }
-  @Builder private content(){
+  @Builder private settings(){
     Column(){
-      EtaPreferenceGroupTitle({title:$r('app.string.subagent_settings_group_general')})
+      Text($r('app.string.subagent_settings_group_general')).width('100%').fontSize(F.Subtitle)
+        .fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        .padding({left:S.Dp32,right:S.Dp32,top:S.Dp4,bottom:3})
       EtaPreferenceGroup({content:()=>{this.enableRow();}})
-      Blank().height(S.Dp12)
       EtaPreferenceGroup({content:()=>{this.modelRows();}})
-      Text($r('app.string.subagent_settings_footer_hint')).fontSize(F.Footnote1).width('100%')
-        .fontColor($r('app.color.pang_text_secondary')).padding({left:S.Dp32,right:S.Dp32,top:S.Dp6})
+      Text($r('app.string.subagent_settings_footer_hint')).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').width('100%')
+        .fontColor($r('app.color.pang_text_secondary')).padding({left:S.Dp32,right:S.Dp32,top:S.Dp6,bottom:S.Dp2})
       EtaPreferenceGroupTitle({title:$r('app.string.subagent_settings_group_limits')})
       EtaPreferenceGroup({content:()=>{this.limitRows();}})
       Text(this.stateText).id('subagent-state').fontColor($r('app.color.miuix_on_surface_variant_summary'))
         .fontSize(F.Body2).padding(S.Dp8)
     }.width('100%')
   }
+  @Builder private content(){
+    if(this.unavailable){
+      Column({space:S.Dp12}){
+        Text($r('app.string.subagent_read_failed')).id('subagent-read-failed')
+          .fontColor($r('app.color.miuix_error')).fontSize(F.Body2)
+        if(this.retries>0){
+          Text($r('app.string.tool_settings_retry_failed',this.retries)).id('subagent-retry-failed')
+            .fontColor($r('app.color.pang_text_secondary')).fontSize(F.Footnote1)
+        }
+        if(this.controller?.ports.subagents){
+          EtaTextButton({controlId:'subagent-read-retry',text:$r('app.string.action_retry'),onAction:()=>{void this.retry();}})
+            .enabled(!this.saving)
+        }
+      }.width('100%').padding(S.Dp24)
+    }else{this.settings()}
+  }
   build(){
-    MiuixScaffoldPage({title:$r('app.string.ui_misc_route_subagents'),onBack:()=>{this.controller?.back();},content:()=>{this.content();}})
+    MiuixScaffoldPage({chevronBack:true,settingsInsets:true,capLargeHeading:true,title:$r('app.string.ui_misc_route_subagents'),onBack:()=>{this.controller?.back();},content:()=>{this.content();}})
   }
 }

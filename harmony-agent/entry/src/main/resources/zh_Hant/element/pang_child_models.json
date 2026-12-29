@@ -1,6 +1,30 @@
 {
   "string": [
     {
+      "name": "subagent_steps_prefix",
+      "value": "最多"
+    },
+    {
+      "name": "subagent_steps_unit",
+      "value": "步"
+    },
+    {
+      "name": "subagent_concurrent_prefix",
+      "value": "同時"
+    },
+    {
+      "name": "subagent_concurrent_unit",
+      "value": "個"
+    },
+    {
+      "name": "tool_settings_retry_failed",
+      "value": "第 %1$d 次重試失敗，請稍後再試。"
+    },
+    {
+      "name": "subagent_read_failed",
+      "value": "無法讀取分身設定和對話，原有資料未變更。"
+    },
+    {
       "name": "subagent_default_reasoning",
       "value": "預設思考強度"
     },

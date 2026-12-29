@@ -15,7 +15,7 @@ import { previewBackup } from '../pang/data/previewBackup';
 import { attachmentPreviewShelf } from '../pang/media/attachmentPreviewShelf';
 import { ConversationRepository, MAX_ACTIVE_CHAT_RUNS } from '../conversations';
 import { DraftRepository } from '../drafts';
-import { ProfileRepository,SecretStorage } from '../profiles';
+import { ProfileRepository,ProfileStorage,SecretStorage } from '../profiles';
 import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearanceSettings';
 import { ScheduledTasks, textTaskRunner } from '../pang/tasks/scheduledTasks';
 import { previewImageStudio } from '../pang/media/imagePreview';
@@ -104,6 +104,10 @@ export interface PreviewServices {
   beforeChatWrite?:(document:string)=>void;
   readCatalog?:()=>Promise<string>;
   mcpTransport?:()=>McpTransport;
+  subagents?:Subagents;
+  mcpStorage?:ProfileStorage;
+  hostStorage?:ProfileStorage;
+  primaryModel?:string;
 }
 export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string,
   services:PreviewServices={}): FoundationController {
@@ -119,7 +123,8 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     const write=chatData.write;
     chatData.write=async(document:string)=>{beforeChatWrite(document);await write(document);};
   }
-  const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
+  const primaryModel=services.primaryModel||'示例模型';
+  const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: primaryModel, models: [primaryModel, '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
   const profiles = new ProfileRepository(profileData, services.profileSecrets??{ put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
   const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), MAX_ACTIVE_CHAT_RUNS), drafts = new DraftRepository(draftData);
@@ -206,9 +211,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       async writeCache(){throw Error('Read-only bundled catalog');},
       cancel(){}
     }):undefined,
-    localMcp:new LocalMcp(memory(),{put:async()=>{},get:async()=>'preview-only'.repeat(4),remove:async()=>{}},
+    localMcp:new LocalMcp(services.hostStorage||memory(),{put:async()=>{},get:async()=>'preview-only'.repeat(4),remove:async()=>{}},
       ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture',Date.now,()=>toolSettings.disabledTools()),
-    subagents:new Subagents(memory()),
+    subagents:services.subagents||new Subagents(memory()),
     activeSkills:new ActiveSkills(memory(),services.skillEncode),
     userSkills:new UserSkills(memory(),services.pickSkill??(async()=>null)),
     images:previewImageStudio(),
@@ -220,7 +225,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       remove:async name=>{workspaceData.delete(name);}
     },{importFiles:async()=>[],exportFile:async()=>false}),
     toolSettings,
-    mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
+    mcp:new McpServerRepository(services.mcpStorage||memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
     mcpTransport:services.mcpTransport||(()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}})),
     backup:previewBackup(chatData,profileData,draftData),
     attachments:attachmentPreviewShelf(),

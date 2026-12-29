@@ -1,6 +1,30 @@
 {
   "string": [
     {
+      "name": "subagent_steps_prefix",
+      "value": ""
+    },
+    {
+      "name": "subagent_steps_unit",
+      "value": "steps"
+    },
+    {
+      "name": "subagent_concurrent_prefix",
+      "value": ""
+    },
+    {
+      "name": "subagent_concurrent_unit",
+      "value": "concurrent"
+    },
+    {
+      "name": "tool_settings_retry_failed",
+      "value": "Retry %1$d failed. Please try again later."
+    },
+    {
+      "name": "subagent_read_failed",
+      "value": "Could not read subagent settings and chats. Your saved data is unchanged."
+    },
+    {
       "name": "subagent_default_reasoning",
       "value": "Default thinking effort"
     },

@@ -1,6 +1,22 @@
 {
   "string": [
     {
+      "name": "mcp_host_inactive",
+      "value": "本機服務尚未執行，請檢查設定後再試。"
+    },
+    {
+      "name": "mcp_external_tools_title",
+      "value": "外部工具（MCP）"
+    },
+    {
+      "name": "mcp_host_read_failed",
+      "value": "無法讀取本機 MCP 設定和呼叫記錄。"
+    },
+    {
+      "name": "mcp_servers_read_failed",
+      "value": "無法讀取 MCP 伺服器列表"
+    },
+    {
       "name": "mcp_group_local_service",
       "value": "對外開放"
     },

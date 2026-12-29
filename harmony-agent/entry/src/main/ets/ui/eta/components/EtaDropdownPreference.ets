@@ -11,6 +11,8 @@ export class EtaDropdownItem {
   id: string;
   label: ResourceStr;
   menuLabel?: ResourceStr;
+  valuePrefix: ResourceStr = '';
+  valueSuffix: ResourceStr = '';
   isEnabled: boolean = true;
   onAction: () => void;
   constructor(id: string, label: ResourceStr, onAction: () => void = () => {}) {
@@ -66,11 +68,27 @@ export struct EtaDropdownPreference {
   private actionColor(): ResourceColor {
     return this.isEnabled && this.items.length > 0 ? $r('app.color.miuix_on_surface_variant_actions') : $r('app.color.miuix_disabled_on_surface');
   }
+  @Builder private measuredValue(item: EtaDropdownItem) {
+    Row() {
+      if (item.valuePrefix) {
+        Text(item.valuePrefix).fontSize(F.Body2).fontColor(this.actionColor()).flexShrink(1)
+      }
+      Text(item.label).id(this.controlId?this.controlId+'-value':'').fontSize(F.Body2).fontColor(this.actionColor())
+        .margin({left:S.Dp4,right:S.Dp4})
+      if (item.valueSuffix) {
+        Text(item.valueSuffix).fontSize(F.Body2).fontColor(this.actionColor()).flexShrink(1)
+      }
+    }.flexShrink(1).accessibilityGroup(true)
+  }
   @Builder private selectedLabel() {
     Row({ space: S.Dp8 }) {
       if (this.selectedIndex >= 0 && this.selectedIndex < this.items.length) {
-        Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'').fontSize(F.Body2).fontColor(this.actionColor()).textAlign(TextAlign.End).flexShrink(1)
-          .constraintSize(this.choiceSize())
+        if (this.items[this.selectedIndex].valuePrefix || this.items[this.selectedIndex].valueSuffix) {
+          this.measuredValue(this.items[this.selectedIndex])
+        } else {
+          Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'').fontSize(F.Body2).fontColor(this.actionColor()).textAlign(TextAlign.End).flexShrink(1)
+            .constraintSize(this.choiceSize())
+        }
       }
       Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(S.Dp10).height(S.Dp16)
         .fillColor(this.actionColor()).accessibilityLevel('no').flexShrink(0)

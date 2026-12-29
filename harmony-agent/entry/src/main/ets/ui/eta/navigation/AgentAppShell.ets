@@ -150,7 +150,8 @@ export struct AgentAppShell {
   @Builder private error() {
     if (this.state.error) {
       Row({ space: S.Dp8 }) {
-        Text(this.state.error).fontSize(F.Body2).fontColor($r('app.color.miuix_error')).layoutWeight(1).copyOption(CopyOptions.LocalDevice)
+        Text(this.state.error==='SUBAGENTS_UNAVAILABLE'?$r('app.string.subagent_read_failed'):this.state.error)
+          .fontSize(F.Body2).fontColor($r('app.color.miuix_error')).layoutWeight(1).copyOption(CopyOptions.LocalDevice)
         Button($r('app.string.action_close')).backgroundColor($r('app.color.eta_transparent')).fontColor($r('app.color.miuix_error')).onClick(() => this.controller?.dismissError())
       }.width('100%').padding(S.Dp12)
     }

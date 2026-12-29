@@ -9,7 +9,7 @@ import {McpHttpError,McpHttpClient,McpTransport,applyMcpDiscovery,validateMcpEnd
 export type McpModal='add'|'token'|'risk'|'delete'|'';
 export type McpNotice='oauth_detected'|'oauth_cleared'|'added'|'refreshed'|'connection_failed'|'refresh_failed'|'save_failed'|'name_required'|'invalid_url'|'token_invalid'|'';
 export interface McpDraft {name:string;url:string;token:string;}
-export interface McpUiState {authorizedNotice?:boolean;authorization?:McpAuthorizationStatus[];waitingBrowser?:boolean;servers:McpServer[];selectedId:string;loading:boolean;working:boolean;modal:McpModal;draft:McpDraft;riskyToolName:string;notice:McpNotice;noticeCount:number;}
+export interface McpUiState {readFailed?:boolean;authorizedNotice?:boolean;authorization?:McpAuthorizationStatus[];waitingBrowser?:boolean;servers:McpServer[];selectedId:string;loading:boolean;working:boolean;modal:McpModal;draft:McpDraft;riskyToolName:string;notice:McpNotice;noticeCount:number;}
 export function emptyMcpState():McpUiState{return {servers:[],selectedId:'',loading:false,working:false,waitingBrowser:false,modal:'',draft:{name:'',url:'',token:''},riskyToolName:'',notice:'',noticeCount:0};}
 export class McpUiStore {
   private state=emptyMcpState();
@@ -28,8 +28,28 @@ export class McpUiStore {
   private publish():void{this.changed();}
   private invalidate():void{this.repository.oauth?.cancel();this.generation++;this.client?.close();this.client=null;}
   close():void{this.invalidate();this.state={...this.state,working:false,waitingBrowser:false,loading:false,modal:'',draft:{name:'',url:'',token:''},notice:''};this.publish();}
-  async open(id=''):Promise<void>{this.close();const gen=this.generation;this.state={...this.state,selectedId:id,loading:true};this.publish();try{const servers=await this.list(gen);if(gen!==this.generation)return;this.state={...this.state,servers,loading:false};}catch(_){if(gen!==this.generation)return;this.state={...this.state,loading:false,notice:'save_failed'};}this.publish();}
-  show(modal:'add'|'token'|'delete'):void{if(this.state.working||this.state.loading)return;this.state={...this.state,modal,draft:{name:'',url:'',token:''},notice:''};this.publish();}
+  private markReadFailed():void{
+    this.state={...this.state,servers:[],authorization:[],working:false,waitingBrowser:false,
+      loading:false,readFailed:true,notice:''};
+  }
+  async open(id=''):Promise<void>{
+    this.close();
+    const gen=this.generation;
+    this.state={...this.state,selectedId:id,loading:true,readFailed:false};
+    this.publish();
+    try{
+      const servers=await this.list(gen);
+      if(gen!==this.generation)return;
+      this.state={...this.state,servers,loading:false};
+    }catch(_){
+      if(gen!==this.generation)return;
+      // An unreadable catalog is not an empty list or a failed save. Never
+      // present stale rows for editing after the backing file becomes unreadable.
+      this.markReadFailed();
+    }
+    this.publish();
+  }
+  show(modal:'add'|'token'|'delete'):void{if(this.state.working||this.state.loading||this.state.readFailed)return;this.state={...this.state,modal,draft:{name:'',url:'',token:''},notice:''};this.publish();}
   dismiss():void{this.invalidate();this.state={...this.state,working:false,waitingBrowser:false,modal:'',draft:{name:'',url:'',token:''},riskyToolName:'',notice:''};this.publish();}
   dismissNotice():void{this.state={...this.state,authorizedNotice:false,notice:''};this.publish();}
   stageAdd(draft:McpDraft):void{
@@ -101,8 +121,19 @@ export class McpUiStore {
   }
   private async mutate(action:()=>Promise<void>,after?:()=>void):Promise<boolean>{
     if(this.state.working||this.state.loading)return false;const gen=this.generation;this.state={...this.state,working:true,authorizedNotice:false,notice:''};this.publish();
-    try{await action();const servers=await this.list(gen);if(gen!==this.generation)return false;this.state={...this.state,servers,working:false};after?.();this.publish();return true;}
+    try{await action();}
     catch(_){if(gen===this.generation){this.state={...this.state,working:false,waitingBrowser:false,notice:'save_failed'};this.publish();}return false;}
+    if(gen!==this.generation)return false;
+    try{
+      const servers=await this.list(gen);
+      if(gen!==this.generation)return false;
+      this.state={...this.state,servers,working:false};
+    }catch(_){
+      if(gen!==this.generation)return false;
+      // The change is durable. Retrying should read the list, not write again.
+      this.markReadFailed();
+    }
+    after?.();this.publish();return true;
   }
   async setEnabled(value:boolean):Promise<void>{const server=this.selected();if(server)await this.mutate(()=>this.repository.setEnabled(server.id,value));}
   async setTool(name:string,value:boolean):Promise<void>{const server=this.selected(),tool=server?.tools.find(t=>t.name===name);if(!server||!tool||this.state.working)return;if(value&&tool.readOnlyHint!==true){this.state={...this.state,modal:'risk',riskyToolName:name};this.publish();return;}await this.mutate(()=>this.repository.setToolEnabled(server.id,name,value));}

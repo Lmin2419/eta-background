@@ -41,7 +41,7 @@ export struct EtaSwitchPreference {
       .accessibilityLevel('no')
   }
   build() {
-    EtaPreferenceRow({ controlId:this.controlId, title: this.title, summary: this.summary, isEnabled: this.isEnabled,
+    EtaPreferenceRow({ hasSwitch:true, controlId:this.controlId, title: this.title, summary: this.summary, isEnabled: this.isEnabled,
       hasLeading: this.hasLeading, hasBottom: this.hasBottom, hasActions: true,
       startAction: () => { this.startAction(); }, bottomAction: () => { this.bottomAction(); }, endActions: () => { this.trailing(); },
       onAction: () => { this.onCheckedChange(!this.checked); } })

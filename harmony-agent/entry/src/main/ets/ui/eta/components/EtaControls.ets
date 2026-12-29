@@ -42,14 +42,28 @@ export struct EtaSwitch {
   @Prop checked: boolean = false;
   @Prop isEnabled: boolean = true;
   onCheckedChange: (checked: boolean) => void = () => {};
+  @Consume('pangSettingsRows49') private settings:boolean=false;
   build() {
-    Toggle({ type: ToggleType.Switch, isOn: this.checked })
-      .width(C.SwitchWidth).height(C.SwitchHeight).enabled(this.isEnabled)
-      // Keep the Android track at 44 x 24 inside its 52 vp preference row.
-      .responseRegion({ x:(C.SwitchWidth-G.MinTouchTarget)/2, y:(C.SwitchHeight-G.MinTouchTarget)/2,
-        width:G.MinTouchTarget, height:G.MinTouchTarget })
-      .selectedColor((this.preferenceTheme ? $r('app.color.eta_settings_primary') : $r('app.color.miuix_primary'))).switchPointColor($r('app.color.miuix_on_primary'))
-      .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(C.SwitchHeight / 2)
-      .onChange((checked: boolean) => { if (this.isEnabled && checked !== this.checked) { this.onCheckedChange(checked); EtaHaptics.perform(checked ? EtaHaptic.ToggleOn : EtaHaptic.ToggleOff); } })
+    if(this.settings){
+      // ArkUI adds seven vp above and below the native switch unless an explicit margin is set.
+      Toggle({type:ToggleType.Switch,isOn:this.checked}).width(48).height(28).margin({top:0,bottom:0,left:0,right:1.5})
+        .responseRegion({x:0,y:-10,width:48,height:48}).enabled(this.isEnabled)
+        .selectedColor($r('app.color.pang_success')).switchPointColor(Color.White)
+        .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(14)
+        .onChange((next:boolean)=>{
+          if(this.isEnabled&&next!==this.checked){
+            this.onCheckedChange(next);EtaHaptics.perform(next?EtaHaptic.ToggleOn:EtaHaptic.ToggleOff);
+          }
+        })
+    }else{
+      Toggle({ type: ToggleType.Switch, isOn: this.checked })
+        .width(C.SwitchWidth).height(C.SwitchHeight).enabled(this.isEnabled)
+        // Keep the Android track at 44 x 24 inside its 52 vp preference row.
+        .responseRegion({ x:(C.SwitchWidth-G.MinTouchTarget)/2, y:(C.SwitchHeight-G.MinTouchTarget)/2,
+          width:G.MinTouchTarget, height:G.MinTouchTarget })
+        .selectedColor((this.preferenceTheme ? $r('app.color.eta_settings_primary') : $r('app.color.miuix_primary'))).switchPointColor($r('app.color.miuix_on_primary'))
+        .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(C.SwitchHeight / 2)
+        .onChange((checked: boolean) => { if (this.isEnabled && checked !== this.checked) { this.onCheckedChange(checked); EtaHaptics.perform(checked ? EtaHaptic.ToggleOn : EtaHaptic.ToggleOff); } })
+    }
   }
 }
