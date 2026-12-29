@@ -90,6 +90,7 @@ export struct ChatMessageItem {
   @State private copied:boolean=false;
   @State private revealed:boolean=false;
   private timer:number=-1;
+  private copyRequest:number=0;
   @Provide('pangReplyMenu') private replyMenu:boolean=true;
   @Consume('pangTurnTextSource') private turnTextSource:TurnTextSource={read:(_id:string,_content:string):TurnSegment[]=>[]};
   @State private replySegments:TurnSegment[]=[];
@@ -109,14 +110,37 @@ export struct ChatMessageItem {
   private tappedSelection:ChatSelectionRow|null=null;
   aboutToAppear():void {
     this.synchronizeSources();
+    this.copied=false;
     if(this.replyPage&&!this.replyPage.prefix&&this.message.kind==='assistant'&&!this.message.isStreaming){
       const state=this.store?.get(this.message.id).state;
       this.revealed=!!state?.snapshot?.completedDocumentFor(this.message.content)&&state.revealCoordinator.drained;
     }
   }
-  aboutToDisappear():void {this.issueDialog?.close();this.issueDialog=undefined;this.exportDialog?.close();this.exportDialog=undefined;this.menuChoice='';this.selectingText=false;clearTimeout(this.timer);}
+  aboutToDisappear():void {this.issueDialog?.close();this.issueDialog=undefined;this.exportDialog?.close();this.exportDialog=undefined;this.menuChoice='';this.selectingText=false;this.copyRequest++;clearTimeout(this.timer);}
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
-  private copy():void {if(this.selection.active)return;void copyEtaText(this.content()).then(()=>{this.copied=true;EtaHaptics.perform(EtaHaptic.Confirm);clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});});}
+  private copy():void {
+    if(this.selection.active)return;
+    const token=++this.copyRequest,owner=this.ownerId(),message=this.message.id,text=this.content();
+    const current=():boolean=>token===this.copyRequest&&owner===this.ownerId()&&message===this.message.id&&text===this.content();
+    void copyEtaText(text).then(()=>{
+      if(!current())return;
+      clearTimeout(this.timer);
+      this.copied=true;
+      EtaHaptics.perform(EtaHaptic.Confirm);
+      this.timer=setTimeout(()=>{if(token===this.copyRequest)this.copied=false;},M.CopyResetMs);
+    }).catch(()=>{
+      if(!current())return;
+      this.copied=false;
+      this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});
+    });
+  }
+  private reviewPrompt(key:string):string {
+    const prompt=settingText(this.getUIContext(),key);
+    // ResourceManager can be unavailable while the ability is being restored.
+    // Do not synthesize a replacement request or send the user's unsaved draft.
+    if(!prompt.trim())this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_completion_failed')});
+    return prompt;
+  }
   private failureReason(key:string):Resource|undefined {
     switch(key){
       case 'limit':return $r('app.string.pang_failure_limit');
@@ -160,7 +184,7 @@ export struct ChatMessageItem {
     const action=():void=>{
       if(owner!==this.controller||owner.ports.chats.selectedId!==chat||this.message.id!==message||this.selection.active)return;
       if(issue.configure)owner.navigate('providers');
-      else if(review)void owner.reviewInterrupted(chat,message,settingText(this.getUIContext(),'refine37_resume_prompt'));
+      else if(review)void owner.reviewInterrupted(chat,message,this.reviewPrompt('refine37_resume_prompt'));
       else this.retryFailedNotice();
     };
     this.issueDialog=new CustomDialogController({customStyle:true,builder:ModelIssueDetails({
@@ -473,7 +497,7 @@ export struct ChatMessageItem {
       }.id('chat-recheck-answer').accessibilityText($r('app.string.eta_recheck_retry'))
         .constraintSize({minHeight:S.Dp40}).padding(0).backgroundColor(Color.Transparent)
         .enabled(this.actionsEnabled).margin({left:S.Dp6}).onClick(()=>{
-          void this.controller?.recheckAnswer(this.ownerId(),this.message.id,settingText(this.getUIContext(),'eta_recheck_prompt'));
+          void this.controller?.recheckAnswer(this.ownerId(),this.message.id,this.reviewPrompt('eta_recheck_prompt'));
         })
     }
   }.id(this.latestAnswer?'chat-latest-actions':'chat-history-actions').width('100%').margin({top:S.Dp4}).offset({x:-11}).visibility(this.selection.active?Visibility.Hidden:Visibility.Visible)}
@@ -576,7 +600,7 @@ export struct ChatMessageItem {
       if(this.message.code==='Interrupted'&&this.actionsEnabled&&this.controller?.canReviewInterrupted(this.ownerId(),this.message.id)){
         Button($r('app.string.refine37_continue')).id('chat-review-interrupted').constraintSize({minHeight:48})
           .fontColor($r('app.color.miuix_primary')).backgroundColor(Color.Transparent).onClick(()=>{
-            void this.controller?.reviewInterrupted(this.ownerId(),this.message.id,settingText(this.getUIContext(),'refine37_resume_prompt'));
+            void this.controller?.reviewInterrupted(this.ownerId(),this.message.id,this.reviewPrompt('refine37_resume_prompt'));
           })
       }
       if(this.issue()){
