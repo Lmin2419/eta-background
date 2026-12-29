@@ -1,4 +1,4 @@
-{"name": "81-pang-chat-delete-unmapped", "page": "pages/PangThinkingPreview", "steps": [
+{"name": "81-pang-chat-delete-unmapped", "page": "pages/FoundationPreview", "steps": [
   {"waitFor": {"id": "eta-composer"}, "timeout": 20},
   {"tap": {"id": "eta-composer"}, "expectChange": false},
   {"type": "thinking-fixture-41"},
@@ -8,12 +8,15 @@
   {"tap": {"id": "eta-composer"}, "expectChange": false},
   {"type": "draft81"},
   {"waitFor": {"id": "eta-composer", "text": "draft81"}},
+  {"hideKeyboard": true, "only": "device"},
   {"tap": {"id": "eta-conversation-more"}},
   {"waitFor": {"id": "pang-select-messages-more"}},
   {"tap": {"id": "pang-select-messages-more"}},
   {"waitFor": {"id": "pang-message-selection-count", "contains": "0"}},
+  {"scrollTo": {"text": "thinking-fixture-41", "within": {"id": "eta-chat-message-list"}}, "only": "device"},
   {"tap": {"text": "thinking-fixture-41", "within": {"id": "eta-chat-message-list"}}},
   {"waitFor": {"id": "pang-message-selection-count", "contains": "1"}},
+  {"scrollTo": {"contains": "Synthetic final answer.", "within": {"id": "eta-chat-message-list"}}, "only": "device"},
   {"tap": {"contains": "Synthetic final answer.", "within": {"id": "eta-chat-message-list"}}},
   {"waitFor": {"id": "pang-message-selection-count", "contains": "2"}},
   {"tap": {"id": "pang-message-selection-delete", "a11y": "删除所选消息", "enabled": true}},
@@ -23,6 +26,7 @@
   {"expectMissing": {"id": "pang-selection-delete-confirm"}},
   {"expect": {"id": "pang-selection-delete-close", "enabled": true}},
   {"screenshot": "unmapped-answer"},
+  {"expectChatRequests": 1, "only": "device"},
   {"tap": {"id": "pang-selection-delete-close", "enabled": true}},
   {"waitFor": {"id": "pang-message-selection-count", "contains": "2"}},
   {"expect": {"text": "thinking-fixture-41", "within": {"id": "eta-chat-message-list"}}},
@@ -39,10 +43,12 @@
   {"waitFor": {"id": "eta-composer"}, "timeout": 20},
   {"tap": {"id": "eta-history-open"}},
   {"waitFor": {"text": "thinking-fixture-41", "within": {"id": "pang-sidebar-list"}}},
+  {"scrollTo": {"text": "thinking-fixture-41", "within": {"id": "pang-sidebar-list"}}, "only": "device"},
   {"tap": {"text": "thinking-fixture-41", "within": {"id": "pang-sidebar-list"}}},
   {"waitFor": {"id": "eta-composer", "text": "draft81"}},
   {"expect": {"text": "thinking-fixture-41", "within": {"id": "eta-chat-message-list"}}},
   {"expect": {"contains": "Synthetic final answer.", "within": {"id": "eta-chat-message-list"}}},
-  {"expect": {"id": "pang-thinking-fixture-request-count", "text": "Fixture requests: 1"}},
+  {"expectChatRequests": 1, "only": "device"},
+  {"expect": {"id": "pang-thinking-fixture-request-count", "text": "Fixture requests: 1"}, "only": "preview"},
   {"screenshot": "both-still-present"}
 ]}

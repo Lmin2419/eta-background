@@ -21,7 +21,17 @@ def main(app, overlay):
     emulator_services(main_dir)
     storage = main_dir / 'ets/platform/RuntimeStorage.ets'
     tasks = "await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');\n"
-    storage.write_text("import { NativeBridge } from './NativeBridge';\n" + once(storage.read_text(), tasks, tasks + '    await NativeBridge.oldChats(db);\n'))
+    text = once(storage.read_text(), tasks, tasks + '    await NativeBridge.oldChats(db);\n')
+    # Only the disposable native app can fail this one write. Leave the real
+    # controller, error handling, retry and SQLite persistence path in place.
+    save = '      await store.save(before,after,'
+    text = once(text, save, """      if (NativeBridge.rejectFirstDelete && after.conversations.some(chat =>
+        chat.turns.some(turn => turn.request === 'keep80' && turn.deletedAssistant === true))) {
+        NativeBridge.rejectFirstDelete = false;
+        throw new Error('Native test storage unavailable');
+      }
+""" + save)
+    storage.write_text("import { NativeBridge } from './NativeBridge';\n" + text)
     module = main_dir / 'module.json5'
     module.write_text(once(module.read_text(), '"phone",', '"default",'))  # 公开模拟器的设备类型叫 default
     pages = main_dir / 'resources/base/profile/main_pages.json'

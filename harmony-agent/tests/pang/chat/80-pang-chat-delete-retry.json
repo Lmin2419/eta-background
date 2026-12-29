@@ -1,4 +1,4 @@
-{"name": "80-pang-chat-delete-retry", "page": "pages/PangSelectionFailurePreview", "steps": [
+{"name": "80-pang-chat-delete-retry", "page": "pages/FoundationPreview", "rejectFirstDelete": true, "steps": [
   {"waitFor": {"id": "eta-composer"}, "timeout": 20},
   {"tap": {"id": "eta-composer"}, "expectChange": false},
   {"type": "keep80"},
@@ -8,11 +8,13 @@
   {"tap": {"id": "eta-composer"}, "expectChange": false},
   {"type": "draft80"},
   {"waitFor": {"id": "eta-composer", "text": "draft80"}},
+  {"hideKeyboard": true, "only": "device"},
   {"tap": {"id": "eta-conversation-more"}},
   {"waitFor": {"id": "pang-select-messages-more"}},
   {"tap": {"id": "pang-select-messages-more"}},
   {"waitFor": {"id": "pang-message-selection-count", "contains": "0"}},
   {"expect": {"id": "pang-message-selection-delete", "a11y": "删除所选消息", "enabled": false}},
+  {"scrollTo": {"contains": "这是预览数据", "within": {"id": "eta-chat-message-list"}}, "only": "device"},
   {"tap": {"contains": "这是预览数据", "within": {"id": "eta-chat-message-list"}}},
   {"waitFor": {"id": "pang-message-selection-count", "contains": "1"}},
   {"expect": {"id": "pang-message-selection-delete", "a11y": "删除所选消息", "enabled": true}},
@@ -60,6 +62,7 @@
   {"waitFor": {"id": "eta-composer"}, "timeout": 20},
   {"tap": {"id": "eta-history-open"}},
   {"waitFor": {"text": "keep80", "within": {"id": "pang-sidebar-list"}}},
+  {"scrollTo": {"text": "keep80", "within": {"id": "pang-sidebar-list"}}, "only": "device"},
   {"tap": {"text": "keep80", "within": {"id": "pang-sidebar-list"}}},
   {"waitFor": {"id": "eta-composer", "text": "draft80"}},
   {"expectMissing": {"id": "pang-message-selection-bar"}},
