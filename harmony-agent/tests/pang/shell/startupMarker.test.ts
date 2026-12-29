@@ -24,7 +24,7 @@ function fixture(){
       flushSync(){if(fail==='flush')throw Error();disk={...cache};writes++;}
     };
   }};
-  const exports:{StartupGuard?:{begin(context:object):void;blocked:boolean;crashes:number;resume():void;end():void}}={};
+  const exports:{StartupGuard?:{begin(context:object):void;blocked:boolean;crashes:number;resume():void;end():void;deferWindow(cb:()=>Promise<void>):void;continueStartup():Promise<boolean>}}={};
   runInNewContext(adapter,{
     exports,
     require(id:string){
@@ -70,4 +70,22 @@ test('unavailable preferences never reuse a previous store or leave a stale coun
   assert.equal(f.guard.crashes,0);assert.equal(f.warnings.length,1);
   f.fail('');f.callbacks[0]();assert.equal(f.writes(),1);
   f.guard.resume();f.callbacks[1]();assert.equal(f.writes(),1);
+});
+
+test('safe mode defers the window until Continue and the previous page cannot resume a new launch',async()=>{
+ const f=fixture();f.guard.begin({});f.guard.begin({});
+ let done:()=>void=()=>{},runs=0;
+ f.guard.deferWindow(()=>new Promise<void>(resolve=>{runs++;done=resolve;}));
+ assert.equal(runs,0);
+ const first=f.guard.continueStartup();
+ assert.equal(runs,1);assert.ok(f.guard.blocked);
+ assert.equal(await f.guard.continueStartup(),false);
+ f.guard.begin({});done();
+ assert.equal(await first,false);assert.ok(f.guard.blocked);
+ assert.equal(await f.guard.continueStartup(),false);
+ f.guard.deferWindow(async()=>{throw Error('window');});
+ await assert.rejects(f.guard.continueStartup(),/window/);assert.ok(f.guard.blocked);
+ f.guard.deferWindow(async()=>{runs++;});
+ assert.ok(await f.guard.continueStartup());assert.equal(runs,2);
+ assert.equal(f.guard.blocked,false);assert.equal(await f.guard.continueStartup(),false);
 });

@@ -5,8 +5,8 @@ import { WorkspaceMetrics as W } from '../core/pang/shell/workspaceSizing';
 import { PangShellWorkspace } from '../ui/pang/shell/PangShellWorkspace';
 import { StartupGuard } from '../platform/StartupGuard';
 import { PangLocalDiagnosticsScreen } from '../ui/harmony/PangLocalDiagnosticsScreen';
-import { EtaTextButton } from '../ui/eta/components/EtaControls';
-import { EtaComponentSizes as S, MiuixFontSizes as F } from '../core/eta/tokens';
+import { SafeModeScreen } from '../ui/pang/shell/SafeModeScreen';
+import { TrialPlatform } from '../platform/TrialPlatform';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaFonts.kt @ 3b1794d (font registration only).
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
@@ -68,7 +68,7 @@ struct Index {
     }catch(_){this.controller.log('app','onboarding.seen','Could not save first launch status');}
   }
   aboutToDisappear(): void { this.attached=false;this.keyboardWindow?.off('keyboardHeightChange',this.keyboardChanged);this.keyboardWindow=undefined; this.unsubscribe?.(); clearTimeout(this.timer); this.timer = -1; this.controller?.editor.close(); void this.controller?.flush(); }
-  onBackPress(): boolean { if(this.diagnostics){this.diagnostics=false;return true;} return this.controller?.back() || false; }
+  onBackPress(): boolean { if(this.resuming)return true;if(this.diagnostics){this.diagnostics=false;return true;} return this.controller?.back() || false; }
   private layoutStore:preferences.Preferences|undefined;
   @State private preferredVp:number=W.DefaultListWidth;
   private resize(width:number):void{
@@ -78,22 +78,36 @@ struct Index {
       this.layoutStore?.flushSync();
     }catch(_){console.warn('Could not save workspace layout');}
   }
-  @Builder private recovery(){
-    Scroll(){
-      Column({space:S.Dp16}){
-        Text($r('app.string.safe_mode_title')).fontSize(F.Headline1).fontColor($r('app.color.miuix_on_surface'))
-        Text($r('app.plural.safe_mode_summary',StartupGuard.crashes,StartupGuard.crashes)).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
-        EtaTextButton({text:$r('app.string.safe_mode_continue'),primary:true,onAction:()=>{
-          StartupGuard.resume();this.openApp();this.safe=false;
-        }})
-        EtaTextButton({text:$r('app.string.safe_mode_diagnostics'),onAction:()=>{this.diagnostics=true;}})
-      }.padding(S.Dp24).width('100%')
-    }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
+  @State private resuming:boolean=false;
+  private visible:boolean=true;
+  onPageShow():void{this.visible=true;}
+  onPageHide():void{this.visible=false;}
+  private async resumeApp():Promise<void>{
+    if(this.resuming||!this.safe)return;
+    this.resuming=true;
+    try{
+      if(!await StartupGuard.continueStartup()||!this.attached)return;
+      this.openApp();
+      this.safe=false;
+      this.controller?.foreground(this.visible);
+      TrialPlatform.foreground(this.visible);
+    }catch(_){
+      console.warn('Could not resume startup');
+      this.getUIContext().getPromptAction().showToast({message:$r('app.string.safe_mode_resume_failed')});
+    }finally{this.resuming=false;}
+  }
+  private leave():void{
+    if(this.resuming)return;
+    const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
+    void context.terminateSelf().catch(()=>{console.warn('Could not close recovery');});
   }
   build() {
     Column(){
       if(this.diagnostics){PangLocalDiagnosticsScreen({safeMode:this.safe,onBack:()=>{this.diagnostics=false;}})}
-      else if(this.safe){this.recovery()}
+      else if(this.safe){
+        SafeModeScreen({crashes:StartupGuard.crashes,waiting:this.resuming,onContinue:()=>{void this.resumeApp();},
+          onShowDiagnostics:()=>{this.diagnostics=true;},onLeave:()=>this.leave()})
+      }
       else{
         PangShellWorkspace({controller:this.controller,keyboardVisible:this.keyboardVisible,
           preferredVp:this.preferredVp,onResizeEnd:(width:number)=>this.resize(width)})
