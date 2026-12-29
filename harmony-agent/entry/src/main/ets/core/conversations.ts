@@ -328,12 +328,17 @@ export class ConversationRepository {
     const c=next.conversations.find(c=>c.id===id);if(!c) throw new Error('会话不存在');return c;
   }
   private idle(c:Conversation):void {if(c.turns.some(t=>t.status==='running')) throw new Error('请先停止正在运行的任务');}
-  async create(profileId='',requestedMode:ConversationMode='chat',story?:CharacterStory,preferredModel=''):Promise<string> {
+  async create(profileId='',requestedMode:ConversationMode='chat',story?:CharacterStory,preferredModel='',greeting=''):Promise<string> {
     return this.queue(async()=>{
       this.requireLoaded();
       const next=this.edit(),id=this.id(),now=this.now();
       if(story&&(requestedMode!=='chat'||profileId.length>128))throw Error('角色对话无效');
-      next.conversations.push({id,title:story?.characterName||'新会话',createdAt:now,updatedAt:now,profileId,mode:requestedMode,turns:[],
+      // AgentAppState.startCharacterConversation stores an unpaired opening
+      // line. Commit it with the selected conversation, with no synthetic user.
+      const turns:ChatTurn[]=[];
+      if(story&&greeting.trim())turns.push({id:'greeting-'+id,request:'',reply:greeting,deletedUser:true,status:'completed',
+        mode:'chat',modelLabel:'',startedAt:now,endedAt:now,steps:[],notice:''});
+      next.conversations.push({id,title:story?.characterName||'新会话',createdAt:now,updatedAt:now,profileId,mode:requestedMode,turns,
         ...(story?{story:parseStory(story),preferredModel}:{} )});next.selectedId=id;
       await this.commit(next);return id;
     });

@@ -1,10 +1,11 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/roleplay/RoleplayRunContext.kt
 // and data/model/Character.kt @ bc97071. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { editCharacter } from './characterDraft';
 import { isChatImage } from '../media/attachmentKeys';
 import { Message } from '../../types';
 import { editBook, resolveBook, entryTokens, dialogueLines } from './worldbook';
-import { personaMessage, expandRoleplayText } from '../../eta/context/roleplayRequestProjection';
-import { object, string } from '../../eta/protocol/providerTypes';
+import { personaMessage, expandRoleplayText, projectRoleplayMessages } from '../../eta/context/roleplayRequestProjection';
+import { JsonObject, object, string } from '../../eta/protocol/providerTypes';
 import { utf8Size } from '../../eta/searchSuggestionsBudget';
 
 export interface StoryPersona { name:string;description:string; }
@@ -51,10 +52,24 @@ export function parseStory(value:unknown):CharacterStory{
   if(avatar!==undefined&&(typeof avatar!=='string'||!isChatImage(avatar)))throw Error('CHARACTER_INVALID');
   return {...(avatar?{avatarKey:avatar as string}:{}),characterName:data.characterName,characterId:data.characterId,cardSnapshotJson,userName:user.name,userDescription:user.description};
 }
-export function storyGuidance(story:CharacterStory,memory:string,history:Message[]=[],current='',window=128000):string{
+function profile(story:CharacterStory){
   const data=object(JSON.parse(story.cardSnapshotJson))!;
   const card={...(object(data.data)||data),name:story.characterName};
-  const input={card,userName:story.userName,userDescription:story.userDescription};
+  return {card,userName:story.userName,userDescription:story.userDescription};
+}
+export function storyGreeting(story:CharacterStory,index=0):string{
+  const draft=editCharacter(story.cardSnapshotJson);
+  const raw=(index>0?draft.alternatives[index-1]:undefined)??draft.fields.first_mes;
+  return expandRoleplayText(profile(story),raw);
+}
+export function storyProjection(story?:CharacterStory):((messages:Message[])=>Message[])|undefined{
+  if(!story)return undefined;
+  const input=profile(story),card:JsonObject=input.card;
+  if(!string(card.post_history_instructions).trim()&&!object(object(card.extensions)?.depth_prompt))return undefined;
+  return messages=>projectRoleplayMessages(input,messages as unknown as JsonObject[]) as unknown as Message[];
+}
+export function storyGuidance(story:CharacterStory,memory:string,history:Message[]=[],current='',window=128000):string{
+  const input=profile(story);
   const projection=resolveBook(editBook(story.cardSnapshotJson),dialogueLines(history,current),window,
     value=>entryTokens(expandRoleplayText(input,value)));
   const prompt=string(personaMessage({...input,...projection}).content);

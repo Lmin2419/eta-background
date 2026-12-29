@@ -17,7 +17,7 @@ function formTitle(field:string):Resource{
   }
 
 @Component
-struct BookField {
+export struct CharacterFormField {
   @Prop label:Resource=$r('app.string.character_worldbook_name_label');
   @Prop controlId:string='';
   @Prop value:string='';
@@ -141,7 +141,7 @@ export struct CharacterWorldbookEditor {
         .padding({left:S.Lg,right:S.Lg,top:S.Sm,bottom:S.Sm})
     }
     this.subtitle($r('app.string.character_worldbook_field_content'))
-    BookField({label:$r('app.string.character_worldbook_entry_title_label'),controlId:'world-title',active:this.active,
+    CharacterFormField({label:$r('app.string.character_worldbook_entry_title_label'),controlId:'world-title',active:this.active,
       largeText:this.largeText,value:this.draft.entries[index].name,onEdit:(value:string)=>this.update(index,entry=>{entry.name=value;})})
     this.editRow(index,'content')
     this.subtitle($r('app.string.character_worldbook_group_trigger'))
@@ -158,7 +158,7 @@ export struct CharacterWorldbookEditor {
       summary:$r('app.string.character_worldbook_before_char_summary'),
       checked:this.draft.entries[index].position==='before_char',isEnabled:this.active,
       onCheckedChange:(value:boolean)=>this.update(index,entry=>{entry.position=value?'before_char':'after_char';})})
-    BookField({label:$r('app.string.character_worldbook_insertion_order_label'),controlId:'world-order',active:this.active,
+    CharacterFormField({label:$r('app.string.character_worldbook_insertion_order_label'),controlId:'world-order',active:this.active,
       largeText:this.largeText,value:String(this.draft.entries[index].insertionOrder),numeric:true,required:true,
       onEdit:(value:string)=>this.update(index,entry=>{entry.insertionOrder=Number(value);})})
     Column(){
@@ -198,12 +198,12 @@ export struct CharacterWorldbookEditor {
           onAction:()=>{this.expanded=!this.expanded;this.swiped=-1;}})
       }.width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
       if(this.expanded){
-        BookField({label:$r('app.string.character_worldbook_name_label'),controlId:'world-name',active:this.active,largeText:this.largeText,
+        CharacterFormField({label:$r('app.string.character_worldbook_name_label'),controlId:'world-name',active:this.active,largeText:this.largeText,
           value:this.draft.name,onEdit:(value:string)=>this.change(book=>{book.name=value;})})
-        BookField({label:$r('app.string.character_worldbook_scan_depth_label'),controlId:'world-depth',active:this.active,largeText:this.largeText,
+        CharacterFormField({label:$r('app.string.character_worldbook_scan_depth_label'),controlId:'world-depth',active:this.active,largeText:this.largeText,
           value:this.draft.scanDepth===null?'':String(this.draft.scanDepth),numeric:true,
           onEdit:(value:string)=>this.change(book=>{book.scanDepth=entryNumber(value);})})
-        BookField({label:$r('app.string.character_worldbook_token_budget_label'),controlId:'world-budget',active:this.active,largeText:this.largeText,
+        CharacterFormField({label:$r('app.string.character_worldbook_token_budget_label'),controlId:'world-budget',active:this.active,largeText:this.largeText,
           value:this.draft.tokenBudget===null?'':String(this.draft.tokenBudget),numeric:true,
           onEdit:(value:string)=>this.change(book=>{book.tokenBudget=entryNumber(value);})})
         Column(){
