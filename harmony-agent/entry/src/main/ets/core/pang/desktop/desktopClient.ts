@@ -17,11 +17,13 @@ import {DeskCommand,commandLine,failedPrompt,readCommands} from './desktopInline
 import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
 import { WorkflowEvent,WorkflowRun,workflowCards,workflowEvent } from './desktopWorkflow';
 import {BranchResult,DesktopUpload,createdSession,filesAllowed,recoveredSession,rewindPoint} from './desktopBranches';
+import { DeskCard,CardAnswer,DetailLine,ToolFields,ToolDetail,toolFields,detailFor,splitCard,readCards,canActCard,cardAnswer,unifiedLines } from './desktopToolDetail';
 type Frame=DeskFrame;
 import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,addQuestion,validAnswers,questionKey} from './desktopQuestions';
 import {AgentPreset,DesktopFailure,desktopFailure,presetAction,safeDiagnostic} from './desktopFailure';
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
+  card?:DeskCard;toolFields?:ToolFields[];toolMeta?:DeskFrame;descriptions?:ToolDetail[];
   event?:WorkflowEvent;workflow?:WorkflowRun;reason?:string;
   seq:number;kind:string;text:string;detail:string;images:string[];
   prompt?:string;uploads?:string[];failure?:DesktopFailure;trace?:Trace;trigger?:string;heading?:string;tools?:DisplayTool[];turn?:TurnData;hidden?:boolean;
@@ -35,7 +37,7 @@ export function desktopImage(url:string):DesktopImage|null{
 }
 export interface DesktopChange {name:string;added:number;deleted:number;index:number}
 export interface DesktopChanges {files:DesktopChange[];total:number}
-export interface DesktopDiff {kind:string;truncated:boolean;coarse:boolean;content:string}
+export interface DesktopDiff {lines?:DetailLine[];kind:string;truncated:boolean;coarse:boolean;content:string}
 export interface DesktopResult {text:string;truncated:boolean}
 function metadata(meta:Frame):string{
   const lines=[str(meta.operation),str(meta.path)];
@@ -51,7 +53,7 @@ function metadata(meta:Frame):string{
 }
 export interface DeskState extends DeskModelState {
   server?:DesktopServer;rowsLoaded?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
-  prefs:DesktopLinkPrefs;child?:ChildSession;hasChildren:boolean;workflowLinks:string[];subagentsRunning:number;commands:DeskCommand[];compact:boolean;
+  prefs:DesktopLinkPrefs;cards:DeskCard[];child?:ChildSession;hasChildren:boolean;workflowLinks:string[];subagentsRunning:number;commands:DeskCommand[];compact:boolean;
   failure?:DesktopFailure;searchFailure?:DesktopFailure;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
   schedules:DeskSchedule[];scheduleReady:boolean;scheduleFailed:boolean;workPaths:string[];requestError:string;
@@ -60,7 +62,7 @@ export interface DeskState extends DeskModelState {
   queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;questions:DesktopQuestion[];approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
-  return {prefs:linkPrefs(),hasChildren:false,workflowLinks:[],subagentsRunning:0,commands:[],compact:false,catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
+  return {prefs:linkPrefs(),cards:[],hasChildren:false,workflowLinks:[],subagentsRunning:0,commands:[],compact:false,catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
     running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',questions:[],approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
@@ -80,10 +82,14 @@ function approval(f:Frame):DeskApproval{
 }
 function message(f:Frame):DeskMessage{
   const text:string[]=[],detail:string[]=[],tools:string[]=[];
+  let card:DeskCard|undefined;
   const failure=f.k==='turn_end'&&f.reason==='error'?desktopFailure(str(f.code),str(f.message)):undefined;
   if(f.k==='assistant'){
     for(const b of list(f.blocks)){
-      if(b.type==='text')text.push(str(b.text));
+      if(b.type==='text'){
+        const parsed=splitCard(str(f.id),str(b.text));
+        text.push(parsed.text);card=card||parsed.card;
+      }
       if(b.type==='reasoning')detail.push(str(b.text));
       if(b.type==='tool'){
         tools.push(str(b.name));
@@ -103,7 +109,8 @@ function message(f:Frame):DeskMessage{
   const trigger=f.k==='trigger'?str(f.kind)||'other':undefined;
   const display=f.k==='assistant'?list(f.blocks).filter(b=>b.type==='tool').map(describeTool):undefined;
   const command=f.k==='notice'&&['command','command_done'].includes(str(f.code))?str(f.code):undefined;
-  return {event:f.k==='workflow'?workflowEvent(f):undefined,reason:f.k==='turn_end'?str(f.reason):undefined,
+  return {card,toolFields:f.k==='assistant'?list(f.blocks).filter(b=>b.type==='tool').map(toolFields):undefined,
+    toolMeta:f.k==='tool_result'?meta:undefined,event:f.k==='workflow'?workflowEvent(f):undefined,reason:f.k==='turn_end'?str(f.reason):undefined,
     uploads:f.k==='user'&&Array.isArray(f.files)?f.files.map(str).filter(Boolean):undefined,prompt:f.k==='user'?str(f.text):undefined,failure,trace,hidden,trigger,tools:display,operation:str(meta.operation),files:list(meta.diffs).map(file=>str(file.path)).filter(Boolean),
     command,noticeId:str(f.id),status:str(f.kind),heading:str(f.summary)||str(f.name)||str(f.sender),
     seq:seq(f.seq),kind:str(f.k),text:text.join('\n').trim(),detail:detail.join('\n').trim(),
@@ -116,17 +123,23 @@ export function mergeDesktopMessages(existing:DeskMessage[],frames:Frame[]):Desk
   for(const frame of frames){
     const item=message(frame);
     if(item.trigger&&hiddenTrigger(item.trigger))continue;
-    if(item.seq>=0&&!bySeq.has(item.seq)&&(item.event||item.trace||item.text||item.detail||item.command||item.trigger||item.images.length||item.kind==='changes'))bySeq.set(item.seq,item);
+    if(item.seq>=0&&!bySeq.has(item.seq)&&(item.card||item.event||item.trace||item.text||item.detail||item.command||item.trigger||item.images.length||item.kind==='changes'))bySeq.set(item.seq,item);
   }
   const all=Array.from(bySeq.values()).sort((a,b)=>a.seq-b.seq),turns=completedTurns(all);
-  const workflows=workflowCards(all);
+  const workflows=workflowCards(all),calls=new Map<string,ToolFields>();
   const results=new Map<string,DeskMessage>(),finished=new Map<string,DeskMessage>(),lines=new Map<string,DeskMessage>();
   for(const row of all){
+    for(const field of row.toolFields||[])if(field.id)calls.set(field.id,field);
     if(row.kind==='tool_result'&&row.trace?.call)results.set(row.trace.call,row);
     if(row.noticeId&&row.command==='command_done')finished.set(row.noticeId,row);
     if(row.noticeId&&row.command==='command')lines.set(row.noticeId,row);
   }
   return all.map(row=>{
+    if(row.kind==='tool_result'&&row.toolMeta){
+      const id=row.trace?.call||'',field=calls.get(id)||{id,name:'',fields:{}};
+      const exit=row.exit??(['bash','pwsh'].includes(field.name)&&!row.signal&&!row.failed?0:undefined);
+      return {...row,exit,descriptions:[detailFor(field,row.toolMeta)]};
+    }
     if(row.event)return {...row,workflow:workflows.get(row.seq),hidden:!workflows.has(row.seq)};
     if(row.kind==='turn_end')return {...row,turn:turns.get(row.seq),hidden:!turns.has(row.seq)&&!row.text&&!row.failure};
     if(row.kind==='assistant'&&row.tools?.length){
@@ -139,7 +152,8 @@ export function mergeDesktopMessages(existing:DeskMessage[],frames:Frame[]):Desk
         }
         return tool;
       });
-      return {...row,tools};
+      const descriptions=row.toolFields?.filter(field=>!results.has(field.id)).map(field=>detailFor(field));
+      return {...row,tools,descriptions};
     }
     if(row.command==='command'&&row.noticeId&&finished.has(row.noticeId))return {...row,hidden:true};
     if(row.command==='command_done')return {...row,heading:lines.get(row.noticeId||'')?.text||'/'};
@@ -515,7 +529,7 @@ export class DesktopClient {
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
     const child=this.children.get(id);if(id&&!child)this.children.clear();
-    this.state={...old,questions:old.questions.filter(q=>!!q.questionId),child,hasChildren:false,workflowLinks:[],subagentsRunning:0,commands:[],compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
+    this.state={...old,cards:[],questions:old.questions.filter(q=>!!q.questionId),child,hasChildren:false,workflowLinks:[],subagentsRunning:0,commands:[],compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
       queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
@@ -995,7 +1009,21 @@ export class DesktopClient {
     if(!data?.available)return null;
     const content=list(data.hunks).map(hunk=>'@@ -'+seq(hunk.oldStart)+' +'+seq(hunk.newStart)+' @@\n'+
       (Array.isArray(hunk.lines)?hunk.lines.map(str).join('\n'):'')).join('\n');
-    return {kind:str(data.kind)||'text',truncated:data.truncated===true,coarse:data.coarse===true,content};
+    return {kind:str(data.kind)||'text',lines:unifiedLines(data.hunks),truncated:data.truncated===true,coarse:data.coarse===true,content};
+  }
+  async actOnCard(card:DeskCard,verb:string,confirmed=false):Promise<CardAnswer|null>{
+    const s=this.state,current=s.cards.find(c=>c.id===card.id);
+    if(!this.can('action-cards')||s.child||s.pending||!current||current.title!==card.title||
+      current.action!==card.action||current.phase!==card.phase||!canActCard(current,verb,confirmed))return null;
+    const version=this.generation;
+    s.pending=true;this.emit();
+    const reply=await this.call('actionCards.act',{sessionId:s.sessionId,cardId:current.id,verb},true);
+    if(s!==this.state||this.generation!==version)return null;
+    s.pending=false;
+    const result=reply?cardAnswer(reply):null;
+    // A newer host projection supersedes the in-flight result.
+    if(result?.phase&&s.cards.includes(current))s.cards=s.cards.map(c=>c===current?{...c,phase:result.phase}:c);
+    this.emit();return result;
   }
   private receive(frame:Frame):void{
     const s=this.state,id=str(frame.sessionId),current=!!id&&id===s.sessionId;
@@ -1063,6 +1091,8 @@ export class DesktopClient {
         const live=object(frame.live);
         this.resetLive(str(live.attemptId));this.delta(list(live.blocks));
       }
+      if((frame.t==='snapshot'||frame.t==='projection')&&Array.isArray(frame.cards))s.cards=readCards(frame.cards);
+      else if(frame.t==='snapshot'&&!frame.resumed)s.cards=[];
       if(Array.isArray(frame.subagents)){
         s.hasChildren=frame.subagents.length>0;
         s.workflowLinks=childSessions({children:frame.subagents}).filter(c=>c.mode!=='external'&&c.id!==id).map(c=>c.id);

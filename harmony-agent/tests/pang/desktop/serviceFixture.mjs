@@ -19,6 +19,10 @@ export function serviceFixture(png){
     return goal;
   }
   const services={
+    actionCards:{async act(target,id,verb){
+      assert.equal(target,agent);assert.equal(id,'suggestion');assert.equal(verb,'dismiss');
+      return {status:'settled',decision:{cardId:id,action:'enable_official_plugin',phase:'dismissed'}};
+    }},
     fileUploads:{async upload(target,file){
       assert.equal(target,agent);assert.equal(file.name,'notes.txt');assert.equal(file.data,'dGVzdA==');
       return {receiptId:'receipt-notes'};
@@ -82,6 +86,7 @@ export function serviceFixture(png){
     }
   };
   const values={
+    actionCards:{proposals:{suggestion:{cardId:'suggestion',action:'enable_official_plugin',title:'Example',brief:'Example plugin',turn:1}},decisions:{}},
     contextBreakdown:{systemTokens:11,toolsTokens:21,messageTokens:99},
     contextPressure:{pressureTokens:131,contextWindow:4000},
     sessionStats:{llmMs:80,toolMs:35,turns:1,steps:1},
@@ -98,6 +103,11 @@ export function serviceFixture(png){
   ].map(([type,time,data],seq)=>({type:'event',event:{type,time,data,seq}}));
   async function verify(client,until){
     const controls=()=>client.snapshot().controls;
+    const suggestion=client.snapshot().cards.find(c=>c.id==='suggestion');
+    assert.ok(suggestion);
+    assert.equal(await client.actOnCard(suggestion,'enable'),null);
+    assert.equal((await client.actOnCard(suggestion,'dismiss'))?.phase,'dismissed');
+    assert.equal(await client.actOnCard(suggestion,'enable',true),null);
     assert.deepEqual(await client.completeFiles('s1',' doc '),[
       {path:'docs/my notes.md',directory:false},{path:'docs',directory:true}]);
     assert.equal(await client.completeFiles('other','doc'),null);
