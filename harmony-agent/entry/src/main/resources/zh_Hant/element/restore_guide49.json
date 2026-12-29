@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang49_backup_restore_device_summary",
+      "value": "如果換了手機，請檢查本機的通知和麥克風權限。權限不會隨備份移轉。"
+    },
+    {
+      "name": "backup_review_device",
+      "value": "檢查本機設定"
+    }
+  ]
+}

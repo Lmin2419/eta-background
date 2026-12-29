@@ -11,7 +11,7 @@ import { FoundationController, ShellState, emptyShellState } from '../../../core
 import { PangSpacing as S, PangShapes as R } from '../../../core/eta/pangTokens';
 import { MiuixDialogActions } from '../../eta/components/EtaDialogs';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
-import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
+import { EtaArrowPreference, EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
 import { EtaPreferenceGroup, EtaPreferenceDivider, EtaPreferenceGroupTitle, EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
 import { PangBackupInventoryScreen } from '../../harmony/PangBackupInventoryScreen';
 import { ExternalChatPreviewSheet } from './ExternalChatPreviewSheet';
@@ -31,6 +31,7 @@ export struct DataBackupScreen {
   @State private externalActive:boolean=false;
   @State private viewport:number=0;
   @State private known:number=0;
+  @State private restoreGuide:boolean=false;
   @State private preview:BackupInventory|null=null;
   @State private skipped:BackupIssue[]=[];
   @State @Watch('noticeChanged') private notice:ResourceStr='';
@@ -123,6 +124,7 @@ export struct DataBackupScreen {
     const controller=this.controller,port=controller?.ports.backup;
     if(!controller||!port||!this.active()||this.working)return;
     const epoch=++this.epoch;
+    this.restoreGuide=false;
     this.working=true;this.notice='';this.skipped=[];
     try{
       const bytes=select?await port.choose():this.bytes;
@@ -162,6 +164,7 @@ export struct DataBackupScreen {
         this.plan=null;
         try{await controller.applyAndroidBackup(plan);}
         finally{plan.secrets.clear();await plan.files?.discard();}
+        if(this.active()&&this.epoch===epoch)this.restoreGuide=true;
         report=plan.skipped||[];
         message=$r('app.string.data_backup_imported',imported,counts.providers||0);
       }else if(this.section==='plain'||this.section==='protect'){
@@ -368,9 +371,22 @@ export struct DataBackupScreen {
           TransitionEffect.opacity(0).combine(TransitionEffect.translate({y:'-100%'})).animation({duration:200,curve:Curve.FastOutSlowIn})))
     }
   }
+  @Builder private guide(){
+    EtaPreferenceRow({controlId:'backup-review-heading',title:$r('app.string.backup_restore_complete'),
+      summary:$r('app.string.pang49_backup_restore_device_summary')})
+    EtaPreferenceDivider({hasLeading:false})
+    EtaArrowPreference({controlId:'backup-review-device',title:$r('app.string.backup_review_device'),
+      onAction:()=>{this.controller?.openLinePage('Permissions');}})
+    EtaPreferenceDivider({hasLeading:false})
+    EtaPreferenceRow({controlId:'backup-review-done',title:$r('app.string.action_done'),
+      onAction:()=>{this.restoreGuide=false;}})
+  }
   @Builder private content(){
     Column(){
       if(this.working||this.section==='home'||this.passwordVisible()){
+        if(this.restoreGuide&&this.section==='home'&&!this.working){
+          EtaPreferenceGroup({content:()=>{this.guide();}})
+        }
         EtaPreferenceGroup({content:()=>{this.warning();}})
         EtaPreferenceGroupTitle({title:$r('app.string.data_backup_actions')})
         EtaPreferenceGroup({content:()=>{this.rows();}})

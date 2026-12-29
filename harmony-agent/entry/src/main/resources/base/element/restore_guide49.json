@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang49_backup_restore_device_summary",
+      "value": "如果换了手机，请检查本机的通知和麦克风权限。权限不会随备份迁移。"
+    },
+    {
+      "name": "backup_review_device",
+      "value": "检查本机设置"
+    }
+  ]
+}
