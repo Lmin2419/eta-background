@@ -30,9 +30,14 @@ def geometry(name):
     return float(data["width"]) / density, float(data["height"]) / density, controls
 
 
+_, _, menu = geometry("CardMenu")
+for action in ("file", "link"):
+    check(action + ".height", menu[action][3], 48)
+    check(action + ".left", menu[action][0], menu["file"][0])
+
 for name in ("CardCompatibility", "CardSameName"):
     width, height, page = geometry(name)
-    for key in ("file", "link"):
+    for key in ("more",):
         check(key + ".width", page[key][2], 44)
         check(key + ".height", page[key][3], 44)
     rows = ["name", "format", "description"]

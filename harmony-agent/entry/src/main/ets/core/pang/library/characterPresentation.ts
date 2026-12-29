@@ -1,5 +1,6 @@
 // Display-only ports from Android CharacterLibraryScreen.kt, CharacterAvatar.kt and EtaArtworkColors.kt @ bc970716.
 import type {LocalRole} from '../../role/localRoleLibrary';
+import {array,object} from '../../eta/protocol/providerTypes';
 import {renderKey} from '../../eta/renderKey';
 export const CHARACTER_PORTRAIT_ASPECT=2/3;
 const PALETTE=['#AB4CBF','#6267DE','#347E93','#BD5634','#6C63C9','#3C8262'];
@@ -20,7 +21,12 @@ export function characterMonogramColor(name:string,dark:boolean):string{
 export function characterMonogram(name:string):string{const initial=Array.from(name.trim())[0];return initial?initial.toUpperCase():'?';}
 export function characterMonogramFont(cardWidth:number,fontScale:number):number{return Math.max(12,cardWidth*0.86*0.42/Math.max(1,fontScale));}
 export function filteredLocalCharacters(roles:LocalRole[],query:string):LocalRole[]{
- const q=query.trim().toLowerCase(),matching=roles.filter(r=>!q||r.name.toLowerCase().includes(q));
+ const q=query.trim().toLowerCase(),matching=roles.filter(r=>{
+   if(!q||r.name.toLowerCase().includes(q))return true;
+   if(!r.cardJson)return false;
+   const raw=object(JSON.parse(r.cardJson)),data=object(raw?.data)||raw;
+   return array(data?.tags).some(tag=>typeof tag==='string'&&tag.toLowerCase().includes(q));
+ });
  // Android favorites-first. Local v1 records do not contain update times,
  // so preserve stored relative order within each section (never fabricate recency).
  return matching.filter(r=>r.favorite===true).concat(matching.filter(r=>r.favorite!==true));
