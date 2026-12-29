@@ -8,7 +8,8 @@ import { localConversationSearch, authoritativeLocalSearchRows } from '../../../
 import { ConversationSummary } from '../../../core/conversations';
 import { PangTypography as T, PangSpacing as G } from '../../../core/eta/pangTokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
-import { EtaPreferenceGroupTitle } from '../../eta/components/EtaPreferenceStyle';
+import { HapticSetting49 } from './HapticSetting49';
+import { EtaPreferenceGroup } from '../../eta/components/EtaPreferenceStyle';
 import { FrameCallback } from '@kit.ArkUI';
 class SearchScrollFrame extends FrameCallback {
   private run:()=>void;
@@ -18,6 +19,25 @@ class SearchScrollFrame extends FrameCallback {
 @Component
 export struct PangLocalSearch {
   controller?:FoundationController;
+  @Prop hapticEnabled:boolean=true;
+  @Prop saving:boolean=false;
+  initialQuery:string='';
+  readMatches?: (query:string)=>GlobalMatches;
+  onOpenResult?: (row:GlobalRow)=>void;
+  private read(query:string):GlobalMatches{
+    return this.readMatches?.(query)??this.controller?.globalMatches(query)??emptyMatches();
+  }
+  @State private fontRatio:number=1;
+  private updateScale():void{
+    const ui=this.getUIContext(),value=ui.px2vp(ui.fp2px(16))/16;
+    if(Number.isFinite(value)&&value>0&&this.fontRatio!==value)this.fontRatio=value;
+  }
+  // Android 14's non-linear scaling enlarges headings and captions at
+  // different rates. Continue to scale above the 200% sample.
+  private font(base:number,atDouble:number):number{
+    return base+(atDouble-base)*Math.max(0,Math.min(1,this.fontRatio-1));
+  }
+  private large():boolean{return this.fontRatio>1.37;}
   private scroll:Scroller=new Scroller();
   private restore?:SearchReturn;
   @Prop pending:boolean=false;
@@ -31,13 +51,15 @@ export struct PangLocalSearch {
   onOpenSetting:((category:PangSettingsCategoryKey,row:string)=>void)|undefined=undefined;
   onBack:()=>void=()=>{};
   @State private query:string='';
+  @State private editing:boolean=false;
   @State private expanded:string[]=[];
   @State private matches:GlobalMatches=emptyMatches();
   @State private actionFailed:boolean=false;
   private disposed:boolean=false;
   aboutToAppear():void{
-    this.disposed=false;
+    this.disposed=false;this.updateScale();
     this.restore=this.controller?.restoredSearch();
+    if(this.initialQuery){this.query=this.initialQuery;this.matches=this.read(this.initialQuery);}
     if(this.restore){
       this.query=this.restore.query;this.expanded=this.restore.expanded.slice();
       this.matches=this.controller?.globalMatches(this.query)??emptyMatches();
@@ -68,7 +90,7 @@ export struct PangLocalSearch {
   private change(value:string):void{
     if(value===this.query)return;
     this.restore=undefined;this.expanded=[];this.query=value;this.actionFailed=false;
-    this.matches=this.controller?.globalMatches(value)??emptyMatches();
+    this.matches=this.read(value);
     this.scroll.scrollTo({xOffset:0,yOffset:0,animation:false});
     this.onSearchChange?.(value);
   }
@@ -76,6 +98,7 @@ export struct PangLocalSearch {
   private settingRows():PangSettingsCategory[]{return this.onOpenSetting?searchSettings(this.availableSettingRows,this.query,(key:string)=>this.localLabel(key)):[];}
   private localLabel(key:string):string{return settingText(this.getUIContext(),key);}
   private async openResult(row:GlobalRow):Promise<void>{
+    if(this.onOpenResult){this.getUIContext().getFocusController().clearFocus();this.onOpenResult(row);return;}
     if(!this.controller){this.select(row.id);return;}
     const origin:SearchReturn={query:this.query,key:globalKey(row),expanded:this.expanded.slice(),offset:this.scroll.currentOffset().yOffset};
     this.getUIContext().getFocusController().clearFocus();
@@ -97,7 +120,7 @@ export struct PangLocalSearch {
     if(this.settingRows().some(group=>group.key===category&&group.sections.some(section=>section.rows.includes(key)))){this.onSearchChange?.('');this.onOpenSetting?.(category,key);}
   }
   @Builder private heading(title:Resource){
-    Text(title).width('100%').padding({left:20,top:12,bottom:4}).fontSize(T.Footnote)
+    Text(title).width('100%').padding({left:20,top:12,bottom:4}).fontSize(this.font(T.Footnote,12.5)).lineHeight(this.large()?'18.5fp':'19fp')
       .fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Start)
   }
   private group(kind:SearchKind):GlobalRow[]{
@@ -111,32 +134,58 @@ export struct PangLocalSearch {
       this.heading(title)
       ForEach(this.expanded.includes(kind)?this.group(kind):this.group(kind).slice(0,3),(row:GlobalRow)=>{
         Button({type:ButtonType.Normal}){
-          Text(row.name||$r('app.string.desktop_untitled')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+          Text(row.name||$r('app.string.desktop_untitled')).fontSize(this.font(T.Body,14.5)).lineHeight(this.large()?'21.5fp':'24fp').fontColor($r('app.color.pang_text_primary'))
           .width('100%').textAlign(TextAlign.Start).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
         }.width('100%').padding({left:22,right:22,top:10,bottom:10}).constraintSize({minHeight:48})
           .backgroundColor($r('app.color.eta_transparent')).id('pang-local-search-'+globalKey(row)).onClick(()=>{void this.openResult(row);})
       },(row:GlobalRow)=>JSON.stringify(row))
       if(!this.expanded.includes(kind)&&this.group(kind).length>3){
-        Text($r('app.string.search_show_all',this.group(kind).length)).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
-          .width('100%').textAlign(TextAlign.Start).constraintSize({minHeight:48}).padding({left:22,right:22,top:10,bottom:10})
+        Text($r('app.string.search_show_all',this.group(kind).length)).fontSize(this.font(15,13.5)).lineHeight('20fp').fontColor($r('app.color.pang_text_secondary'))
+          .width('100%').textAlign(TextAlign.Start).constraintSize({minHeight:48}).padding({left:22,right:22,top:9,bottom:11})
           .id('pang-local-search-more-'+kind).onClick(()=>{this.expanded=this.expanded.concat([kind]);})
       }
     }
   }
   @Builder private settingResult(category:PangSettingsCategoryKey,key:string){
+    if(key==='settings_haptics_title'&&this.controller){
+      Column(){
+        EtaPreferenceGroup(){
+          HapticSetting49({controller:this.controller,fontRatio:this.fontRatio,hapticOn:this.hapticEnabled,available:this.ready&&!this.saving})
+        }
+      }.width('100%')
+    }else{
     Button({type:ButtonType.Normal}){
-      Text(this.localLabel(key)).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).width('100%').textAlign(TextAlign.Start)
+      Text(this.localLabel(key)).fontSize(this.font(T.Body,14.5)).lineHeight(this.large()?'21.5fp':'24fp').fontColor($r('app.color.pang_text_primary')).width('100%').textAlign(TextAlign.Start)
     }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({left:G.Xl,right:G.Xl,top:G.Sm,bottom:G.Sm})
       .backgroundColor($r('app.color.eta_transparent')).id('pang-local-search-setting-'+key).onClick(()=>this.open(category,key))
   }
+  }
   @Builder private header(){
-    Row({space:G.Md}){
-      Search({value:this.query,placeholder:this.controller?$r('app.string.library39_global_search_hint'):$r('app.string.hub_settings_search_hint')}).searchButton('').backgroundColor($r('app.color.pang_surface_sunken'))
-        .onChange((value:string)=>this.change(value)).onSubmit(()=>this.getUIContext().getFocusController().clearFocus())
-        .layoutWeight(1).id('pang-local-search-input')
-      Button({type:ButtonType.Normal}){Text($r('app.string.action_cancel')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))}
-        .constraintSize({minHeight:G.MinTouchTarget,minWidth:G.MinTouchTarget}).padding(0).backgroundColor($r('app.color.eta_transparent')).onClick(()=>this.close())
-    }.width('100%').padding({left:G.Lg,right:G.Lg,top:G.Sm,bottom:G.Sm})
+    Row({space:8}){
+      Row(){
+        Image($r('app.media.pang_symbol_search')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))
+          .margin({left:14,right:8}).accessibilityLevel('no')
+        TextInput({text:this.query,placeholder:this.controller?$r('app.string.library39_global_search_hint'):$r('app.string.hub_settings_search_hint')})
+          .layoutWeight(1).id('pang-local-search-input').enterKeyType(EnterKeyType.Search)
+          .fontSize(this.font(15.5,13.5)).fontColor($r('app.color.pang_text_primary')).padding({left:0,right:0,top:4,bottom:0})
+          .height(Math.max(44,20+20*this.fontRatio)).backgroundColor($r('app.color.eta_transparent'))
+          .defaultFocus(!this.restore).onFocus(()=>{this.editing=true;}).onBlur(()=>{this.editing=false;})
+          .onChange((value:string)=>this.change(value)).onSubmit(()=>this.getUIContext().getFocusController().clearFocus())
+        if(this.query){
+          Button({type:ButtonType.Normal}){
+            Image($r('app.media.pang_symbol_close')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))
+          }.id('pang-clear-search').width(this.large()?44:46).height(44).margin({right:this.large()?0:5}).padding(0)
+            .accessibilityText($r('app.string.eta_clear_search')).backgroundColor($r('app.color.eta_transparent'))
+            .onClick(()=>this.change(''))
+        }
+      }.layoutWeight(1).borderRadius(36).backgroundColor($r('app.color.pang_control_fill'))
+      if(this.editing){
+      Button({type:ButtonType.Normal}){Text($r('app.string.action_cancel')).fontSize(this.font(T.Body,13.5)).lineHeight(this.large()?'21.5fp':'24fp').fontColor($r('app.color.pang_text_primary'))}
+        .constraintSize({minHeight:44,minWidth:G.MinTouchTarget}).padding({left:this.large()?8:4,right:this.large()?8:12})
+        .id('pang-search-cancel').backgroundColor($r('app.color.eta_transparent'))
+        .onClick(()=>{this.change('');this.getUIContext().getFocusController().clearFocus();})
+      }
+    }.width('100%').padding({left:16,right:16,top:12,bottom:8}).onAreaChange(()=>this.updateScale()).backgroundColor($r('app.color.pang_grouped_canvas'))
   }
   @Builder private contents(){Column(){
     if(this.query.trim().length>0){
@@ -150,13 +199,14 @@ export struct PangLocalSearch {
       if(this.hasRows()&&this.settingRows().length>0){this.heading($r('app.string.search_settings_group'))}
       if(this.failed){Text($r('app.string.search_chats_unavailable')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).padding(G.Lg)}
       ForEach(this.settingRows(),(category:PangSettingsCategory)=>{
-        EtaPreferenceGroupTitle({title:this.localLabel(category.titleKey)})
+        Text(this.localLabel(category.titleKey)).width('100%').fontSize(this.font(13,12.5)).lineHeight(this.large()?'17fp':'19fp')
+          .padding({left:32,top:5,bottom:5}).fontColor($r('app.color.pang_text_secondary'))
         ForEach(category.sections.flatMap(section=>section.rows),(key:string)=>{this.settingResult(category.key,key)},(key:string)=>key)
       },(category:PangSettingsCategory)=>category.key+':'+category.sections.flatMap(section=>section.rows).join('/'))
       if(this.matchingReady()&&!this.pending&&!this.failed&&!this.matches.failedTasks&&!this.matches.failedCreations&&!this.hasRows()&&this.settingRows().length===0){
-        Text($r('app.string.hub_settings_search_empty')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary')).padding(G.Xl)
+        Text($r('app.string.hub_settings_search_empty')).fontSize(this.font(T.Body,14.5)).lineHeight(this.large()?'21.5fp':'24fp').fontColor($r('app.color.pang_text_secondary')).padding(G.Xl)
       }
     }
   }.width('100%').onAreaChange(()=>this.reanchor())}
-  build(){MiuixScaffoldPage({title:$r('app.string.hub_settings_search'),compactTitle:true,alignContentTop:true,scroller:this.scroll,fixedHeader:()=>{this.header();},pageColor:$r('app.color.pang_grouped_canvas'),content:()=>{this.contents()},onBack:()=>this.close()})}
+  build(){MiuixScaffoldPage({title:$r('app.string.hub_settings_search'),compactTitle:true,settingsInsets:true,chevronBack:true,toolbarTitleSize:this.font(17,15),alignContentTop:true,scroller:this.scroll,fixedHeader:()=>{this.header();},pageColor:$r('app.color.pang_grouped_canvas'),content:()=>{this.contents()},onBack:()=>this.close()})}
 }

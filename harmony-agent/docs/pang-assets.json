@@ -1578,6 +1578,12 @@
       "path": "entry/src/main/resources/base/media/pang_symbol_verified_user_filled.svg",
       "sha256": "3caa36029030582b482e895740928743dcd664d72f05632592df0be077bdff76",
       "autoMirror": false
+    },
+    {
+      "symbol": "Vibration",
+      "path": "entry/src/main/resources/base/media/pang_symbol_vibration.svg",
+      "sha256": "3cb35d650dd3387f5245fabc3511d01469354d5b29b99ebf4bfcb8ec241e7024",
+      "autoMirror": false
     }
   ],
   "unavailableSymbolNames": [

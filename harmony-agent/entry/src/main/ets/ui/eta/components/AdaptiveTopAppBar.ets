@@ -10,6 +10,7 @@ import { EmptyEtaSlot } from './EtaCard';
 export struct AdaptiveTopAppBar {
   @Prop title: ResourceStr = '';
   @Prop settingsInsets: boolean = false;
+  @Prop toolbarTitleSize:number=0;
   @Prop wide: boolean = false;
   @Prop compact: boolean = false;
   @Prop scrollOffset: number = S.Dp0;
@@ -39,7 +40,7 @@ export struct AdaptiveTopAppBar {
           if (this.compact && this.hasCompactTitle) {
             Row() { this.compactTitle() }.height(this.toolbarHeight()).layoutWeight(1)
           } else {
-            Text(this.title).fontSize(F.Headline).fontWeight(600).maxLines(1)
+            Text(this.title).fontSize(this.toolbarTitleSize||F.Headline).fontWeight(600).maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.pang_text_primary'))
               .textAlign(TextAlign.Center).layoutWeight(1).padding({ left: S.Dp8, right: S.Dp8 })
               .opacity(smallTitleOpacity(this.fraction()))
