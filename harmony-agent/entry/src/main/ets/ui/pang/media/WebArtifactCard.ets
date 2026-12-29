@@ -8,6 +8,7 @@ import { CARD_POLICY, LocalCardDocument, cardPage, externalCardLink, readOnlyCar
 import { PangShapes as R, PangTypography as T, PangSpacing as S } from '../../../core/eta/pangTokens';
 import { PangCodeCopyButton } from '../chat/PangCodeCopyButton';
 import { cardVersions,replyArtifact,ReplyArtifact,Revisions } from '../../../core/pang/data/artifactHistory49';
+import { ExportActions49 } from '../data/ExportActions49';
 import { ChartPreview49 } from '../data/ChartPreview49';
 import { EmptyEtaSlot } from '../../eta/components/EtaCard';
 
@@ -180,7 +181,10 @@ export struct WebArtifactCard {
     }.width('100%').align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto)
   }
   @Builder private viewer(){
-    Column({space:S.Lg}){
+    Column({space:this.item.chart||this.item.kind==='csv'?S.Lg:0}){
+      if(this.item.kind==='svg'||this.item.kind==='html'){
+        ExportActions49({card:this.item,webBar:true,version:this.selected+1,close:()=>{this.visible=false;}})
+      }else{
       Row({space:S.Md}){
         Column(){
           if(this.item.kind!=='chart'||!this.item.title){
@@ -194,11 +198,13 @@ export struct WebArtifactCard {
           .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
           .onClick(()=>{this.visible=false;}).id('artifact-close')
       }.width('100%')
+      }
       if(this.item.kind==='chart'||this.item.kind==='csv'){
         Scroll(){
           Column({space:S.Md}){
+            ExportActions49({card:this.item,version:this.selected+1})
             if(this.item.chart){
-              ChartPreview49({chart:this.item.chart,tag:'artifact-view-chart'})
+              ChartPreview49({chart:this.item.chart,tag:'artifact-view-chart',exportLayer:true})
             }else{
               this.fullSource()
             }
@@ -211,7 +217,7 @@ export struct WebArtifactCard {
       }else{
         LocalArtifactWeb({body:this.item.body,language:this.item.kind,failed:()=>{this.stopped=true;}}).layoutWeight(1)
       }
-    }.width('100%').height('100%').padding(S.Lg).backgroundColor($r('app.color.pang_canvas'))
+    }.width('100%').height('100%').padding(this.item.chart||this.item.kind==='csv'?S.Lg:0).backgroundColor($r('app.color.pang_canvas'))
   }
   @Builder private versions(){
     Row(){
@@ -265,11 +271,13 @@ export struct WebArtifactCard {
             Text(this.sample()).fontFamily('monospace').maxLines(3).textOverflow({overflow:TextOverflow.Ellipsis})
               .fontColor($r('app.color.pang_text_primary')).id('artifact-sample')
           }
-          Button($r('app.string.artifact_open')).constraintSize({minHeight:S.MinTouchTarget}).id('artifact-open')
-            .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
-            .onClick(()=>{this.stopped=false;this.visible=true;})
-            .bindContentCover(this.visible,this.viewer,{enableSafeArea:true,onDisappear:()=>{this.visible=false;}})
         }
+        // Keep source at the same position while the closing fence is arriving.
+        Button($r('app.string.artifact_open')).constraintSize({minHeight:S.MinTouchTarget}).id('artifact-open').enabled(this.item.complete)
+            .visibility(this.item.complete?Visibility.Visible:Visibility.Hidden)
+            .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
+            .onClick(()=>{if(this.item.complete){this.stopped=false;this.visible=true;}})
+            .bindContentCover(this.visible,this.viewer,{enableSafeArea:true,onDisappear:()=>{this.visible=false;}})
         this.code()
       }
     }.width('100%').alignItems(HorizontalAlign.Start).padding(this.group.superseded?0:S.Lg)
