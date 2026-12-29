@@ -181,6 +181,10 @@
       "value": "%1$s · running"
     },
     {
+      "name": "desktop_commands_title",
+      "value": "Commands on the Computer"
+    },
+    {
       "name": "desktop_context_breakdown_missing",
       "value": "The breakdown appears after the next reply."
     },
@@ -865,12 +869,24 @@
       "value": "Retry"
     },
     {
+      "name": "desktop_retry_action",
+      "value": "Retry"
+    },
+    {
+      "name": "desktop_retry_resent",
+      "value": "This computer's DSH can't retry in place, so the last message was sent again."
+    },
+    {
       "name": "desktop_retry_title",
       "value": "The Last Turn Failed"
     },
     {
       "name": "desktop_running",
       "value": "Running"
+    },
+    {
+      "name": "desktop_running_for",
+      "value": "Running · %1$s"
     },
     {
       "name": "desktop_runtime_desktop",

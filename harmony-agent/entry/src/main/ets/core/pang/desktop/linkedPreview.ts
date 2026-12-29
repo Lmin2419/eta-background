@@ -94,7 +94,7 @@ class LinkedPreview extends DesktopClient {
     const row=this.view.rows.find(entry=>entry.id===id);
     this.view={...this.view,sessionId:id,title:row?.title||'',loaded:!!row,running:!!row?.busy,queue:this.inbox.get(id)||[]};
     const parent=this.example&&id==='s1';
-    this.view.hasChildren=parent;this.view.compact=parent;
+    this.view.commands=parent?[{name:'compact',description:'压缩上下文',hint:''}]:[];this.view.hasChildren=parent;this.view.compact=parent;
     this.view.child=this.example&&id==='c9'?this.childExamples()[0]:undefined;
     if(this.view.child){this.view.title=this.view.child.title;this.view.loaded=true;}
     this.view.catalog=id==='s1'?readCatalog({
@@ -276,9 +276,19 @@ class LinkedPreview extends DesktopClient {
     this.inbox.set(this.view.sessionId,this.view.queue);
     this.publish();
   }
+  override async retryTurn(at:number):Promise<'retry'|'resent'|'failed'>{
+    const rows=this.snapshot().items;
+    if(!this.view.online||this.view.running||!rows.some(i=>i.seq===at&&!!i.failure))return 'failed';
+    this.view.running=true;this.append('turn_start','');return 'retry';
+  }
+  override async cancel():Promise<void>{
+    if(!this.view.running)return;
+    this.view.running=false;this.append('turn_end','已停止');
+  }
   override async send(text:string):Promise<boolean>{
     const id=this.view.sessionId,value=text.trim();
     if(!this.view.online||!this.view.loaded||!id||!value)return false;
+    if(this.view.compact&&value==='/compact')return this.compactSession();
     if(this.view.running){
       const label=String(++this.sequence);
       this.projectQueue([...this.view.queue,{id:'q'+label,rpcId:'r'+label,text:value,steering:false,echo:false,leaving:0}]);

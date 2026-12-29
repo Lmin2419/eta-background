@@ -181,6 +181,10 @@
       "value": "%1$s · 执行中"
     },
     {
+      "name": "desktop_commands_title",
+      "value": "电脑上的命令"
+    },
+    {
       "name": "desktop_context_breakdown_missing",
       "value": "下一次回复后就能看到明细。"
     },
@@ -865,12 +869,24 @@
       "value": "重试"
     },
     {
+      "name": "desktop_retry_action",
+      "value": "重试"
+    },
+    {
+      "name": "desktop_retry_resent",
+      "value": "电脑上的 DSH 不能原地重试，已重新发送上一条消息。"
+    },
+    {
       "name": "desktop_retry_title",
       "value": "上一轮出错了"
     },
     {
       "name": "desktop_running",
       "value": "运行中"
+    },
+    {
+      "name": "desktop_running_for",
+      "value": "运行中 · %1$s"
     },
     {
       "name": "desktop_runtime_desktop",

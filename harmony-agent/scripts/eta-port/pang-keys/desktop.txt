@@ -420,3 +420,8 @@ desktop_preset_default
 desktop_preset_create
 desktop_permission_auto
 desktop_preset_title
+desktop_running_for
+desktop_commands_title
+desktop_retry_action
+desktop_retry_resent
+desktop_subagents_working

@@ -22,6 +22,8 @@ import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { AgentPreset,presetAction } from '../../../core/pang/desktop/desktopFailure';
 import { DesktopPresetDialog } from './DesktopPresetDialog';
+import { commandSuggestions, failedPrompt, runningSince } from '../../../core/pang/desktop/desktopInline';
+import { DesktopApprovalCard, DesktopCommandSuggestions, DesktopRunStrip } from './DesktopInlineCards';
 import { DesktopFailureDetails } from './DesktopFailureDetails';
 import { DesktopAskCard } from './DesktopQuestionSheet';
 import { DesktopQuestion,questionKey } from '../../../core/pang/desktop/desktopQuestions';
@@ -496,7 +498,10 @@ export struct DesktopPages {
           fork:(at:number)=>{void this.fork(at);}})
       }
       if(item.failure){
-        DesktopFailureDetails({failure:item.failure,turn:true,canChoose:!!this.desk.catalog.groups.length,choose:()=>{this.showControls=true;}})
+        DesktopFailureDetails({failure:item.failure,turn:true,canChoose:!!this.desk.catalog.groups.length,
+          retryable:!this.desk.running&&!this.desk.child&&!this.desk.queue.length&&!!failedPrompt(this.desk.items,item.seq),
+          busy:!this.desk.online||!this.desk.loaded||this.desk.pending,retry:()=>{void this.retryTurn(item.seq);},
+          choose:()=>{this.showControls=true;}})
       }else if(item.text&&item.command!=='command'&&item.text!==item.heading){
         Text(item.text).fontSize(T.Body).lineHeight(T.BodyLineHeight).fontColor($r('app.color.pang_text_primary'))
           .copyOption(CopyOptions.InApp).padding(S.Md).borderRadius(R.Md)
@@ -517,16 +522,16 @@ export struct DesktopPages {
       },(ref:string)=>renderKey(item.seq,ref))
     }.width('100%').alignItems(item.kind==='user'?HorizontalAlign.End:HorizontalAlign.Start)
   }
+  private async retryTurn(at:number):Promise<void>{
+    const id=this.desk.sessionId;
+    if(await this.client()?.retryTurn(at)==='resent'&&id===this.desk.sessionId){
+      this.notifyUser($r('app.string.desktop_retry_resent'));
+    }
+  }
   @Builder private approval(card:DeskApproval){
-    Column({space:S.Sm}){
-      Text($r('app.string.desktop_approval_title',card.tool)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-      if(card.reason){Text(card.reason).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))}
-      Row({space:S.Md}){
-        Button($r('app.string.desktop_approval_reject')).constraintSize({minHeight:48}).layoutWeight(1).backgroundColor($r('app.color.pang_surface_sunken'))
-          .fontColor($r('app.color.pang_text_primary')).onClick(()=>{void this.client()?.answer(card.id,false);})
-        Button($r('app.string.desktop_approval_allow')).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:48}).layoutWeight(1).onClick(()=>{void this.client()?.answer(card.id,true);})
-      }.width('100%').enabled(this.desk.online&&!this.desk.pending)
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
+    DesktopApprovalCard({card,blocked:!this.desk.online||this.desk.pending,answer:(allow:boolean)=>{
+      void this.client()?.answer(card.id,allow);
+    }})
   }
   private notifyUser(message:Resource):void{
     if(!this.unsubscribe)return;
@@ -725,6 +730,20 @@ export struct DesktopPages {
         Text($r('app.string.desktop_subagent_readonly')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
           .width('100%').padding(S.Lg).textAlign(TextAlign.Center).id('desktop-child-readonly')
       }else{
+      if(!this.photos.length&&commandSuggestions(this.desk.commands,this.draft).length){
+        DesktopCommandSuggestions({commands:commandSuggestions(this.desk.commands,this.draft),pick:(name:string)=>{
+          this.draft='/'+name+' ';
+        }})
+      }
+      if(this.desk.running||this.desk.subagentsRunning>0){
+        Column(){
+          DesktopRunStrip({since:runningSince(this.desk.items),waiting:this.desk.running?0:this.desk.subagentsRunning,
+            blocked:!this.desk.online||this.desk.pending,stop:()=>{void this.client()?.cancel();},details:()=>{
+              if(!this.desk.running&&this.desk.subagentsRunning)this.openingChildren=true;
+              else this.showControls=true;
+            }})
+        }.width('100%').padding({left:16,right:16,bottom:6})
+      }
       Column(){
         Row({space:S.Sm}){
           if(!this.desk.child){
@@ -739,12 +758,8 @@ export struct DesktopPages {
             .constraintSize({minHeight:S.MinTouchTarget}).fontColor($r('app.color.pang_text_primary'))
             .placeholderColor($r('app.color.pang_text_secondary')).padding({left:0,right:0,top:S.Md,bottom:S.Md})
             .onChange((text:string)=>{this.draft=text;}).id('desktop-composer')
-          if(this.desk.running&&!this.draft.trim()&&!this.photos.length){
-            Button($r('app.string.action_stop')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.online&&!this.desk.pending).onClick(()=>{void this.client()?.cancel();})
-          }else{
             Button($r('app.string.chat_send')).id('desktop-send').backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.attaching&&(!!this.draft.trim()||this.photos.length>0))
               .onClick(()=>{void this.send();})
-          }
         }.width('100%').padding(S.Xs).borderRadius(R.Xl).backgroundColor($r('app.color.pang_surface'))
           .border({width:1,color:$r('app.color.pang_outline')})
       }.width('100%').constraintSize({maxWidth:S.ConversationMaxWidth}).padding(S.Md)

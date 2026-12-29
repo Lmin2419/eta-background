@@ -35,6 +35,15 @@
           "value": "每 %1$d 分钟"
         }
       ]
+    },
+    {
+      "name": "desktop_subagents_working",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%d 个子代理还在运行"
+        }
+      ]
     }
   ]
 }

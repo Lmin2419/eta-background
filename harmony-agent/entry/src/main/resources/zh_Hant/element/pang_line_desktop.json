@@ -181,6 +181,10 @@
       "value": "%1$s · 執行中"
     },
     {
+      "name": "desktop_commands_title",
+      "value": "電腦上的指令"
+    },
+    {
       "name": "desktop_context_breakdown_missing",
       "value": "下一次回覆後就能看到明細。"
     },
@@ -865,12 +869,24 @@
       "value": "重試"
     },
     {
+      "name": "desktop_retry_action",
+      "value": "重試"
+    },
+    {
+      "name": "desktop_retry_resent",
+      "value": "電腦上的 DSH 不能原地重試，已重新傳送上一則訊息。"
+    },
+    {
       "name": "desktop_retry_title",
       "value": "上一輪出錯了"
     },
     {
       "name": "desktop_running",
       "value": "執行中"
+    },
+    {
+      "name": "desktop_running_for",
+      "value": "執行中 · %1$s"
     },
     {
       "name": "desktop_runtime_desktop",

@@ -28,6 +28,9 @@ export struct DesktopFailureDetails{
   @Prop turn:boolean=false;
   @Prop canChoose:boolean=false;
   choose:()=>void=()=>{};
+  @Prop retryable:boolean=false;
+  @Prop busy:boolean=false;
+  retry:()=>void=()=>{};
   @State private details:boolean=false;
   @State private copied:boolean=false;
   @State private copyError:boolean=false;
@@ -56,20 +59,31 @@ export struct DesktopFailureDetails{
     }.width('100%').constraintSize({maxHeight:620})
   }
   build(){
-    Column({space:S.Sm}){
-      Text(failureLabel(this.failure,this.turn)).width('100%').fontSize(T.Body).fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.pang_text_primary')).id('desktop-failure-title')
+    Column({space:10}){
+      Row({space:8}){
+        Circle().width(16).height(16).fill(Color.Transparent).stroke($r('app.color.pang_attention')).strokeWidth(2)
+        Text(failureLabel(this.failure,this.turn)).layoutWeight(1).fontSize(T.Subhead).fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.pang_text_primary')).id('desktop-failure-title')
+      }.width('100%')
       if(this.failure.detail){
-        Button($r('app.string.desk37_details')).id('desktop-failure-details').constraintSize({minHeight:S.MinTouchTarget})
-          .backgroundColor(Color.Transparent).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
+        Text($r('app.string.desk37_details')).id('desktop-failure-details').fontSize(T.Caption)
+          .fontColor($r('app.color.pang_accent')).padding({top:2,bottom:2})
           .onClick(()=>{this.copied=false;this.copyError=false;this.details=true;})
       }
-      if(this.failure.chooseModel&&this.canChoose){
-        Button($r('app.string.desk37_choose')).id('desktop-failure-model').constraintSize({minHeight:S.MinTouchTarget})
-          .backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary')).onClick(this.choose)
+      if(this.retryable||this.failure.chooseModel&&this.canChoose){
+        Row({space:8}){
+          if(this.failure.chooseModel&&this.canChoose){
+            Button($r('app.string.desk37_choose')).id('desktop-failure-model').constraintSize({minHeight:S.MinTouchTarget})
+              .layoutWeight(1).backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary')).onClick(this.choose)
+          }
+          if(this.retryable){
+            Button($r('app.string.desktop_retry_action')).id('desktop-failure-retry').constraintSize({minHeight:S.MinTouchTarget})
+              .layoutWeight(1).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).onClick(this.retry)
+          }
+        }.width('100%').enabled(!this.busy)
       }
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Lg)
-      .backgroundColor($r('app.color.pang_surface_sunken'))
+    }.width('100%').alignItems(HorizontalAlign.Start).padding(14).borderRadius(R.Lg)
+      .backgroundColor($r('app.color.pang_surface_raised'))
       .bindSheet($$this.details,this.sheet,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.desk37_details')}})
   }
 }

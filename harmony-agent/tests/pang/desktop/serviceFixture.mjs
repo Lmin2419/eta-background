@@ -102,6 +102,9 @@ export function serviceFixture(png){
     await until(()=>client.snapshot().compact);
     assert.equal(await client.compactSession(),true);
     assert.deepEqual(commands,['/plan','/plan off','/compact']);
+    assert.deepEqual(client.snapshot().commands.map(c=>c.name),['compact']);
+    assert.equal(await client.send('/compact '),true);
+    assert.deepEqual(commands,['/plan','/plan off','/compact','/compact']);
     assert.equal(controls().plan,false);
     assert.equal(await client.goal('create','First'),true);
     assert.equal(await client.goal('pause'),true);
