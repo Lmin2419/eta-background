@@ -1,5 +1,6 @@
 // Ported from ui/screens/permissions/PermissionHealthScreen.kt and ui/app/hub/OnboardingScreen.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { AssistantOverlaySettings49 } from './AssistantOverlaySettings49';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaPreferenceGroup } from '../../eta/components/EtaPreferenceStyle';
@@ -153,7 +154,11 @@ export struct ShellPages {
     }.width('100%')
   }
   build(){
+    if(this.name==='AssistantOverlaySettings'){
+      AssistantOverlaySettings49({state:this.state,controller:this.controller})
+    }else{
     MiuixScaffoldPage({title:this.name==='Permissions'?$r('app.string.ui_permission_health_3048bb'):$r('app.string.onboarding_title'),
       content:()=>{this.body();},onBack:()=>{this.controller?.back();}})
+    }
   }
 }

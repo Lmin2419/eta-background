@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "assistant_overlay_settings_title",
+      "value": "Floating Assistant"
+    },
+    {
+      "name": "assistant_overlay_settings_group",
+      "value": "Model & Reasoning"
+    },
+    {
+      "name": "assistant_overlay_settings_model",
+      "value": "Assistant model"
+    },
+    {
+      "name": "assistant_overlay_settings_follow_primary",
+      "value": "Follow primary model"
+    },
+    {
+      "name": "assistant_overlay_settings_follow_primary_with_name",
+      "value": "Follow primary model (%1$s)"
+    },
+    {
+      "name": "assistant_overlay_settings_follow_primary_hint",
+      "value": "Uses the default main conversation model"
+    },
+    {
+      "name": "assistant_overlay_settings_reasoning_follow_default",
+      "value": "Follow default"
+    },
+    {
+      "name": "assistant_overlay_settings_note",
+      "value": "Choose a separate model and reasoning level for the in-app assistant. For short requests, use a faster model with less reasoning. Your main conversation keeps its current model."
+    },
+    {
+      "name": "assistant_test_open",
+      "value": "Test Assistant Launch"
+    }
+  ]
+}

@@ -1,0 +1,295 @@
+{
+  "name": "shell49-assistant",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.2
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Assistant"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Assistant"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-assistant_overlay_settings_title"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-assistant_overlay_settings_title"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "assistant-model"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "跟随主模型 (示例模型)",
+        "within": {
+          "id": "assistant-model"
+        }
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "id": "assistant-effort-unsupported"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "AssistantModel"
+    },
+    {
+      "tap": {
+        "id": "assistant-model"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "aux-inherit"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "aux-search"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "AssistantOptions"
+    },
+    {
+      "waitFor": {
+        "id": "aux-option-preview:示例推理模型"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "aux-option-preview:示例推理模型"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "text": "示例模型服务 / 示例推理模型",
+        "within": {
+          "id": "assistant-model"
+        }
+      },
+      "timeout": 16
+    },
+    {
+      "back": true,
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "assistant-test"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-assistant_overlay_settings_title"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-assistant_overlay_settings_title"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "assistant-model"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "示例模型服务 / 示例推理模型",
+        "within": {
+          "id": "assistant-model"
+        }
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "AssistantSaved"
+    },
+    {
+      "tap": {
+        "id": "assistant-model"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "aux-inherit"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "aux-inherit"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "text": "跟随主模型 (示例模型)",
+        "within": {
+          "id": "assistant-model"
+        }
+      },
+      "timeout": 16
+    },
+    {
+      "back": true,
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "assistant-test"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "assistant-test"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "ask-question"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "ask-quotation"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "ask-quick-0"
+      }
+    },
+    {
+      "tap": {
+        "id": "ask-question"
+      },
+      "settle": 1.2,
+      "expectChange": false
+    },
+    {
+      "type": "shorter"
+    },
+    {
+      "waitFor": {
+        "id": "ask-question",
+        "text": "shorter"
+      },
+      "timeout": 20
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "ask-main"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "ask-reply"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "within": {
+          "id": "ask-reply"
+        },
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "within": {
+          "id": "ask-reply"
+        },
+        "contains": "列表第二项"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "ask-main",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "AssistantReply"
+    },
+    {
+      "tap": {
+        "id": "ask-main"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "AssistantArchive"
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  }
+}
