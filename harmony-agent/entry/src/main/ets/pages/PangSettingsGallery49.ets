@@ -13,7 +13,19 @@ struct PangSettingsGallery49 {
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());
     this.unsubscribe=this.controller.subscribe(()=>{this.state=this.controller.shellProperties();});
-    void this.controller.initialize();
+    void this.prepare();
+  }
+  // MainHubScreensTest.barEditor uses the same project as the project hub test.
+  private async prepare():Promise<void>{
+    await this.controller.initialize();
+    const repo=this.controller.ports.chats;
+    const project=await repo.createLocalProject('工作');
+    const chat=await repo.create();
+    const turn=await repo.begin(chat,'季度复盘提纲','local synthetic','','chat');
+    await repo.finish(chat,turn.turnId,'completed','synthetic fixture response');
+    await repo.moveLocalConversation(chat,project);
+    await repo.create('preview');
+    this.controller.changed();
   }
   aboutToDisappear():void{this.unsubscribe();}
   build(){Column(){PangShellWorkspace({controller:this.controller,preview:true,gallerySettings:true})}.width('100%').height('100%')}

@@ -110,7 +110,7 @@ export struct TasksPages {
       // pages own theirs because the shell hides its hub while a page is open.
       if(this.name!=='Tasks'&&this.sizes().railVp>0){
         Column(){
-          PangHomeTabs({active:'tasks',vertical:true,galleryInSidebar:true,interactive:!this.state.busy,
+          PangHomeTabs({controller:this.controller,configured:this.state.appearance.barSlots,active:'tasks',vertical:true,galleryInSidebar:true,interactive:!this.state.busy,
             onSelectDesktop:()=>{this.controller?.openLinePage('DesktopSessions');},
             onSelect:(tab:PangHubTab)=>this.controller?.navigateHub(tab)})
         }.width(W.RailWidth).height('100%').id('tasks-workspace-rail')

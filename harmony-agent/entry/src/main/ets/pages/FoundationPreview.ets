@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { previewCatalog } from '../core/pang/model/previewCatalogAsset';
 import { util } from '@kit.ArkTS';
+import { previewMemoryRepository } from '../core/foundation/localMemoryPreviewFixture';
 import { previewController } from '../core/foundation/previewFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { PangShellWorkspace } from '../ui/pang/shell/PangShellWorkspace';
@@ -37,7 +38,8 @@ struct FoundationPreview {
   private rejectedDelete:boolean=false;
   private chatAttempts:number=0;
   @State private thinkingRequests:number=0;
-  private controller = previewController(false,undefined,{
+  private controller = previewController(true,undefined,{
+    localMemory:previewMemoryRepository(),
     // Test-only events at the actual transport and durable write boundaries.
     observeChatRequest:(prompt:string):void=>{
       this.chatAttempts++;

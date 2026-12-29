@@ -99,6 +99,7 @@ export function previewTerminalChunk(body:string):string{
 
 /** Preview-only data and transport. The production entry does not import this module. */
 export interface PreviewServices {
+  localMemory?:import('../eta/memory/agentMemoryRepository').AgentMemoryRepository;
   settingsGallery?:boolean;
   beforeLoad?:()=>void;
   profileSecrets?:SecretStorage;
@@ -208,7 +209,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   },()=>String(++nextSpeechEntry),profiles);
   const previewProjectUri='file://docs/Projects/Garden';
   const projectGrants=new Set<string>();
-  controller = new FoundationController({ elapsed:Date.now,cloudSpeech,
+  controller = new FoundationController({ elapsed:Date.now,memory:services.localMemory,cloudSpeech,
     projectDirectory:{
       async choose(){return previewProjectUri;},
       async retain(uri:string){

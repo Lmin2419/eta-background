@@ -22,6 +22,8 @@ import { SettingsActivity,settingsActivity,defaultModelPresentation } from '../.
 import { common } from '@kit.AbilityKit';
 import { openEtaLink } from '../../../platform/EtaTextActions';
 
+import { HubBarEditor,barSummary } from './HubBarEditor';
+
 @Component
 export struct PangSettingsHome {
   @Prop state:ShellState=emptyShellState();
@@ -377,9 +379,22 @@ export struct PangSettingsHome {
   @Builder private categoryCardRows(card:PangSettingsCategoryKey[]){
     Column(){ForEach(card,(key:PangSettingsCategoryKey)=>{this.categoryTile(key)},(key:PangSettingsCategoryKey)=>key)}
   }
+  @State private editingBar:boolean=false;
+  @Builder private editBar(){
+    HubBarEditor({controller:this.controller,configured:this.state.appearance.barSlots,onClose:()=>{this.editingBar=false;}})
+  }
   @Builder private usageRow(){
     EtaArrowPreference({controlId:'settings-home-usage',title:$r('app.string.pang_usage_title'),summary:$r('app.string.refine37_usage_summary'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_description'))},onAction:()=>{this.controller?.openLinePage('Usage');}})
     EtaPreferenceDivider()
+    if(this.controller?.ports.appearance){
+      Column(){
+        EtaArrowPreference({controlId:'settings-home-bar',title:$r('app.string.hub_bar_title'),
+          summary:barSummary(this.getUIContext(),this.state.appearance.barSlots),hasLeading:true,
+          startAction:()=>{this.glyph($r('app.media.ic_rounded_dashboard'))},onAction:()=>{this.editingBar=true;}})
+      }.width('100%').bindSheet($$this.editingBar,this.editBar,{height:SheetSize.FIT_CONTENT,showClose:false,
+        backgroundColor:$r('app.color.eta_transparent')})
+      EtaPreferenceDivider()
+    }
     EtaArrowPreference({controlId:'settings-home-onboarding',title:$r('app.string.onboarding_title'),
       summary:$r('app.string.hub_me_onboarding_summary'),hasLeading:true,
       startAction:()=>{this.glyph($r('app.media.ic_rounded_verified_user'))},onAction:()=>this.controller?.openLinePage('Onboarding')})

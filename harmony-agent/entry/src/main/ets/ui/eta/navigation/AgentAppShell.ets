@@ -327,7 +327,7 @@ export struct AgentAppShell {
       (this.state.screen === 'chat' || this.state.screen === 'projects' || this.state.screen === 'gallery' || this.state.screen === 'tasks');
   }
   @Builder private tabs(vertical: boolean) {
-    PangHomeTabs({active:this.hubTab(),vertical:vertical,galleryInSidebar:true,onSelectDesktop:()=>{this.controller?.openLinePage('DesktopSessions');},interactive:!this.state.busy,onSelect:(tab:PangHubTab)=>this.controller?.navigateHub(tab)})
+    PangHomeTabs({controller:this.controller,configured:this.state.appearance.barSlots,active:this.hubTab(),vertical:vertical,galleryInSidebar:true,onSelectDesktop:()=>{this.controller?.openLinePage('DesktopSessions');},interactive:!this.state.busy,onSelect:(tab:PangHubTab)=>this.controller?.navigateHub(tab)})
   }
   @Builder private navigationBody() {
     Navigation(this.pathStack) {

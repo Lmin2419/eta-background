@@ -1,10 +1,12 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/data/model/AppearanceSettings.kt,
 // data/repository/AppearanceSettingsRepository.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { decodeBar,encodeBar } from '../pang/shell/hubBar';
 import { ACCENTS, GLOWS, PRESETS, INITIAL_ACCENT } from './appearanceColors';
 export type AppearanceThemeMode='system'|'light'|'dark';
 export type AppearanceTopBarBlurStyle='gaussian'|'progressive';
 export interface AppearanceSettings {
+  barSlots?:string;
   customAccentArgb?:number;glowPalette?:string;themePreset?:string;
   themeMode:AppearanceThemeMode;monetEnabled:boolean;paletteStyle:string;accentColor:string;pureBlackEnabled:boolean;
   blurEnabled:boolean;runtimeGlowEnabled:boolean;taskCompletionAlertsEnabled:boolean;topBarBlurStyle:AppearanceTopBarBlurStyle;
@@ -14,6 +16,7 @@ export function normalizeInterfaceScale(value:number):number{return Number.isFin
 export function defaultAppearance():AppearanceSettings{return {themeMode:'system',monetEnabled:false,paletteStyle:'tonal_spot',customAccentArgb:INITIAL_ACCENT,glowPalette:'follow',themePreset:'classic',accentColor:'system',pureBlackEnabled:false,blurEnabled:true,runtimeGlowEnabled:true,taskCompletionAlertsEnabled:true,topBarBlurStyle:'gaussian',swipeDismissEnabled:true,predictiveBackEnabled:true,interfaceScale:1,showTurnStats:true,completionReviewEnabled:true};}
 export function normalizeAppearance(value:Partial<AppearanceSettings>):AppearanceSettings{
   const next={...defaultAppearance(),...value};next.themeMode=['system','light','dark'].includes(next.themeMode)?next.themeMode:'system';
+  if(next.barSlots!==undefined)next.barSlots=encodeBar(decodeBar(next.barSlots));
   next.topBarBlurStyle=next.topBarBlurStyle==='progressive'?'progressive':'gaussian';next.interfaceScale=normalizeInterfaceScale(next.interfaceScale);
   if (typeof next.monetEnabled!=='boolean') next.monetEnabled=false;
   if (!ACCENTS.includes(next.accentColor)&&next.accentColor!=='custom') next.accentColor='system';
