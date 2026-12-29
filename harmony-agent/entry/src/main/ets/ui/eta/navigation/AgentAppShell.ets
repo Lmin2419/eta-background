@@ -2,6 +2,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { DockMode,stageCanvasHeight } from '../../../core/eta/browser/chatBrowserDock';
 import { browserCompanionPaneWidth } from '../../../core/eta/browser/browserCompanion';
+import { BrowserHost } from '../../../platform/BrowserHost';
+import { BrowserReceipt,BrowserReceiptOwner,recordedBrowserReceipts } from '../../../core/eta/browser/browserStrip';
 import { BrowserPanel } from '../../../components/BrowserPanel';
 import { ConversationPanePanel } from '../components/ConversationPanePanel';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -82,6 +84,28 @@ export struct AgentAppShell {
     const messages=this.state.chat.messages;
     const last=messages[messages.length-1];
     return !!last&&last.kind==='assistant'&&last.isStreaming&&last.content.length>0;
+  }
+  @Provide('pangBrowserReceiptOwner') private browserReceipts:BrowserReceiptOwner={
+    read:(step:string):BrowserReceipt[]=>this.readReceipts(step),
+    watch:(update:()=>void):()=>void=>{
+      const host=BrowserHost.current;
+      if(!host||host.owner!==this.state.chat.id)return ()=>{};
+      return host.receipts.watch(update);
+    },
+    open:(step:string):void=>{
+      const id=this.state.chat.id;
+      if(!this.controller?.canConfirmTool(id)||!this.readReceipts(step).length)return;
+      if(this.controller.browserAvailable(id)){this.browserReopen++;return;}
+      this.controller.toggleBrowser();
+    }
+  };
+  private readReceipts(step:string):BrowserReceipt[]{
+    const fallback=recordedBrowserReceipts(this.state.chat.messages,step);
+    if(!fallback.length)return [];
+    const current=BrowserHost.current;
+    if(!current||current.owner!==this.state.chat.id||!current.frameReady())return fallback;
+    const live=current.receipts.read();
+    return live.length?live:fallback;
   }
   private openBrowser():void{
     if(this.state.browserOpen&&this.browserMode==='hidden'&&this.browserWidthVp===0){this.browserReopen++;return;}

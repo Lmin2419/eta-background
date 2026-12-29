@@ -1,6 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentWorkProcess.kt,
 // AgentWorkSteps.kt and AgentToolActivity.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { browserReceiptAction } from '../../../core/eta/browser/browserStrip';
+import { BrowserReceiptStrip } from '../../pang/chat/BrowserReceiptStrip';
 import { AgentChatMessageUi, ThinkingMessageUi, ToolActivityMessageUi } from '../../../core/eta/model/conversation';
 import { AgentWorkStep, WorkToolGroup, AgentWorkSummary, toWorkSteps, workSummary, outcomeLine } from '../../../core/eta/agentWorkSteps';
 import { MarkdownRenderStore } from '../../../core/eta/markdown/markdownRendering';
@@ -73,14 +75,18 @@ class ToolCallSlot {
 struct ToolActivityRow {
   @Prop tool:ToolActivityMessageUi={kind:'tool',id:'',toolName:'',status:'Unknown',argumentsSummary:'',command:null,resultSummary:null,imageCount:0};
   @State private expanded:boolean=false;
-  private details():boolean {return !!this.tool.command||!!this.tool.resultSummary&&this.tool.resultSummary.trim()!==outcomeLine(this.tool);}
+  private browserReceipt():boolean{return this.tool.status==='Success'&&!!browserReceiptAction(this.tool.toolName);}
+  private details():boolean {return this.browserReceipt()||!!this.tool.command||!!this.tool.resultSummary&&this.tool.resultSummary.trim()!==outcomeLine(this.tool);}
   build(){Column(){Row(){Column(){Text(this.tool.argumentsSummary||workToolLabel(this.tool.toolName)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'));if(outcomeLine(this.tool)){Text(outcomeLine(this.tool)||'').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}else if(localTimeStatus(this.tool)){Text(localTimeStatus(this.tool)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}}.layoutWeight(1).alignItems(HorizontalAlign.Start)
     if(this.details()){Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.eta_message_chevron'))}
   }.width('100%').constraintSize({minHeight:S.Dp48}).padding({top:S.Dp6,bottom:S.Dp6,right:S.Dp8}).accessibilityGroup(true)
+      .id(this.browserReceipt()?'browser-step-'+this.tool.toolName:'')
       .accessibilityDescription(this.details()?
         this.getUIContext().getHostContext()?.resourceManager.getStringSync((this.expanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand')).id)||'':'')
       .onClick(this.details()?()=>{this.expanded=!this.expanded;}:undefined)
-    if(this.expanded){Column({space:S.Dp8}){if(this.tool.command){Column(){Row(){Text(this.tool.argumentsSummary||$r('app.string.shell_command')).fontSize(F.Footnote2).layoutWeight(1);MarkdownCopyButton({text:this.tool.command})};Scroll(){Text(this.tool.command).fontFamily(EtaFontFamilies.Normal).fontSize(F.Footnote2).copyOption(CopyOptions.LocalDevice)}.scrollable(ScrollDirection.Horizontal)}.padding(S.Dp12).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}if(this.tool.resultSummary){Text(this.tool.resultSummary).fontColor($r('app.color.miuix_on_surface_variant_summary')).fontSize(F.Footnote2).maxLines(S.Dp12).textOverflow({overflow:TextOverflow.Ellipsis}).copyOption(CopyOptions.LocalDevice).width('100%').padding({left:S.Dp12,right:S.Dp12,top:S.Dp10,bottom:S.Dp10}).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}}.width('100%').alignItems(HorizontalAlign.Start).padding({top:S.Dp2,bottom:S.Dp8,right:S.Dp4})}
+    if(this.expanded){Column({space:S.Dp8}){
+      if(this.browserReceipt()){BrowserReceiptStrip({ownerId:this.tool.id})}
+      if(this.tool.command){Column(){Row(){Text(this.tool.argumentsSummary||$r('app.string.shell_command')).fontSize(F.Footnote2).layoutWeight(1);MarkdownCopyButton({text:this.tool.command})};Scroll(){Text(this.tool.command).fontFamily(EtaFontFamilies.Normal).fontSize(F.Footnote2).copyOption(CopyOptions.LocalDevice)}.scrollable(ScrollDirection.Horizontal)}.padding(S.Dp12).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}if(this.tool.resultSummary){Text(this.tool.resultSummary).fontColor($r('app.color.miuix_on_surface_variant_summary')).fontSize(F.Footnote2).maxLines(S.Dp12).textOverflow({overflow:TextOverflow.Ellipsis}).copyOption(CopyOptions.LocalDevice).width('100%').padding({left:S.Dp12,right:S.Dp12,top:S.Dp10,bottom:S.Dp10}).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}}.width('100%').alignItems(HorizontalAlign.Start).padding({top:S.Dp2,bottom:S.Dp8,right:S.Dp4})}
   }.width('100%')}
 }
 @Component
@@ -120,9 +126,16 @@ struct WorkStepView {
   }
   build(){
       Row(){Stack({alignContent:Alignment.Top}){
-        if(!this.slot.last){Divider().vertical(true).strokeWidth(S.Dp1).color($r('app.color.eta_markdown_divider')).height('100%')}
+        // A 100% height divider measures against the chat viewport and would
+        // push the next tool below the composer. Paint the connector instead.
         Stack(){Image(this.slot.value.kind==='single'&&this.slot.value.message.kind==='thinking'?$r('app.media.ic_rounded_lightbulb'):this.slot.value.kind==='group'?workIcon(this.slot.value.toolName):this.slot.value.message.kind==='tool'?workIcon(this.slot.value.message.toolName):$r('app.media.ic_rounded_build')).width(S.Dp12).height(S.Dp12).fillColor(this.failed()?$r('app.color.miuix_error'):$r('app.color.miuix_primary'))}.width(C.WorkNodeSize).height(C.WorkNodeSize).borderRadius(C.WorkNodeSize).backgroundColor($r('app.color.miuix_secondary_container')).margin({top:(S.Dp48-C.WorkNodeSize)/2})
       }.width(C.WorkGutterWidth).alignSelf(ItemAlign.Stretch).margin({right:C.WorkGutterGap})
+        .linearGradient({angle:90,colors:[
+          [Color.Transparent,(C.WorkGutterWidth-S.Dp1)/(2*C.WorkGutterWidth)],
+          [this.slot.last?Color.Transparent:$r('app.color.eta_markdown_divider'),(C.WorkGutterWidth-S.Dp1)/(2*C.WorkGutterWidth)],
+          [this.slot.last?Color.Transparent:$r('app.color.eta_markdown_divider'),(C.WorkGutterWidth+S.Dp1)/(2*C.WorkGutterWidth)],
+          [Color.Transparent,(C.WorkGutterWidth+S.Dp1)/(2*C.WorkGutterWidth)]
+        ]})
       Column(){this.content()}.layoutWeight(1)
       }.width('100%').alignItems(VerticalAlign.Top)
   }

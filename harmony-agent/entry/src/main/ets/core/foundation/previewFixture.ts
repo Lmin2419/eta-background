@@ -24,6 +24,7 @@ import { FoundationController } from './controller';
 import { ModelPresetRepository } from '../pang/model/modelPresets';
 import { PangLocalRoleRepository } from '../role/localRoleLibrary';
 import { previewSystemCall } from './previewSystemTools';
+import { BROWSER_TOOLS } from '../browser';
 import { WEB_TOOLS } from '../webTools';
 import { HttpTransport } from '../model';
 import { array, object } from '../eta/protocol/providerTypes';
@@ -133,6 +134,12 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
           const payload=typeof last.content==='string'?last.content:object(array(last.content)[0])?.text;
           const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
           if(systemCall){chunk(systemCall);return;}
+          if(payload==='receipts-49'){
+            const calls=['browser_read','browser_input'].map((name,index)=>({index,id:'browser-49-'+index,type:'function',
+              function:{name,arguments:'{}'}}));
+            chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:calls},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
+            return;
+          }
         }
         if(last?.role==='user'&&(last.content==='search-fixture-45'||object(array(last.content)[0])?.text==='search-fixture-45')){
           const call={index:0,id:'fixture-45',type:'function',function:{name:'web_search',arguments:JSON.stringify({query:'Fixture weather'})}};
@@ -223,9 +230,12 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     mcpTransport:services.mcpTransport||(()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}})),
     backup:previewBackup(chatData,profileData,draftData),
     attachments:attachmentPreviewShelf(),
-    chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
+    chatTools:(id:string)=>({definitions:[...(controller.browserAvailable(id)&&!toolSettings.disabledTools().includes('browser_use')?BROWSER_TOOLS:[]),...WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search'))],device:{
       invalidate(){},
       execute:async(_name,_args,control)=>{
+        if(_name==='browser_input'||_name==='browser_read'){
+          control.check();return {ok:true,message:'Fixture task completed'};
+        }
         await new Promise(resolve=>setTimeout(resolve,2200));
         control.check();
         return {ok:true,data:{results:[{title:'Fixture forecast: sunny'}]}};

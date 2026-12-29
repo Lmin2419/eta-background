@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "browser_stage_receipt_strip",
+      "value": "操作轨迹回执"
+    },
+    {
+      "name": "browser_stage_sensitive_hidden",
+      "value": "隐私输入已隐藏"
+    }
+  ]
+}

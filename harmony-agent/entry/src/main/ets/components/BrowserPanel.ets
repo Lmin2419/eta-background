@@ -573,6 +573,7 @@ export struct BrowserPanel {
         .onHttpErrorReceive((event)=>this.loadFailed(event?.request))
         .onPageEnd((event)=>{this.loaded(event?.url||'');})
         .onTouch((event:TouchEvent)=>{
+          if(event.type===TouchType.Down)this.host.receipts.protect();
           if(event.type===TouchType.Down&&this.companion()&&!this.manual)this.setManual(true);
           this.host.invalidate();
         })

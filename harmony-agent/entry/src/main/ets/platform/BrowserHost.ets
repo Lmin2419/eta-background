@@ -1,6 +1,7 @@
 import { image } from '@kit.ImageKit';
 import { util } from '@kit.ArkTS';
 import { webview } from '@kit.ArkWeb';
+import { BrowserReceiptHistory } from '../core/eta/browser/browserStrip';
 import { BrowserPort, BrowserTools } from '../core/browser';
 import { BrowserPanels, captureVisiblePage, uniformBlank } from '../core/eta/browser/browserPanelState';
 
@@ -14,6 +15,7 @@ export class BrowserHost implements BrowserPort {
   onAgentUse?:()=>void;
   setPaused(value:boolean):void{
     if(this.paused===value)return;
+    if(value)this.receipts.protect();
     this.paused=value;this.invalidate();
   }
   frameReady():boolean{return this.attached&&this.visible()&&BrowserHost.panels.owns(this,this.owner);}
@@ -21,6 +23,7 @@ export class BrowserHost implements BrowserPort {
     if(!this.ready())return;
     this.onAgentUse?.();
   }
+  readonly receipts:BrowserReceiptHistory=new BrowserReceiptHistory();
   owner='';
   tools:BrowserTools=new BrowserTools(this);
   private revision=0;
@@ -35,13 +38,13 @@ export class BrowserHost implements BrowserPort {
     this.width=x;this.height=y;this.invalidate();
   }
   activate(id:string,onDetach?:()=>void):void{
-    this.owner=id;this.paused=false;this.visible=()=>true;
+    this.receipts.clear();this.owner=id;this.paused=false;this.visible=()=>true;
     BrowserHost.panels.attach(this,id,()=>{this.invalidate();onDetach?.();});
   }
   ready():boolean{return !this.paused&&this.frameReady();}
   release(id:string):void{
     BrowserHost.panels.release(this,id);
-    if(this.owner===id){this.attached=false;this.owner='';this.visible=()=>false;}
+    if(this.owner===id){this.receipts.clear();this.attached=false;this.owner='';this.visible=()=>false;}
   }
   invalidate():void{this.revision++;this.tools.invalidate();}
   async navigate(url:string):Promise<void>{
