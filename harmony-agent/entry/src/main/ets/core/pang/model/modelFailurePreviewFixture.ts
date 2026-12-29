@@ -1,5 +1,6 @@
 // Synthetic own-app Previewer only; production does not import this fixture.
 // Match the final explicit plain-text user request exactly. No network or tool behavior.
+import { planTools } from '../chat/planTool';
 import { modelNetworkFailure } from './networkFailure';
 import { AgentModelFailure } from '../../eta/protocol/agentModelFailure';
 import { array, object } from '../../eta/protocol/providerTypes';
@@ -25,7 +26,14 @@ function ordinaryFinalText(body:string):string {
       names.sort();
       const search=names.length===1&&names[0]==='web_search';
       const home=names.length===3&&names[0]==='calendar_draft'&&names[1]==='system_status'&&names[2]==='web_search';
-      if(!search&&!home)return '';
+      // The registered planner carries its complete schema. The standalone
+      // and home transports retain their exact sets, including duplicate checks.
+      const planner=names.filter(name=>name==='update_plan').length===1&&
+        array(request.tools).some(row=>JSON.stringify(row)===JSON.stringify(planTools().definitions[0]));
+      const planned=planner&&(
+        (names.length===2&&names[0]==='update_plan'&&names[1]==='web_search')||
+        (names.length===4&&names[0]==='calendar_draft'&&names[1]==='system_status'&&names[2]==='update_plan'&&names[3]==='web_search'));
+      if(!search&&!home&&!planned)return '';
     }
     const messages=array(request.messages),last=object(messages[messages.length-1]);
     if(last?.role!=='user'||Object.prototype.hasOwnProperty.call(last,'tool_calls'))return '';
