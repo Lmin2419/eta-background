@@ -4,6 +4,8 @@ import { schedulePreset } from '../pang/tasks/schedulePresets';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
+import { AskSession49, AskState, AskEdit, AskInput, Asked } from '../pang/shell/askSession49';
+import { answerQuestion, quotedText, shareQuestion } from '../pang/shell/askActivity49';
 import { normalizeSharedContent,ShareRecord } from '../pang/shell/incomingShare';
 import { voiceReply } from '../speech/voiceConversation';
 import { VoicePreferencesRepository, VoicePreferences } from '../speech/voicePreferences';
@@ -99,6 +101,7 @@ export interface ChatView {
 }
 export interface DiagnosticView { facts: DiagnosticFact[]; lines: string[]; total: number }
 export interface ShellState {
+  ask?:AskState;
   runningCount?:number; pendingDesktopCount?:number; greetingHour?:number;
   browserOpen?:boolean;
   voice:VoiceState;
@@ -333,7 +336,7 @@ export class FoundationController {
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
-      runningCount:this.runtime.activeCount(),browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
+      ask:this.ask.snapshot(),runningCount:this.runtime.activeCount(),browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { earlierTurns,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
@@ -698,6 +701,7 @@ export class FoundationController {
     this.navigate('localRoles');return this.navigation.screen==='localRoles';
   }
   back(): boolean {
+    if(this.ask.close())return true;
     if(this.savingSelection&&this.localSelection.active())return true;
     if(this.browserAvailable(this.ports.chats.selectedId)){this.toggleBrowser();return true;}
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
@@ -825,6 +829,55 @@ export class FoundationController {
     return operation;
   }
   /** Receive grants in launch order. Native sharing never starts a model request. */
+  readonly ask=new AskSession49({
+    changed:()=>this.changed(),
+    complete:request=>answerQuestion(request,this.ports.profiles,this.selection(),()=>this.ports.transport(),()=>this.ports.uuid()),
+    open:(input,question,turns)=>this.openAsked(input,question,turns),
+    replace:(edit,body)=>this.replaceAsked(edit,body)
+  });
+  async askShared(rows:ShareRecord[],self:string):Promise<void>{
+    if(!await this.launcherReady())return;
+    this.promptOnForeground='';
+    this.ask.present(shareQuestion(rows,self));
+  }
+  askDraft(chat:string,start:number,end:number):boolean{
+    if(!this.ready||this.busy||chat!==this.ports.chats.selectedId||this.edits.has(chat)||this.localSelection.active()||this.ask.snapshot())return false;
+    const original=this.ports.drafts.message(chat).text;
+    if(start===end){start=0;end=original.length;}
+    if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<=start||end>original.length)return false;
+    const raw=original.slice(start,end),selection=quotedText(raw);
+    if(!selection)return false;
+    this.voice.stop();
+    this.ask.present({selection,edit:selection===raw?{chat,original,start,end}:undefined});
+    return true;
+  }
+  private async replaceAsked(edit:AskEdit,body:string):Promise<boolean>{
+    const drafts=this.ports.drafts;
+    if(this.busy||this.edits.has(edit.chat)||this.ports.chats.selectedId!==edit.chat||drafts.message(edit.chat).text!==edit.original)return false;
+    const next=edit.original.slice(0,edit.start)+body+edit.original.slice(edit.end);
+    try{
+      drafts.setMessage(edit.chat,next);drafts.rememberText(edit.chat);
+      await drafts.flush();this.inputVersion++;return true;
+    }catch(_){
+      if(drafts.message(edit.chat).text===next)drafts.setMessage(edit.chat,edit.original);
+      return false;
+    }
+  }
+  private async openAsked(input:AskInput,question:string,turns:Asked[]):Promise<boolean>{
+    if(!turns.length){
+      const rows:ShareRecord[]=(input.share?.files??[]).map(file=>({uri:file.uri,type:file.image?'general.image':'general.file'}));
+      rows.push({text:[input.selection,question].filter(Boolean).join('\n\n')});
+      return this.receiveShare(rows,input.self||'');
+    }
+    return this.action(async()=>{
+      const previous=this.ports.chats.selectedId,choice=this.selection();
+      if(!this.ports.chats.get(previous)?.turns.length)this.ports.drafts.rememberText(previous);
+      await this.ports.drafts.flush();
+      await this.ports.chats.openAskedConversation(input.selection,turns,choice?.profileId||'',choice?.model||'');
+      this.localSelection.clear();this.pickerSession.cancel();this.mutation=null;this.paneMutation=null;
+      this.navigation.clearLocalPanel();this.search='';this.inputVersion++;this.navigation.push('chat');
+    });
+  }
   receiveShare(rows:ShareRecord[],selfBundle:string):Promise<boolean>{
     const operation=this.incoming.then(async()=>{
       if(!await this.launcherReady())return false;
