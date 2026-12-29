@@ -407,6 +407,11 @@ export struct DesktopSchedules {
             this.rowCaption({label:' · '})
             this.rowCaption({label:$r('app.string.desktop_schedule_next','')})
             this.rowCaption({label:this.dateValue(item.scheduledAt)})
+          }else if(item.status==='active'&&item.target==='session'){
+            // A create acknowledgement may lack scheduledAt until the next
+            // schedule list event. Still identify the chosen conversation.
+            this.rowCaption({label:' · '})
+            this.rowCaption({label:this.target(item)})
           }else if(item.status==='ended'&&this.moment(item.last)){
             this.rowCaption({label:' · '})
             this.rowCaption({label:$r('app.string.desktop_schedule_last','')})
