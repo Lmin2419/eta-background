@@ -136,8 +136,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
           const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
           if(systemCall){chunk(systemCall);return;}
         }
-        if(last?.role==='user'&&(last.content==='sources-49'||object(array(last.content)[0])?.text==='sources-49')){
-          const call={index:0,id:'source-search-49',type:'function',function:{name:'web_search',arguments:JSON.stringify({query:'sources-49'})}};
+        const sourcesQuery=last?.role==='user'?(typeof last.content==='string'?last.content:object(array(last.content)[0])?.text):'';
+        if(sourcesQuery==='sources-49'||sourcesQuery==='many-sources-49'){
+          const call={index:0,id:'source-search-49',type:'function',function:{name:'web_search',arguments:JSON.stringify({query:sourcesQuery})}};
           chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
           return;
         }
@@ -258,6 +259,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       execute:async(_name,_args,control)=>{
         await new Promise(resolve=>setTimeout(resolve,2200));
         control.check();
+        if(_args.query==='many-sources-49')return {ok:true,data:{results:Array.from({length:16},(_,i)=>({
+          title:'气象报告 '+(i+1),url:'https://weather.example/forecast/'+(i+1)
+        }))}};
         if(_args.query==='sources-49')return {ok:true,data:{results:[
           {title:'今日天气',url:'https://www.weather.example/today'},
           {title:'明日风力',url:'https://wind.example/preview'}

@@ -106,5 +106,13 @@
   {
     "file": "library49-citations-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "library49-sheet-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "library49-sheet-scroll-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

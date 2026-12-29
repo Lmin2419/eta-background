@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "hig_sheet_expand",
+      "value": "Expand Sheet"
+    },
+    {
+      "name": "hig_sheet_half",
+      "value": "Use Half Height"
+    }
+  ]
+}

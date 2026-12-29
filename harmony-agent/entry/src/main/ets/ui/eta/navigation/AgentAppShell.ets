@@ -66,6 +66,7 @@ export struct AgentAppShell {
   private legacyCharacterBack:(()=>boolean)|null=null;
   private attachLegacyCharacterBack(handler:()=>boolean):()=>void{this.legacyCharacterBack=handler;return ()=>{if(this.legacyCharacterBack===handler)this.legacyCharacterBack=null;};}
   @State private browserWidthVp:number=0;
+  @Provide('pangSheetViewport') private sheetViewport:number=0;
   @State private widthVp: number = S.Dp0;
   @State private sheetVisible: boolean = false;
   aboutToAppear(): void { this.sync(); }
@@ -350,6 +351,7 @@ export struct AgentAppShell {
         }
       }.layoutWeight(1).height('100%')
     }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background'))
-      .onAreaChange((_old, area) => {const width=Number(area.width);if(this.widthVp!==width)this.widthVp=width;})
+      .onAreaChange((_old, area) => {const width=Number(area.width);if(this.widthVp!==width)this.widthVp=width;
+        const height=Number(area.height);if(height>0&&height!==this.sheetViewport)this.sheetViewport=height;})
   }
 }
