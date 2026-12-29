@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_speech_replace",
+      "value": "重新設定語音憑證"
+    },
+    {
+      "name": "pang_speech_replace_confirm",
+      "value": "這會清除無法讀取的語音辨識、朗讀和物件儲存憑證。請先重試，確認無法還原後再重新填寫。模型服務的金鑰不受影響。"
+    }
+  ]
+}

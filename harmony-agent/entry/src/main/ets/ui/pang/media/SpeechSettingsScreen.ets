@@ -1,3 +1,5 @@
+import { SpeechCredentialsLost } from '../../../core/speech/cloudSpeech';
+import { SpeechCredentialWarning } from './SpeechCredentialWarning';
 // Adapted from ui/voice/SpeechSettingsScreen.kt, SpeechRecognitionScreen.kt and SpeechSynthesisScreen.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
@@ -32,6 +34,7 @@ export struct SpeechSettingsScreen {
   @State private hasDeepKey:boolean=false;
   private engines:SpeechEngine[]=['system','flash','file','mimo','deepseek','openai'];
   @State private lost:boolean=false;
+  private credentialFailure:SpeechCredentialsLost|undefined=undefined;
   private disposed:boolean=false;
   private change:number=0;
   @State private synthesis:boolean=false;
@@ -70,8 +73,14 @@ export struct SpeechSettingsScreen {
       this.connections=saved.asr||asrDefaults();this.tts=saved.tts||ttsDefaults();
       this.hasDeepKey=!!this.controller?.ports.profiles.document.profiles.some(profile=>profile.isBuiltIn===true&&
         profile.id==='builtin-deepseek'&&profile.hasApiKey===true&&/^https:\/\/api\.deepseek\.com(\/|$)/i.test(speechRoot(profile.baseUrl)));
-      this.accountLoaded=true;
-    }catch(_){this.controller?.log('storage','speech.settings.load',this.route);if(!this.disposed)this.lost=true;}
+      this.accountLoaded=true;this.lost=false;this.credentialFailure=undefined;
+    }catch(error){
+      this.controller?.log('storage',error instanceof SpeechCredentialsLost?'speech.credentials.read':'speech.settings.load',this.route);
+      if(!this.disposed){
+        this.credentialFailure=error instanceof SpeechCredentialsLost?error:undefined;
+        this.lost=true;
+      }
+    }
   }
   private modified():void{
     this.change++;this.feedback=0;this.result='';this.controller?.voice.stop();
@@ -281,7 +290,9 @@ export struct SpeechSettingsScreen {
     if(this.engine!=='system'){
       this.note($r('app.string.microphone_reason'))
       this.note(this.asrNote())
-      if(this.lost){this.note($r('app.string.speech_load_failed'))}
+      if(this.lost){
+      SpeechCredentialWarning({controller:this.controller,failure:this.credentialFailure,retry:()=>this.loadAccount()})
+    }
       else if(this.accountLoaded){
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_connection')})
         if(isProviderEngine(this.engine)){
@@ -482,7 +493,9 @@ export struct SpeechSettingsScreen {
     }.width('100%')
   }
   @Builder private cloudSpeaker(){
-    if(this.lost){this.note($r('app.string.speech_load_failed'))}
+    if(this.lost){
+      SpeechCredentialWarning({controller:this.controller,failure:this.credentialFailure,retry:()=>this.loadAccount()})
+    }
     else if(this.accountLoaded){
       EtaPreferenceGroupTitle({title:$r('app.string.speech_group_connection')})
       if(this.speaker==='qwen'||this.speaker==='doubao'){

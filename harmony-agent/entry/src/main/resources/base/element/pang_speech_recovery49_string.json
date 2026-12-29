@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_speech_replace",
+      "value": "重新配置语音凭据"
+    },
+    {
+      "name": "pang_speech_replace_confirm",
+      "value": "这会清除无法读取的语音识别、播报和对象存储凭据。请先重试，确认无法恢复后再重新填写。模型服务的密钥不受影响。"
+    }
+  ]
+}

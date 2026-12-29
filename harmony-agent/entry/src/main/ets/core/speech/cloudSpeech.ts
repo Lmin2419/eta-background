@@ -36,6 +36,12 @@ export function cloudReady(engine:SpeechEngine,account:CloudAccount):boolean{
   return engine==='system'||!!account&&typeof account.international==='boolean'&&validHeader(account.key)&&(engine==='flash'||engine==='file'&&validOss(account.oss));
 }
 
+// The alias identifies the exact unreadable entry. A second attempt must not
+// discard a working account or a credential written by another page.
+export class SpeechCredentialsLost extends Error {
+  constructor(readonly alias:string){super('speech credentials');}
+}
+
 /** Only a generated pointer lives in the document store. Rotation publishes
  * the replacement ASSET entry before removing the previous one. */
 export class CloudSpeechStore {
@@ -69,7 +75,11 @@ export class CloudSpeechStore {
       data='';
       for(let i=0;i<parts;i++){
         if(remove)await this.secrets.remove(name+'-'+i);
-        else data+=await this.secrets.get(name+'-'+i);
+        else{
+          const chunk=await this.secrets.get(name+'-'+i);
+          if(!chunk)throw Error('speech credentials');
+          data+=chunk;
+        }
       }
     }
     if(remove)await this.secrets.remove(name);
@@ -93,6 +103,10 @@ export class CloudSpeechStore {
   async read():Promise<CloudAccount>{
     const name=await this.alias();
     if(!name)return emptyCloud();
+    try{return await this.readAccount(name);}
+    catch(_){throw new SpeechCredentialsLost(name);}
+  }
+  private async readAccount(name:string):Promise<CloudAccount>{
     let account:CloudAccount;
     try{account=JSON.parse(await this.readAsset(name)) as CloudAccount;}
     catch(_){throw Error('speech credentials');}
@@ -108,6 +122,25 @@ export class CloudSpeechStore {
     }
     if(account.tts&&allTtsProviders.some(provider=>!validTts(provider,account.tts![provider],false)))throw Error('speech credentials');
     return account;
+  }
+  // Called only after showing the affected account types and an explicit
+  // reset confirmation. Failed writes keep the old pointer for a later retry.
+  recover(failure:SpeechCredentialsLost):Promise<void>{
+    const next=this.tail.then(async()=>{
+      const previous=await this.alias();
+      if(!previous||previous!==failure.alias)throw Error('speech credentials changed');
+      try{await this.readAccount(previous);return;}catch(_){}
+      const name='speech-'+this.uuid();
+      if(name===previous||!/^speech-[a-zA-Z0-9_-]{1,80}$/.test(name))throw Error('speech credentials');
+      await this.writeAsset(name,JSON.stringify(emptyCloud()));
+      try{
+        if(previous!==await this.alias())throw Error('speech credentials changed');
+        await this.pointer.write(name);
+      }catch(e){await this.readAsset(name,true).catch(()=>{});throw e;}
+      await this.readAsset(previous,true).catch(()=>{});
+    });
+    this.tail=next.catch(()=>{});
+    return next;
   }
   save(change:Partial<CloudAccount>):Promise<void>{
     const patch={...change,...(change.tts?{tts:JSON.parse(JSON.stringify(change.tts)) as TtsConnections}:{}),...(change.asr?{asr:JSON.parse(JSON.stringify(change.asr)) as AsrConnections}:{}),...(change.oss?{oss:{...change.oss}}:{})};
