@@ -438,15 +438,16 @@ export class DesktopClient {
     if(!data)return this.state.requestError||'request';
     await this.schedules();return '';
   }
-  async scheduleAction(item:DeskSchedule,action:string):Promise<void>{
-    if(!this.state.features.includes('schedule')||!['run','delete','pause','resume'].includes(action))return;
+  async scheduleAction(item:DeskSchedule,action:string):Promise<boolean>{
+    if(!this.state.features.includes('schedule')||!['run','delete','pause','resume'].includes(action))return false;
     const scheduleId=item.id,expectedUpdatedAt=item.updatedAt||undefined;
-    if(action!=='delete'&&(this.state.features.includes('schedule-reminders')||item.status==='ended'))return;
-    if(action==='run'&&item.running)return;
+    if(action!=='delete'&&(this.state.features.includes('schedule-reminders')||item.status==='ended'))return false;
+    if(action==='run'&&item.running)return false;
     const result=action==='delete'?await this.mutate('schedule.delete',{scheduleId,expectedUpdatedAt}):
       action==='run'?await this.mutate('schedule.run',{scheduleId}):
       await this.mutate('schedule.edit',{scheduleId,expectedUpdatedAt,patch:{active:action==='resume'}});
     if(result||this.state.requestError==='conflict')await this.schedules();
+    return !!result;
   }
   private can(feature:string):boolean{
     return this.online&&this.state.loaded&&!!this.state.sessionId&&this.state.features.includes(feature);

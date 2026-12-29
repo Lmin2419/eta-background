@@ -525,6 +525,10 @@
       "value": "删除这个任务？"
     },
     {
+      "name": "desktop_schedule_deleted",
+      "value": "已删除"
+    },
+    {
       "name": "desktop_schedule_edit",
       "value": "修改"
     },
@@ -621,12 +625,20 @@
       "value": "上次 %1$s"
     },
     {
+      "name": "desktop_schedule_last_label",
+      "value": "上次执行"
+    },
+    {
       "name": "desktop_schedule_new",
       "value": "新建任务"
     },
     {
       "name": "desktop_schedule_next",
       "value": "下次 %1$s"
+    },
+    {
+      "name": "desktop_schedule_next_label",
+      "value": "下次执行"
     },
     {
       "name": "desktop_schedule_no_sessions",
@@ -721,8 +733,20 @@
       "value": "立即执行"
     },
     {
+      "name": "desktop_schedule_run_started",
+      "value": "已发给电脑"
+    },
+    {
       "name": "desktop_schedule_running",
       "value": "正在执行"
+    },
+    {
+      "name": "desktop_schedule_saved",
+      "value": "已保存"
+    },
+    {
+      "name": "desktop_schedule_status",
+      "value": "状态"
     },
     {
       "name": "desktop_schedule_target_new",
@@ -919,6 +943,14 @@
     {
       "name": "desktop_working_hint",
       "value": "电脑正在执行…"
+    },
+    {
+      "name": "scheduled_editor_section_content",
+      "value": "任务内容"
+    },
+    {
+      "name": "scheduled_editor_trigger_time",
+      "value": "触发时间"
     },
     {
       "name": "speech_list_separator",

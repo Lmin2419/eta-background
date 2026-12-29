@@ -233,3 +233,11 @@ desktop_stats_rounds
 desktop_stats_total
 desktop_stats_more
 desktop_stats_less
+desktop_schedule_next_label
+desktop_schedule_last_label
+desktop_schedule_status
+desktop_schedule_run_started
+desktop_schedule_deleted
+desktop_schedule_saved
+scheduled_editor_trigger_time
+scheduled_editor_section_content
