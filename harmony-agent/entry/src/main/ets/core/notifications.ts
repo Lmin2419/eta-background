@@ -68,7 +68,10 @@ export class TaskNotifications {
         task=await this.ledger.update(task.id,t=>{t.posted=true;});view.updateOnly=false;
       }
       if(terminal(task.state)&&!task.alerted){
-        view.alert=!this.restored.has(task.id)&&completionShouldAlert(task.state,this.alertsEnabled,await this.driver.canAlert(),task.dismissed,task.alerted);
+        // Android AgentExecutionService schedules the same banner for success,
+        // failure and a user stop. Phone-operation notices keep their own policy.
+        const outcome=task.chatRunId&&['failed','cancelled'].includes(task.state)?'completed':task.state;
+        view.alert=!this.restored.has(task.id)&&completionShouldAlert(outcome,this.alertsEnabled,await this.driver.canAlert(),task.dismissed,task.alerted);
         // Consume the completion attempt even while locked. Unlocking must never replay a stale alert.
         await this.ledger.update(task.id,t=>{t.alerted=true;});
       }

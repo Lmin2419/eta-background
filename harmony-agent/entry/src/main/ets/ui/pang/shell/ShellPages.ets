@@ -7,8 +7,7 @@ import { onboardingModelReady } from '../../../core/pang/shell/onboarding49';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaTextButton } from '../../eta/components/EtaControls';
-import { notificationManager } from '@kit.NotificationKit';
-import { readSettingsPermissions } from '../../../platform/SettingsPermissions';
+import { readSettingsPermissions,openTaskNotificationSettings,watchSettingsReturn } from '../../../platform/SettingsPermissions';
 import { abilityAccessCtrl } from '@kit.AbilityKit';
 import { common } from '@kit.AbilityKit';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
@@ -38,7 +37,14 @@ export struct ShellPages {
     }catch(_){this.micFailed=true;this.controller?.log('app','settings.microphone','Request failed');}
     finally{this.pending=false;this.refresh();}
   }
-  aboutToAppear():void{this.refresh();}
+  private unwatch?:()=>void;
+  aboutToAppear():void{
+    this.refresh();
+    if(this.name==='Permissions'){
+      this.unwatch=watchSettingsReturn(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.refresh());
+    }
+  }
+  aboutToDisappear():void{this.unwatch?.();}
   private refresh():void{
     // A denied permission leaves enabled=false. The error must be observed
     // independently of the switch value, including after the page reopens.
@@ -64,8 +70,8 @@ export struct ShellPages {
     this.failed=false;this.pending=true;
     try{
       const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
-      await notificationManager.openNotificationSettingsWithResult(context);
-    }catch(_){this.failed=true;}
+      await openTaskNotificationSettings(context);
+    }catch(_){this.failed=true;this.controller?.log('app','settings.notifications.open','');}
     finally{this.pending=false;this.refresh();}
   }
   @Builder private permissions(){

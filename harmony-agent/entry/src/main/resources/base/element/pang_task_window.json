@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "pang_task_screen_window",
+      "value": "仅在 PANG 窗口显示时有效。不会主动点亮已熄灭的屏幕。"
+    }
+  ]
+}

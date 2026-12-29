@@ -105,6 +105,10 @@
       "value": "Running in background"
     },
     {
+      "name": "eta_settings_background",
+      "value": "Background Execution"
+    },
+    {
       "name": "eta_task_stop_confirm",
       "value": "Stop this task?"
     },
@@ -135,6 +139,22 @@
     {
       "name": "hig_unlock_to_view",
       "value": "Unlock to see details."
+    },
+    {
+      "name": "keep_screen_on_mode_all",
+      "value": "All tasks"
+    },
+    {
+      "name": "keep_screen_on_mode_foreground",
+      "value": "Foreground"
+    },
+    {
+      "name": "keep_screen_on_mode_off",
+      "value": "Off"
+    },
+    {
+      "name": "keep_screen_on_mode_off_summary",
+      "value": "Running tasks never keep the screen awake; it sleeps as the system decides"
     },
     {
       "name": "route_scheduled_task_detail",

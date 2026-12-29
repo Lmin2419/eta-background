@@ -148,3 +148,10 @@ onboarding_step_engine_summary 鸿蒙普通应用无安卓 Root 和后台虚拟�
 onboarding_step_try_summary 读取设备型号的后台屏示例属于排除范围。
 onboarding_sample_task_background 后台屏试跑指令要求自动操控系统设置，按 45 号排除。
 onboarding_sample_task 试跑指令要求自动操控系统设置，按 45 号排除。
+# SettingsScreen.kt · 唤醒主屏只服务于安卓的后台虚拟屏操作。
+bg_screen_main_wake_never_summary 手机操作组排除。鸿蒙普通应用无 ACCESS_VIRTUAL_SCREEN 后台操作权限。
+bg_screen_main_wake_scheduled_summary 手机操作组排除。普通应用不能借定时任务在锁屏时唤醒用于操作的主屏。
+bg_screen_main_wake_always_summary 手机操作组排除。保持当前窗口常亮不会点亮已熄灭的屏幕。
+bg_screen_main_wake_never 手机操作组排除。无后台虚拟屏唤醒失败后切换主屏的功能。
+bg_screen_main_wake_scheduled 手机操作组排除。定时任务不操作手机，不会唤醒主屏。
+bg_screen_main_wake_always 手机操作组排除。普通应用不得为手机操作自动唤醒主屏。

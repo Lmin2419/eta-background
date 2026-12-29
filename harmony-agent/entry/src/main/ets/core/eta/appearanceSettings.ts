@@ -34,6 +34,7 @@ export function normalizeAppearance(value:Partial<AppearanceSettings>):Appearanc
   if(next.desktopGlowShape!==undefined&&next.desktopGlowShape!=='edge'&&next.desktopGlowShape!=='top_bar')delete next.desktopGlowShape;
   if(next.desktopGlowEnabled!==undefined&&typeof next.desktopGlowEnabled!=='boolean')delete next.desktopGlowEnabled;
   if(typeof next.hapticsEnabled!=='boolean')next.hapticsEnabled=true;
+  if(typeof next.taskCompletionAlertsEnabled!=='boolean')next.taskCompletionAlertsEnabled=true;
   if(typeof next.completionReviewEnabled!=='boolean')next.completionReviewEnabled=true;
   if(typeof next.showTurnStats!=='boolean')next.showTurnStats=true;return next;
 }

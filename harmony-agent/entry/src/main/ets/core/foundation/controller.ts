@@ -141,6 +141,7 @@ export interface FoundationDependencies {
   evidence?:import('../pang/tasks/taskEvidence').TaskEvidence;
   savedTasks?:import('../pang/tasks/savedTasks').SavedTasks;
   storageCleanup?:import('../pang/tasks/taskStorage').StorageCleanup;
+  taskScreen?:import('../pang/tasks/taskScreen').TaskScreen;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
   localMcp?:import('../pang/tools/localMcp').LocalMcp;
@@ -721,6 +722,8 @@ export class FoundationController {
       }
       await this.ports.images?.load();
       await this.ports.savedTasks?.load();
+      await this.ports.taskScreen?.load();
+      this.ports.taskScreen?.foreground(this.isForeground);
       await this.ports.scheduled?.load();
       this.ports.scheduled?.foreground(this.isForeground);
       this.ready = true; this.inputVersion++;
@@ -1775,8 +1778,16 @@ export class FoundationController {
   canConfirmTool(id:string):boolean {
     return this.isForeground && this.ports.chats.selectedId===id && this.navigation.screen==='chat' && !this.navigation.drawer;
   }
+  mayAlertChat(id:string):boolean{
+    if(!this.ready||this.ports.appearance?.snapshot().taskCompletionAlertsEnabled!==true)return false;
+    if(!this.isForeground||this.navigation.screen!=='chat'||this.navigation.drawer||
+      this.navigation.localPanel||this.navigation.linePages.size||this.navigation.sheet!=='none')return true;
+    const selected=this.ports.chats.selectedId;
+    return selected!==id&&!!this.ports.chats.get(selected)?.turns.length;
+  }
   foreground(value: boolean): void {
     this.isForeground=value;
+    this.ports.taskScreen?.foreground(value);
     this.ports.desktop?.foreground(value);
     void this.ports.localMcp?.foreground(value).catch(()=>{});
     this.voice.foreground(value);
