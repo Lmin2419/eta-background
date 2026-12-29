@@ -11,10 +11,10 @@ export interface AppearanceSettings {
   customAccentArgb?:number;glowPalette?:string;themePreset?:string;
   themeMode:AppearanceThemeMode;monetEnabled:boolean;paletteStyle:string;accentColor:string;pureBlackEnabled:boolean;
   renderDiagnosticsEnabled?:boolean;blurEnabled:boolean;runtimeGlowEnabled:boolean;taskCompletionAlertsEnabled:boolean;topBarBlurStyle:AppearanceTopBarBlurStyle;
-  swipeDismissEnabled:boolean;predictiveBackEnabled:boolean;interfaceScale:number;showTurnStats:boolean;completionReviewEnabled:boolean;hapticsEnabled?:boolean;
+  swipeDismissEnabled:boolean;predictiveBackEnabled:boolean;interfaceScale:number;showTurnStats:boolean;foldFinishedProcess?:boolean;completionReviewEnabled:boolean;hapticsEnabled?:boolean;
 }
 export function normalizeInterfaceScale(value:number):number{return Number.isFinite(value)?Math.min(1.1,Math.max(.8,value)):1;}
-export function defaultAppearance():AppearanceSettings{return {themeMode:'system',monetEnabled:false,paletteStyle:'tonal_spot',customAccentArgb:INITIAL_ACCENT,glowPalette:'follow',themePreset:'classic',accentColor:'system',pureBlackEnabled:false,renderDiagnosticsEnabled:false,blurEnabled:true,runtimeGlowEnabled:true,taskCompletionAlertsEnabled:true,topBarBlurStyle:'gaussian',swipeDismissEnabled:true,predictiveBackEnabled:true,interfaceScale:1,showTurnStats:true,completionReviewEnabled:true,hapticsEnabled:true};}
+export function defaultAppearance():AppearanceSettings{return {themeMode:'system',monetEnabled:false,paletteStyle:'tonal_spot',customAccentArgb:INITIAL_ACCENT,glowPalette:'follow',themePreset:'classic',accentColor:'system',pureBlackEnabled:false,renderDiagnosticsEnabled:false,foldFinishedProcess:true,blurEnabled:true,runtimeGlowEnabled:true,taskCompletionAlertsEnabled:true,topBarBlurStyle:'gaussian',swipeDismissEnabled:true,predictiveBackEnabled:true,interfaceScale:1,showTurnStats:true,completionReviewEnabled:true,hapticsEnabled:true};}
 export function normalizeAppearance(value:Partial<AppearanceSettings>):AppearanceSettings{
   const next={...defaultAppearance(),...value};next.themeMode=['system','light','dark'].includes(next.themeMode)?next.themeMode:'system';
   if(next.barSlots!==undefined)next.barSlots=encodeBar(decodeBar(next.barSlots));
@@ -36,7 +36,9 @@ export function normalizeAppearance(value:Partial<AppearanceSettings>):Appearanc
   if(typeof next.hapticsEnabled!=='boolean')next.hapticsEnabled=true;
   if(typeof next.taskCompletionAlertsEnabled!=='boolean')next.taskCompletionAlertsEnabled=true;
   if(typeof next.completionReviewEnabled!=='boolean')next.completionReviewEnabled=true;
-  if(typeof next.showTurnStats!=='boolean')next.showTurnStats=true;return next;
+  if(typeof next.showTurnStats!=='boolean')next.showTurnStats=true;
+  if(typeof next.foldFinishedProcess!=='boolean')next.foldFinishedProcess=true;
+  return next;
 }
 export interface AppearanceStorage {read():Promise<string>;write(value:string):Promise<void>;}
 export interface AppearancePlatform {apply(settings:AppearanceSettings):Promise<void>;}

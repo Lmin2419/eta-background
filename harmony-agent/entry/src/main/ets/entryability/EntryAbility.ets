@@ -19,7 +19,10 @@ export default class EntryAbility extends UIAbility {
     if(StartupGuard.blocked)return;
     if(want.uri&&receiveMcpAuthorization(want.uri))return;
     if(isShareAction(want.action)){
-      acceptShare(this.context,FoundationHost.get(this.context).controller,want);
+      // URI grants may resolve after Index starts loading the normal home screen.
+      const controller=FoundationHost.get(this.context).controller;
+      controller.preserveStartupConversation();
+      acceptShare(this.context,controller,want);
       return;
     }
     const launch=launcherIntent(want.parameters?.pangLaunch),chat=want.parameters?.pangConversation;
@@ -28,7 +31,9 @@ export default class EntryAbility extends UIAbility {
       return;
     }
     if (want.uri === 'harmonyagent://assistant' || want.uri === 'harmonyagent://assistant/') {
-      void FoundationHost.get(this.context).route(want).catch(() => {});
+      const host=FoundationHost.get(this.context);
+      host.controller.preserveStartupConversation();
+      void host.route(want).catch(() => {});
     }
   }
   onCreate(want: Want, launch: AbilityConstant.LaunchParam): void {
@@ -41,7 +46,11 @@ export default class EntryAbility extends UIAbility {
     StartupGuard.begin(this.context);
     RuntimeHealth.step('guard',guardAt);
     RuntimeHealth.initialized();
-    if(StartupGuard.blocked)return;
+    if(StartupGuard.blocked){
+      // The dedicated safe-start page already explains the unexpected exit.
+      RuntimeHealth.claimStartupCrash();
+      return;
+    }
     const restored = want.parameters?.etaNavigation;
     StartupGuard.plainLaunch=!want.uri&&!isShareAction(want.action)&&!launcherIntent(want.parameters?.pangLaunch)&&typeof restored!=='string';
     if (!isShareAction(want.action)&&!launcherIntent(want.parameters?.pangLaunch)&&typeof restored === 'string') FoundationHost.get(this.context).controller.restoreNavigation(restored);

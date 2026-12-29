@@ -11,6 +11,7 @@ import { i18n } from '@kit.LocalizationKit';
 import { editedSchedule, previewSchedule, ScheduleFields, SchedulePreview } from '../../../core/pang/tasks/scheduleEditor';
 import { scheduleDayShortName, toggleScheduleDay } from '../../../core/pang/tasks/scheduleWeekdays';
 import { FoundationController } from '../../../core/foundation/controller';
+import { openScheduledArchive } from '../../../core/pang/tasks/scheduledArchive';
 import { ScheduleSnapshot, emptyTasks, newTask, ScheduledTask, TaskDraft, TaskRecord } from '../../../core/pang/tasks/scheduledTasks';
 import { Schedule, Trigger, dateLabel, timeLabel } from '../../../core/pang/tasks/schedule';
 import { EtaControlDefaults as C } from '../../../core/eta/tokens';
@@ -526,15 +527,11 @@ export struct ScheduledPages{
     if(run.status==='running'&&this.data.active===this.argument){
       this.liveAt=run.at;this.showingLive=true;return;
     }
-    const controller=this.controller,id=run.conversationId;
-    if(!controller||!id||!controller.ports.chats.get(id)){this.error=$r('app.string.pang_task_archive_missing');return;}
     this.showingLive=false;
-    try{
-      await controller.selectConversation(id);
-      if(controller.ports.chats.selectedId===id&&controller.navigation.screen==='chat'){
-        controller.navigation.linePages.clear();controller.changed();
-      }else if(this.unsubscribe)this.error=$r('app.string.pang_task_archive_missing');
-    }catch(_){controller.log('ui','scheduled.archive.open');this.error=$r('app.string.pang_task_archive_missing');}
+    if(!await openScheduledArchive(this.controller,run.conversationId)&&this.unsubscribe){
+      // The original run stays visible. Its conversation may have been removed independently.
+      this.toast($r('app.string.scheduled_run_no_conversation'));
+    }
   }
   @Builder private livePanel(){
     Scroll(){

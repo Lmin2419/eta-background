@@ -196,3 +196,80 @@ capability_root_granted 无 Android RootAccess 和 Xposed 服务，不能报告�
 capability_root_unavailable 不检测 Root。设备能力由鸿蒙应用已有执行端和实际权限状态确定。
 capability_root_timeout 不请求 Root 授权，没有相应的等待和超时分支。
 capability_root_not_granted 无 Root 授权流程，不会把鸿蒙通知、网络或其他普通权限误报为 Root 授权失败。
+
+# BackgroundReadiness.kt · 安卓生产调用点只接 Root 和 ADB 引擎诊断。
+eta_ready_accessibility 手机操作组排除。该文案只出现在 readinessItems 的代操作权限列表，安卓仅测试调用这张卡。
+eta_ready_overlay 手机操作组排除。仅 readinessItems 使用的代操作悬浮窗列表项。PANG 的通知状态由 SettingsPermissions 读取，无需其他应用上层显示权限。
+eta_ready_engine 手机操作组排除。Android 的 ShadowTools 引擎、Root 与 ADB 部署不能作为普通鸿蒙应用功能。
+
+# PermissionHealthCard.kt · Android 正式界面没有调用，只有 Stage8LayoutTest。
+eta_ready_checking_line 安卓生产入口未调用此卡片。通知状态由设置和权限页读取，不新增测试专用页面。
+eta_ready_all_line 安卓生产入口未调用此卡片。普通应用不能断言安卓手机操作的五项后台权限已全部就绪。
+eta_ready_pending_line 安卓生产入口未调用此卡片。已有设置页显示实际缺少的鸿蒙权限数量，不计入安卓引擎等排除项。
+eta_ready_accessibility_full 安卓生产入口未调用此卡片。代操作所需的无障碍服务检查不在迁移范围内。
+eta_engine_not_ready 安卓生产入口未调用此卡片。手机代操作引擎不存在，不能给出误导性的未就绪状态。
+
+# WebToolsSettingsScreen.kt
+web_tools_enhancement_note 改为 pang_web_enhancement_access。鸿蒙调用已授权的对话内浏览器，普通应用没有安卓 Debian 和 Scrapling 安装入口。
+
+# AgentToolsScreen.kt
+capability_enhancements_summary 安卓跳转 Root 授权与 Xposed 框架状态，仅对应手机操作增强。鸿蒙普通应用不读取或安装框架。
+
+# ToolCard.kt
+capability_terminal_ordinary_summary 鸿蒙工作区仅提供文件工具，没有 Android Shell 与免 Root Linux 命令执行环境。
+tools_view_enhancements 查看系统增强只通往安卓 Root 与框架诊断，手机操作排除。
+capability_root_required 普通应用无 Root 运行能力，未开放 Root 工具。
+capability_accessibility_required 安卓无障碍代操作不在迁移范围，未开放对应工具。
+capability_notification_access_required 安卓读取其他应用通知所需的 NotificationListenerService 未移植。系统提醒的发送授权单独检查。
+capability_usage_access_required 安卓 UsageStatsManager 属于跨应用使用情况授权，本端没有读取应用历史的工具。
+capability_location_access_required 现有工具没有读取定位的入口。定时任务 Wi-Fi 条件另在用户选择后按鸿蒙接口申请权限。
+capability_coloros_required ColorOS 系统命令仅适用于安卓厂商设备。
+capability_root_partial 安卓工具通过 Root 扩展的路径在鸿蒙不适用，保留应用沙箱可用工具。
+# DesktopLinkSettingsSections.kt
+desktop_link_switch_summary 改用 pang_desktop_sync_help。鸿蒙连接由系统管理，常驻后台需要专用后台任务许可，普通应用不能承诺。
+desktop_link_notification_title 改用 pang_desktop_link_style。Harmony NotificationRequest.isOngoing 不受支持，连接状态只能发可移除通知。
+desktop_notice_quiet_summary 改用 pang_desktop_link_quiet。鸿蒙 CONTENT_INFORMATION 由系统通知槽位管理展示方式。
+desktop_notice_standard_summary 改用 pang_desktop_link_normal。鸿蒙 SERVICE_INFORMATION 通知可以被用户移除。
+run_indicators_desktop_entry_summary 安卓跨应用悬浮层及相机孔胶囊不在鸿蒙系统通知能力内，连接开关控制系统提醒。应用内流光已接电脑状态，入口在外观。
+desktop_link_sound_summary 改用 pang_desktop_link_alert。鸿蒙通知响铃和振动由系统服务提醒槽位管理。
+island_group AppearanceSettingsScreen.kt:44 的 CapsulePlacePreferences 调整的是安卓无障碍悬浮窗与前摄孔相对位置，依赖本轮排除的 RunIndicatorSettings.kt:129–154、overlay 服务。PANG 进程内流光与系统通知不使用安卓悬浮窗，不能校准系统实况的位置，不计已实现。
+
+# SettingsGroup.kt
+appearance_preset_title 安卓 SettingsScreen.kt 只有旧 ThemePresetPreference 的 import，没注册该行。现有「外观」和配色仍可搜索。
+settings_words_power_key 只对应 native_assistant_title 的电源键、系统助手替换。鸿蒙普通应用没有电源键接管和默认助理角色接口。
+settings_words_safety 只对应安卓代操作的 ActionSafetyScreen（应用黑名单、付款/发送确认），手机操作组排除。
+layout_run_indicators_entry_summary 改用 task49_run_indicators_summary，本端可选边缘流光、顶部横条和电脑提示，未提供系统实况或跨应用悬浮胶囊。
+
+# SettingsScreen.kt
+ui_about_github_star_hint 旧的同名鸿蒙资源仍是请求点星的文案，使用 task49_github_source_hint 逐语种导入 bc970716 的 GPL 项目说明。
+settings_open_assistant_failed Android RoleManager 有 ROLE_ASSISTANT，鸿蒙 SDK 26 defaultAppManager 不提供默认数字助理类别，没有可发起的此类设置请求。
+eta_settings_assistant Android 旧版 section_assistant 标题。SettingsCategory 助手分类按 settings_cat_assistant 展示可用的本机入口，不能声明 Android 数字助理角色。
+assistant_oppo_test_hint Android OPPO/ColorOS 电源键转小布的测试提示，鸿蒙没有该厂商接管通道。
+eta_auto_assistant_summary 更改默认助理依赖 Xposed 与增强服务，鸿蒙普通应用无此权限。
+eta_assistant_details_summary 厂商助手接管、唤醒词与圈选搜索的 Xposed 选项页，普通应用没有接管能力。
+ui_search_in_one_turn_179584 一圈即搜调用安卓 NativeAssistantPreference 的厂商接管能力，鸿蒙没有该配置。
+ui_long_press_on_the_gesture_bar_triggers_a_circle_to_s_b80117 Android 系统手势条长按拦截依赖系统增强，不在普通应用权限内。
+ui_long_press_with_two_fingers_to_trigger_a_circle_sear_ab597a Android 全局双指圈选依赖厂商助手接管服务，不在普通应用权限内。
+eta_assistant_details_unavailable 该空态仅在安卓厂商接管详情页展示，鸿蒙没有可打开的对应系统入口。
+power_assistant_system_default Android PowerAssistantTarget.OEM 更改电源键目标，鸿蒙普通应用不能截获该键。
+eta_settings_permissions Android 旧版 section_permissions 标题，SettingsCategory.kt 实际分类以 settings_cat_permissions 标题打开权限页，鸿蒙沿用现分类。
+eta_sensitive_read_summary 用户排除手机操作，AGENT_DEVICE_SENSITIVE_READ_TOOLS 读取其他应用通知和设备信息的总开关不提供。
+eta_sensitive_action_summary 用户排除手机操作，AGENT_DEVICE_SENSITIVE_ACTION_TOOLS 控制外部应用付款、删除的总开关不提供。
+eta_terminal_tools_summary Android AGENT_TERMINAL_TOOLS 同时授权系统终端命令，鸿蒙工作区仅提供应用沙箱文件能力，不能声明命令执行能力。
+layout_light_gui_round_effort_setting_summary 用户排除手机操作，不进行点击、看屏后的推理强度调整。
+safety_summary 用户排除手机操作，不接入代操作其他应用的付款、发送确认及拦截名单。
+accessibility_protection_unavailable 安卓无障碍保护服务依赖 Xposed 的 system 作用域，用户排除手机操作。
+accessibility_protection_rejected 安卓无障碍保护服务依赖 Xposed 的 system 作用域，无相应授权请求及拒绝状态。
+
+# AgentAppRoot.kt
+onboarding_sample_task_background 用户排除后台屏及代操作手机，不能提供自动进入系统设置读取 Android 版本的示例任务。
+onboarding_sample_task 用户排除代操作手机，不能提供自动进入系统设置读取 Android 版本的示例任务。
+conversation_preview_empty 此处仅比较旧空会话宣传语，以决定是否显示“还差几项设置才能在后台操作 App”。用户排除手机操作，不用该能力引导。空会话以实际轮次判断，通知授权在权限页可见。
+conversation_exported ConversationPanePanel 和 ChatMessageItem 都会在文件选取器返回且写入成功后提示 pang_markdown_export_saved（“Markdown 已保存。”），取消不报成功。
+conversation_export_failed 导出失败出口用 pang_markdown_export_failed，明确指出目标文件可能已存在或不完整。保留该文件风险提示，另区分取消、当前不可用两种状态。
+
+# OverlayPermissionSettings.kt
+overlay_settings_harmony 仅 Android APK 在 HarmonyContainer.active 时显示容器操作提示。原生 HAP 不经过容器，无此入口。
+overlay_settings_choose_app 安卓 ACTION_MANAGE_OVERLAY_PERMISSION 的应用列表仅用于用户授权。系统浮窗在鸿蒙 SDK 26 由 SYSTEM_FLOAT_WINDOW（system_basic、system_grant）控制，当前普通签名未获预授权。
+overlay_settings_app_details 鸿蒙应用信息页不能为普通 HAP 添加本包未声明的 system_grant 系统权限，不误导用户在此页授权。
+overlay_settings_unavailable 本包未获系统浮窗预授权，requestPermissionOnSetting 只处理 user_grant。手动跳到设置亦无法给本包开通系统浮窗，故不显示跳转失败提示。

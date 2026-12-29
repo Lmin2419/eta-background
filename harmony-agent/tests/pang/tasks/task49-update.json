@@ -1,0 +1,23 @@
+{"name":"task49-update","page":"pages/FoundationPreview","screen":{"width":796,"height":2440,"density":320},"steps":[
+ {"waitFor":{"id":"eta-composer"},"timeout":20},
+ {"tap":{"a11y":"会话历史"}},
+ {"tap":{"a11y":"设置"}},
+ {"waitFor":{"id":"pang-settings-category-About"}},
+ {"scrollTo":{"id":"pang-settings-category-About"},"only":"device"},
+ {"tap":{"id":"pang-settings-category-About"}},
+ {"waitFor":{"id":"settings-check-update","enabled":true}},
+ {"expect":{"text":"PANG 基于开源项目 Eta 改造（GPL-3.0）"}},
+ {"screenshot":"update-about"},
+ {"tap":{"id":"settings-check-update"},"settle":1},
+ {"waitFor":{"id":"update-confirm","enabled":true}},
+ {"expect":{"text":"发现新版本"}},
+ {"expect":{"text":"最新版本 2031010101，当前版本 90040"}},
+ {"expect":{"text":"前往下载"}},
+ {"screenshot":"update-version"},
+ {"tap":{"id":"update-cancel"},"settle":1},
+ {"expectMissing":{"id":"update-confirm"}},
+ {"waitFor":{"id":"settings-check-update","enabled":true}},
+ {"tap":{"id":"settings-check-update"},"settle":1},
+ {"waitFor":{"id":"update-confirm","enabled":true}},
+ {"tap":{"id":"update-cancel"},"settle":1}
+]}

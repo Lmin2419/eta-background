@@ -195,12 +195,13 @@ export struct AgentWorkProcess {
   @Prop chat:string='';
   @Prop @Watch('syncSteps') messages:AgentChatMessageUi[]=[];
   @State private steps:WorkStepSlot[]=[];
+  @Consume('pangFoldFinished') private foldFinished:boolean=true;
   @Prop active:boolean=false;
   @Prop identity:string='';
   onUserExpansion:(key:string,expanded:boolean)=>void=()=>{};
   store:MarkdownRenderStore|undefined=undefined;
   @State private expansionRevision:number=0;
-  @State private localExpanded:boolean=false;
+  @State private localExpanded:boolean|undefined=undefined;
   @State private runningName:string='';
   @State private runningArgs:string='';
   @State private seconds:number=0;
@@ -227,11 +228,16 @@ export struct AgentWorkProcess {
     const summary=workSummary(this.messages);
     this.recordedSummary={thinkingCount:recordedThinkingCount(this.messages),toolCount:summary.toolCount,failedCount:summary.failedCount};
   }
-  private expanded():boolean {return this.expansionRevision>=0&&(this.store?.get(this.identity).thinkingExpanded(false)??this.localExpanded);}
+  // 进行中保持原来的折叠策略，已结束使用设置值。每条回复上的手动选择优先。
+  private expandByDefault():boolean {return !this.active&&!this.foldFinished;}
+  private expanded():boolean {
+    return this.expansionRevision>=0&&(this.store?.get(this.identity).thinkingExpanded(this.expandByDefault())??
+      this.localExpanded??this.expandByDefault());
+  }
   private toggle():void{
     // Notify before layout grows. Replaying saved steps must not pause a stream.
     this.onUserExpansion(this.identity,!this.expanded());
-    if(this.store)this.store.get(this.identity).toggleWork(false);else this.localExpanded=!this.localExpanded;
+    if(this.store)this.store.get(this.identity).toggleWork(this.expandByDefault());else this.localExpanded=!this.expanded();
     this.expansionRevision++;
   }
   private headerIcon():Resource {
