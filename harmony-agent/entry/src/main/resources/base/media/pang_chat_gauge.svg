@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<!-- Ported from ui/components/ChatActionIcons.kt.
+Required Notice: Copyright © 2026 蛮吉 (Mangi-11). -->
+  <path stroke="#000000" fill="none" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" d="M3.4 13.1A6.5 6.5 0 1 1 12.6 13.1 M8 8.5L11.5 5"/>
+  <circle cx="8" cy="8.5" r="1.2" fill="#000000"/>
+</svg>

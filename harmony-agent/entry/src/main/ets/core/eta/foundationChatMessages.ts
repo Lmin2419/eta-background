@@ -15,7 +15,7 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
     if(row.reasoning||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add(thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply));
     // Optional display-only metadata; all execution/queue projections continue using the default empty map.
     for(const step of toolSteps?.get(row.id)||[])add({...step});
-    if(!row.deletedAssistant&&row.reply)add({...agentMessage(row.id+'-assistant',row.reply,row.active),...(row.deletedUser?{unpaired:true}:{}),usage:row.usage||null,...(row.elapsedMs!=null?{elapsedMs:row.elapsedMs,decodeMs:row.decodeMs,decodeTokens:row.decodeTokens}:{})});
+    if(!row.deletedAssistant&&row.reply)add({...agentMessage(row.id+'-assistant',row.reply,row.active),...(row.deletedUser?{unpaired:true}:{}),usage:row.usage||null,...(row.elapsedMs!=null?{elapsedMs:row.elapsedMs,performance:row.performance,decodeMs:row.decodeMs,decodeTokens:row.decodeTokens}:{})});
     if(row.notice)add(noticeMessage(row.id+'-notice',row.resultStatus==='stopped'?'Stopped':row.resultStatus==='interrupted'?'Interrupted':'RuntimeFailed',row.notice));
     else if(!row.active&&!row.reply&&!row.deletedAssistant)add(noticeMessage(row.id+'-notice','EmptyResult'));
   }

@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "subagent_search_models",
+      "value": "搜索模型或服务商"
+    },
+    {
+      "name": "subagent_settings_follow_primary_current",
+      "value": "当前：%1$s"
+    },
+    {
+      "name": "subagent_settings_follow_primary_hint",
+      "value": "默认继承会话正在使用的主模型"
+    }
+  ]
+}

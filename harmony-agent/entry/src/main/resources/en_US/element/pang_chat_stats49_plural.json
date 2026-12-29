@@ -1,0 +1,69 @@
+{
+  "plural": [
+    {
+      "name": "stats_turns_count",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%d turn"
+        },
+        {
+          "quantity": "other",
+          "value": "%d turns"
+        }
+      ]
+    },
+    {
+      "name": "stats_steps_count",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%d step"
+        },
+        {
+          "quantity": "other",
+          "value": "%d steps"
+        }
+      ]
+    },
+    {
+      "name": "stats_compaction_requests",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Compaction (%d time)"
+        },
+        {
+          "quantity": "other",
+          "value": "Compaction (%d times)"
+        }
+      ]
+    },
+    {
+      "name": "stats_payback_done",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Paid back (%d turn)"
+        },
+        {
+          "quantity": "other",
+          "value": "Paid back (%d turns)"
+        }
+      ]
+    },
+    {
+      "name": "stats_subagent_count",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Subagent (%d run)"
+        },
+        {
+          "quantity": "other",
+          "value": "Subagent (%d runs)"
+        }
+      ]
+    }
+  ]
+}

@@ -168,6 +168,49 @@
       }
     },
     {
+      "waitFor": {
+        "id": "session-stat-popover"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "Token 用量"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "未命中"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "输出"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "text": "6,005 tok",
+        "within": {
+          "id": "session-stat-popover"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "6 tok",
+        "within": {
+          "id": "session-stat-popover"
+        }
+      }
+    },
+    {
+      "screenshot": "session-stats"
+    },
+    {
       "expectMissing": {
         "contains": "手动压缩"
       }

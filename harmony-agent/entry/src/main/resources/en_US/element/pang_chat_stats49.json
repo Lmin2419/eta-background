@@ -1,0 +1,124 @@
+{
+  "string": [
+    {
+      "name": "context_background_compacting",
+      "value": "Tidying up earlier messages in the background"
+    },
+    {
+      "name": "stats_avg_ttft",
+      "value": "Avg. TTFT"
+    },
+    {
+      "name": "stats_cache_hit",
+      "value": "Cache hit"
+    },
+    {
+      "name": "stats_cache_miss",
+      "value": "Uncached"
+    },
+    {
+      "name": "stats_cache_read",
+      "value": "Cache read"
+    },
+    {
+      "name": "stats_cache_write",
+      "value": "Cache write"
+    },
+    {
+      "name": "stats_compaction_payback",
+      "value": "Compaction payback"
+    },
+    {
+      "name": "stats_compaction_total",
+      "value": "Compaction total"
+    },
+    {
+      "name": "stats_hit_percent",
+      "value": "%1$s%% hit"
+    },
+    {
+      "name": "stats_last_compaction",
+      "value": "Last compaction"
+    },
+    {
+      "name": "stats_last_compaction_id",
+      "value": "Last compaction (%1$s)"
+    },
+    {
+      "name": "stats_llm_time",
+      "value": "Model time"
+    },
+    {
+      "name": "stats_non_incremental_miss",
+      "value": "Non-incremental miss"
+    },
+    {
+      "name": "stats_output",
+      "value": "Output"
+    },
+    {
+      "name": "stats_output_reasoning_suffix",
+      "value": "\" (incl. %1$s reasoning tok)\""
+    },
+    {
+      "name": "stats_output_speed",
+      "value": "Output speed (TPS)"
+    },
+    {
+      "name": "stats_payback_needed",
+      "value": "Needs %1$d turns (%2$d elapsed)"
+    },
+    {
+      "name": "stats_session_title",
+      "value": "Session Stats"
+    },
+    {
+      "name": "stats_subagent_single",
+      "value": "Subagent"
+    },
+    {
+      "name": "stats_token_usage",
+      "value": "Token usage"
+    },
+    {
+      "name": "stats_tool_time",
+      "value": "Tool time"
+    },
+    {
+      "name": "stats_turns_steps_join",
+      "value": "%1$s · %2$s"
+    },
+    {
+      "name": "turn_stats_model_time",
+      "value": "Model time"
+    },
+    {
+      "name": "turn_stats_open",
+      "value": "Show stats for this reply"
+    },
+    {
+      "name": "turn_stats_speed_label",
+      "value": "Output speed"
+    },
+    {
+      "name": "turn_stats_steps",
+      "value": "%1$d steps"
+    },
+    {
+      "name": "turn_stats_title",
+      "value": "This Reply"
+    },
+    {
+      "name": "turn_stats_tool_time",
+      "value": "Tool time"
+    },
+    {
+      "name": "turn_stats_ttft",
+      "value": "TTFT %1$s"
+    },
+    {
+      "name": "turn_stats_ttft_label",
+      "value": "Average time to first token"
+    }
+  ]
+}

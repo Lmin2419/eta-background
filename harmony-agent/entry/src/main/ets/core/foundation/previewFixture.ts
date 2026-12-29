@@ -54,6 +54,7 @@ export function previewReplyChunks(body:string):string[] {
     if(command==='link-48')return ["[Inspect reference](https://example.invalid/guide?q=48#part)"];
     if(command==='stop-48')return ["```text\nstored source 48\n```", "\n\nUnexpected late answer."];
     if(command==='lost-48')return ["```text\nstored source 48\n```"];
+    if(command==='thinking-fixture-41')return ['Synthetic final answer.'];
     if(command==='work-48')return ["Recorded final answer."];
     if(command==='paragraphs-48')return [
       '旧版很多段。\n\n'.repeat(750), '旧版很多段。\n\n'.repeat(750), '到此为止'
@@ -99,6 +100,7 @@ export function previewTerminalChunk(body:string):string{
 export interface PreviewServices {
   beforeLoad?:()=>void;
   profileSecrets?:SecretStorage;
+  observeChatRequest?:(prompt:string)=>void;
   beforeChatWrite?:(document:string)=>void;
   readCatalog?:()=>Promise<string>;
   mcpTransport?:()=>McpTransport;
@@ -163,6 +165,12 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(incomplete){chunk(incomplete);return;}
         const parts=array(last?.content),one=parts.length===1?object(parts[0]):null;
         const prompt=last?.role==='user'?(one?.type==='text'?one.text:last.content):null;
+        services.observeChatRequest?.(typeof prompt==='string'?prompt:'');
+        if(prompt==='thinking-fixture-41'){
+          for(const part of ['Recorded fixture thought A. ','Recorded fixture thought B.']){
+            chunk('data: '+JSON.stringify({choices:[{delta:{reasoning_content:part},finish_reason:null}]})+'\n\n');
+          }
+        }
         if(prompt==='work-48'||prompt==='stop-48'||prompt==='lost-48'){
           chunk('data: '+JSON.stringify({choices:[{delta:{reasoning_content:'Recorded thought 48.'},finish_reason:null}]})+'\n\n');
         }
@@ -194,7 +202,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     get:async(alias:string)=>speechEntries.get(alias)||'',
     remove:async(alias:string)=>{speechEntries.delete(alias);}
   },()=>String(++nextSpeechEntry));
-  controller = new FoundationController({ cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
+  controller = new FoundationController({ elapsed:Date.now,cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
     voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     // The home journey must have the same route as the app, with predictable
     // offline refresh and no credentials or HTTP in the preview environment.

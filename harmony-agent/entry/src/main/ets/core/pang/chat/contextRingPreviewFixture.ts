@@ -62,7 +62,7 @@ export function createContextRingPreviewFixture():ContextRingPreviewFixture{
       }
     };
   };
-  controller=new FoundationController({chats,profiles,drafts,runtimePreferences:preferences,uuid:id,transport,
+  controller=new FoundationController({elapsed:Date.now,chats,profiles,drafts,runtimePreferences:preferences,uuid:id,transport,
     load:async()=>{await profiles.load();await chats.load();await drafts.load();await preferences.load();}});
   return {controller,requestCount:()=>calls};
 }
