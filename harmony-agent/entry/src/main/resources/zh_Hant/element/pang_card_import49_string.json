@@ -1,0 +1,120 @@
+{
+  "string": [
+    {
+      "name": "card_import_byline",
+      "value": "%1$s · 作者 %2$s"
+    },
+    {
+      "name": "card_import_preview",
+      "value": "預覽角色卡"
+    },
+    {
+      "name": "card_import_same_name",
+      "value": "角色庫中已有同名角色。匯入後將分別保留。"
+    },
+    {
+      "name": "card_note_assets",
+      "value": "應用程式使用角色卡主圖，並保留額外資源清單。"
+    },
+    {
+      "name": "card_note_depth",
+      "value": "深度備註的參數未受支援，將略過這條備註。"
+    },
+    {
+      "name": "card_note_group_greetings",
+      "value": "群組專用開場白會保留在匯出的角色卡中，單人對話使用單人開場白。"
+    },
+    {
+      "name": "card_note_html",
+      "value": "HTML 和互動介面標記以文字顯示。"
+    },
+    {
+      "name": "card_note_macros",
+      "value": "未支援的巨集會保留原文。"
+    },
+    {
+      "name": "card_note_regex",
+      "value": "正規表示式替換擴充只會作為角色卡資料保留。"
+    },
+    {
+      "name": "card_note_script",
+      "value": "指令碼擴充只會作為角色卡資料保留。"
+    },
+    {
+      "name": "card_note_worldbook",
+      "value": "有 %1$d 筆世界書條目的觸發條件未受支援，將略過這些條目。"
+    },
+    {
+      "name": "character_action_import_card",
+      "value": "匯入卡片或 QR 碼"
+    },
+    {
+      "name": "character_detail_compatibility_title",
+      "value": "相容說明"
+    },
+    {
+      "name": "character_error_import_generic",
+      "value": "匯入失敗，請確認檔案是完整的 PNG 或 JSON 角色卡，且未超過大小限制"
+    },
+    {
+      "name": "character_import_error_invalid_data",
+      "value": "角色卡欄位格式無效，請檢查名稱、文字、開場白及內嵌世界書資料。"
+    },
+    {
+      "name": "character_import_error_invalid_json",
+      "value": "角色卡 JSON 格式無效，請檢查檔案是否完整。"
+    },
+    {
+      "name": "character_import_error_invalid_png",
+      "value": "PNG 檔案損毀或結構不完整，請重新下載原始角色卡。"
+    },
+    {
+      "name": "character_import_error_invalid_utf8",
+      "value": "角色卡文字編碼無效，需要 UTF-8 編碼的 JSON 檔案。"
+    },
+    {
+      "name": "character_import_error_metadata_missing",
+      "value": "沒有找到角色卡資訊或可辨識的 QR 碼，請選擇原始角色卡或清晰的 QR 碼圖片。"
+    },
+    {
+      "name": "character_import_error_too_large",
+      "value": "角色卡超出大小限制，請簡化設定或選擇較小的檔案。"
+    },
+    {
+      "name": "character_import_error_unsupported_spec",
+      "value": "暫不支援這份角色卡宣告的格式，請匯出為 V2 或 V3 角色卡後重試。"
+    },
+    {
+      "name": "character_import_error_v3_invalid",
+      "value": "PNG 中優先使用的 V3 角色資料損毀，未回退至 V2。請重新下載原始角色卡。"
+    },
+    {
+      "name": "role_link_import",
+      "value": "從連結匯入"
+    },
+    {
+      "name": "role_link_invalid",
+      "value": "請輸入完整的 PANG 角色連結。"
+    },
+    {
+      "name": "role_link_large",
+      "value": "角色卡太大，請使用檔案分享。"
+    },
+    {
+      "name": "role_link_paste",
+      "value": "貼上 PANG 角色連結，預覽後即可匯入。"
+    },
+    {
+      "name": "role_link_preview",
+      "value": "預覽"
+    },
+    {
+      "name": "role_qr_foreign",
+      "value": "這個 QR 碼不是 PANG 角色卡。"
+    },
+    {
+      "name": "role_qr_missing",
+      "value": "未找到可辨識的 QR 碼，請選擇清晰的原圖。"
+    }
+  ]
+}

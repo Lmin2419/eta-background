@@ -116,6 +116,7 @@ export interface FoundationDependencies {
   voice?:VoiceDevice;
   cloudSpeech?:CloudSpeechStore;
   projectDirectory?:ProjectDirectory;
+  pickCharacterFile?:()=>Promise<Uint8Array|string|undefined>;
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;

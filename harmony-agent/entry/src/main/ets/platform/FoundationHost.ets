@@ -25,6 +25,7 @@ import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
 import { systemMcpAuthorization } from './McpAuthorization';
 import {createEtaMcpRepository,HarmonyMcpTransport} from './EtaMcp';
 import {createEtaMemoryRepository} from './EtaMemory';
+import { chooseCharacterFile } from './CharacterFiles';
 import {createPangLocalRoleRepository} from './PangLocalRoles';
 import {createModelPresetRepository} from './pang/model/ModelPresetStore';
 import { RuntimePreferencesRepository } from '../core/eta/runtimePreferences';
@@ -140,7 +141,7 @@ export class FoundationHost {
       }),
       toolSettings,
       chatNotifications,
-      attachments,images,
+      attachments,images,pickCharacterFile:()=>chooseCharacterFile(context),
       chatTools:async (id:string):Promise<ChatTools>=>{
         const visible = ():boolean=>this.controller.canConfirmTool(id);
         const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>approveFor(id,label,args);

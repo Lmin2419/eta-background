@@ -240,6 +240,10 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     mcpTransport:services.mcpTransport||(()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}})),
     backup:previewBackup(chatData,profileData,draftData),
     attachments:attachmentPreviewShelf(),
+    pickCharacterFile:async()=>JSON.stringify({spec:'chara_card_v3',spec_version:'3.0',data:{
+      name:'Nova',creator:'Field Notes',description:'Your guide through the night sky.',first_mes:'Welcome aboard.',
+      personality:'{{unknown}}',scenario:'<p>At the observatory</p>',extensions:{scripts:['unsupported'],regex:true},
+      alternate_greetings:['Look up!'],tags:['Astronomy']}}),
     chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
       invalidate(){},
       execute:async(_name,_args,control)=>{

@@ -5,6 +5,7 @@ import { CharacterGreetings,greetingLabel } from './CharacterGreetings';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { CharacterDraft,CharacterField,editCharacter,writeCharacter } from '../../../core/pang/library/characterDraft';
+import { CharacterImportActions } from './CharacterImportDialog';
 import { CharacterEditorFields,CharacterFieldPage } from './CharacterEditorFields';
 import { BookDraft, editBook, writeBook } from '../../../core/pang/library/worldbook';
 import { CharacterWorldbookEditor, CharacterBookFieldPage, CharacterFormField } from './CharacterWorldbookEditor';
@@ -227,7 +228,20 @@ export struct PangCharacterScreen {
  private pageTitle():ResourceStr{if(this.descriptionEditing)return $r('app.string.character_field_description_label');if(this.reading)return this.readingGreeting>=0?greetingLabel(this.readingGreeting):$r('app.string.character_section_description');if(this.route==='CharacterEditor'&&!this.available)return this.roleId?$r('app.string.character_action_edit'):$r('app.string.character_action_create');if(this.editing)return this.selected?$r('app.string.character_action_edit'):$r('app.string.character_action_create');if(this.selected)return '';return $r('app.string.character_library_title');}
  private columns():number{return characterColumns(this.measuredWidth,this.fontScale);}
  private cardWidth():number{return this.measuredWidth>0?(this.measuredWidth-(this.columns()-1)*12)/this.columns():160;}
- @Builder private topActions(){if(!this.editing&&!this.selected&&this.route!=='CharacterEditor'){Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))}.width(44).height(44).backgroundColor($r('app.color.pang_surface')).accessibilityText($r('app.string.character_action_create')).id('character-create-top').enabled(this.available&&!this.busy).onClick(()=>{this.startEdit(null);})}
+ @Builder private topActions(){if(!this.editing&&!this.selected&&this.route!=='CharacterEditor'){
+   Row(){
+     Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))}.width(44).height(44).backgroundColor($r('app.color.pang_surface')).accessibilityText($r('app.string.character_action_create')).id('character-create-top').enabled(this.available&&!this.busy).onClick(()=>{this.startEdit(null);})
+     if(this.controller?.ports.pickCharacterFile){
+       CharacterImportActions({controller:this.controller,isEnabled:this.available&&!this.busy,
+         names:this.records.map((row:LocalRole)=>row.name),
+         onError:(message:Resource)=>{this.notice=message;},
+         onImported:(record:LocalRole,rows:LocalRole[])=>{
+           this.records=rows;this.notice=null;this.query='';
+           if(this.activeRoute&&!this.controller?.openLinePage('CharacterDetail',record.id))this.selected=record;
+         }})
+     }
+   }
+ }
  else if(this.descriptionEditing){Button($r('app.string.action_done')).height(44).fontSize(T.Subhead).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).id('character-description-done').enabled(!this.busy).onClick(()=>{this.descriptionEditing=false;})}
  else if(this.editing){Button({type:ButtonType.Normal}){Image($r('app.media.ic_rounded_check')).width(24).height(24).fillColor(validLocalRoleDraft({name:this.name,description:this.description})&&!this.busy?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))}.width(44).height(44).backgroundColor(Color.Transparent).enabled(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})).accessibilityText($r('app.string.character_action_save')).id('character-save-top').onClick(()=>{void this.save();})}
  else if(this.notice&&this.detailsVisible()&&!this.confirmingDelete){

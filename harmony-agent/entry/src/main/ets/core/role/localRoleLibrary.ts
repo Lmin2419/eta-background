@@ -105,7 +105,7 @@ export class PangLocalRoleRepository {
     if(!validId(id))throw Error('role id invalid');
     return id;
   }
-  save(draft:LocalRoleDraft,expected:LocalRole|null,reservedId=''):Promise<LocalRoleWriteResult>{
+  save(draft:LocalRoleDraft,expected:LocalRole|null,reservedId='',favorite=false):Promise<LocalRoleWriteResult>{
     const copy={name:draft.name,description:draft.description,avatarKey:draft.avatarKey,cardJson:draft.cardJson};
     const old=expected?{...expected}:null;
     return this.serial(async()=>{
@@ -121,7 +121,7 @@ export class PangLocalRoleRepository {
       }else{
         const id=reservedId||this.reserveId();
         if(!validId(id)||doc.roles.some(role=>role.id===id))throw Error('role id invalid');
-        next=copyLocalRole({id,name:copy.name.trim(),description:copy.description,avatarKey:copy.avatarKey,cardJson:copy.cardJson});doc.roles.push(next);
+        next=copyLocalRole({id,favorite,name:copy.name.trim(),description:copy.description,avatarKey:copy.avatarKey,cardJson:copy.cardJson});doc.roles.push(next);
       }
       if(copy.cardJson!==undefined){
         next.cardJson=roleCard(next);
