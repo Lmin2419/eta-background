@@ -16,6 +16,7 @@ import { ImportTextPreview } from './import/conversationPreview';
 import { ImportLimits, planLocalTextImport } from './import/localConversationImport';
 import { TokenUsage, TurnMetrics, detailedUsage, usageRow, sumUsage } from './usage';
 import { validAttachment } from './pang/media/attachmentKeys';
+import { projectChatWidget,WidgetState } from './pang/shell/chatWidget';
 import { chatStepName } from './toolSummary';
 import { Message, RunEvent } from './types';
 import { REASONING_EFFORTS, ReasoningEffort } from './eta/protocol/providerTypes';
@@ -265,6 +266,9 @@ export class ConversationRepository {
   createChatView(id:string):()=>Conversation|undefined {
     const shown=new WeakMap<ChatTurn,ChatTurn>();
     return ()=>this.get(id,true,shown);
+  }
+  widgetState(active:(id:string)=>boolean,configured:boolean):WidgetState{
+    return projectChatWidget(this.state.conversations,active,configured);
   }
   list(query='',scope:'all'|'active'|'archived'='all'):ConversationSummary[] {
     const q=query.trim().toLocaleLowerCase();
