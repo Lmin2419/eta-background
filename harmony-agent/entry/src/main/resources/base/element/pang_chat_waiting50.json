@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "chat50_check_send",
+      "value": "消息尚未发出，请确认网络和模型地址无误后再发送。"
+    },
+    {
+      "name": "chat50_recheck",
+      "value": "检查网络"
+    },
+    {
+      "name": "chat50_problem",
+      "value": "暂时无法确认连接，请检查网络和模型地址。"
+    }
+  ]
+}

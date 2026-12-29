@@ -278,5 +278,9 @@
   {
     "file": "chat49-process-fold.json",
     "page": "pages/PangConversationGallery49"
+  },
+  {
+    "file": "chat50-network.json",
+    "page": "pages/PangNetworkPreview49"
   }
 ]

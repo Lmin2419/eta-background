@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "chat50_check_send",
+      "value": "訊息尚未送出，請確認網路和模型位址無誤後再傳送。"
+    },
+    {
+      "name": "chat50_recheck",
+      "value": "檢查網路"
+    },
+    {
+      "name": "chat50_problem",
+      "value": "暫時無法確認連線，請檢查網路和模型位址。"
+    }
+  ]
+}
