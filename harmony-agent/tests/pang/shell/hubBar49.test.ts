@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DEFAULT_BAR, barTabs, decodeBar, encodeBar, pickBar, pinBar } from '../../../entry/src/main/ets/core/pang/shell/hubBar';
+import { DEFAULT_BAR, barTabs, decodeBar, encodeBar, pickBar, pinBar, sidebarDestinations } from '../../../entry/src/main/ets/core/pang/shell/hubBar';
 import { AppearanceSettingsRepository } from '../../../entry/src/main/ets/core/eta/appearanceSettings';
 
 test('MainHubScreensTest.barRules uses Android names, keeps the first occurrence and preserves empty slots',()=>{
@@ -38,4 +38,14 @@ test('only a confirmed successful write survives reopening. A failed write leave
   assert.equal(c.snapshot().barSlots,'Desktop,Projects,-');
   failed=false;await c.update({barSlots:DEFAULT_BAR});
   const d=reopen();await d.load();assert.equal(d.snapshot().barSlots,DEFAULT_BAR);
+});
+
+test('PangDrawer keeps pinned shortcuts reachable and re-exposes any core tab that was replaced',()=>{
+  const ordinary=['Images','Scheduled','Skills','Memory','Characters'];
+  assert.deepEqual(sidebarDestinations(),ordinary);
+  const pinned=encodeBar(pinBar(decodeBar(),'Memory'));
+  assert.deepEqual(sidebarDestinations(pinned),['Tasks',...ordinary]);
+  assert.deepEqual(sidebarDestinations('-,Tasks,-'),['Projects','Desktop',...ordinary]);
+  assert.deepEqual(sidebarDestinations('Tasks,Tasks,Images'),['Projects','Desktop',...ordinary]);
+  assert.deepEqual(sidebarDestinations(encodeBar(pinBar(decodeBar(pinned),'Tasks'))),ordinary);
 });
