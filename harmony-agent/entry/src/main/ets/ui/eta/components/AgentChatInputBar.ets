@@ -414,32 +414,36 @@ export struct AgentChatInputBar {
       if(this.needsVision&&!this.state.picker.selectedModel?.vision){this.documentHint()}
       // Keep the same TextArea mounted across the first send and model changes.
       Row(){
-        if(!this.home()){this.attachmentAction()}
-        TextArea({text:this.text,placeholder:this.prompt(),controller:this.field})
-          .enterKeyType(this.home()?EnterKeyType.Send:EnterKeyType.NEW_LINE)
-          .onKeyPreIme((event:KeyEvent)=>this.commandKey(event))
-          .onFocus(()=>{clearTimeout(this.commandBlur);this.commandFocused=true;this.changeCommands();})
-          .onBlur(()=>{
-            clearTimeout(this.commandBlur);
-            this.commandBlur=setTimeout(()=>{this.commandFocused=false;this.commandKeyDown=false;this.changeCommands();},160);
-          })
-          .onSubmit((key:EnterKeyType)=>{
-            if(this.showingCommands&&this.commands.length&&!this.commandComposing){this.chooseCommand(this.commands[this.currentCommand]);return;}
-            if(key===EnterKeyType.Send&&this.home()&&!this.state.busy&&this.canSend())this.send();
-          })
-          .id('eta-composer').layoutWeight(1).fontSize(this.home()?F.Body1:conversationSize(this.getUIContext(),PangTypography.Body))
-          .lineHeight(this.home()?C.InputLineHeight:conversationSize(this.getUIContext(),PangTypography.BodyLineHeight)).fontColor($r('app.color.miuix_on_surface'))
-          // ArkUI's hint face measures 131.5dp versus 126.5dp in Android's 17sp sample.
-          // Match the hint while leaving the typed text, caret and line metrics alone.
-          .placeholderFont({size:this.home()?F.Body1:conversationSize(this.getUIContext(),PangTypography.Body*0.962)})
-          .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
-          .minLines(1).maxLines(C.InputMaxLines).constraintSize({minHeight:S.Dp48})
-          .padding({left:this.home()?S.Dp14:S.Dp4,right:this.home()?S.Dp14:S.Dp4,top:this.home()?S.Dp12:this.textInset(),bottom:this.home()?S.Dp12:this.textInset()}).backgroundColor($r('app.color.eta_transparent'))
-          .onTextSelectionChange((start:number,end:number)=>{this.selectionStart=start;this.selectionEnd=end;this.changeCommands();})
-          .onChange((value:string,preview?:PreviewText)=>{
-            this.commandComposing=!!preview?.value;
-            this.text=value;this.controller?.draft(value);this.changeCommands();
-          })
+        // The field spans the whole editable surface, including its leading icon inset.
+        // In a narrow split pane its leading edge stays visible while the drawer slides.
+        Stack({alignContent:Alignment.BottomStart}){
+          TextArea({text:this.text,placeholder:this.prompt(),controller:this.field})
+            .enterKeyType(this.home()?EnterKeyType.Send:EnterKeyType.NEW_LINE)
+            .onKeyPreIme((event:KeyEvent)=>this.commandKey(event))
+            .onFocus(()=>{clearTimeout(this.commandBlur);this.commandFocused=true;this.changeCommands();})
+            .onBlur(()=>{
+              clearTimeout(this.commandBlur);
+              this.commandBlur=setTimeout(()=>{this.commandFocused=false;this.commandKeyDown=false;this.changeCommands();},160);
+            })
+            .onSubmit((key:EnterKeyType)=>{
+              if(this.showingCommands&&this.commands.length&&!this.commandComposing){this.chooseCommand(this.commands[this.currentCommand]);return;}
+              if(key===EnterKeyType.Send&&this.home()&&!this.state.busy&&this.canSend())this.send();
+            })
+            .id('eta-composer').width('100%').fontSize(this.home()?F.Body1:conversationSize(this.getUIContext(),PangTypography.Body))
+            .lineHeight(this.home()?C.InputLineHeight:conversationSize(this.getUIContext(),PangTypography.BodyLineHeight)).fontColor($r('app.color.miuix_on_surface'))
+            // ArkUI's hint face measures 131.5dp versus 126.5dp in Android's 17sp sample.
+            // Match the hint while leaving the typed text, caret and line metrics alone.
+            .placeholderFont({size:this.home()?F.Body1:conversationSize(this.getUIContext(),PangTypography.Body*0.962)})
+            .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
+            .minLines(1).maxLines(C.InputMaxLines).constraintSize({minHeight:S.Dp48})
+            .padding({left:this.home()?S.Dp14:S.Dp48+S.Dp4,right:this.home()?S.Dp14:S.Dp4,top:this.home()?S.Dp12:this.textInset(),bottom:this.home()?S.Dp12:this.textInset()}).backgroundColor($r('app.color.eta_transparent'))
+            .onTextSelectionChange((start:number,end:number)=>{this.selectionStart=start;this.selectionEnd=end;this.changeCommands();})
+            .onChange((value:string,preview?:PreviewText)=>{
+              this.commandComposing=!!preview?.value;
+              this.text=value;this.controller?.draft(value);this.changeCommands();
+            })
+          if(!this.home()){this.attachmentAction()}
+        }.layoutWeight(1)
         if(!this.home()){this.trailingActions()}
       }.width('100%').alignItems(VerticalAlign.Bottom)
       if(this.home()){
