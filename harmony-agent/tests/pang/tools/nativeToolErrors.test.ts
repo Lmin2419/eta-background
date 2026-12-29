@@ -315,3 +315,46 @@ test('full-screen takeover revokes an in-flight read and blocks AI until the use
   assert.deepEqual([loads,scripts,badges],[1,1,2]);host.release('owner');
   host.setPaused(false);assert.equal(host.frameReady(),false);
 });
+
+test('ArkWeb never forwards an empty image or empty encoded result, and always releases both buffers',async()=>{
+  const calls:string[]=[];
+  let emptyPng=true;
+  class Controller {
+    static enableWholeWebPageDrawing(){}
+    webPageSnapshot(_args:object,cb:(error:null,value:object)=>void){
+      cb(null,{status:true,imagePixelMap:{
+        getImageInfo:async()=>({pixelFormat:3,size:{width:1,height:1}}),
+        release:async()=>{calls.push('pixels');}
+      }});
+    }
+  }
+  const {BrowserHost}=adapter<{BrowserHost:new()=>Host}>('BrowserHost',{
+    '@kit.ArkWeb':{webview:{WebviewController:Controller}},
+    '@kit.ArkTS':{util:{generateRandomUUID:()=> 'preview',Base64Helper:class {
+      encodeToStringSync(){calls.push('encode');return '';}
+    }}},
+    '@kit.ImageKit':{image:{PixelMapFormat:{},createImagePacker:()=>({
+      packToData:async()=>new ArrayBuffer(emptyPng?0:2),
+      release:async()=>{calls.push('packer');}
+    })}},
+    '../core/browser':{BrowserTools:class {invalidate(){}}},
+    '../core/eta/browser/browserStrip':strip,'../core/eta/browser/browserPanelState':panel
+  });
+  const host=new BrowserHost();host.activate('empty-render');host.attached=true;
+  try{
+    await assert.rejects(host.snapshot(),{message:'BROWSER_CAPTURE_FAILED'});
+    emptyPng=false;
+    await assert.rejects(host.snapshot(),{message:'BROWSER_CAPTURE_FAILED'});
+    assert.deepEqual(calls,['packer','pixels','encode','packer','pixels']);
+  }finally{host.release('empty-render');}
+});
+
+test('An unavailable preview stays out of the turn and reports a readable error for the user',async()=>{
+  for(const empty of ['', 'data:image/png;base64,', null]){
+    const browser=new BrowserTools({
+      navigate:async()=>{},script:async()=>'',ready:()=>true,invalidate:()=>{},
+      snapshot:async()=>{if(empty===null)throw Error('BROWSER_CAPTURE_FAILED');return empty;}
+    });
+    await assert.rejects(browser.execute('browser_snapshot',{},new RunControl()),{message:'网页截图不可用'});
+  }
+});

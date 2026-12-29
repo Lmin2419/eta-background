@@ -1,0 +1,150 @@
+{
+  "name": "media50-gallery-reopen-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-desktop"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-gallery"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-gallery"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-gallery"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-gallery"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "没有匹配的成品。"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "placeholder": "搜索成品标题"
+      }
+    },
+    {
+      "expect": {
+        "contains": "只打开原对话"
+      }
+    },
+    {
+      "screenshot": "gallery-empty"
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-chat"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-gallery"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-gallery"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "library-empty-hint"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "library-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "nomatch50"
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "library-search",
+        "text": "nomatch50"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "没有找到符合条件的成品"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "library-empty-hint"
+      }
+    },
+    {
+      "screenshot": "SearchNoMatch"
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-chat"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    }
+  ],
+  "devicePage": "pages/Index"
+}

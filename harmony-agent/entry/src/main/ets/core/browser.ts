@@ -70,7 +70,22 @@ export class BrowserTools implements DeviceTools{
   await control.checkpoint();
   const invalid=invalidBrowserArgument(name,args);if(invalid)return invalid;
   if(!this.port.ready())throw new Error('请在聊天页打开助手浏览器，当前未连接');
-  if(name==='browser_snapshot'){const gen=this.document.generation;if(!this.port.snapshot)throw new Error('网页截图不可用');const image=await this.port.snapshot();control.check();if(gen!==this.document.generation||!this.port.ready())throw new Error('截图期间网页已变化，请重新观察');this.document.markVisualReady(gen);return {ok:true,message:'助手内网页静态截图',images:[{type:'image_url',image_url:{url:image}}]};}
+  if(name==='browser_snapshot'){
+    const gen=this.document.generation;
+    if(!this.port.snapshot)throw new Error('网页截图不可用');
+    let image:string;
+    try{image=await this.port.snapshot();}
+    catch(error){
+      control.check();
+      if((error as Error)?.message==='BROWSER_CAPTURE_FAILED')throw new Error('网页截图不可用');
+      throw error;
+    }
+    control.check();
+    if(gen!==this.document.generation||!this.port.ready())throw new Error('截图期间网页已变化，请重新观察');
+    if(!image?.trim()||image.trim().endsWith(';base64,'))throw new Error('网页截图不可用');
+    this.document.markVisualReady(gen);
+    return {ok:true,message:'助手内网页静态截图',images:[{type:'image_url',image_url:{url:image}}]};
+  }
   if(name==='browser_open'){this.invalidate();await this.port.navigate(publicHttpsUrl(args.url));control.check();return {ok:true,message:'已请求打开网页，请等页面加载后重新读取'};}
   if(name==='browser_read'){
     const offset=args.offset??0,max=args.max_chars??8000,nodeOffset=args.node_offset??0;
