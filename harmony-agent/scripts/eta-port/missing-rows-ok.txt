@@ -2,3 +2,5 @@
 # 原因只能是：系统不给做（写明是哪个接口或权限）、换了说法（写鸿蒙用的名字）、安卓自己也没用到。
 # 「暂时不做」「以后再说」不是原因，不要写进来。
 backup_restore_device_summary 换了说法。鸿蒙使用 pang49_backup_restore_device_summary 提醒检查本机通知和麦克风授权。Android 无障碍、悬浮窗、Root 与后台引擎部署在这里没有对应入口。
+local_crashes_system 换了说法。鸿蒙点击异常详情用 pang49_crash_origin 指明由鸿蒙系统记录，只有启动时取得退出分类时用 pang49_health_detail，不声称来自 Android。
+layout_background_diagnostics_summary 换了说法。鸿蒙导出页用 pang49_health_export 说明实际字段，应用运行任务数、启动耗时和异常记录。Android 的虚拟屏幕恢复不在鸿蒙提供。

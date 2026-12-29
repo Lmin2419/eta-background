@@ -1,0 +1,156 @@
+{
+  "string": [
+    {
+      "name": "local_crashes_clear",
+      "value": "清除當機記錄"
+    },
+    {
+      "name": "local_crashes_confirm",
+      "value": "清除這部裝置上的所有當機記錄？"
+    },
+    {
+      "name": "local_crashes_loading",
+      "value": "正在讀取記錄…"
+    },
+    {
+      "name": "local_crashes_empty",
+      "value": "目前沒有當機或無回應記錄"
+    },
+    {
+      "name": "local_crashes_unavailable",
+      "value": "無法讀取記錄，點此重試"
+    },
+    {
+      "name": "local_crashes_anr",
+      "value": "應用程式無回應"
+    },
+    {
+      "name": "local_crashes_native",
+      "value": "原生當機"
+    },
+    {
+      "name": "local_crashes_memory",
+      "value": "系統因記憶體不足終止程序"
+    },
+    {
+      "name": "local_crashes_java",
+      "value": "未處理的例外"
+    },
+    {
+      "name": "local_crashes_uptime",
+      "value": "啟動後 %1$s 秒 · 版本 %2$d"
+    },
+    {
+      "name": "startup_section_title",
+      "value": "最近啟動耗時"
+    },
+    {
+      "name": "startup_empty",
+      "value": "還沒有記錄。下次從桌面開啟 PANG 後再來看。"
+    },
+    {
+      "name": "startup_median",
+      "value": "最近冷啟動的中位數：%1$s 秒"
+    },
+    {
+      "name": "startup_cold",
+      "value": "冷啟動 %1$s 秒"
+    },
+    {
+      "name": "startup_warm",
+      "value": "畫面重開 %1$s 秒"
+    },
+    {
+      "name": "startup_detail_cold",
+      "value": "程序起來 %1$d 毫秒 · 等主畫面 %2$d 毫秒 · 畫出第一格 %3$d 毫秒"
+    },
+    {
+      "name": "startup_detail_warm",
+      "value": "畫出第一格 %1$d 毫秒"
+    },
+    {
+      "name": "startup_slow_steps",
+      "value": "初始化裡較慢的幾步：%1$s"
+    },
+    {
+      "name": "engine_smoke_report",
+      "value": "引擎測試報告"
+    },
+    {
+      "name": "engine_smoke_select_file",
+      "value": "選擇模擬器測試產生的 report.txt。"
+    },
+    {
+      "name": "engine_smoke_invalid",
+      "value": "請選擇有效的六步引擎報告（最大 256 KiB）。"
+    },
+    {
+      "name": "engine_smoke_steps0",
+      "value": "部署"
+    },
+    {
+      "name": "engine_smoke_steps1",
+      "value": "建立螢幕"
+    },
+    {
+      "name": "engine_smoke_steps2",
+      "value": "啟動應用程式"
+    },
+    {
+      "name": "engine_smoke_steps3",
+      "value": "輸入"
+    },
+    {
+      "name": "engine_smoke_steps4",
+      "value": "螢幕交接"
+    },
+    {
+      "name": "engine_smoke_steps5",
+      "value": "最近任務"
+    },
+    {
+      "name": "engine_smoke_states0",
+      "value": "未執行"
+    },
+    {
+      "name": "engine_smoke_states1",
+      "value": "未完成"
+    },
+    {
+      "name": "engine_smoke_states2",
+      "value": "通過"
+    },
+    {
+      "name": "engine_smoke_states3",
+      "value": "失敗"
+    },
+    {
+      "name": "pang49_crash_origin",
+      "value": "由鴻蒙系統在程序結束時記錄。"
+    },
+    {
+      "name": "pang49_observed",
+      "value": "下次啟動時記錄於 %1$s"
+    },
+    {
+      "name": "pang49_resource",
+      "value": "系統資源管控"
+    },
+    {
+      "name": "pang49_clear_failed",
+      "value": "清除當機記錄失敗，記錄仍保留，請重試。"
+    },
+    {
+      "name": "pang49_health_export",
+      "value": "匯出執行中的任務數、啟動耗時和當機記錄"
+    },
+    {
+      "name": "pang49_copy_summary",
+      "value": "複製"
+    },
+    {
+      "name": "pang49_health_detail",
+      "value": "上次結束類別由系統在下次啟動時提供。"
+    }
+  ]
+}
