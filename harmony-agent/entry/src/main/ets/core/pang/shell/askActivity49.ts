@@ -1,6 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/ask/AskActivity.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { normalizeSharedContent,ShareRecord } from './incomingShare';
+import { normalizeSharedContent,ShareRecord,validExternalUri } from './incomingShare';
 import { AskInput,AskRequest } from './askSession49';
 import { ProfileRepository } from '../../profiles';
 import { HttpTransport,OpenAIClient } from '../../model';
@@ -22,10 +22,25 @@ export function questionText(value:string):string{
 /** The platform broker resolves temporary grants. Never open files until Prepare. */
 export function shareQuestion(rows:ShareRecord[],self:string):AskInput{
   try{
-    const share=normalizeSharedContent(rows,self,Infinity);
+    // AskActivity keeps independently readable items. Direct imports still validate
+    // their whole batch before copying any files. Never turn a failed URI into text.
+    const accepted:ShareRecord[]=[],discarded=new Set<string>();
+    let unreadable=false;
+    for(const record of rows){
+      if(!record){unreadable=true;continue;}
+      const text=typeof record.text==='string'?record.text.trim():'';
+      if(text)accepted.push({text});
+      const uri=typeof record.uri==='string'?record.uri.trim():'';
+      if(!uri){if(!text||record.uri)unreadable=true;continue;}
+      let valid=false;
+      try{valid=validExternalUri(uri,self);}catch(_){valid=false;}
+      if(valid)accepted.push({uri,type:record.type});
+      else{unreadable=true;discarded.add(uri);}
+    }
+    const share=normalizeSharedContent(accepted.filter(r=>!r.text||!discarded.has(r.text)),self,Infinity);
     const selection=quotedText(share.text);
     if(!selection&&!share.files.length)throw Error('Unreadable');
-    return {selection,share:{text:selection,files:share.files},self};
+    return {selection,share:{text:selection,files:share.files},self,unreadable};
   }catch(_){return {selection:'',unreadable:true};}
 }
 

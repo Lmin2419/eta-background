@@ -11,9 +11,9 @@ export function isShareAction(action:string|undefined):boolean {
 
 /** Accept only an external application's temporary file grant. A Want cannot
  * name this app's private data, an absolute path or a URL to be fetched. */
-function validExternalUri(uri:string,selfBundle:string):boolean{
+export function validExternalUri(uri:string,selfBundle:string):boolean{
   const match=/^file:\/\/([a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*)(\/[^?#]+)(?:\?[^#]*)?$/.exec(uri);
-  if(!match||!selfBundle||match[1].toLowerCase()===selfBundle.toLowerCase()||uri.length>4096)return false;
+  if(!match||!selfBundle||match[1].toLowerCase()===selfBundle.toLowerCase()||match[1].toLowerCase().startsWith(selfBundle.toLowerCase()+'.')||uri.length>4096)return false;
   const path=decodeURIComponent(match[2]);
   return !/[\\\u0000-\u001f\u007f]/.test(path)&&!path.split('/').some(part=>part==='..'||part==='.');
 }

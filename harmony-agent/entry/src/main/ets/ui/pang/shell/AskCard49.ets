@@ -122,8 +122,9 @@ export struct AskCard49 {
           .enabled(!this.view.opening).id('ask-close').accessibilityText($r('app.string.action_close')).onClick(()=>this.close())
       }.width('100%')
       if(this.view.unreadable){
-        Text($r('app.string.ask_unreadable')).fontColor($r('app.color.miuix_error')).id('ask-unreadable')
-      }else{
+        Text(this.view.files||this.view.selection?$r('app.string.ask_unreadable'):$r('app.string.ask_nothing_readable')).fontColor($r('app.color.miuix_error')).id('ask-unreadable')
+      }
+      if(this.view.assistant||this.view.files>0||this.view.selection){
         if(this.view.files>0){
           Text($r('app.plural.ask_files',this.view.files,this.view.files)).fontColor($r('app.color.pang_text_secondary')).id('ask-files')
         }

@@ -63,7 +63,7 @@ export class AskSession49 {
   async submit(command:string,rewrite:boolean,policy:string):Promise<void>{
     const input=this.input, prior=this.reply;
     command=command.trim();
-    if(!input||input.unreadable||(!input.selection&&!input.assistant)||input.share?.files.length||!command||this.run||this.opening)return;
+    if(!input||(!input.selection&&!input.assistant)||input.share?.files.length||!command||this.run||this.opening)return;
     if(prior&&complete(prior))this.earlier.push({command:prior.command,body:prior.body});
     const control=this.run=new RunControl();
     const reply=this.reply={command,body:'',busy:true,failed:false,replace:false} as AskReply;
@@ -89,7 +89,7 @@ export class AskSession49 {
   }
   async prepare(question:string,replace=false):Promise<boolean>{
     const input=this.input,r=this.reply;
-    if(!input||input.unreadable||this.opening||this.run)return false;
+    if(!input||(!input.assistant&&!input.selection&&!input.share?.files.length)||this.opening||this.run)return false;
     if(replace&&(!input.edit||!r?.replace||!complete(r)||(question.trim()&&question.trim()!==r.command)))return false;
     this.openError=false;this.opening=true;this.ports.changed();
     let ok=false;

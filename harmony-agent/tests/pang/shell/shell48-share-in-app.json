@@ -63,6 +63,27 @@
       "screenshot": "empty-share"
     },
     {
+      "expect": {
+        "id": "ask-unreadable"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "ask-main"
+      }
+    },
+    {
+      "tap": {
+        "id": "ask-close"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
       "tap": {
         "id": "preview-want-share"
       },
@@ -71,6 +92,32 @@
     {
       "homeWant": "share",
       "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "ask-quotation",
+        "text": "incoming48"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "ask-unreadable"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "eta-composer",
+        "text": "incoming48"
+      }
+    },
+    {
+      "screenshot": "shared-before-confirm"
+    },
+    {
+      "tap": {
+        "id": "ask-continue"
+      }
     },
     {
       "waitFor": {

@@ -49,6 +49,10 @@
       "value": "Open draft"
     },
     {
+      "name": "ask_nothing_readable",
+      "value": "The shared content is invalid or too large. Try sharing it again from the original app."
+    },
+    {
       "name": "ask_unreadable",
       "value": "Some shared items could not be opened. Share them again from the original app."
     },
