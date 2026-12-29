@@ -1,4 +1,5 @@
-import { EngineDocuments,readEngineReport } from '../platform/HealthFiles';
+import { common } from '@kit.AbilityKit';
+import { EngineDocuments,readEngineReport,saveHealthFile } from '../platform/HealthFiles';
 import { engineReport } from '../core/diagnostic/engineSmokeReport';
 import { previewHealth } from '../core/diagnostic/previewHealth';
 import { RuntimeHealth } from '../platform/RuntimeHealth';
@@ -88,6 +89,13 @@ struct FoundationPreview {
   aboutToAppear(): void {
     RuntimeHealth.current=previewHealth();
     let selection=0;
+    let saves=0;
+    EngineDocuments.save=async(_context:common.UIAbilityContext,report:string):Promise<boolean>=>{
+      saves++;
+      if(saves===1)return false;
+      if(saves===2)throw Error('Preview document provider denied access');
+      return report.includes('"startups"')&&report.includes('"incidents"');
+    };
     EngineDocuments.select=async()=>engineReport(selection++===0?'STEP 04-input':'STEP 01-install\nSTEP 02-display\nFAIL 02-display: synthetic');
     installPreviewSystemTools(this.controller,(label:string,args:Object):Promise<boolean>=>this.ask(label,args));
     registerEtaFonts(this.getUIContext());
@@ -95,7 +103,7 @@ struct FoundationPreview {
     this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.shellProperties(); });
     void this.controller.initialize();
   }
-  aboutToDisappear(): void { RuntimeHealth.current=undefined;EngineDocuments.select=readEngineReport;this.prompt?.close();this.finishDecision(false);this.unsubscribe?.(); }
+  aboutToDisappear(): void { RuntimeHealth.current=undefined;EngineDocuments.select=readEngineReport;EngineDocuments.save=saveHealthFile;this.prompt?.close();this.finishDecision(false);this.unsubscribe?.(); }
   onBackPress(): boolean { return this.controller.back(); }
   // Dedicated Previewer synthetic input, exact light tokens from existing bitmap fixture.
   private longImagePalette():LongImagePaletteInput{return {paperArgb:0xFFFFFFFF,inkArgb:0xFF1A1A19,secondaryArgb:0xFF555450,questionArgb:0xFFF0EFEC,userLabel:'我',imagesOmitted:(count:number):string=>'未包含图片：'+count+' 张'};}
