@@ -3,6 +3,18 @@
     {
       "name": "task49_run_indicators_summary",
       "value": "Screen glow, top bar, and desktop task indicators"
+    },
+    {
+      "name": "task49_update_open_failed",
+      "value": "Cannot open the download page. Try again later."
+    },
+    {
+      "name": "task49_no_harmony_package",
+      "value": "No HarmonyOS package is available."
+    },
+    {
+      "name": "task49_github_source_hint",
+      "value": "PANG is built on the open-source Eta project (GPL-3.0)"
     }
   ]
 }

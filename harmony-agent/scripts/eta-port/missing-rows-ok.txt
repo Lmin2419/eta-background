@@ -130,3 +130,6 @@ appearance_preset_title 安卓 SettingsScreen.kt 只有旧 ThemePresetPreference
 settings_words_power_key 只对应 native_assistant_title 的电源键、系统助手替换。鸿蒙普通应用没有电源键接管和默认助理角色接口。
 settings_words_safety 只对应安卓代操作的 ActionSafetyScreen（应用黑名单、付款/发送确认），手机操作组排除。
 layout_run_indicators_entry_summary 改用 task49_run_indicators_summary，本端可选边缘流光、顶部横条和电脑提示，未提供系统实况或跨应用悬浮胶囊。
+
+# SettingsScreen.kt
+ui_about_github_star_hint 旧的同名鸿蒙资源仍是请求点星的文案，使用 task49_github_source_hint 逐语种导入 bc970716 的 GPL 项目说明。

@@ -1,4 +1,5 @@
 [
+  {"file":"task49-update.json","page":"pages/FoundationPreview"},
   {"file":"task49-run-indicators.json","page":"pages/FoundationPreview"},
   {"file":"task49-tool-actions.json","page":"pages/PangPersonalRemindersPreview"},
   {"file":"task49-browser-group.json","page":"pages/FoundationPreview"},

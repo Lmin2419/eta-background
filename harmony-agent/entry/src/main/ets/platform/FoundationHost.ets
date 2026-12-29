@@ -19,6 +19,7 @@ import { CloudSpeechStore } from '../core/speech/cloudSpeech';
 import { CloudVoiceDevice } from './CloudVoiceDevice';
 import { HarmonyVoiceDevice } from './VoiceDevice';
 import {createDesktopClient} from './DesktopLink';
+import { HarmonyAppUpdates } from './AppUpdates';
 import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/data/repository/RuntimeConfigRepository.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -158,7 +159,7 @@ export class FoundationHost {
         importFiles:()=>files.importFiles(context),
         exportFile:(name:string)=>files.exportFile(context,name)
       }),
-      toolSettings,
+      appUpdates:new HarmonyAppUpdates(),toolSettings,
       taskScreen,chatNotifications,
       attachments,images,
       chatTools:async (id:string):Promise<ChatTools>=>{

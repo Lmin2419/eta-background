@@ -21,6 +21,8 @@ import { linePageForSettingRow } from '../../../core/pang/base/linePages';
 import { AgentModelOptionUi,AgentModelProviderGroupUi,filterModelGroups,modelCount } from '../../../core/eta/modelPicker';
 import { SettingsActivity,settingsActivity,defaultModelPresentation } from '../../../core/pang/shell/settingsActivity';
 import { common } from '@kit.AbilityKit';
+import { AppUpdatePreference } from './AppUpdatePreference';
+import { PANG_SOURCE_URL } from '../../../core/pang/shell/appUpdate';
 import { openEtaLink } from '../../../platform/EtaTextActions';
 
 import { TaskScreenPreference,SystemNotificationPreference } from '../tasks/TaskRuntimePreferences';
@@ -110,7 +112,7 @@ export struct PangSettingsHome {
       localBackup:this.state.ready&&!!this.onOpenBackupInventory&&!!this.controller,
       localDiagnostics:this.state.ready&&!!this.onOpenLocalDiagnostics&&!!this.controller,
       localRoles:this.state.ready&&!!this.onOpenLocalRoles&&!!this.controller?.ports.localRoles,
-      harmonyEntries:this.state.ready&&!!this.onOpenHarmonyEntry&&!!this.controller,sourceLink:true,linePages:this.state.ready&&!!this.controller});
+      harmonyEntries:this.state.ready&&!!this.onOpenHarmonyEntry&&!!this.controller,sourceLink:true,appUpdates:!!this.controller?.ports.appUpdates,linePages:this.state.ready&&!!this.controller});
   }
   private rowTitle(key:string):ResourceStr{
     switch(key){
@@ -133,6 +135,7 @@ export struct PangSettingsHome {
       case 'background_diagnostics_title':return $r('app.string.background_diagnostics_title');
       case 'ui_about_github_star_title':return $r('app.string.ui_about_github_star_title');
       case 'settings_extensions':return $r('app.string.settings_extensions');
+      case 'ui_about_update_title':return $r('app.string.ui_about_update_title');
       case 'ui_about_version_title':return $r('app.string.ui_about_version_title');
       case 'settings_sec_data':return $r('app.string.settings_sec_data');
       case 'settings_sec_diagnostics':return $r('app.string.settings_sec_diagnostics');
@@ -308,7 +311,7 @@ export struct PangSettingsHome {
         case 'pang_import_title':this.onOpenLocalImport?.();break;
         case 'pang_local_diag_title':this.onOpenLocalDiagnostics?.();break;
         case 'pang_role_title':this.onOpenLocalRoles?.();break;
-        case 'ui_about_github_star_title':void openEtaLink(this.getUIContext().getHostContext() as common.UIAbilityContext,'https://github.com/Lmin2419/eta-background').catch(()=>{});break;
+        case 'ui_about_github_star_title':void openEtaLink(this.getUIContext().getHostContext() as common.UIAbilityContext,PANG_SOURCE_URL).catch(()=>{});break;
         default:this.onOpenHarmonyEntry?.(row);
       }
     }
@@ -425,8 +428,10 @@ export struct PangSettingsHome {
       EtaArrowPreference({title:$r('app.string.pang_probe_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_bug_report'))},onAction:()=>this.openLocalEntry('pang_probe_title')})
     }else if(key==='background_diagnostics_title'){
       EtaArrowPreference({title:$r('app.string.background_diagnostics_title'),summary:$r('app.string.background_diagnostics_summary'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_bug_report'))},onAction:()=>this.openLocalEntry('background_diagnostics_title')})
+    }else if(key==='ui_about_update_title'){
+      AppUpdatePreference({source:this.controller?.ports.appUpdates,report:(stage:string)=>{this.controller?.log('app',stage,'');}})
     }else if(key==='ui_about_github_star_title'){
-      EtaArrowPreference({title:$r('app.string.ui_about_github_star_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_code'))},onAction:()=>this.openLocalEntry('ui_about_github_star_title')})
+      EtaArrowPreference({title:$r('app.string.ui_about_github_star_title'),summary:$r('app.string.task49_github_source_hint'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_code'))},onAction:()=>this.openLocalEntry('ui_about_github_star_title')})
     }else if(linePageForSettingRow(key)!==null){
       EtaArrowPreference({controlId:'pang-settings-row-'+key,title:this.rowTitle(key),summary:key==='data_backup_title'?$r('app.string.pang_import_title'):'',hasLeading:true,startAction:()=>{this.glyph(this.lineIcon(key))},onAction:()=>this.openLinePage(key)})
     }else if(key==='ui_about_version_title'){

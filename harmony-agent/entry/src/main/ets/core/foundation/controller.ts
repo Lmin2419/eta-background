@@ -133,6 +133,7 @@ export interface FoundationDependencies {
   userSkills?:import('../pang/tools/userSkills').UserSkills;
   activeSkills?:import('../pang/tools/activeSkills').ActiveSkills;
   workspace?:import('../pang/tools/workspaceFiles').WorkspaceFiles;
+  appUpdates?:import('../pang/shell/appUpdate').AppUpdateSource;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
   attachments?:AttachmentShelf;
