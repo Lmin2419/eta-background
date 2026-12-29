@@ -15,8 +15,11 @@ internal class PokerStopped(val trouble: PokerTrouble, val detail: String = "") 
 
 /** 打牌用到的那块屏。App 里接后台屏，单测和云端实测各有一份。 */
 internal interface PokerScreen {
-    /** 最新一帧；画面和上次一样时返回 null。读不到会抛 [PokerStopped]。 */
-    fun look(): TableFrame?
+    /**
+     * 最新一帧；画面和上次一样时返回 null。读不到会抛 [PokerStopped]。
+     * 给了弃牌按钮的位置 [fold] 时，它没亮（没轮到自己）也返回 null，省得每次都传整张图。
+     */
+    fun look(fold: TableBox? = null): TableFrame?
     fun tap(x: Int, y: Int)
     /** 这款游戏是不是还断着网。 */
     fun offline(): Boolean
@@ -78,6 +81,8 @@ internal class PokerPlayer(
         var seen: List<Any?> = emptyList()
         var lobbyAt = 0L
         var view: View? = null
+        var fold: TableBox? = null
+        var viewedAt = 0L
         while (true) {
             currentCoroutineContext().ensureActive()
             val began = clock()
@@ -85,15 +90,18 @@ internal class PokerPlayer(
                 checkedAt = began
                 if (!screen.offline()) throw PokerStopped(PokerTrouble.NETWORK)
             }
-            val fresh = screen.look()
+            // 没轮到自己时只问弃牌按钮亮没亮；隔一会儿仍要整张看一次，好知道换了手、打完一局、牌桌有没有在动。
+            val resting = view != null && view.table.onTable && !view.table.myTurn && view.table.nextHand == null
+            val fresh = screen.look(fold.takeIf { resting && began - viewedAt < GLANCE_MS })
             val looked = clock()
             // 有人下注、弃牌、翻牌，牌桌内容就会变；按钮的闪光不算。一直没变，或者一直没进牌桌，都不能再写「正在打牌」。
             if (looked - movedAt > STILL_MS || looked - seenTableAt > LOST_MS) throw PokerStopped(PokerTrouble.LOST)
             if (looked - movedAt > BLOCKED_MS && looked - nudgedAt > BLOCKED_MS) { nudgedAt = looked; screen.unblock() }
-            if (fresh != null) view = View(fresh)
+            if (fresh != null) { view = View(fresh); viewedAt = looked }
             if (view == null) { pause(IDLE_MS); continue }
             val table = view.table
             val read = clock()
+            if (table.myTurn) fold = table.fold
             if (table.onTable) seenTableAt = read
             val content = listOf(table.hole, table.board, table.pot, table.toCall, table.stack, table.opponents)
             if (content != seen) { seen = content; movedAt = read }
@@ -191,6 +199,7 @@ internal class PokerPlayer(
 
     companion object {
         const val IDLE_MS = 50L
+        const val GLANCE_MS = 700L
         const val SIZE_MS = 90L
         const val LOBBY_MS = 900L
         const val LOADING_MS = 3_000L

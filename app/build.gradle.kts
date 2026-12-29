@@ -90,7 +90,7 @@ android {
         minSdk = 30
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026122901
+        versionCode = 2026122903
         versionName = "3.3.5"
 
         ndk {

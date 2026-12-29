@@ -2591,6 +2591,10 @@ class VDriveWorker implements VDrive.Worker {
         int stridePx = plane.getRowStride() / 4;
         ByteBuffer pixels = CapturePixels.prepare(plane.getBuffer(), fw, fh,
                 plane.getRowStride(), plane.getPixelStride());
+        // 只想知道一盏灯（某个按钮）亮没亮：没亮就不用压整张图。转过的画面坐标对不上，照常给图。
+        if (inline && req.has("lampRed") && geometry.rotation == 0
+                && CapturePixels.darker(pixels, fw, fh, plane.getRowStride(), req.optInt("lampX", -1), req.optInt("lampY", -1), req.optInt("lampRed")))
+            return new JSONObject().put("ok", true).put("dark", true);
         long t = SystemClock.elapsedRealtime();
         Bitmap bmp = fr.bmp;
         if (bmp == null || bmp.getWidth() != stridePx || bmp.getHeight() != fh) {

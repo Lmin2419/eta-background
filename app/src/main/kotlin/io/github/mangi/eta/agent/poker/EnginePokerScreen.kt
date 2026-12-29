@@ -43,11 +43,12 @@ internal class EnginePokerScreen private constructor(
         picture.recycle()
     }
 
-    override fun look(): TableFrame? {
+    override fun look(fold: TableBox?): TableFrame? {
         share()
-        val shot = ask("shot", JSONObject().put("inline", true).put("scale", 1.0).put("format", "jpeg")
-            .put("quality", 92).put("since", frameId))
-        if (shot == null || shot.optBoolean("unchanged")) return null
+        val request = JSONObject().put("inline", true).put("scale", 1.0).put("format", "jpeg").put("quality", 92).put("since", frameId)
+        fold?.let(PokerTableReader::lamp)?.let { request.put("lampX", it.x).put("lampY", it.y).put("lampRed", it.red) }
+        val shot = ask("shot", request)
+        if (shot == null || shot.optBoolean("unchanged") || shot.optBoolean("dark")) return null
         val bytes = Base64.decode(shot.getString("image"), Base64.DEFAULT)
         val picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 })
             ?: return null

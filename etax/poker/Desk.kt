@@ -33,14 +33,19 @@ fun main(args: Array<String>) {
     fun clock() = (System.nanoTime() - began) / 1_000_000
     var last: IntArray? = null
     var saved = 0
+    var dark = 0
+    var whole = 0
     var image: BufferedImage? = null
     fun save(name: String) { image?.let { ImageIO.write(it, "png", File(out, "$name.png")) } }
     var lookedAt = -6_000L
     var score = PokerScore()
     val screen = object : PokerScreen {
-        override fun look(): TableFrame? {
+        override fun look(fold: TableBox?): TableFrame? {
             val shot = robot.createScreenCapture(area)
             val pixels = (shot.raster.dataBuffer as DataBufferInt).data
+            // 和引擎一样：弃牌按钮没亮就不给整张图。
+            fold?.let(PokerTableReader::lamp)?.let { if (shot.getRGB(it.x, it.y) shr 16 and 255 < it.red) { dark++; return null } }
+            whole++
             if (last?.contentEquals(pixels) == true) return null
             last = pixels
             image = shot
@@ -76,6 +81,6 @@ fun main(args: Array<String>) {
     try { runBlocking { withTimeoutOrNull(seconds.toLong() * 1000) { player.play() } } }
     catch (stopped: PokerStopped) { println("stopped ${stopped.message}") }
     save("end")
-    println("games=${score.games} hands=${score.hands} decisions=${score.decisions} average=${score.averageMs}ms slowest=${score.slowestMs}ms")
+    println("games=${score.games} hands=${score.hands} decisions=${score.decisions} average=${score.averageMs}ms slowest=${score.slowestMs}ms whole=$whole dark=$dark")
     System.exit(0)
 }

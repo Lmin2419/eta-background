@@ -24,6 +24,16 @@ public class CapturePixelsTest {
         assertEquals(0, source.position());
     }
 
+    @Test public void aLampIsReadAtItsOwnRowAndNeverOutsideThePicture() {
+        ByteBuffer pixels = ByteBuffer.allocate(48); // 每行 16 字节，画面宽 3。
+        pixels.put(16 + 2 * 4, (byte) 202);
+        assertFalse(CapturePixels.darker(pixels, 3, 3, 16, 2, 1, 150));
+        assertTrue(CapturePixels.darker(pixels, 3, 3, 16, 1, 1, 150));
+        assertFalse(CapturePixels.darker(pixels, 3, 3, 16, 3, 1, 150));
+        assertFalse(CapturePixels.darker(pixels, 3, 3, 16, 0, 3, 150));
+        assertFalse(CapturePixels.darker(pixels, 3, 3, 16, -1, 0, 150));
+    }
+
     @Test public void malformedPlanesFailBeforeAllocatingOrReadingPastTheBuffer() {
         assertThrows(IllegalArgumentException.class, () -> CapturePixels.prepare(ByteBuffer.allocate(27), 3, 2, 16, 4));
         assertThrows(IllegalArgumentException.class, () -> CapturePixels.prepare(ByteBuffer.allocate(32), 5, 2, 16, 4));

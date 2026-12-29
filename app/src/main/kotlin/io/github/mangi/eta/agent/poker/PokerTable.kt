@@ -196,6 +196,10 @@ internal object PokerTableReader {
 
     // ---- 按钮 ----
 
+    /** 弃牌按钮上看哪个点、红到多少才可能是亮着的。比 [buttons] 放得宽：亮着的有 202，灰的 84，宁可多看一张整图。 */
+    class Lamp(val x: Int, val y: Int, val red: Int)
+    fun lamp(fold: TableBox) = Lamp(fold.left + (fold.width * 0.07f).toInt(), fold.top + (fold.height * 0.2f).toInt(), 150)
+
     private class Button(val box: TableBox, val lit: Boolean)
     private class Buttons(val fold: Button?, val call: Button?, val raise: Button?, val next: TableBox?)
 

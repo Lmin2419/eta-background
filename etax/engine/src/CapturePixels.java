@@ -21,4 +21,10 @@ final class CapturePixels {
         padded.rewind();
         return padded;
     }
+
+    /** 这一点的红色不到 [red]。点在画面外面时返回 false，由调用方照常取图。 */
+    static boolean darker(ByteBuffer pixels, int width, int height, int rowStride, int x, int y, int red) {
+        if (x < 0 || y < 0 || x >= width || y >= height) return false;
+        return (pixels.get(pixels.position() + y * rowStride + x * 4) & 255) < red;
+    }
 }

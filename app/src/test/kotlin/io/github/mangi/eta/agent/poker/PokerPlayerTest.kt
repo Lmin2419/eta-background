@@ -13,7 +13,16 @@ class PokerPlayerTest {
         var online = false
         var onTap: (Int, Int) -> Unit = { _, _ -> }
         private var shown: PokerPicture? = null
-        override fun look(): TableFrame? = if (shown === picture) null else { shown = picture; picture.frame() }
+        var whole = 0
+        var dark = 0
+        override fun look(fold: TableBox?): TableFrame? {
+            if (shown === picture) return null
+            val frame = picture.frame()
+            fold?.let(PokerTableReader::lamp)?.let { if (frame.red(it.x, it.y) < it.red) { dark++; return null } }
+            shown = picture
+            whole++
+            return frame
+        }
         override fun tap(x: Int, y: Int) { taps += x to y; onTap(x, y) }
         override fun offline() = !online
         var nudges = 0
@@ -48,6 +57,22 @@ class PokerPlayerTest {
         play(again, 6_000, scores) { if (it > 2_500) again.picture = next } // 第一下没点上，过一会儿再点一次
         assertEquals(2, again.taps.size)
         assertEquals(2, scores.last().hands)
+    }
+
+    /** 没轮到自己时只看弃牌按钮亮没亮，隔一会儿才整张看一次；一亮马上要整张、马上出手。 */
+    @Test fun asksForTheWholePictureOnlyNowAndThenBetweenTurns() {
+        val turn = PokerPicture().hole("2s 7d").pot(300, 200).stack(4000).turn(400)
+        val desk = Desk(turn)
+        var glances = 0
+        play(desk, 9_000) { now ->
+            // 对手在动：每次看画面都不一样。
+            if (now in 200..8_000) desk.picture = PokerPicture().hole("As Ad").pot(300 + now.toInt(), 0).stack(4000)
+            if (now == 8_000L) glances = desk.whole
+            if (now > 8_000 && desk.picture !== turn && desk.taps.size == 1) desk.picture = PokerPicture().hole("2s 7c").pot(300, 200).stack(4000).turn(400)
+        }
+        assertTrue("整张图看了 $glances 次", glances in 8..16)
+        assertTrue(desk.dark > 100)
+        assertEquals(2, desk.taps.size)
     }
 
     @Test fun picksASizeBeforeRaising() {

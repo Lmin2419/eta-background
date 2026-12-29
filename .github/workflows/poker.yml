@@ -110,6 +110,8 @@ jobs:
           # 筹码少、人少，几分钟能打完整局，看「再来一局」接不接得上。
           - { name: short, w: 824, h: 1832, scale: 2, lang: "", speed: 11, style: AGGRESSIVE, players: 3, cash: 1000, blind: 50 }
           - { name: light, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: AGGRESSIVE, players: 4, cash: 1000, blind: 25, dark: 0 }
+          # 和 balanced 只差游戏速度：拿来比 1 和 11 到底差多少。
+          - { name: slow, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 1, style: BALANCED, players: 6, cash: 2000, blind: 10 }
           - { name: steady, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: STEADY, players: 10, cash: 5000, blind: 10 }
           - { name: balanced, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: BALANCED, players: 6, cash: 2000, blind: 10 }
     steps:

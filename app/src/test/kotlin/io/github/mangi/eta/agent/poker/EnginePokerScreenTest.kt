@@ -97,6 +97,19 @@ class EnginePokerScreenTest {
         screen.close()
     }
 
+    /** 给了弃牌按钮就告诉引擎看哪个点；引擎说没亮就当没有新画面，之后还能要到同一帧。 */
+    @Test fun asksOnlyWhetherTheFoldButtonIsLit() {
+        val screen = open()
+        answer = { _, _ -> ok().put("dark", true) }
+        assertNull(screen.look(PokerPicture().fold))
+        val request = asked.last().second
+        assertEquals(listOf(33, 1732, 150), listOf("lampX", "lampY", "lampRed").map { request.getInt(it) })
+        assertNull(screen.look())
+        assertFalse(asked.last().second.has("lampRed"))
+        assertEquals("", asked.last().second.getString("since"))
+        screen.close()
+    }
+
     @Test fun stopsWhenTheUserTakesTheGameBack() {
         val screen = open()
         answer = { _, _ -> no("APP_TAKEN_OVER") }
