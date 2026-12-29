@@ -206,15 +206,15 @@ export struct AgentChatInputBar {
   @Builder private pickerHeading(){
     Row(){
       Blank().width(S.Dp48)
-      Text($r('app.string.model_picker_title')).fontSize(F.Headline1).fontWeight(FontWeight.Medium)
+      Text($r('app.string.model_picker_title')).fontSize(conversationSize(this.getUIContext(),F.Headline1)).fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).layoutWeight(1)
       Button({type:ButtonType.Normal}){
         Stack(){
           Image($r('app.media.ic_rounded_close')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.pang_text_primary'))
-        }.width(S.Dp32).height(S.Dp32).borderRadius(S.Dp16).backgroundColor($r('app.color.pang_surface_sunken'))
+        }.width(S.Dp15*2).height(S.Dp15*2).borderRadius(S.Dp16).backgroundColor($r('app.color.pang_control_fill'))
       }.width(S.Dp48).height(S.Dp48).padding(0).backgroundColor($r('app.color.eta_transparent'))
         .accessibilityText($r('app.string.action_close')).id('model-picker-close').onClick(()=>this.dismissPicker())
-    }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
+    }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp7,right:S.Dp7,bottom:S.Dp6})
   }
   @Builder private sheetModels(){AgentModelPicker({state:this.state,controller:this.controller,fitSheet:true})}
   @Builder private stop() {
@@ -455,7 +455,7 @@ export struct AgentChatInputBar {
       .backgroundColor($r('app.color.pang_surface')).border({width:S.Dp0_5,color:$r('app.color.pang_outline_strong')}).borderRadius(PangComposerShapes.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
       .bindSheet(this.state.sheet==='models'&&(!this.state.chat.active||!!this.state.chat.nextTurnModel),this.sheetModels,{height:SheetSize.FIT_CONTENT,detents:[SheetSize.FIT_CONTENT,SheetSize.LARGE],showClose:false,
-        title:()=>this.pickerHeading(),backgroundColor:$r('app.color.miuix_surface'),
+        title:()=>this.pickerHeading(),backgroundColor:$r('app.color.pang_surface_raised'),
         onWillDismiss:(action:DismissSheetAction)=>this.dismissPicker(action)})
   }
   build(){Column(){
