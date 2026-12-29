@@ -53,6 +53,7 @@ export struct DesktopPresetDialog {
   build(){
     Scroll(){
       Column(){
+        Row().width(40).height(4).borderRadius(2).backgroundColor($r('app.color.pang_outline')).margin({top:9,bottom:7})
         Row({space:S.Sm}){
           Button($r('app.string.action_cancel')).id('desktop-preset-cancel').layoutWeight(1).constraintSize({minHeight:S.MinTouchTarget})
             .fontSize(T.Body).backgroundColor(Color.Transparent).fontColor($r('app.color.pang_text_primary'))
@@ -63,8 +64,8 @@ export struct DesktopPresetDialog {
             .fontSize(T.Body).backgroundColor(Color.Transparent).fontColor($r('app.color.pang_text_primary'))
             .enabled(!this.pending&&!!this.selected).onClick(()=>this.choose(this.selected))
         }.width('100%')
-        Text($r('app.string.desktop_preset_summary')).width('100%').fontSize(T.Footnote).textAlign(TextAlign.Center)
-          .padding({left:S.Xl,right:S.Xl,top:S.Md,bottom:S.Sm}).fontColor($r('app.color.pang_text_secondary'))
+        Text($r('app.string.desktop_preset_summary')).width('100%').fontSize(T.Footnote).lineHeight(18).textAlign(TextAlign.Center)
+          .padding({left:S.Xl,right:S.Xl,top:S.Lg,bottom:S.Xs}).fontColor($r('app.color.pang_text_secondary'))
         Column(){
           ForEach(this.options,(preset:AgentPreset,index:number)=>{
             if(index>0){Divider().color($r('app.color.pang_outline')).padding({left:S.Lg,right:S.Lg})}
@@ -85,8 +86,8 @@ export struct DesktopPresetDialog {
               .accessibilityGroup(true).accessibilitySelected(this.selected===preset.id).enabled(!this.pending)
               .onClick(()=>{this.selected=preset.id;})
           },(preset:AgentPreset)=>preset.id)
-        }.width('100%').backgroundColor($r('app.color.pang_surface_raised')).borderRadius(R.Lg)
-      }.width('100%').padding({left:S.Lg,right:S.Lg,bottom:S.Xl})
+        }.width('100%').padding({left:S.Sm,right:S.Sm}).backgroundColor($r('app.color.pang_surface_raised')).borderRadius(R.Lg)
+      }.width('100%').padding({left:S.Lg,right:S.Lg,bottom:26}).backgroundColor($r('app.color.pang_surface'))
     }.width('100%')
   }
 }
