@@ -1,0 +1,244 @@
+{
+  "name": "chat49-plan",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "plan-fixture-49"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 60
+    },
+    {
+      "waitFor": {
+        "contains": "调用 1 个工具",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pane-plan-header",
+        "text": "计划 · 已完成 2 / 4"
+      }
+    },
+    {
+      "expect": {
+        "text": "Map"
+      }
+    },
+    {
+      "expect": {
+        "text": "Draft"
+      }
+    },
+    {
+      "expect": {
+        "text": "Record"
+      }
+    },
+    {
+      "expect": {
+        "text": "Review"
+      }
+    },
+    {
+      "screenshot": "plan-progress"
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "draft49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "draft49"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-new-conversation-menu"
+      }
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      }
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "plan-fixture-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "tap": {
+        "text": "plan-fixture-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "draft49"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "plan-fixture-49",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "contains": "调用 1 个工具",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pane-plan-header",
+        "text": "计划 · 已完成 2 / 4"
+      }
+    },
+    {
+      "expect": {
+        "text": "Map"
+      }
+    },
+    {
+      "expect": {
+        "text": "Draft"
+      }
+    },
+    {
+      "expect": {
+        "text": "Record"
+      }
+    },
+    {
+      "expect": {
+        "text": "Review"
+      }
+    },
+    {
+      "expect": {
+        "contains": "这是预览数据"
+      }
+    },
+    {
+      "screenshot": "stored-tool-result"
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pane-plan-header"
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-composer",
+        "text": "draft49"
+      }
+    }
+  ]
+}

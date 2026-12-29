@@ -184,7 +184,7 @@ export class FoundationChatRuntime {
             },allowedTools: chatToolNames(tools?.definitions||[]), useModelWindow:true,contextTokens:snapshot.contextWindow??undefined,outputTokens:snapshot.maxOutputTokens??undefined,history: context.messages, omittedTurns: context.omittedTurns, journal });
         return loop.run(text);
       }
-    }));
+    }),this.clock);
     const execution: Execution = { activity, run, done: Promise.resolve(), admitted:admission, projection, stoppedByUser:false };
     this.executions.set(conversationId, execution); this.changed();
     const started = Date.now();
