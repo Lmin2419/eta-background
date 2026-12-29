@@ -84,3 +84,10 @@ bg_screen_main_wake_always 手机操作组排除。普通应用不得为手机�
 eta_ready_accessibility 手机操作组排除。该文案只出现在 readinessItems 的代操作权限列表，安卓仅测试调用这张卡。
 eta_ready_overlay 手机操作组排除。仅 readinessItems 使用的代操作悬浮窗列表项。PANG 的通知状态由 SettingsPermissions 读取，无需其他应用上层显示权限。
 eta_ready_engine 手机操作组排除。Android 的 ShadowTools 引擎、Root 与 ADB 部署不能作为普通鸿蒙应用功能。
+
+# PermissionHealthCard.kt · Android 正式界面没有调用，只有 Stage8LayoutTest。
+eta_ready_checking_line 安卓生产入口未调用此卡片。通知状态由设置和权限页读取，不新增测试专用页面。
+eta_ready_all_line 安卓生产入口未调用此卡片。普通应用不能断言安卓手机操作的五项后台权限已全部就绪。
+eta_ready_pending_line 安卓生产入口未调用此卡片。已有设置页显示实际缺少的鸿蒙权限数量，不计入安卓引擎等排除项。
+eta_ready_accessibility_full 安卓生产入口未调用此卡片。代操作所需的无障碍服务检查不在迁移范围内。
+eta_engine_not_ready 安卓生产入口未调用此卡片。手机代操作引擎不存在，不能给出误导性的未就绪状态。
