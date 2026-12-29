@@ -70,6 +70,7 @@ const SETTING_WORDS:Record<string,string>={
   background_notifications_title:'eta_settings_background',
   task37_show_locked:'eta_settings_background',
   appearance_title:'settings_words_appearance',
+  run_indicators_title:'settings_words_run_indicators',
   ui_permission_health_3048bb:'settings_words_permissions',
   desktop_title:'settings_words_computer',
   speech_settings_title:'settings_words_speech',
@@ -136,7 +137,7 @@ export interface PangSettingsAvailability {
 export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
   const rows=['ui_model_provider_e8c7f5','ui_about_version_title'];
   if(value.memory)rows.push('ui_memory_b55ff5');
-  if(value.appearance)rows.push('appearance_title','appearance_turn_stats');
+  if(value.appearance)rows.push('appearance_title','appearance_turn_stats','run_indicators_title');
   if(value.runtimePreferences&&value.defaultEffort)rows.push('settings_default_reasoning_effort');
   if(value.appearance&&value.completionReview)rows.push('completion_review_setting');
   if(value.browserTools)rows.push('ui_enable_web_browsing_tools_8b6b03');

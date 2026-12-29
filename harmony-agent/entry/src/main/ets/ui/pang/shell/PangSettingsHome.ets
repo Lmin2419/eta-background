@@ -71,6 +71,9 @@ export struct PangSettingsHome {
     catch(_){this.browserFailed=true;this.controller?.log('app','tools.group.save','');}
     finally{this.browserSaving=false;this.controller?.changed();}
   }
+  @Builder private runIndicatorsIcon(){
+    EtaPreferenceIcon({icon:$r('app.media.task49_timelapse'),color:$r('app.color.task49_indigo')})
+  }
   @Builder private taskNotificationsActiveIcon(){
     EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications_active'),color:$r('app.color.eta_preference_blue')})
   }
@@ -114,6 +117,7 @@ export struct PangSettingsHome {
       case 'desktop_title':return $r('app.string.desktop_title');
       case 'ui_model_provider_e8c7f5':return $r('app.string.ui_model_provider_e8c7f5');
       case 'ui_memory_b55ff5':return $r('app.string.ui_memory_b55ff5');
+      case 'run_indicators_title':return $r('app.string.run_indicators_title');
       case 'appearance_title':return $r('app.string.appearance_title');
       case 'appearance_turn_stats':return $r('app.string.appearance_turn_stats');
       case 'settings_default_reasoning_effort':return $r('app.string.settings_default_reasoning_effort');
@@ -385,6 +389,10 @@ export struct PangSettingsHome {
         checked:this.browserActive(),isEnabled:this.state.ready&&!this.state.busy&&!this.browserSaving&&
           !this.controller?.ports.toolSettings?.loadFailed&&!this.controller?.ports.toolSettings?.credentialsLost,
         hasLeading:true,startAction:()=>{this.browserGlyph();},onCheckedChange:(enabled:boolean)=>{void this.setBrowserActive(enabled);}})
+    }else if(key==='run_indicators_title'){
+      EtaArrowPreference({controlId:'task-settings-run-indicators',title:$r('app.string.run_indicators_title'),
+        summary:$r('app.string.task49_run_indicators_summary'),hasLeading:true,startAction:()=>{this.runIndicatorsIcon();},
+        onAction:()=>{this.controller?.openAppearance();}})
     }else if(key==='settings_keep_screen_on'){
       TaskScreenPreference({screen:this.controller?.ports.taskScreen})
     }else if(key==='background_notifications_title'){

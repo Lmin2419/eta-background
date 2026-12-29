@@ -124,3 +124,9 @@ desktop_notice_standard_summary 改用 pang_desktop_link_normal。鸿蒙 SERVICE
 run_indicators_desktop_entry_summary 安卓跨应用悬浮层及相机孔胶囊不在鸿蒙系统通知能力内，连接开关控制系统提醒。应用内流光已接电脑状态，入口在外观。
 desktop_link_sound_summary 改用 pang_desktop_link_alert。鸿蒙通知响铃和振动由系统服务提醒槽位管理。
 island_group AppearanceSettingsScreen.kt:44 的 CapsulePlacePreferences 调整的是安卓无障碍悬浮窗与前摄孔相对位置，依赖本轮排除的 RunIndicatorSettings.kt:129–154、overlay 服务。PANG 进程内流光与系统通知不使用安卓悬浮窗，不能校准系统实况的位置，不计已实现。
+
+# SettingsGroup.kt
+appearance_preset_title 安卓 SettingsScreen.kt 只有旧 ThemePresetPreference 的 import，没注册该行。现有「外观」和配色仍可搜索。
+settings_words_power_key 只对应 native_assistant_title 的电源键、系统助手替换。鸿蒙普通应用没有电源键接管和默认助理角色接口。
+settings_words_safety 只对应安卓代操作的 ActionSafetyScreen（应用黑名单、付款/发送确认），手机操作组排除。
+layout_run_indicators_entry_summary 改用 task49_run_indicators_summary，本端可选边缘流光、顶部横条和电脑提示，未提供系统实况或跨应用悬浮胶囊。
