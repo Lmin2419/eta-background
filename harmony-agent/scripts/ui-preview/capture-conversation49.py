@@ -24,7 +24,7 @@ def scene(mode):
     steps=[dict(waitFor=dict(id='gallery-'+page,enabled=True),timeout=20)]
     if dark:
         steps += [dict(tap=dict(id='gallery-theme'),settle=0.4)]
-    steps += [dict(tap=dict(id='gallery-'+page),settle=2),
+    steps += [dict(tap=dict(id='gallery-'+page),settle=3),
               dict(waitFor=dict(id='eta-chat-message-list'),timeout=22),
               dict(screenshot=name)]
     if mode in ('light','dark','font200'):

@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatMessageItem.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { conversationLength, conversationSize } from '../../pang/chat/ConversationSize';
 import { AgentModelOptionUi,AgentModelPickerUiState,AgentModelProviderGroupUi,filterModelGroups,modelCount } from '../../../core/eta/modelPicker';
 import { settingText } from '../../pang/shell/SettingText';
 import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
@@ -458,13 +459,13 @@ export struct ChatMessageItem {
   private topGap():number {
     if(!this.replyPage?.start)return this.startsTurn?15:this.message.kind==='user'?S.Dp4:3;
     const context=this.getUIContext();
-    return context.px2vp(context.fp2px(this.replyPage.gap));
+    return conversationLength(context,this.replyPage.gap);
   }
   private userTextWidth():number{
     // ArkUI otherwise shrinks the background to the widest wrapped line.
     // Match Compose's widthIn by capping the unwrapped width at 80% in layout.
     const ui=this.getUIContext();
-    const size=ui.getMeasureUtils().measureTextSize({textContent:this.content(),fontSize:PangTypography.Body+'fp'});
+    const size=ui.getMeasureUtils().measureTextSize({textContent:this.content(),fontSize:conversationSize(ui,PangTypography.Body)});
     return Math.ceil(ui.px2vp(Number(size.width)))+S.Dp16*2;
   }
   @Builder private messageBody(){Column(){
@@ -472,7 +473,7 @@ export struct ChatMessageItem {
       if((this.message as UserMessageUi).attachments?.length){
         ChatAttachmentStrip({controller:this.controller,refs:(this.message as UserMessageUi).attachments||[]})
       }
-      Row(){Column(){Text(this.content()).fontSize(PangTypography.Body).lineHeight(PangTypography.BodyLineHeight+'fp').fontColor($r('app.color.miuix_on_surface'))
+      Row(){Column(){Text(this.content()).fontSize(conversationSize(this.getUIContext(),PangTypography.Body)).lineHeight(conversationSize(this.getUIContext(),PangTypography.BodyLineHeight)).fontColor($r('app.color.miuix_on_surface'))
         if((this.message as UserMessageUi).isEdited){Text($r('app.string.ui_edited_c36776')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp4})}
       }.width(this.userTextWidth()).constraintSize({maxWidth:'80%'}).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12}).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_user_bubble')).borderRadius(S.Dp20)
         .bindSheet(this.selectingText,this.selectableText,{height:SheetSize.FIT_CONTENT,detents:[SheetSize.FIT_CONTENT,SheetSize.LARGE],

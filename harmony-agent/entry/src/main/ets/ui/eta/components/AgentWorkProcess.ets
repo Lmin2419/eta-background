@@ -241,9 +241,16 @@ struct WorkStepView {
   }
   build(){
       Row(){Stack({alignContent:Alignment.Top}){
-        if(!this.slot.last){Divider().vertical(true).strokeWidth(S.Dp1).color($r('app.color.eta_markdown_divider')).height('100%')}
+        // A 100% height divider measures against the chat viewport and would
+        // push the next tool below the composer. Paint the connector instead.
         Stack(){Image(this.slot.value.kind==='single'&&this.slot.value.message.kind==='thinking'?$r('app.media.ic_rounded_lightbulb'):this.slot.value.kind==='group'?workIcon(this.slot.value.toolName):this.slot.value.message.kind==='tool'?workIcon(this.slot.value.message.toolName):$r('app.media.ic_rounded_build')).width(S.Dp12).height(S.Dp12).fillColor(this.failed()?$r('app.color.miuix_error'):$r('app.color.miuix_primary'))}.width(C.WorkNodeSize).height(C.WorkNodeSize).borderRadius(C.WorkNodeSize).backgroundColor($r('app.color.miuix_secondary_container')).margin({top:(S.Dp48-C.WorkNodeSize)/2})
       }.width(C.WorkGutterWidth).alignSelf(ItemAlign.Stretch).margin({right:C.WorkGutterGap})
+        .linearGradient({angle:90,colors:[
+          [Color.Transparent,(C.WorkGutterWidth-S.Dp1)/(2*C.WorkGutterWidth)],
+          [this.slot.last?Color.Transparent:$r('app.color.eta_markdown_divider'),(C.WorkGutterWidth-S.Dp1)/(2*C.WorkGutterWidth)],
+          [this.slot.last?Color.Transparent:$r('app.color.eta_markdown_divider'),(C.WorkGutterWidth+S.Dp1)/(2*C.WorkGutterWidth)],
+          [Color.Transparent,(C.WorkGutterWidth+S.Dp1)/(2*C.WorkGutterWidth)]
+        ]})
       Column(){this.content()}.layoutWeight(1)
       }.width('100%').alignItems(VerticalAlign.Top)
   }
@@ -337,7 +344,7 @@ export struct AgentWorkProcess {
         Span(this.seconds>=60?$r('app.string.eta_turn_duration_min_sec',Math.floor(this.seconds/60),this.seconds%60):
           $r('app.string.eta_turn_duration_sec',this.seconds))
       }
-    }.fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary')).flexShrink(1)
+    }.fontSize(F.Footnote1).letterSpacing(this.foldedTurn!==undefined?-0.25:0).fontColor($r('app.color.pang_text_tertiary')).flexShrink(1)
       .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
   }
   build(){Column(){
