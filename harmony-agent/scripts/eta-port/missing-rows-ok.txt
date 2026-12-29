@@ -17,3 +17,10 @@ state_ui_go_to_settings_1f2998 本处仅用于跳转 Android 附近设备设置�
 state_ui_to_authorize_762ec4 鸿蒙无 ACCESS_LOCAL_NETWORK 对应用户授权 API，不请求无关的设备发现或位置权限。
 permission_local_network_denied 鸿蒙不请求 Android 37 的 ACCESS_LOCAL_NETWORK，故不会进入该授权拒绝分支。
 permission_local_network_settings_unavailable 对应的 Android 系统权限设置入口在鸿蒙不存在，无法触发该跳转失败提示。
+
+# DeviceCapabilitiesUi.kt · RootAccess 与 Xposed 仅适用于安卓增强服务。
+capability_root_checking 手机操作排除。普通鸿蒙应用不请求 Android Root 或 Xposed 授权。
+capability_root_granted 无 Android RootAccess 和 Xposed 服务，不能报告已授权。
+capability_root_unavailable 不检测 Root。设备能力由鸿蒙应用已有执行端和实际权限状态确定。
+capability_root_timeout 不请求 Root 授权，没有相应的等待和超时分支。
+capability_root_not_granted 无 Root 授权流程，不会把鸿蒙通知、网络或其他普通权限误报为 Root 授权失败。
