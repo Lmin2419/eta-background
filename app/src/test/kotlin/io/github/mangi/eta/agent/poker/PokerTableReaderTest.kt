@@ -89,6 +89,15 @@ class PokerTableReaderTest {
         assertEquals(2, PokerTableReader.read(PokerPicture().hole("Qs Tc").shown("9d 9h").frame()).hole.size)
     }
 
+    /** 连着看很多帧时草稿是同一份：上一帧留下的痕迹不能影响下一帧。 */
+    @Test fun readingWithAReusedDeskMatchesAFreshOne() {
+        val desk = TableFrame.Desk()
+        val frames = listOf(PokerPicture().hole("As Kd").board("2h 9d Ts").pot(230, 0).frame(), PokerPicture().hole("Qs Tc").frame(),
+            PokerPicture().board("6s 3d Ad Ah 8d").shown("9d 9h").pot(230, 0).frame())
+        for (frame in frames + frames.reversed())
+            assertEquals(PokerTableReader.read(frame), PokerTableReader.read(TableFrame(frame.width, frame.height, frame.scale, frame.pixels, desk)))
+    }
+
     @Test fun redInTheMenuBackgroundIsNotAFoldButton() {
         val table = PokerTableReader.read(PokerPicture().menu().frame())
         assertNull(table.fold)

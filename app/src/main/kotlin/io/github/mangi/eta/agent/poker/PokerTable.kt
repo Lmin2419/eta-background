@@ -5,8 +5,23 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
+/** 某个点有多像墨迹，0 到 1。用自己的接口而不是函数类型：一帧要问几十万次，装箱会占掉二十多兆内存。 */
+internal fun interface Ink { operator fun invoke(x: Int, y: Int): Float }
+
 /** 一帧牌桌画面。[scale] = 屏幕密度 / 160，游戏里的尺寸都按它放大。 */
-internal class TableFrame(val width: Int, val height: Int, val scale: Float, val pixels: IntArray) {
+internal class TableFrame(val width: Int, val height: Int, val scale: Float, val pixels: IntArray, val desk: Desk = Desk()) {
+    /** 找牌时打草稿用的两块地方。连着看很多帧时传同一份进来，不用每帧要一次。 */
+    class Desk {
+        var seen = BooleanArray(0)
+            private set
+        var queue = IntArray(0)
+            private set
+
+        fun clear(size: Int) {
+            if (seen.size != size) { seen = BooleanArray(size); queue = IntArray(size) } else seen.fill(false)
+        }
+    }
+
     fun red(x: Int, y: Int) = pixels[y * width + x] shr 16 and 255
     fun green(x: Int, y: Int) = pixels[y * width + x] shr 8 and 255
     fun blue(x: Int, y: Int) = pixels[y * width + x] and 255
@@ -99,16 +114,18 @@ internal object PokerTableReader {
         return backs.size.takeIf { it > 0 }?.let { (it + 1) / 2 }
     }
 
-    /** 找白色圆角竖长方块。隔一个像素看一次，够快也够准。 */
+    /** 找白色圆角竖长方块。起点隔行隔列找（最细的白边也有两个像素），找到以后逐点铺开。 */
     private fun blocks(frame: TableFrame, white: Int, wanted: (box: TableBox, filled: Double) -> Boolean): List<TableBox> {
         val step = max(1, (frame.scale / 2).toInt())
         val columns = frame.width / step
         val rows = frame.height / step
-        val seen = BooleanArray(columns * rows)
-        val queue = IntArray(columns * rows)
+        frame.desk.clear(columns * rows)
+        val seen = frame.desk.seen
+        val queue = frame.desk.queue
         val found = mutableListOf<TableBox>()
-        for (start in seen.indices) {
-            if (seen[start] || frame.low(start % columns * step, start / columns * step) < white) continue
+        for (startY in 0 until rows step 2) for (startX in 0 until columns step 2) {
+            val start = startY * columns + startX
+            if (seen[start] || frame.low(startX * step, startY * step) < white) continue
             var head = 0
             var tail = 0
             queue[tail++] = start
@@ -162,7 +179,7 @@ internal object PokerTableReader {
     fun card(frame: TableFrame, box: TableBox): Card? {
         val edge = max(2, box.width / 14)
         val middle = box.top + (box.height * 0.57f).toInt()
-        val ink = { x: Int, y: Int -> (255 - frame.low(x, y)) / 230f }
+        val ink = Ink { x, y -> (255 - frame.low(x, y)) / 230f }
         val rank = glyph(TableBox(box.left + edge, box.top + edge, box.right - edge, middle), ink)
             ?.let { PokerGlyphs.closest(it.cells, it.aspect, PokerGlyphs.ranks) } ?: return null
         val suitGlyph = glyph(TableBox(box.left + edge, middle, box.right - edge, box.bottom - edge), ink) ?: return null
@@ -234,7 +251,7 @@ internal object PokerTableReader {
     /** 按钮上的字：一行是「过牌」，两行时第二行是金额。 */
     private fun label(frame: TableFrame, button: TableBox): Label {
         val area = TableBox(button.left + button.width / 12, button.top + button.height / 12, button.right - button.width / 12, button.bottom - button.height / 12)
-        val ink = { x: Int, y: Int -> (frame.low(x, y) - 70) / 170f }
+        val ink = Ink { x, y -> (frame.low(x, y) - 70) / 170f }
         val lines = lines(area, ink)
         return Label(lines.size, lines.lastOrNull()?.takeIf { lines.size == 2 }?.let { amount(frame, it, ink) })
     }
@@ -242,7 +259,7 @@ internal object PokerTableReader {
     /** 左上角两行绿字：前几轮的底池 + 这一轮已经下的注。 */
     private fun pot(frame: TableFrame): Int? {
         // 画面传过来时压过一遍，颜色会糊到旁边的点上，亮度不会：颜色只用来排除灰字，深浅按亮度算。
-        val ink = { x: Int, y: Int ->
+        val ink = Ink { x, y ->
             val green = frame.green(x, y)
             if (green > frame.red(x, y) * 1.08f && green > frame.blue(x, y) * 1.4f) (green - 14) / 190f else 0f
         }
@@ -254,14 +271,14 @@ internal object PokerTableReader {
 
     /** 自己牌下面那行金色的字。 */
     private fun stack(frame: TableFrame, hole: List<TableBox>): Int? {
-        val ink = { x: Int, y: Int -> (min(frame.red(x, y), frame.green(x, y)) - frame.blue(x, y)) / 200f }
+        val ink = Ink { x, y -> (min(frame.red(x, y), frame.green(x, y)) - frame.blue(x, y)) / 200f }
         val bottom = hole.maxOf { it.bottom }
         val area = TableBox(hole[0].left, bottom + 1, min(frame.width, hole[1].right + hole[1].width / 20),
             min(frame.height, bottom + (hole[0].height * 0.62f).toInt()))
         return lines(area, ink).filter { it.height >= 6 * frame.scale }.firstNotNullOfOrNull { amount(frame, it, ink) }
     }
 
-    private fun lines(area: TableBox, ink: (Int, Int) -> Float): List<TableBox> {
+    private fun lines(area: TableBox, ink: Ink): List<TableBox> {
         val lines = mutableListOf<TableBox>()
         var start = -1
         for (y in area.top..area.bottom) {
@@ -276,7 +293,7 @@ internal object PokerTableReader {
     }
 
     /** 从「$」后面开始的数字；有一个字认不准就整个不要，免得把 1000 看成 100。 */
-    private fun amount(frame: TableFrame, found: TableBox, raw: (Int, Int) -> Float): Int? {
+    private fun amount(frame: TableFrame, found: TableBox, raw: Ink): Int? {
         // 细体「$」上下的小尖很淡，分行时会被裁掉，样子就对不上了：先放宽一点，每个字自己会收紧。
         val slack = max(2, found.height / 6)
         val line = found.copy(top = max(0, found.top - slack), bottom = min(frame.height, found.bottom + slack))
@@ -299,20 +316,20 @@ internal object PokerTableReader {
     }
 
     /** 细的小字边缘发虚，最亮的地方也到不了满格：先按这一行最亮的一批点拉满，再比样子。 */
-    private fun level(line: TableBox, ink: (Int, Int) -> Float): (Int, Int) -> Float {
+    private fun level(line: TableBox, ink: Ink): Ink {
         val counts = IntArray(101)
         for (y in line.top until line.bottom) for (x in line.left until line.right) counts[(ink(x, y).coerceIn(0f, 1f) * 100).toInt()]++
         var left = max(4, line.height / 2)
         var peak = 100
         while (peak > 60 && left > counts[peak]) left -= counts[peak--]
         val scale = 100f / peak
-        return { x, y -> ink(x, y) * scale }
+        return Ink { x, y -> ink(x, y) * scale }
     }
 
     class Glyph(val box: TableBox, val aspect: Double, val cells: IntArray)
 
     /** 收紧到墨迹的边，再缩成小格子。 */
-    fun glyph(area: TableBox, ink: (Int, Int) -> Float): Glyph? {
+    fun glyph(area: TableBox, ink: Ink): Glyph? {
         var left = area.right; var right = -1; var top = area.bottom; var bottom = -1
         for (y in area.top until area.bottom) for (x in area.left until area.right) if (ink(x, y) > 0.5f) {
             left = min(left, x); right = max(right, x); top = min(top, y); bottom = max(bottom, y)

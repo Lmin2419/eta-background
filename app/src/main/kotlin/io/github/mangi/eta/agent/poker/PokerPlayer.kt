@@ -1,6 +1,8 @@
 package io.github.mangi.eta.agent.poker
 
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.random.Random
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -52,6 +54,12 @@ internal class PokerPlayer(
     private val games: Int = 6_000,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
+    /** 一帧画面和从里面认出来的东西；画面没变就一直用这一份，不再认一遍。 */
+    private class View(val frame: TableFrame) {
+        val table = PokerTableReader.read(frame)
+        val again by lazy(LazyThreadSafetyMode.NONE) { PokerLobby.finished(frame) }
+    }
+
     private data class Spot(val hole: List<Card>, val board: List<Card>, val toCall: Int?, val pot: Int?)
 
     private var score = PokerScore()
@@ -69,7 +77,7 @@ internal class PokerPlayer(
         var nudgedAt = 0L
         var seen: List<Any?> = emptyList()
         var lobbyAt = 0L
-        var frame: TableFrame? = null
+        var view: View? = null
         while (true) {
             currentCoroutineContext().ensureActive()
             val began = clock()
@@ -77,13 +85,14 @@ internal class PokerPlayer(
                 checkedAt = began
                 if (!screen.offline()) throw PokerStopped(PokerTrouble.NETWORK)
             }
-            frame = screen.look() ?: frame
+            val fresh = screen.look()
             val looked = clock()
             // 有人下注、弃牌、翻牌，牌桌内容就会变；按钮的闪光不算。一直没变，或者一直没进牌桌，都不能再写「正在打牌」。
             if (looked - movedAt > STILL_MS || looked - seenTableAt > LOST_MS) throw PokerStopped(PokerTrouble.LOST)
             if (looked - movedAt > BLOCKED_MS && looked - nudgedAt > BLOCKED_MS) { nudgedAt = looked; screen.unblock() }
-            if (frame == null) { pause(IDLE_MS); continue }
-            val table = PokerTableReader.read(frame)
+            if (fresh != null) view = View(fresh)
+            if (view == null) { pause(IDLE_MS); continue }
+            val table = view.table
             val read = clock()
             if (table.onTable) seenTableAt = read
             val content = listOf(table.hole, table.board, table.pot, table.toCall, table.stack, table.opponents)
@@ -92,12 +101,12 @@ internal class PokerPlayer(
                 table.nextHand != null -> { tap(table.nextHand); pause(LOBBY_MS) }
                 table.myTurn && table.hole.size == 2 -> {
                     notice(table)
-                    if (ready(table, read)) act(table, frame, looked - began, read - looked)
+                    if (ready(table, read)) act(table, view.frame, looked - began, read - looked)
                 }
                 table.onTable && table.hole.size == 2 -> {
                     notice(table)
                     // 一局打完，牌桌还在弹窗底下。
-                    if (read >= lobbyAt) PokerLobby.finished(frame)?.let { again ->
+                    if (read >= lobbyAt) view.again?.let { again ->
                         tap(again)
                         lobbyAt = read + LOADING_MS
                         newGame()
@@ -105,7 +114,7 @@ internal class PokerPlayer(
                 }
                 read >= lobbyAt -> {
                     lobbyAt = read + LOBBY_MS
-                    val next = PokerLobby.next(frame)
+                    val next = PokerLobby.next(view.frame)
                     if (next != null) {
                         tap(next.box)
                         // 开一局要载入一会儿，别在载入时又点一次。
@@ -232,7 +241,8 @@ internal object PokerLobby {
 
     /** 牌桌上盖着「一局结束」的弹窗时，返回「再来一局」。弹窗在屏幕正中，下面的加注按钮不算。 */
     fun finished(frame: TableFrame): TableBox? =
-        pair(frame, buttons(frame).filter { it.top > frame.height * 0.35f && it.bottom < frame.height * 0.7f })
+        pair(frame, buttons(frame, frame.height * 33 / 100, frame.height * 72 / 100)
+            .filter { it.top > frame.height * 0.35f && it.bottom < frame.height * 0.7f })
 
     private fun pair(frame: TableFrame, buttons: List<TableBox>): TableBox? =
         buttons.groupBy { it.centerY / (6 * frame.scale).toInt() }.values.lastOrNull { row ->
@@ -243,13 +253,13 @@ internal object PokerLobby {
      * 宽按钮：上下两条等长的边，中间隔着一个按钮的高度。
      * 深色主题里是描边的（边是细线，两侧都分明），浅色主题里是整块白的（边只有外侧分明）。
      */
-    fun buttons(frame: TableFrame): List<TableBox> {
+    fun buttons(frame: TableFrame, from: Int = 0, until: Int = frame.height): List<TableBox> {
         val s = frame.scale
         val gap = (3 * s).toInt()
         val shortest = (90 * s).toInt()
         val edges = mutableListOf<TableBox>()
         fun light(x: Int, y: Int) = frame.red(x, y) + frame.green(x, y) + frame.blue(x, y)
-        for (y in gap until frame.height - gap) {
+        for (y in max(gap, from) until min(until, frame.height - gap)) {
             fun edge(x: Int): Boolean {
                 val here = light(x, y)
                 val above = abs(here - light(x, y - gap))
@@ -258,14 +268,14 @@ internal object PokerLobby {
             }
             var x = 0
             while (x < frame.width) {
-                val from = x
+                val left = x
                 val shade = light(x, y)
                 while (x < frame.width && abs(light(x, y) - shade) < 60 && edge(x)) x += 2
-                if (x - from >= shortest) {
-                    val above = edges.lastOrNull { it.bottom >= y - 1 && abs(it.left - from) < 3 * s && abs(it.right - x) < 3 * s }
-                    if (above != null) { edges.remove(above); edges += above.copy(bottom = y + 1) } else edges += TableBox(from, y, x, y + 1)
+                if (x - left >= shortest) {
+                    val above = edges.lastOrNull { it.bottom >= y - 1 && abs(it.left - left) < 3 * s && abs(it.right - x) < 3 * s }
+                    if (above != null) { edges.remove(above); edges += above.copy(bottom = y + 1) } else edges += TableBox(left, y, x, y + 1)
                 }
-                if (x == from) x += 2
+                if (x == left) x += 2
             }
         }
         val found = mutableListOf<TableBox>()

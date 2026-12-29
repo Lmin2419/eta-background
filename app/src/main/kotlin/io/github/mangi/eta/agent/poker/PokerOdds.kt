@@ -131,6 +131,7 @@ internal object PokerOdds {
         val wins = standing
         val first = hole[0].code
         val second = hole[1].code
+        val others = IntArray(opponents * 2)
         var total = 0.0
         repeat(games) {
             var next = 0
@@ -141,7 +142,6 @@ internal object PokerOdds {
                 deck[next++] = card
                 return card
             }
-            val others = IntArray(opponents * 2)
             for (seat in 0 until opponents) {
                 val start = next
                 // 不在范围里就重发，最多试几次：范围只是猜测，不值得为它卡住。

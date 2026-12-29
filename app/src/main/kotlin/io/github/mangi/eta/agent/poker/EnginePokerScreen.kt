@@ -28,6 +28,9 @@ internal class EnginePokerScreen private constructor(
     /** 给页面看的小图，一秒最多两张；只在内存里，不落盘。 */
     var onPicture: (Bitmap) -> Unit = {}
     private var waiting: Bitmap? = null
+    /** 一帧六兆，反复用同一块；上一帧这时已经没人看了。 */
+    private var pixels = IntArray(0)
+    private val desk = TableFrame.Desk()
     private var sharedAt = 0L
 
     private fun share() {
@@ -49,9 +52,9 @@ internal class EnginePokerScreen private constructor(
         val picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 })
             ?: return null
         frameId = shot.optString("frameId")
-        val pixels = IntArray(picture.width * picture.height)
+        if (pixels.size != picture.width * picture.height) pixels = IntArray(picture.width * picture.height)
         picture.getPixels(pixels, 0, picture.width, 0, 0, picture.width, picture.height)
-        val frame = TableFrame(picture.width, picture.height, DENSITY / 160f, pixels)
+        val frame = TableFrame(picture.width, picture.height, DENSITY / 160f, pixels, desk)
         waiting?.recycle()
         waiting = picture
         return frame
