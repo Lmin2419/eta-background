@@ -1,0 +1,15 @@
+{"name":"data49-usage-gallery","page":"pages/PangUsageGallery49","screen":{"width":822,"height":1792,"density":320,"color":"light"},"steps":[
+  {"waitFor":{"id":"pang-usage-today-total","a11y":"191400"},"timeout":15},
+  {"expect":{"id":"pang-usage-cache-value","text":"66%"}},
+  {"expect":{"id":"pang-usage-model-value-1","a11y":"32000"}},
+  {"dump":"UsageWeekly"},
+  {"swipe":{"direction":"up","distance":0.30,"duration":0.5},"expectChange":false,"settle":1},
+  {"tap":{"id":"usage-reminder"},"settle":1},
+  {"waitFor":{"id":"usage-checked-0"},"timeout":10},
+  {"tap":{"id":"usage-choice-1000000"},"settle":1},
+  {"waitFor":{"id":"usage-failed"},"timeout":10},
+  {"expect":{"id":"usage-checked-0"}},
+  {"tap":{"id":"usage-choice-1000000"},"settle":1},
+  {"tap":{"id":"usage-reminder"},"settle":1},
+  {"waitFor":{"id":"usage-checked-1000000"},"timeout":10}
+]}

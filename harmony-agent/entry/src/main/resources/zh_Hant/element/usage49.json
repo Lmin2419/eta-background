@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "usage_limit_title",
+      "value": "每日提醒線"
+    },
+    {
+      "name": "usage_limit_value",
+      "value": "一天超過 %1$s tokens 提醒一次"
+    },
+    {
+      "name": "usage_limit_off",
+      "value": "不提醒"
+    },
+    {
+      "name": "usage_limit_message",
+      "value": "今天的 token 超過這條線時提醒你一次（一天一次）。"
+    },
+    {
+      "name": "usage_alert_toast",
+      "value": "今天的用量超過了提醒線：%1$s tokens"
+    },
+    {
+      "name": "usage_runs",
+      "value": "%1$d 次"
+    },
+    {
+      "name": "usage_cache_hit_value",
+      "value": "快取命中 %1$d%%"
+    },
+    {
+      "name": "usage_limit_failed",
+      "value": "無法儲存提醒上限，請再試一次"
+    },
+    {
+      "name": "usage_limit_retry",
+      "value": "無法讀取提醒上限，點此重試"
+    },
+    {
+      "name": "usage_today_value",
+      "value": "今天：%1$s tokens"
+    }
+  ]
+}

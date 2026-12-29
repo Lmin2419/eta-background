@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "usage_limit_title",
+      "value": "Daily Reminder"
+    },
+    {
+      "name": "usage_limit_value",
+      "value": "Remind me once a day above %1$s tokens"
+    },
+    {
+      "name": "usage_limit_off",
+      "value": "Off"
+    },
+    {
+      "name": "usage_limit_message",
+      "value": "When today's tokens go past this line, you get one reminder (once a day)."
+    },
+    {
+      "name": "usage_alert_toast",
+      "value": "Today's usage passed your reminder line: %1$s tokens"
+    },
+    {
+      "name": "usage_runs",
+      "value": "Runs: %1$d"
+    },
+    {
+      "name": "usage_cache_hit_value",
+      "value": "%1$d%% cached"
+    },
+    {
+      "name": "usage_limit_failed",
+      "value": "Unable to save the reminder. Try again."
+    },
+    {
+      "name": "usage_limit_retry",
+      "value": "Unable to read the reminder. Tap to retry."
+    },
+    {
+      "name": "usage_today_value",
+      "value": "Today: %1$s tokens"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { scheduleSamples } from './scheduleSamples';
+import { UsageLedger } from '../pang/model/usageLedger';
 import { previewPaneDate } from './previewPaneDate';
 import { CommunityCatalogRepository } from '../eta/communityCatalog';
 import { LocalMcp } from '../pang/tools/localMcp';
@@ -118,6 +119,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   let counter = 0;
   let roleCounter=0;
   const memory = (initial = '') => { let raw = initial; return { read: async () => raw, write: async (value: string) => { raw = value; } }; };
+  const usageData=new Map<string,string>();
+  const usageLedger=new UsageLedger((name:string)=>({read:async()=>usageData.get(name)??'',
+    write:async(value:string)=>{usageData.set(name,value);}}),async()=>{});
   const chatData=memory(),draftData=memory();
   if(beforeChatWrite){
     const write=chatData.write;
@@ -211,7 +215,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   let scheduleNotifications=false;
   const previewProjectUri='file://docs/Projects/Garden';
   const projectGrants=new Set<string>();
-  controller = new FoundationController({ elapsed:Date.now,memory:services.localMemory,cloudSpeech,
+  controller = new FoundationController({ usageLedger,elapsed:Date.now,memory:services.localMemory,cloudSpeech,
     projectDirectory:{
       async choose(){return previewProjectUri;},
       async retain(uri:string){
