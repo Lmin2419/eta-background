@@ -36,3 +36,15 @@
 | DesktopComponents.kt、DesktopChatProjector.kt | 连接横幅按配置状态去配对或重试，历史、实时状态和子会话只投影服务端数据。 | desktop-linked、desktop-connection-status。待设备挂起、唤醒。 |
 | LocalNetworkPermissionUi.kt、DeviceCapabilitiesUi.kt | 电脑配对不读取当前 Wi-Fi，不申请位置、局域网扫描或操作手机的权限。 | 实际网络不通时从配对页重试。 |
 | ConsoleStore.kt、UserTerminalStore.kt | 仅显示电脑明确回传的终端作业日志，停止须确认。不会在手机上执行终端操作。 | desktop-job-logs、desktop-terminal-exit。 |
+
+## DesktopBridgeClient.kt、DesktopBridge.kt、DesktopBridgeProtocol.kt 和 DesktopSessionState.kt
+
+- 使用 scripts/test-desktop-bridge.sh 原脚本，从 origin/claude/deepseek-mobile-sync-j54ub0 提交 595d87ec8e 取出 dsh-bridge，在本机回环运行真实插件。配对、列表、已读、搜索、工具、图片、问答、审批、会话、连接中断及插件重启恢复、重新打开和忘记电脑均沿既有测试运行。本轮 1 项通过，0 失败、0 跳过。
+- DesktopBridgeConfig.kt、DesktopBridgeTls.kt 和 DesktopErrorText.kt。空设置显示未连接。读不到本机安全存储时报告存储异常，无法连接时提示检查网络。校验不通过不会保存配对，既有插件错误场景通过。真实手机安全存储、扫码、从 Wi-Fi 切蜂窝网络和跨设备恢复仍待检查。
+- DesktopLinkService.kt、DesktopReminders.kt 和 DesktopDesk.kt。通知只显示类型，点击才进入对应会话。系统授权前后都验证状态，发布前再次查授权。系统返回空结果、缺少应用信息、跳转目标或文案时停止发送，仅记录失败环节。上游是本地示例服务，插件回环不能替代装机验收。安卓前台服务和跨应用胶囊均未引入。
+
+## DesktopSessionSheets.kt 和 EtaEffortSlider.kt
+
+- 英文 SDK，411vp、2 倍密度，同一 DeepSeek 会话和 7s、21.4k、85% 统计。对齐 Android desktop-session-controls-light。首轮会话设置标题偏下约 18dp，统计和模型左右各少 16dp，计划模式横向偏 4dp。补上内边距、明细区底边和标题间距。滑杆按原版 44dp 轨道区、4dp 轨道和 26dp 滑块，触摸区保留 48vp。
+- Android desktop-goal-dialog-light 和 desktop-jobs-sheet-light 同样例的目标状态与三条作业在独立弹层匹配。运行中的作业会持续绘制进度环，用连续三次相同的检查树和相同标签、坐标验证排版稳定。
+- 窄屏、宽屏、深色和放大字号以同一会话检查。当前安卓素材只有部分同尺寸示例。未验证的手机横竖屏切换、真实网络延迟期间的变化及全部页面的 2dp 阈值仍保留。
