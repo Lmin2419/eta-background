@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/hub/HubBarEditor.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import {homeTextLength,homeSpacing,scaledTextLength} from '../../../core/pang/shell/homeType50';
 import { UIContext } from '@kit.ArkUI';
 import { FoundationController } from '../../../core/foundation/controller';
 import { HUB_BAR_CHOICES, BarTab, BarSlot, barTabs, decodeBar, encodeBar, pickBar, DEFAULT_BAR } from '../../../core/pang/shell/hubBar';
@@ -47,7 +48,15 @@ export struct HubBarEditor {
   @State private saving:boolean=false;
   @State private failed:boolean=false;
   private disposed:boolean=false;
+  @State private editorScale:number=1;
+  private readScale():void{
+    const ui=this.getUIContext();
+    const value=ui.px2vp(ui.fp2px(1));
+    if(Number.isFinite(value)&&value>0&&value!==this.editorScale)this.editorScale=value;
+  }
+  private editorTextSize(base:number):string{return homeTextLength(base,base,this.editorScale);}
   aboutToAppear():void{
+    this.readScale();
     this.disposed=false;this.draft=decodeBar(this.configured);
     this.failed=false;this.saving=false;
   }
@@ -77,7 +86,7 @@ export struct HubBarEditor {
   }
   @Builder private slot(index:number){
     EtaDropdownPreference({controlId:'hub-bar-slot-'+(index+2),title:$r('app.string.hub_bar_slot',index+2),
-      isEnabled:!this.saving,items:this.options(),selectedIndex:this.index(this.draft[index]),useWindow:false,
+      stackedTextScale:this.editorScale,isEnabled:!this.saving,items:this.options(),selectedIndex:this.index(this.draft[index]),useWindow:false,
       onSelectedIndexChange:(choice:number)=>{
         if(choice<0||choice>HUB_BAR_CHOICES.length||this.saving)return;
         this.draft=pickBar(this.draft,index,choice===HUB_BAR_CHOICES.length?null:HUB_BAR_CHOICES[choice]);
@@ -90,7 +99,7 @@ export struct HubBarEditor {
         Column(){
           Image(barIcon(tab)).width(20).height(20).accessibilityLevel('no')
             .fillColor(tab==='chat'?$r('app.color.pang_text_secondary'):$r('app.color.pang_text_primary'))
-          Text(barName(tab)).fontSize(11).lineHeight('14fp').maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+          Text(barName(tab)).fontSize(scaledTextLength(11,11,this.editorScale,22.5)).lineHeight('14fp').maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
             .fontColor(tab==='chat'?$r('app.color.pang_text_secondary'):$r('app.color.pang_text_primary'))
         }.layoutWeight(1).padding({top:6,bottom:6}).borderRadius(R.Md).id('hub-bar-preview-'+tab)
           .backgroundColor(tab==='chat'?$r('app.color.eta_transparent'):$r('app.color.pang_canvas'))
@@ -99,11 +108,11 @@ export struct HubBarEditor {
   }
   @Builder private heading(){
     Row(){
-      Text($r('app.string.hub_bar_reset')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+      Text($r('app.string.hub_bar_reset')).fontSize(this.editorTextSize(T.Body)).fontColor($r('app.color.pang_text_primary'))
         .layoutWeight(1).constraintSize({minHeight:48}).id('hub-bar-reset').enabled(!this.saving).onClick(()=>{void this.save(true);})
-      Text($r('app.string.hub_bar_title')).fontSize(T.Headline).fontWeight(600).textAlign(TextAlign.Center)
-        .layoutWeight(1.4).fontColor($r('app.color.pang_text_primary'))
-      Text($r('app.string.action_done')).fontSize(T.Headline).fontWeight(600).textAlign(TextAlign.End)
+      Text($r('app.string.hub_bar_title')).fontSize(this.editorTextSize(T.Headline)).fontWeight(600).textAlign(TextAlign.Center)
+        .layoutWeight(1.4+0.85*homeSpacing(this.editorScale)).fontColor($r('app.color.pang_text_primary'))
+      Text($r('app.string.action_done')).fontSize(this.editorTextSize(T.Headline)).fontWeight(600).textAlign(TextAlign.End)
         .layoutWeight(1).constraintSize({minHeight:48}).fontColor($r('app.color.pang_text_primary'))
         .id('hub-bar-done').enabled(!this.saving).onClick(()=>{void this.save(false);})
     }.width('100%').padding({left:G.Lg,right:G.Lg})
@@ -111,13 +120,13 @@ export struct HubBarEditor {
   build(){
     Column(){
       Column(){
-      Row().width(40).height(4).margin({top:10,bottom:9}).borderRadius(R.Sm)
+      Row().width(40).height(4).onAreaChange(()=>this.readScale()).margin({top:10,bottom:9+3*homeSpacing(this.editorScale)}).borderRadius(R.Sm)
         .backgroundColor($r('app.color.pang_outline')).accessibilityLevel('no')
       this.heading()
       Scroll(){
         Column({space:6}){
-          Text($r('app.string.hub_bar_summary')).fontSize(T.Subhead).lineHeight('20fp').textAlign(TextAlign.Center)
-            .width('100%').fontColor($r('app.color.pang_text_secondary')).padding({left:G.Xs}).margin({top:12})
+          Text($r('app.string.hub_bar_summary')).fontSize(scaledTextLength(T.Subhead,T.Subhead,this.editorScale,26.25)).lineHeight(homeTextLength(20,T.Subhead,this.editorScale)).textAlign(TextAlign.Center)
+            .width('100%').fontColor($r('app.color.pang_text_secondary')).padding({left:G.Xs+11*homeSpacing(this.editorScale),right:11*homeSpacing(this.editorScale)}).margin({top:12+3.5*homeSpacing(this.editorScale),bottom:1.5*homeSpacing(this.editorScale)})
           if(this.failed){Text($r('app.string.page_save_failed_40525a')).fontColor($r('app.color.pang_danger')).fontSize(T.Footnote)}
           Column(){this.preview()}.width('100%').padding({left:G.Sm,right:G.Sm})
           Column({space:2}){
