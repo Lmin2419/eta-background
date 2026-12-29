@@ -18,7 +18,10 @@ for d in sys.argv[1:]:
         hole=set(r[2].split()); board=set(r[3].split())
         j=i
         while j<len(hands) and {card(hands[j][2]),card(hands[j][3])}!=hole: j+=1
-        if j==len(hands): b+=1; print('  hole not found',r[:4]); continue
+        if j==len(hands):
+            # 时间到时正打着的最后一手，游戏还没来得及记：单独说明，不算认错。
+            if all(set(x[2].split())==hole for x in rows[rows.index(r):]): print('  last hand not logged, look at the picture',r[:4]); continue
+            b+=1; print('  hole not found',r[:4]); continue
         i=j; full={card(c) for c in hands[j][4:]}
         # 没摊到底的牌局记录里只有翻开的那几张
         if not board<=full: b+=1; print('  board differs',r[:4],full)
