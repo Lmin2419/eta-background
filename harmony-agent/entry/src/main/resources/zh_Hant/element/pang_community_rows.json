@@ -1,0 +1,80 @@
+{
+  "string": [
+    {
+      "name": "catalog_i18n_community_privacy",
+      "value": "讀取目錄不會上傳 PANG 的 API Key"
+    },
+    {
+      "name": "catalog_i18n_context_tokens",
+      "value": "%1$s tokens 上下文"
+    },
+    {
+      "name": "catalog_i18n_empty_no_catalog",
+      "value": "沒有可用的目錄"
+    },
+    {
+      "name": "catalog_i18n_empty_no_catalog_summary",
+      "value": "點按右上角重新整理後重試"
+    },
+    {
+      "name": "catalog_i18n_empty_no_match_summary",
+      "value": "試試其他名稱或網址"
+    },
+    {
+      "name": "catalog_i18n_filter_all",
+      "value": "全部 (%1$d)"
+    },
+    {
+      "name": "catalog_i18n_import_count",
+      "value": "匯入（%1$d）"
+    },
+    {
+      "name": "catalog_i18n_importable_providers",
+      "value": "可匯入供應商（%1$d）"
+    },
+    {
+      "name": "catalog_i18n_models_count",
+      "value": "模型（%1$d）"
+    },
+    {
+      "name": "catalog_i18n_no_matching_models",
+      "value": "找不到相符的模型"
+    },
+    {
+      "name": "catalog_i18n_protocol_mixed",
+      "value": "%1$s（部分模型依目錄使用 %2$s）"
+    },
+    {
+      "name": "catalog_i18n_provider_not_found",
+      "value": "目錄中沒有這個供應商"
+    },
+    {
+      "name": "catalog_i18n_provider_not_found_summary",
+      "value": "目錄可能已更新，請返回列表重新選擇"
+    },
+    {
+      "name": "catalog_i18n_reasoning_always_on",
+      "value": "始終思考"
+    },
+    {
+      "name": "catalog_i18n_reasoning_efforts",
+      "value": "思考 %1$s"
+    },
+    {
+      "name": "catalog_i18n_reasoning_supported",
+      "value": "支援思考"
+    },
+    {
+      "name": "catalog_i18n_reasoning_toggle",
+      "value": "思考可開關"
+    },
+    {
+      "name": "catalog_i18n_updated_at",
+      "value": "更新於 %1$s"
+    },
+    {
+      "name": "catalog_selected_of_total",
+      "value": "已選 %1$d / %2$d 個模型"
+    }
+  ]
+}

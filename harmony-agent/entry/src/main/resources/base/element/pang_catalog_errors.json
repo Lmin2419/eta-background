@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "catalog_i18n_error_generic",
+      "value": "更新失败，请稍后重试"
+    },
+    {
+      "name": "catalog_i18n_error_host",
+      "value": "无法解析目录服务地址"
+    },
+    {
+      "name": "catalog_i18n_error_http",
+      "value": "目录服务返回 HTTP %1$s"
+    },
+    {
+      "name": "catalog_i18n_error_invalid_format",
+      "value": "目录格式无效"
+    },
+    {
+      "name": "catalog_i18n_error_io",
+      "value": "网络连接或本地缓存写入失败"
+    },
+    {
+      "name": "catalog_i18n_error_ssl",
+      "value": "目录服务安全连接失败"
+    },
+    {
+      "name": "catalog_i18n_error_timeout",
+      "value": "连接目录服务超时"
+    },
+    {
+      "name": "catalog_i18n_error_too_large",
+      "value": "目录文件超出大小限制"
+    },
+    {
+      "name": "catalog_i18n_import_in_progress",
+      "value": "目录导入正在进行"
+    },
+    {
+      "name": "catalog_i18n_local_load_failed",
+      "value": "本地目录读取失败"
+    },
+    {
+      "name": "catalog_i18n_local_load_failed_summary",
+      "value": "请重试或检查应用安装包"
+    },
+    {
+      "name": "catalog_i18n_selection_expired",
+      "value": "模型选择已失效，请重新选择"
+    },
+    {
+      "name": "catalog_i18n_update_failed",
+      "value": "在线更新失败"
+    },
+    {
+      "name": "catalog_i18n_update_failed_fallback",
+      "value": "%1$s；仍可使用当前目录"
+    },
+    {
+      "name": "repo_err_catalog_size_limit",
+      "value": "模型目录超出大小限制"
+    }
+  ]
+}

@@ -114,5 +114,9 @@
   {
     "file": "model48-completion-review-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model49-catalog-empty.json",
+    "page": "pages/FoundationPreview"
   }
 ]

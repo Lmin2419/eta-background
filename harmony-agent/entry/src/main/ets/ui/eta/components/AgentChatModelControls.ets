@@ -5,7 +5,7 @@ import { intl, i18n } from '@kit.LocalizationKit';
 import { AgentContextUsageUi, NumberFormatter, formatContextUsage } from '../../../core/eta/modelPicker';
 import { pangContextRing, contextNumberFallback } from '../../../core/pang/chat/contextRing';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
-class LocaleNumberFormatter implements NumberFormatter {
+export class LocaleNumberFormatter implements NumberFormatter {
   format(value: number, minimum: number, maximum: number, grouping: boolean): string {
     try{
       const result=new intl.NumberFormat(i18n.System.getAppPreferredLanguage(),{minimumFractionDigits:minimum,maximumFractionDigits:maximum,useGrouping:grouping}).format(value);

@@ -85,7 +85,7 @@ struct ModelEditDialog {
           if(!this.addressValid()){Text($r('app.string.pang_model_same_origin')).fontColor($r('app.color.miuix_error')).fontSize(F.Footnote1)}
         }
       }
-      ProviderCustomBody({forModel:true,value:this.customBody,change:(v:string)=>{this.customBody=v;}})
+      ProviderCustomBody({forModel:true,thinkingEnabled:this.nativeGemini||this.capabilities.enabled,value:this.customBody,change:(v:string)=>{this.customBody=v;}})
       Row({space:S.Dp8}){
         if(this.capabilities.overrideActive){EtaTextButton({text:$r('app.string.ui_restore_automatic_8d4e1e'),onAction:()=>{this.capabilities=resetAutomaticReasoning(this.model.metadata);}})}
         if(this.model.id){EtaTextButton({text:$r('app.string.ui_delete_model_cf24da'),destructive:true,onAction:()=>{this.onDelete();this.controller?.close();}})}
