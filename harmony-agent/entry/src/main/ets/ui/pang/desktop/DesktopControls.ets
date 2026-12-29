@@ -11,13 +11,13 @@ import { DesktopUsageDetails } from './DesktopUsageDetails';
 import { DesktopInspect } from './DesktopInspect';
 import { DeskUsage, emptyUsage } from '../../../core/pang/desktop/desktopInspect';
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
-import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermissionConfirmation, terminalJob, terminalClosed, sameJobRun, jobResult, activeJob, appendJobLog } from '../../../core/pang/desktop/desktopControls';
+import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermissionConfirmation, terminalJob, terminalClosed, sameJobRun, jobResult, activeJob, appendJobLog, desktopOverview } from '../../../core/pang/desktop/desktopControls';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaControlDefaults as C } from '../../../core/eta/tokens';
 import { renderKey } from '../../../core/eta/renderKey';
 
 interface ControlCaption {value:ResourceStr}
-interface ControlToggle {label:Resource;value:boolean;pending:boolean;action:(on:boolean)=>void}
+interface ControlToggle {label:Resource;summary?:Resource;value:boolean;pending:boolean;action:(on:boolean)=>void}
 @Component
 export struct DesktopControls {
   client:DesktopClient|undefined=undefined;
@@ -46,6 +46,7 @@ export struct DesktopControls {
   onFork:()=>void=()=>{};
   onCompact:()=>void=()=>{};
   @State private permissions:boolean=false;
+  @State private permissionLoading:boolean=false;
   @State private editing:boolean=false;
   @State private objective:string='';
   @State private selected:string='';
@@ -62,8 +63,18 @@ export struct DesktopControls {
     this.changeDialog?.close();this.changeDialog=undefined;
     clearTimeout(this.poll);this.generation++;
   }
+  private async permissionCatalog():Promise<void>{
+    if(this.permissionLoading)return;
+    this.permissionLoading=true;
+    try{await this.client?.permissions();}
+    finally{this.permissionLoading=false;}
+  }
+  private async changePermission(value:string,confirmed:boolean=false):Promise<void>{
+    if(!this.ready||this.permissionLoading)return;
+    if(await this.client?.permission(value,confirmed)&&this.panel==='permissions')this.close();
+  }
   private selectPermission(value:string):void{
-    if(!needsPermissionConfirmation(value)){void this.client?.permission(value);return;}
+    if(!needsPermissionConfirmation(value)){void this.changePermission(value);return;}
     this.confirmChange(value);
   }
   private confirmChange(preset?:string):void{
@@ -78,7 +89,7 @@ export struct DesktopControls {
         action:preset!==undefined?$r('app.string.desktop_permission_full_confirm'):$r('app.string.desktop_goal_clear'),
         confirm:():void=>{
         if(this.client!==client||!this.ready||client.snapshot().sessionId!==id)return;
-        if(preset!==undefined)void client.permission(preset,true);
+        if(preset!==undefined)void this.changePermission(preset,true);
         else void client.goal('clear').then((ok:boolean)=>{if(ok&&this.panel==='goal')this.close();});
       }}),
       customStyle:true,closeAnimation:{duration:0}
@@ -170,24 +181,36 @@ export struct DesktopControls {
   }
   @Builder private toggle(model:ControlToggle){
     Row(){
-      Text(model.label).fontSize(T.Body).layoutWeight(1).fontColor($r('app.color.pang_text_primary'))
-      Toggle({type:ToggleType.Switch,isOn:model.value}).width(C.SwitchWidth).height(C.SwitchHeight)
+      Column({space:2}){
+        Text(model.label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+        if(model.summary){Text(model.summary).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))}
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      Toggle({type:ToggleType.Switch,isOn:model.value}).width(C.SwitchWidth).height(C.SwitchHeight).margin(0)
         .responseRegion({x:(C.SwitchWidth-S.MinTouchTarget)/2,y:(C.SwitchHeight-S.MinTouchTarget)/2,
           width:S.MinTouchTarget,height:S.MinTouchTarget})
         .selectedColor($r('app.color.eta_status_success')).switchPointColor(Color.White)
         .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(C.SwitchHeight/2)
         .enabled(this.ready&&!model.pending).accessibilityText(model.label).onChange(model.action)
-    }.width('100%').constraintSize({minHeight:S.MinTouchTarget})
+    }.width('100%').constraintSize({minHeight:model.summary?64:S.MinTouchTarget})
+      .padding(model.summary?12:0)
   }
   @Builder private permissionSection(){
-    this.title($r('app.string.desktop_permission_title'))
+    if(this.panel!=='permissions'){this.title($r('app.string.desktop_permission_title'))}
     this.caption({value:$r('app.string.desktop_permission_dialog_summary')})
-    Button(this.controls.permission||$r('app.string.desktop_permission_title')).id('desktop-permission')
+    if(this.panel!=='permissions'){
+      Button(this.controls.permission||$r('app.string.desktop_permission_title')).id('desktop-permission')
       .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
       .enabled(this.ready)
-      .onClick(()=>{this.permissions=!this.permissions;if(this.permissions)void this.client?.permissions();})
-    if(this.permissions){
-      if(!this.controls.permissions.length){this.caption({value:$r('app.string.desktop_permission_unavailable')})}
+      .onClick(()=>{this.permissions=!this.permissions;if(this.permissions)void this.permissionCatalog();})
+    }
+    if(this.permissionLoading){
+      LoadingProgress().width(24).height(24).alignSelf(ItemAlign.Center)
+    }else if(this.permissions||this.panel==='permissions'){
+      if(!this.controls.permissions.length){
+        this.caption({value:$r('app.string.desktop_permission_unavailable')})
+        Button($r('app.string.desktop_retry')).id('desktop-permission-retry').enabled(this.ready)
+          .onClick(()=>{void this.permissionCatalog();})
+      }
       ForEach(this.controls.permissions,(option:DeskOption)=>{
         Column({space:S.Sm}){
           Text(permissionName(option)).fontSize(T.Body).fontColor(option.value===this.controls.permission?$r('app.color.pang_accent'):$r('app.color.pang_text_primary'))
@@ -346,7 +369,7 @@ export struct DesktopControls {
       Row().width(40).height(4).borderRadius(2).backgroundColor($r('app.color.pang_outline')).margin({top:9,bottom:7})
       Stack({alignContent:Alignment.End}){
         Text(this.panel==='jobs'?$r('app.string.desktop_jobs_title'):this.panel==='goal'?$r('app.string.desktop_goal_title'):
-          $r('app.string.desktop_session_settings'))
+          this.panel==='permissions'?$r('app.string.desktop_permission_title'):$r('app.string.desktop_session_settings'))
           .width('100%').textAlign(TextAlign.Center).fontSize(T.Body).fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.pang_text_primary')).padding({left:48,right:48})
         Button({type:ButtonType.Circle}){
@@ -407,6 +430,39 @@ export struct DesktopControls {
         summary:$r('app.string.desktop_action_export_summary'),isEnabled:this.ready,onAction:()=>this.onExport()})
     }
   }
+  private overview():boolean{return !!this.sessionId&&desktopOverview(this.modelState.catalog.groups.length,this.features);}
+  private permissionLabel():ResourceStr{
+    const value=this.controls.permission;
+    if(!value)return $r('app.string.desktop_permission_unavailable');
+    const current=this.controls.permissions.find(item=>item.value===value);
+    return permissionName(current||{value,name:value,description:''});
+  }
+  @Builder private controlRows(){
+    Column(){
+      if(this.features.includes('permissions')){
+        EtaArrowPreference({controlId:'desktop-permission-open',title:$r('app.string.desktop_permission_title'),
+          summary:this.permissionLabel(),isEnabled:this.ready,onAction:()=>{this.panel='permissions';void this.permissionCatalog();}})
+      }
+      if(this.features.includes('plan')){
+        this.toggle({label:$r('app.string.desktop_plan_mode'),value:this.controls.plan,pending:this.controls.planPending,
+          summary:this.controls.planPending?$r('app.string.desktop_plan_pending'):$r('app.string.desktop_plan_mode_summary'),
+          action:(on:boolean)=>{void this.client?.plan(on);}})
+        if(this.controls.planReply){this.caption({value:this.controls.planReply})}
+      }
+      if(this.features.includes('goal')){
+        EtaArrowPreference({controlId:'desktop-goal-open',title:$r('app.string.desktop_goal_title'),
+          summary:this.controls.goal?.objective||$r('app.string.desktop_goal_none'),isEnabled:this.ready,
+          onAction:()=>{this.panel='goal';}})
+      }
+      if(this.features.includes('jobs')&&this.controls.jobs.length){
+        EtaArrowPreference({controlId:'desktop-jobs-open',title:$r('app.string.desktop_jobs_title'),
+          summary:this.countJobs(true)?$r('app.string.desktop_jobs_running',this.countJobs(true)):
+            $r('app.string.desktop_jobs_finished',this.controls.jobs.length),
+          onAction:()=>{this.panel='jobs';void this.client?.jobs();}})
+      }
+    }.width('100%').alignItems(HorizontalAlign.Start).borderRadius(R.Lg)
+      .backgroundColor($r('app.color.miuix_surface_container'))
+  }
   @Builder private settings(){
     Scroll(){
       Column({space:S.Sm}){
@@ -414,41 +470,49 @@ export struct DesktopControls {
         DesktopInspect({client:this.client,usage:this.usage,features:this.features,running:this.running,
           selectTab:(part:string)=>{this.detailTab=part;}})
         if(this.sessionId&&this.modelState.catalog.groups.length){
-          DesktopModelPicker({client:this.client,ready:this.ready,sessionId:this.sessionId,state:this.modelState})
+          DesktopModelPicker({overview:this.overview(),client:this.client,ready:this.ready,sessionId:this.sessionId,state:this.modelState})
         }
-        if(this.features.includes('permissions')){this.permissionSection()}
-        if(this.features.includes('plan')){
-          this.toggle({label:$r('app.string.desktop_plan_mode'),value:this.controls.plan,pending:this.controls.planPending,action:(on:boolean)=>{void this.client?.plan(on);}})
-          this.caption({value:this.controls.planPending?$r('app.string.desktop_plan_pending'):$r('app.string.desktop_plan_mode_summary')})
-          if(this.controls.planReply){this.caption({value:this.controls.planReply})}
+        if(this.overview()){
+          this.controlRows()
+        }else{
+          if(this.features.includes('permissions')){this.permissionSection()}
+          if(this.features.includes('plan')){
+            this.toggle({label:$r('app.string.desktop_plan_mode'),value:this.controls.plan,pending:this.controls.planPending,action:(on:boolean)=>{void this.client?.plan(on);}})
+            this.caption({value:this.controls.planPending?$r('app.string.desktop_plan_pending'):$r('app.string.desktop_plan_mode_summary')})
+            if(this.controls.planReply){this.caption({value:this.controls.planReply})}
+          }
+          if(this.features.includes('goal')){this.goalSection()}
+          if(this.features.includes('jobs')){this.jobsSection()}
         }
-        if(this.features.includes('goal')){this.goalSection()}
-        if(this.features.includes('jobs')){this.jobsSection()}
         if(this.features.includes('team')&&(!this.detailTab||this.detailTab==='team')){this.teamSection()}
         if(this.sessionId&&this.canRemind){EtaPreferenceGroup({content:()=>{this.notifications()}})}
         if(this.sessionId&&(this.features.includes('fork')||this.canCompact||this.canExport)){
           EtaPreferenceGroup({content:()=>{this.actions()}})
         }
         DesktopUsageDetails({usage:this.usage})
-      }.width('100%').padding(S.Lg).alignItems(HorizontalAlign.Start)
-    }.width('100%').constraintSize({maxHeight:this.viewport>0?this.viewport*0.8:undefined}).align(Alignment.Top).backgroundColor($r('app.color.pang_canvas'))
+      }.width('100%').padding({left:16,right:16,top:this.overview()?0:16,bottom:16}).alignItems(HorizontalAlign.Start)
+    }.width('100%').constraintSize({maxHeight:this.viewport>0?this.viewport*0.8:undefined}).align(Alignment.Top).backgroundColor(this.overview()?$r('app.color.pang_surface'):$r('app.color.pang_canvas'))
   }
   build(){
     Column(){
-      if(this.panel){
+      if(this.panel||this.overview()){
         Column(){
           this.panelTitle()
-          Scroll(){
-            Column({space:this.panel==='goal'?12:this.selected?10:0}){
-              if(this.error){this.caption({value:$r('app.string.desktop_err_request_failed')})}
-              if(this.panel==='jobs'){this.jobsSection()}
-              else{this.goalSection()}
-            }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,bottom:16})
-          }.width('100%').align(Alignment.Top).constraintSize({maxHeight:this.viewport?Math.min(520,this.viewport*0.8):520})
+          if(!this.panel){this.settings()}
+          else{
+            Scroll(){
+              Column({space:this.panel==='goal'?12:this.selected?10:0}){
+                if(this.error){this.caption({value:$r('app.string.desktop_err_request_failed')})}
+                if(this.panel==='jobs'){this.jobsSection()}
+                else if(this.panel==='permissions'){this.permissionSection()}
+                else{this.goalSection()}
+              }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,bottom:16})
+            }.width('100%').align(Alignment.Top).constraintSize({maxHeight:this.viewport?Math.min(520,this.viewport*0.8):520})
+          }
         }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(28).clip(true)
       }else{
         this.settings()
       }
-    }.width('100%').padding({left:this.panel?8:0,right:this.panel?8:0,bottom:this.panel?8:0})
+    }.width('100%').padding({left:this.panel||this.overview()?8:0,right:this.panel||this.overview()?8:0,bottom:this.panel||this.overview()?8:0})
   }
 }

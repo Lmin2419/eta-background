@@ -617,6 +617,10 @@
       "value": "Mark done"
     },
     {
+      "name": "desktop_goal_none",
+      "value": "Not set"
+    },
+    {
       "name": "desktop_goal_pause",
       "value": "Pause"
     },

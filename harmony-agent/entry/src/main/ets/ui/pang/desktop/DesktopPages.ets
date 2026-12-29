@@ -41,7 +41,7 @@ import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../c
 import { renderKey } from '../../../core/eta/renderKey';
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
-import { needsPermissionConfirmation } from '../../../core/pang/desktop/desktopControls';
+import { needsPermissionConfirmation, desktopOverview } from '../../../core/pang/desktop/desktopControls';
 
 interface DetailText {value:ResourceStr}
 
@@ -776,8 +776,9 @@ export struct DesktopPages {
       client:this.client(),sessionId:this.argument,controls:this.desk.controls,features:this.desk.features,
       ready:this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.busySession,error:!!this.desk.error})
   }
+  private overview():boolean{return !!this.modelSession()&&desktopOverview(this.desk.catalog.groups.length,this.desk.features);}
   @Builder private controlsPanel(){
-    DesktopControls({online:this.desk.online,viewport:this.viewport,client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
+    DesktopControls({close:()=>{this.showControls=false;},online:this.desk.online,viewport:this.viewport,client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
       ready:this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.busySession,error:!!this.desk.error,
       canRemind:!!this.client()?.supportsNotices,reminder:reminds(this.desk.prefs,this.argument),
       canExport:!!this.controller?.canExportConversation(),canCompact:this.desk.compact,running:this.desk.running,
@@ -854,7 +855,9 @@ export struct DesktopPages {
             .width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface_sunken'))
             .accessibilityText($r('app.string.desktop_session_settings')).id('desktop-controls')
             .onClick(()=>{this.showControls=true;})
-            .bindSheet($$this.showControls,this.controlsPanel,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.desktop_session_settings')}})
+            .bindSheet($$this.showControls,this.controlsPanel,{height:SheetSize.FIT_CONTENT,
+              title:this.overview()?undefined:{title:$r('app.string.desktop_session_settings')},showClose:!this.overview(),
+              backgroundColor:this.overview()?Color.Transparent:$r('app.color.pang_canvas')})
         }else{Blank().width(S.MinTouchTarget)}
       }.width('100%').padding(S.Sm)
         .bindSheet($$this.modeOpen,this.modeSheet,{height:SheetSize.FIT_CONTENT,showClose:false,

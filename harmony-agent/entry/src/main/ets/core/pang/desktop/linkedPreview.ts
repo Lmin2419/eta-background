@@ -40,6 +40,7 @@ class LinkedPreview extends DesktopClient {
   private reports=new Map<string,DeskFrame[]>();
   private firstHistory=true;
   private firstLogRead=true;
+  private firstPermissionRead=true;
   private terminalLogs=false;
   private example=false;
   private sequence=0;
@@ -109,7 +110,10 @@ class LinkedPreview extends DesktopClient {
   override snapshot():DeskState{
     const state=this.view;
     const extra=this.example&&state.sessionId==='s1'?['fork','commands','file-references']:state.sessionId==='s6'?(this.terminalLogs?['permissions','goal','jobs']:['permissions','goal']):state.sessionId==='s4'?['jobs','team']:[];
-    return {...state,cards:state.sessionId==='s2'?this.suggestions:[],features:state.features.concat(extra),rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)||state.questions.some(q=>q.sessionId===row.id)})),
+    const sessionExample=this.terminalLogs&&state.sessionId==='s6';
+    const features=sessionExample?['plan'].concat(extra):state.features.concat(extra);
+    const server=sessionExample&&state.server?{...state.server,version:'1.1.3'}:state.server;
+    return {...state,server,cards:state.sessionId==='s2'?this.suggestions:[],features,rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)||state.questions.some(q=>q.sessionId===row.id)})),
       questions:state.questions.filter(q=>q.sessionId===state.sessionId),approvals:state.approvals.filter(a=>a.sessionId===state.sessionId),items:this.threads.get(state.sessionId)||[]};
   }
   private publish():void{for(const fn of this.observers)fn();}
@@ -121,14 +125,18 @@ class LinkedPreview extends DesktopClient {
     this.view.child=this.example&&id==='c9'?this.childExamples()[0]:undefined;
     if(this.example&&id==='c8')this.view.child=this.childExamples().find(c=>c.id==='c8');
     if(this.view.child){this.view.title=this.view.child.title;this.view.loaded=true;}
-    this.view.catalog=id==='s1'?readCatalog({
+    const controlsExample=this.terminalLogs&&id==='s6';
+    this.view.catalog=controlsExample?readCatalog({
+      default:{provider:'deepseek',model:'deepseek-v4-pro'},groups:[{id:'deepseek',name:'DeepSeek',
+        models:[{id:'deepseek-v4-pro',name:'DeepSeek V4 Pro',reasoning:{efforts:[{id:'off'},{id:'high'}],defaultEffort:'high'}}]}]
+    }):id==='s1'?readCatalog({
       default:{provider:'studio',model:'fast'},groups:[{id:'studio',name:'Studio',models:[
         {id:'fast',name:'Swift'},{id:'deep',name:'Reason',reasoning:{efforts:[{id:'low'},{id:'medium'},{id:'high'}],defaultEffort:'high'}}
       ]}]
     }):readCatalog();
     this.view.model=this.selectedModels.get(id)||null;
     this.view.controls=this.settings.get(id)||emptyControls();
-    this.view.usage=parent?usageProjection(emptyUsage(),chatExample):id==='s2'?usageProjection(emptyUsage(),{
+    this.view.usage=parent||controlsExample?usageProjection(emptyUsage(),chatExample):id==='s2'?usageProjection(emptyUsage(),{
       pressure:{pressureTokens:1536,contextWindow:8192},breakdown:{system:512,tools:256,messages:768},
       usage:{uncachedInputTokens:2048,cacheReadTokens:1024,cacheWriteTokens:128,outputTokens:640},
       stats:{turns:1,steps:3,llmMs:2800,toolMs:650}
@@ -405,6 +413,7 @@ class LinkedPreview extends DesktopClient {
   }
   override async permissions():Promise<void>{
     if(!this.view.online||this.view.sessionId!=='s6')return;
+    if(this.terminalLogs&&this.firstPermissionRead){this.firstPermissionRead=false;return;}
     this.view.controls={...this.view.controls,permissions:[{value:'read-only',name:'Read only',description:''}]};
     this.sampleControls({});
   }

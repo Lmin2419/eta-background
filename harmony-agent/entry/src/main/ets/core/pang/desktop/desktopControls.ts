@@ -81,3 +81,9 @@ export function appendJobLog(previous:JobTranscript,page:DeskJobOutput):JobTrans
   if(start>0&&joined.charCodeAt(start)>=0xdc00&&joined.charCodeAt(start)<=0xdfff)start++;
   return {text:joined.slice(start),gap:previous.gap||page.gap||start>0};
 }
+
+// A session with both the model picker and management actions uses a compact
+// overview. Older hosts without a model catalog retain direct inline controls.
+export function desktopOverview(modelGroups:number,features:readonly string[]):boolean{
+  return modelGroups>0&&features.some(feature=>feature==='permissions'||feature==='goal'||feature==='jobs');
+}

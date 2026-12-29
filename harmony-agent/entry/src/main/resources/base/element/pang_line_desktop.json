@@ -617,6 +617,10 @@
       "value": "标记完成"
     },
     {
+      "name": "desktop_goal_none",
+      "value": "未设置"
+    },
+    {
       "name": "desktop_goal_pause",
       "value": "暂停"
     },
