@@ -1,4 +1,4 @@
-import { TtsEngine,ttsProviders } from './providerTts';
+import { TtsEngine,allTtsProviders } from './providerTts';
 import { SpeechEngine } from './cloudSpeech';
 // Adapted from data/model/SpeechSettings.kt and data/repository/SpeechSettingsRepository.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -19,7 +19,7 @@ export function voiceDefaults():VoicePreferences {
 function validated(value:VoicePreferences):VoicePreferences {
   if(!value||value.engine!==undefined&&!['system','file','flash','deepseek','mimo','openai'].includes(value.engine)||typeof value.recognition!=='boolean'||typeof value.synthesis!=='boolean'||typeof value.autoSpeak!=='boolean'||
     typeof value.continuous!=='boolean'||!Number.isFinite(value.speed)||value.speed<0.5||value.speed>2)throw Error('speech preferences');
-  if(value.tts!==undefined&&value.tts!=='system'&&!ttsProviders.includes(value.tts))throw Error('speech preferences');
+  if(value.tts!==undefined&&value.tts!=='system'&&!allTtsProviders.includes(value.tts))throw Error('speech preferences');
   return {...(value.tts&&value.tts!=='system'?{tts:value.tts}:{}),engine:value.engine||'system',recognition:value.recognition,synthesis:value.synthesis,speed:value.speed,autoSpeak:value.autoSpeak,continuous:value.continuous};
 }
 export class VoicePreferencesRepository {

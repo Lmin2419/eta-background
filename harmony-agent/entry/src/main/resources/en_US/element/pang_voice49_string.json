@@ -1,0 +1,172 @@
+{
+  "string": [
+    {
+      "name": "speech_deepseek_voice_note",
+      "value": "Choose Stella or Tide. The language is detected from the text."
+    },
+    {
+      "name": "speech_doubao_connection_advanced_note",
+      "value": "Leave Base URL as default for Volcengine China; enable legacy auth only for App ID + Access Token credentials."
+    },
+    {
+      "name": "speech_doubao_icl_voice_note",
+      "value": "Current resource: %1$s. Enter the cloned speaker ID from your Volcengine console."
+    },
+    {
+      "name": "speech_doubao_tts_sub_model_hint",
+      "value": "Sub-model parameter req_params.model (optional)"
+    },
+    {
+      "name": "speech_doubao_voice_note_dynamic",
+      "value": "Current resource: %1$s. Voices must match the selected Doubao model generation."
+    },
+    {
+      "name": "speech_mimo_voice_note",
+      "value": "The default voice depends on the service region. Try “Warm and natural, a little slower” or leave the style blank. A manual ID must match a preset supported by this model. No voice is created or cloned."
+    },
+    {
+      "name": "speech_openai_voice_note",
+      "value": "Presets cover standard OpenAI voices; for third-party or self-hosted servers, choose Custom voice and enter a supported Voice ID."
+    },
+    {
+      "name": "speech_qwen_voice_note_dynamic",
+      "value": "Current model: %1$s. The voice must be supported by this model."
+    },
+    {
+      "name": "speech_voice_chinese_female",
+      "value": "Chinese · Female"
+    },
+    {
+      "name": "speech_voice_chinese_male",
+      "value": "Chinese · Male"
+    },
+    {
+      "name": "speech_voice_deepseek_stella",
+      "value": "Stella"
+    },
+    {
+      "name": "speech_voice_deepseek_tide",
+      "value": "Tide"
+    },
+    {
+      "name": "speech_voice_doubao_v3_alex",
+      "value": "Alex 3.0"
+    },
+    {
+      "name": "speech_voice_doubao_v3_dacey",
+      "value": "Dacey 3.0"
+    },
+    {
+      "name": "speech_voice_doubao_v3_tuanzi",
+      "value": "Tuanzi 3.0"
+    },
+    {
+      "name": "speech_voice_doubao_v3_vv",
+      "value": "Vivi 3.0"
+    },
+    {
+      "name": "speech_voice_doubao_v3_xiaohe",
+      "value": "Xiaohe 3.0"
+    },
+    {
+      "name": "speech_voice_english_female",
+      "value": "English · Female"
+    },
+    {
+      "name": "speech_voice_english_male",
+      "value": "English · Male"
+    },
+    {
+      "name": "speech_voice_manual",
+      "value": "Enter a voice ID"
+    },
+    {
+      "name": "speech_voice_mimo_baihua",
+      "value": "Baihua"
+    },
+    {
+      "name": "speech_voice_mimo_bingtang",
+      "value": "Bingtang"
+    },
+    {
+      "name": "speech_voice_mimo_chloe",
+      "value": "Chloe"
+    },
+    {
+      "name": "speech_voice_mimo_dean",
+      "value": "Dean"
+    },
+    {
+      "name": "speech_voice_mimo_default",
+      "value": "Default"
+    },
+    {
+      "name": "speech_voice_mimo_mia",
+      "value": "Mia"
+    },
+    {
+      "name": "speech_voice_mimo_milo",
+      "value": "Milo"
+    },
+    {
+      "name": "speech_voice_mimo_moli",
+      "value": "Moli"
+    },
+    {
+      "name": "speech_voice_mimo_suda",
+      "value": "Suda"
+    },
+    {
+      "name": "speech_voice_multilingual_female",
+      "value": "Multilingual, female"
+    },
+    {
+      "name": "speech_voice_multilingual_male",
+      "value": "Multilingual, male"
+    },
+    {
+      "name": "speech_voice_openai_alloy",
+      "value": "Alloy"
+    },
+    {
+      "name": "speech_voice_openai_ash",
+      "value": "Ash"
+    },
+    {
+      "name": "speech_voice_openai_ballad",
+      "value": "Ballad"
+    },
+    {
+      "name": "speech_voice_openai_coral",
+      "value": "Coral"
+    },
+    {
+      "name": "speech_voice_openai_echo",
+      "value": "Echo"
+    },
+    {
+      "name": "speech_voice_openai_fable",
+      "value": "Fable"
+    },
+    {
+      "name": "speech_voice_openai_nova",
+      "value": "Nova"
+    },
+    {
+      "name": "speech_voice_openai_onyx",
+      "value": "Onyx"
+    },
+    {
+      "name": "speech_voice_openai_sage",
+      "value": "Sage"
+    },
+    {
+      "name": "speech_voice_openai_shimmer",
+      "value": "Shimmer"
+    },
+    {
+      "name": "speech_voice_openai_verse",
+      "value": "Verse"
+    }
+  ]
+}

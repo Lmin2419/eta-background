@@ -34,7 +34,7 @@ export class CloudSpeechPlayer {
     try{
       const options:http.HttpRequestOptions={method:http.RequestMethod.POST,header:input.headers,usingCache:false,
         connectTimeout:15000,readTimeout:90000,maxRedirects:0,maxLimit:100*1024*1024,
-        expectDataType:input.sse?http.HttpDataType.STRING:http.HttpDataType.ARRAY_BUFFER,extraData:input.body};
+        expectDataType:(input.sse||input.ndjson)?http.HttpDataType.STRING:http.HttpDataType.ARRAY_BUFFER,extraData:input.body};
       const response=await request.request(input.url,options);
       if(token!==this.generation)throw Error('tts cancelled');
       if(response.responseCode<200||response.responseCode>=300)throw Error('tts http '+response.responseCode);
@@ -42,8 +42,8 @@ export class CloudSpeechPlayer {
       const mime=headers['content-type']||headers['Content-Type']||'';
       const body=response.result;
       const decode=(value:string):Uint8Array=>new util.Base64Helper().decodeSync(value);
-      if(input.sse&&typeof body==='string')return ttsAudio(provider,mime,body,decode);
-      if(!input.sse&&body instanceof ArrayBuffer)return ttsAudio(provider,mime,new Uint8Array(body),decode);
+      if((input.sse||input.ndjson)&&typeof body==='string')return ttsAudio(provider,mime,body,decode);
+      if(!input.sse&&!input.ndjson&&body instanceof ArrayBuffer)return ttsAudio(provider,mime,new Uint8Array(body),decode);
       throw Error('tts audio');
     }finally{
       if(this.active===request)this.active=undefined;
@@ -114,7 +114,7 @@ export class CloudSpeechPlayer {
         if(this.paused)await new Promise<void>(resolve=>{this.releaseWait=resolve;});
         if(token!==this.generation)return;
         stage='request';
-        const pcm=await this.request(ttsRequest(provider,config,chunks[i]),provider,token);
+        const pcm=await this.request(ttsRequest(provider,config,chunks[i],util.generateRandomUUID(),util.generateRandomUUID()),provider,token);
         try{
           if(token!==this.generation)return;
           stage='playback';
