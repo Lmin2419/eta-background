@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "mcp_host_tier_enable_title",
+      "value": "開放「基礎資訊（唯讀）」？"
+    },
+    {
+      "name": "mcp_host_tier_enable_message",
+      "value": "將可以使用：時間、裝置與網路狀態"
+    },
+    {
+      "name": "mcp_host_enable_action",
+      "value": "開啟"
+    },
+    {
+      "name": "mcp_host_token",
+      "value": "存取權杖"
+    },
+    {
+      "name": "mcp_host_token_summary",
+      "value": "複製用戶端設定或重新產生"
+    },
+    {
+      "name": "mcp_host_copy_claude_code",
+      "value": "複製 Claude Code 指令"
+    },
+    {
+      "name": "mcp_host_copy_token",
+      "value": "僅複製權杖"
+    },
+    {
+      "name": "mcp_tier_basic",
+      "value": "基礎資訊（唯讀）"
+    },
+    {
+      "name": "mcp_tier_basic_summary",
+      "value": "時間、裝置與網路狀態"
+    },
+    {
+      "name": "mcp_host_entry_summary",
+      "value": "向本機用戶端開放所選的唯讀工具"
+    }
+  ]
+}

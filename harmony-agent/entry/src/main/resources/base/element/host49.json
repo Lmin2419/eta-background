@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "mcp_host_tier_enable_title",
+      "value": "开放「基础信息（只读）」？"
+    },
+    {
+      "name": "mcp_host_tier_enable_message",
+      "value": "将可以使用：时间、设备与网络状态"
+    },
+    {
+      "name": "mcp_host_enable_action",
+      "value": "开启"
+    },
+    {
+      "name": "mcp_host_token",
+      "value": "访问令牌"
+    },
+    {
+      "name": "mcp_host_token_summary",
+      "value": "复制客户端配置或重新生成"
+    },
+    {
+      "name": "mcp_host_copy_claude_code",
+      "value": "复制 Claude Code 命令"
+    },
+    {
+      "name": "mcp_host_copy_token",
+      "value": "仅复制令牌"
+    },
+    {
+      "name": "mcp_tier_basic",
+      "value": "基础信息（只读）"
+    },
+    {
+      "name": "mcp_tier_basic_summary",
+      "value": "时间、设备与网络状态"
+    },
+    {
+      "name": "mcp_host_entry_summary",
+      "value": "向本机客户端开放所选的只读工具"
+    }
+  ]
+}

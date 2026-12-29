@@ -161,3 +161,21 @@ speech_system_none_dialog 系统不给做：鸿蒙不能检测或拉起 Android 
 speech_probe_hint_dialog 系统不给做：鸿蒙没有可拉起的 Android RecognizerIntent 语音输入框，失败时只引导使用键盘或云端识别。
 speech_probe_pinned 系统不给做：CoreSpeechKit.createEngine 不能枚举或指定 Android RecognitionService 的 ComponentName，系统自动选择内置服务。
 speech_probe_hint_pick 系统不给做：CoreSpeechKit.createEngine 不支持固定到第三方 RecognitionService 组件，不提示用户点选不存在的应用。
+# screens/mcp/McpServerHostScreen.kt。tests/eta/mcpServerToolPolicy.test.ts 明确限定只读 time_now / system_status，tests/pang/tools/localMcp.test.ts 验证仅回环。
+mcp_host_allow_root 安卓 Root Shell 授权不适用，鸿蒙普通应用无此能力。
+mcp_host_allow_root_message 无外部 Root 授权操作，因此无该授权确认框。
+mcp_host_allow_root_summary 同上，45 号还排除操作手机。
+mcp_host_status_foreground_rejected 鸿蒙服务随页面前后台暂停和恢复，不启动安卓前台 Service。监听失败仍显示绑定失败。
+mcp_host_lan Android 用网卡区分移动数据入站。当前 TCPSocketConnection 无入站网卡属性，无法保证拒绝蜂窝接口，保留本机回环限制。
+mcp_host_lan_permission_missing 鸿蒙没有同名安卓局域网运行时授权，回环监听不需此项。
+mcp_host_lan_summary 未开放局域网，不能承诺自动过滤所有移动数据连接。
+mcp_host_confirm_sensitive MCP 对外策略不开放个人信息、系统修改、终端和凭据调用，不存在打开此授权的操作。
+mcp_host_confirm_sensitive_summary 同上，不以通知授予敏感操作能力。
+mcp_host_notification_missing 只读时间和设备状态无需通知审批，不引导申请无关权限。
+mcp_tier_device_control_summary 定时器、音量、亮度和写入日程等不属于已批准的对外只读工具。
+mcp_tier_screen_summary 截屏、读取界面和点按输入属于 45 号排除范围。
+mcp_tier_personal_summary 不向本机外部客户端提供私人数据读取或授权。
+mcp_tier_credentials_summary 安全限制，不实现向外部客户端提取短信验证码或已保存 Wi-Fi 密码。
+mcp_tier_system_modify_summary 全局设置、冻结应用等需要系统权限，且属手机操作。
+mcp_tier_terminal_summary 安卓 Shell 与任意路径读写不适用于鸿蒙普通应用的沙箱。
+mcp_tier_web_summary tests/eta/mcpServerToolPolicy.test.ts 对 web_search、web_fetch、browser_use 等逐项要求 private，保留聊天内工具。

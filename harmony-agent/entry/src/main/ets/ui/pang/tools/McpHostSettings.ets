@@ -1,7 +1,7 @@
 // Ported from ui/screens/mcp/McpServer{Host,Calls}Screen.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { pasteboard } from '@kit.BasicServicesKit';
-import { LocalCall } from '../../../core/pang/tools/localMcp';
+import { LocalCall,ClientFormat } from '../../../core/pang/tools/localMcp';
 import { FoundationController } from '../../../core/foundation/controller';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
@@ -29,6 +29,35 @@ struct RotateMcpTokenDialog {
   }
 }
 
+@CustomDialog
+struct LocalHostChoice {
+  controller?:CustomDialogController;
+  tier:boolean=false;
+  headline:ResourceStr='';
+  messageText:ResourceStr='';
+  accept:()=>void=()=>{};
+  copyValue:(format:ClientFormat)=>void=()=>{};
+  private choose(value:ClientFormat):void{this.controller?.close();this.copyValue(value);}
+  @Builder private actions(){
+    Column({space:8}){
+      if(this.tier){
+        EtaTextButton({text:$r('app.string.mcp_host_enable_action'),primary:true,fill:true,controlId:'local-tier-confirm',
+          onAction:()=>{this.controller?.close();this.accept();}})
+      }else{
+        EtaTextButton({text:$r('app.string.mcp_host_copy_claude_code'),fill:true,controlId:'local-client-command',onAction:()=>this.choose('command')})
+        EtaTextButton({text:$r('app.string.mcp_host_copy_json'),fill:true,controlId:'local-client-json',onAction:()=>this.choose('json')})
+        EtaTextButton({text:$r('app.string.mcp_host_copy_token'),fill:true,controlId:'local-client-token',onAction:()=>this.choose('token')})
+        EtaTextButton({text:$r('app.string.mcp_host_token_regenerate'),fill:true,controlId:'local-client-rotate',
+          onAction:()=>{this.controller?.close();this.accept();}})
+      }
+      EtaTextButton({text:$r('app.string.action_cancel'),fill:true,controlId:'local-choice-cancel',onAction:()=>{this.controller?.close();}})
+    }.width('100%')
+  }
+  build(){
+    EtaDialogContent({title:this.headline,summary:this.messageText,content:()=>{this.actions()}}).margin(16)
+  }
+}
+
 @Component
 export struct McpHostSettings {
   controller:FoundationController|undefined=undefined;
@@ -40,17 +69,19 @@ export struct McpHostSettings {
   @State private busy:boolean=false;
   @State private notice:ResourceStr='';
   @State private availableTools:string='';
+  @State private basic:boolean=true;
   private unsubscribe:(()=>void)|undefined;
   aboutToAppear():void{
     const host=this.controller?.ports.localMcp;
     if(!host)return;
-    this.availableTools=host.toolNames().join(' · ');
+    this.availableTools=host.toolNames().join(' · ');this.basic=host.basicEnabled();
     this.hostEnabled=host.settings().enabled;
     this.listening=host.active();
     this.portText=String(host.settings().port);
     this.calls=host.calls();
     if(this.hostEnabled&&!this.listening)this.notice=$r('app.string.mcp_host_status_bind_failed');
     this.unsubscribe=host.observeActivity((visible:boolean)=>{
+      this.basic=host.basicEnabled();this.availableTools=host.toolNames().join(' · ');
       this.listening=host.active();
       this.hostEnabled=host.settings().enabled;
       this.calls=host.calls();
@@ -86,11 +117,34 @@ export struct McpHostSettings {
     });
     this.confirmation.open();
   }
-  private async copyConfig():Promise<void>{
+  private async setTier(value:boolean):Promise<void>{
+    const host=this.controller?.ports.localMcp;
+    if(!host||this.busy)return;
+    this.busy=true;
+    try{
+      await host.setBasic(value);
+      this.basic=host.basicEnabled();this.availableTools=host.toolNames().join(' · ');
+      this.notice=$r('app.string.speech_saved');
+    }catch(_){this.notice=$r('app.string.speech_save_failed');}
+    finally{this.busy=false;}
+  }
+  private showOptions(tier:boolean):void{
+    if(this.busy||!tier&&!this.listening)return;
+    this.confirmation=new CustomDialogController({
+      builder:LocalHostChoice({tier:tier,
+        headline:tier?$r('app.string.mcp_host_tier_enable_title'):$r('app.string.mcp_host_token'),
+        messageText:tier?$r('app.string.mcp_host_tier_enable_message'):$r('app.string.mcp_host_token_summary'),
+        accept:()=>{if(tier)void this.setTier(true);else this.confirmRotate();},
+        copyValue:(kind:ClientFormat)=>{void this.copyConfig(kind);}}),
+      customStyle:true,closeAnimation:{duration:0}
+    });
+    this.confirmation.open();
+  }
+  private async copyConfig(kind:ClientFormat='json'):Promise<void>{
     const host=this.controller?.ports.localMcp;
     if(!host?.active())return;
     try{
-      const data=pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN,host.clientConfig());
+      const data=pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN,host.clientConfig(kind));
       const options=data.getProperty();options.shareOption=pasteboard.ShareOption.LOCALDEVICE;data.setProperty(options);
       await pasteboard.getSystemPasteboard().setData(data);
       this.notice=$r('app.string.mcp_host_copied');
@@ -129,8 +183,11 @@ export struct McpHostSettings {
     }.width('100%').padding(S.Dp16)
   }
   @Builder private capabilities(){
+    EtaSwitchPreference({title:$r('app.string.mcp_tier_basic'),summary:$r('app.string.mcp_tier_basic_summary'),
+      controlId:'local-mcp-basic',checked:this.basic,isEnabled:!this.busy&&!!this.controller?.ports.localMcp,
+      onCheckedChange:(value:boolean)=>{if(value)this.showOptions(true);else void this.setTier(false);}})
     Text(this.availableTools||$r('app.string.mcp_no_tools')).fontColor($r('app.color.pang_text_primary')).fontSize(F.Body1)
-      .width('100%').padding(S.Dp16)
+      .width('100%').padding({left:16,right:16,bottom:8}).id('local-published-tools')
   }
   @Builder private action(item:HostAction){
     Button({type:ButtonType.Normal}){
@@ -154,6 +211,9 @@ export struct McpHostSettings {
     EtaPreferenceDivider({hasLeading:false})
     this.action({title:$r('app.string.mcp_host_token_regenerate'),summary:$r('app.string.mcp_host_token_regenerate_summary'),
       isEnabled:this.listening&&!this.busy,controlId:'local-mcp-rotate',onAction:()=>this.confirmRotate()})
+    EtaPreferenceDivider({hasLeading:false})
+    this.action({title:$r('app.string.mcp_host_token'),summary:$r('app.string.mcp_host_token_summary'),
+      controlId:'local-mcp-client',isEnabled:this.listening&&!this.busy,onAction:()=>this.showOptions(false)})
   }
   @Builder private prefs(){
     EtaPreferenceGroup({content:()=>{this.stateRow();}})

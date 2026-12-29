@@ -6,7 +6,8 @@ import { utf8Size as bytes } from '../../eta/searchSuggestionsBudget';
 import { ProfileStorage, SecretStorage } from '../../profiles';
 interface Config {enabled:boolean;port:number;alias:string;}
 export interface LocalCall {time:number;name:string;ok:boolean;}
-interface HostState extends Config {calls:LocalCall[];}
+interface HostState extends Config {calls:LocalCall[];basic?:boolean;}
+export type ClientFormat='json'|'command'|'token';
 export interface ServerBinding {close():Promise<void>;}
 export interface LocalSocket {bind(port:number,handle:(request:string)=>Promise<string>):Promise<ServerBinding>;}
 const versions=['2026-07-28','2025-11-25','2025-06-18','2025-03-26'];
@@ -40,7 +41,13 @@ export class LocalMcp {
   constructor(private storage:ProfileStorage,private secrets:SecretStorage,private random:()=>string,private socket:LocalSocket,
     private status:()=>Promise<string>,private now:()=>number=Date.now,
     private disabled:()=>readonly string[]=()=>[]){}
-  toolNames():string[]{return localTools(this.disabled()).map(t=>t.name);}
+  private published(){return this.doc.basic===false?[]:localTools(this.disabled());}
+  toolNames():string[]{return this.published().map(t=>t.name);}
+  basicEnabled():boolean{return this.doc.basic!==false;}
+  async setBasic(value:boolean):Promise<void>{
+    await this.update(doc=>({...doc,basic:value}));
+    this.publishActivity();
+  }
   active():boolean{return !!this.binding&&this.visible;}
   settings():Config{return {enabled:this.doc.enabled,port:this.doc.port,alias:this.doc.alias};}
   calls():LocalCall[]{return this.doc.calls.filter(c=>c.time>=this.now()-86400000).map(c=>({...c}));}
@@ -65,6 +72,7 @@ export class LocalMcp {
     const doc=JSON.parse(raw) as HostState;
     if(!Number.isInteger(doc.port)||doc.port<1024||doc.port>65535||typeof doc.enabled!=='boolean'||!Array.isArray(doc.calls)||
       (doc.alias&&!/^pang-local-mcp-[a-z0-9-]+$/i.test(doc.alias)))throw Error('INVALID_HOST');
+    if(doc.basic!==undefined&&typeof doc.basic!=='boolean')throw Error('INVALID_HOST');
     this.doc=doc;await this.start();
   }
   observeActivity(listener:(visible:boolean)=>void):()=>void{
@@ -124,8 +132,14 @@ export class LocalMcp {
     if(alias!==old&&old)await this.secrets.remove(old).catch(()=>{});
     await this.start();
   }
-  clientConfig():string{
+  clientConfig(format:ClientFormat='json'):string{
     if(!this.active()||!this.token)throw Error('NOT_RUNNING');
+    if(format==='token')return this.token;
+    if(format==='command'){
+      // Only our generated local token is valid in a command argument.
+      if(!/^[a-zA-Z0-9_-]+$/.test(this.token))throw Error('INVALID_FORMAT');
+      return 'claude mcp add --transport http pang http://127.0.0.1:'+this.doc.port+'/mcp --header "Authorization: Bearer '+this.token+'"';
+    }
     return JSON.stringify({mcpServers:{pang:{type:'http',url:'http://127.0.0.1:'+this.doc.port+'/mcp',headers:{Authorization:'Bearer '+this.token}}}},null,2);
   }
   private async receive(raw:string,generation:number):Promise<string>{
@@ -171,7 +185,7 @@ export class LocalMcp {
       if(id===undefined)return response(202);
       if(method==='ping')return ok({});
       if(modern&&method==='server/discover')return ok({supportedVersions:versions,capabilities,instructions,ttlMs:300000,cacheScope:'private'});
-      if(method==='tools/list')return ok({...(modern?{ttlMs:30000,cacheScope:'private'}:{}),tools:localTools(this.disabled())});
+      if(method==='tools/list')return ok({...(modern?{ttlMs:30000,cacheScope:'private'}:{}),tools:this.published()});
       const name=params?.name;
       if(method!=='tools/call')return error(modern?404:200,-32601,'Unknown method');
       if(!name||!this.toolNames().includes(name))return error(200,-32602,'Unknown tool');
