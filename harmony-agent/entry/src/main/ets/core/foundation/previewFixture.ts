@@ -207,6 +207,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     get:async(alias:string)=>speechEntries.get(alias)||'',
     remove:async(alias:string)=>{speechEntries.delete(alias);}
   },()=>String(++nextSpeechEntry),profiles);
+  let scheduleNotifications=false;
   const previewProjectUri='file://docs/Projects/Garden';
   const projectGrants=new Set<string>();
   controller = new FoundationController({ elapsed:Date.now,memory:services.localMemory,cloudSpeech,
@@ -238,7 +239,8 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     activeSkills:new ActiveSkills(memory()),
     userSkills:new UserSkills(memory(),async()=>null),
     images:previewImageStudio(),
-    scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples}),
+    scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples,
+      notificationsEnabled:()=>scheduleNotifications,openNotifications:async()=>{scheduleNotifications=true;}}),
     workspace:new WorkspaceFiles({
       list:async()=>Array.from(workspaceData.keys()).map(name=>({name,size:workspaceData.get(name)!.length,modifiedAt:0})),
       read:async name=>{if(!workspaceData.has(name))throw Error('Missing document');return workspaceData.get(name)!;},

@@ -5,6 +5,10 @@
       "value": "進行中"
     },
     {
+      "name": "hig_schedule_tip",
+      "value": "點加號，選擇要做的事和執行時間。"
+    },
+    {
       "name": "route_scheduled_task_detail",
       "value": "任務詳情"
     },
@@ -289,6 +293,22 @@
       "value": "指令"
     },
     {
+      "name": "scheduled_health_notification_action",
+      "value": "開啟通知"
+    },
+    {
+      "name": "scheduled_health_notification_title",
+      "value": "系統通知未開啟"
+    },
+    {
+      "name": "scheduled_interval_hours_minutes",
+      "value": "每 %1$d 小時 %2$d 分鐘"
+    },
+    {
+      "name": "scheduled_meta_next_run",
+      "value": "下次 %1$s"
+    },
+    {
       "name": "scheduled_misfire_option_catchup",
       "value": "3 小時內最多補跑最近 1 次"
     },
@@ -429,6 +449,10 @@
       "value": "每次獨立歸檔（不刷主對話）"
     },
     {
+      "name": "scheduled_status_awaiting_first_run",
+      "value": "等待首次觸發"
+    },
+    {
       "name": "scheduled_status_cancelled",
       "value": "已停止"
     },
@@ -447,6 +471,10 @@
     {
       "name": "scheduled_status_no_change",
       "value": "無變動"
+    },
+    {
+      "name": "scheduled_status_paused",
+      "value": "已暫停"
     },
     {
       "name": "scheduled_status_running",
@@ -513,6 +541,10 @@
       "value": "任務不存在"
     },
     {
+      "name": "scheduled_toggle_failed",
+      "value": "更新定時任務開關失敗"
+    },
+    {
       "name": "scheduled_trigger_cron",
       "value": "Cron"
     },
@@ -559,6 +591,10 @@
     {
       "name": "scheduled_trigger_wifi",
       "value": "連上 Wi-Fi"
+    },
+    {
+      "name": "scheduled_untitled",
+      "value": "未命名任務"
     },
     {
       "name": "scheduled_wifi_ssid_label",

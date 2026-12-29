@@ -31,6 +31,8 @@ export struct ScheduledPages{
   name:string='';
   argument:string='';
   @State private data:ScheduleSnapshot=emptyTasks();
+  @State private firstVisit:boolean=false;
+  @State private toggleRevision:number=0;
   @State private showingLive:boolean=false;
   @State private liveAt:number=0;
   @State private task:TaskDraft=newTask();
@@ -63,6 +65,9 @@ export struct ScheduledPages{
       this.data=service.snapshot();
       if(this.data.error!==this.dismissedNotice)this.dismissedNotice='';
     });
+    if(this.name==='ScheduledTasks'){
+      this.firstVisit=service.firstVisit();service.refreshHealth();
+    }
     if(this.name!=='ScheduledTaskEditor')return;
     const profiles=this.controller?.ports.profiles.document;
     const options:ModelOption[]=[];
@@ -113,7 +118,7 @@ export struct ScheduledPages{
     this.unsubscribe?.();this.unsubscribe=undefined;
   }
   private current():ScheduledTask|undefined{return this.data.tasks.find(t=>t.id===this.argument);}
-  private scheduleTitle(task:ScheduledTask):ResourceStr{
+  private scheduleTitle(task:TaskDraft):ResourceStr{
     const plan=task.schedule;
     const time=timeLabel(plan.hour*60+plan.minute);
     switch(plan.kind){
@@ -141,7 +146,10 @@ export struct ScheduledPages{
         }).join(' ');
         return $r('app.string.scheduled_summary_weekly',days,time);
       }
-      case 'interval':return $r('app.string.scheduled_summary_interval',plan.interval);
+      case 'interval':
+        if(plan.interval<60)return $r('app.string.scheduled_summary_interval',plan.interval);
+        if(plan.interval%60)return $r('app.string.scheduled_interval_hours_minutes',Math.floor(plan.interval/60),plan.interval%60);
+        return $r('app.plural.scheduled_interval_hours',plan.interval/60,plan.interval/60);
       case 'cron':return $r('app.string.scheduled_summary_cron',plan.cron);
     }
     return '';
@@ -240,7 +248,12 @@ export struct ScheduledPages{
   private async toggle(task:ScheduledTask,on:boolean):Promise<void>{
     if(this.busy)return;this.busy=true;this.error='';
     try{await this.controller?.ports.scheduled?.toggle(task.id,on);}
-    catch(e){this.error=schedulerWarning(e instanceof Error?e.message:'');}finally{this.busy=false;}
+    catch(e){
+      this.toggleRevision++;
+      this.controller?.log('ui','scheduled.toggle');
+      this.toast($r('app.string.scheduled_toggle_failed'));
+      this.error=schedulerWarning(e instanceof Error?e.message:'');
+    }finally{this.busy=false;}
   }
   private async remove():Promise<void>{
     this.busy=true;
@@ -288,19 +301,54 @@ export struct ScheduledPages{
   @Builder private limitations(){
     this.note($r('app.string.port_task_help'))
   }
+  @Builder private taskMeta(task:ScheduledTask){
+    if(this.data.active===task.id||task.failures>=5){
+      Text(this.next(task)).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary'))
+    }else if(task.history.length&&task.history[0].status!=='completed'){
+      Text(){
+        Span(runStamp(task.history[0].at))
+        Span(' · ')
+        Span(runState(task.history[0]))
+        if(task.history[0].summary){
+          Span(' · ')
+          Span(taskRecordText(task.history[0]))
+        }
+      }.fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary'))
+        .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+    }else{
+      Row(){
+        Text(this.scheduleTitle(task)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+          .lineHeight(T.FootnoteLineHeight).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+        Text(){
+          Span(' · ')
+          Span(deliveryPolicy(task))
+          if(task.enabled&&task.next){
+            Span(' · ')
+            Span($r('app.string.scheduled_meta_next_run',''))
+            Span(this.nextValue(task.next))
+          }
+        }.fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
+      }.width('100%')
+    }
+  }
   @Builder private row(task:ScheduledTask){
-    Row({space:12}){
-      Column({space:6}){
-        this.label(task.name)
-        this.note(this.scheduleTitle(task))
-        this.note(this.next(task))
-      }.layoutWeight(1).onClick(()=>this.controller?.openLinePage('ScheduledTaskDetail',task.id))
+    Row({space:G.Md}){
+      Column({space:G.Xxs}){
+        Text(task.name||$r('app.string.scheduled_untitled')).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight)
+          .fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+          .width('100%')
+        this.taskMeta(task)
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start).constraintSize({minHeight:G.MinTouchTarget})
+        .justifyContent(FlexAlign.Center).accessibilityDescription(!task.history.length&&task.enabled?
+          $r('app.string.scheduled_status_awaiting_first_run'):!task.enabled?$r('app.string.scheduled_status_paused'):runState(task.history[0]))
+        .onClick(()=>this.controller?.openLinePage('ScheduledTaskDetail',task.id))
       Toggle({type:ToggleType.Switch,isOn:task.enabled}).accessibilityText(task.name)
         .selectedColor($r('app.color.eta_settings_primary')).switchPointColor($r('app.color.miuix_on_primary'))
         .width(C.SwitchWidth).height(C.SwitchHeight).borderRadius(C.SwitchHeight/2).backgroundColor($r('app.color.miuix_secondary_variant'))
         .responseRegion({x:(C.SwitchWidth-G.MinTouchTarget)/2,y:(C.SwitchHeight-G.MinTouchTarget)/2,width:G.MinTouchTarget,height:G.MinTouchTarget}).enabled(!this.busy&&this.data.active!==task.id)
         .onChange((v:boolean)=>{void this.toggle(task,v);})
-    }.width('100%').padding(16).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
+    }.width('100%').padding({left:G.Lg,right:G.Lg,top:9,bottom:9})
   }
   private presetName(key:string):Resource{
     switch(key){
@@ -337,24 +385,87 @@ export struct ScheduledPages{
   @Builder private presets(){
     ForEach(schedulePresets,(key:string,index:number)=>{
       if(index>0){EtaPreferenceDivider({hasLeading:false})}
-      EtaArrowPreference({controlId:'scheduled-preset-'+key,title:this.presetTitle(key),
-        summary:this.presetSubtitle(key),onAction:()=>{this.controller?.openLinePage('ScheduledTaskEditor','preset:'+key);}})
+      Row({space:G.Xxl}){
+        Column({space:G.Xxs}){
+          Text(this.presetTitle(key)).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight)
+            .fontColor($r('app.color.pang_text_primary')).width('100%')
+          Text(){
+            Span(this.scheduleTitle(presetDraft(key,'','')))
+            Span(' · ')
+            Span(this.presetSubtitle(key))
+          }.fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight)
+            .fontColor($r('app.color.pang_text_secondary')).width('100%')
+        }.layoutWeight(1)
+        Image($r('app.media.ic_miuix_basic_arrow_right')).width(G.Sm).height(14).fillColor($r('app.color.pang_text_secondary'))
+          .accessibilityLevel('no')
+      }.padding({left:G.Lg,right:G.Lg,top:G.Md,bottom:G.Md}).width('100%')
+        .id('scheduled-preset-'+key).accessibilityGroup(true).accessibilityRole(AccessibilityRoleType.BUTTON)
+        .onClick(()=>{this.controller?.openLinePage('ScheduledTaskEditor','preset:'+key);})
     },(key:string)=>key)
   }
-  @Builder private list(){
-    Text($r('app.string.scheduled_all_tasks',this.data.tasks.filter((t:ScheduledTask)=>t.enabled).length,this.data.tasks.length))
-      .fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).width('100%').id('scheduled-count')
-    if(this.data.tasks.length===0&&this.data.loaded){
-      Button($r('app.string.route_scheduled_task_new')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).id('scheduled-first').height(48).width('100%')
-        .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
+  @Builder private healthIcon(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_warning'),color:$r('app.color.pang_text_secondary')})
+  }
+  @Builder private healthTitle(){
+    Column({space:G.Xxs}){
+      Text($r('app.string.scheduled_health_notification_title')).width('100%').fontSize(T.RowTitle)
+        .lineHeight(T.RowTitleLineHeight+'fp').fontColor($r('app.color.pang_text_primary'))
+      Text($r('app.string.layout_scheduled_ed_health_notification_summary')).width('100%')
+        .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').fontColor($r('app.color.pang_text_secondary'))
+    }.width('100%')
+  }
+  @Builder private healthAction(){
+    Row({space:G.Xl}){
+      Text($r('app.string.scheduled_health_notification_action')).fontSize(T.Subhead).fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.pang_text_primary')).flexShrink(1)
+      Image($r('app.media.ic_miuix_basic_arrow_right')).width(G.Sm).height(14)
+        .fillColor($r('app.color.pang_text_secondary')).accessibilityLevel('no')
     }
-    ForEach(this.data.tasks,(t:ScheduledTask)=>{this.row(t)},(t:ScheduledTask)=>renderKey(t.id,t))
-    EtaPreferenceGroupTitle({title:$r('app.string.scheduled_quick_start')})
+  }
+  @Builder private health(){
+    EtaPreferenceRow({hasLeading:true,hasActions:true,hasCustomTitle:true,titleAction:()=>{this.healthTitle()},
+      startAction:()=>{this.healthIcon()},endActions:()=>{this.healthAction()},controlId:'scheduled-notifications',
+      onAction:()=>{void this.controller?.ports.scheduled?.openNotifications();}})
+  }
+  @Builder private taskRows(){
+    ForEach(this.data.tasks,(t:ScheduledTask,index:number)=>{
+      if(index>0){EtaPreferenceDivider({hasLeading:false})}
+      this.row(t)
+    },(t:ScheduledTask,index:number)=>renderKey(t.id+'-'+index+'-'+this.data.active+'-'+this.toggleRevision,t))
+  }
+  @Builder private list(){
+    if(this.firstVisit){
+      Text($r('app.string.hig_schedule_tip')).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight)
+        .fontColor($r('app.color.pang_text_secondary')).id('scheduled-intro-tip').width('100%')
+        .padding({top:G.Sm,bottom:G.Sm,left:32,right:32})
+    }
+    if(this.data.notificationsOff){
+      EtaPreferenceGroup({content:()=>{this.health()}})
+    }
+    if(this.data.tasks.length===0&&this.data.loaded){
+      Text($r('app.string.layout_scheduled_intro')).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight)
+        .fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:32,right:32,top:G.Sm,bottom:G.Sm})
+        .id('scheduled-first').accessibilityRole(AccessibilityRoleType.BUTTON)
+        .accessibilityText($r('app.string.route_scheduled_task_new')).onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
+        .responseRegion({x:0,y:-6,width:'100%',height:48})
+    }else if(this.data.tasks.length){
+      Text($r('app.string.scheduled_all_tasks',this.data.tasks.filter((t:ScheduledTask)=>t.enabled).length,this.data.tasks.length))
+        .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_tertiary'))
+        .width('100%').id('scheduled-count').padding({left:32,right:32,bottom:G.Sm,top:4})
+      EtaPreferenceGroup({content:()=>{this.taskRows()}})
+    }
+    Text($r('app.string.scheduled_quick_start')).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+      .fontColor($r('app.color.pang_text_secondary')).width('100%')
+      .padding({left:G.Xxxl,right:G.Xxxl,top:G.Xs,bottom:G.Sm})
     EtaPreferenceGroup({content:()=>{this.presets()}})
+    if(this.data.tasks.length){
+      Text($r('app.string.layout_scheduled_intro')).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight)
+        .fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:32,right:32,bottom:G.Lg})
+    }
     if(this.controller?.ports.reminders){
       PersonalReminderBox({service:this.controller?.ports.reminders,onWarning:(message:ResourceStr)=>{this.reminderError=message;}})
     }
-    this.limitations()
+    if(this.data.tasks.length){this.limitations()}
   }
   private toast(message:Resource):void{
     if(!this.unsubscribe)return;
@@ -894,7 +1005,7 @@ export struct ScheduledPages{
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_add')).width(G.Xxl).height(G.Xxl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
-        .accessibilityText($r('app.string.route_scheduled_task_new')).id('scheduled-new').enabled(this.data.loaded)
+        .margin({right:G.Xs}).accessibilityText($r('app.string.route_scheduled_task_new')).id('scheduled-new').enabled(this.data.loaded)
         .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
     }else if(this.name==='ScheduledTaskDetail'){
       Button({type:ButtonType.Circle}){
@@ -911,20 +1022,20 @@ export struct ScheduledPages{
   }
   @Builder private body(){
     Column(){
-      Column({space:this.name==='ScheduledTasks'?G.Md:0}){
+      Column(){
           if(this.name==='ScheduledTasks'){this.list()}
           else if(this.name==='ScheduledTaskEditor'){this.editor()}
           else if(this.current()){
             ForEach(this.data.tasks.filter((t:ScheduledTask)=>t.id===this.argument),(t:ScheduledTask)=>{
               this.detail(t)
-            },(t:ScheduledTask)=>renderKey(t.id+'-'+this.data.active,t))
+            },(t:ScheduledTask)=>renderKey(t.id+'-'+this.data.active+'-'+this.toggleRevision,t))
           }
           else{this.note($r('app.string.scheduled_detail_missing'))}
-      }.padding(this.name==='ScheduledTasks'?G.Lg:0).width('100%')
+      }.width('100%')
     }.width('100%')
   }
   build(){
-    MiuixScaffoldPage({title:this.name==='ScheduledTasks'?$r('app.string.route_scheduled_tasks'):this.name==='ScheduledTaskDetail'?this.current()?.name||$r('app.string.route_scheduled_task_detail'):
+    MiuixScaffoldPage({tightTitle:this.name==='ScheduledTasks',title:this.name==='ScheduledTasks'?$r('app.string.route_scheduled_tasks'):this.name==='ScheduledTaskDetail'?this.current()?.name||$r('app.string.route_scheduled_task_detail'):
       this.argument&&!schedulePreset(this.argument)?$r('app.string.route_scheduled_task_edit'):$r('app.string.route_scheduled_task_new'),compactTitle:this.name==='ScheduledTaskDetail'||this.name==='ScheduledTaskEditor',pageColor:$r('app.color.pang_grouped_canvas'),
       onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();},overlayContent:()=>{this.warning();}})
   }

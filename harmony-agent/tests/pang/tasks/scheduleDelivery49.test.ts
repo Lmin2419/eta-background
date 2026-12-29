@@ -178,3 +178,28 @@ test('removing on reservation stops before dispatch and clears referencing chain
    assert.equal(dispatched,0);assert.deepEqual(svc.snapshot().tasks.map(t=>[t.id,t.then]),[[previous,'']]);
  }finally{svc.foreground(false);}
 });
+
+test('schedule hints persist once and system notification changes refresh on resume without requesting access',async()=>{
+ const store=memory(),issues:string[]=[];
+ let seen=false,enabled=false,attempts=0,visits=0;
+ const open=async()=>{
+   const svc=new ScheduledTasks(store,()=>'id',async()=>'ok',undefined,()=>at,{
+     firstVisit(){visits++;const first=!seen;seen=true;return first;},
+     notificationsEnabled:()=>enabled,
+     openNotifications:async()=>{attempts++;if(attempts===1)throw Error('denied');enabled=true;},
+     log:key=>issues.push(key)
+   });
+   await svc.load();svc.foreground(true);return svc;
+ };
+ let svc=await open();
+ try{
+   assert.equal(svc.firstVisit(),true);assert.equal(svc.firstVisit(),false);
+   assert.equal(visits,1);assert.equal(attempts,0);assert.equal(svc.snapshot().notificationsOff,true);
+   await svc.openNotifications();assert.equal(svc.snapshot().notificationsOff,true);
+   assert.deepEqual(issues,['scheduled.notification.settings']);
+   await svc.openNotifications();assert.equal(svc.snapshot().notificationsOff,false);
+   svc.foreground(false);enabled=false;svc.foreground(true);assert.equal(svc.snapshot().notificationsOff,true);
+   svc.foreground(false);svc=await open();
+   assert.equal(svc.firstVisit(),false);assert.equal(visits,2);assert.equal(attempts,2);
+ }finally{svc.foreground(false);}
+});

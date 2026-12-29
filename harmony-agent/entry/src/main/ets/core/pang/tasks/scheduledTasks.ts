@@ -34,7 +34,7 @@ export interface AlarmPort{
   publish(when:number,title:string,userAction:boolean):Promise<number>;
   cancel(id:number):Promise<void>;
 }
-export interface ScheduleSnapshot {progress?:string;tasks:ScheduledTask[];loaded:boolean;error:string;active:string;}
+export interface ScheduleSnapshot {notificationsOff?:boolean;progress?:string;tasks:ScheduledTask[];loaded:boolean;error:string;active:string;}
 export function emptyTasks():ScheduleSnapshot{return {tasks:[],loaded:false,error:'',active:''};}
 export function newTask(now=Date.now()):TaskDraft{
   return {id:'',name:'',prompt:'',schedule:defaultSchedule(now),enabled:true,profileId:'',model:'',then:'',remind:false,timeout:300,delivery:'always',session:'isolated'};
@@ -45,6 +45,7 @@ export class ScheduledTasks {
   private listeners=new Set<()=>void>();
   private queue:Promise<void>=Promise.resolve();
   private visible=false;
+  private tipSeen=false;
   private timer:ReturnType<typeof setTimeout>|undefined;
   private stopRun:(()=>void)|undefined;
   private unlisten?:()=>void;
@@ -109,9 +110,28 @@ export class ScheduledTasks {
       this.state={tasks,active:'',error:'',loaded:true};this.changed();this.arm();
     }catch(_){this.warning('load','任务记录加载失败，请重新启动');}
   }
+  firstVisit():boolean{
+    if(this.tipSeen)return false;
+    try{
+      const first=this.host.firstVisit?.()??true;
+      this.tipSeen=true;return first;
+    }catch(_){this.host.log?.('scheduled.visit.read');return true;}
+  }
+  refreshHealth():void{
+    if(!this.host.notificationsEnabled)return;
+    try{
+      const off=!this.host.notificationsEnabled();
+      if(this.state.notificationsOff!==off){this.state.notificationsOff=off;this.changed();}
+    }catch(_){this.host.log?.('scheduled.notification.check');}
+  }
+  async openNotifications():Promise<void>{
+    if(!this.host.openNotifications)return;
+    try{await this.host.openNotifications();this.refreshHealth();}
+    catch(_){this.warning('notification.settings','请先在系统设置中允许 PANG 发送通知');}
+  }
   foreground(visible:boolean):void{
     this.visible=visible;
-    if(!visible)this.stop();
+    if(!visible)this.stop();else this.refreshHealth();
     this.arm();
   }
   private arm():void{
@@ -167,6 +187,7 @@ export class ScheduledTasks {
       if((item.delivery!=='silent'||item.progress)&&this.host.permission&&item.alarm===undefined&&(!old||old.delivery!==item.delivery||old.progress!==item.progress||!old.enabled&&item.enabled)){
         let granted=false;
         try{granted=await this.host.permission();}catch(_){this.host.log?.('scheduled.notification.request');}
+        this.refreshHealth();
         if(!granted)this.warning('notification.disabled','请先在系统设置中允许 PANG 发送通知');
       }
       try{await this.write(tasks);}catch(_){this.host.log?.('scheduled.save');await this.cancelAlarm(item.alarm);throw Error('任务保存失败');}
