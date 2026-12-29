@@ -25,7 +25,11 @@ export async function qrPixelMap(qr:OfflineQr):Promise<image.PixelMap>{
 
 export async function qrPng(bitmap:image.PixelMap):Promise<Uint8Array>{
   const packer=image.createImagePacker();
-  try{return new Uint8Array(await packer.packToData(bitmap,{format:'image/png',quality:100}));}
+  try{
+    const png=await packer.packToData(bitmap,{format:'image/png',quality:100});
+    if(!png?.byteLength)throw Error('QR empty');
+    return new Uint8Array(png);
+  }
   finally{await packer.release();}
 }
 
@@ -40,7 +44,7 @@ export async function shareQrPng(context:common.UIAbilityContext,bitmap:image.Pi
       let pos=0;
       while(pos<bytes.byteLength){
         const n=await fs.write(file.fd,bytes.buffer.slice(pos));
-        if(n<=0)throw Error('QR incomplete');
+        if(!Number.isSafeInteger(n)||n<=0||n>bytes.byteLength-pos)throw Error('QR incomplete');
         pos+=n;
       }
       await fs.fsync(file.fd);

@@ -25,3 +25,6 @@
 | EtaSheet.kt | 2 → 0 | 本行所在提交 | library49-sheet-in-app、library49-sheet-scroll-in-app、library49-sources-in-app | 来源面板随内容定高，40×4 手柄可拖动、点击和读屏切换，44dp 关闭热区。首次长列表截图发现最后一行的域名被截，改为按宿主高度扣除实际标题和边距，新增末行域名断言。重跑三组 65 步全部通过，末行底部距滚动区下边 8dp，另有 17 项测试通过。本机 OpenHarmony 预览可用，商业 SDK 的 ShareKit、PDF 与语音依赖由云端 HAP 检查。 |
 | ProjectEditorSheet.kt、DirectoryBrowserDialog.kt | 二轮复查 | 本行所在提交 | library49-project-folder-in-app | 从首页进项目，新建后选择本机目录，挑选前说明保存后只保留所选目录的读取权限、附件及说明用途。取消保留原设置，失败提示重选，没选目录不能保存。模拟选择、保存、重新进入、取消解绑、确认解绑在 SDK 预览通过，设备脚本仍需验证系统选择器。 |
 | ProjectRunContext.kt | 二轮复查 | 本行所在提交 | projectDirectory49、platformProjectDirectory50 | 只在确认保存时持久化。首次、空结果、拒绝、授权结果不完整、激活失败撤销、文件只读到一半、重新打开、共享目录及撤销在 10 个测试通过；接口异常不会把残缺内容送给模型。系统接口使用替身注入故障，真机需复核。 |
+| CharacterRepository.kt、CharacterImportDialog.kt | 二轮复查 | 本行所在提交 | library50-card-in-app、platformCharacterFiles50 | 首页进设置→工具与扩展→角色，错误链接、导入预览、保存、重新进入及开场白均通过 51 步 SDK 预览。设备场景用真实 V3 本地链接，重启后从正式首页重走。空文件、大小异常、提前读完、拒绝和临时头像失败均不留下半张卡。 |
+| CharacterQr.kt、CharacterQrPreference.kt | 二轮复查 | 本行所在提交 | platformCharacterFiles50、library49-character-share-in-app | 复现二维码编码器空返回仍去分享，现已在创建分享文件前拦下。保存失败、拒绝分享时释放编码器并清理临时图片。角色平台适配器 6 个测试通过，未实际发送。 |
+| CharacterCardImportMessages.kt | 二轮复查 | 本行所在提交 | library49-character-import-in-app | 原场景并行预览时 SDK 鼠标命令无应答。保留场景和所有断言，单跑 81 步通过，重复导入、兼容提示和带开场白开始对话均可走通。分享场景 44 步通过。 |
