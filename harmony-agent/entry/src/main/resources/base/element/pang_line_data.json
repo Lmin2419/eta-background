@@ -113,6 +113,18 @@
       "value": "我"
     },
     {
+      "name": "ui_misc_backup_runtime_unavailable",
+      "value": "无法确认 Agent Runtime 状态，请稍后重试"
+    },
+    {
+      "name": "ui_misc_backup_stop_active_runs",
+      "value": "请先停止正在运行的 Agent 任务"
+    },
+    {
+      "name": "ui_misc_backup_wait_persistence",
+      "value": "请等待会话保存完成"
+    },
+    {
       "name": "ui_misc_share",
       "value": "分享"
     },

@@ -50,6 +50,7 @@ export class Subagents {
   private queue:Promise<void>=Promise.resolve();
   private running=new Set<string>();
   constructor(private storage:ProfileStorage){}
+  hasActiveRuns():boolean{return this.running.size>0;}
   snapshot():ChildSettings{return {...this.state.settings};}
   usageForChat(chat:string):ChildUsageTotals{
     const totals:ChildUsageTotals={count:0,input:0,cached:0,output:0};

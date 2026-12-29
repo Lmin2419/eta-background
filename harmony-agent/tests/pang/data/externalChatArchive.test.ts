@@ -173,3 +173,20 @@ test('external failures use bounded reasons for unknown exports, declared limits
   }
   assert.equal(externalProblem(new Error('example local filename')),'unreadable');
 });
+
+import { previewController } from '../../../entry/src/main/ets/core/foundation/previewFixture';
+
+test('external append joins the backup write guard and can be retried without duplicating conversations',async()=>{
+  const c=previewController(true);await c.initialize();
+  c.navigate('settings');c.openSettingsCategory('About');assert.equal(c.openLinePage('DataBackup'),true);
+  const page=externalChatPages(JSON.stringify([chatgpt]),'chatgpt',CHAT_LIMITS)[0];
+  const chosen=selectLocalTextImport(page,['preview-1'],CHAT_LIMITS);
+  const before=c.ports.chats.snapshot(),drafts=c.ports.drafts,flush=drafts.flush.bind(drafts);
+  let progress=0;
+  drafts.flush=async()=>{throw Error('write refused');};
+  await assert.rejects(c.appendExternalChats(chosen,n=>progress=n),/BACKUP_PERSISTENCE/);
+  assert.deepEqual(c.ports.chats.snapshot(),before);assert.equal(progress,0);assert.equal(c.snapshot().busy,false);
+  drafts.flush=flush;
+  assert.equal(await c.appendExternalChats(chosen,n=>progress=n),1);
+  assert.equal(progress,1);assert.equal(c.ports.chats.snapshot().conversations.length,before.conversations.length+1);
+});
