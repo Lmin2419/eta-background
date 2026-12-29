@@ -186,5 +186,9 @@
   {
     "file": "shell49-assistant-gallery.json",
     "page": "pages/PangSettingsGallery49"
+  },
+  {
+    "file": "shell49-compact-window.json",
+    "page": "pages/FoundationPreview"
   }
 ]

@@ -103,7 +103,7 @@ export class FoundationHost {
   readonly diagnostics: DiagnosticLog;
   constructor(context: common.UIAbilityContext) {
     this.context = context;
-    this.appearance=new EtaAppearance(context,()=>this.controller?.changed());
+    this.appearance=new EtaAppearance(context,()=>this.controller?.changed(),(step:string)=>this.diagnostics?.record('app',step,''));
     const db = new RuntimeDatabase(context);
     const diagnostics = new DiagnosticLog(new DatabaseDocumentStorage(db, 'diagnostics'));
     this.diagnostics = diagnostics;

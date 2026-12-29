@@ -72,7 +72,10 @@ export default class EntryAbility extends UIAbility {
     const controller = FoundationHost.get(this.context).controller;
     controller.foreground(false); TrialPlatform.foreground(false); void controller.flush();
   }
-  onConfigurationUpdate(_configuration:Configuration):void{if(StartupGuard.blocked)return;void FoundationHost.get(this.context).appearance.refreshSystemBars().catch(()=>{});}
+  onConfigurationUpdate(_configuration:Configuration):void{if(StartupGuard.blocked)return;void FoundationHost.get(this.context).appearance.configurationChanged().catch(()=>{});}
+  onWindowStageDestroy():void{
+    if(!StartupGuard.blocked)FoundationHost.get(this.context).appearance.detach();
+  }
   onWindowStageCreate(stage: window.WindowStage): void { RuntimeHealth.windowStarted();void this.prepare(stage); }
   private async prepare(stage: window.WindowStage): Promise<void> {
     await this.startup.load(async () => {

@@ -1,0 +1,25 @@
+// Ported from app/src/test/kotlin/io/github/mangi/eta/ui/app/CompactWindowTest.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chatInputLines49,compactDensity49 } from '../../../entry/src/main/ets/core/pang/shell/compactWindow49';
+
+test('normal phones and not-yet-sized windows keep the configured density',()=>{
+  for(const width of [411*3.25,320*3.25,0,NaN])assert.equal(compactDensity49(3.25,width),3.25);
+});
+test('the folding cover is laid out as 320 dp, preserving unscaled platform settings on unfold',()=>{
+  assert.equal(809/compactDensity49(3.25,809),320);
+  assert.equal(compactDensity49(2,600),1.875);
+  assert.equal(compactDensity49(2,1600),2);
+  assert.equal(compactDensity49(2,600),1.875);
+  assert.equal(compactDensity49(2*0.9,600),1.8);
+});
+test('extremely narrow windows stop shrinking at 70 percent',()=>{
+  assert.equal(compactDensity49(3.25,487),3.25*0.7);
+});
+test('input can show eight lines or three to five on a short screen, without restricting the actual draft',()=>{
+  assert.equal(chatInputLines49(800,true),8);
+  assert.equal(chatInputLines49(560,true),8);
+  assert.equal(chatInputLines49(480,false),5);
+  assert.equal(chatInputLines49(480,true),3);
+});

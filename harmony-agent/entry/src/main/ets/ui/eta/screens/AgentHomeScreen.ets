@@ -160,7 +160,7 @@ export struct AgentHomeScreen {
       else if(this.state.chat.find){ChatFindControls({controller:this.controller,find:this.state.chat.find})}
       else if(this.state.ready){
         // One live editor for empty and populated conversations; only the surrounding layout changes.
-        Column(){AgentChatInputBar({state:this.state,controller:this.controller})}.width('100%').constraintSize({maxWidth:720})
+        Column(){AgentChatInputBar({state:this.state,controller:this.controller,keyboardVisible:this.keyboardVisible})}.width('100%').constraintSize({maxWidth:720})
           .padding({left:this.idleHome()?S.Dp16:S.Dp12,right:this.idleHome()?S.Dp16:S.Dp12,top:this.idleHome()?S.Dp8:S.Dp0,bottom:this.idleHome()?S.Dp8:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-home-composer-shell')
           .onAreaChange((_before:Area,current:Area)=>{this.onComposerHeight(Number(current.height));})
       }
