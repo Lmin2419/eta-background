@@ -1,0 +1,17 @@
+{
+  "plural": [
+    {
+      "name": "character_detail_compatibility_summary",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%1$d item handled within compatibility scope"
+        },
+        {
+          "quantity": "other",
+          "value": "%1$d items handled within compatibility scope"
+        }
+      ]
+    }
+  ]
+}
