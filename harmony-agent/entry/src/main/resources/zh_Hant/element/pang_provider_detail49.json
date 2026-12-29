@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_vertex_test_ok",
+      "value": "連線成功（已驗證模型：%1$s）"
+    },
+    {
+      "name": "repo_err_api_key_required",
+      "value": "請先填寫 API Key"
+    },
+    {
+      "name": "repo_err_vertex_invalid_token_count",
+      "value": "Vertex AI 傳回了無效的 token 計數回應。"
+    },
+    {
+      "name": "repo_err_vertex_model_required",
+      "value": "請先儲存連線並為目前區域新增或啟用一個 Gemini 4 模型。"
+    }
+  ]
+}

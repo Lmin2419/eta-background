@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_gemini_effort_help",
+      "value": "Pick levels manually; support is verified by the server. Default is always available."
+    },
+    {
+      "name": "provider_i18n_gemini_thinking_levels",
+      "value": "Configure reasoning levels"
+    },
+    {
+      "name": "provider_i18n_gemini_thinking_summary",
+      "value": "When off, only Default is used without sending a level parameter; does not disable the model’s own thinking."
+    },
+    {
+      "name": "provider_i18n_max_output_tokens_fallback",
+      "value": "Leave blank to use the catalog default (%1$s tokens)"
+    },
+    {
+      "name": "provider_i18n_model_protocol_inherit_hint",
+      "value": "Using provider default: %1$s"
+    },
+    {
+      "name": "provider_i18n_vertex_effort_help",
+      "value": "Levels are provided per Gemini 4 model; Default is always available."
+    },
+    {
+      "name": "provider_i18n_vertex_gemini4_only",
+      "value": "Vertex AI chat only supports Gemini 4 series models."
+    }
+  ]
+}

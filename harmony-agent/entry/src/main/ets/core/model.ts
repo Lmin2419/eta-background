@@ -1,3 +1,4 @@
+import { ProviderDeployment,vertexInference,vertexModelRoot } from './pang/model/providerDeployment';
 import type { RequestBodies } from './pang/model/customBody';
 import { ModelMetadata, metadataFor, safeHeaders } from './modelMetadata';
 import { Message, ModelClient, ModelReply, RunControl } from './types';
@@ -8,7 +9,7 @@ import { ModelReasoningCapabilities } from './eta/protocol/providerTypes';
 
 export interface HttpGetOptions { timeoutMs:number; maxBytes:number; rejectAccepted:boolean }
 export interface HttpTransport { post(url: string, headers: Record<string,string>, body: string): Promise<string>; get?(url: string, headers: Record<string,string>, options?:HttpGetOptions): Promise<string>; stream?(url:string,headers:Record<string,string>,body:string,onChunk:(chunk:string)=>boolean|void,onStatus?:(status:number)=>void):Promise<void>; cancel(): void }
-export interface ModelSettings extends RequestBodies { elapsedClock?:()=>number; geminiGenerateContent?:boolean; purpose?:import('./eta/protocol/providerTypes').ProviderPurpose; anthropicVersion?:string; contextWindow?:number;autoCompactionEnabled?:boolean;contextCompaction?:import('./eta/context/textContextRunner').TextContextOptions; sessionId?:string;providerId?:string;providerSourceType?:string;thinkingEnabled?:boolean;reasoningCapabilities?:ModelReasoningCapabilities|null;systemPrompt?:string; baseUrl: string; model: string; apiKey: string; screenshots: boolean; allowInsecureHttp?: boolean; streaming?: boolean; protocol?:ModelProtocol; maxOutputTokens?:number; reasoningEffort?:string;extraHeaders?:Record<string,string> }
+export interface ModelSettings extends RequestBodies,ProviderDeployment { elapsedClock?:()=>number;  purpose?:import('./eta/protocol/providerTypes').ProviderPurpose; anthropicVersion?:string; contextWindow?:number;autoCompactionEnabled?:boolean;contextCompaction?:import('./eta/context/textContextRunner').TextContextOptions; sessionId?:string;providerId?:string;providerSourceType?:string;thinkingEnabled?:boolean;reasoningCapabilities?:ModelReasoningCapabilities|null;systemPrompt?:string; baseUrl: string; model: string; apiKey: string; screenshots: boolean; allowInsecureHttp?: boolean; streaming?: boolean; protocol?:ModelProtocol; maxOutputTokens?:number; reasoningEffort?:string;extraHeaders?:Record<string,string> }
 export const field = (type: string, description: string): Record<string,unknown> => ({type, description});
 const observation = field('string','最近一次观察返回的 observation.id');
 export function tool(name: string, description: string, properties: Record<string,unknown>, required: string[]): Record<string,unknown> {
@@ -39,6 +40,10 @@ export function modelEndpoint(settings: ModelSettings, kind: 'chat' | 'models' =
   const port = /:([0-9]+)$/.exec(match[2]);
   if (port && (Number(port[1]) < 1 || Number(port[1]) > 65535)) throw new Error('API 端口无效');
   if (match[1] !== 'https' && !settings.allowInsecureHttp) throw new Error('默认仅允许 HTTPS；本地 HTTP 服务需手动开启明文连接');
+  if(settings.protocol==='gemini'&&settings.geminiVertex){
+    const root=vertexModelRoot(settings);
+    if(kind==='models')return root;
+  }
   let base = value.replace(/\/(?:chat\/completions|responses|messages|interactions)$/, '');
   if(settings.protocol==='anthropic'){base=base.replace(/\/v1$/,'');if(kind==='models')return base+'/v1/models';}
   return base + (kind === 'chat' ? '/chat/completions' : '/models');
@@ -50,6 +55,19 @@ function headers(settings: ModelSettings): Record<string,string> {
   if(settings.protocol==='anthropic')result['anthropic-version']=settings.anthropicVersion||'2023-06-01';
   return result;
 }
+// GeminiModelCatalog.testVertexConnection uses countTokens rather than generating a reply.
+export async function testVertexConnection(settings:ModelSettings,io:HttpTransport):Promise<string>{
+  if(!settings.geminiVertex||settings.protocol!=='gemini')throw Error('VERTEX_CONFIG_INVALID');
+  if(!settings.apiKey.trim())throw Error('VERTEX_KEY_REQUIRED');
+  if(!settings.model.trim())throw Error('VERTEX_MODEL_REQUIRED');
+  modelEndpoint(settings);
+  const url=vertexInference(settings,settings.model,false).replace(/:generateContent$/,':countTokens');
+  const response=await io.post(url,{...headers(settings),...safeHeaders(settings.extraHeaders),Accept:'application/json',
+    'Content-Type':'application/json; charset=utf-8'},JSON.stringify({contents:[{role:'user',parts:[{text:'ping'}]}]}));
+  const result=parse(response);
+  if(typeof result?.totalTokens!=='number'||!Number.isFinite(result.totalTokens)||result.totalTokens<0)throw Error('VERTEX_COUNT_INVALID');
+  return settings.model.trim().replace(/^(?:publishers\/google\/)?models\//,'');
+}
 function parse(raw: string): any {
   try { return JSON.parse(raw); } catch (_) { throw new Error('服务返回的内容不是有效 JSON，请检查接口地址'); }
 }
@@ -57,6 +75,19 @@ export interface ModelList { ids: string[]; partial: boolean;metadata?:ModelMeta
 export async function fetchModels(settings: ModelSettings, transport: HttpTransport): Promise<ModelList> {
   if (!transport.get) throw new Error('当前传输不支持模型列表，请手动输入模型 ID');
   const base=modelEndpoint(settings,'models');
+  if(settings.protocol==='gemini'&&settings.geminiVertex){
+    // Vertex uses the Google publisher catalog. The AI Studio /models endpoint
+    // has a different API and would ignore the project scope.
+    const response=parse(await transport.get(base,headers(settings)));
+    const list=response?.publisherModels??response?.models;
+    if(!Array.isArray(list))throw Error('VERTEX_CONFIG_INVALID');
+    const ids:string[]=[];
+    for(const entry of list){
+      const name=typeof entry?.name==='string'?entry.name.split('/').pop():'';
+      if(/^gemini-4-[a-z0-9][a-z0-9.-]*$/i.test(name)&&!ids.includes(name))ids.push(name);
+    }
+    return {ids,partial:!!response.nextPageToken};
+  }
   if(settings.protocol==='gemini'){const metadata=await fetchGeminiCatalog({...settings,id:settings.providerId,baseUrl:base.replace(/\/models$/,'')},new RunControl(),(url,h)=>transport.get!(url,h));if(!metadata.length)throw Error('没有可选模型，请手动输入模型 ID');return {ids:metadata.map(m=>m.id),metadata,partial:false};}
   const metadata:ModelMetadata[]=[];const ids: string[] = [];const seen=new Set<string>();const cursors=new Set<string>();
   let url=base,partial=false;
@@ -119,7 +150,7 @@ export class OpenAIClient implements ModelClient {
     if(this.settings.systemPrompt?.trim())messages=[{role:'system',content:this.settings.systemPrompt.trim()},...messages.filter(m=>m.role!=='system')];
     if (!this.settings.model.trim()) throw new Error('请填写模型名称');
     const base=modelEndpoint(this.settings).replace(/\/chat\/completions$/,'');
-    if(this.settings.protocol==='gemini'&&this.settings.geminiGenerateContent){
+    if(this.settings.protocol==='gemini'&&(this.settings.geminiGenerateContent||this.settings.geminiVertex)){
       return completeProtocol('gemini',base,this.settings,this.transport,this.tools,messages,control,onText||(()=>{}),onReasoning||(()=>{}));
     }
     return completeFoundationProvider({...this.settings,sessionId:this.settings.sessionId||this.sessionId},base,this.transport,this.tools,messages,control,onText,onReasoning);

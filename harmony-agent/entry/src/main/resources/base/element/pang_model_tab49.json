@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_gemini_effort_help",
+      "value": "可手动选择档位，是否支持由服务端校验。Default 始终可用。"
+    },
+    {
+      "name": "provider_i18n_gemini_thinking_levels",
+      "value": "配置思考档位"
+    },
+    {
+      "name": "provider_i18n_gemini_thinking_summary",
+      "value": "关闭时仅使用 Default，不发送档位参数；不会关闭模型自身的思考。"
+    },
+    {
+      "name": "provider_i18n_max_output_tokens_fallback",
+      "value": "不填就用目录给的默认值（%1$s tokens）"
+    },
+    {
+      "name": "provider_i18n_model_protocol_inherit_hint",
+      "value": "当前沿用提供商默认协议：%1$s"
+    },
+    {
+      "name": "provider_i18n_vertex_effort_help",
+      "value": "档位按 Gemini 4 模型提供，Default 始终可用。"
+    },
+    {
+      "name": "provider_i18n_vertex_gemini4_only",
+      "value": "Vertex AI 对话仅支持 Gemini 4 系列模型。"
+    }
+  ]
+}

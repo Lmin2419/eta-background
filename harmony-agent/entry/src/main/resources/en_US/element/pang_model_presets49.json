@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "model_presets_hint",
+      "value": "Tap a preset to rename or delete it. Choosing a preset while a reply is running applies it from the next turn."
+    }
+  ]
+}

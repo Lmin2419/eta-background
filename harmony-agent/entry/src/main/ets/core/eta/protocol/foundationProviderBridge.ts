@@ -1,3 +1,4 @@
+import { supportsHostedSearch } from '../../pang/model/providerDeployment';
 import { requestBody } from '../../pang/model/customBody';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentProvider.kt,
 // OpenAiResponsesProvider.kt and ResponsesEphemeralState.kt @ 3b1794d.
@@ -18,7 +19,9 @@ import { completeGeminiInteractions } from './geminiInteractionsProvider';
 import {attachGeminiSteps,geminiSteps,attachGeminiSuggestions,pendingGeminiSuggestions} from './geminiEphemeralState';
 import { parseEffort } from '../storage/conversationCodec';
 export function etaModelConfig(settings: ModelSettings, baseUrl: string): ProviderModelConfig {
-  return { baseUrl, apiKey: settings.apiKey, model: settings.model.trim(), systemPrompt: settings.systemPrompt || '',
+  const hosted=settings.hostedWebSearchEnabled&&supportsHostedSearch(settings)&&(!settings.purpose||settings.purpose==='chat');
+  return { ...(hosted?{hostedWebSearchEnabled:true,supportsSearchSuggestions:settings.protocol==='gemini'}:{}),
+    baseUrl, apiKey: settings.apiKey, model: settings.model.trim(), systemPrompt: settings.systemPrompt || '',
     providerId: settings.providerId, providerType:settings.protocol, anthropicVersion:settings.anthropicVersion, providerSourceType: settings.providerSourceType, openAiEndpointMode: settings.protocol==='gemini'||settings.protocol==='anthropic'?'':settings.protocol === 'responses' ? 'responses' : 'chat_completions',
     contextWindow: settings.contextWindow, autoCompactionEnabled: settings.autoCompactionEnabled, thinkingEnabled: settings.thinkingEnabled, reasoningEffort: settings.reasoningEffort ? parseEffort(settings.reasoningEffort) as ReasoningEffort : settings.protocol==='gemini'?'default':null,
     reasoningCapabilities: settings.reasoningCapabilities, customHeaders: Object.entries(settings.extraHeaders || {}).map(([name, value]) => ({ name, value })),

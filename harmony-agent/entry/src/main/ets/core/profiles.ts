@@ -1,3 +1,4 @@
+import { providerDeployment,ProviderDeployment } from './pang/model/providerDeployment';
 import { RequestBodies, bodyChunks, bodyReferences, readBodies } from './pang/model/customBody';
 import { builtinPresets, PANG_BUILTIN_PROVIDERS, mergeBuiltinProviders, seedOfficialModels } from './eta/builtinProviders';
 import { DataGate } from './dataGate';
@@ -5,7 +6,7 @@ import { ModelMetadata, parseMetadata, safeHeaders } from './modelMetadata';
 import { ModelProtocol } from './protocols';
 import { ModelSettings, modelEndpoint } from './model';
 
-export interface ModelProfile extends RequestBodies {
+export interface ModelProfile extends RequestBodies,ProviderDeployment {
   bodyRefs?:string[];
   anthropicVersion?:string;
   systemPrompt?:string;isEnabled?:boolean;headersRef?:string;isBuiltIn?:boolean;hasApiKey?:boolean;
@@ -13,7 +14,7 @@ export interface ModelProfile extends RequestBodies {
   screenshots: boolean; allowInsecureHttp: boolean; secretRef?: string; models?: string[]; streaming?: boolean; protocol?:ModelProtocol; maxOutputTokens?:number; reasoningEffort?:string;metadata?:ModelMetadata[];extraHeaders?:Record<string,string>;
 }
 export function validProtocol(value:unknown):ModelProtocol{if(value===undefined)return 'chat_completions';if(!['chat_completions','responses','anthropic','gemini'].includes(String(value)))throw new Error('不支持的模型协议');return value as ModelProtocol;}
-export function outputBudget(value:unknown):number|undefined{if(value===undefined)return undefined;if(typeof value!=='number'||!Number.isInteger(value)||value<256||value>65536)throw new Error('输出上限应为 256–65536');return value;}
+export function outputBudget(value:unknown):number|undefined{if(value===undefined)return undefined;if(typeof value!=='number'||!Number.isInteger(value)||value<1||value>2147483647)throw new Error('最大输出长度必须是正整数');return value;}
 export function reasoningEffort(value:unknown):string|undefined{if(value===undefined||value==='')return undefined;if(!['none','off','default','minimal','low','medium','high','xhigh','max'].includes(String(value)))throw new Error('推理档位无效');return String(value);}
 function headerReference(value:unknown):string|undefined{if(value===undefined)return undefined;if(typeof value!=='string'||!value.startsWith('model-headers-'))throw Error('请求头安全引用无效');return value;}
 function providerPrompt(value:unknown):string|undefined{if(value===undefined)return undefined;if(typeof value!=='string')throw Error('服务提示词过长');return value.trim()||undefined;}
@@ -37,7 +38,7 @@ export function parseProfileDocument(raw:string):ProfileDocument {
     for (const p of data.profiles) {
       if (!p || typeof p.id !== 'string' || !p.id || ids.has(p.id) || typeof p.name !== 'string' || typeof p.baseUrl !== 'string' || typeof p.model !== 'string' || typeof p.screenshots !== 'boolean' || typeof p.allowInsecureHttp !== 'boolean' || (p.secretRef !== undefined && (typeof p.secretRef !== 'string' || !p.secretRef.startsWith('model-key-')))) throw new Error('模型配置文件无效');
       ids.add(p.id);
-      profiles.push({anthropicVersion:anthropicVersion(p.anthropicVersion),isBuiltIn:p.isBuiltIn===true&&PANG_BUILTIN_PROVIDERS.some(b=>b.id===p.id),hasApiKey:!!p.secretRef,id:p.id,name:p.name,baseUrl:p.baseUrl,model:p.model,screenshots:p.screenshots,allowInsecureHttp:p.allowInsecureHttp,secretRef:p.secretRef,models:modelCatalog(p.models,p.model),streaming:p.streaming!==false,protocol:validProtocol(p.protocol),maxOutputTokens:outputBudget(p.maxOutputTokens),reasoningEffort:reasoningEffort(p.reasoningEffort),metadata:parseMetadata(p.metadata),extraHeaders:safeHeaders(p.extraHeaders),headersRef:headerReference(p.headersRef),bodyRefs:bodyReferences(p.bodyRefs),systemPrompt:providerPrompt(p.systemPrompt),isEnabled:p.isEnabled!==false});
+      profiles.push({...providerDeployment(p),anthropicVersion:anthropicVersion(p.anthropicVersion),isBuiltIn:p.isBuiltIn===true&&PANG_BUILTIN_PROVIDERS.some(b=>b.id===p.id),hasApiKey:!!p.secretRef,id:p.id,name:p.name,baseUrl:p.baseUrl,model:p.model,screenshots:p.screenshots,allowInsecureHttp:p.allowInsecureHttp,secretRef:p.secretRef,models:modelCatalog(p.models,p.model),streaming:p.streaming!==false,protocol:validProtocol(p.protocol),maxOutputTokens:outputBudget(p.maxOutputTokens),reasoningEffort:reasoningEffort(p.reasoningEffort),metadata:parseMetadata(p.metadata),extraHeaders:safeHeaders(p.extraHeaders),headersRef:headerReference(p.headersRef),bodyRefs:bodyReferences(p.bodyRefs),systemPrompt:providerPrompt(p.systemPrompt),isEnabled:p.isEnabled!==false});
     }
     return {officialCatalogRevision:Number.isInteger(data.officialCatalogRevision)&&data.officialCatalogRevision>=0?data.officialCatalogRevision:0,profiles,selectedId:ids.has(data.selectedId) ? data.selectedId : (profiles.find(p=>p.isEnabled!==false)?.id || '')};
 
@@ -108,7 +109,7 @@ export class ProfileRepository {
         await this.secrets.put(alias,text);bodyRefs.push(alias);
       }
       // Explicit projection prevents plaintext keys or unrelated caller fields from entering metadata.
-      const saved: ModelProfile = {anthropicVersion:anthropicVersion(profile.anthropicVersion),isBuiltIn:old?.isBuiltIn===true,hasApiKey:!!apiKey.trim(),id:old?.id || this.newId(),name:profile.name.trim(),baseUrl:profile.baseUrl.trim(),model:profile.model.trim(),screenshots:profile.screenshots,allowInsecureHttp:profile.allowInsecureHttp,secretRef:newRef || undefined,models,streaming:profile.streaming!==false,protocol:validProtocol(profile.protocol),maxOutputTokens:outputBudget(profile.maxOutputTokens),reasoningEffort:reasoningEffort(profile.reasoningEffort),metadata:parseMetadata(profile.metadata),extraHeaders,headersRef:newHeadersRef||undefined,customBody,modelBodies,bodyRefs:bodyRefs.length?bodyRefs:undefined,systemPrompt:providerPrompt(profile.systemPrompt),isEnabled:profile.isEnabled!==false};
+      const saved: ModelProfile = {...providerDeployment(profile),anthropicVersion:anthropicVersion(profile.anthropicVersion),isBuiltIn:old?.isBuiltIn===true,hasApiKey:!!apiKey.trim(),id:old?.id || this.newId(),name:profile.name.trim(),baseUrl:profile.baseUrl.trim(),model:profile.model.trim(),screenshots:profile.screenshots,allowInsecureHttp:profile.allowInsecureHttp,secretRef:newRef || undefined,models,streaming:profile.streaming!==false,protocol:validProtocol(profile.protocol),maxOutputTokens:outputBudget(profile.maxOutputTokens),reasoningEffort:reasoningEffort(profile.reasoningEffort),metadata:parseMetadata(profile.metadata),extraHeaders,headersRef:newHeadersRef||undefined,customBody,modelBodies,bodyRefs:bodyRefs.length?bodyRefs:undefined,systemPrompt:providerPrompt(profile.systemPrompt),isEnabled:profile.isEnabled!==false};
       const profiles = old ? this.document.profiles.map(p=>p.id===saved.id?saved:p) : this.document.profiles.concat([saved]);
       const next: ProfileDocument = {...this.document,profiles,selectedId:saved.isEnabled!==false?saved.id:this.document.selectedId};
       await this.metadata.write(durableProfiles(next));
@@ -123,6 +124,37 @@ export class ProfileRepository {
       if(!committed)for(const ref of bodyRefs)await this.cleanup(ref);
       throw e;
     } finally { this.busy = false; }
+  }
+  /** Persist only the confirmed catalog. Connection fields and the selected provider
+   * must remain untouched even when the configuration tab has incomplete edits. */
+  async saveModelCatalog(draft:ModelProfile):Promise<void>{
+    if(this.busy)throw Error('模型配置正在保存');
+    const old=this.document.profiles.find(row=>row.id===draft.id);
+    if(!old||old.baseUrl!==draft.baseUrl||old.protocol!==draft.protocol||
+      JSON.stringify(providerDeployment(old))!==JSON.stringify(providerDeployment(draft)))throw Error('请先保存服务连接设置');
+    const models=modelCatalog(draft.models,draft.model),ids=new Set(models);
+    const metadata=parseMetadata(draft.metadata).filter(m=>ids.has(m.id));
+    const modelBodies=draft.modelBodies?.filter(row=>ids.has(row.id)&&row.json.trim()).map(row=>({id:row.id,json:row.json.trim()}));
+    const replaceBodies=JSON.stringify(old.modelBodies||[])!==JSON.stringify(modelBodies||[]);
+    const release=this.gate?.enter(),refs:string[]=[];
+    this.busy=true;this.warning='';
+    try{
+      if(replaceBodies){
+        for(const text of bodyChunks({customBody:old.customBody,modelBodies})){
+          const alias='model-body-'+this.newId()+'-'+refs.length;
+          await this.secrets.put(alias,text);refs.push(alias);
+        }
+      }
+      const saved:ModelProfile={...old,models,model:draft.model,metadata,modelBodies,
+        bodyRefs:replaceBodies?(refs.length?refs:undefined):old.bodyRefs};
+      const next={...this.document,profiles:this.document.profiles.map(p=>p===old?saved:p)};
+      await this.metadata.write(durableProfiles(next));
+      this.document=next;
+      if(replaceBodies)for(const ref of old.bodyRefs||[])await this.cleanup(ref);
+    }catch(error){
+      for(const ref of refs)await this.cleanup(ref);
+      throw error;
+    }finally{this.busy=false;release?.();}
   }
   /** An explicit user reorder is a complete permutation of stable provider IDs.
    * Never recreate profiles (or touch their secure references/session keys). */

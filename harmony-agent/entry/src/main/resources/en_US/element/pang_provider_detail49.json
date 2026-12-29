@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_vertex_test_ok",
+      "value": "Connected (verified model: %1$s)"
+    },
+    {
+      "name": "repo_err_api_key_required",
+      "value": "Please enter an API Key first"
+    },
+    {
+      "name": "repo_err_vertex_invalid_token_count",
+      "value": "Vertex AI returned an invalid token count response."
+    },
+    {
+      "name": "repo_err_vertex_model_required",
+      "value": "Please save the connection and add or enable a Gemini 4 model for the current region first."
+    }
+  ]
+}

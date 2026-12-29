@@ -85,7 +85,9 @@ export function backupProvider(value:JsonObject,selected:string,models:Map<strin
   const auth=text(p.authMode,'api_key');
   if(!['api_key','openai_chatgpt','xai_grok'].includes(auth))invalid();
   const entries=ordered(value.models,'sortOrder');
-  if(p.type==='gemini'&&p.endpointMode==='vertex_ai')throw Error(OVERRIDE_FAILURE);
+  const vertex=p.type==='gemini'&&p.endpointMode==='vertex_ai';
+  if(vertex&&(!baseUrl||p.vertexProject!=null&&typeof p.vertexProject!=='string'||
+    p.vertexLocation!=null&&typeof p.vertexLocation!=='string'))throw Error(OVERRIDE_FAILURE);
   if(new Set(entries.map(m=>text(m.modelId))).size!==entries.length)throw Error(OVERRIDE_FAILURE);
   for(const m of entries){
     if(!text(m.modelId).trim())invalid();
@@ -97,7 +99,12 @@ export function backupProvider(value:JsonObject,selected:string,models:Map<strin
     ...androidModelFields(m,baseUrl,p.type==='gemini'&&p.endpointMode==='generate_content'),inputModalities:JSON.parse(text(m.inputModalitiesJson,'[]')),
     outputModalities:JSON.parse(text(m.outputModalitiesJson,'[]'))
   })));
-  const profile:ModelProfile={id,name:text(p.name,id),baseUrl,models:meta.map(m=>m.id),metadata:meta,
+  const profile:ModelProfile={id,name:text(p.name,id),
+    ...(p.hostedWebSearchEnabled===true&&(p.type==='gemini'&&p.endpointMode==='ai_studio'||p.endpointMode==='responses')?
+      {hostedWebSearchEnabled:true}:{}),
+    ...(vertex?{geminiVertex:true,geminiGenerateContent:true,vertexProject:text(p.vertexProject).trim(),
+      vertexLocation:text(p.vertexLocation).trim().toLowerCase()||'global'}:
+      p.type==='gemini'&&p.endpointMode==='generate_content'?{geminiGenerateContent:true}:{}),baseUrl,models:meta.map(m=>m.id),metadata:meta,
     model:text(entries.find(m=>m.id===selected)?.modelId,meta.find(m=>m.enabled!==false)?.id||meta[0]?.id||''),
     systemPrompt:text(p.systemPrompt),isEnabled:p.isEnabled!==false&&auth==='api_key',isBuiltIn:p.isBuiltIn===true,
     protocol:p.type==='anthropic'?'anthropic':p.type==='gemini'?'gemini':p.endpointMode==='responses'?'responses':'chat_completions',
@@ -313,18 +320,19 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
     const modelBodies=new Map((bodies.modelBodies||[]).map(row=>[row.id,row.json]));
     if([...modelBodies.keys()].some(id=>!p.models?.includes(id)))throw Error(BODY_FAILURE);
     const geminiRows=(p.models||[]).map(id=>p.metadata?.find(row=>row.id===id)).filter(m=>!m?.protocolOverride||m.protocolOverride==='gemini');
-    const generateContent=p.protocol==='gemini'&&geminiRows.some(m=>m?.geminiGenerateContent);
+    const generateContent=p.protocol==='gemini'&&!p.geminiGenerateContent&&geminiRows.some(m=>m?.geminiGenerateContent);
     if(generateContent&&geminiRows.some(m=>!m?.geminiGenerateContent))throw Error(OVERRIDE_FAILURE);
     const provider={id:p.id,name:p.name,apiKey,customHeadersJson,customBodyJson:encodeBody(bodies.customBody),isEnabled:p.isEnabled!==false,
       isBuiltIn:p.isBuiltIn===true,sortOrder:providers,baseUrl:p.baseUrl,systemPrompt:p.systemPrompt||null,createdAt:now,
       type:p.protocol==='gemini'?'gemini':p.protocol==='anthropic'?'anthropic':'openai_compatible',
-      endpointMode:p.protocol==='responses'?'responses':p.protocol==='gemini'?(generateContent?'generate_content':'ai_studio'):'chat_completions',
-      anthropicVersion:p.anthropicVersion||'2023-06-01',hostedWebSearchEnabled:false};
+      endpointMode:p.protocol==='responses'?'responses':p.protocol==='gemini'?(p.geminiVertex?'vertex_ai':p.geminiGenerateContent||generateContent?'generate_content':'ai_studio'):'chat_completions',
+      ...(p.protocol==='gemini'&&p.geminiVertex?{vertexProject:p.vertexProject||'',vertexLocation:p.vertexLocation||'global'}:{}),
+      anthropicVersion:p.anthropicVersion||'2023-06-01',hostedWebSearchEnabled:p.hostedWebSearchEnabled===true};
     const models=(p.models||[]).map((modelId,index)=>{
       const m=p.metadata?.find(row=>row.id===modelId),id='model_'+providers+'_'+index;
       modelIds.set(JSON.stringify([p.id,modelId]),id);
       return {id,providerId:p.id,modelId,displayName:m?.name||modelId,isEnabled:m?.enabled!==false,isBuiltIn:m?.source==='catalog',
-        sortOrder:index,ownedBy:m?.ownedBy||null,...exportModelFields(m,p.baseUrl,generateContent),
+        sortOrder:index,ownedBy:m?.ownedBy||null,...exportModelFields(m,p.baseUrl,generateContent||!!p.geminiGenerateContent),
         inputModalitiesJson:JSON.stringify(m?.inputModalities||[]),outputModalitiesJson:JSON.stringify(m?.outputModalities||[]),
         attachment:m?.attachment??null,toolCall:m?.toolCall??null,reasoning:m?.reasoning??null,reasoningOverride:m?.reasoningOverride??null,
         structuredOutput:m?.structuredOutput??null,supportsTemperature:m?.supportsTemperature??null,customHeadersJson:'[]',customBodyJson:encodeBody(modelBodies.get(modelId)),

@@ -34,5 +34,5 @@ export function modelRoute<T extends ModelProfile>(profile:T,id:string):T & {gem
   if(model.baseUrlOverride&&!sameCatalogOrigin(profile.baseUrl,baseUrl))throw Error('目录模型地址与服务来源不一致');
   const protocol=catalogProtocol(model.protocolOverride)||profile.protocol;
   const maxOutputTokens=model.maxOutputTokensOverride??(model.maxOutputTokens&&profile.maxOutputTokens?Math.min(model.maxOutputTokens,profile.maxOutputTokens):profile.maxOutputTokens);
-  return {...profile,protocol,baseUrl,maxOutputTokens,geminiGenerateContent:protocol==='gemini'&&model.geminiGenerateContent};
+  return {...profile,protocol,baseUrl,maxOutputTokens,geminiGenerateContent:protocol==='gemini'&&(model.geminiGenerateContent||profile.geminiGenerateContent||profile.geminiVertex)};
 }

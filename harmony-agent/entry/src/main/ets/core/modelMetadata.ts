@@ -8,7 +8,7 @@ export interface ModelMetadata {contextWindowOverride?:number;geminiGenerateCont
 export function metadataFor(row:any,id:string):ModelMetadata{
  const n=row.context_length??row.context_window??row.inputTokenLimit;
  const modalities=row.architecture?.input_modalities??row.input_modalities;
- return {id,name:typeof row.name==='string'?row.name:typeof row.display_name==='string'?row.display_name:id,contextWindow:typeof n==='number'&&Number.isInteger(n)&&n>=1000&&n<=10000000?n:undefined,vision:Array.isArray(modalities)?modalities.includes('image'):undefined,source:'provider'};
+ return {id,name:typeof row.name==='string'?row.name:typeof row.display_name==='string'?row.display_name:id,contextWindow:positive(n),maxOutputTokens:positive(row.max_output_tokens??row.outputTokenLimit),vision:Array.isArray(modalities)?modalities.includes('image'):undefined,source:'provider'};
 }
 export function safeHeaders(value:unknown):Record<string,string>{
  if(value===undefined)return {};if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('附加请求头必须为 JSON 对象');

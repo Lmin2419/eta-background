@@ -49,6 +49,38 @@ export struct ModelProviderDetailScreen {
   @Provide('etaPreferenceTheme') preferenceTheme:boolean=true;
   @Prop state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   @State private widthVp:number=S.Dp0;
+  private connectionResult():ResourceStr{
+    const e=this.state.editor;
+    if(e.checking)return $r('app.string.page_testing_f43705');
+    if(e.vertexTestModel)return $r('app.string.provider_i18n_vertex_test_ok',e.vertexTestModel);
+    if(e.testCount!==undefined)return $r('app.plural.provider_models_fetched',e.testCount,e.testCount);
+    if(e.error)return providerStatusText(e.error);
+    return e.connection;
+  }
+  private outcome():ResourceStr{
+    const e=this.state.editor;
+    if(e.resetting)return $r('app.string.page_resetting_616090');
+    if(e.deleting)return $r('app.string.page_deleting_6f941d');
+    if(e.error){
+      if(e.outcome==='resetError')return $r('app.string.provider_reset_failed');
+      if(e.outcome==='deleteError')return $r('app.string.provider_delete_failed');
+      const message=providerStatusText(e.error);
+      return typeof message==='string'?$r('app.string.provider_error',message):message;
+    }
+    if(e.message&&e.outcome==='created')return $r('app.string.page_created_62cfc5');
+    if(e.message&&e.outcome==='disabled')return $r('app.string.page_saved_provider_not_enabled_7afa54');
+    if(e.message&&e.outcome==='reset')return $r('app.string.page_reset_a0cc65');
+    return providerStatusText(e.message||' ');
+  }
+  private async save():Promise<void>{
+    const owner=this.controller,ui=this.getUIContext();
+    if(!owner||this.state.editor.busy)return;
+    await owner.saveProvider();
+    const e=owner.editor.state;
+    if(!e.error&&(e.outcome==='created'||e.outcome==='saved')){
+      ui.getPromptAction().showToast({message:e.outcome==='created'?$r('app.string.capability_provider_created'):$r('app.string.capability_provider_saved')});
+    }
+  }
   private canSave():boolean{
     if(this.state.editor.busy||!this.state.editor.draft.name.trim()||customBodyError(this.state.editor.draft.customBody||''))return false;
     try{modelEndpoint(this.state.editor.draft);return true;}catch(_){return false;}
@@ -78,14 +110,14 @@ export struct ModelProviderDetailScreen {
       $r('app.string.pang_model_reset_address_changed',persisted.name);
     this.getUIContext().showAlertDialog({title:$r('app.string.page_reset_built_in_configuration_35b6ec'),message,
       primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.page_reset_built_in_configuration_35b6ec'),fontColor:$r('app.color.miuix_error'),action:()=>{
+      secondaryButton:{value:$r('app.string.page_reset_3d8134'),fontColor:$r('app.color.miuix_error'),action:()=>{
         if(!this.state.editor.busy&&id===this.state.editor.draft.id&&
           this.state.providers.find(provider=>provider.id===id)?.baseUrl===expectedAddress)void this.controller?.editor.resetBuiltIn();
       }}});
   }
   @Builder private connection(){Column(){
     ProviderConnectionFields({state:this.state,controller:this.controller});EtaPreferenceDivider({hasLeading:false})
-    EtaPreferenceRow({title:$r('app.string.ui_test_connection_10b7d8'),summary:this.state.editor.connection,isEnabled:!this.state.editor.busy&&implementedProtocol(this.state.editor.draft.protocol),onAction:()=>{void this.controller?.probeProvider(true);}})
+    EtaPreferenceRow({controlId:'provider-test-connection',title:$r('app.string.ui_test_connection_10b7d8'),summary:this.connectionResult(),isEnabled:!this.state.editor.busy&&implementedProtocol(this.state.editor.draft.protocol),onAction:()=>{void this.controller?.editor.testConnection();}})
   }}
   @Builder private preferences(){Column(){
     EtaSwitchPreference({title:$r('app.string.ui_enable_this_provider_683a76'),checked:this.state.editor.draft.isEnabled!==false,isEnabled:!this.state.editor.busy,onCheckedChange:(v:boolean)=>this.controller?.editor.flag('isEnabled',v)});EtaPreferenceDivider({hasLeading:false})
@@ -104,7 +136,7 @@ export struct ModelProviderDetailScreen {
     const width=Math.min(this.widthVp,P.MaxPageContentWidth)-4*S.Dp16;
     if(width<=0||!this.state.editor.draft.id)return S.Dp0;
     const ui=this.getUIContext();
-    const messages:Resource[]=[$r('app.string.pang_profile_saved'),$r('app.string.pang_profile_key_too_long'),
+    const messages:Resource[]=[$r('app.string.page_saved_provider_not_enabled_7afa54'),$r('app.string.pang_profile_saved'),$r('app.string.pang_profile_key_too_long'),
       $r('app.string.pang_profile_headers_too_long'),$r('app.string.pang_profile_key_write_failed'),
       $r('app.string.pang_profile_key_read_failed'),$r('app.string.pang_profile_key_cleanup_failed')];
     let height=0;
@@ -117,7 +149,7 @@ export struct ModelProviderDetailScreen {
     return S.Dp8+Math.ceil(height);
   }
   @Builder private status(){
-    Text(providerStatusText(this.state.editor.error||this.state.editor.message||' '))
+    Text(this.outcome()).id('provider-detail-status')
       .fontSize(F.Footnote1).fontColor(this.state.editor.error?$r('app.color.miuix_error'):$r('app.color.eta_status_success'))
       .textAlign(TextAlign.Center).width('100%').padding({top:S.Dp8,left:S.Dp16,right:S.Dp16})
       .constraintSize({minHeight:this.statusMinimumHeight()})
@@ -126,7 +158,7 @@ export struct ModelProviderDetailScreen {
     Column(){
       EtaTextButton({controlId:'provider-save-existing',fill:true,
         text:this.state.editor.busy?$r('app.string.page_saving_d70d42'):$r('app.string.page_save_configuration_817af1'),
-        primary:true,isEnabled:!this.confirmingRemoval&&!this.state.editor.busy&&!customBodyError(this.state.editor.draft.customBody||''),onAction:()=>{void this.controller?.saveProvider();}})
+        primary:true,isEnabled:!this.confirmingRemoval&&!this.state.editor.busy&&!customBodyError(this.state.editor.draft.customBody||''),onAction:()=>{void this.save();}})
       this.status()
       Button({type:ButtonType.Normal}){
         Text(this.state.editor.draft.isBuiltIn?$r('app.string.page_reset_built_in_configuration_35b6ec'):$r('app.string.page_remove_provider_9f848f'))
@@ -165,9 +197,9 @@ export struct ModelProviderDetailScreen {
     }.width('100%').borderRadius(S.Dp24).padding(S.Dp3).backgroundColor($r('app.color.miuix_secondary'))
   }
   @Builder private saveNew(){
-    if(!this.state.editor.draft.id){
+    if(!this.state.editor.draft.id&&this.state.editor.outcome!=='missing'){
       EtaTextButton({controlId:'provider-save-new',text:this.state.editor.busy?$r('app.string.page_saving_d70d42'):$r('app.string.action_save'),
-        primary:true,isEnabled:this.canSave(),onAction:()=>{void this.controller?.saveProvider();}})
+        primary:true,isEnabled:this.canSave(),onAction:()=>{void this.save();}})
     }
   }
   @Builder private body(){
@@ -192,7 +224,14 @@ export struct ModelProviderDetailScreen {
   build(){
     Column(){
       TopBarBackdrop({pageKind:'grouped',isEnabled:this.state.appearance.blurEnabled,content:()=>{this.bar();}})
-      Column(){this.body()}.width('100%').layoutWeight(1)
+      Column(){
+        if(this.state.editor.outcome==='missing'){
+          Column({space:S.Dp16}){
+            Text($r('app.string.ui_provider_does_not_exist_83cee6')).fontColor($r('app.color.pang_text_primary')).fontSize(F.Body1)
+            EtaTextButton({text:$r('app.string.ui_return_11d024'),onAction:()=>{this.controller?.back();}})
+          }.width('100%').height('100%').justifyContent(FlexAlign.Center)
+        }else{this.body()}
+      }.width('100%').layoutWeight(1)
         .padding({left:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2),right:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2)})
     }.width('100%').height('100%').backgroundColor($r('app.color.eta_settings_background'))
       .onAreaChange((_old,area)=>{const width=Number(area.width);if(Number.isFinite(width)&&this.widthVp!==width)this.widthVp=width;})

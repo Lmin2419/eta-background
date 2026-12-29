@@ -1,5 +1,6 @@
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/data/repository/RuntimeConfigRepository.kt,
 // ui/app/AgentAppState.kt @ 3b1794d. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { nativeGeminiCapabilities } from './modelCapabilityEditor';
 import { modelRoute } from './catalogRouting';
 import type { ModelProfile } from '../profiles';
 import type { ModelSettings } from '../model';
@@ -12,7 +13,11 @@ import { RuntimePreferences } from './runtimePreferences';
 export function foundationReasoningConfig(profile: ModelProfile, model: string, preferences: RuntimePreferences, override?:ReasoningEffort): Partial<ModelSettings> {
   profile=modelRoute(profile,model);
   const metadata = profile.metadata?.find(m => m.id === model), source = resolveProviderSource(profile.id, profile.baseUrl, profile.protocol), infer = source === 'custom' && profile.protocol === 'responses';
-  const capabilities = profile.protocol === 'gemini' ? geminiReasoningCapabilities(model) || { supportedEfforts: [] } : resolveReasoningCapabilities(infer ? 'openai' : source, { modelId: model, ...metadata }, infer);
+  const capabilities = profile.protocol==='gemini'?
+    profile.geminiVertex?nativeGeminiCapabilities(model,'vertex',metadata):
+    profile.geminiGenerateContent||metadata?.geminiGenerateContent?
+      metadata?.reasoningOverride===false?{supportedEfforts:[]}:metadata?.reasoningCapabilitiesOverride||metadata?.reasoningCapabilities||geminiReasoningCapabilities(model)||{supportedEfforts:[]}:
+      nativeGeminiCapabilities(model,'interactions',metadata): resolveReasoningCapabilities(infer ? 'openai' : source, { modelId: model, ...metadata }, infer);
   // Legacy user preferences had a single switch and profile-specific defaults.
   const selected = preferences.defaultEffort ?? (profile.reasoningEffort ? parseEffort(profile.reasoningEffort) as ReasoningEffort : 'default');
   const inherited = profile.protocol==='gemini' ? normalizeEffort(capabilities!,preferences.thinkingEnabled?selected:'off') : !preferences.thinkingEnabled ? 'off' : capabilities ? normalizeEffort(capabilities, selected) : 'off';

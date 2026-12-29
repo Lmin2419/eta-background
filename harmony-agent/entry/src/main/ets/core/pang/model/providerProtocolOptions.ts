@@ -13,3 +13,15 @@ export function availableProviderProtocols(builtIn: boolean, current: ModelProto
   if (!builtIn) return providerProtocolOptions.slice();
   return providerProtocolOptions.filter(option=>current==='gemini'?option.id==='gemini':option.id!=='gemini');
 }
+
+/** Distinguish the Gemini wire formats without changing the provider family or
+ * rebinding a saved key to a different service. */
+export type ProviderWireId=ModelProtocol|'gemini_generate_content'|'gemini_vertex_ai';
+export interface ProviderWireOption { id:ProviderWireId; name:string }
+export function providerWireOptions(builtIn:boolean,current:ModelProtocol):ProviderWireOption[]{
+  const result:ProviderWireOption[]=availableProviderProtocols(builtIn,current);
+  if(!builtIn||current==='gemini'){
+    result.push({id:'gemini_generate_content',name:'Gemini GenerateContent'},{id:'gemini_vertex_ai',name:'Google Cloud Vertex AI'});
+  }
+  return result;
+}

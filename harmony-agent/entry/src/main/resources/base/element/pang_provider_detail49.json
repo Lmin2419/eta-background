@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_vertex_test_ok",
+      "value": "连接成功（已验证模型：%1$s）"
+    },
+    {
+      "name": "repo_err_api_key_required",
+      "value": "请先填写 API Key"
+    },
+    {
+      "name": "repo_err_vertex_invalid_token_count",
+      "value": "Vertex AI 返回了无效的 token 计数响应。"
+    },
+    {
+      "name": "repo_err_vertex_model_required",
+      "value": "请先保存连接并为当前地域添加或启用一个 Gemini 4 模型。"
+    }
+  ]
+}

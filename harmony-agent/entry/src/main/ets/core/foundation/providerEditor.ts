@@ -1,3 +1,4 @@
+import { supportsHostedSearch } from '../pang/model/providerDeployment';
 // Ported provider interaction from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderConfigDraft.kt, ProviderModelsTab.kt, RemoteModelImportSheet.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ProviderHeaderDraft, headersRecord, ProviderModelUi, filterProviderModels, contextWindowInputError } from '../eta/providerConfigDraft';
@@ -5,22 +6,26 @@ import { DraftRepository } from '../drafts';
 import { outputOverride, parseBody } from '../pang/model/customBody';
 import { modelRoute, sameCatalogOrigin, catalogProtocol } from '../eta/catalogRouting';
 import { ModelDraft, copyModelDraft, emptyModelDraft, editModelAddress, modelSnapshot, profileDraft } from '../modelForm';
-import { fetchModels, HttpTransport, OpenAIClient } from '../model';
+import { fetchModels, HttpTransport, OpenAIClient, testVertexConnection } from '../model';
 import { ProfileRepository, ModelProfile } from '../profiles';
 import { ModelProtocol } from '../protocols';
-import { enrichOfficialModels } from '../eta/officialModelCatalog';
+import { enrichOfficialModels, officialModels } from '../eta/officialModelCatalog';
 import { ModelCapabilityEdit } from '../eta/modelCapabilityEditor';
 import { foundationReasoningConfig } from '../eta/foundationReasoningConfig';
 import { RunControl } from '../types';
 import { redactSecrets } from '../conversations';
 
+export type ModelEditNotice='saved'|'deleted'|'current'|'empty'|'syncError';
 export interface ProviderEditorState {
+  outcome?:'created'|'saved'|'disabled'|'reset'|'resetError'|'deleteError'|'missing';
+  checking?:boolean;resetting?:boolean;deleting?:boolean;vertexTestModel?:string;testCount?:number;
+  modelNotice?:ModelEditNotice;modelNoticeName?:string;
   draft: ModelDraft; persistedName?:string; busy: boolean; working: string; error: string; message: string;
   headersExpanded:boolean;modelQuery:string;selectionMode:boolean;modelSelection:string[];connection: string; catalog: string[]; selected: string[]; query: string; tab: 'config' | 'models';
 }
 export interface ModelRequestEdit {maxOutput:string;customBody:string;protocol?:ModelProtocol;baseUrl:string}
-export type ProviderText = 'customBody' | 'name' | 'baseUrl' | 'apiKey' | 'model' | 'systemPrompt' | 'anthropicVersion';
-export type ProviderFlag = 'rememberKey' | 'streaming' | 'allowInsecureHttp' | 'isEnabled';
+export type ProviderText = 'vertexProject' | 'vertexLocation' | 'customBody' | 'name' | 'baseUrl' | 'apiKey' | 'model' | 'systemPrompt' | 'anthropicVersion';
+export type ProviderFlag = 'hostedWebSearchEnabled' | 'rememberKey' | 'streaming' | 'allowInsecureHttp' | 'isEnabled';
 function fresh(): ProviderEditorState { return {headersExpanded:false,modelQuery:'',selectionMode:false,modelSelection:[], draft: emptyModelDraft(), busy: false, working: '', error: '', message: '', connection: '', catalog: [], selected: [], query: '', tab: 'config' }; }
 
 /** Provider edits never change the conversation's model. Results belong to a specific editor epoch. */
@@ -41,7 +46,7 @@ export class ProviderEditor {
   }
   async flush(): Promise<void> { clearTimeout(this.timer); await this.drafts.flush(); }
   cancelRequest(): void {
-    this.epoch++; this.control?.stop(); this.io?.cancel(); this.io = undefined; this.control = undefined;
+    this.state.checking=false;this.epoch++; this.control?.stop(); this.io?.cancel(); this.io = undefined; this.control = undefined;
     this.state.busy = false; this.state.working = '';
   }
   async open(id = '',newProtocol?:ModelProtocol): Promise<void> {
@@ -49,7 +54,7 @@ export class ProviderEditor {
     this.state = fresh(); this.state.busy = true; this.state.working = '载入'; this.publish();
     try {
       const profile = this.profiles.document.profiles.find(p => p.id === id);
-      if (id && !profile) throw new Error('服务已删除，请重新选择');
+      if(id&&!profile){this.state.outcome='missing';throw new Error('服务已删除，请重新选择');}
       const cached = this.drafts.provider(id);
       let draft = (newProtocol&&cached?.protocol!==newProtocol?undefined:cached) || (profile ? profileDraft(profile, '') : {...emptyModelDraft(),name:'',protocol:newProtocol||'chat_completions',baseUrl:newProtocol==='anthropic'?'https://api.anthropic.com':newProtocol==='gemini'?'https://generativelanguage.googleapis.com/v1beta':'',anthropicVersion:newProtocol==='anthropic'?'2023-06-01':undefined});
       if (profile && !draft.apiKey && !this.drafts.hasProviderKey(id) && draft.baseUrl === profile.baseUrl) {
@@ -69,7 +74,8 @@ export class ProviderEditor {
     if (this.state.working === '保存' || this.state.working === '删除' || this.state.working === '载入' || value === this.state.draft[field]) return;
     this.cancelRequest();
     this.state.draft = field === 'baseUrl' ? editModelAddress(this.state.draft, value) : { ...this.state.draft, [field]: value };
-    this.state.catalog = []; this.state.selected = []; this.state.error = ''; this.state.message = ''; this.state.connection = '';
+    this.state.outcome=undefined;this.state.vertexTestModel=undefined;this.state.testCount=undefined;
+    this.state.modelNotice=undefined;this.state.catalog = []; this.state.selected = []; this.state.error = ''; this.state.message = ''; this.state.connection = '';
     this.cache(); this.publish();
   }
   private savedRequestBody():string {
@@ -129,12 +135,17 @@ export class ProviderEditor {
   }
   enableModel(id:string,enabled:boolean):void{if(this.state.busy)return;const prior=this.state.draft.metadata?.find(m=>m.id===id);this.state.draft.metadata=(this.state.draft.metadata||[]).filter(m=>m.id!==id).concat([{...prior,id,name:prior?.name||id,source:prior?.source||'custom',enabled}]);this.cache();this.publish();}
   flag(field: ProviderFlag, value: boolean): void {
-    if (this.state.busy) return;
+    if(this.state.busy||field==='hostedWebSearchEnabled'&&value&&!supportsHostedSearch(this.state.draft))return;
     this.state.draft = { ...this.state.draft, [field]: value }; this.cache(); this.publish();
   }
-  protocol(value: ModelProtocol): void {
+  protocol(value: ModelProtocol,geminiMode:'interactions'|'generate'|'vertex'='interactions'): void {
     if (this.state.busy) return;
-    this.cancelRequest(); this.state.draft = { ...this.state.draft, protocol: value };
+    this.cancelRequest();
+    const vertex=value==='gemini'&&geminiMode==='vertex';
+    this.state.draft = { ...this.state.draft, protocol: value,geminiGenerateContent:value==='gemini'&&geminiMode!=='interactions',
+      geminiVertex:vertex,vertexLocation:vertex?this.state.draft.vertexLocation||'global':this.state.draft.vertexLocation };
+    if(!supportsHostedSearch(this.state.draft))delete this.state.draft.hostedWebSearchEnabled;
+    this.state.error='';this.state.message='';
     this.state.catalog = []; this.state.connection = ''; this.cache(); this.publish();
   }
   tab(value: 'config' | 'models'): void { this.state.tab = value; this.publish(); }
@@ -157,6 +168,7 @@ export class ProviderEditor {
   }
   removeModel(id: string): void {
     if (this.state.busy) return;
+    this.state.draft.metadata=this.state.draft.metadata?.filter(m=>m.id!==id);
     this.state.draft.models = this.state.draft.models.filter(m => m !== id);
     this.state.draft.modelBodies=this.state.draft.modelBodies?.filter(row=>row.id!==id);
     if (this.state.draft.model === id) this.state.draft.model = this.state.draft.models[0] || '';
@@ -168,10 +180,69 @@ export class ProviderEditor {
     if (!this.state.draft.model) this.state.draft.model = value;
     this.cache(); this.publish();
   }
+  /** Called by an explicit model confirmation. The generic draft API stays staged. */
+  async persistModels(notice?:ModelEditNotice,label?:string):Promise<boolean>{
+    const draft=copyModelDraft(this.state.draft);
+    if(!draft.id||this.state.busy)return false;
+    const epoch=++this.epoch;
+    this.state.busy=true;this.state.modelNotice=undefined;this.state.error='';this.state.message='';this.publish();
+    try{
+      await this.profiles.saveModelCatalog(draft);
+      if(epoch!==this.epoch)return false;
+      this.state.modelNotice=notice;
+      this.state.modelNoticeName=label;
+      this.state.message=this.profiles.warning;
+      this.cache();return true;
+    }catch(error){
+      if(epoch===this.epoch){
+        const committed=this.profiles.document.profiles.find(p=>p.id===draft.id);
+        if(committed){
+          const restored=profileDraft(committed,'');
+          this.state.draft={...this.state.draft,models:restored.models,model:restored.model,metadata:restored.metadata,
+            modelBodies:committed.baseUrl===draft.baseUrl?restored.modelBodies:undefined};
+          this.cache();
+        }
+        this.state.error=redactSecrets((error as Error).message,[draft.apiKey,...Object.values(draft.extraHeaders||{})]);
+      }
+      return false;
+    }finally{
+      if(epoch===this.epoch){this.state.busy=false;this.publish();}
+    }
+  }
+  /** Read-only test. It neither imports model IDs nor sends any chat history. */
+  async testConnection():Promise<boolean>{
+    if(this.state.busy||this.state.outcome==='missing'||!this.prepareHeaders())return false;
+    this.cancelRequest();
+    const epoch=this.epoch,io=this.transport(),draft=copyModelDraft(this.state.draft),request=modelSnapshot(draft);
+    this.io=io;this.state.busy=true;this.state.checking=true;this.state.error='';this.state.message='';
+    this.state.outcome=undefined;this.state.testCount=undefined;this.state.connection='';this.state.vertexTestModel=undefined;
+    this.publish();
+    try{
+      if(request.geminiVertex){
+        const list=draft.models.length?draft.models:officialModels(draft).map(m=>m.id);
+        const id=[draft.model,...list].find(id=>id&&/^gemini-4-/i.test(id.replace(/^(?:publishers\/google\/)?models\//,''))&&
+          draft.metadata?.find(m=>m.id===id)?.enabled!==false)||'';
+        const checked=await testVertexConnection({...request,model:id},io);
+        if(epoch!==this.epoch)return false;
+        this.state.vertexTestModel=checked;
+      }else{
+        const result=await fetchModels(request,io);
+        if(epoch!==this.epoch)return false;
+        this.state.testCount=result.ids.length;
+      }
+      return true;
+    }catch(error){
+      if(epoch===this.epoch)this.state.error=redactSecrets((error as Error).message,[draft.apiKey,...Object.values(draft.extraHeaders||{})]);
+      return false;
+    }finally{
+      io.cancel();
+      if(epoch===this.epoch){this.io=undefined;this.state.busy=false;this.state.checking=false;this.publish();}
+    }
+  }
   async probe(testFirst: boolean): Promise<boolean> {
     if (this.state.busy||!this.prepareHeaders()) return false;
     this.cancelRequest(); const epoch = this.epoch, snapshot = modelSnapshot(this.state.draft), io = this.transport(), control = new RunControl();
-    this.io = io; this.control = control; this.state.busy = true; this.state.working = '连接'; this.state.error = ''; this.state.message = ''; this.state.connection = ''; this.publish();
+    this.state.modelNotice=undefined;this.io = io; this.control = control; this.state.busy = true; this.state.working = '连接'; this.state.error = ''; this.state.message = ''; this.state.connection = ''; this.publish();
     try {
       if (testFirst && snapshot.model.trim()) {
         const routed=modelRoute(this.state.draft,snapshot.model);
@@ -183,12 +254,25 @@ export class ProviderEditor {
       }
       const result = await fetchModels(snapshot, io);
       if (epoch !== this.epoch) return false;
-      const previous=this.state.draft.metadata||[];this.state.draft.metadata=[...previous,...enrichOfficialModels(this.state.draft,result.metadata||[]).filter(m=>!previous.some(p=>p.id===m.id))];
+      const previous=this.state.draft.metadata||[];
+      const updates=new Map(enrichOfficialModels(this.state.draft,result.metadata||[]).map(m=>[m.id,m]));
+      const refreshed=previous.map(prior=>{
+        const fresh=updates.get(prior.id);if(!fresh)return prior;
+        updates.delete(prior.id);
+        // Keep explicit names, protocol, context and effort overrides during a catalog refresh.
+        return {...prior,catalogContextWindow:fresh.contextWindow??prior.catalogContextWindow,
+          contextWindow:prior.contextWindowOverride??prior.contextWindow??fresh.contextWindow,
+          maxOutputTokens:fresh.maxOutputTokens??prior.maxOutputTokens,vision:prior.vision??fresh.vision,
+          reasoning:fresh.reasoning??prior.reasoning,reasoningCapabilities:fresh.reasoningCapabilities??prior.reasoningCapabilities};
+      });
+      this.state.draft.metadata=[...refreshed,...updates.values()];
       this.state.catalog = result.ids.filter(id => !this.state.draft.models.includes(id)); this.state.selected = []; this.state.query = '';
       this.state.message = '已获取 ' + result.ids.length + ' 个模型' + (result.partial ? '（部分目录）' : '') + (this.state.catalog.length ? '，请选择要添加的模型' : '，均已添加');
+      if(!this.state.catalog.length)this.state.modelNotice=result.ids.length?'current':'empty';
       if (!this.state.connection) this.state.connection = '模型目录连接成功';
       return this.state.catalog.length > 0;
     } catch (e) {
+      if(epoch===this.epoch)this.state.modelNotice=(e as Error).message==='没有可选模型，请手动输入模型 ID'?'empty':'syncError';
       if (epoch === this.epoch) this.state.error = (this.state.connection ? this.state.connection + '；目录获取未完成，可手动添加模型。' : '') + redactSecrets((e as Error).message, [snapshot.apiKey,...Object.values(snapshot.extraHeaders||{})]);
       return false;
     } finally {
@@ -197,15 +281,16 @@ export class ProviderEditor {
     }
   }
   async save(): Promise<boolean> {
-    if (this.state.busy||!this.prepareHeaders()) return false;
+    if (this.state.busy||this.state.outcome==='missing'||!this.prepareHeaders()) return false;
     const draft = copyModelDraft(this.state.draft), epoch = ++this.epoch;
-    this.state.busy = true; this.state.working = '保存'; this.state.error = ''; this.publish();
+    this.state.busy = true; this.state.modelNotice=undefined;this.state.working = '保存'; this.state.error = ''; this.publish();
     try {
       const profile: ModelProfile = { ...draft };
       const saved = await this.profiles.save(profile, draft.apiKey, draft.rememberKey);
       if (epoch !== this.epoch) return false;
       if (!draft.id) this.drafts.removeProvider('');
       this.state.draft = {...profileDraft(saved, draft.apiKey),headerDrafts:draft.headerDrafts}; this.cache();
+      this.state.outcome=saved.isEnabled===false?'disabled':draft.id?'saved':'created';
       this.state.message = this.profiles.warning || '服务已保存'; return true;
     } catch (e) { if (epoch === this.epoch) this.state.error = redactSecrets((e as Error).message, [draft.apiKey,...Object.values(draft.extraHeaders||{})]); return false; }
     finally { if (epoch === this.epoch) { this.state.busy = false; this.state.working = ''; this.publish(); } }
@@ -214,7 +299,7 @@ export class ProviderEditor {
     if(this.state.busy||!this.state.draft.isBuiltIn)return;
     this.cancelRequest();
     const epoch=this.epoch,id=this.state.draft.id;
-    this.state.busy=true;this.state.working='保存';this.publish();
+    this.state.busy=true;this.state.working='保存';this.state.resetting=true;this.state.error='';this.publish();
     try{
       const restored=await this.profiles.resetBuiltIn(id);
       this.drafts.removeProvider(id);
@@ -230,20 +315,20 @@ export class ProviderEditor {
       const next=fresh();
       next.draft=profileDraft(restored,key);
       next.draft.headerDrafts=[];
-      next.message='已重置';
+      next.message='已重置';next.outcome='reset';
       this.state=next;
     }catch(e){
-      if(epoch===this.epoch)this.state.error=(e as Error).message;
+      if(epoch===this.epoch){this.state.error=(e as Error).message;this.state.outcome='resetError';}
     }finally{
-      if(epoch===this.epoch){this.state.busy=false;this.state.working='';this.publish();}
+      if(epoch===this.epoch){this.state.resetting=false;this.state.busy=false;this.state.working='';this.publish();}
     }
   }
   async remove(): Promise<boolean> {
     if (this.state.busy || !this.state.draft.id) return false;
-    this.state.busy = true; this.state.working = '删除'; this.publish();
+    this.state.busy = true; this.state.deleting=true;this.state.working = '删除'; this.publish();
     try { await this.profiles.remove(this.state.draft.id); this.drafts.removeProvider(this.state.draft.id); await this.flush(); return true; }
-    catch (e) { this.state.error = (e as Error).message; return false; }
-    finally { this.state.busy = false; this.state.working = ''; this.publish(); }
+    catch (e) { this.state.error = (e as Error).message;this.state.outcome='deleteError';return false; }
+    finally { this.state.deleting=false;this.state.busy = false; this.state.working = ''; this.publish(); }
   }
   close(): void { if (!['保存', '删除'].includes(this.state.working)) this.cancelRequest(); clearTimeout(this.timer); void this.flush().catch(() => {}); }
 }
