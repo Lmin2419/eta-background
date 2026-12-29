@@ -39,10 +39,23 @@ export struct PresetNameDialog{
     finally{if(token===this.generation)this.busy=false;}
   }
   @Builder private content(){
-    TextInput({text:this.typedName.show(this.name),placeholder:$r('app.string.model_presets_name_hint')})
-      .fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
-      .backgroundColor($r('app.color.pang_surface_sunken')).caretColor($r('app.color.pang_accent')).enabled(!this.busy)
-      .id('model-preset-name').onChange((name:string)=>{this.name=this.typedName.typed(name);})
+    Row(){
+      TextInput({text:this.typedName.show(this.name),placeholder:$r('app.string.model_presets_name_hint')})
+        .fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
+        .backgroundColor($r('app.color.eta_transparent')).caretColor($r('app.color.pang_accent')).enabled(!this.busy)
+        .layoutWeight(1).constraintSize({minHeight:S.Dp48}).defaultFocus(true).enterKeyType(EnterKeyType.Done)
+        .id('model-preset-name').onChange((name:string)=>{this.name=this.typedName.typed(name);})
+        .onSubmit(()=>{void this.save();})
+      if(this.name.length>0){
+        Button({type:ButtonType.Normal}){
+          Image($r('app.media.ic_rounded_close')).width(S.Dp18).height(S.Dp18)
+            .fillColor($r('app.color.miuix_on_surface_variant_summary'))
+        }.id('model-preset-clear').accessibilityText($r('app.string.tool_clear_text')).enabled(!this.busy)
+          .width(S.Dp48).height(S.Dp48).padding(S.Dp0).margin({right:S.Dp4})
+          .backgroundColor($r('app.color.eta_transparent'))
+          .onClick(()=>{if(!this.busy){this.name=this.typedName.typed('');this.failed=false;}})
+      }
+    }.width('100%').backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(S.Dp14)
     if(this.failed){
       Text($r('app.string.provider_save_failed')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_error')).margin({top:S.Dp8})
     }
