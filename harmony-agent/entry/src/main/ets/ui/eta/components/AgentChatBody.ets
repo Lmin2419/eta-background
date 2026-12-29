@@ -382,7 +382,7 @@ export struct AgentChatBody {
       .onReachEnd(()=>{this.atBottom=true;this.anchored=resolveKeepBottomAnchored(this.anchored,this.dragging&&!this.readingWork,true,!!this.readingWork);})
       .onDidScroll((offset:number)=>{if(offset<S.Dp0)this.atBottom=false;this.paging?.onPostScroll(-offset,this.viewport());})
       .onScrollStop(()=>{this.dragging=false;this.paging?.notifyViewport(this.viewport());this.rememberViewport();})
-    ChatScrollEdges()
+    ChatScrollEdges().hitTestBehavior(HitTestMode.None)
     if(!this.anchored&&!this.atBottom){
       Stack({alignContent:Alignment.TopEnd}){
         Button({type:ButtonType.Circle}){
