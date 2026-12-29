@@ -59,5 +59,6 @@ test('explicit preview-only fixture resolves both exact persisted artifact refs 
     {file:'data48-import-check-in-app.json',page:'pages/FoundationPreview'},
     {file:'data48-web-reopen-in-app.json',page:'pages/FoundationPreview'},
     {file:'data48-svg-reopen-in-app.json',page:'pages/FoundationPreview'},
-    {file:'data48-markdown-in-app.json',page:'pages/FoundationPreview'}]);
+    {file:'data48-markdown-in-app.json',page:'pages/FoundationPreview'},
+    {file:'data49-external-chat.json',page:'pages/FoundationPreview'}]);
 });

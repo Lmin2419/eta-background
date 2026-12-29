@@ -122,7 +122,7 @@ export struct ExternalChatPreviewSheet {
     if(locale.startsWith('en')){
       return ' · '+new Intl.DateTimeFormat('en-US',{year:'numeric',month:'short',day:'numeric'}).format(value);
     }
-    return ' · '+value.getFullYear()+'年'+(value.getMonth()+1)+'月'+value.getDate()+'日';
+    return ' · '+new Intl.DateTimeFormat(locale.startsWith('zh-Hant')?'zh-TW':'zh-CN',{year:'numeric',month:'long',day:'numeric'}).format(value);
   }
   @Builder private item(row:ImportTextConversation){
     Row({space:12}){
