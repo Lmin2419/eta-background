@@ -1,3 +1,4 @@
+import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, TRASH_RETENTION_MS } from '../pang/chat/conversationManagement';
 import { ChatFindSession,ChatFindView } from '../pang/chat/chatFind';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
@@ -104,6 +105,7 @@ export interface ShellState {
   memory:MemoryUiState;
   runtimePreferences:RuntimePreferences;
   catalog:CommunityCatalogState;selectedProviderId:string;language:string; appearance:AppearanceSettings; paneMutation:PaneMutation|null; paneGroups:ConversationDrawerGroup[]; mutation:MessageMutation|null; routes: AppRoute[]; ready: boolean; initialLoadFailed:boolean; busy: boolean; error: string; screen: Screen; drawer: boolean; sheet: Sheet; localPanel:PangLocalPanel|null; linePages:PangLinePage[];
+  paneSelected?:string[];paneArchived?:boolean;
   conversations: ConversationSummary[]; search: string; providers: ModelProfile[]; providerSearch: string;
   chat: ChatView; editor: ProviderEditorState; choices: ModelChoice[]; modelQuery: string;
   picker: AgentModelPickerUiState; pickerGroups: AgentModelProviderGroupUi[]; pickerFilter: string | null; pickerPending: string | null; contextUsage: AgentContextUsageUi;
@@ -180,6 +182,8 @@ export class FoundationController {
   private edits=new Map<string,MessageEditUiState>();
   private mutation:MessageMutation|null=null;
   private paneMutation:PaneMutation|null=null;
+  private paneSelection:string[]=[];
+  private paneArchived=false;
   private isForeground=true;
   private messageCache = new Map<string,AgentChatMessageUi[]>();
   // Snapshotting on every token, scroll and draft change must not clone the
@@ -349,7 +353,7 @@ export class FoundationController {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
       browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
-      conversations:summaries, search: this.search,
+      paneSelected:this.paneSelection.slice(),paneArchived:this.paneArchived,conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { earlierTurns,find:this.findInChat?.snapshot(),portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
         compactionProblem:this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction.problem:undefined,
@@ -465,6 +469,57 @@ export class FoundationController {
     const values:ConversationSummaryUi[]=summaries.map(c=>({id:c.id,title:c.title,preview:c.preview,updatedAtMillis:c.updatedAt,timeLabel:conversationTimeLabel(c.updatedAt,context),isActiveRun:this.runtime.active(c.id),runStatus:this.runtime.active(c.id)?this.runtime.activity(c.id)?.phase||null:null,isPinned:Boolean(c.pinned),isArchived:Boolean(c.archived)}));
     return groupForDrawer(values,context);
   }
+  selectPaneRows(ids:readonly string[],archived:boolean):void{
+    if(this.busy||!this.ready)return;
+    const visible=new Set(this.searchedConversations().filter(c=>!!c.archived===archived).map(c=>c.id));
+    this.paneSelection=Array.from(new Set(ids)).filter(id=>visible.has(id));
+    this.paneArchived=archived;this.changed();
+  }
+  async changePaneRows(ids:readonly string[],kind:ConversationChange,projectId?:string|null,
+                       expectedArchive?:number):Promise<ConversationChangeResult|undefined>{
+    let result:ConversationChangeResult|undefined;
+    const success=await this.action(async()=>{
+      result=await this.ports.chats.changeList(ids,kind,id=>this.runtime.active(id)||this.queuedHandoffs.has(id),projectId,expectedArchive);
+      if(!this.ports.chats.selectedId)await this.ports.chats.create(this.ports.profiles.document.selectedId,'chat');
+      this.paneSelection=[];this.inputVersion++;
+    });
+    return success?result:undefined;
+  }
+  async deletePaneRows(ids:readonly string[]):Promise<boolean>{
+    if(!ids.length||ids.length!==this.paneSelection.length||!this.paneSelection.every(id=>ids.includes(id)))return false;
+    const targets=this.paneSelection.slice();
+    return this.action(async()=>{
+      const queues=new Map<string,QueuedMessageUi[]>(),attachments=new Map<string,Set<string>>();
+      for(const id of targets){
+        if(!this.ports.chats.get(id)||this.queuedHandoffs.has(id))throw Error('会话已变化，请重试');
+        attachments.set(id,this.attachmentSet(id));
+        const pending=this.queueStates.get(id);if(pending)queues.set(id,pending);
+      }
+      try{
+        for(const id of targets){this.queueStates.delete(id);if(this.runtime.active(id))this.runtime.stop(id);}
+        await Promise.all(targets.map(id=>this.runtime.idleConversation(id)));
+        await this.ports.chats.trash(targets);
+      }catch(error){queues.forEach((items,id)=>this.queueStates.set(id,items));throw error as Error;}
+      this.paneSelection=[];
+      for(const id of targets){
+        this.edits.delete(id);this.runtime.forget(id);
+        await this.ports.subagents?.forget(id);await this.forgetAttachments(id,attachments.get(id)!);
+      }
+      if(!this.ports.chats.selectedId)await this.ports.chats.create(this.ports.profiles.document.selectedId,'chat');
+      this.inputVersion++;
+    });
+  }
+  trashRows():TrashRow[]{return this.ports.chats.recentlyDeleted();}
+  async restoreTrash(rows:readonly TrashIdentity[]):Promise<boolean>{
+    return this.action(async()=>{await this.ports.chats.modifyTrash(rows,true);});
+  }
+  private async clearTrash(rows:readonly TrashIdentity[]):Promise<void>{
+    const removed=await this.ports.chats.modifyTrash(rows,false);
+    for(const row of removed)await this.discardUnused(row.id,row.keys);
+  }
+  async purgeTrash(rows:readonly TrashIdentity[]):Promise<boolean>{
+    return this.action(async()=>this.clearTrash(rows));
+  }
   async setConversationListFlag(id:string,flag:'pinned'|'archived',enabled:boolean):Promise<boolean>{
     return this.action(async()=>{await this.ports.chats.setListFlag(id,flag,enabled);});
   }
@@ -484,7 +539,7 @@ export class FoundationController {
         this.queueStates.delete(target.id);
         try{
           if(this.runtime.active(target.id)){this.runtime.stop(target.id);await this.runtime.idleConversation(target.id);}
-          await this.ports.chats.remove(target.id);
+          await this.ports.chats.trash([target.id]);
         }catch(error){
           if(pending)this.queueStates.set(target.id,pending);
           throw error as Error;
@@ -526,6 +581,8 @@ export class FoundationController {
     await this.action(async () => {
       this.initialLoadStarted=true;
       await this.ports.load();
+      const expired=this.ports.chats.recentlyDeleted().filter(t=>Date.now()-t.deletedAt>=TRASH_RETENTION_MS);
+      if(expired.length)await this.clearTrash(expired);
       await this.ports.voicePreferences?.load().catch(()=>{});
       await this.ports.modelPresets?.list().catch(()=>{});
       const unsent=this.ready?undefined:this.ports.drafts.unsent(this.ports.chats.conversationIds());
@@ -567,7 +624,7 @@ export class FoundationController {
     this.error = '';
     this.changed();
   }
-  drawer(value: boolean): void { this.navigation.drawer = value; this.changed(); }
+  drawer(value: boolean): void { if(!value)this.paneSelection=[];this.navigation.drawer = value; this.changed(); }
   private localPanelAllowed():boolean{return this.ready&&!this.busy&&!this.paneMutation&&!this.mutation&&this.editor.state.working!=='保存'&&this.editor.state.working!=='删除';}
   openLocalSearch():boolean{if(!this.localPanelAllowed()||!this.navigation.openLocalSearch())return false;this.search='';this.changed();return true;}
   openHistory():boolean{if(!this.localPanelAllowed()||!this.navigation.openHistory())return false;this.search='';this.changed();return true;}
@@ -642,6 +699,7 @@ export class FoundationController {
     this.navigate('localRoles');return this.navigation.screen==='localRoles';
   }
   back(): boolean {
+    if(this.paneSelection.length){this.selectPaneRows([],false);return true;}
     if(this.findInChat){this.closeChatFind();return true;}
     if(this.savingSelection&&this.localSelection.active())return true;
     if(this.browserAvailable(this.ports.chats.selectedId)){this.toggleBrowser();return true;}
@@ -692,6 +750,7 @@ export class FoundationController {
   }
   private attachmentSet(id:string):Set<string>{
     const used=new Set<string>(this.ports.drafts.message(id).attachments||[]);
+    for(const key of this.ports.chats.retainedAttachments(id))used.add(key);
     for(const item of this.queueStates.get(id)||[])for(const key of item.attachments||[])used.add(key);
     for(const turn of this.ports.chats.get(id)?.turns||[])for(const key of turn.attachments||[])used.add(key);
     return used;

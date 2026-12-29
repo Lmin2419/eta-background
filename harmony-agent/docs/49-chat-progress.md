@@ -43,3 +43,7 @@
 - 39d9c8beb 的云检任务 162392987752 发现查找入口的两处新增 import 位于来源声明之前，触发 `componentContracts.test.ts`。
 - 将 `AgentTopBar.ets` 和 `AgentHomeScreen.ets` 的来源和版权声明恢复到首行区块，不改查找逻辑。
 - 原文件 3 条契约测试原样通过，推送复跑云检。
+
+- `components/ConversationSelectionControls.kt` 长按侧栏或历史会话可多选、全选与取消，归档跳过运行中条目并按原批时间撤销。更多菜单接置顶、分组、单选改名与导出。批量删除需确认，内容进入可恢复存储。
+- `chat49-selection` 首页两轮、全选、禁用单选操作、取消删除、归档撤销及退出通过，原 50 场景通过。确认弹窗改用可读原生组件，编译器要求的显式回调类型已补并通过 SDK 检查。
+- `missing-rows.py` 此文件 2 → 0。64 项测试和类型检查通过，包括真实 SQLite 事务回滚、重开、旧撤销批次和过期删除确认不会误删。最近删除的浏览与恢复入口接在 `ConversationPanePanel.kt`。

@@ -1,0 +1,78 @@
+// Ported from AgentAppState.kt / ConversationPanePanel.kt. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {SqliteConversationConnection} from '../../eta/support/sqliteConversationConnection';
+import {RuntimeConversations} from '../../../entry/src/main/ets/core/eta/storage/runtimeConversations';
+import {ConversationRepository,Conversation,ConversationDocument,parseConversationDocument} from '../../../entry/src/main/ets/core/conversations';
+import {previewController} from '../../../entry/src/main/ets/core/foundation/previewFixture';
+
+function item(id:string):Conversation{
+  return {id,title:id,mode:'chat',profileId:'p',createdAt:20,updatedAt:20,turns:[{
+    id:'turn-'+id,mode:'chat',request:'question '+id,reply:'reply '+id,modelLabel:'model',status:'completed',
+    steps:[],notice:'',startedAt:30,endedAt:55}]};
+}
+function sample():ConversationDocument{return {version:1,selectedId:'a',conversations:[item('a'),item('b'),item('c')]};}
+function fixture(sql:SqliteConversationConnection){
+  sql.native.exec('CREATE TABLE IF NOT EXISTS documents(id TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE IF NOT EXISTS conversations(id TEXT PRIMARY KEY,payload TEXT NOT NULL)');
+  const db=new RuntimeConversations(sql);
+  const read=async()=>JSON.stringify(sample());
+  const write=async()=>{throw Error('legacy write');};
+  let seq=0;
+  return new ConversationRepository({read,write,readDocument:()=>db.open(read),writeChanges:(before,after)=>db.save(before,after,write)},
+    ()=>'id-'+ ++seq,()=>4000);
+}
+test('a single indexed transaction archives available rows and undo cannot affect later archive changes',async()=>{
+  const sql=new SqliteConversationConnection();
+  try{
+    const repo=fixture(sql);await repo.load();
+    await repo.changeList(['a','b'],'pin');sql.executions=[];
+    const result=await repo.changeList(['a','b','c'],'archive',id=>id==='c');
+    assert.equal(result.skipped,1);assert.deepEqual(result.ids,['a','b']);assert.equal(repo.selectedId,'c');
+    assert.ok(!repo.get('a')?.pinned);assert.ok(!repo.get('b')?.pinned);
+    assert.equal(sql.executions.some(q=>q.startsWith('DELETE FROM conversation_messages')),false);
+    const reopened=fixture(sql);await reopened.load();assert.equal(reopened.get('a')!.archivedAt,result.at);
+    await reopened.changeList(['b'],'unarchive');
+    await reopened.changeList(['b'],'archive');
+    const undo=await reopened.changeList(result.ids,'unarchive',undefined,undefined,result.at);
+    assert.deepEqual(undo.ids,['a']);assert.equal(reopened.get('b')?.archived,true);
+    assert.equal(reopened.get('a')?.archived,undefined);
+    sql.failCommit=true;
+    await assert.rejects(reopened.trash(['a','b']));assert.equal(reopened.list().length,3);
+    sql.failCommit=false;
+    const again=fixture(sql);await again.load();assert.equal(again.list().length,3);
+  }finally{sql.close();}
+});
+test('trash is excluded from active history, restored with messages and never purged by stale confirmation',async()=>{
+  const sql=new SqliteConversationConnection();
+  try{
+    const repo=fixture(sql);await repo.load();
+    await repo.trash(['a','b','c']);
+    assert.deepEqual(repo.list(),[]);assert.equal(repo.selectedId,'');
+    assert.deepEqual(repo.snapshot().conversations,[]);assert.equal(repo.snapshot().recentlyDeleted,undefined);
+    const restored=fixture(sql);await restored.load();assert.equal(restored.recentlyDeleted().length,3);
+    const old=restored.recentlyDeleted();const row=old.find(r=>r.id==='a')!;
+    await restored.modifyTrash([row],true);
+    assert.equal(restored.get('a')?.turns[0].reply,'reply a');
+    assert.equal(restored.selectedId,'a');
+    await restored.trash(['a']);
+    await restored.modifyTrash(old,false);
+    assert.deepEqual(restored.recentlyDeleted().map(r=>r.id),['a']);
+    const next=fixture(sql);await next.load();assert.deepEqual(next.recentlyDeleted().map(r=>r.id),['a']);
+    await next.modifyTrash(next.recentlyDeleted(),false);
+    const empty=fixture(sql);await empty.load();assert.deepEqual(empty.recentlyDeleted(),[]);
+  }finally{sql.close();}
+});
+test('selection is scoped to visible rows, back cancels, and failed storage cannot discard live drafts',async()=>{
+  const c=previewController();await c.initialize();
+  c.draft('one49');await c.send();await c.runtime.idle();const first=c.snapshot().chat.id;
+  await c.newConversation();c.draft('two49');await c.send();await c.runtime.idle();const second=c.snapshot().chat.id;
+  c.drawer(true);c.selectPaneRows([first,second,first,'missing'],false);
+  assert.deepEqual(c.snapshot().paneSelected,[first,second]);assert.equal(c.back(),true);assert.deepEqual(c.snapshot().paneSelected,[]);
+  c.selectPaneRows([first,second],false);
+  assert.equal(await c.deletePaneRows([first]),false);
+  assert.equal(await c.deletePaneRows([first,second]),true);
+  assert.deepEqual(c.snapshot().conversations,[]);assert.equal(c.trashRows().length,2);
+  await c.restoreTrash(c.trashRows());assert.equal(c.snapshot().conversations.length,2);
+  await c.flush();
+  assert.throws(()=>parseConversationDocument(JSON.stringify({...sample(),recentlyDeleted:[item('bad')]})));
+});

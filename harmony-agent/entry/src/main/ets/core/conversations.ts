@@ -1,3 +1,5 @@
+import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, TrashedConversation,
+  changeConversations, trashConversations, updateTrash, separateTrash } from './pang/chat/conversationManagement';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentContextSession.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { copyTurnView, requestPreview } from './eta/storage/runtimeMessagePages';
@@ -38,7 +40,7 @@ export interface Conversation {
   profileId: string; mode: ConversationMode; turns: ChatTurn[]; preferredModel?:string; reasoningOverride?:ReasoningEffort; pinned?:boolean; archived?:boolean; pinnedAt?:number; archivedAt?:number; manualTitle?:boolean; projectId?:string;
 }
 export interface ConversationSummary { id: string; title: string; preview: string; updatedAt: number; count: number; pinned?:boolean; archived?:boolean }
-export interface ConversationDocument { version: 1; selectedId: string; conversations: Conversation[]; projects?:LocalProject[] }
+export interface ConversationDocument { recentlyDeleted?:TrashedConversation[]; version: 1; selectedId: string; conversations: Conversation[]; projects?:LocalProject[] }
 export interface CompletedLocalChatMetadata {
   conversationId:string;runId:string;title:string;mode:'chat';status:Exclude<TurnStatus,'running'>;
   startedAt:number|null;endedAt:number|null;
@@ -106,7 +108,10 @@ export function parseConversationValue(value:unknown):ConversationDocument {
   if (!isRecord(value) || value.version!==1 || !Array.isArray(value.conversations)) throw new Error('不支持的会话文件，已保留原文件');
   const projects=parseLocalProjects(value.projects);
   const ids=new Set<string>();const conversations:Conversation[]=[];
-  for (const c of value.conversations) {
+  if(value.recentlyDeleted!==undefined&&!Array.isArray(value.recentlyDeleted))throw Error('最近删除记录无效');
+  const removed=Array.isArray(value.recentlyDeleted)?value.recentlyDeleted:[];
+  if(removed.some(c=>!isRecord(c)||c.deletedAt===undefined))throw Error('会话删除时间无效');
+  for (const c of value.conversations.concat(removed)) {
     if (!isRecord(c) || !Array.isArray(c.turns)) throw new Error('会话格式无效，已保留原文件');
     const turns:ChatTurn[]=[]; const turnIds=new Set<string>();
     for (const t of c.turns) {
@@ -142,12 +147,14 @@ export function parseConversationValue(value:unknown):ConversationDocument {
     if (c.manualTitle!==undefined && typeof c.manualTitle!=='boolean') throw new Error('会话名称标记无效，已保留原文件');
     if(c.projectId!==undefined&&(typeof c.projectId!=='string'||!projects?.some(project=>project.id===c.projectId)))throw Error('会话项目标记无效，已保留原文件');
     conversations.push({
+      ...(c.deletedAt!==undefined?{deletedAt:time(c.deletedAt)}:{}),
       ...(c.pinned===true&&c.pinnedAt!==undefined?{pinnedAt:time(c.pinnedAt)}:{}),
       ...(c.archived===true&&c.archivedAt!==undefined?{archivedAt:time(c.archivedAt)}:{}),
       ...(c.story!==undefined?{story:parseStory(c.story)}:{}),...(c.projectId!==undefined?{projectId:c.projectId as string}:{}),...(c.manualTitle!==undefined?{manualTitle:c.manualTitle as boolean}:{}),...(c.pinned!==undefined?{pinned:c.pinned as boolean}:{}),...(c.archived!==undefined?{archived:c.archived as boolean}:{}),...(c.reasoningOverride!==undefined?{reasoningOverride:c.reasoningOverride as ReasoningEffort}:{}),...(c.modelCheckpoint!==undefined?{modelCheckpoint:parseLegacyCheckpoint(c.modelCheckpoint)}:{}),id:uniqueId(c.id,ids),title:string(c.title),createdAt:time(c.createdAt),updatedAt:time(c.updatedAt),profileId:string(c.profileId,128),mode:mode(c.mode),turns,preferredModel:c.preferredModel===undefined?'':string(c.preferredModel)});
   }
   const selected=string(value.selectedId,128);
-  return {version:1,selectedId:ids.has(selected)?selected:(conversations[0]?.id||''),conversations,...(projects!==undefined?{projects}:{})};
+  const rows=separateTrash(conversations);
+  return {version:1,selectedId:rows.conversations.some(c=>c.id===selected)?selected:(rows.conversations[0]?.id||''),...rows,...(projects!==undefined?{projects}:{})};
 }
 
 /** Replay only human/assistant text. Persisted tool calls, page snapshots and images are never model inputs. */
@@ -204,7 +211,7 @@ export class ConversationRepository {
   private hasAttachments:(id:string)=>boolean=()=>false;
   useEtaEmptyConversationPolicy(hasAttachments:(id:string)=>boolean=()=>false):void{this.skipEmpty=true;this.hasAttachments=hasAttachments;}
   constructor(private storage:ConversationStorage,private id:()=>string,private now:()=>number=Date.now,private changed:()=>void=()=>{},private concurrentLimit=1,private gate?:DataGate) {}
-  snapshot():ConversationDocument{return {...this.state,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{}),conversations:this.state.conversations.map(c=>copyChat(c))};}
+  snapshot():ConversationDocument{return {version:1,selectedId:this.state.selectedId,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{}),conversations:this.state.conversations.map(c=>copyChat(c))};}
   get textImportLimits():typeof ETA_TEXT_IMPORT{return this.storage.writeChanges?ETA_TEXT_IMPORT:CHAT_LIMITS;}
   get canSearchStorage():boolean{return !!this.storage.searchMessages;}
   searchMessages(query:string,codes:SystemNoticeCode[],check:()=>void):Promise<Set<string>|null>{
@@ -312,6 +319,8 @@ export class ConversationRepository {
       const raw=this.storage.readDocument?'':await this.storage.read();
       const loaded=this.storage.readDocument?await this.storage.readDocument():raw?parseConversationDocument(raw):this.state;
       this.durable=loaded;
+      for(const c of loaded.recentlyDeleted||[])this.changedAt=Math.max(this.changedAt,c.deletedAt);
+      for(const c of loaded.conversations)this.changedAt=Math.max(this.changedAt,c.archivedAt||0);
       const next={...loaded,conversations:loaded.conversations.map(c=>c.turns.some(t=>t.status==='running')?
         {...c,turns:c.turns.map(t=>t.status==='running'?copyTurn(t):t)}:c)};
       let interrupted=0;
@@ -372,7 +381,7 @@ export class ConversationRepository {
 
       const id=this.id(),now=time(this.now());
       if(typeof id!=='string'||!id||id.length>128||this.state.projects?.some(project=>project.id===id)||
-        this.state.conversations.some(c=>c.id===id||c.turns.some(turn=>turn.id===id)))throw Error('无法分配会话标记');
+        this.state.recentlyDeleted?.some(c=>c.id===id)||this.state.conversations.some(c=>c.id===id||c.turns.some(turn=>turn.id===id)))throw Error('无法分配会话标记');
       const next=this.edit();
       next.conversations.push({id,title:'新会话',createdAt:now,updatedAt:now,profileId,preferredModel,mode:'chat',turns:[],projectId});
       next.selectedId=id;
@@ -411,6 +420,7 @@ export class ConversationRepository {
     });
   }
   /** Project metadata is committed atomically with conversation membership. */
+  projectChoices():LocalProject[]{return this.state.projects?.map(p=>({...p}))||[];}
   projectFor(id:string):LocalProject|undefined{const p=this.state.projects?.find(p=>p.id===id);return p?{...p}:undefined;}
   async createLocalProject(name:string,guidance=''):Promise<string>{
     return this.queue(async()=>{
@@ -467,6 +477,10 @@ export class ConversationRepository {
         this.idle(conversation);
         delete conversation.projectId;
       }
+      if(next.recentlyDeleted)next.recentlyDeleted=next.recentlyDeleted.map(c=>{
+        if(c.projectId!==target.id)return c;
+        const copy={...c};delete copy.projectId;return copy;
+      });
       next.projects=(next.projects||[]).filter(project=>project.id!==target.id);
       const previousDurable=this.skipEmpty?this.durable:undefined;
       await this.commit(next,previousDurable);
@@ -516,6 +530,43 @@ export class ConversationRepository {
   }
   async rename(id:string,title:string):Promise<void> {
     return this.queue(async()=>{this.requireLoaded();if(!title.trim()) throw new Error('会话名称不能为空');const next=this.edit(id),c=this.find(next,id);if(!this.skipEmpty)this.idle(c);c.title=title.trim();c.manualTitle=true;await this.commit(next);});
+  }
+  private changedAt=0;
+  private nextChangeTime():number{
+    this.changedAt=Math.max(this.changedAt+1,time(this.now()));
+    return this.changedAt;
+  }
+  async changeList(ids:readonly string[],kind:ConversationChange,blocked:(id:string)=>boolean=()=>false,
+    projectId?:string|null,expectedArchive?:number):Promise<ConversationChangeResult>{
+    const targets=[...ids];
+    return this.queue(async()=>{
+      this.requireLoaded();const next=this.edit();
+      const result=changeConversations(next,targets,kind,this.nextChangeTime(),blocked,projectId,expectedArchive);
+      if(result.ids.length)await this.commit(next);
+      return result;
+    });
+  }
+  async trash(ids:readonly string[]):Promise<void>{
+    const targets=[...ids];
+    return this.queue(async()=>{
+      this.requireLoaded();const next=this.edit();
+      trashConversations(next,targets,this.nextChangeTime());
+      await this.commit(next);
+    });
+  }
+  recentlyDeleted():TrashRow[]{
+    return (this.state.recentlyDeleted||[]).map(c=>({id:c.id,title:c.title,deletedAt:c.deletedAt})).sort((a,b)=>b.deletedAt-a.deletedAt);
+  }
+  retainedAttachments(id:string):string[]{
+    return this.state.recentlyDeleted?.find(row=>row.id===id)?.turns.flatMap(t=>t.attachments||[])||[];
+  }
+  async modifyTrash(targets:readonly TrashIdentity[],restore:boolean):Promise<{id:string;keys:string[]}[]>{
+    const expected=targets.map(t=>({id:t.id,deletedAt:t.deletedAt}));
+    return this.queue(async()=>{
+      this.requireLoaded();const next=this.edit(),changed=updateTrash(next,expected,restore);
+      if(changed.length)await this.commit(next);
+      return changed.map(c=>({id:c.id,keys:restore?[]:c.turns.flatMap(t=>t.attachments||[])}));
+    });
   }
   async remove(id:string):Promise<void> {
     return this.queue(async()=>{this.requireLoaded();const next=this.edit();this.idle(this.find(next,id));next.conversations=next.conversations.filter(c=>c.id!==id);if(next.selectedId===id) next.selectedId=next.conversations[0]?.id||'';await this.commit(next);});

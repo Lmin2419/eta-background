@@ -186,5 +186,9 @@
   {
     "file": "chat49-model-next-turn.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-selection.json",
+    "page": "pages/FoundationPreview"
   }
 ]

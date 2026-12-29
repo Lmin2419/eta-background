@@ -1,6 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ConversationPanePanel.kt,
 // ui/app/AgentAppRoot.kt (rename/delete dialogs) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ConversationSelectionControls } from '../../pang/chat/ConversationSelectionControls';
+import { ConversationChangeResult } from '../../../core/pang/chat/conversationManagement';
 import { ownsPaneMutation } from '../../../core/eta/etaShellNavigation';
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -100,6 +102,8 @@ struct ConversationPaneRow {
     MenuItem({content:this.item.isArchived?$r('app.string.pang_conversation_restore'):$r('app.string.pang_conversation_archive')}).enabled(!this.item.isActiveRun&&!this.busy).onClick(()=>{void this.controller?.setConversationListFlag(this.item.id,'archived',!this.item.isArchived);})
     MenuItem({content:$r('app.string.action_rename'),startIcon:$r('app.media.ic_rounded_edit')}).id('eta-conversation-menu-rename').onClick(()=>this.controller?.requestPaneMutation(this.item.id,'rename'))
     MenuItem({content:this.controller?.canExportConversation()?$r('app.string.pang_markdown_export_title'):$r('app.string.pang_markdown_export_unavailable'),startIcon:$r('app.media.ic_rounded_download')}).enabled(Boolean(this.controller?.canExportConversation())&&!this.busy).onClick(()=>{this.confirmMarkdown();})
+    MenuItem({content:$r('app.string.conversation_select_multiple'),startIcon:$r('app.media.ic_rounded_checklist')})
+      .id('pane-select-multiple').onClick(()=>this.controller?.selectPaneRows([this.item.id],!!this.item.isArchived))
     MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')}).id('eta-conversation-menu-delete').contentFontColor($r('app.color.miuix_error')).onClick(()=>this.controller?.requestPaneMutation(this.item.id,'delete'))
   }}
   build(){Row(){
@@ -124,6 +128,32 @@ struct ConversationPaneRow {
 }
 @Component
 export struct ConversationPanePanel {
+  @State private feedback:ConversationChangeResult|undefined=undefined;
+  @State private unarchived:boolean=false;
+  private toastTimer:number=-1;
+  private notifyChange(archived:boolean,result:ConversationChangeResult):void{
+    clearTimeout(this.toastTimer);this.unarchived=!archived;this.feedback=result;
+    this.toastTimer=setTimeout(()=>{this.feedback=undefined;},4500);
+  }
+  private undoArchive():void{
+    const previous=this.feedback;
+    if(!previous||this.unarchived)return;
+    this.feedback=undefined;
+    void this.controller?.changePaneRows(previous.ids,'unarchive',undefined,previous.at).then(result=>{
+      if(result)this.notifyChange(false,result);
+    });
+  }
+  @Builder private status(result:ConversationChangeResult){
+    Row({space:S.Dp8}){
+      Text(this.unarchived?$r('app.string.eta_unarchived_count',result.ids.length):
+        result.skipped?$r('app.string.eta_archived_skipped',result.ids.length,result.skipped):$r('app.string.eta_archive_done',result.ids.length))
+        .fontSize(F.Footnote1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+      if(!this.unarchived&&result.ids.length){
+        Button($r('app.string.eta_undo')).id('pane-undo-archive').onClick(()=>this.undoArchive())
+      }
+    }.width('94%').padding(S.Dp12).backgroundColor($r('app.color.miuix_surface_container_high')).borderRadius(S.Dp16)
+      .margin({bottom:S.Dp64})
+  }
   private typedSearch:TypedText=new TypedText();
   @Prop @Watch('syncDialog') state:ShellState=emptyShellState();
   @Prop viewMode:PangConversationPaneMode='sidebar';
@@ -138,7 +168,7 @@ export struct ConversationPanePanel {
   private shown:string='';
   private renameDialog:CustomDialogController|undefined=undefined;
   private deleteDialog:CustomDialogController|undefined=undefined;
-  aboutToDisappear():void{this.renameDialog?.close();this.deleteDialog?.close();}
+  aboutToDisappear():void{clearTimeout(this.toastTimer);this.renameDialog?.close();this.deleteDialog?.close();}
   private syncDialog():void{
     const target=this.state.paneMutation;
     if(!target||!ownsPaneMutation(this.viewMode,this.state.localPanel)){this.shown='';return;}
@@ -186,7 +216,7 @@ export struct ConversationPanePanel {
   @Builder private quickRow(item:ConversationSummaryUi){
     ConversationPaneRow({item:item,selectedId:this.state.chat.id,busy:this.state.busy,controller:this.controller,quick:true})
   }
-  build(){
+  @Builder private pane(){
     if(this.viewMode!=='sidebar'&&this.onHistoryBack&&this.onArchiveMode&&this.onNewHistoryConversation){
       PangConversationHistory({groups:this.state.paneGroups,searchQuery:this.state.search,archived:this.viewMode==='archive',
         rowContent:(item:ConversationSummaryUi)=>{this.historyRow(item)},onBack:()=>this.onHistoryBack?.(),onArchiveMode:(archived:boolean)=>this.onArchiveMode?.(archived),
@@ -197,5 +227,16 @@ export struct ConversationPanePanel {
         onOpenSettings:()=>this.controller?.navigate('settings'),
         onNew:()=>{this.controller?.drawer(false);void this.controller?.newConversation();}})
     }else{this.legacyPane()}
+  }
+  build(){
+    Stack({alignContent:Alignment.Bottom}){
+      if(this.state.paneSelected?.length){
+        ConversationSelectionControls({state:this.state,controller:this.controller,
+          onArchived:(archived:boolean,result:ConversationChangeResult)=>this.notifyChange(archived,result)})
+      }else{
+        this.pane()
+      }
+      if(this.feedback){this.status(this.feedback)}
+    }.width('100%').height('100%')
   }
 }
