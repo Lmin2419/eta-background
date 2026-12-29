@@ -148,6 +148,7 @@ export struct PangShellWorkspace {
   @Builder private detail(){
     AgentAppShell({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller,
       preview:this.preview,readLongImagePreviewFixturePalette:this.readLongImagePreviewFixturePalette,
+      externalWorkspaceList:workspacePaneSizes(this.viewport,this.preferredVp,this.workspacePage()!=='none').listVp>0,
       externalWorkspaceRail:workspacePaneSizes(this.viewport,this.preferredVp,this.workspacePage()!=='none').railVp>0})
   }
   build(){
