@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "subagent_default_reasoning",
+      "value": "Default thinking effort"
+    },
+    {
+      "name": "child_models_empty",
+      "value": "No matching models"
+    },
+    {
+      "name": "subagent_settings_footer_hint",
+      "value": "Subagents use the main model by default to reuse its prompt cache. Choose a faster model for parallel searches and tool calls. Forked subagents always use the main chat model."
+    },
+    {
+      "name": "subagent_settings_follow_primary_named",
+      "value": "Follow main model (%1$s)"
+    },
+    {
+      "name": "subagent_settings_max_steps_item",
+      "value": "%1$d steps"
+    },
+    {
+      "name": "subagent_settings_max_concurrent_item",
+      "value": "%1$d concurrent"
+    },
+    {
+      "name": "subagent_model_unavailable",
+      "value": "Model unavailable; using the default"
+    }
+  ]
+}

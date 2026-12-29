@@ -9,4 +9,5 @@
 |screens/mcp/McpServerHostScreen.kt|26→0（9 项实现、17 项受限或不适用）|9c8b43ae4|tools49-basic-tier 37 步，tools48-mcp-confirm 37 步、tools48-mcp-invalid-port 44 步。MCP 定向 79 项通过。开关影响列表与调用，重新开放需确认；连接配置只按用户操作写入本机剪贴板。|只允许回环只读时间和状态。局域网缺入站网卡核验，手机操作、Root、外部凭据读取等不做，其余工具按已有逐项 private 测试不对外开放。见 missing-rows-ok.txt。|
 |screens/mcp/McpServerCallsScreen.kt|2→0|601276793|tools49-host-calls 和 tools45-local-mcp 各 17 步。80 项定向单测，覆盖客户端名称、结果、耗时和脱敏。|预览验证空记录与返回服务，实际调用记录用本地端口测试。|
 |screens/mcp/McpOAuthControls.kt|8→0（7 项实现，1 项受限）|75b276327|tools49-oauth-scope 47 步、tools48-mcp-add 66 步，82 项单测。显式 scope、生效范围、查找授权方式、等待浏览器、失效及重新授权。|原生公共客户端只用 PKCE，Client Secret 不适用。浏览器回调、续期和重开用受控服务端，尚无外部提供方真机回调。|
-|screens/mcp/McpServersScreen.kt|7→0（高级设置提示已在上一笔）|本行所在提交|tools49-server-groups 28 步，tools48-mcp-add 66 步、tools48-mcp-client-restart 84 步，83 项定向单测。列表开关服务后返回可读到实时状态。|HTTPS 未认证 401 且声明 Bearer 才提示浏览器授权。启用数超过 64 使用现有的查找再调用。真实提供方授权仍需设备。|
+|screens/mcp/McpServersScreen.kt|7→0（高级设置提示已在上一笔）|3cbc09413|tools49-server-groups 28 步，tools48-mcp-add 66 步、tools48-mcp-client-restart 84 步，83 项定向单测。列表开关服务后返回可读到实时状态。|HTTPS 未认证 401 且声明 Bearer 才提示浏览器授权。启用数超过 64 使用现有的查找再调用。真实提供方授权仍需设备。|
+|screens/subagent/SubagentSettingsScreen.kt|9→0|本行所在提交|tools49-subagent-model、shell48-subagent-choices、tools48-subagents-restart、tools45-subagents 共 187 步通过。7 项定向测试含实际请求体。|搜索、无结果、模型停用与重启、派生模式、并行和步数菜单。保留从备份读入的非预设有效值。真机重启待验。|

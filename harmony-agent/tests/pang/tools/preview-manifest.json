@@ -126,5 +126,9 @@
   {
     "file": "tools49-server-groups.json",
     "page": "pages/PangMcpSavedPreview"
+  },
+  {
+    "file": "tools49-subagent-model.json",
+    "page": "pages/FoundationPreview"
   }
 ]

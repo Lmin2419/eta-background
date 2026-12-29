@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "subagent_default_reasoning",
+      "value": "默认思考强度"
+    },
+    {
+      "name": "child_models_empty",
+      "value": "未找到匹配的模型"
+    },
+    {
+      "name": "subagent_settings_footer_hint",
+      "value": "默认跟随主模型并复用前缀缓存。也可指定轻量快速模型，让分身并行检索或执行工具。派生模式始终沿用主对话模型。"
+    },
+    {
+      "name": "subagent_settings_follow_primary_named",
+      "value": "跟随主模型 (%1$s)"
+    },
+    {
+      "name": "subagent_settings_max_steps_item",
+      "value": "最多 %1$d 步"
+    },
+    {
+      "name": "subagent_settings_max_concurrent_item",
+      "value": "同时 %1$d 个"
+    },
+    {
+      "name": "subagent_model_unavailable",
+      "value": "模型已停用，暂用默认"
+    }
+  ]
+}
