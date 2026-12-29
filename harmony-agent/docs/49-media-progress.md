@@ -27,3 +27,5 @@
 | BrowserReceiptStrip.kt | 2 → 0 | 本行所在提交 | media49-browser-receipts-in-app、87-pang-home-tool-reopen、browserStrip49.test.ts | 连续工具的连接线改在行背景绘制，实测两行由相隔 633dp 恢复到 48dp。展开成功的浏览操作可查看回执并返回当前浏览器，按安卓保留最近 16 项。只复用已授权快照，手动接管、输入或关闭时清掉已展示的缩略图，重开只从工具名恢复动作。两条原生场景 23 和 40 步通过。 |
 | BrowserReceiptStrip.kt | 二轮复查 | 本行所在提交 | nativeToolErrors、browserStrip49 | 云检 52566123743 的 5 条 ArkWeb 用例在创建环境时缺少新增的回执模块。接入真模块，未改测试期望或系统接口限制，原 5 条及相关 10 条通过。 |
 | LibraryScreen.kt、LibraryPreview.kt | 1 → 0 | 5431e1103 及本行所在提交 | media49-catalog-in-app、27-pang-gallery-local、59-pang41-existing-gallery-grid | 从正式首页测试空库、无匹配、刷新、版本切换、回原会话和重开。批次取消、来源失效和大数据共 33 个相关用例通过。按安卓同名三行表格与图表渲染，校正浅深色、月日、窄屏两行筛选及缩略图位置。真实数据仍按安卓预览四行。SDK 预览 3 个首页场景 151 步通过；5 种尺寸和颜色另测。 |
+| SpeechRecognitionScreen.kt、SystemSpeechProbe.kt | 二轮复查 | 本行所在提交 | media49-probe-in-app、platformMicrophone50 | 系统与云端入口都在用户发起时才询问麦克风。空结果、拒绝、调用报错和取消页面后返回的授权分别处理，录音失败不向用户抛原始系统消息。原生接口替身 8 项加相关测试共 31 项通过，补设备重开检查。 |
+| SpeechAccountVoices.kt、SpeechAccountVoiceSheet.kt | 二轮复查 | 本行所在提交 | media49-account-voices-in-app、platformVoiceCatalog50 | 空音色、访问被拒、取消、创建请求失败及异常状态码等 10 项通过。确认安卓本身每次最多取 500 条、5 页、20 秒超时。未发送真实服务请求。 |

@@ -8,7 +8,7 @@ import { CloudSpeechPlayer } from './CloudSpeechPlayer';
 import { utf8Bytes } from './Utf8';
 import { textSha256 } from './TextSha256';
 import { audio } from '@kit.AudioKit';
-import { abilityAccessCtrl,common } from '@kit.AbilityKit';
+import { abilityAccessCtrl,common,PermissionRequestResult } from '@kit.AbilityKit';
 import { http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
 import { deviceInfo } from '@kit.BasicServicesKit';
@@ -118,9 +118,25 @@ export class CloudVoiceDevice {
       this.diagnostics?.record('storage','speech.asr.configuration',engine);
       throw Error(this.context.resourceManager.getStringSync(this.failure(engine,'').id));
     }
-    const permission=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(this.context,['ohos.permission.MICROPHONE']);
+    let permission:PermissionRequestResult;
+    try{
+      permission=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(this.context,['ohos.permission.MICROPHONE']);
+    }catch(_){
+      if(token!==this.generation||!this.visible)return;
+      status('','audioUnavailable');
+      throw Error(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_recorder_init_failed').id));
+    }
     if(token!==this.generation||!this.visible)return;
-    if(permission.authResults.length!==1||permission.authResults[0]!==0)throw Error(this.context.resourceManager.getStringSync($r('app.string.speech_mic_permission').id));
+    if(permission?.authResults?.length!==1){
+      status('','audioUnavailable');
+      throw Error(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_recorder_init_failed').id));
+    }
+    if(permission.authResults[0]!==0){
+      status('','permissionDenied');
+      throw Error(this.context.resourceManager.getStringSync($r('app.string.speech_mic_permission').id));
+    }
+    status('','permissionGranted');
+    if(token!==this.generation||!this.visible)return;
     if(realtime(engine)){
       const socket=new RealtimeSpeechDevice(engine,account,automaticEndpoint===true);
       this.socket=socket;

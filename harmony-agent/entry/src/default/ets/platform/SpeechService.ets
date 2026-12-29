@@ -1,6 +1,6 @@
 import { speechRecognizer, textToSpeech } from '@kit.CoreSpeechKit';
 import { audio } from '@kit.AudioKit';
-import { common, abilityAccessCtrl } from '@kit.AbilityKit';
+import { common, abilityAccessCtrl, PermissionRequestResult } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { speechChunks, speechPlaybackCompleted } from '../../../main/ets/core/audio';
 import { VoiceStatus } from '../../../main/ets/core/speech/voiceSession';
@@ -29,10 +29,22 @@ export class SpeechService {
  }
  async start(context:common.UIAbilityContext,result:(text:string)=>void,status:VoiceStatus):Promise<void>{
   this.cancel();const request=this.generation;
-  const permission=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(context,['ohos.permission.MICROPHONE']);
+  let permission:PermissionRequestResult;
+  try{
+    permission=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(context,['ohos.permission.MICROPHONE']);
+  }catch(_){
+    if(request!==this.generation)return;
+    status('','audioUnavailable');
+    throw Error(context.resourceManager.getStringSync($r('app.string.voice_i18n_recorder_init_failed').id));
+  }
   if(request!==this.generation)return;
-  if(permission.authResults.length!==1||permission.authResults[0]!==0){
-   status('','permissionDenied');throw new Error(context.resourceManager.getStringSync($r('app.string.speech_mic_permission').id));
+  if(permission?.authResults?.length!==1){
+    status('','audioUnavailable');
+    throw Error(context.resourceManager.getStringSync($r('app.string.voice_i18n_recorder_init_failed').id));
+  }
+  if(permission.authResults[0]!==0){
+    status('','permissionDenied');
+    throw Error(context.resourceManager.getStringSync($r('app.string.speech_mic_permission').id));
   }
   status('','permissionGranted');
   if(request!==this.generation)return;
@@ -40,7 +52,11 @@ export class SpeechService {
   const gen=await this.engine(result,status);
   try{const capturer=await audio.createAudioCapturer({streamInfo:{samplingRate:audio.AudioSamplingRate.SAMPLE_RATE_16000,channels:audio.AudioChannel.CHANNEL_1,sampleFormat:audio.AudioSampleFormat.SAMPLE_FORMAT_S16LE,encodingType:audio.AudioEncodingType.ENCODING_TYPE_RAW},capturerInfo:{source:audio.SourceType.SOURCE_TYPE_MIC,capturerFlags:0}});if(gen!==this.generation){await capturer.release();return;}this.capturer=capturer;
    capturer.on('readData',(buffer:ArrayBuffer):void=>{if(gen!==this.generation)return;try{this.recognizer?.writeAudio(this.session,new Uint8Array(buffer));}catch(_){this.cancel();status('语音写入失败','failed');}});await capturer.start();if(gen===this.generation)this.timer=setTimeout(()=>{if(gen===this.generation)void this.finish();},60000);
-  }catch(e){if(gen===this.generation){this.cancel();status('','audioUnavailable');}throw e as Error;}
+  }catch(_){
+   if(gen!==this.generation)return;
+   this.cancel();status('','audioUnavailable');
+   throw Error(context.resourceManager.getStringSync($r('app.string.voice_i18n_recorder_init_failed').id));
+  }
  }
  async transcribe(pcm:Uint8Array,result:(text:string)=>void,status:VoiceStatus):Promise<void>{
   const gen=await this.engine(result,status);status('正在转写所选音频…');
