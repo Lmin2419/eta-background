@@ -62,6 +62,10 @@ export function previewReplyChunks(body:string):string[] {
     if(command==='compact-stop-48'||command==='compact-error-48'||command==='compact-save-48'){
       return [previewCompactionAnswer(command)];
     }
+    if(command==='catalog-49'||command==='revise-catalog-49'){
+      const initial=command==='catalog-49';
+      return ['```csv\nQuarter,Revenue\n'+(initial?'Spring,11':'Summer,22')+'\nQ1,1\nQ2,2\nQ3,3\nQ4,4\nQ5,5\nQ6,6\nQ7,7\n```\n\n'+(initial?'Initial catalog entry.':'Revised catalog entry.')];
+    }
     if(command==='table-48')return ["| Team | Count |\n| --- | ---: |\n", "| Gold | 42 |\n| Blue | 13 |"];
     if(command==='code-48')return ["```text\n", "copy the entire source\n", "line 48\n```"];
     if(command==='math-48')return ["$$n \\ge 10$$\n\n", "Inline $x^2$ and $y_1$."];
