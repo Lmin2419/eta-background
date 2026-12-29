@@ -110,5 +110,9 @@
   {
     "file": "data49-album-save.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data49-image-omission.json",
+    "page": "pages/FoundationPreview"
   }
 ]

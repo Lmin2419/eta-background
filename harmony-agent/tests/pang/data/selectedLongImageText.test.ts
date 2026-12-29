@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ConversationRepository,Conversation,ChatTurn } from '../../../entry/src/main/ets/core/conversations';
 import { AgentFileReferencePromptCodec } from '../../../entry/src/main/ets/core/eta/model/agentFileReferencePrompt';
-import { projectSelectedLongImageText } from '../../../entry/src/main/ets/core/pang/data/selectedLongImageText';
+import { composeLongImageText,projectSelectedLongImageText } from '../../../entry/src/main/ets/core/pang/data/selectedLongImageText';
 async function fixture(){let raw='';let i=0;const store={read:async()=>raw,write:async(v:string)=>{raw=v;}};const repo=new ConversationRepository(store,()=>String(++i),()=>1000);await repo.load();const id=await repo.create('synthetic-profile','chat');let turn=await repo.begin(id,'First own text','fixed-model','synthetic-profile','chat','first');await repo.finish(id,turn.turnId,'completed','First own answer');turn=await repo.begin(id,'Second own text','fixed-model','synthetic-profile','chat','second');await repo.finish(id,turn.turnId,'completed','Second own answer');const reopened=new ConversationRepository(store,()=>String(++i),()=>2000);await reopened.load();return reopened.get(id)!;}
 function withTurn(c:Conversation,patch:Partial<ChatTurn>):Conversation{return {...c,turns:c.turns.map((t,i)=>i===0?{...t,...patch}:t)};}
 function select(c:Conversation,ids:string[]){return projectSelectedLongImageText(c,{conversationId:c.id,messageIds:ids});}
@@ -26,4 +26,20 @@ test('original Android text bounds fail closed, and partial terminal reply remai
  const c=await fixture();assert.equal(select(withTurn(c,{reply:'x'.repeat(100_001)}),['first-assistant']),null);
  for(const status of ['stopped','failed','interrupted'] as const)assert.deepEqual(select(withTurn(c,{status,reply:'partial actual synthetic answer'}),['first-assistant']),[{speaker:'assistant',text:'partial actual synthetic answer'}]);
  const turns=Array.from({length:4},(_,i)=>({...c.turns[0],id:'big-'+i,reply:'x'.repeat(100_000)}));assert.equal(select({...c,turns},turns.map(t=>t.id+'-assistant')),null);
+});
+
+test('article shows the omitted picture count only for the sender, with Android paragraph spacing',async()=>{
+ const c=await fixture(),attachments=['00000000-0000-0000-0000-000000000001.png~private.png',
+  '00000000-0000-0000-0000-000000000002.pdf~private.pdf','00000000-0000-0000-0000-000000000003.heic~private.heic'];
+ for(const request of ['','note']){
+  const input=withTurn(c,{request,attachments,reply:'reply'});
+  const blocks=select(input,['first-user','first-assistant'])!;
+  assert.deepEqual(blocks,[{speaker:'user',text:request,omittedImages:2},{speaker:'assistant',text:'reply'}]);
+  assert.throws(()=>composeLongImageText(blocks,()=>''),/localized/);
+  composeLongImageText(blocks,n=>'Images not included: '+n);
+  assert.equal(blocks[0].text,(request?'note\n\n':'')+'Images not included: 2');
+  assert.equal(blocks[1].text,'reply');
+  assert.equal(JSON.stringify(blocks).includes('private.'),false);
+  assert.equal(input.turns[0].request,request);
+ }
 });
