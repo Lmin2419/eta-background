@@ -117,8 +117,8 @@ export class FoundationHost {
         return result.index===1 && visible();
       } catch (_) {return false;}
     };
-    const cloudSpeech=new CloudSpeechStore(new DatabaseDocumentStorage(db,'speech_account'),new AssetSecretStorage(),uuid);
-    const cloudVoice=new CloudVoiceDevice(context,cloudSpeech,new DatabaseDocumentStorage(db,'speech_oss_cleanup'),uuid);
+    const cloudSpeech=new CloudSpeechStore(new DatabaseDocumentStorage(db,'speech_account'),new AssetSecretStorage(),uuid,profiles);
+    const cloudVoice=new CloudVoiceDevice(context,cloudSpeech,new DatabaseDocumentStorage(db,'speech_oss_cleanup'),uuid,diagnostics);
     const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context));
     const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'));
     const dependencies: FoundationDependencies = {

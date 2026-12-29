@@ -1,0 +1,124 @@
+{
+  "string": [
+    {
+      "name": "speech_asr_deepseek",
+      "value": "DeepSeek · 语音识别"
+    },
+    {
+      "name": "speech_asr_mimo",
+      "value": "Mimo"
+    },
+    {
+      "name": "speech_asr_model",
+      "value": "识别模型"
+    },
+    {
+      "name": "speech_asr_note_deepseek",
+      "value": "录音结束后返回文字，不提供实时预览或停顿自动发送。单次最长 120 秒、最大 8 MiB，语种自动识别。"
+    },
+    {
+      "name": "speech_asr_note_mimo",
+      "value": "使用 Mimo 语音识别模型，录音完成后返回文字；点击完成或松手结束录音，不提供实时预览。"
+    },
+    {
+      "name": "speech_asr_note_openai",
+      "value": "录音结束后上传 WAV 至 /audio/transcriptions 转写，不提供实时预览或停顿自动发送。"
+    },
+    {
+      "name": "speech_asr_openai",
+      "value": "OpenAI 兼容 · 音频转写"
+    },
+    {
+      "name": "speech_deepseek_asr_connection_note",
+      "value": "填写 DeepSeek API Key，无需配置 OSS；若留空且已在模型提供商中配置 DeepSeek，将自动复用其凭据。"
+    },
+    {
+      "name": "speech_deepseek_asr_connection_note_with_provider",
+      "value": "已检测到模型提供商中的 DeepSeek 凭据，API Key 留空将自动复用，也可填写独立 Key 覆盖；无需配置 OSS。"
+    },
+    {
+      "name": "speech_language_auto",
+      "value": "自动识别"
+    },
+    {
+      "name": "speech_language_chinese",
+      "value": "中文"
+    },
+    {
+      "name": "speech_language_english",
+      "value": "英文"
+    },
+    {
+      "name": "speech_mimo_asr_connection_note",
+      "value": "使用Mimo 开放平台的 API Key。自定义地址填写包含 /v1 的 API 基础地址，不附加接口路径；无需配置 OSS。"
+    },
+    {
+      "name": "speech_openai_asr_connection_note",
+      "value": "填写 API Key 与包含 /v1 的基础地址（不附加 /audio/transcriptions），兼容 OpenAI、Groq、硅基流动及中转网关。"
+    },
+    {
+      "name": "speech_recognition_language",
+      "value": "识别语言"
+    },
+    {
+      "name": "voice_i18n_config_base_url_invalid",
+      "value": "服务地址须为不含认证信息和查询参数的 HTTPS 地址"
+    },
+    {
+      "name": "voice_i18n_deepseek_asr_failed",
+      "value": "DeepSeek 语音识别失败，请检查服务权限和配置"
+    },
+    {
+      "name": "voice_i18n_deepseek_asr_invalid_result",
+      "value": "DeepSeek 未返回有效的识别结果"
+    },
+    {
+      "name": "voice_i18n_deepseek_asr_size_limit",
+      "value": "录音超过 DeepSeek 识别接口 8 MiB 限制"
+    },
+    {
+      "name": "voice_i18n_field_asr_model",
+      "value": "识别模型"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_abnormal_finish",
+      "value": "MiMo 未正常完成语音识别"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_content_filter",
+      "value": "MiMo 未能处理这段录音，请重试"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_failed",
+      "value": "MiMo 语音识别失败，请检查服务权限和配置"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_incomplete",
+      "value": "MiMo 识别结果不完整，请缩短录音后重试"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_invalid_result",
+      "value": "MiMo 返回了无效的识别结果"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_no_result",
+      "value": "MiMo 未返回识别结果"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_size_limit",
+      "value": "录音超过 Mimo 识别接口的大小限制"
+    },
+    {
+      "name": "voice_i18n_openai_asr_failed",
+      "value": "语音识别失败，请检查模型权限和配置"
+    },
+    {
+      "name": "voice_i18n_openai_asr_invalid_result",
+      "value": "语音识别服务未返回有效文本"
+    },
+    {
+      "name": "voice_i18n_openai_asr_size_limit",
+      "value": "录音超过语音识别接口 25 MiB 限制"
+    }
+  ]
+}

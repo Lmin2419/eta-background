@@ -22,5 +22,9 @@
   {
     "file": "media48-word-pages-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-asr-providers-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

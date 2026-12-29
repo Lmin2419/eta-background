@@ -1,9 +1,11 @@
 // Adapted from agent/voice/{FileSpeechRecognition,OssSpeechSigner,SpeechOssUpload}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { SecretStorage } from '../profiles';
+import { AsrConnections, AsrProvider, activeConnection, asrDefaults, isProviderEngine, providerTranscript, validConnection } from './providerAsr';
+import { utf8Size } from '../eta/searchSuggestionsBudget';
+import { ProfileRepository, SecretStorage } from '../profiles';
 import { ConversationStorage } from '../conversations';
 
-export type SpeechEngine='system'|'flash'|'file';
+export type SpeechEngine='system'|'flash'|'file'|AsrProvider;
 export interface OssConfig {
   region:string;
   endpoint:string;
@@ -16,6 +18,7 @@ export interface CloudAccount {
   international:boolean;
   key:string;
   oss:OssConfig;
+  asr?:AsrConnections;
 }
 export const emptyCloud=():CloudAccount=>({international:false,key:'',oss:{region:'cn-beijing',
   endpoint:'https://oss-cn-beijing.aliyuncs.com',bucket:'',prefix:'eta-speech/',accessId:'',accessSecret:''}});
@@ -27,6 +30,7 @@ export function validOss(oss:OssConfig):boolean{
     /^[A-Za-z0-9_-]+$/.test(oss.accessId)&&validHeader(oss.accessSecret);
 }
 export function cloudReady(engine:SpeechEngine,account:CloudAccount):boolean{
+  if(isProviderEngine(engine))return !!account?.asr&&validConnection(engine,account.asr[engine]);
   return engine==='system'||!!account&&typeof account.international==='boolean'&&validHeader(account.key)&&(engine==='flash'||engine==='file'&&validOss(account.oss));
 }
 
@@ -34,7 +38,48 @@ export function cloudReady(engine:SpeechEngine,account:CloudAccount):boolean{
  * the replacement ASSET entry before removing the previous one. */
 export class CloudSpeechStore {
   private tail:Promise<void>=Promise.resolve();
-  constructor(private pointer:ConversationStorage,private secrets:SecretStorage,private uuid:()=>string){}
+  constructor(private pointer:ConversationStorage,private secrets:SecretStorage,private uuid:()=>string,private profiles?:ProfileRepository){}
+  /** The native ASSET store accepts at most 1024 bytes per item. Publish
+   * the manifest last, so a failed write never shadows the old alias. */
+  private async writeAsset(name:string,value:string):Promise<void>{
+    if(utf8Size(value)<=1024){await this.secrets.put(name,value);return;}
+    let count=0,chunk='',size=0;
+    const stage=async()=>{await this.secrets.put(name+'-'+count,chunk);count++;};
+    try{
+      for(const char of value){
+        const bytes=utf8Size(char);
+        if(size+bytes>1024){await stage();chunk='';size=0;}
+        chunk+=char;size+=bytes;
+      }
+      if(chunk)await stage();
+      await this.secrets.put(name,'parts:'+count);
+    }catch(e){
+      while(count)await this.secrets.remove(name+'-'+ --count).catch(()=>{});
+      throw e;
+    }
+  }
+  private async readAsset(name:string,remove=false):Promise<string>{
+    const value=await this.secrets.get(name);
+    let data=value;
+    if(/^parts:[0-9]+$/.test(value)){
+      const parts=Number(value.slice(6));
+      if(!Number.isSafeInteger(parts)||parts<=1)throw Error('speech credentials');
+      data='';
+      for(let i=0;i<parts;i++){
+        if(remove)await this.secrets.remove(name+'-'+i);
+        else data+=await this.secrets.get(name+'-'+i);
+      }
+    }
+    if(remove)await this.secrets.remove(name);
+    return data;
+  }
+  async effective(engine:SpeechEngine,account?:CloudAccount):Promise<CloudAccount>{
+    const saved=account||await this.read();
+    if(!isProviderEngine(engine))return saved;
+    const asr=saved.asr||asrDefaults();
+    const result=await activeConnection(engine,asr[engine],this.profiles);
+    return {...saved,asr:{...asr,[engine]:result}};
+  }
   private async alias():Promise<string>{
     const name=await this.pointer.read()||'';
     if(name&&!/^speech-[a-zA-Z0-9_-]{1,80}$/.test(name))throw Error('speech credentials');
@@ -44,22 +89,26 @@ export class CloudSpeechStore {
     const name=await this.alias();
     if(!name)return emptyCloud();
     let account:CloudAccount;
-    try{account=JSON.parse(await this.secrets.get(name)) as CloudAccount;}
+    try{account=JSON.parse(await this.readAsset(name)) as CloudAccount;}
     catch(_){throw Error('speech credentials');}
     if(!account||typeof account.key!=='string'||typeof account.international!=='boolean'||!account.oss)throw Error('speech credentials');
+    if(account.asr&&(!validConnection('mimo',account.asr.mimo,false)||!validConnection('deepseek',account.asr.deepseek,false)||
+      !validConnection('openai',account.asr.openai,false)))throw Error('speech credentials');
     return account;
   }
   save(change:Partial<CloudAccount>):Promise<void>{
-    const patch={...change,...(change.oss?{oss:{...change.oss}}:{})};
+    const patch={...change,...(change.asr?{asr:JSON.parse(JSON.stringify(change.asr)) as AsrConnections}:{}),...(change.oss?{oss:{...change.oss}}:{})};
     const next=this.tail.then(async()=>{
       const old=await this.alias(),account={...await this.read(),...patch};
       if((account.key&&!validHeader(account.key))||typeof account.international!=='boolean'||patch.oss&&!validOss(patch.oss))throw Error('speech credentials');
+      if(account.asr&&(!validConnection('mimo',account.asr.mimo,false)||!validConnection('deepseek',account.asr.deepseek,false)||
+        !validConnection('openai',account.asr.openai,false)))throw Error('speech credentials');
       const name='speech-'+this.uuid();
       if(name===old||!/^speech-[a-zA-Z0-9_-]{1,80}$/.test(name))throw Error('speech credentials');
-      await this.secrets.put(name,JSON.stringify(account));
+      await this.writeAsset(name,JSON.stringify(account));
       try{await this.pointer.write(name);}
-      catch(e){await this.secrets.remove(name).catch(()=>{});throw e;}
-      if(old)await this.secrets.remove(old).catch(()=>{});
+      catch(e){await this.readAsset(name,true).catch(()=>{});throw e;}
+      if(old)await this.readAsset(old,true).catch(()=>{});
     });
     this.tail=next.catch(()=>{});
     return next;
@@ -143,6 +192,12 @@ export class CloudSpeech {
     const auth={Authorization:'Bearer '+account.key};
     try{
       const wav=asWav(pcm);
+      if(isProviderEngine(engine)){
+        try{
+          const text=await providerTranscript(engine,account.asr![engine],wav,this.crypto,http,this.uuid);
+          check();return text;
+        }finally{wav.fill(0);}
+      }
       if(engine==='flash'){
         const audio={type:'input_audio',input_audio:{data:'data:audio/wav;base64,'+this.crypto.base64(wav)}};
         const body=JSON.stringify({model:'qwen3-asr-flash',stream:false,messages:[{role:'user',content:[audio]}],asr_options:{enable_itn:true}});

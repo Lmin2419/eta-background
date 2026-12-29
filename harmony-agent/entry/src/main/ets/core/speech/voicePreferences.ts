@@ -15,7 +15,7 @@ export function voiceDefaults():VoicePreferences {
   return {engine:'system',recognition:true,synthesis:false,speed:1,autoSpeak:false,continuous:true};
 }
 function validated(value:VoicePreferences):VoicePreferences {
-  if(!value||value.engine!==undefined&&!['system','file','flash'].includes(value.engine)||typeof value.recognition!=='boolean'||typeof value.synthesis!=='boolean'||typeof value.autoSpeak!=='boolean'||
+  if(!value||value.engine!==undefined&&!['system','file','flash','deepseek','mimo','openai'].includes(value.engine)||typeof value.recognition!=='boolean'||typeof value.synthesis!=='boolean'||typeof value.autoSpeak!=='boolean'||
     typeof value.continuous!=='boolean'||!Number.isFinite(value.speed)||value.speed<0.5||value.speed>2)throw Error('speech preferences');
   return {engine:value.engine||'system',recognition:value.recognition,synthesis:value.synthesis,speed:value.speed,autoSpeak:value.autoSpeak,continuous:value.continuous};
 }

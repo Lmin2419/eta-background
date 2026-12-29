@@ -193,7 +193,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     put:async(alias:string,value:string)=>{speechEntries.set(alias,value);},
     get:async(alias:string)=>speechEntries.get(alias)||'',
     remove:async(alias:string)=>{speechEntries.delete(alias);}
-  },()=>String(++nextSpeechEntry));
+  },()=>String(++nextSpeechEntry),profiles);
   controller = new FoundationController({ cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
     voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     // The home journey must have the same route as the app, with predictable
