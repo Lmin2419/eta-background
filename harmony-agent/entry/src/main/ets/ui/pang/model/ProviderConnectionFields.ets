@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderConnectionFields.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { providerTextFp } from '../../../core/pang/model/providerSizing';
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
@@ -32,6 +33,10 @@ export struct ProviderConnectionFields {
       this.keyOwner=owner;this.typedKey=new TypedText();this.reveal=false;
     }
     if(this.state.editor.busy)this.reveal=false;
+  }
+  private fieldSize(base:number=F.Body1):number{
+    const ui=this.getUIContext();
+    return providerTextFp(base,base===F.Footnote1?25:27,ui.px2vp(ui.fp2px(base))/base);
   }
   private options():ProviderWireOption[]{
     return providerWireOptions(this.state.editor.draft.isBuiltIn===true,this.state.editor.draft.protocol||'chat_completions');
@@ -90,15 +95,15 @@ export struct ProviderConnectionFields {
   @Builder private name(){
     Column(){
       if(this.stacked()){
-        Text($r('app.string.ui_name_1be7ae')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
+        Text($r('app.string.ui_name_1be7ae')).fontSize(this.fieldSize(F.Footnote1)).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
       }
       Row({space:this.stacked()?S.Dp0:S.Dp8}){
         if(!this.stacked()){
-          Text($r('app.string.ui_name_1be7ae')).layoutWeight(42).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+          Text($r('app.string.ui_name_1be7ae')).layoutWeight(42).fontSize(this.fieldSize()).fontColor($r('app.color.miuix_on_surface'))
         }
         TextInput({text:this.typedName.show(this.state.editor.draft.name),placeholder:$r('app.string.form_required')})
           .padding(S.Dp0).placeholderColor($r('app.color.pang_text_tertiary')).caretColor($r('app.color.pang_text_primary'))
-          .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(58).constraintSize({minHeight:S.Dp48})
+          .fontSize(this.fieldSize()).fontColor($r('app.color.miuix_on_surface')).layoutWeight(58).constraintSize({minHeight:S.Dp48})
           .backgroundColor($r('app.color.eta_transparent')).enabled(!this.state.editor.busy)
           .id('provider-name').onChange((v:string)=>this.controller?.editor.text('name',this.typedName.typed(v)))
         if(this.state.editor.draft.name&&!this.state.editor.busy){this.clear('name')}
@@ -116,10 +121,10 @@ export struct ProviderConnectionFields {
           onSelectedIndexChange:(index:number)=>this.choose(index)})
       }
       Column(){
-        Text($r('app.string.eta_provider_base_url')).width('100%').fontSize(F.Footnote1)
+        Text($r('app.string.eta_provider_base_url')).width('100%').fontSize(this.fieldSize(F.Footnote1))
           .fontColor($r('app.color.miuix_on_surface_variant_summary'))
         Row(){
-          TextArea({text:this.typedUrl.show(this.state.editor.draft.baseUrl),placeholder:'https://'}).fontSize(F.Body1)
+          TextArea({text:this.typedUrl.show(this.state.editor.draft.baseUrl),placeholder:'https://'}).fontSize(this.fieldSize())
             .padding(S.Dp0).placeholderColor($r('app.color.pang_text_tertiary')).caretColor($r('app.color.pang_text_primary'))
             .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.eta_transparent'))
             .enabled(!this.state.editor.busy).id('provider-base-url').layoutWeight(1)
@@ -132,7 +137,7 @@ export struct ProviderConnectionFields {
             .margin({bottom:S.Dp8})
         }
         if(this.addressIssue()){
-          Text(this.addressIssue()!).id('provider-address-error').fontSize(F.Footnote1)
+          Text(this.addressIssue()!).id('provider-address-error').fontSize(this.fieldSize(F.Footnote1))
             .fontColor($r('app.color.miuix_error')).width('100%')
         }
         if(!this.state.editor.draft.baseUrl.trim()){
@@ -141,18 +146,18 @@ export struct ProviderConnectionFields {
         }
         Divider().color($r('app.color.eta_preference_divider'))
         if(this.stacked()){
-          Text($r('app.string.eta_provider_api_key')).width('100%').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          Text($r('app.string.eta_provider_api_key')).width('100%').fontSize(this.fieldSize(F.Footnote1)).fontColor($r('app.color.miuix_on_surface_variant_summary'))
             .id(this.state.editor.draft.apiKey?'provider-key-present':'provider-key-empty').margin({top:S.Dp6})
         }
         Row({space:this.stacked()?S.Dp0:S.Dp8}){
           if(!this.stacked()){
-            Text($r('app.string.eta_provider_api_key')).layoutWeight(42).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+            Text($r('app.string.eta_provider_api_key')).layoutWeight(42).fontSize(this.fieldSize()).fontColor($r('app.color.miuix_on_surface'))
             .id(this.state.editor.draft.apiKey?'provider-key-present':'provider-key-empty')
           }
           TextInput({text:this.typedKey.show(this.state.editor.draft.apiKey)}).type(InputType.Password).showPasswordIcon(false)
             .enableAutoFill(false).showPassword(this.reveal).padding(S.Dp0)
             .caretColor($r('app.color.pang_text_primary'))
-            .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(58).constraintSize({minHeight:S.Dp48})
+            .fontSize(this.fieldSize()).fontColor($r('app.color.miuix_on_surface')).layoutWeight(58).constraintSize({minHeight:S.Dp48})
             .backgroundColor($r('app.color.eta_transparent')).enabled(!this.state.editor.busy)
             .id('provider-api-key').onChange((v:string)=>this.controller?.editor.text('apiKey',this.typedKey.typed(v)))
           Button({type:ButtonType.Normal}){
@@ -166,30 +171,30 @@ export struct ProviderConnectionFields {
         if(this.state.editor.draft.geminiVertex){
           Divider().color($r('app.color.eta_preference_divider'))
           if(this.stacked()){
-            Text($r('app.string.provider_vertex_project_label')).width('100%').fontSize(F.Footnote1).margin({top:S.Dp6})
+            Text($r('app.string.provider_vertex_project_label')).width('100%').fontSize(this.fieldSize(F.Footnote1)).margin({top:S.Dp6})
               .fontColor($r('app.color.miuix_on_surface_variant_summary'))
           }
           Row({space:this.stacked()?S.Dp0:S.Dp8}){
             if(!this.stacked()){
-              Text($r('app.string.provider_vertex_project_label')).layoutWeight(42).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+              Text($r('app.string.provider_vertex_project_label')).layoutWeight(42).fontSize(this.fieldSize()).fontColor($r('app.color.miuix_on_surface'))
             }
             TextInput({text:this.typedProject.show(this.state.editor.draft.vertexProject||'')})
-              .layoutWeight(this.stacked()?1:58).constraintSize({minHeight:S.Dp48}).padding(S.Dp0).id('provider-vertex-project').fontSize(F.Body1).enabled(!this.state.editor.busy)
+              .layoutWeight(this.stacked()?1:58).constraintSize({minHeight:S.Dp48}).padding(S.Dp0).id('provider-vertex-project').fontSize(this.fieldSize()).enabled(!this.state.editor.busy)
               .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.eta_transparent'))
               .onChange((value:string)=>this.controller?.editor.text('vertexProject',this.typedProject.typed(value)))
             if(this.state.editor.draft.vertexProject&&!this.state.editor.busy){this.clear('project')}
           }.width('100%').constraintSize({minHeight:S.Dp48}).margin({bottom:this.stacked()?S.Dp6:S.Dp0})
           Divider().color($r('app.color.eta_preference_divider'))
           if(this.stacked()){
-            Text('Location').width('100%').fontSize(F.Footnote1).margin({top:S.Dp6})
+            Text('Location').width('100%').fontSize(this.fieldSize(F.Footnote1)).margin({top:S.Dp6})
               .fontColor($r('app.color.miuix_on_surface_variant_summary'))
           }
           Row({space:this.stacked()?S.Dp0:S.Dp8}){
             if(!this.stacked()){
-              Text('Location').layoutWeight(42).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+              Text('Location').layoutWeight(42).fontSize(this.fieldSize()).fontColor($r('app.color.miuix_on_surface'))
             }
             TextInput({text:this.typedLocation.show(this.state.editor.draft.vertexLocation||''),placeholder:'global'})
-              .layoutWeight(this.stacked()?1:58).constraintSize({minHeight:S.Dp48}).padding(S.Dp0).id('provider-vertex-location').fontSize(F.Body1).enabled(!this.state.editor.busy)
+              .layoutWeight(this.stacked()?1:58).constraintSize({minHeight:S.Dp48}).padding(S.Dp0).id('provider-vertex-location').fontSize(this.fieldSize()).enabled(!this.state.editor.busy)
               .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.eta_transparent'))
               .onChange((value:string)=>this.controller?.editor.text('vertexLocation',this.typedLocation.typed(value)))
             if(this.state.editor.draft.vertexLocation&&!this.state.editor.busy){this.clear('location')}

@@ -1,3 +1,4 @@
+import { providerTextFp, providerSideInset } from '../../../core/pang/model/providerSizing';
 import { providerStatusText } from './ProviderStatus';
 import { customBodyError } from '../../../core/pang/model/customBody';
 import { ProviderCustomBody } from './ProviderCustomBody';
@@ -193,12 +194,12 @@ export struct ModelProviderDetailScreen {
     }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp12})
   }
   @Builder private config(){Column(){
-    ProviderSection({title:$r('app.string.ui_connection_configuration_7d057b'),content:() => { this.connection(); }})
+    ProviderSection({formCaption:true,title:$r('app.string.ui_connection_configuration_7d057b'),content:() => { this.connection(); }})
     ProviderHeadersEditor({state:this.state,controller:this.controller})
-    ProviderSection({title:$r('app.string.provider_i18n_custom_body'),content:()=>{
+    ProviderSection({formCaption:true,title:$r('app.string.provider_i18n_custom_body'),content:()=>{
       this.requestBody()
     }})
-    ProviderSection({title:$r('app.string.ui_preferences_and_strategies_2abd3c'),content:() => { this.preferences(); }})
+    ProviderSection({formCaption:true,title:$r('app.string.ui_preferences_and_strategies_2abd3c'),content:() => { this.preferences(); }})
     if(this.state.editor.draft.id){this.savedActions()}else{this.status()}
     Blank().height(S.Dp24)
   }.width('100%')}
@@ -208,18 +209,18 @@ export struct ModelProviderDetailScreen {
       change:(v:string)=>this.controller?.editor.text('customBody',v) }).padding({left:S.Dp16,right:S.Dp16,top:10,bottom:10})
   }
   @Builder private tabs(){
-    Row({space:S.Dp4}){
+    Row(){
       Button({type:ButtonType.Capsule}){
-        Text($r('app.string.page_configuration_d7d7ce')).fontSize(F.Body1)
+        Text($r('app.string.page_configuration_d7d7ce')).fontSize(this.providerText(S.Dp15)).lineHeight(S.Dp20).fontWeight(FontWeight.Medium)
           .fontColor(this.highlighted('config')?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
       }.layoutWeight(1).backgroundColor(this.highlighted('config')?$r('app.color.pang_tools_segment_selection'):$r('app.color.eta_transparent'))
-        .constraintSize({minHeight:S.Dp40}).padding({top:S.Dp4,bottom:S.Dp4}).id('provider-config-tab').onClick(()=>this.controller?.editor.tab('config'))
+        .constraintSize({minHeight:S.Dp38}).padding({top:S.Dp5,bottom:S.Dp5}).id('provider-config-tab').onClick(()=>this.controller?.editor.tab('config'))
       Button({type:ButtonType.Capsule}){
-        Text($r('app.string.page_model_98fd0c')).fontSize(F.Body1)
+        Text($r('app.string.page_model_98fd0c')).fontSize(this.providerText(S.Dp15)).lineHeight(S.Dp20).fontWeight(FontWeight.Medium)
           .fontColor(this.highlighted('models')?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
       }.layoutWeight(1).backgroundColor(this.highlighted('models')?$r('app.color.pang_tools_segment_selection'):$r('app.color.eta_transparent'))
-        .constraintSize({minHeight:S.Dp40}).padding({top:S.Dp4,bottom:S.Dp4}).id('provider-models-tab').onClick(()=>this.controller?.editor.tab('models'))
-    }.width('100%').borderRadius(S.Dp28).padding(S.Dp2).backgroundColor($r('app.color.pang_control_fill'))
+        .constraintSize({minHeight:S.Dp38}).padding({top:S.Dp5,bottom:S.Dp5}).id('provider-models-tab').onClick(()=>this.controller?.editor.tab('models'))
+    }.width('100%').borderRadius(S.Dp28).padding(S.Dp3).backgroundColor($r('app.color.pang_control_fill'))
       .id('provider-tabs')
       .onAreaChange((_old:Area,area:Area)=>{this.tabWidth=Number(area.width);})
       .gesture(PanGesture({direction:PanDirection.Horizontal})
@@ -239,7 +240,7 @@ export struct ModelProviderDetailScreen {
   }
   @Builder private body(){
     Column(){
-      if(this.state.editor.draft.id){Column(){this.tabs()}.padding({left:S.Dp16,right:S.Dp16,top:S.Dp16,bottom:S.Dp12})}
+      if(this.state.editor.draft.id){Column(){this.tabs()}.padding(S.Dp16)}
       Column(){
         if(this.state.editor.tab==='models'&&this.state.editor.draft.id){
           ProviderModelsTab({state:this.state,controller:this.controller})
@@ -251,16 +252,13 @@ export struct ModelProviderDetailScreen {
   }
   @Builder private backButton(){MiuixBackButton({chevron:true,onAction:()=>this.controller?.back()})}
   // Android's compact 16sp heading scales nonlinearly to 27dp at 200%.
-  private compactTitleSize():number{
+  private providerText(base:number):number{
     const ui=this.getUIContext();
-    const scale=ui.px2vp(ui.fp2px(16))/16;
-    if(!Number.isFinite(scale)||scale<=1.3)return 16;
-    const length=scale>=2?27*scale/2:16*1.3+(27-16*1.3)*(scale-1.3)/0.7;
-    return length/scale;
+    return providerTextFp(base,27,ui.px2vp(ui.fp2px(base))/base);
   }
   @Builder private bar(){
     AdaptiveTopAppBar({title:this.state.editor.draft.id?(this.state.editor.persistedName??$r('app.string.route_provider_details')):$r('app.string.route_new_provider'),
-      compact:true,settingsInsets:true,toolbarTitleSize:this.compactTitleSize(),wide:this.widthVp>=P.WideScreenMinWidth,
+      compact:true,settingsInsets:true,toolbarTitleSize:this.providerText(F.Body1),wide:this.widthVp>=P.WideScreenMinWidth,
       navigationIcon:()=>{this.backButton();},
       actions:()=>{this.saveNew();}})
   }
@@ -275,7 +273,7 @@ export struct ModelProviderDetailScreen {
           }.width('100%').height('100%').justifyContent(FlexAlign.Center)
         }else{this.body()}
       }.width('100%').layoutWeight(1)
-        .padding({left:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2),right:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2)})
+        .padding({left:providerSideInset(this.widthVp),right:providerSideInset(this.widthVp)})
     }.width('100%').height('100%').backgroundColor($r('app.color.eta_settings_background'))
       .onAreaChange((_old,area)=>{const width=Number(area.width);if(Number.isFinite(width)&&this.widthVp!==width)this.widthVp=width;})
   }
