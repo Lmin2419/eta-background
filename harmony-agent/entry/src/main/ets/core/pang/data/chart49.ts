@@ -49,10 +49,11 @@ export interface PlotPoint { x:number;y:number;label:string;arc:string }
 export interface GridLine { y:number;label:string;origin:boolean }
 export interface PlotLayout { baseline:number;step:number;left:number;line:string;fill:string;dots:PlotPoint[];grid:GridLine[];radius:number }
 export function plotLayout(chart:LocalChart,points:ChartMark[],width:number,height:number,
-    row:number,scale:number):PlotLayout{
+    row:number,scale:number,measure?:(text:string)=>number):PlotLayout{
   const ticks=chartTicks(points),top=ticks[ticks.length-1],bottom=ticks[0];
   const labels=ticks.map(tickLabel);
-  const gutter=Math.min(width*.32,10+row*.54*Math.max(...labels.map(label=>label.length)));
+  const margin=Math.max(...labels.map(label=>measure?measure(label):row*.48*label.length));
+  const gutter=Math.min(width*.32,10+margin);
   const y=(value:number)=>row*1.5+(top-value)/(top-bottom)*Math.max(0,height-4*row);
   const step=(width-gutter)/points.length,baseline=y(0);
   const coord=(x:number,y:number)=>(x*scale)+' '+(y*scale);
