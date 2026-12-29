@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "role_qr_hint",
+      "value": "To import this card, choose the QR image under Import in the character library."
+    },
+    {
+      "name": "role_qr_image",
+      "value": "Shareable QR code for %1$s"
+    },
+    {
+      "name": "role_qr_large",
+      "value": "This card has too much text for one QR code. Export a file to share the full card."
+    },
+    {
+      "name": "role_qr_send",
+      "value": "Share image"
+    },
+    {
+      "name": "role_qr_title",
+      "value": "Character QR Code"
+    },
+    {
+      "name": "role_qr_use_link",
+      "value": "This card exceeds QR capacity. Share the full text as a character link."
+    }
+  ]
+}

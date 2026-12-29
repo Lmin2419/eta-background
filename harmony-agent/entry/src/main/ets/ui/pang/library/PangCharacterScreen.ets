@@ -9,6 +9,7 @@ import { defaultCharacter } from '../../../core/pang/library/defaultCharacter';
 import { EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
 import { CardFormat } from '../../../core/pang/library/characterExport';
 import { saveCharacter } from '../../../platform/CharacterExport';
+import { CharacterQrPreference } from './CharacterQrPreference';
 import { CharacterSharePreference } from './CharacterSharePreference';
 import { CharacterImportActions } from './CharacterImportDialog';
 import { CharacterEditorFields,CharacterFieldPage } from './CharacterEditorFields';
@@ -537,6 +538,9 @@ export struct PangCharacterScreen {
        onAction:()=>{void this.exportCharacter('json');}})
      this.divide()
      CharacterSharePreference({role:this.selected,controller:this.controller,isEnabled:!this.busy,
+       exportFile:()=>{void this.exportCharacter('json');},onFailure:()=>{this.outcome($r('app.string.character_error_export'));}})
+     this.divide()
+     CharacterQrPreference({role:this.selected,controller:this.controller,isEnabled:!this.busy,
        exportFile:()=>{void this.exportCharacter('json');},onFailure:()=>{this.outcome($r('app.string.character_error_export'));}})
    }
  }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)

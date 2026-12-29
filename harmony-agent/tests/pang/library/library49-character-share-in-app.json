@@ -159,6 +159,63 @@
         "id": "character-fixture-shared-link"
       },
       "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "character-qr-open"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "character-qr-open"
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "id": "character-qr-image"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "character-qr-info",
+        "text": "在角色库点「导入」，选择这张二维码图片即可预览角色。"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "character-qr-share",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "id": "character-qr-save",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "ShareQr"
+    },
+    {
+      "tap": {
+        "id": "character-qr-close"
+      },
+      "settle": 1.6
+    },
+    {
+      "expectMissing": {
+        "id": "character-qr-image"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-share-link"
+      },
+      "timeout": 20
     }
   ]
 }
