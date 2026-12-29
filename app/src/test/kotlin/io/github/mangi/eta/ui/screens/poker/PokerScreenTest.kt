@@ -13,7 +13,6 @@ import io.github.mangi.eta.agent.poker.PokerPhase
 import io.github.mangi.eta.agent.poker.PokerScore
 import io.github.mangi.eta.agent.poker.PokerState
 import io.github.mangi.eta.agent.poker.PokerStep
-import io.github.mangi.eta.agent.poker.PokerStyle
 import io.github.mangi.eta.agent.poker.PokerTable
 import io.github.mangi.eta.agent.poker.PokerTrouble
 import io.github.mangi.eta.ui.app.DeviceModeScreens
@@ -43,7 +42,7 @@ class PokerScreenTest {
                 panel.advance(5)
             }
         }) {
-            PokerScreen(state, installed, { events += "start" }, { events += "stop" }, { events += it.name },
+            PokerScreen(state, installed, { events += "start" }, { events += "stop" },
                 { events += "download" }, { events += "permissions" }, { events += "back" })
         }
     }
@@ -58,21 +57,23 @@ class PokerScreenTest {
             seen.has(R.string.poker_idle)
             seen.has(R.string.poker_offline_note)
             tap(app.getString(R.string.poker_start))
-            tap(app.getString(R.string.poker_style_aggressive))
+            seen.has(R.string.poker_model_none)
             tap(app.getString(R.string.poker_game))
             tap(app.getString(R.string.poker_background))
         }
-        assertEquals(listOf("start", "AGGRESSIVE", "download", "permissions"), events)
+        assertEquals(listOf("start", "download", "permissions"), events)
     }
 
     @Test fun whilePlaying() {
         val table = PokerTable(Card.parse("As Kd"), Card.parse("2h 7c Kc"), true, null, null, null, null, 40, 80, 160, 5400, 3)
         val step = PokerStep(table, PokerDecision(PokerMove.RAISE, 0.71, 0.2, 80), null, 12, 14, 6, 190)
-        val score = PokerScore(games = 1, hands = 12, decisions = 17, startStack = 5000, stack = 5400, last = step, totalMs = 2040, slowestMs = 279)
+        val score = PokerScore(games = 1, hands = 12, decisions = 17, byModel = 15, startStack = 5000, stack = 5400, last = step, totalMs = 2040, slowestMs = 279)
         val picture = Bitmap.createBitmap(412, 916, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF14603C.toInt()) }
-        show("playing", PokerState(PokerPhase.PLAYING, PokerStyle.STEADY, score, picture = picture), installed = true) { seen, tap ->
+        show("playing", PokerState(PokerPhase.PLAYING, "some-model", score, picture = picture), installed = true) { seen, tap ->
             seen.has(R.string.poker_playing)
             seen.has(R.string.poker_hands_value, 12, 17)
+            seen.has(R.string.poker_decided_value, 15, 2)
+            seen.has(R.string.poker_model_note, "some-model")
             seen.has(R.string.poker_chips_value, 5000, 5400)
             seen.has(R.string.poker_speed_value, 120, 279, 12, 14, 6, 190)
             tap(app.getString(R.string.poker_stop))

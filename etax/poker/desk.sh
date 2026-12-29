@@ -11,7 +11,7 @@ prepare() { docker run -d --name desk ubuntu:26.04 sleep infinity >/dev/null; do
   libdrm2 libgbm1 libva2 libva-drm2 libva-x11-2 libvdpau1 fonts-dejavu-core fonts-noto-cjk >/dev/null'; }
 prepare & preparing=$!
 # 只编不碰安卓的那几个文件，和 App 里是同一份。
-kotlinc "$src"/Poker{Odds,Brain,Glyphs,Table,Player}.kt etax/poker/Desk.kt -cp "$lib/kotlinx-coroutines-core-jvm.jar" -include-runtime -d "$RUNNER_TEMP/desk.jar"
+kotlinc "$src"/Poker{Odds,Brain,Advisor,Glyphs,Table,Player}.kt etax/poker/Desk.kt -cp "$lib/kotlinx-coroutines-core-jvm.jar" -include-runtime -d "$RUNNER_TEMP/desk.jar"
 wait $preparing
 docker cp "$GAME" desk:/game.AppImage; docker cp "$RUNNER_TEMP/desk.jar" desk:/desk.jar
 docker cp "$lib/kotlinx-coroutines-core-jvm.jar" desk:/co.jar; docker cp etax/poker/table.sh desk:/table.sh

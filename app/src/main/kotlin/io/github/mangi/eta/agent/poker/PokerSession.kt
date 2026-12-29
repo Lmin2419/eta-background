@@ -3,10 +3,11 @@ package io.github.mangi.eta.agent.poker
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.ConnectivityManager
-import androidx.core.content.edit
 import com.eta.shadow.Engine
+import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.safeLogType
+import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +18,8 @@ internal enum class PokerPhase { IDLE, OPENING, PLAYING }
 
 internal data class PokerState(
     val phase: PokerPhase = PokerPhase.IDLE,
-    val style: PokerStyle = PokerStyle.BALANCED,
+    /** 出牌用的模型名；没设默认模型是 null，由本机顶着打。 */
+    val model: String? = null,
     val score: PokerScore = PokerScore(),
     /** 上次为什么停下；自己点的停止是 null。 */
     val trouble: PokerTrouble? = null,
@@ -30,20 +32,22 @@ internal data class PokerState(
 /** 德州模式全 App 只有一桌。页面看 [state]，真正打牌在 [PokerService] 里。 */
 internal object PokerSession {
     const val GAME = "net.pokerth.PokerTH_QML"
-    private const val PREFS = "eta_poker"
-    private const val KEY_STYLE = "style"
     private val mutable = MutableStateFlow(PokerState())
     val state: StateFlow<PokerState> = mutable.asStateFlow()
 
-    fun init(context: Context) {
-        val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_STYLE, null)
-        PokerStyle.entries.firstOrNull { it.name == saved }?.let { style -> mutable.update { it.copy(style = style) } }
+    /** 看一眼默认模型是哪个。打牌途中不换，免得页面写的和正在用的对不上。 */
+    suspend fun refresh() {
+        val name = model()?.model
+        mutable.update { if (it.phase == PokerPhase.IDLE) it.copy(model = name) else it }
     }
 
-    /** 打牌途中也能换，下一次出手就按新的来。 */
-    fun choose(context: Context, style: PokerStyle) {
-        mutable.update { it.copy(style = style) }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY_STYLE, style.name) }
+    private suspend fun model(): AgentModelClient.ModelConfig? = try {
+        RuntimeConfigRepository.currentRuntimeConfig()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        AndroidAgentLogger.warn("poker model unavailable: type=${failure.safeLogType()}")
+        null
     }
 
     fun installed(context: Context): Boolean =
@@ -64,10 +68,13 @@ internal object PokerSession {
         try {
             if (Engine.ensureRunningBounded(context, ENGINE_WAIT_MS) != Engine.UP)
                 throw PokerStopped(PokerTrouble.NO_BACKGROUND, Engine.reasonHint())
+            val config = model()
+            val model = config?.let { PokerModel.of(context, it) }
             open(context).use { screen ->
-                mutable.update { it.copy(phase = PokerPhase.PLAYING) }
+                mutable.update { it.copy(phase = PokerPhase.PLAYING, model = config?.model) }
                 screen.onPicture = { picture -> mutable.update { it.copy(picture = picture) } }
-                PokerPlayer(screen, { state.value.style }, { score -> mutable.update { it.copy(score = score) } }).play()
+                PokerPlayer(screen, { PokerStyle.BALANCED }, { score -> mutable.update { it.copy(score = score) } },
+                    ask = { question -> model?.reply(question) }).play()
             }
         } catch (stopped: PokerStopped) {
             trouble = stopped

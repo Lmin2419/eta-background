@@ -149,13 +149,10 @@ class EnginePokerScreenTest {
         assertEquals(PokerService.ACTION_STOP, shadowOf(shown.actions.single().actionIntent).savedIntent.action)
     }
 
-    @Test fun startingWithoutTheGameSaysSoAndTheStyleIsRemembered() {
+    @Test fun startingWithoutTheGameSaysSo() {
         PokerSession.start(context)
         assertEquals(PokerTrouble.NOT_INSTALLED, PokerSession.state.value.trouble)
         assertEquals(PokerPhase.IDLE, PokerSession.state.value.phase)
         assertNull(shadowOf(context).nextStartedService)
-        PokerSession.choose(context, PokerStyle.AGGRESSIVE)
-        assertEquals("AGGRESSIVE", context.getSharedPreferences("eta_poker", Context.MODE_PRIVATE).getString("style", null))
-        PokerSession.choose(context, PokerStyle.BALANCED)
     }
 }

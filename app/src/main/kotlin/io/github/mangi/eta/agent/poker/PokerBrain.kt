@@ -2,7 +2,7 @@ package io.github.mangi.eta.agent.poker
 
 import kotlin.random.Random
 
-/** 打法档位。数字都是「比平均水平好多少才做这件事」。 */
+/** 本机顶替时用的打法（出牌平时由大模型定，见 [PokerAdvisor]）。数字都是「比平均水平好多少才做这件事」。 */
 internal enum class PokerStyle(
     /** 跟注前，胜率要比「够本」高出多少。 */
     val callMargin: Double,
@@ -40,7 +40,11 @@ internal data class PokerSpot(
 
 internal enum class PokerMove { FOLD, CHECK, CALL, RAISE, ALL_IN }
 
-internal data class PokerDecision(val move: PokerMove, val winRate: Double, val needed: Double, val raiseBy: Int = 0)
+internal data class PokerDecision(
+    val move: PokerMove, val winRate: Double, val needed: Double, val raiseBy: Int = 0,
+    /** 大模型定的；假 = 没等到它，本机顶上的。 */
+    val byModel: Boolean = false,
+)
 
 internal object PokerBrain {
     /** 剩几个大盲以内就别再小口小口地输：要么全下要么弃。 */

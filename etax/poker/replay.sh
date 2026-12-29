@@ -14,7 +14,7 @@ if [[ "$1" == build ]]; then
   mkdir -p "$out"
   src=app/src/main/kotlin/io/github/mangi/eta/agent/poker
   java -cp "$(jars "$lib"/kotlin-compiler-embeddable*.jar "$lib"/kotlin-stdlib*.jar "$lib"/kotlin-script-runtime*.jar "$lib"/kotlin-reflect*.jar "$lib"/kotlin-daemon-embeddable*.jar "$lib"/kotlinx-coroutines-core-jvm*.jar "$lib"/annotations*.jar)" \
-    org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -cp "$run" "$src"/Poker{Odds,Brain,Glyphs,Table,Player}.kt etax/poker/Replay.kt -d "$out"
+    org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -cp "$run" "$src"/Poker{Odds,Brain,Advisor,Glyphs,Table,Player}.kt etax/poker/Replay.kt -d "$out"
 else
   java -Dstdout.encoding=UTF-8 -cp "$out:$run" io.github.mangi.eta.agent.poker.ReplayKt "$@"
 fi

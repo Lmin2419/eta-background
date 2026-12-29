@@ -33,9 +33,10 @@ class PokerPlayerTest {
     private class TimeUp : Exception()
 
     /** 用假时钟打一段时间。画面在 [change] 里按时间换。 */
-    private fun play(desk: Desk, forMs: Long, scores: MutableList<PokerScore> = mutableListOf(), change: (Long) -> Unit = {}) {
+    private fun play(desk: Desk, forMs: Long, scores: MutableList<PokerScore> = mutableListOf(),
+        ask: suspend (String) -> String? = { null }, change: (Long) -> Unit = {}) {
         var now = 0L
-        val player = PokerPlayer(desk, { PokerStyle.STEADY }, { scores += it }, Random(7), { now }, games = 300, pause = {
+        val player = PokerPlayer(desk, { PokerStyle.STEADY }, { scores += it }, Random(7), { now }, games = 300, ask = ask, pause = {
             now += it
             change(now)
             if (now >= forMs) throw TimeUp()
@@ -73,6 +74,26 @@ class PokerPlayerTest {
         assertTrue("整张图看了 $glances 次", glances in 8..16)
         assertTrue(desk.dark > 100)
         assertEquals(2, desk.taps.size)
+    }
+
+    /** 大模型说了算；没点上就照原来的再点，不重新问；它不回话或说胡话，本机顶上。 */
+    @Test fun theModelDecidesAndThePhoneStepsIn() {
+        val picture = PokerPicture().hole("2s 7d").pot(300, 200).stack(4000).turn(400)
+        val desk = Desk(picture)
+        val asked = mutableListOf<String>()
+        val scores = mutableListOf<PokerScore>()
+        play(desk, 2_500, scores, ask = { asked += it; "{\"move\":\"call\"}" })
+        assertEquals(1, asked.size)
+        assertEquals(2, desk.taps.size)
+        assertTrue(desk.taps.all { it on picture.call })
+        assertEquals(scores.last().decisions, scores.last().byModel)
+        listOf<String?>(null, "I think", "{\"move\":\"dance\"}").forEach { reply ->
+            val alone = Desk(picture)
+            scores.clear()
+            play(alone, 1_000, scores, ask = { reply })
+            assertTrue(alone.taps.single() on picture.fold)
+            assertEquals(0, scores.last().byModel)
+        }
     }
 
     @Test fun picksASizeBeforeRaising() {

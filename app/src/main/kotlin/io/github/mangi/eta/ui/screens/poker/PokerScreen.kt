@@ -36,7 +36,6 @@ import io.github.mangi.eta.agent.poker.PokerMove
 import io.github.mangi.eta.agent.poker.PokerPhase
 import io.github.mangi.eta.agent.poker.PokerSession
 import io.github.mangi.eta.agent.poker.PokerState
-import io.github.mangi.eta.agent.poker.PokerStyle
 import io.github.mangi.eta.agent.poker.PokerTrouble
 import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.components.EtaButton
@@ -46,17 +45,16 @@ import io.github.mangi.eta.ui.components.EtaPreferenceDefaults
 import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
-import io.github.mangi.eta.ui.components.EtaSegmented
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.theme.EtaShapes
 
-/** 德州扑克：开始、打法三档、这一场的战绩和每一步用时、开局前要准备什么。 */
+/** 德州扑克：开始、用哪个模型出牌、这一场的战绩和每一步用时、开局前要准备什么。 */
 @Composable
 internal fun PokerRoute(onPermissions: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val state by remember { PokerSession.state }.collectAsStateWithLifecycle()
     var installed by remember { mutableStateOf(PokerSession.installed(context)) }
-    LaunchedEffect(Unit) { PokerSession.init(context) }
+    LaunchedEffect(state.phase) { PokerSession.refresh() }
     // 去下载页装好回来，这里要跟着变。
     LifecycleResumeEffect(Unit) {
         installed = PokerSession.installed(context)
@@ -64,14 +62,14 @@ internal fun PokerRoute(onPermissions: () -> Unit, onBack: () -> Unit) {
     }
     PokerScreen(state, installed,
         onStart = { PokerSession.start(context) }, onStop = PokerSession::stop,
-        onStyle = { PokerSession.choose(context, it) }, onDownload = { openDownload(context) },
+        onDownload = { openDownload(context) },
         onPermissions = onPermissions, onBack = onBack)
 }
 
 @Composable
 internal fun PokerScreen(
     state: PokerState, installed: Boolean,
-    onStart: () -> Unit, onStop: () -> Unit, onStyle: (PokerStyle) -> Unit,
+    onStart: () -> Unit, onStop: () -> Unit,
     onDownload: () -> Unit, onPermissions: () -> Unit, onBack: () -> Unit,
 ) {
     val running = state.phase != PokerPhase.IDLE
@@ -98,19 +96,11 @@ internal fun PokerScreen(
             )
         }
         if (state.score.hands > 0 || state.picture != null) item(key = "record") { PokerRecord(state) }
-        item(key = "style") {
-            EtaPreferenceGroupTitle(stringResource(R.string.poker_style))
-            EtaSegmented(
-                items = listOf(stringResource(R.string.poker_style_steady), stringResource(R.string.poker_style_balanced), stringResource(R.string.poker_style_aggressive)),
-                selectedIndex = state.style.ordinal,
-                onSelectedIndexChange = { onStyle(PokerStyle.entries[it]) },
-                modifier = side,
-            )
-            EtaPreferenceGroupFooter(stringResource(when (state.style) {
-                PokerStyle.STEADY -> R.string.poker_style_steady_note
-                PokerStyle.BALANCED -> R.string.poker_style_balanced_note
-                PokerStyle.AGGRESSIVE -> R.string.poker_style_aggressive_note
-            }) + "\n" + stringResource(R.string.poker_style_live))
+        item(key = "model") {
+            EtaPreferenceGroup(modifier = side.padding(bottom = EtaPreferenceDefaults.GroupSpacing)) {
+                EtaPreference(title = stringResource(R.string.poker_model),
+                    summary = state.model?.let { stringResource(R.string.poker_model_note, it) } ?: stringResource(R.string.poker_model_none))
+            }
         }
         item(key = "prepare") {
             EtaPreferenceGroupTitle(stringResource(R.string.poker_prepare))
@@ -161,6 +151,7 @@ private fun PokerNumbers(state: PokerState, modifier: Modifier = Modifier) {
         val now = score.stack
         if (from != null && now != null)
             EtaPreference(title = stringResource(R.string.poker_chips), summary = stringResource(R.string.poker_chips_value, from, now))
+        EtaPreference(title = stringResource(R.string.poker_decided), summary = stringResource(R.string.poker_decided_value, score.byModel, score.decisions - score.byModel))
         val step = score.last ?: return@Column
         val cards = step.table.hole.joinToString(" ") + if (step.table.board.isEmpty()) "" else " | " + step.table.board.joinToString(" ")
         EtaPreference(title = stringResource(R.string.poker_last), summary = stringResource(R.string.poker_last_value,

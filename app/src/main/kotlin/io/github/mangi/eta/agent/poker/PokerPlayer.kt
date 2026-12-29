@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.poker
 
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -37,6 +38,8 @@ internal data class PokerScore(
     val games: Int = 0,
     val hands: Int = 0,
     val decisions: Int = 0,
+    /** 其中大模型定的有几次。 */
+    val byModel: Int = 0,
     val startStack: Int? = null,
     val stack: Int? = null,
     val last: PokerStep? = null,
@@ -45,8 +48,8 @@ internal data class PokerScore(
 ) { val averageMs get() = if (decisions == 0) 0 else totalMs / decisions }
 
 /**
- * 盯着牌桌打牌：看一眼、认牌、算胜率、按打法选动作、点按钮，没点上就再点一次。
- * 全程只用本机算力，不经过大模型。
+ * 盯着牌桌打牌：看一眼、认牌、算胜率、问大模型怎么打、点按钮，没点上就再点一次。
+ * [ask] 把牌桌的文字交给大模型，返回 null（没设模型、没网、超时）时这一次由本机按 [style] 顶上。
  */
 internal class PokerPlayer(
     private val screen: PokerScreen,
@@ -55,6 +58,7 @@ internal class PokerPlayer(
     private val random: Random = Random.Default,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val games: Int = 6_000,
+    private val ask: suspend (String) -> String? = { null },
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     /** 一帧画面和从里面认出来的东西；画面没变就一直用这一份，不再认一遍。 */
@@ -69,6 +73,9 @@ internal class PokerPlayer(
     private var lastHole: List<Card> = emptyList()
     private var acted: Spot? = null
     private var actedAt = 0L
+    private var decided: PokerDecision? = null
+    /** 这一手自己做过的动作，写进给大模型的话里。 */
+    private val moves = mutableListOf<String>()
     private var waitingSince = 0L
     /** 最近几手看到的「最少要加多少」，最小的那个就是大盲注。 */
     private val steps = ArrayDeque<Int>()
@@ -166,7 +173,10 @@ internal class PokerPlayer(
     private suspend fun act(table: PokerTable, frame: TableFrame, lookMs: Long, readMs: Long) {
         waitingSince = 0
         val thinking = clock()
-        val decision = decide(table)
+        val here = Spot(table.hole, table.board, table.toCall, table.pot)
+        // 上一下没点上：照原来的决定再点，不重新问。
+        val decision = decided?.takeIf { here == acted } ?: decide(table)
+        decided = decision
         val thought = clock()
         val size = PokerControls.size(frame, table, decision.raiseBy).takeIf { decision.move == PokerMove.RAISE && table.raise != null }
         val target = when (decision.move) {
@@ -178,14 +188,14 @@ internal class PokerPlayer(
         if (size != null) { tap(size); pause(SIZE_MS) }
         tap(target)
         actedAt = clock()
-        acted = Spot(table.hole, table.board, table.toCall, table.pot)
+        acted = here
         val step = PokerStep(table, decision, size, lookMs, readMs, thought - thinking, actedAt - thought)
-        score = score.copy(decisions = score.decisions + 1, last = step, totalMs = score.totalMs + step.totalMs,
+        score = score.copy(decisions = score.decisions + 1, byModel = score.byModel + if (decision.byModel) 1 else 0, last = step, totalMs = score.totalMs + step.totalMs,
             slowestMs = maxOf(score.slowestMs, step.totalMs))
         onScore(score)
     }
 
-    private fun decide(table: PokerTable): PokerDecision {
+    private suspend fun decide(table: PokerTable): PokerDecision {
         // 跟注金额认不出来时，当成一个底池那么大的下注，宁可少跟；底池认不出来时按跟注的两倍估。
         val toCall = table.toCall ?: maxOf(table.pot ?: 0, 40)
         val pot = table.pot ?: (toCall * 2)
@@ -195,12 +205,15 @@ internal class PokerPlayer(
         // 公共牌没认全就不主动加码。
         val spot = PokerSpot(table.hole, table.board, table.opponents ?: DEFAULT_OPPONENTS, pot, toCall, stack,
             canRaise = table.raise != null && !table.boardUnsure, bigBlind = steps.minOrNull() ?: 20)
-        return PokerBrain.decide(spot, style(), random, games)
+        val question = PokerAdvisor.question(spot, moves, random, games)
+        val decision = ask(question.text)?.let { PokerAdvisor.decision(question, it) } ?: PokerBrain.decide(spot, style(), random, games)
+        moves += "${PokerAdvisor.street(spot)} ${decision.move.name.lowercase(Locale.ROOT).replace("_", " ")}"
+        return decision
     }
 
     private fun notice(table: PokerTable) {
         val fresh = table.hole.size == 2 && table.hole != lastHole
-        if (fresh) lastHole = table.hole
+        if (fresh) { lastHole = table.hole; moves.clear(); decided = null }
         val stack = table.stack ?: score.stack
         val next = score.copy(hands = score.hands + if (fresh) 1 else 0, stack = stack,
             startStack = score.startStack ?: stack, games = maxOf(1, score.games))
