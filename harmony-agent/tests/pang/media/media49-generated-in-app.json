@@ -1,0 +1,203 @@
+{
+  "name": "media49-generated-in-app",
+  "page": "pages/PangGeneratedPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "generated-batch"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "generated-tile-0"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "generated-tile-1"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "generated-save"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "generated-share"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "generated-edit"
+      },
+      "timeout": 22
+    },
+    {
+      "screenshot": "ImageBatch"
+    },
+    {
+      "tap": {
+        "id": "generated-prompt-toggle"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "generated-prompt",
+        "text": "黑白色卡"
+      },
+      "timeout": 22
+    },
+    {
+      "screenshot": "ImagePrompt"
+    },
+    {
+      "tap": {
+        "id": "generated-prompt-toggle"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "generated-prompt"
+      }
+    },
+    {
+      "tap": {
+        "id": "generated-more-1"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "generated-save-one"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "generated-share-one"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "generated-delete-one"
+      },
+      "timeout": 22
+    },
+    {
+      "screenshot": "ImageActions"
+    },
+    {
+      "back": true,
+      "settle": 1.5
+    },
+    {
+      "expectMissing": {
+        "id": "generated-delete-one"
+      }
+    },
+    {
+      "tap": {
+        "id": "generated-tile-1"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "chat-image-viewer"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "chat-image-position",
+        "text": "2 / 2"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "chat-image-save"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "chat-image-continue"
+      },
+      "timeout": 22
+    },
+    {
+      "screenshot": "ImagePreview"
+    },
+    {
+      "tap": {
+        "id": "chat-image-continue"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "chat-image-viewer"
+      }
+    },
+    {
+      "waitFor": {
+        "type": "Image",
+        "a11y": "generated.png"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "EditImageAttachment"
+    },
+    {
+      "tap": {
+        "type": "Image",
+        "a11y": "generated.png"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-image"
+      },
+      "timeout": 22
+    },
+    {
+      "screenshot": "EditAttachmentPreview"
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-close"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "type": "Image",
+        "a11y": "generated.png"
+      },
+      "timeout": 15
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320
+  }
+}

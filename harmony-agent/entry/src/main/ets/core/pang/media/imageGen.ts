@@ -55,7 +55,10 @@ export const RATIOS=['auto','1:1','16:9','9:16','4:3','3:4','3:2','2:3'];
 export const RESOLUTIONS=['1K','2K','4K'];
 export interface ImageConfig extends ImageOptions {backend:Backend;baseUrl:string;model:string;enabled:boolean;ratio:string;resolution:string;}
 export interface ImageDraft extends ImageConfig {key:string;hasKey:boolean;clearKey?:boolean;}
-export interface ImageEntry {bytes?:number;backend?:Backend;id:string;at:number;prompt:string;model:string;owner:string;turn:string;width:number;height:number;uri:string;}
+export interface ImageProgress {
+  owner:string;turn:string;startedAt:number;editing:boolean;count:number;ratio:string;prompt:string;
+}
+export interface ImageEntry {batch?:string;bytes?:number;backend?:Backend;id:string;at:number;prompt:string;model:string;owner:string;turn:string;width:number;height:number;uri:string;}
 export interface StudioState {loaded:boolean;busy:boolean;error:string;settings:ImageDraft;gallery:ImageEntry[];}
 export function preset(index:number):ImageDraft{
   const item=IMAGE_PRESETS[index]||IMAGE_PRESETS[0];
@@ -238,6 +241,19 @@ function settings(raw:ImageConfig):ImageConfig{
 }
 export class ImageStudio{
   private state=emptyStudio();
+  private progress?:ImageProgress;
+  chatProgress(owner:string,turn:string):ImageProgress|undefined{
+    const current=this.progress;
+    return current&&current.owner===owner&&current.turn===turn?{...current}:undefined;
+  }
+  chatImages(owner:string,turn:string):ImageEntry[]{
+    if(!owner||!turn)return [];
+    return this.state.gallery.filter(v=>v.owner===owner&&v.turn===turn).map(v=>({...v})).reverse();
+  }
+  chatImage(owner:string,id:string):ImageEntry|undefined{
+    const item=owner&&this.state.gallery.find(v=>v.owner===owner&&v.turn&&v.id===id);
+    return item?{...item}:undefined;
+  }
   private slots=new Map<Backend,Slot>();
   private listeners=new Set<()=>void>();
   private control?:RunControl;
@@ -410,6 +426,11 @@ export class ImageStudio{
     if(!local&&!profile&&!draft.key.trim())throw Error(STUDIO_FAILURES.credentials);
     const request=input(config,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id));
     this.start();this.control=control;
+    if(owner&&turn){
+      this.progress={owner,turn,startedAt:Date.now(),editing:!!request.references?.length,
+        count:request.count,ratio:request.ratio,prompt:request.prompt};
+      this.changed();
+    }
     const timer=setInterval(()=>{if(control.cancelled)this.files.cancel();},250);
     const staged:string[]=[];
     try{
@@ -453,7 +474,7 @@ export class ImageStudio{
           const id=this.uuid();staged.push(id);
           const info=await this.files.save(id,data);
           const bytes=this.files.size?await this.files.size(id):size;
-          made.push({id,at:Date.now(),owner,turn,bytes,backend:config.backend,model:config.model,prompt:(label||request.prompt).slice(0,1200).replace(/[\ud800-\udbff]$/,''),width:info.width,height:info.height,uri:this.files.uri(id)});
+          made.push({id,batch:staged[0],at:Date.now(),owner,turn,bytes,backend:config.backend,model:config.model,prompt:(label||request.prompt).slice(0,1200).replace(/[\ud800-\udbff]$/,''),width:info.width,height:info.height,uri:this.files.uri(id)});
         }
       }
       control.check();
@@ -463,7 +484,7 @@ export class ImageStudio{
     }catch(error){
       for(const id of staged)await this.files.remove(id).catch(()=>{});
       control.check();if((error as Error).message===IMAGE_CREDENTIAL_ERROR)throw Error(IMAGE_CREDENTIAL_ERROR);throw Error(STUDIO_FAILURES.failed);
-    }finally{clearInterval(timer);this.end();}
+    }finally{clearInterval(timer);this.progress=undefined;this.end();}
   }
   tools(owner:string,turn:()=>string,approve:ApproveTool,visible:()=>boolean,userImage:()=>Promise<string>):ChatTools{
     const revision=this.revision,c=this.state.settings;

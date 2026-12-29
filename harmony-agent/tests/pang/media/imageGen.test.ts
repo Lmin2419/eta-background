@@ -99,6 +99,7 @@ test('real home controller to generate_image over a loopback HTTP service, durab
  const reopened=f.open();await reopened.load();assert.equal(reopened.snapshot().settings.hasKey,true);
  const restoredChats=new ConversationRepository(history,f.uuid);await restoredChats.load();
  const cards=chatToolSteps(restoredChats.get(chats.selectedId));
+ assert.deepEqual(c.snapshot().chat.messages.flatMap(m=>m.kind==='user'?m.generated||[]:[]),['Success']);
  assert.deepEqual(Array.from(cards.values()).flat().map(card=>[card.toolName,card.status]),[['generate_image','Success']]);
  const item=reopened.snapshot().gallery[0];assert.equal(item.owner,chats.selectedId);
  assert.equal(item.turn,chats.get(chats.selectedId)?.turns[0].id);assert.equal(chats.get(chats.selectedId)?.turns[0].reply,'Done');
@@ -197,4 +198,62 @@ test('every image settings and gallery failure has a label in all locales, not a
       if(locale==='en_US')assert.doesNotMatch(value,/[\u3400-\u9fff]/);
     }
   }
+});
+
+import { generatedCards, generatedRatio, placeholderRatio } from '../../../entry/src/main/ets/core/pang/media/generatedCards';
+import { attachmentKey } from '../../../entry/src/main/ets/core/pang/media/attachmentKeys';
+
+test('generated bubbles keep per-request order, owner and active state, including restoration after partial and complete deletion',async()=>{
+ const f=fixture(),studio=f.open();await studio.load();await studio.save(openai);
+ const original=f.port.request;
+ f.port.request=async()=>{
+   const pending=studio.chatProgress('owner','turn')!;
+   assert.equal(pending.count,2);assert.equal(pending.ratio,'16:9');assert.equal(pending.editing,false);
+   assert.equal(studio.chatProgress('other','turn'),undefined);
+   assert.equal(generatedCards([],['Running'],pending)[0].status,'Running');
+   return JSON.stringify({data:[{b64_json:png},{b64_json:png}]});
+ };
+ const [first,second]=await studio.generate({prompt:'my moon',aspect_ratio:'16:9',count:2},'owner','turn');
+ assert.equal(studio.chatProgress('owner','turn'),undefined);
+ f.port.request=async wire=>{assert.equal(studio.chatProgress('owner','turn')?.editing,true);return original(wire);};
+ const [third]=await studio.generate({prompt:'daytime',reference_images:[first.id]},'owner','turn');
+ const reopened=f.open();await reopened.load();
+ assert.equal(reopened.chatImage('other',first.id),undefined);
+ assert.deepEqual(reopened.chatImages('owner','other'),[]);
+ const cards=()=>generatedCards(reopened.chatImages('owner','turn'),['Success','Success','Failed']);
+ assert.deepEqual(cards().map(c=>c.tiles.map(v=>v.id)),[[first.id,second.id],[third.id],[]]);
+ await reopened.remove([first.id]);assert.deepEqual(cards()[0].tiles.map(t=>t.id),[second.id]);
+ await reopened.remove([second.id,third.id]);assert.equal(cards()[0].status,'Success');
+ assert.equal(cards()[0].tiles.length,0);assert.equal(cards()[2].status,'Failed');
+ f.port.request=async()=>{throw Error('never store the raw error');};
+ await assert.rejects(studio.generate({prompt:'again'},'owner','turn'));
+ assert.equal(studio.chatProgress('owner','turn'),undefined);assert.doesNotMatch(f.docs.raw,/never store/);
+ assert.equal(placeholderRatio(' 9:16 '),9/16);assert.equal(placeholderRatio('auto'),1);
+ assert.equal(generatedRatio({...first,height:100}),0.62);assert.equal(generatedRatio({...first,width:100}),1.85);
+});
+
+test('edit from a generated image stages a new private attachment; stale, foreign and unsaved imports are rolled back',async()=>{
+ const f=fixture(),studio=f.open(),history=memory(),models=memory(),store=memory(),profiles=new ProfileRepository(models,f.secrets,f.uuid);
+ await profiles.save({id:'',name:'model',model:'chat',models:['chat'],baseUrl:'https://chat.example/v1',streaming:false,screenshots:false,allowInsecureHttp:false},'',false);
+ const chats=new ConversationRepository(history,f.uuid),drafts=new DraftRepository(store);
+ const removed:string[]=[],received:string[]=[];let invalidate:undefined|(()=>Promise<void>);let serial=0;
+ const controller=new FoundationController({chats,profiles,drafts,images:studio,uuid:f.uuid,
+  load:async()=>{await profiles.load();await chats.load();await drafts.load();},
+  transport:()=>({cancel(){},async post(){return JSON.stringify({choices:[{message:{role:'assistant',content:'ok'},finish_reason:'stop'}]});}}),
+  attachments:{async select(){return [];},thumbnail(){return '';},async read(){return {text:''};},async remove(_owner,key){removed.push(key);},
+   async receive(owner,files){assert.equal(owner,chats.selectedId);assert.equal(files[0].image,true);received.push(files[0].uri);
+     const key=attachmentKey('00000000-0000-0000-0000-'+String(++serial).padStart(12,'0'),'edit.png');
+     if(invalidate)await invalidate();return [key];}}});
+ await controller.initialize();await studio.save(openai);controller.draft('first');await controller.send();await controller.runtime.idle();await controller.flush();
+ const owner=chats.selectedId,turn=chats.get(owner)!.turns[0].id;
+ const [entry]=await studio.generate({prompt:'moon'},owner,turn);
+ const [elsewhere]=await studio.generate({prompt:'away'},'other',turn);
+ assert.equal(await controller.editGeneratedImage(elsewhere.id),false);assert.deepEqual(received,[]);
+ controller.draft('make it brighter');assert.equal(await controller.editGeneratedImage(entry.id),true);
+ assert.deepEqual(received,[entry.uri]);const attached=controller.snapshot().chat.attachments!;
+ assert.equal(attached.length,1);assert.match(store.raw,/edit\.png/);assert.equal(drafts.message(owner).text,'make it brighter');
+ store.fail=true;assert.equal(await controller.editGeneratedImage(entry.id),false);store.fail=false;
+ assert.equal(removed.length,1);assert.deepEqual(controller.snapshot().chat.attachments,attached);
+ invalidate=()=>studio.remove([entry.id]);assert.equal(await controller.editGeneratedImage(entry.id),false);
+ assert.equal(removed.length,2);assert.deepEqual(controller.snapshot().chat.attachments,attached);
 });

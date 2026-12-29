@@ -62,5 +62,9 @@
   {
     "file": "media49-image-options-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-generated-in-app.json",
+    "page": "pages/PangGeneratedPreview"
   }
 ]

@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "chat_image_remote_failed",
+      "value": "没能从电脑取回这张图片，检查连接后再试。"
+    },
+    {
+      "name": "image_hide_controls",
+      "value": "隐藏工具栏"
+    },
+    {
+      "name": "image_show_controls",
+      "value": "显示工具栏"
+    },
+    {
+      "name": "ui_misc_continue_editing",
+      "value": "继续编辑"
+    },
+    {
+      "name": "ui_misc_image_saved_gallery",
+      "value": "已保存到相册"
+    },
+    {
+      "name": "ui_misc_save_failed_retry",
+      "value": "保存失败，请重试"
+    },
+    {
+      "name": "ui_misc_saving",
+      "value": "保存中…"
+    }
+  ]
+}

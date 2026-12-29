@@ -313,6 +313,16 @@ export class FoundationController {
       // The live text projection does not carry the durable turn journal counters.
       return m.kind==='assistant'&&live?.kind==='assistant'?{...live,usage:m.usage||live.usage,elapsedMs:m.elapsedMs,decodeMs:m.decodeMs,decodeTokens:m.decodeTokens}:live||m;
     });}
+    // Successes without local files and failed calls survive a restart in the
+    // regular turn journal. Avoid a second copy of prompts or service errors.
+    if(this.ports.images&&this.projectedSteps.value.size){
+      messages=messages.map(message=>{
+        if(message.kind!=='user'||!message.id.endsWith('-user'))return message;
+        const generated=this.projectedSteps!.value.get(message.id.slice(0,-5))
+          ?.filter(step=>step.toolName==='generate_image').map(step=>step.status);
+        return generated?.length?{...message,generated}:message;
+      });
+    }
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
     for(const key of this.messageCache.keys()) if(key!==id)this.messageCache.delete(key);
@@ -791,6 +801,26 @@ export class FoundationController {
     });
     this.incoming=operation.then(()=>{},()=>{});
     return operation;
+  }
+  async editGeneratedImage(imageId:string):Promise<boolean>{
+    return this.action(async()=>{
+      const {chats,attachments:shelf,images,drafts}=this.ports;
+      const owner=chats.selectedId,entry=images?.chatImage(owner,imageId);
+      const current=()=>!!entry&&owner===chats.selectedId&&this.navigation.screen==='chat'&&
+        !this.edits.has(owner)&&!this.localSelection.active()&&images?.chatImage(owner,imageId)?.turn===entry.turn&&
+        chats.get(owner)?.turns.some(t=>t.id===entry.turn&&!t.deletedUser);
+      if(!shelf?.receive||!entry||!current())throw Error('当前无法添加附件');
+      const keys=await shelf.receive(owner,[{uri:entry.uri,image:true}]);
+      const previous=this.pendingKeys(owner);
+      try{
+        if(!current()||keys.length!==1||!isChatImage(keys[0]))throw Error('当前无法添加附件');
+        const next=previous.concat(keys);checkAttachmentKeys(next);
+        drafts.setAttachments(owner,next);
+        try{await drafts.flush();}catch(e){drafts.setAttachments(owner,previous);throw e;}
+      }catch(e){
+        await this.discardUnused(owner,keys);throw e;
+      }
+    });
   }
   async pickAttachment(kind:AttachmentKind):Promise<boolean>{
     return this.action(async()=>{

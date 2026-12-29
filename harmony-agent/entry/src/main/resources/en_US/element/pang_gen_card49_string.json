@@ -1,0 +1,88 @@
+{
+  "string": [
+    {
+      "name": "imagegen_card_action_edit",
+      "value": "Edit"
+    },
+    {
+      "name": "imagegen_card_action_share",
+      "value": "Share"
+    },
+    {
+      "name": "imagegen_card_completed",
+      "value": "Image generation completed"
+    },
+    {
+      "name": "imagegen_card_edit_loaded_hint",
+      "value": "Attached to input. Describe the changes you want."
+    },
+    {
+      "name": "imagegen_card_editing",
+      "value": "Editing image"
+    },
+    {
+      "name": "imagegen_card_editing_multiple",
+      "value": "Editing %1$d images"
+    },
+    {
+      "name": "imagegen_card_elapsed_seconds",
+      "value": "Elapsed %1$ds"
+    },
+    {
+      "name": "imagegen_card_failed",
+      "value": "Image generation failed"
+    },
+    {
+      "name": "imagegen_card_generating",
+      "value": "Generating image"
+    },
+    {
+      "name": "imagegen_card_generating_multiple",
+      "value": "Generating %1$d images"
+    },
+    {
+      "name": "imagegen_card_image_missing",
+      "value": "Local image was cleared"
+    },
+    {
+      "name": "imagegen_card_please_wait",
+      "value": "Please wait…"
+    },
+    {
+      "name": "imagegen_card_save_all",
+      "value": "Save all"
+    },
+    {
+      "name": "imagegen_card_save_failed",
+      "value": "Failed to save. Please try again"
+    },
+    {
+      "name": "imagegen_card_saved_multiple",
+      "value": "Saved %1$d images to gallery"
+    },
+    {
+      "name": "imagegen_card_saved_single",
+      "value": "Saved to Photos"
+    },
+    {
+      "name": "imagegen_card_saving",
+      "value": "Saving"
+    },
+    {
+      "name": "imagegen_card_share_failed",
+      "value": "Failed to share"
+    },
+    {
+      "name": "imagegen_gallery_delete_failed",
+      "value": "Failed to delete. Please try again"
+    },
+    {
+      "name": "imagegen_gallery_deleted",
+      "value": "Deleted"
+    },
+    {
+      "name": "imagegen_generated_image_desc",
+      "value": "AI-generated image"
+    }
+  ]
+}
