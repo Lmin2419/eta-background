@@ -73,6 +73,62 @@
       "expectMissing": {
         "id": "chat-completion-review-details"
       }
+    },
+    {
+      "waitFor": {
+        "id": "chat-latest-actions"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "review-fixture-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "review-fixture-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "id": "chat-completion-review"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "chat-completion-review"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "contains": "回答前还有 1 个失败没解决"
+      },
+      "timeout": 18
+    },
+    {
+      "expect": {
+        "id": "chat-latest-actions"
+      }
+    },
+    {
+      "screenshot": "review-reopened"
     }
   ]
 }
