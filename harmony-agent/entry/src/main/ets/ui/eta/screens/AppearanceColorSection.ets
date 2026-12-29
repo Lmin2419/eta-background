@@ -1,8 +1,8 @@
-// Ported from ui/screens/settings/AppearanceColorSection.kt @ bc970716.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/AppearanceColorSection.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { LengthMetrics } from '@kit.ArkUI';
 import { AppearanceSettings, defaultAppearance } from '../../../core/eta/appearanceSettings';
-import { GLOWS, INITIAL_ACCENT, accentChoices, chosenAccent, accentChange, accentSample,
+import { HUE_SWEEP, editBadgeInk, GLOWS, INITIAL_ACCENT, accentChoices, chosenAccent, accentChange, accentSample,
   hexColor, parseHex, glowColors, seedGlow, hslColor, hslOf } from '../../../core/eta/appearanceColors';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaPreferenceGroup, EtaPreferenceDivider } from '../components/EtaPreferenceStyle';
@@ -25,7 +25,7 @@ export struct AppearanceColorSection {
   @State private editing:boolean=false;
   @State private hsl:number[]=hslOf(INITIAL_ACCENT);
   @State private input:string='';
-  private rainbow:string[]=['#FF4D4D','#FFC233','#5BD85B','#33C7FF','#6B6BFF','#E85BE8','#FF4D4D'];
+  private rainbow:string[]=HUE_SWEEP.slice();
   private wallpaper():number|null{return this.seed>=0?this.seed:null;}
   private dark():boolean{return this.settings.themeMode==='dark'||(this.settings.themeMode==='system'&&this.systemDark);}
   private accentLabel(key:string):Resource{
@@ -138,15 +138,6 @@ export struct AppearanceColorSection {
       }.width('100%').padding({left:20,right:20,top:16,bottom:24}).alignItems(HorizontalAlign.Start)
     }.width('100%')
   }
-  private editTint(selected:boolean):string{
-    if(!selected)return '#FFFFFF';
-    const color=this.settings.customAccentArgb??INITIAL_ACCENT;
-    const rgb=[(color>>16)&255,(color>>8)&255,color&255].map(byte=>{
-      const c=byte/255;
-      return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
-    });
-    return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.55?'#1A1A1A':'#FFFFFF';
-  }
   @Builder private check(size:number){
     Image($r('app.media.ic_rounded_check')).fillColor(Color.White).width(size).height(size).accessibilityLevel('no')
   }
@@ -158,7 +149,7 @@ export struct AppearanceColorSection {
             Row().width(34).height(34).borderRadius(17).clip(true)
               .sweepGradient({start:0,end:360,center:['50%','50%'],colors:gradient(this.rainbow)})
             if(selected){Circle().width(24).height(24).fill(hexColor(this.settings.customAccentArgb??INITIAL_ACCENT))}
-            Image($r('app.media.ic_rounded_edit')).width(14).height(14).fillColor(this.editTint(selected)).accessibilityLevel('no')
+            Image($r('app.media.ic_rounded_edit')).width(14).height(14).fillColor(editBadgeInk(selected,this.settings.customAccentArgb??INITIAL_ACCENT)).accessibilityLevel('no')
           }else{
             Circle().width(34).height(34).fill(accentSample(key,this.settings,this.wallpaper(),this.dark()))
             if(selected){this.check(18)}

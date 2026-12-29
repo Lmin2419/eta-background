@@ -3,6 +3,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import type { AppearanceSettings } from './appearanceSettings';
 
+// EtaArtworkColors.HueSweep and darkInk are invariant across system modes.
+export const HUE_SWEEP=['#FF4D4D','#FFC233','#5BD85B','#33C7FF','#6B6BFF','#E85BE8','#FF4D4D'];
 export const ACCENTS = ['blue','purple','pink','red','orange','yellow','green','teal'];
 export const GLOWS = ['follow','coral','aurora','ocean','forest'];
 export const PRESETS = ['classic','celadon','tide','mulberry'];
@@ -89,3 +91,12 @@ export function accentInk(sample: string, dark: boolean): string {
   }
   return dark?'#FFFFFF':'#000000';
 }
+
+export function editBadgeInk(selected:boolean,color:number):string{
+    if(!selected)return '#FFFFFF';
+    const rgb=[(color>>16)&255,(color>>8)&255,color&255].map(byte=>{
+      const c=byte/255;
+      return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
+    });
+    return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.55?'#1A1A1A':'#FFFFFF';
+  }
