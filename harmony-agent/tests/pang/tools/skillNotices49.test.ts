@@ -64,3 +64,30 @@ test('a failed recovery write does not claim to have retained a backup',async()=
   await store.load();await assert.rejects(store.change(item.id,true),/INVALID_SKILLS/);
   assert.equal(store.unavailable,true);
 });
+
+test('after a failed refresh chat does not use stale bundled guidance before the user retries',async()=>{
+  let denied=false,raw='',writes=0;
+  const storage={read:async()=>{if(denied)throw Error('unavailable');return raw;},
+    write:async(value:string)=>{writes++;raw=value;}};
+  const registry=new ActiveSkills(storage,text=>new TextEncoder().encode(text));
+  await registry.load();
+  assert.deepEqual(registry.snapshot(),[]);
+  await registry.set('skill-creator',true);
+  assert.match(registry.guidance(),/skill-creator/);
+  denied=true;
+  await assert.rejects(registry.load(),/unavailable/);
+  assert.equal(registry.readFailed,true);
+  assert.equal(registry.guidance(),'');
+  assert.deepEqual(registry.snapshot(),[]);
+  assert.throws(()=>registry.share('skill-creator'),/INVALID_SKILLS/);
+  await assert.rejects(registry.set('skill-creator',false),/INVALID_SKILLS/);
+  assert.equal(writes,1);
+  denied=false;
+  await registry.load();
+  assert.match(registry.guidance(),/skill-creator/);
+  assert.deepEqual(registry.snapshot(),['skill-creator']);
+  const reopened=new ActiveSkills(storage);
+  await reopened.load();
+  assert.deepEqual(reopened.snapshot(),['skill-creator']);
+  assert.equal(writes,1);
+});
