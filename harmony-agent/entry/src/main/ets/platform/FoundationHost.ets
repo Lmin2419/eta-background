@@ -176,6 +176,7 @@ export class FoundationHost {
         },approve,visible,async():Promise<string>=>{
           const turns=chats.get(id)?.turns||[];
           for(let i=turns.length-1;i>=0;i--){
+            if(turns[i].waitingNetwork)continue;
             const photos=(turns[i].attachments||[]).filter((key:string)=>isChatImage(key));
             if(photos.length)return (await attachments.read(id,photos[photos.length-1],0,0,4*1024*1024)).image||'';
           }
@@ -207,6 +208,7 @@ export class FoundationHost {
       language:():string=>i18n.System.getAppPreferredLanguage(),
       setLanguage:(language:string):void=>{i18n.System.setAppPreferredLanguage(language);if(language!=='default')context.getApplicationContext().setLanguage(language);},
       exportName:(title:string):string=>etaConversations.fileName(title),
+      chatText:(name:string):string=>context.resourceManager.getStringByNameSync(name),
       paneDate:():PaneDateContext=>etaConversations.dateContext(),exportLabels:():ExportLabels=>etaConversations.labels(),
       noticeSearch:(query:string):SystemNoticeCode[]=>etaConversations.noticeSearch(query),
       backup:new HarmonyBackup(context,db),

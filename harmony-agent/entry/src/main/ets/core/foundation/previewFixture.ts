@@ -164,6 +164,11 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(last?.role==='user'){
           const payload=typeof last.content==='string'?last.content:object(array(last.content)[0])?.text;
           const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
+          if(payload==='review-fixture-49'){
+            const call={index:0,id:'review-49',type:'function',function:{name:'file_read',arguments:JSON.stringify({name:'Missing.md'})}};
+            chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
+            return;
+          }
           if(payload==='file-fixture-49'){
             const call={index:0,id:'file-49',type:'function',function:{name:'file_read',arguments:JSON.stringify({name:'Notes.md'})}};
             chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');

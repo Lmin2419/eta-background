@@ -40,6 +40,7 @@ export class EtaConversations {
     argumentsFormat:this.string($r('app.string.conversation_export_tool_arguments')),resultFormat:this.string($r('app.string.conversation_export_tool_result')),imagesFormat:this.string($r('app.string.conversation_export_images')),
     toolStatusRunning:this.string($r('app.string.tool_status_running')),toolStatusSuccess:this.string($r('app.string.tool_status_success')),toolStatusFailed:this.string($r('app.string.tool_status_failed')),toolStatusUnknown:this.string($r('app.string.tool_status_unknown')),
     noticeStopped:this.string($r('app.string.system_notice_stopped')),noticeEmptyResult:this.string($r('app.string.system_notice_empty_result')),noticeModelRetry:this.string($r('app.string.system_notice_model_retry')),
+    noticeReview:this.string($r('app.string.completion_review_marker')),
     noticeWaitingNetwork:this.string($r('app.string.refine37_wait_net')),
     noticeRuntimeFailed:this.string($r('app.string.system_notice_runtime_failed')),noticeInterrupted:this.string($r('app.string.system_notice_interrupted')),noticeContextCompaction:this.string($r('app.string.context_compaction'))
   };}

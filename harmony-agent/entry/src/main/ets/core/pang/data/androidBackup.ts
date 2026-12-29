@@ -143,6 +143,16 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
     // into a preceding answer even when there are several orphaned messages.
     const singleAnswer=type==='assistant'&&!!content&&(!turn||turn.deletedAssistant||/^pang-single-assistant-[0-9]+$/.test(text(message.id)));
     const singleQuestion=type==='user'&&!!content&&/^pang-single-user-[0-9]+$/.test(text(message.id));
+    let reviewFailures=0;
+    if(type==='system_notice'&&content==='marker'&&typeof message.resultSummary==='string'){
+      try{
+        const info=object(JSON.parse(message.resultSummary));
+        if(info?.icon==='review'){
+          const failures=typeof info.failures==='number'?info.failures:Number(typeof info.details==='string'?info.details.match(/[0-9]+/)?.[0]:'');
+          if(Number.isSafeInteger(failures)&&failures>0)reviewFailures=failures;
+        }
+      }catch(_){/* Unrecognized markers are plain notices. */}
+    }
     const waiting=type==='system_notice'&&content==='marker'&&text(message.id).startsWith('offline37-');
     if(waiting&&(!turn||text(message.id)!=='offline37-'+turn.id||!turn.request.trim()||turn.reply||turn.notice||
       turn.steps.length||turn.deletedUser||turn.deletedAssistant||turn.waitingNetwork))invalid();
@@ -155,6 +165,8 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
     revisions?.add(text(message.id),turn,type,content);
     if(waiting){
       turn.waitingNetwork=true;turn.status='interrupted';
+    }else if(reviewFailures&&turn&&!turn.waitingNetwork){
+      turn.reviewFailures=reviewFailures;
     }else if(type==='system_notice'&&content==='model_retry'){
       if(turn.waitingNetwork)invalid();
       const rounds=turn.retryRounds??=[];
@@ -404,6 +416,9 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
       const question='message_'+String(messages);
       if(!t.deletedUser)await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images)},!!t.deletedAssistant);
       if(t.waitingNetwork){await append('system_notice','marker',{id:'offline37-'+question});continue;}
+      if(t.reviewFailures)await append('system_notice','marker',{resultSummary:JSON.stringify({
+        icon:'review',failures:t.reviewFailures,title:'已自动复核',details:'回答前还有 '+t.reviewFailures+' 个失败没解决，已让它先排查、能修就修，再给结论。'
+      })});
       for(const _round of t.retryRounds||[])await append('system_notice','model_retry');
       if(t.reasoning)await append('thinking',t.reasoning,{elapsedSeconds:t.reasoningSeconds});
       for(const step of t.steps){

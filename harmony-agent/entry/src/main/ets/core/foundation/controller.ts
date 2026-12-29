@@ -61,13 +61,14 @@ import type { DeleteSelectedResult } from '../pang/data/selectedMessageDeletion'
 import type { LocalMessageSelectionContext } from '../pang/data/localMessageSelection';
 import type { ExplicitLongImageSelection } from '../pang/data/selectedLongImageText';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
+import { chatFallback, ChatFeedback, historyPreview, revisionWasCompacted } from '../pang/chat/appState';
 import { NetworkAvailability,requiresNetwork,waitingMarker } from '../pang/chat/network';
 import { branchPoint,canRecheck } from '../pang/chat/replyActions';
 import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
 
 export interface MessageRow {
-  waitingNetwork?:boolean;retryRounds?:number[];
+  waitingNetwork?:boolean;reviewFailures?:number;retryRounds?:number[];
   candidateCount?:number;selectedCandidate?:number;roleReply?:boolean;rewriteInterrupted?:boolean;
   savingsModelName?:string;savingsDefaultModelId?:string;
   recheck?:boolean;
@@ -94,7 +95,7 @@ export interface ModelChoice { key: string; profileId: string; provider: string;
 export interface PaneMutation {id:string;kind:'rename'|'delete';title:string;input:string;active:boolean;}
 export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate'; modelKey?:string }
 type CompactionProblem='stopped'|'failed';
-interface ManualCompaction {id:string;turnId:string;cancelled:boolean;problem?:CompactionProblem}
+interface ManualCompaction {id:string;turnId:string;cancelled:boolean;interrupted?:boolean;problem?:CompactionProblem}
 export interface ChatView {
   earlierTurns?:number;find?:ChatFindView;explicitBlank?:boolean;
   portrait?:string; characterName?:string; projectId?:string; projectName?:string;
@@ -145,6 +146,7 @@ export interface FoundationDependencies {
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
   network?:NetworkAvailability;
+  chatText?:(name:string)=>string;
   attachments?:AttachmentShelf;
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
   load(): Promise<void>; transport(): HttpTransport; titleTransport?():HttpTransport; uuid(): string;
@@ -277,12 +279,29 @@ export class FoundationController {
     return name==='McpServers'||name==='McpServerDetail';
   }
   changed(): void { this.voice.sync(this.speechScope());const isMcp=this.mcpPage()||this.navigation.screen==='mcp'||this.navigation.screen==='mcpDetail';if(this.mcpRouteActive&&!isMcp){this.mcpRouteActive=false;this.mcp?.close();}this.mcpRouteActive=isMcp;for (const listener of this.listeners) listener(); }
+  readonly feedback=new ChatFeedback();
+  private label(name:string,fallback:string):string{
+    try{return this.ports.chatText?.(name)||fallback;}catch(_){return fallback;}
+  }
+  private notifyFallback(id:string):void{
+    const current=this.ports.chats.modelBinding(id);
+    if(!current?.profileId||!current.preferredModel)return;
+    const replacement=this.selection(id,current);
+    if(replacement&&replacement.key!==current.profileId+':'+current.preferredModel){
+      const owner=this.ports.profiles.document.profiles.find(p=>p.id===replacement.profileId);
+      const label=owner?.metadata?.find(m=>m.id===replacement.model)?.name||replacement.model;
+      this.feedback.show('conversation_model_unavailable',label);
+    }
+  }
   private selection(id=this.ports.chats.selectedId,conversation=this.ports.chats.modelBinding(id)): ModelChoice | undefined {
     const profileId = conversation?.profileId || this.ports.profiles.document.selectedId;
     const profile = this.ports.profiles.document.profiles.find(p => p.id === profileId);
-    if (!profile) return undefined;
-    const model = conversation?.preferredModel || profile.model;
-    return { key: profile.id + ':' + model, profileId: profile.id, provider: profile.name, model };
+    const model=conversation?.preferredModel||profile?.model;
+    if(profile&&model&&profile.isEnabled!==false&&profile.metadata?.find(m=>m.id===model)?.enabled!==false&&
+      modelCatalog(profile.models,profile.model).includes(model)){
+      return {key:profile.id+':'+model,profileId:profile.id,provider:profile.name,model};
+    }
+    return chatFallback(this.ports.profiles.document);
   }
   private browserChat='';
   browserAvailable(id:string):boolean{
@@ -326,6 +345,7 @@ export class FoundationController {
     const presented=selected&&earlierTurns?{...selected,turns:selected.turns.slice(earlierTurns)}:selected;
     const latestReply=presented?.turns.slice().reverse().find(t=>!t.deletedAssistant&&!t.rewriteTarget&&!!t.reply.trim());
     const rows: MessageRow[] = (presented?.turns || []).filter(turn=>!turn.rewriteTarget).map((turn: ChatTurn): MessageRow => ({
+      ...(turn.reviewFailures?{reviewFailures:turn.reviewFailures}:{}),
       ...(turn.retryRounds?{retryRounds:turn.retryRounds}:{}),
       ...(turn.waitingNetwork?{waitingNetwork:true}:{}),
       ...(selected?.story?{roleReply:true,candidateCount:turn.replyCandidates?.candidates.length,selectedCandidate:turn.replyCandidates?.selected,
@@ -373,7 +393,10 @@ export class FoundationController {
       !messageEdit&&!messageSelection.active&&!this.queueStates.get(id)?.length&&!this.queuedHandoffs.has(id);
     const switched=this.switchedModel?.chat===id&&this.switchedModel.key===choice?.key;
     const queuedModel=!!switched&&!!activity?.active&&this.switchedModel?.run===activity.id;
-    const summaries=this.ready?this.searchedConversations():[];
+    const summaries=this.ready?this.searchedConversations().map(c=>{
+      if(!this.runtime.active(c.id))return c;
+      return {...c,preview:historyPreview(this.runtime.activity(c.id),c.preview,(name,fallback)=>this.label(name,fallback))};
+    }):[];
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
@@ -605,8 +628,11 @@ export class FoundationController {
   async shareConversation(id:string):Promise<boolean>{
     const port=this.ports.shareMarkdown,labels=this.ports.exportLabels;
     if(!port||!labels||!id||this.busy||id!==this.ports.chats.selectedId)return false;
+    try{await this.persistBeforeExport(id);}catch(_){
+      this.error=this.label('conversation_persistence_failed','无法保存对话，请重试');this.changed();return false;
+    }
     const c=this.ports.chats.get(id);
-    if(!c)return false;
+    if(!c||id!==this.ports.chats.selectedId)return false;
     try{
       // Take a coherent snapshot before awaiting the chooser. UI dismissal is not delivery.
       const markdown=ConversationMarkdownExporter.export(c.title,this.etaState(id).messages,labels());
@@ -615,11 +641,21 @@ export class FoundationController {
       return true;
     }catch(_){return false;} // Never log receiver details, local paths or message content.
   }
+  private async persistBeforeExport(id:string):Promise<void>{
+    try{
+      await this.runtime.checkpointConversation(id);
+      await this.ports.chats.pendingWrites();
+    }catch(_){
+      this.log('storage','chat.export.persist','');
+      throw Error(this.label('conversation_persistence_failed','无法保存对话，请重试'));
+    }
+  }
   canExportConversation():boolean{return Boolean(this.ports.exportMarkdown&&this.ports.exportLabels);}
   async exportConversation(id:string):Promise<'saved'|'cancelled'|'failed'|'unavailable'>{
     if(!this.canExportConversation())return 'unavailable';
     let saved=false;
     const ok=await this.action(async()=>{
+      await this.persistBeforeExport(id);
       const c=this.ports.chats.get(id);if(!c)throw new Error('会话不存在');
       if(!this.ports.exportMarkdown||!this.ports.exportLabels)throw new Error('导出服务尚未初始化');
       // Snapshot before the picker; later selection or streaming cannot export a different conversation.
@@ -1117,6 +1153,7 @@ export class FoundationController {
   async selectConversation(id: string): Promise<void> {
     await this.action(async () => {
       await this.ports.chats.select(id);
+      this.notifyFallback(id);
       // Selection, draft and model are projected from this committed identity, never a delayed page field.
       if(this.navigation.localPanel)this.search='';this.inputVersion++; this.navigation.push('chat');
     });
@@ -1127,7 +1164,7 @@ export class FoundationController {
     await this.action(async () => {
       navigated = await this.navigation.eta.notificationConversation(id, async (target) => {
         if (!this.ports.chats.get(target)) return false;
-        await this.ports.chats.select(target); this.inputVersion++; return true;
+        await this.ports.chats.select(target);this.notifyFallback(target); this.inputVersion++; return true;
       });
       if (navigated) { if(this.navigation.localPanel)this.search='';this.navigation.clearLocalPanel(); this.navigation.sheet = 'none'; this.editor.close(); }
     });
@@ -1138,8 +1175,16 @@ export class FoundationController {
     const roles=this.ports.localRoles,pages=this.navigation.linePages.snapshot();
     if(!this.localPanelAllowed()||!roles||!pages.length||!pages[pages.length-1].name.startsWith('Character'))return false;
     return this.action(async()=>{
-      const choice=this.selection(),story=await roles.story(role,usePersona);
-      await this.ports.chats.create(choice?.profileId||'','chat',story,choice?.model||'');
+      const choice=this.selection();
+      const story=await roles.story(role,usePersona).catch(()=>{
+        this.log('storage','chat.character.prepare','');
+        throw Error(this.label('ui_misc_character_prepare_failed','无法读取或保存角色设定，请重试。'));
+      });
+      try{await this.ports.chats.create(choice?.profileId||'','chat',story,choice?.model||'');}
+      catch(_){
+        this.log('storage','chat.character.save','');
+        throw Error(this.label('ui_misc_character_save_failed','无法保存角色会话设定'));
+      }
       this.navigation.clearLocalPanel();this.search='';this.inputVersion++;this.navigation.push('chat');
     });
   }
@@ -1243,7 +1288,12 @@ export class FoundationController {
       if(current?.profileId!==choice.profileId||current?.preferredModel!==choice.model){
         // Running transport already captured its settings. Commit just the next turn's preference.
         await this.ports.chats.applyLocalModelPreset(id,choice.profileId,choice.model,null,stillCurrent,active);
-        this.switchedModel={chat:id,key:choice.key,run};
+        const reverted=activity?.profileId===choice.profileId&&activity.model===choice.model;
+        this.switchedModel=reverted?undefined:{chat:id,key:choice.key,run};
+        if(active&&!reverted){
+          const provider=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
+          this.feedback.show('eta_model_queued_next_turn',provider?.metadata?.find(m=>m.id===choice.model)?.name||choice.model);
+        }
       }
       this.navigation.sheet='none';this.pickerSession.cancel();
     });
@@ -1333,7 +1383,7 @@ export class FoundationController {
     const c=this.ports.chats.get(id),state=emptyChatState();
     state.input=this.ports.drafts.message(id).text;state.isStreaming=this.runtime.active(id);
     state.queuedMessages=this.queueStates.get(id)||[];state.messageEdit=this.edits.get(id)||null;
-    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,...(t.retryRounds?{retryRounds:t.retryRounds}:{}),...(t.waitingNetwork?{waitingNetwork:true}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
+    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,...(t.reviewFailures?{reviewFailures:t.reviewFailures}:{}),...(t.retryRounds?{retryRounds:t.retryRounds}:{}),...(t.waitingNetwork?{waitingNetwork:true}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
     state.messages=foundationChatMessages(rows);
     for(const turn of c?.turns||[]){if(!turn.deletedUser)state.history.push(conversationMessage('user',turn.request));if(turn.reply&&!turn.deletedAssistant)state.history.push(conversationMessage('assistant',turn.reply));}
     state.journal=state.history;return state;
@@ -1360,6 +1410,7 @@ export class FoundationController {
     const head=state.queuedMessages[0];
     if(head?.attachments?.length){
       this.queueState(id,Queue.clearInterruptFlags(state));
+      if(head.attachments.some(isChatImage))this.feedback.show('chat_queue_steer_images_deferred');
       return;
     }
     this.queueState(id,state);
@@ -1373,7 +1424,7 @@ export class FoundationController {
     if(retryModelKey&&!retryModel)throw Error('模型已移除或未启用，请重新选择');
     const choice:ModelChoice|undefined=retryModel?{key:retryModel.id,profileId:retryModel.providerId,
       provider:retryModel.providerName,model:retryModel.modelId}:this.selection(id);
-    if(!choice)throw new Error('先在“模型服务”添加服务，再选择聊天模型');
+    if(!choice)throw Error(this.label('state_ui_please_configure_the_model_provider_and_model_fi_a36e15','请先配置模型提供商和模型'));
     const profile=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
     const vision=profile?.metadata?.find(m=>m.id===choice.model)?.vision!==false;
     if(keys.length&&!this.ports.attachments)throw Error('附件不可用');
@@ -1395,6 +1446,7 @@ export class FoundationController {
     // Stop/background may occur while the durable model preference write is pending.
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     if(voiceTurn&&(this.voice.waiting()!==voiceTurn||id!==this.voiceOwner()))return;
+    if(!this.isForeground)throw Error(this.label('capability_background_failed','无法开始后台任务，请回到 PANG 后重试'));
     const run=this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id,rewrite);
     if(voiceTurn)voiceTurn.run=run;
     await this.runtime.admitted(id);
@@ -1518,6 +1570,8 @@ export class FoundationController {
         // Only a user's explicit cancel is a stop. A timeout, malformed
         // summary or failed durable write remains visible as a failure.
         attempt.problem=attempt.cancelled?'stopped':'failed';
+        if(attempt.interrupted)this.feedback.show('ui_misc_compaction_interrupted');
+        else if(attempt.cancelled)this.feedback.show('ui_misc_compaction_stopped');
         if(!attempt.cancelled)this.log('chat','上下文压缩未完成，原始上下文已保留。');
       }
     });
@@ -1600,7 +1654,12 @@ export class FoundationController {
       this.edits.set(id,{targetMessageId:messageId,previousInput:this.ports.drafts.message(id).text,previousImages:[],previousFileReferences:[],hasLaterTurns:false,preserveFollowingMessages:false});
       this.ports.drafts.setMessage(id,waiting.request);this.inputVersion++;this.changed();return;
     }
-    const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary||boundary.userMessage.id!==messageId)return;
+    const boundary=Revision.boundary(this.etaState(id),messageId);
+    if(!boundary||boundary.userMessage.id!==messageId){
+      if(!boundary&&this.snapshot().chat.earlierTurns)this.feedback.show('conversation_load_turn_start');
+      return;
+    }
+    if(boundary.contextWasCompacted||revisionWasCompacted(chat,messageId))this.feedback.show('state_ui_the_earlier_context_has_been_compressed_and_will_cf6c86');
     this.editAttachments.set(id,this.ports.chats.get(id)?.turns.find(t=>t.id+'-user'===boundary.userMessage.id)?.attachments?.filter(validAttachment)||[]);
     this.edits.set(id,{targetMessageId:boundary.userMessage.id,previousInput:this.ports.drafts.message(id).text,previousImages:[],previousFileReferences:[],hasLaterTurns:boundary.laterTurnCount>0,preserveFollowingMessages:false});
     this.ports.drafts.setMessage(id,boundary.userMessage.content);this.inputVersion++;this.changed();
@@ -1717,6 +1776,7 @@ export class FoundationController {
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
     if(modelKey&&(kind!=='regenerate'||!this.regenerationModel(modelKey)))return;
     this.mutation=this.revisionTarget(id,messageId,kind);
+    if(!this.mutation&&this.snapshot().chat.earlierTurns)this.feedback.show('conversation_load_turn_start');
     if(this.mutation&&modelKey)this.mutation.modelKey=modelKey;
     this.changed();
     if(this.mutation?.kind==='regenerate'&&(this.mutation.laterTurns===0||
@@ -1734,6 +1794,9 @@ export class FoundationController {
       if(waiting&&target.kind==='regenerate')return;
       if(target.kind==='regenerate'){
         const turn=this.ports.chats.get(target.conversationId)?.turns.find(t=>t.id===target.turnId);if(!turn)throw new Error('消息不存在');
+        if(revisionWasCompacted(this.ports.chats.get(target.conversationId),target.turnId+'-user')){
+          this.feedback.show('state_ui_the_earlier_context_has_been_compressed_and_will_cf6c86');
+        }
         await this.submit(target.conversationId,turn.request,target.turnId,undefined,
           turn.attachments?.filter(validAttachment),undefined,target.modelKey,
           target.messageId===turn.id+'-assistant'&&!!this.ports.chats.get(target.conversationId)?.story);
@@ -1800,7 +1863,14 @@ export class FoundationController {
       const expected=this.promptOnForeground;this.promptOnForeground='';
       if(expected===this.voiceOwner())this.voice.prompt(expected,this.voiceView().preferences.engine);
     }
-    if(!value){this.titles?.cancel();this.compactions?.cancel();}
+    if(!value){
+      this.titles?.cancel();
+      if(this.manualCompaction&&!this.manualCompaction.cancelled&&
+        this.compactions?.phase(this.ports.chats.get(this.manualCompaction.id))==='manual'){
+        this.manualCompaction.interrupted=true;
+      }
+      this.compactions?.cancel();
+    }
     this.ports.scheduled?.foreground(value);
     if(value&&this.navigation.linePages.snapshot().some(page=>page.name==='EvidenceStorage'))void this.ports.storageCleanup?.refresh();
     if(!value&&this.localSelection.clear())this.changed();

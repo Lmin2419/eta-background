@@ -259,10 +259,12 @@ export class ChatAttachmentStore implements AttachmentShelf {
   receive(owner:string,files:ShareFile[]):Promise<string[]>{return this.copyFiles(owner,files,false);}
   private async copyFiles(owner:string,files:ShareFile[],camera:boolean):Promise<string[]>{
     const keys:string[]=[];
+    let readingImage=false;
     try{
       const dir=this.root(owner);
       if(!await fs.access(dir))await fs.mkdir(dir,true);
       for(const file of files){
+        readingImage=file.image;
         const uri=file.uri;
         const key=attachmentKey(util.generateRandomUUID(),camera?'photo.jpg':new fileUri.FileUri(uri).name,file.image);
         keys.push(key);
@@ -276,6 +278,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
       return keys;
     }catch(_){
       await discardAttachmentBatch(keys,(key:string):Promise<void>=>this.remove(owner,key));
+      if(readingImage)throw Error(this.notice('state_ui_unable_to_read_this_image_please_try_again_or_us_d94978'));
       throw Error('附件读取失败，请检查文件格式及大小（最多 50 MB）');
     }
   }

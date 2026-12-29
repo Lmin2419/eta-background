@@ -90,7 +90,7 @@ export function exportStoryRevisions(chat:Conversation,start:number):ExportRevis
       emit(false,!!turn.deletedAssistant,turn.request+suffix,q&&suffix?
         {original:q.original+suffix,candidates:q.candidates.map(value=>value+suffix),selected:q.selected}:q);
     }
-    next+=Number(!!turn.reasoning)+turn.steps.length+(turn.retryRounds?.length||0);
+    next+=Number(!!turn.reasoning)+turn.steps.length+(turn.retryRounds?.length||0)+Number(!!turn.reviewFailures);
     if(turn.reply&&!turn.deletedAssistant)emit(true,!!turn.deletedUser,turn.reply,turn.replyCandidates);
     if(turn.notice||turn.waitingNetwork)next++;
   }

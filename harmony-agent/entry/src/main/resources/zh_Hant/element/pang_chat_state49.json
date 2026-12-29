@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "chat_queue_steer_images_deferred",
+      "value": "包含圖片的訊息將在目前任務完成後優先傳送"
+    },
+    {
+      "name": "completion_review_marker",
+      "value": "已自動複核"
+    },
+    {
+      "name": "eta_deleted_count",
+      "value": "已刪除 %1$d 個對話"
+    },
+    {
+      "name": "eta_model_queued_next_turn",
+      "value": "這一輪回覆完後換成 %1$s"
+    },
+    {
+      "name": "system_notice_run_performance",
+      "value": "執行統計"
+    },
+    {
+      "name": "ui_misc_character_prepare_failed",
+      "value": "無法讀取或儲存角色設定，請重試。"
+    },
+    {
+      "name": "ui_misc_character_save_failed",
+      "value": "無法儲存角色對話設定"
+    },
+    {
+      "name": "ui_misc_compaction_interrupted",
+      "value": "上下文壓縮已中斷"
+    },
+    {
+      "name": "ui_misc_compaction_stopped",
+      "value": "上下文壓縮已停止"
+    }
+  ]
+}

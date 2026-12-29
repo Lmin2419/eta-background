@@ -92,6 +92,7 @@ export class AgentLoop {
           const review=reviewCompletion(outcomes,currentText,reviewed);
           if(review){
             reviewed=true;
+            await this.options.journal?.({kind:'completionReview',text:'',reviewFailures:review.failures.length});
             this.history.push(reply.message,{role:'user',content:completionPrompt(review)});
             currentText='';
             await control.checkpoint();

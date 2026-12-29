@@ -163,3 +163,7 @@
 - `app/RetryCountdown37.kt` 流式与非流式请求都识别 Retry-After 秒数和 HTTP 日期，按 Android 最多等待 60 秒、重试 8 次，仅当前运行和当前轮的按钮能缩短等待。取消、转后台、计费、正文或工具片段已到达均不自动重发。
 - 保留 `manualModelFailure`、`socketFailure47` 与 `homeRateLimit` 只允许手动重试的原断言。无明确 Retry-After 时不采用安卓的默认指数重试。SQLite 和安卓备份仅保留历史重试标记，不重建计时器。
 - `missing-rows.py` 本文件归零。6 项重试测试、原网络模型和备份回归、类型与 SDK 通过。原生 `chat49-retry` 从首页点击现在重试，再从侧栏重开仅见静态记录。按钮实测 44vp。NetworkKit 真实回包仍需设备。
+
+- `app/AgentAppState.kt` 实接队首图片延后、换回当前模型撤销预选、原模型不可用时提示并回退、复核失败步骤摘要、批量删除后按删除时间撤销、压缩和编辑提醒、保存失败时拦截导出、角色准备和图片解码报错。未确认图片与文档不参与后续工具或出处。
+- `missing-rows.py` 本线的原 26 条剩 3 条备份阻塞提示，确认数据线 342c229c8 在 DataBackupScreen、ExternalChatPreviewSheet 已接实际状态。手机控制权两条与 Android/Linux 项目路径三条的接口差异已附排除表。
+- 103 项聊天和备份回归、15 项附件回归、5 项新增场景测试、类型和 SDK 通过。原生从首页用 `chat49-review` 展开复核、`chat49-delete-undo` 还原原文，原 `chat49-recently-deleted` 也通过。真机相册坏图错误仍需设备。

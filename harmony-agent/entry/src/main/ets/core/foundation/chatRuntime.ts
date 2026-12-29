@@ -26,7 +26,7 @@ import { implementedProtocol } from '../eta/protocol/foundationProviderBridge';
 import { ChatRetryTransport, RetryTick } from '../pang/chat/retryCountdown';
 import type { HomeCompletion } from '../pang/shell/homeCompletion';
 export interface ChatActivity {
-  retry?:RetryTick;
+  retry?:RetryTick;lastTool?:string;profileId?:string;
   rewriteTarget?:string;
   plan?:import('../pang/chat/planTool').PlanProgress;
   id: string; conversationId: string; text: string; model: string;
@@ -141,7 +141,7 @@ export class FoundationChatRuntime {
     const snapshot = { ...modelRoute(profile,model), ...foundationReasoningConfig(profile,model,preferences,conversation.profileId===profileId&&conversation.preferredModel===model?conversation.reasoningOverride:undefined), model, extraHeaders: { ...profile.extraHeaders } };
     const projectRecord=this.chats.projectFor(conversation.projectId||'');
     const secrets: string[] = [];
-    const activity: ChatActivity = { ...(rewrite?{rewriteTarget:reviseFromTurnId}:{}),id: queueId||this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
+    const activity: ChatActivity = { profileId,...(rewrite?{rewriteTarget:reviseFromTurnId}:{}),id: queueId||this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
     let loop: AgentLoop | undefined, stopped = false, admitted = false;
     let resolveAdmission:()=>void=()=>{},rejectAdmission:(error:Error)=>void=()=>{};
     const admission=new Promise<void>((resolve,reject)=>{resolveAdmission=resolve;rejectAdmission=reject;});
@@ -192,7 +192,9 @@ export class FoundationChatRuntime {
         loop = new AgentLoop(new OpenAIClient({ ...snapshot, elapsedClock:this.clock, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:rewrite?undefined:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, retry, tools?.definitions||[]),
           tools?.device||new ChatDevice(), (event: RunEvent) => {
             if (stopped) return;
+            if(event.kind==='stream'||event.kind==='reasoning')delete activity.lastTool;
             if(event.kind==='tool'){
+              activity.lastTool=event.toolName;
               execution.acceptsSupplement=true;
               childMessageId=event.toolName==='subagent'&&event.stepId?activity.id+'-tool-0-'+event.stepId:'';
             }
@@ -256,6 +258,10 @@ export class FoundationChatRuntime {
       if (continueCurrentText && execution.transport?.inFlight && execution.activity.phase !== '正在整理上下文') continue;
       this.stop(id, '助手已进入后台，本轮停止；返回后可继续提问');
     }
+  }
+  async checkpointConversation(id:string):Promise<void>{
+    const target=this.executions.get(id);
+    if(target?.activity.active)await target.run.checkpointNow();
   }
   async checkpointActive(): Promise<void> {
     // A lifecycle checkpoint is durable best effort, not a keepalive guarantee.

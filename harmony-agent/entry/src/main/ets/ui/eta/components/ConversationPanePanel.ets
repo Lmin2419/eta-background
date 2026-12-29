@@ -4,7 +4,7 @@
 import { StatusRing } from './StatusRing';
 import { PaneGroupPicker, PaneGroupDialog } from '../../pang/chat/ConversationGroupDialogs';
 import { ConversationSelectionControls } from '../../pang/chat/ConversationSelectionControls';
-import { ConversationChangeResult } from '../../../core/pang/chat/conversationManagement';
+import { ConversationChangeResult,TrashIdentity } from '../../../core/pang/chat/conversationManagement';
 import { ownsPaneMutation } from '../../../core/eta/etaShellNavigation';
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -153,9 +153,30 @@ struct ConversationPaneRow {
 export struct ConversationPanePanel {
   @State private feedback:ConversationChangeResult|undefined=undefined;
   @State private unarchived:boolean=false;
+  @State private deleted:TrashIdentity[]=[];
+  private notifyDeleted(ids:string[]):void{
+    clearTimeout(this.toastTimer);this.feedback=undefined;
+    this.deleted=(this.controller?.trashRows()||[]).filter(row=>ids.includes(row.id))
+      .map((row):TrashIdentity=>({id:row.id,deletedAt:row.deletedAt}));
+    this.toastTimer=setTimeout(()=>{this.deleted=[];},4500);
+  }
+  private undoDelete():void{
+    const previous=this.deleted.slice();
+    if(!previous.length||!this.controller||this.state.busy)return;
+    this.deleted=[];
+    void this.controller.restoreTrash(previous);
+  }
+  @Builder private deleteStatus(){
+    Row({space:S.Dp8}){
+      Text($r('app.string.eta_deleted_count',this.deleted.length))
+        .fontSize(F.Footnote1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+      Button($r('app.string.eta_undo')).id('pane-undo-delete').onClick(()=>this.undoDelete())
+    }.width('94%').padding(S.Dp12).backgroundColor($r('app.color.miuix_surface_container_high')).borderRadius(S.Dp16)
+      .margin({bottom:S.Dp64})
+  }
   private toastTimer:number=-1;
   private notifyChange(archived:boolean,result:ConversationChangeResult):void{
-    clearTimeout(this.toastTimer);this.unarchived=!archived;this.feedback=result;
+    clearTimeout(this.toastTimer);this.deleted=[];this.unarchived=!archived;this.feedback=result;
     this.toastTimer=setTimeout(()=>{this.feedback=undefined;},4500);
   }
   private undoArchive():void{
@@ -255,11 +276,13 @@ export struct ConversationPanePanel {
     Stack({alignContent:Alignment.Bottom}){
       if(this.state.paneSelected?.length){
         ConversationSelectionControls({state:this.state,controller:this.controller,
+          onDeleted:(ids:string[])=>this.notifyDeleted(ids),
           onArchived:(archived:boolean,result:ConversationChangeResult)=>this.notifyChange(archived,result)})
       }else{
         this.pane()
       }
       if(this.feedback){this.status(this.feedback)}
+      else if(this.deleted.length){this.deleteStatus()}
     }.width('100%').height('100%')
   }
 }

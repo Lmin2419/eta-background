@@ -69,6 +69,10 @@ export class ConversationRun {
       if(this.request.revisionOf)await this.repository.annotate(this.request.conversationId,turnId,{revisionOf:this.request.revisionOf});
       if(this.cancelled) throw new Error('CANCELLED');
       this.task=this.factory(begun.context,async event=>{
+        if(event.kind==='completionReview'&&event.reviewFailures){
+          await this.repository.annotate(this.request.conversationId,turnId,{reviewFailures:event.reviewFailures});
+          return;
+        }
         if(event.kind==='usage'&&event.usage){await this.repository.annotate(this.request.conversationId,turnId,{usage:event.usage,contextUsageSource:this.request.contextUsageSource});return;}
         if(event.kind==='context'){await this.repository.annotate(this.request.conversationId,turnId,{contextNote:event.text});return;}
         this.stopThinking();

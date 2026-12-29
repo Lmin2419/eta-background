@@ -155,3 +155,10 @@ ui_supports_files_and_folders_under_internal_storage_or_520786 换为 pang_attac
 state_ui_root_is_not_available_and_the_path_cannot_be_ver_fc4c81 AgentFileReferenceGateway 的 RootUnavailable 依赖安卓 Root 权限，普通鸿蒙应用不申请或调用该接口，授权失败按 capability_import_denied 处理。
 state_ui_file_path_reference_requires_opening_the_termina_deca4c 安卓 AgentFileReferencePolicy 对原路径依赖 Linux 终端。鸿蒙只发授权副本，资料用本对话的 read_file 继续读，应用不提供终端开关。
 ui_available_capacity_743337 components/ChatMessageItem.kt 的 RunTraceRow 只接收 RunTraceMessageUi，Android 全仓没有构造此消息，AgentAppRoot.kt:1303 的 ExpandRunTrace 也明确为 Unit。现有工具步骤仍由 AgentWorkProcess 展示，设置里的工具管理可用。
+
+# 49 · AgentAppState.kt，项目目录授权与操作手机边界
+project_error_android_path 鸿蒙用 project_directory_required、project_folder_grant_lost。普通应用凭 DocumentViewPicker.FOLDER 授权访问所选目录，不收 Android 原始绝对路径。
+project_error_linux_path ArkTS 普通应用没有 Android TerminalRuntime 的 Linux rootfs，无法验证该根目录内的绝对路径。
+project_error_workspace_path Android 仅在创建 TerminalRuntime 工作区子目录时验证该名称。鸿蒙 DocumentViewPicker.FOLDER 选已有目录，工作区文件名另由 WorkspaceTools 校验。
+run_waiting_for_gui AgentAppState.kt 中 GuiControlStatus.Waiting 只等待手机控制权，按 49 号排除的手机操作组。
+run_gui_user_paused AgentAppState.kt 中 GuiControlStatus.UserPaused 只标识手机操作的用户接管，按 49 号排除的手机操作组。

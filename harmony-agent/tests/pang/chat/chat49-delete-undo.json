@@ -1,0 +1,151 @@
+{
+  "name": "chat49-delete-undo",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 2280,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "restore49"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "restore49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "longPress": {
+        "text": "restore49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "id": "pane-select-multiple"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-select-multiple"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pane-selection-count",
+        "text": "已选 1 个"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-selection-delete"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "删除 1 个对话？"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pane-selection-delete-confirm"
+      },
+      "settle": 0.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-undo-delete"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "pane-undo-delete"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "restore49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "restore49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "restored-by-undo"
+    }
+  ]
+}

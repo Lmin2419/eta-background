@@ -1,0 +1,78 @@
+{
+  "name": "chat49-review",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 2280,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "review-fixture-49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "review-fixture-49"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-send"
+      },
+      "settle": 1.0
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 40
+    },
+    {
+      "waitFor": {
+        "id": "chat-completion-review"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "chat-completion-review"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "contains": "回答前还有 1 个失败没解决"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "reviewed"
+    },
+    {
+      "tap": {
+        "id": "chat-completion-review"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "chat-completion-review-details"
+      }
+    }
+  ]
+}

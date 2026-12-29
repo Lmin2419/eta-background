@@ -7,7 +7,7 @@ export interface ExportLabels {
   argumentsFormat: string; resultFormat: string; imagesFormat: string;
   toolStatusRunning: string; toolStatusSuccess: string; toolStatusFailed: string; toolStatusUnknown: string;
   noticeStopped: string; noticeEmptyResult: string; noticeModelRetry: string; noticeRuntimeFailed: string; noticeInterrupted: string;
-  noticeWaitingNetwork?:string;noticeContextCompaction?: string;
+  noticeReview?:string;noticeWaitingNetwork?:string;noticeContextCompaction?: string;
 }
 function format(pattern: string, args: (string | number)[]): string {
   let next = 0;
@@ -62,7 +62,7 @@ export class ConversationMarkdownExporter {
         return quote(parts);
       }
       case 'toolSummary': return quote([format(labels.toolsLineFormat, [message.tools.join(', ')])]);
-      case 'notice': return quote(message.detail?.trim() ? [noticeLabel(message.code, labels), message.detail] : [noticeLabel(message.code, labels)]);
+      case 'notice': if(message.reviewFailures)return quote([labels.noticeReview||'已自动复核']);return quote(message.detail?.trim() ? [noticeLabel(message.code, labels), message.detail] : [noticeLabel(message.code, labels)]);
       default: return null;
     }
   }

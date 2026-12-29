@@ -262,5 +262,13 @@
   {
     "file": "chat49-retry.json",
     "page": "pages/PangNetworkPreview49"
+  },
+  {
+    "file": "chat49-delete-undo.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-review.json",
+    "page": "pages/FoundationPreview"
   }
 ]

@@ -251,7 +251,7 @@ class Stage {
         if(type==='tool'||type==='tool_call'){str(msg.toolName);str(msg.toolStatus);str(msg.resultSummary);}
         if(type==='system_notice'&&msg.content==='marker'&&str(msg.id).startsWith('offline37-')){
           if(chat.story)invalid();
-        }else if(type==='system_notice'&&msg.content!=='model_retry'&&msg.resultSummary)msg.content=str(msg.resultSummary);
+        }else if(type==='system_notice'&&msg.content!=='model_retry'&&msg.content!=='marker'&&msg.resultSummary)msg.content=str(msg.resultSummary);
         appendBackupMessages([msg],chat.createdAt,chat.turns,this.models,revisions);
       }catch(_){this.skip('message',record.idx);continue;}
       this.messageCount++;

@@ -49,8 +49,19 @@ export struct PangShellWorkspace {
     this.ink=classic?'':accentInk(accentSample(key,cfg,sample,dark),dark);
     this.ring=glowColors(cfg,sample);
   }
-  aboutToDisappear():void{this.wallpaper.stop();}
+  private unbindFeedback?:()=>void;
+  aboutToDisappear():void{this.unbindFeedback?.();this.unbindFeedback=undefined;this.wallpaper.stop();}
   aboutToAppear():void{
+    this.unbindFeedback=this.controller?.feedback.subscribe((key:string,value:string)=>{
+      const message:Resource=key==='conversation_model_unavailable'?$r('app.string.conversation_model_unavailable',value):
+        key==='eta_model_queued_next_turn'?$r('app.string.eta_model_queued_next_turn',value):
+        key==='chat_queue_steer_images_deferred'?$r('app.string.chat_queue_steer_images_deferred'):
+        key==='conversation_load_turn_start'?$r('app.string.conversation_load_turn_start'):
+        key==='ui_misc_compaction_interrupted'?$r('app.string.ui_misc_compaction_interrupted'):
+        key==='ui_misc_compaction_stopped'?$r('app.string.ui_misc_compaction_stopped'):
+        $r('app.string.state_ui_the_earlier_context_has_been_compressed_and_will_cf6c86');
+      this.getUIContext().getPromptAction().showToast({message});
+    });
     this.simulated=this.preview;
     this.gallery=this.preview&&this.gallerySettings;
     // Android appearance-30 screenshot fixture uses system_accent1_500.

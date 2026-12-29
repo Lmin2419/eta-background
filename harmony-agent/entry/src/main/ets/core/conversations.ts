@@ -38,7 +38,7 @@ export interface ChatTurn {
   replyCandidates?:RoleplayReplyRevision;questionCandidates?:RoleplayReplyRevision;
   rewriteTarget?:string;rewriteInterrupted?:boolean;
   savingsModelName?:string;savingsDefaultModelId?:string;
-  copiedTurn?:boolean;waitingNetwork?:boolean;retryRounds?:number[];
+  copiedTurn?:boolean;reviewFailures?:number;waitingNetwork?:boolean;retryRounds?:number[];
   id: string; request: string; reply: string; status: TurnStatus; mode: ConversationMode;
   modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;reasoningSeconds?:number;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;metrics?:TurnMetrics;contextUsageSource?:ContextUsageSource;
 }
@@ -149,6 +149,8 @@ export function parseConversationValue(value:unknown):ConversationDocument {
           t.deletedAssistant&&(t.reply!==''||!t.request||t.reasoning||t.usage||t.metrics||t.contextUsageSource))throw Error('消息缺失标记与内容不符');
       }
       if(t.reasoningSeconds!==undefined&&(!t.reasoning||typeof t.reasoningSeconds!=='number'||!Number.isSafeInteger(t.reasoningSeconds)||t.reasoningSeconds<0))throw Error('思考用时无效');
+      if(t.reviewFailures!==undefined&&(typeof t.reviewFailures!=='number'||!Number.isSafeInteger(t.reviewFailures)||
+        t.reviewFailures<1||t.waitingNetwork))throw Error('复核记录无效');
       const retries=t.retryRounds;
       if(retries!==undefined&&(!Array.isArray(retries)||t.waitingNetwork||!retries.length||
         retries.some((round,i)=>!Number.isSafeInteger(round)||round<1||i>0&&round<=retries[i-1])))throw Error('重试记录无效');
@@ -162,6 +164,7 @@ export function parseConversationValue(value:unknown):ConversationDocument {
         ...(t.rewriteInterrupted===true?{rewriteInterrupted:true}:{}),
         ...(t.savingsModelName!==undefined?{savingsModelName:string(t.savingsModelName)}:{}),
         ...(t.savingsDefaultModelId!==undefined?{savingsDefaultModelId:string(t.savingsDefaultModelId)}:{}),
+        ...(typeof t.reviewFailures==='number'?{reviewFailures:t.reviewFailures}:{}),
         ...(Array.isArray(retries)?{retryRounds:retries.slice()}:{}),
         ...(t.waitingNetwork===true?{waitingNetwork:true}:{}),
         ...(t.copiedTurn===true?{copiedTurn:true}:{}),
@@ -260,7 +263,11 @@ export class ConversationRepository {
   }
   acceptCommitted(raw:string):void{this.acceptDocument(parseConversationDocument(raw));}
   acceptDocument(document:ConversationDocument):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state={...document,conversations:document.conversations.map(c=>copyChat(c,'owner')),...(document.projects?{projects:document.projects.map(p=>({...p}))}:{})};this.durable=this.state;this.committedRevision++;this.loaded=true;this.changed();}
-  async annotate(id:string,turnId:string,meta:{retryRound?:number;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource}):Promise<void>{return this.queue(async()=>{const next=this.edit(id,turnId),c=this.find(next,id),turn=c.turns.find(t=>t.id===turnId);if(!turn)throw new Error('轮次不存在');if(meta.revisionOf)turn.revisionOf=meta.revisionOf;if(meta.attachments)turn.attachments=meta.attachments.slice();
+  async annotate(id:string,turnId:string,meta:{reviewFailures?:number;retryRound?:number;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource}):Promise<void>{return this.queue(async()=>{const next=this.edit(id,turnId),c=this.find(next,id),turn=c.turns.find(t=>t.id===turnId);if(!turn)throw new Error('轮次不存在');if(meta.revisionOf)turn.revisionOf=meta.revisionOf;if(meta.attachments)turn.attachments=meta.attachments.slice();
+    if(meta.reviewFailures!==undefined){
+      if(turn.status!=='running'||!Number.isSafeInteger(meta.reviewFailures)||meta.reviewFailures<1||turn.reviewFailures)throw Error('复核记录无效');
+      turn.reviewFailures=meta.reviewFailures;
+    }
     if(meta.retryRound!==undefined){
       const rounds=turn.retryRounds||[];
       if(turn.status!=='running'||!Number.isSafeInteger(meta.retryRound)||meta.retryRound<=(rounds[rounds.length-1]||0))throw Error('重试记录无效');
@@ -338,6 +345,7 @@ export class ConversationRepository {
     }
     return rows;
   }
+  async pendingWrites():Promise<void>{await this.tail;}
   private queue<T>(fn:()=>Promise<T>):Promise<T> {
     const release=this.gate?.enter();
     const result=this.tail.then(fn);this.tail=result.then(()=>{},()=>{});return result.finally(()=>release?.());

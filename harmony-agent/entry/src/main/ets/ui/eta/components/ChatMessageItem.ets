@@ -21,6 +21,7 @@ import { PangTypography, PangMotion } from '../../../core/eta/pangTokens';
 import { TurnStatsLine } from '../../pang/chat/ChatStatsPopover';
 import { displayedMessageUsageCounts,replyTiming } from '../../../core/eta/presentation/messageUsageLine';
 import { ModelIssue,modelIssue } from '../../../core/pang/chat/modelIssue';
+import { CompletionReviewMarker } from '../../pang/chat/CompletionReviewMarker';
 import { WaitingForNetwork } from '../../pang/chat/WaitingForNetwork';
 import { ModelIssueDetails } from '../../pang/chat/ModelIssueCard';
 import { failureNoticeParts } from '../../../core/pang/chat/terminalModelFailureNotice';
@@ -493,6 +494,7 @@ export struct ChatMessageItem {
         this.replyNotes(this.message as AgentMessageUi)
         if(this.showTurnStats&&this.message.kind==='assistant'&&!this.message.isStreaming&&this.message.performance){
           TurnStatsLine({stats:this.message.performance,interactive:!this.selection.active&&this.actionsEnabled})
+            .accessibilityDescription($r('app.string.system_notice_run_performance'))
         }else if(this.timing()){
           Text(this.timing()).id('pang-message-timing').fontSize(PangTypography.Micro).fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})
         }
@@ -515,7 +517,9 @@ export struct ChatMessageItem {
       }else{
         Text($r('app.string.system_notice_model_retry')).fontSize(13).fontColor($r('app.color.pang_text_secondary'))
       }
-    }else if(this.message.kind==='notice'&&this.message.code==='Marker' &&this.message.id.startsWith('offline37-')){
+    }else if(this.message.kind==='notice'&&this.message.code==='Marker'&&this.message.reviewFailures){
+      CompletionReviewMarker({failures:this.message.reviewFailures})
+    }else if(this.message.kind==='notice'&&this.message.code==='Marker'&&this.message.id.startsWith('offline37-')){
       WaitingForNetwork({controller:this.controller,owner:this.ownerId(),marker:this.message.id,enabledAction:this.actionsEnabled})
     }else if(this.message.kind==='notice'){
       if(this.message.code!=='RuntimeFailed'||!this.content()){
