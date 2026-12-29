@@ -766,7 +766,7 @@ export struct DesktopPages {
       this.desk.features.includes('fork')||this.desk.compact)||this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
   }
   @Builder private controlsPanel(){
-    DesktopControls({viewport:this.viewport,client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
+    DesktopControls({online:this.desk.online,viewport:this.viewport,client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
       ready:this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.busySession,error:!!this.desk.error,
       canRemind:!!this.client()?.supportsNotices,reminder:reminds(this.desk.prefs,this.argument),
       canExport:!!this.controller?.canExportConversation(),canCompact:this.desk.compact,running:this.desk.running,

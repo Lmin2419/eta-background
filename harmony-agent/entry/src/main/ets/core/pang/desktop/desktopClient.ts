@@ -1,3 +1,4 @@
+import { sameJobRun } from './desktopControls';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/remote/{DesktopBridgeClient,DesktopBridgeProtocol,DesktopSessionState,DesktopDesk}.kt @ bc97071
 import { DeskModelSelection, DeskModelState, modelSelection, readCatalog, validModelChoice } from './desktopModels';
 import { DesktopReferenceRow, DesktopReferenceWorkspace } from './desktopReference';
@@ -808,6 +809,12 @@ export class DesktopClient {
     const data=await this.query('jobs','jobs.output',{jobId,from});
     if(!data)return null;
     const next=deskJob(object(data.job)),current=this.state.controls;
+    if(!sameJobRun(job,current.jobs.find(row=>row.id===jobId)))return null;
+    if(next.id&&(!sameJobRun(job,next)||next.id!==jobId)){
+      // A job ID can be reused. Do not append the replacement process to the old output cursor.
+      if(next.id===jobId)void this.jobs();
+      return null;
+    }
     if(next.id===jobId&&current.jobs.includes(job)){
       this.state.controls={...current,jobs:current.jobs.map(item=>item===job?next:item)};this.emit();
     }

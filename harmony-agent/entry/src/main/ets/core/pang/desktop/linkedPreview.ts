@@ -39,6 +39,8 @@ class LinkedPreview extends DesktopClient {
   private tasks=new Map<string,DeskFrame>();
   private reports=new Map<string,DeskFrame[]>();
   private firstHistory=true;
+  private firstLogRead=true;
+  private terminalLogs=false;
   private example=false;
   private sequence=0;
   private suggestions:DeskCard[]=[];
@@ -53,6 +55,7 @@ class LinkedPreview extends DesktopClient {
       features:['reading','pin','archive','titles','schedule','plan','queue-by-request','browse','context-breakdown','ledger'],scheduleReady:true,
       rows:desktopReferenceRows().map(row=>({...row,updatedAt:Date.now()-(510-row.updatedAt)*60000})),workspaces:desktopReferenceWorkspaces(),workPaths:['/example/web'],
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
+    this.terminalLogs=tools;
     if(tools){
       const rows=mergeDesktopMessages([],toolExample);
       this.threads.set('s2',rows);
@@ -418,11 +421,17 @@ class LinkedPreview extends DesktopClient {
   }
   override async jobs():Promise<void>{
     if(this.view.online&&this.view.sessionId==='s4'&&!this.view.controls.jobs.length){
-      this.sampleControls({jobs:[{id:'report',label:'Weekly report',status:'completed',exitCode:0}]});
+      if(this.terminalLogs)this.sampleControls({jobs:[{id:'term',kind:'terminal',label:'Release log',status:'completed',startedAt:1,exitCode:0}]});
+      else this.sampleControls({jobs:[{id:'report',label:'Weekly report',status:'completed',exitCode:0}]});
     }
   }
   override async jobOutput(id:string):Promise<DeskJobOutput|null>{
-    if(!this.view.online||this.view.sessionId!=='s4'||id!=='report')return null;
+    if(!this.view.online||this.view.sessionId!=='s4')return null;
+    if(this.terminalLogs&&id==='term'){
+      if(this.firstLogRead){this.firstLogRead=false;return null;}
+      return {text:'  ',next:2,running:false,gap:false};
+    }
+    if(id!=='report')return null;
     return {text:'Report ready',next:12,running:false,gap:false};
   }
   override async team(enabled:boolean):Promise<void>{

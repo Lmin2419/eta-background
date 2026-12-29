@@ -141,6 +141,12 @@ export function serviceFixture(png){
     assert.deepEqual(await client.jobOutput(job.id,5),{text:'line',gap:false,next:9,running:true});
     await client.killJob(job.id);
     assert.equal(controls().jobs[0].status,'stopped');
+    // The real bridge projects kind and startedAt. This is a read-only host fixture.
+    job.kind='terminal';job.startedAt=123;
+    await client.jobs();
+    assert.equal(controls().jobs[0].kind,'terminal');
+    assert.equal(controls().jobs[0].startedAt,123);
+    assert.deepEqual(await client.jobOutput(job.id,9),{text:'',gap:false,next:9,running:false});
 
     await until(()=>client.snapshot().scheduleReady);
     const current=()=>client.snapshot().schedules[0];
