@@ -17,9 +17,17 @@ export class ProjectDirectories implements ProjectDirectory {
   private policy(uri:string):fileShare.PolicyInfo[]{
     return [{uri:projectUri(uri),operationMode:fileShare.OperationMode.READ_MODE}];
   }
-  async choose():Promise<string>{
+  async choose(initial:string=''):Promise<string>{
+    // DirectoryBrowserDialog.kt restarts at the folder belonging to this
+    // project. A lost grant must not block reselecting a new directory.
+    this.picked='';
     try{
       const options:picker.DocumentSelectOptions={maxSelectNumber:1,selectMode:picker.DocumentSelectMode.FOLDER};
+      if(initial){
+        try{
+          if((await fileShare.checkPersistentPermission(this.policy(initial)))[0])options.defaultFilePathUri=initial;
+        }catch(e){this.diagnostics.record('storage','project.directory.initial',String((e as BusinessError).code));}
+      }
       const uris=await new picker.DocumentViewPicker(this.context).select(options);
       if(!uris?.length)return '';
       this.picked=projectUri(uris[0].replace(/\/+$/,''));
