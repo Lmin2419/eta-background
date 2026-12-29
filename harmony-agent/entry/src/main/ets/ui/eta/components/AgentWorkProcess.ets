@@ -256,12 +256,14 @@ export struct AgentWorkProcess {
   @Prop chat:string='';
   @Prop @Watch('syncSteps') messages:AgentChatMessageUi[]=[];
   @State private steps:WorkStepSlot[]=[];
+  @Consume('pangFoldFinished') private foldFinished:boolean=true;
+  @Prop foldedTurn:boolean|undefined=undefined;
   @Prop active:boolean=false;
   @Prop identity:string='';
   onUserExpansion:(key:string,expanded:boolean)=>void=()=>{};
   store:MarkdownRenderStore|undefined=undefined;
   @State private expansionRevision:number=0;
-  @State private localExpanded:boolean=false;
+  @State private localExpanded:boolean|undefined=undefined;
   @State private runningName:string='';
   @State private runningArgs:string='';
   @State private seconds:number=0;
@@ -288,11 +290,17 @@ export struct AgentWorkProcess {
     const summary=workSummary(this.messages);
     this.recordedSummary={thinkingCount:recordedThinkingCount(this.messages),toolCount:summary.toolCount,failedCount:summary.failedCount};
   }
-  private expanded():boolean {return this.expansionRevision>=0&&(this.store?.get(this.identity).thinkingExpanded(false)??this.localExpanded);}
+  private expandByDefault():boolean {return !this.active&&!this.foldFinished;}
+  private expanded():boolean {
+    if(this.foldedTurn!==undefined)return this.foldedTurn;
+    return this.expansionRevision>=0&&(this.store?.get(this.identity).thinkingExpanded(this.expandByDefault())??
+      this.localExpanded??this.expandByDefault());
+  }
   private toggle():void{
     // Notify before layout grows. Replaying saved steps must not pause a stream.
     this.onUserExpansion(this.identity,!this.expanded());
-    if(this.store)this.store.get(this.identity).toggleWork(false);else this.localExpanded=!this.localExpanded;
+    if(this.foldedTurn!==undefined)return;
+    if(this.store)this.store.get(this.identity).toggleWork(this.expandByDefault());else this.localExpanded=!this.expanded();
     this.expansionRevision++;
   }
   private headerIcon():Resource {
@@ -307,30 +315,36 @@ export struct AgentWorkProcess {
   @Builder private completedSummary(){
     Text(){
       Span($r('app.string.eta_turn_process'))
+      if(this.recordedSummary.failedCount>0){
+        Span(' · ')
+        Span($r('app.plural.work_summary_failed',this.recordedSummary.failedCount,this.recordedSummary.failedCount))
+          .fontColor($r('app.color.pang_danger'))
+      }
       if(this.recordedSummary.thinkingCount>0){
         Span(' · ')
         Span($r('app.plural.work_summary_thinking',this.recordedSummary.thinkingCount,this.recordedSummary.thinkingCount))
       }
       if(this.recordedSummary.toolCount>0){
         Span(' · ')
-        Span($r('app.plural.work_summary_tools',this.recordedSummary.toolCount,this.recordedSummary.toolCount))
+        // A single process exposes calls immediately. Only a compound turn
+        // summarizes multiple expandable work sections as steps.
+        Span(this.foldedTurn===undefined?
+          $r('app.plural.work_summary_tools',this.recordedSummary.toolCount,this.recordedSummary.toolCount):
+          $r('app.plural.work_summary_steps',this.recordedSummary.toolCount,this.recordedSummary.toolCount))
       }
       if(this.seconds>0){
         Span(' · ')
         Span(this.seconds>=60?$r('app.string.eta_turn_duration_min_sec',Math.floor(this.seconds/60),this.seconds%60):
           $r('app.string.eta_turn_duration_sec',this.seconds))
       }
-      if(this.recordedSummary.failedCount>0){
-        Span(' · ')
-        Span($r('app.plural.work_summary_failed',this.recordedSummary.failedCount,this.recordedSummary.failedCount))
-      }
-    }.fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
+    }.fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary')).flexShrink(1)
+      .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
   }
   build(){Column(){
     if(pendingReplyId(this.active,this.messages)){
       PendingReplyIndicator({identity:pendingReplyId(this.active,this.messages)})
     }else{
-    Row(){Stack(){Image(this.headerIcon()).width(S.Dp15).height(S.Dp15).fillColor(this.headerTint()).margin({right:S.Dp0})}.width(C.WorkGutterWidth).margin({right:C.WorkGutterGap})
+    Row(){Stack(){Image(this.headerIcon()).width(S.Dp15).height(S.Dp15).fillColor(this.headerTint()).margin({right:S.Dp0})}.width(S.Dp24).margin({right:C.WorkGutterGap})
       if(this.runningName){
         Text(){
           Span(this.runningName.includes('search')?$r('app.string.completion_searching'):$r('app.string.completion_working'))
@@ -338,10 +352,10 @@ export struct AgentWorkProcess {
           Span(this.runningArgs||workToolLabel(this.runningName))
         }.fontSize(F.Footnote1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
       }else if(this.active){Text($r('app.string.completion_thinking')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)}else{this.completedSummary()}
-      Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded()?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.miuix_on_surface_variant_summary'))
-    }.width('100%').constraintSize({minHeight:S.Dp48}).padding({right:S.Dp8}).id('pang-work-process-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.work_collapse'):$r('app.string.work_expand'))
-    if(this.expanded()){Column(){ForEach(this.steps,(slot:WorkStepSlot)=>{WorkStepView({controller:this.controller,subagents:this.subagents,chat:this.chat,evidence:this.evidence,slot,store:this.store})},(slot:WorkStepSlot)=>slot.value.key)}.padding({bottom:S.Dp6})}
+      Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).margin({left:S.Dp4}).rotate({angle:this.expanded()?-90:90}).fillColor($r('app.color.miuix_on_surface_variant_summary'))
+    }.width('100%').constraintSize({minHeight:this.active?S.Dp48:30}).padding({right:S.Dp8}).id('pang-work-process-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.work_collapse'):$r('app.string.work_expand'))
+    if(this.foldedTurn===undefined&&this.expanded()){Column(){ForEach(this.steps,(slot:WorkStepSlot)=>{WorkStepView({controller:this.controller,subagents:this.subagents,chat:this.chat,evidence:this.evidence,slot,store:this.store})},(slot:WorkStepSlot)=>slot.value.key)}.padding({bottom:S.Dp6})}
     }
   }.width('100%').padding({left:pendingReplyId(this.active,this.messages)?0:S.Dp16,
-    right:pendingReplyId(this.active,this.messages)?0:S.Dp16,top:S.Dp2,bottom:S.Dp2})}
+    right:pendingReplyId(this.active,this.messages)?0:S.Dp16,top:S.Dp4,bottom:S.Dp8})}
 }

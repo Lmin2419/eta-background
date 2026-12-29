@@ -3,11 +3,11 @@
 import { AgentChatMessageUi } from './model/conversation';
 import { ReplyPage, ReplyPages } from './markdown/replyPages';
 export interface TimelineMessage { kind: 'message'; key: string; message: AgentChatMessageUi; page?: ReplyPage; }
-export interface TimelineWorkProcess { kind: 'work'; key: string; messages: AgentChatMessageUi[]; }
+export interface TimelineWorkProcess { foldedTurn?:boolean; kind: 'work'; key: string; messages: AgentChatMessageUi[]; }
 export type AgentTimelineEntry = TimelineMessage | TimelineWorkProcess;
 export function toTimelineEntries(messages: AgentChatMessageUi[], previous: AgentTimelineEntry[] = []): AgentTimelineEntry[] {
   const previousByMessage = new Map<string, TimelineWorkProcess>();
-  for (const entry of previous) if (entry.kind === 'work') for (const message of entry.messages) previousByMessage.set(message.id, entry);
+  for (const entry of previous) if (entry.kind === 'work' && entry.foldedTurn === undefined) for (const message of entry.messages) previousByMessage.set(message.id, entry);
   const result: AgentTimelineEntry[] = [];
   let work: AgentChatMessageUi[] = [];
   const flush = (): void => {

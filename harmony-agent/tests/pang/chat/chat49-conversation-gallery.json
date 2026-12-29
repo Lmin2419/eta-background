@@ -85,6 +85,100 @@
     },
     {
       "screenshot": "panel-model-light"
+    },
+    {
+      "waitFor": {
+        "id": "effort-slider",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "model-picker-close"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-dictate",
+        "enabled": true
+      },
+      "timeout": 16
+    },
+    {
+      "expectMissing": {
+        "id": "eta-send-disabled"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "new-draft"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "new-draft"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "eta-send",
+        "enabled": true
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-dictate"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.0
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-browser",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "pang-chat-browser"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-browser-inline"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "browser-back"
+      },
+      "settle": 1.1
+    },
+    {
+      "expectMissing": {
+        "id": "pang-browser-inline"
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-composer",
+        "text": "new-draft"
+      }
     }
   ]
 }
