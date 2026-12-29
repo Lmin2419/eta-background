@@ -4,20 +4,20 @@
 
 | 组 | 安卓文件 | 没用到 |
 | --- | --- | --- |
-| 电脑 | 17 | 233 |
-| 任务和定时 | 10 | 151 |
-| 模型和服务商 | 12 | 117 |
-| 角色、项目、记忆 | 22 | 251 |
-| 语音和图片 | 20 | 199 |
-| 备份和诊断 | 5 | 45 |
-| 聊天 | 38 | 205 |
-| 外壳和设置 | 44 | 309 |
-| 手机操作（不归你） | 11 | 267 |
-| 系统不给做的 | 17 | 383 |
+| 电脑 | 15 | 222 |
+| 任务和定时 | 9 | 99 |
+| 模型和服务商 | 8 | 74 |
+| 角色、项目、记忆 | 19 | 189 |
+| 语音和图片 | 20 | 188 |
+| 备份和诊断 | 3 | 29 |
+| 聊天 | 34 | 159 |
+| 外壳和设置 | 42 | 272 |
+| 手机操作（不归你） | 11 | 265 |
+| 系统不给做的 | 17 | 382 |
 
 ## 电脑
 
-### `screens/desktop/DesktopSessionSheets.kt` · 缺 52 / 用到 102
+### `screens/desktop/DesktopSessionSheets.kt` · 缺 50 / 用到 102
 
 - `desktop_attachment` 附件
 - `desktop_turn` 本轮
@@ -27,7 +27,6 @@
 - `desktop_usage_cache_write` 缓存写入 %1$s
 - `desktop_usage_output` 输出 %1$s
 - `desktop_usage_reasoning` （其中推理 %1$s）
-- `desktop_speed_ttft` 首字 %1$s
 - `desktop_speed_tools` 工具用时 %1$s
 - `desktop_time_line` 开始于 %1$s · 共 %2$d 步
 - `desktop_trigger_subagent_settled` 子代理已结束
@@ -38,7 +37,6 @@
 - `desktop_trigger_jobs` 后台任务状态
 - `desktop_trigger_approval` 审批结果
 - `desktop_trigger_question_reply` 提问的回答
-- `desktop_trigger_cwd` 工作目录
 - `desktop_trigger_skill` 调用技能
 - `desktop_trigger_session_reference` 引用会话
 - `desktop_trigger_plugin_reference` 引用插件
@@ -72,13 +70,12 @@
 - `desktop_subagent_external` 外部任务
 - `desktop_subagent_idle` 未运行
 
-### `screens/desktop/DesktopLinkSettingsSections.kt` · 缺 32 / 用到 35
+### `screens/desktop/DesktopLinkSettingsSections.kt` · 缺 31 / 用到 35
 
 - `desktop_link_switch` 电脑同步
 - `desktop_link_switch_summary` 打开后在后台常驻连接，随时收到任务状态、审批与提醒；关闭后手机不连电脑（电脑端插件照常运行）。
 - `desktop_link_notification_title` 常驻通知
 - `desktop_notice_quiet` 安静
-- `desktop_notice_standard` 标准
 - `desktop_notice_quiet_summary` 低优先级，折叠在通知栏里。
 - `desktop_notice_standard_summary` 普通常驻通知。
 - `run_indicators_desktop_entry_summary` 电脑任务的流光和悬浮胶囊在「外观」里选
@@ -130,29 +127,6 @@
 - `desktop_card_phase_created` 已创建
 - `desktop_card_phase_creating` 正在创建…
 
-### `screens/desktop/DesktopSessionControls.kt` · 缺 20 / 用到 60
-
-- `desktop_permission_read_only` 只读
-- `desktop_permission_workspace` 可改工作区
-- `desktop_permission_custom` 自定义
-- `desktop_permission_read_only_summary` 只看文件，改动和运行命令前先问你
-- `desktop_permission_workspace_summary` 可以改工作区里的文件，超出范围先问你
-- `desktop_permission_full_summary` 不受沙箱限制，也不再询问
-- `desktop_permission_auto_summary` 由电脑判断什么时候问你
-- `desktop_preset_standard` 标准模式
-- `desktop_preset_ptc` PTC 模式
-- `desktop_preset_minimal` 极简模式
-- `desktop_preset_cordis` 创造模式
-- `desktop_preset_standard_summary` 处理代码、文件和资料，适合大多数任务
-- `desktop_preset_ptc_summary` 包含标准模式的全部能力，更适合批量调用工具再整理结果
-- `desktop_preset_minimal_summary` 只有终端和看图，用来测试基本表现
-- `desktop_preset_cordis_summary` 用对话定制 DSH：让 Agent 编写插件、添加功能
-- `desktop_jobs_running` %1$d 个在运行
-- `desktop_jobs_finished` %1$d 个已结束
-- `desktop_preset_summary` 选这次会话用的 Agent 预设。发出第一条消息后就不能再换。
-- `desktop_preset_default` %1$s（默认）
-- `desktop_preset_create` 新建
-
 ### `screens/desktop/DesktopChatScreen.kt` · 缺 19 / 用到 36
 
 - `desktop_plugin_update_needed` 电脑上的 dsh-bridge 插件更新到 0.6.0 后才能用这个功能。
@@ -174,6 +148,28 @@
 - `desk37_plugin` 电脑上的插件要更新。退出 DSH，运行桌面端插件安装脚本后重新打开 DSH。
 - `desktop_ledger_summary` 每一轮的耗时和 token
 - `desktop_files_summary` 浏览和预览工作区里的文件
+
+### `screens/desktop/DesktopSessionControls.kt` · 缺 19 / 用到 60
+
+- `desktop_permission_read_only` 只读
+- `desktop_permission_workspace` 可改工作区
+- `desktop_permission_read_only_summary` 只看文件，改动和运行命令前先问你
+- `desktop_permission_workspace_summary` 可以改工作区里的文件，超出范围先问你
+- `desktop_permission_full_summary` 不受沙箱限制，也不再询问
+- `desktop_permission_auto_summary` 由电脑判断什么时候问你
+- `desktop_preset_standard` 标准模式
+- `desktop_preset_ptc` PTC 模式
+- `desktop_preset_minimal` 极简模式
+- `desktop_preset_cordis` 创造模式
+- `desktop_preset_standard_summary` 处理代码、文件和资料，适合大多数任务
+- `desktop_preset_ptc_summary` 包含标准模式的全部能力，更适合批量调用工具再整理结果
+- `desktop_preset_minimal_summary` 只有终端和看图，用来测试基本表现
+- `desktop_preset_cordis_summary` 用对话定制 DSH：让 Agent 编写插件、添加功能
+- `desktop_jobs_running` %1$d 个在运行
+- `desktop_jobs_finished` %1$d 个已结束
+- `desktop_preset_summary` 选这次会话用的 Agent 预设。发出第一条消息后就不能再换。
+- `desktop_preset_default` %1$s（默认）
+- `desktop_preset_create` 新建
 
 ### `screens/desktop/DesktopComponents.kt` · 缺 15 / 用到 24
 
@@ -239,13 +235,12 @@
 - `desktop_question_other` 其他（可选）
 - `desktop_question_submit` 发送回答
 
-### `screens/desktop/DesktopDeskSheets.kt` · 缺 10 / 用到 39
+### `screens/desktop/DesktopDeskSheets.kt` · 缺 9 / 用到 39
 
 - `desktop_team_off` 未开启
 - `desktop_team_on_empty` 已开启 · 还没有任务
 - `desktop_team_counts` 完成 %1$d / %2$d
 - `desktop_ledger_model` 模型 %1$s
-- `desktop_ledger_ttft` 首字 %1$s
 - `hig_desk_team` 团队
 - `hig_desk_context` 上下文
 - `hig_desktop_workbench` 会话详情
@@ -274,14 +269,6 @@
 - `desk37_details` 电脑返回的详情
 - `desktop_commands_title` 电脑上的命令
 
-### `screens/desktop/DesktopSchedulesScreen.kt` · 缺 5 / 用到 62
-
-- `desktop_schedule_next_label` 下次执行
-- `desktop_schedule_last_label` 上次执行
-- `desktop_schedule_status` 状态
-- `desktop_schedule_run_started` 已发给电脑
-- `scheduled_editor_trigger_time` 触发时间
-
 ### `screens/desktop/DesktopFileReferenceDialog.kt` · 缺 4 / 用到 6
 
 - `desktop_file_query` 搜索工作区路径
@@ -293,66 +280,13 @@
 
 - `desktop_files_unreadable` 手机打不开这个文件。
 
-### `screens/desktop/DesktopScheduleDraft.kt` · 缺 1 / 用到 24
-
-- `desktop_when_date_pattern` M月d日 HH:mm
-
 ### `screens/desktop/DesktopSessionsScreen.kt` · 缺 1 / 用到 47
 
 - `desktop_link_enable` 打开电脑同步
 
 ## 任务和定时
 
-### `screens/scheduled/ScheduledTaskEditorScreen.kt` · 缺 46 / 用到 78
-
-- `scheduled_event_preview` %1$s运行，两次至少隔 %2$s
-- `scheduled_wifi_unreadable` 读不到 Wi-Fi 名称：请允许定位权限并打开定位后再试。
-- `scheduled_model_follow_default_named` 跟随默认（%1$s）
-- `scheduled_effort_follow_default` 跟随全局默认
-- `scheduled_toast_save_failed` 保存定时任务失败
-- `scheduled_trigger_wifi` 连上 Wi-Fi
-- `scheduled_trigger_notification` 收到通知
-- `scheduled_delivery_option_always` 每次完成后通知
-- `scheduled_delivery_option_on_change` 仅发现变化时通知
-- `scheduled_delivery_option_silent` 静默归档不通知
-- `scheduled_session_option_isolated` 每次独立归档（不刷主聊天）
-- `scheduled_ed_session_dedicated` 固定专属对话（按时间续写）
-- `scheduled_misfire_option_catchup` 3 小时内最多补跑最近 1 次
-- `scheduled_misfire_option_skip` 错过即跳过
-- `scheduled_timeout_2m` 2 分钟
-- `scheduled_timeout_5m_recommended` 5 分钟（推荐）
-- `scheduled_timeout_10m` 10 分钟
-- `scheduled_timeout_15m` 15 分钟
-- `scheduled_ed_timeout_30m` 30 分钟
-- `scheduled_notification_app_pick` 选择应用
-- `scheduled_editor_name_label_with_example` 任务名称（如：每日晚间简报）
-- `scheduled_wifi_ssid_label` Wi-Fi 名称
-- `scheduled_wifi_use_current` 填入当前 Wi-Fi
-- `scheduled_wifi_background_title` 定位权限要选「始终允许」
-- `scheduled_wifi_background_summary` PANG 在后台时，系统只有在定位「始终允许」时才告诉它连的是哪个 Wi-Fi。
-- `scheduled_notification_app` 应用
-- `scheduled_notification_access_missing` 还没开通知使用权
-- `scheduled_notification_access_summary` 开了才能知道有新通知。「放心交给 AI」里受保护的应用不会触发任务。
-- `scheduled_event_cooldown` 两次至少间隔
-- `scheduled_ed_section_delivery` 结果怎么给你
-- `scheduled_editor_show_progress_title` 运行时显示进度通知
-- `scheduled_ed_show_progress_summary` 关掉后在后台静默执行，不出运行中的通知，只在完成时按上面的设置推结果
-- `scheduled_only_charging` 仅充电时运行
-- `scheduled_charging_hint` 到点时未在充电会跳过本次，仍可手动运行。
-- `scheduled_ed_section_tools` 能用哪些工具（再和全局开关取交集）
-- `scheduled_ed_cap_device_read_summary` 通知、日历、使用时长等
-- `scheduled_ed_cap_device_action` 控制设备状态
-- `scheduled_ed_cap_device_action_summary` 闹钟、亮度、开关等会改设置的操作
-- `scheduled_ed_cap_mcp` 外部工具
-- `scheduled_ed_cap_gui` 操作应用界面
-- `scheduled_ed_cap_gui_summary` 打开第三方应用、点按、输入
-- `scheduled_ed_background_screen` 在后台虚拟屏操作
-- `scheduled_ed_background_screen_on_summary` 界面操作放到后台虚拟屏，不占用你的屏幕；锁屏、熄屏也能执行（需要 Root）
-- `scheduled_ed_background_screen_off_summary` 在前台屏幕上操作；锁屏时不执行，改发提醒，解锁后点通知再跑
-- `scheduled_ed_misfire` 错过时间时
-- `scheduled_ed_quiet_hours_summary` 23:00–07:30 之间的周期触发自动跳过
-
-### `screens/scheduled/ScheduledTaskDetailScreen.kt` · 缺 28 / 用到 47
+### `screens/scheduled/ScheduledTaskDetailScreen.kt` · 缺 25 / 用到 47
 
 - `scheduled_model_follow_default` 跟随全局默认模型
 - `scheduled_model_unavailable_fallback` 模型已失效（将回退默认）
@@ -365,9 +299,7 @@
 - `scheduled_toast_memo_cleared` 已清空任务小记事本
 - `scheduled_status_running_background` 正在后台运行…
 - `scheduled_event_waiting` 等待触发 · 两次至少隔 %1$s
-- `scheduled_next_run_prefix` 下次运行：%1$s
 - `scheduled_chain_detail` 完成后接着：%1$s
-- `scheduled_chain_hint` 这个任务成功做完才接着做下一个，并把结果交给它；一条链最多 %1$d 步。
 - `scheduled_auto_paused_title` 已自动暂停
 - `scheduled_action_run_now_summary` 不改排期、不受免打扰限制，马上在后台跑一次
 - `scheduled_progress_badge_show_full` 显示运行进度
@@ -376,7 +308,6 @@
 - `scheduled_action_clear_memo` 清空记事本
 - `scheduled_timeline_tap_live` 点按实时查看运行过程
 - `scheduled_timeline_tap_conversation` 点按查看完整对话并继续追问
-- `scheduled_cap_short_browser` 网页与浏览器
 - `scheduled_cap_device_read_title` 设备信息读取
 - `scheduled_cap_device_action_title` 设备状态控制
 - `scheduled_cap_short_gui_background` 应用界面操作（后台虚拟屏）
@@ -406,12 +337,11 @@
 - `storage_clear_failed` 清理未完成，请查看剩余用量。
 - `storage_cache_detail` 实时截图只在内存中。这里统计超过六小时的图片传输副本。
 
-### `screens/scheduled/ScheduledTaskUiFormatting.kt` · 缺 19 / 用到 24
+### `screens/scheduled/ScheduledTaskUiFormatting.kt` · 缺 17 / 用到 24
 
 - `scheduled_delivery_badge_always` 每次通知
 - `scheduled_delivery_badge_on_change` 仅变动提醒
 - `scheduled_delivery_badge_silent` 静默归档
-- `scheduled_session_mode_isolated_label` 每次独立归档（不刷主聊天）
 - `scheduled_session_mode_dedicated_label` 固定专属对话频道
 - `scheduled_status_delivered` 已送达
 - `scheduled_status_no_change` 无变化
@@ -423,16 +353,14 @@
 - `scheduled_trigger_source_misfire_catchup` 延迟补跑
 - `scheduled_trigger_source_event` 事件触发
 - `scheduled_trigger_source_chain` 上一步做完后
-- `scheduled_date_time_short` %1$d月%2$d日 %3$s
 - `scheduled_duration_under_1s` &lt;1 秒
 - `scheduled_duration_seconds` %1$d 秒
 - `scheduled_duration_minutes_seconds` %1$d 分 %2$d 秒
 
-### `screens/scheduled/ScheduledTasksScreen.kt` · 缺 15 / 用到 21
+### `screens/scheduled/ScheduledTasksScreen.kt` · 缺 14 / 用到 21
 
 - `scheduled_toggle_failed` 更新定时任务开关失败
 - `layout_scheduled_intro` 只在结果需要你看时提醒
-- `scheduled_quick_start` 快速开始
 - `hig_schedule_tip` 点加号，选择要做的事和执行时间。
 - `scheduled_untitled` 未命名任务
 - `scheduled_status_awaiting_first_run` 等待首次触发
@@ -485,32 +413,6 @@
 - `task_parameters_too_long` 填入后的指令过长，请缩短后再运行。
 
 ## 模型和服务商
-
-### `pages/providers/CommunityCatalogScreens.kt` · 缺 23 / 用到 49
-
-- `catalog_i18n_community_privacy` 读取目录不会上传 PANG 的 API Key
-- `catalog_i18n_update_failed` 在线更新失败
-- `catalog_i18n_update_failed_fallback` %1$s；仍可使用当前目录
-- `catalog_i18n_local_load_failed` 本地目录读取失败
-- `catalog_i18n_local_load_failed_summary` 请重试或检查应用安装包
-- `catalog_i18n_importable_providers` 可导入提供商（%1$d）
-- `catalog_i18n_empty_no_catalog` 没有可用的目录
-- `catalog_i18n_empty_no_catalog_summary` 点击右上角刷新后重试
-- `catalog_i18n_empty_no_match_summary` 试试其他名称或地址
-- `catalog_i18n_import_count` 导入（%1$d）
-- `catalog_i18n_selection_expired` 模型选择已失效，请重新选择
-- `catalog_i18n_provider_not_found` 目录中没有这个提供商
-- `catalog_i18n_provider_not_found_summary` 目录可能已更新，请返回列表重新选择
-- `catalog_i18n_protocol_mixed` %1$s（部分模型按目录使用 %2$s）
-- `catalog_selected_of_total` 已选 %1$d / %2$d 个模型
-- `catalog_i18n_filter_all` 全部 (%1$d)
-- `catalog_i18n_models_count` 模型（%1$d）
-- `catalog_i18n_no_matching_models` 没有找到匹配的模型
-- `catalog_i18n_context_tokens` %1$s tokens 上下文
-- `catalog_i18n_reasoning_efforts` 思考 %1$s
-- `catalog_i18n_reasoning_toggle` 思考可开关
-- `catalog_i18n_reasoning_always_on` 始终思考
-- `catalog_i18n_updated_at` 更新于 %1$s
 
 ### `pages/providers/ProviderAccountControls.kt` · 缺 18 / 用到 21
 
@@ -570,18 +472,6 @@
 - `provider_reset_failed` 重置失败
 - `provider_i18n_vertex_test_ok` 连接成功（已验证模型：%1$s）
 
-### `app/CommunityCatalogStore.kt` · 缺 9 / 用到 10
-
-- `catalog_i18n_import_in_progress` 目录导入正在进行
-- `catalog_i18n_error_http` 目录服务返回 HTTP %1$s
-- `catalog_i18n_error_timeout` 连接目录服务超时
-- `catalog_i18n_error_host` 无法解析目录服务地址
-- `catalog_i18n_error_ssl` 目录服务安全连接失败
-- `repo_err_catalog_size_limit` 模型目录超出大小限制
-- `catalog_i18n_error_too_large` 目录文件超出大小限制
-- `catalog_i18n_error_io` 网络连接或本地缓存写入失败
-- `catalog_i18n_error_generic` 更新失败，请稍后重试
-
 ### `pages/providers/ProviderLoginStore.kt` · 缺 9 / 用到 9
 
 - `provider_i18n_login_interrupted` 登录已中断，请重试
@@ -594,17 +484,6 @@
 - `provider_i18n_connection_missing` 服务商连接不存在
 - `provider_i18n_auth_mode_changed` 服务商登录方式已变更，请重新拉取模型
 
-### `voice/SpeechAsrProviderFields.kt` · 缺 8 / 用到 8
-
-- `speech_language_auto` 自动识别
-- `speech_language_chinese` 中文
-- `speech_language_english` 英文
-- `speech_mimo_asr_connection_note` 使用Mimo 开放平台的 API Key。自定义地址填写包含 /v1 的 API 基础地址，不附加接口路径；无需配置 OSS。
-- `speech_recognition_language` 识别语言
-- `speech_deepseek_asr_connection_note_with_provider` 已检测到模型提供商中的 DeepSeek 凭据，API Key 留空将自动复用，也可填写独立 Key 覆盖；无需配置 OSS。
-- `speech_deepseek_asr_connection_note` 填写 DeepSeek API Key，无需配置 OSS；若留空且已在模型提供商中配置 DeepSeek，将自动复用其凭据。
-- `speech_openai_asr_connection_note` 填写 API Key 与包含 /v1 的基础地址（不附加 /audio/transcriptions），兼容 OpenAI、Groq、硅基流动及中转网关。
-
 ### `voice/SpeechTtsProviderFields.kt` · 缺 8 / 用到 11
 
 - `speech_gemini_connection_note` 使用 Google AI Studio 的 API Key。自定义地址须支持 Gemini 语音接口，填写服务根地址。
@@ -616,10 +495,8 @@
 - `speech_style` 朗读风格（可选，最多 500 字）
 - `speech_filter_markdown` 朗读前过滤 Markdown 格式
 
-### `pages/providers/ProviderConnectionFields.kt` · 缺 7 / 用到 17
+### `pages/providers/ProviderConnectionFields.kt` · 缺 5 / 用到 17
 
-- `page_hide_bb0e7e` 隐藏
-- `page_show_71b677` 显示
 - `provider_vertex_project_label` Project ID / Number（官方端点需要 Google Cloud 项目）
 - `ui_server_side_web_search_ddb8e0` Provider 托管网页搜索
 - `ui_allows_the_model_to_call_web_searches_provided_by_th_2f752f` 允许模型调用 Provider 提供的网页搜索
@@ -631,79 +508,11 @@
 - `page_base_url_must_be_a_valid_http_s_address_0e7d58` Base URL 必须是有效的 HTTP(S) 地址
 - `provider_i18n_vertex_config_invalid` Vertex AI 连接配置无效。
 
-### `pages/providers/ProviderCustomBodyEditor.kt` · 缺 1 / 用到 15
-
-- `provider_i18n_custom_body_thinking_disabled_hint` 里面有思考参数：要先打开上面的「支持思考」并用默认档位，不然发送时会被去掉。
-
 ### `screens/settings/ModelPresetsScreen.kt` · 缺 1 / 用到 13
 
 - `model_presets_hint` 点一行可以改名或删除。回复进行中选预设，下一轮起生效。
 
 ## 角色、项目、记忆
-
-### `screens/characters/CharacterWorldbookEditor.kt` · 缺 30 / 用到 33
-
-- `character_worldbook_section` 世界书
-- `character_worldbook_embedded` 内嵌世界书
-- `character_worldbook_summary_format` %1$s · %2$s
-- `character_worldbook_expand_edit` 展开编辑
-- `character_worldbook_name_label` 世界书名称
-- `character_worldbook_scan_depth_label` 扫描最近消息数（留空使用默认值）
-- `character_worldbook_token_budget_label` Token 预算（留空自动分配）
-- `character_worldbook_recursive_title` 递归匹配
-- `character_worldbook_recursive_summary` 使用已匹配条目的内容继续寻找相关条目
-- `character_worldbook_entries_section` 条目
-- `character_worldbook_entry_default_title` 条目 %1$d
-- `character_worldbook_entry_disabled` 已停用
-- `character_worldbook_entry_skipped` 已跳过：%1$s
-- `character_list_separator_semicolon` ；
-- `character_worldbook_entry_always_in_context` 始终参与上下文
-- `character_worldbook_entry_no_keys` 尚未设置触发关键词
-- `character_worldbook_add_entry` 添加条目
-- `character_worldbook_entry_unsupported_notice` 此条目暂不参与匹配：%1$s
-- `character_worldbook_field_content` 内容
-- `character_worldbook_entry_title_label` 条目标题
-- `character_worldbook_group_trigger` 触发
-- `character_worldbook_primary_keys_label` 主关键词（每行一个）
-- `character_worldbook_secondary_keys_label` 次级关键词（每行一个）
-- `character_worldbook_selective_title` 同时匹配次级关键词
-- `character_worldbook_group_insertion` 插入
-- `character_worldbook_constant_title` 常驻上下文
-- `character_worldbook_before_char_title` 放在角色设定之前
-- `character_worldbook_before_char_summary` 关闭时放在角色设定之后
-- `character_worldbook_insertion_order_label` 插入顺序
-- `character_worldbook_remove_entry` 移除条目
-
-### `screens/projects/ProjectEditorSheet.kt` · 缺 28 / 用到 38
-
-- `project_working_dir_label` 工作目录
-- `project_working_dir_none_short` 不绑定
-- `project_working_dir_linux` Linux 目录
-- `project_working_dir_android` Android 目录
-- `project_working_dir_hint` 绑定目录后，终端与文件工具默认定位到此目录，并自动读取根目录 AGENTS.md
-- `project_working_dir_linux_placeholder` 例如 /workspace/my-app
-- `project_working_dir_browse_linux` 选择 Linux 目录
-- `project_working_dir_linux_only` 仅 Linux 可见（位于 rootfs 内）
-- `project_working_dir_android_preview` Android · %1$s
-- `project_working_dir_create_hint` 目录不存在时会在保存时创建
-- `project_working_dir_linux_not_ready` Linux 环境尚未安装，安装后即可使用此目录
-- `project_working_dir_android_placeholder` 输入 Android 文件夹路径
-- `project_working_dir_browse_android` 选择 Android 目录
-- `project_working_dir_android_example` 例如 /storage/emulated/0/Projects/app
-- `project_working_dir_linux_preview` Linux · %1$s
-- `project_working_dir_not_in_linux` 该目录在 Linux 中不可见
-- `project_working_dir_add_mount` 添加为共享文件夹
-- `project_working_dir_mount_permission_hint` 授予所有文件访问权限后，可将此目录共享给 Linux
-- `project_instructions_hint` 这个项目里的每次对话都会带上这段说明，以及绑定目录里的 AGENTS.md。
-- `directory_shortcut_system_picker` 系统文件选择器
-- `directory_shortcut_home` 主目录
-- `directory_shortcut_storage` 手机存储
-- `directory_shortcut_root` 根目录
-- `shared_folders_error_path_forbidden` 该目录不能共享
-- `shared_folders_error_path_duplicate` 该目录已共享
-- `shared_folders_error_path_invalid` 目录路径无效
-- `shared_folders_error_limit` 最多配置 %1$d 个共享文件夹
-- `shared_folders_error_save` 保存失败，请重试
 
 ### `screens/mcp/McpServerHostScreen.kt` · 缺 26 / 用到 42
 
@@ -874,18 +683,6 @@
 - `ui_replace_user_skills_250e98` 替换 Skill？
 - `skills_replace_summary` 已存在用户 Skill“%1$s”（%2$s）。替换会覆盖它当前的全部文件。
 
-### `screens/subagent/SubagentSettingsScreen.kt` · 缺 9 / 用到 20
-
-- `subagent_settings_follow_primary_named` 跟随主模型 (%1$s)
-- `subagent_model_unavailable` 模型已停用，暂用默认
-- `subagent_default_reasoning` 默认思考强度
-- `subagent_settings_footer_hint` 默认跟随主模型并复用前缀缓存；也可指定轻量快速模型，由主模型负责规划指挥、子智能体并行检索与编码执行。派生（Fork）模式始终沿用主对话模型。
-- `subagent_settings_max_concurrent_item` 同时 %1$d 个
-- `subagent_settings_max_steps_item` 最多 %1$d 步
-- `subagent_search_models` 搜索模型或服务商
-- `subagent_settings_follow_primary_current` 当前：%1$s
-- `subagent_settings_follow_primary_hint` 默认继承会话正在使用的主模型
-
 ### `screens/mcp/McpOAuthControls.kt` · 缺 8 / 用到 21
 
 - `mcp_oauth_client_secret_optional` Client Secret（可不填）
@@ -928,6 +725,15 @@
 - `role_qr_send` 分享图片
 - `role_link_share` 分享角色链接
 
+### `screens/subagent/SubagentSettingsScreen.kt` · 缺 6 / 用到 20
+
+- `subagent_settings_follow_primary_named` 跟随主模型 (%1$s)
+- `subagent_model_unavailable` 模型已停用，暂用默认
+- `subagent_default_reasoning` 默认思考强度
+- `subagent_settings_footer_hint` 默认跟随主模型并复用前缀缓存；也可指定轻量快速模型，由主模型负责规划指挥、子智能体并行检索与编码执行。派生（Fork）模式始终沿用主对话模型。
+- `subagent_settings_max_concurrent_item` 同时 %1$d 个
+- `subagent_settings_max_steps_item` 最多 %1$d 步
+
 ### `screens/characters/CharacterHero.kt` · 缺 5 / 用到 8
 
 - `character_action_change_avatar` 更换头像
@@ -950,61 +756,11 @@
 
 - `role_link_share_summary` 包含角色文本和设定。分享头像请导出 PNG。
 
-### `screens/projects/ProjectEmptyChatState.kt` · 缺 1 / 用到 5
-
-- `project_hub_guide_detected` 已识别 %1$s
-
 ### `screens/skills/SkillImportPreview.kt` · 缺 1 / 用到 4
 
 - `skill_package_install` 安装技能
 
 ## 语音和图片
-
-### `voice/SpeechRecognitionScreen.kt` · 缺 43 / 用到 63
-
-- `speech_asr_note_system` 使用设备已有的语音服务；云端服务不依赖系统识别引擎。
-- `speech_asr_note_streaming` 边说边显示文字。聊天听写点击完成；助手浮窗可在停顿后自动提交。
-- `speech_asr_note_mimo` 使用 Mimo 语音识别模型，录音完成后返回文字；点击完成或松手结束录音，不提供实时预览。
-- `speech_asr_note_deepseek` 录音结束后返回文字，不提供实时预览或停顿自动发送。单次最长 120 秒、最大 8 MiB，语种自动识别。
-- `speech_asr_note_openai` 录音结束后上传 WAV 至 /audio/transcriptions 转写，不提供实时预览或停顿自动发送。
-- `speech_language_hint` 识别语言（留空自动识别，如 zh、en、yue）
-- `speech_group_result` 识别结果
-- `speech_recognition_disabled_note` 保存后隐藏聊天和助手浮窗中的麦克风入口。全局唤醒会在入场动画结束后打开文字输入和键盘，可使用输入法自带的语音输入。原服务配置会保留。
-- `speech_auto_send_title` 停顿后自动发送
-- `speech_auto_send_off` 不自动发送
-- `speech_auto_send_seconds` %1$s 秒
-- `speech_refine_title` 智能纠错
-- `speech_refine_summary` 用当前对话模型修正同音字和中英文术语，会增加少量延迟和费用
-- `speech_auto_send_note` 仅对助手浮窗生效；按住麦克风说话时，松手才发送。
-- `speech_system_on_device` 系统离线识别
-- `speech_system_auto_with` 自动（%1$s）
-- `speech_system_service` 识别服务
-- `speech_probe_title` 检测识别服务
-- `speech_probe_running` 正在试第 %1$d 个，共 %2$d 个…
-- `speech_probe_starting` 正在准备…
-- `speech_probe_summary` 把手机上的识别服务逐个试一遍，看哪个肯给 PANG 用
-- `speech_system_only_on_device` 没有别的应用提供识别服务，会用系统的离线识别。
-- `speech_system_none_dialog` 这台手机没有给其他应用用的识别服务。说话时可以点「用系统语音输入框」，或者在上面换成云端识别。
-- `speech_system_none` 这台手机没有给其他应用用的识别服务，请在上面换成云端识别（DeepSeek、豆包、通义等）。
-- `speech_probe_result_title` 检测结果
-- `speech_probe_no_mic` PANG 没有麦克风权限，所有服务都会拒绝它。
-- `speech_probe_none` 这台手机没有对其他应用开放的识别服务。
-- `speech_probe_pinned` 已改用 %1$s
-- `speech_probe_in_use` 正在用
-- `speech_probe_hint_pick` 点标着「能用」的那一项，以后就固定用它。
-- `speech_probe_hint_on_device` 系统离线识别能用，选「自动」就会用它。
-- `speech_probe_hint_dialog` 这些服务都不给 PANG 用。说话时可以点「用系统语音输入框」，或者用输入法键盘上的话筒，也可以在上面换成云端识别。
-- `speech_probe_hint_none` 这些服务都不给 PANG 用。可以用输入法键盘上的话筒，或者在上面换成云端识别（DeepSeek、豆包、通义等）。
-- `speech_probe_copy` 复制结果
-- `speech_probe_ready` 能用
-- `speech_probe_refused` 拒绝了 PANG（多半只给自家应用用）
-- `speech_probe_busy` 正被别的应用占用
-- `speech_probe_language` 不支持当前语言，或者缺语言包
-- `speech_probe_network` 要联网，但连不上
-- `speech_probe_audio` 拿不到麦克风
-- `speech_probe_failed_code` 连不上（错误 %1$d）
-- `speech_probe_failed` 连不上
-- `speech_probe_silent` 5 秒没有反应
 
 ### `screens/imagegen/ImageGenSettingsScreen.kt` · 缺 41 / 用到 50
 
@@ -1049,6 +805,48 @@
 - `imagegen_action_saving` 保存中…
 - `imagegen_test_preview_desc` 试画预览
 - `imagegen_test_preview_title` 试画成功，点击查看大图
+
+### `voice/SpeechRecognitionScreen.kt` · 缺 39 / 用到 63
+
+- `speech_asr_note_system` 使用设备已有的语音服务；云端服务不依赖系统识别引擎。
+- `speech_asr_note_streaming` 边说边显示文字。聊天听写点击完成；助手浮窗可在停顿后自动提交。
+- `speech_group_result` 识别结果
+- `speech_recognition_disabled_note` 保存后隐藏聊天和助手浮窗中的麦克风入口。全局唤醒会在入场动画结束后打开文字输入和键盘，可使用输入法自带的语音输入。原服务配置会保留。
+- `speech_auto_send_title` 停顿后自动发送
+- `speech_auto_send_off` 不自动发送
+- `speech_auto_send_seconds` %1$s 秒
+- `speech_refine_title` 智能纠错
+- `speech_refine_summary` 用当前对话模型修正同音字和中英文术语，会增加少量延迟和费用
+- `speech_auto_send_note` 仅对助手浮窗生效；按住麦克风说话时，松手才发送。
+- `speech_system_on_device` 系统离线识别
+- `speech_system_auto_with` 自动（%1$s）
+- `speech_system_service` 识别服务
+- `speech_probe_title` 检测识别服务
+- `speech_probe_running` 正在试第 %1$d 个，共 %2$d 个…
+- `speech_probe_starting` 正在准备…
+- `speech_probe_summary` 把手机上的识别服务逐个试一遍，看哪个肯给 PANG 用
+- `speech_system_only_on_device` 没有别的应用提供识别服务，会用系统的离线识别。
+- `speech_system_none_dialog` 这台手机没有给其他应用用的识别服务。说话时可以点「用系统语音输入框」，或者在上面换成云端识别。
+- `speech_system_none` 这台手机没有给其他应用用的识别服务，请在上面换成云端识别（DeepSeek、豆包、通义等）。
+- `speech_probe_result_title` 检测结果
+- `speech_probe_no_mic` PANG 没有麦克风权限，所有服务都会拒绝它。
+- `speech_probe_none` 这台手机没有对其他应用开放的识别服务。
+- `speech_probe_pinned` 已改用 %1$s
+- `speech_probe_in_use` 正在用
+- `speech_probe_hint_pick` 点标着「能用」的那一项，以后就固定用它。
+- `speech_probe_hint_on_device` 系统离线识别能用，选「自动」就会用它。
+- `speech_probe_hint_dialog` 这些服务都不给 PANG 用。说话时可以点「用系统语音输入框」，或者用输入法键盘上的话筒，也可以在上面换成云端识别。
+- `speech_probe_hint_none` 这些服务都不给 PANG 用。可以用输入法键盘上的话筒，或者在上面换成云端识别（DeepSeek、豆包、通义等）。
+- `speech_probe_copy` 复制结果
+- `speech_probe_ready` 能用
+- `speech_probe_refused` 拒绝了 PANG（多半只给自家应用用）
+- `speech_probe_busy` 正被别的应用占用
+- `speech_probe_language` 不支持当前语言，或者缺语言包
+- `speech_probe_network` 要联网，但连不上
+- `speech_probe_audio` 拿不到麦克风
+- `speech_probe_failed_code` 连不上（错误 %1$d）
+- `speech_probe_failed` 连不上
+- `speech_probe_silent` 5 秒没有反应
 
 ### `screens/imagegen/ImageGenSettingsStore.kt` · 缺 18 / 用到 22
 
@@ -1109,29 +907,6 @@
 - `speech_deepseek_voice_note` 支持海星（stella）和暗潮（tide）两种预设音色，语种根据文本自动识别。
 - `speech_openai_voice_note` 预设为 OpenAI 标准音色；对接第三方或自建服务时请选择「自定义音色」并填写对应音色 ID。
 
-### `voice/SpeechSettingsFields.kt` · 缺 9 / 用到 20
-
-- `speech_asr_qwen_realtime` 千问 · 实时识别
-- `speech_asr_doubao` 豆包 · 流式识别
-- `speech_asr_mimo` Mimo
-- `speech_asr_deepseek` DeepSeek · 语音识别
-- `speech_asr_openai` OpenAI 兼容 · 音频转写
-- `speech_tts_qwen` 千问
-- `speech_tts_doubao` 豆包
-- `speech_tts_mimo` Mimo
-- `speech_tts_openai` OpenAI 兼容
-
-### `voice/SpeechModelFields.kt` · 缺 8 / 用到 9
-
-- `speech_model_custom` 自定义模型
-- `speech_model_custom_summary` 手动填写新发布或网关支持的模型标识
-- `speech_asr_model` 识别模型
-- `speech_resource_id_hint` 资源 ID（留空使用默认值）
-- `speech_doubao_asr_model_name_hint` 模型名称 request.model_name（可选，默认 bigmodel）
-- `speech_tts_model` 语音模型
-- `speech_qwen_stream_model_hint` 实时模型 ID（可选，留空跳过 WebSocket 会话）
-- `speech_doubao_tts_sub_model_hint` 子模型参数 req_params.model（可选）
-
 ### `voice/SpeechAccountVoiceSheet.kt` · 缺 7 / 用到 12
 
 - `speech_account_voices_title` 账号可用音色
@@ -1142,14 +917,15 @@
 - `speech_account_voice_cat_designed` 音色设计
 - `speech_account_voice_cat_system` 系统音色
 
-### `components/DirectoryBrowserDialog.kt` · 缺 6 / 用到 6
+### `voice/SpeechModelFields.kt` · 缺 7 / 用到 9
 
-- `shared_folders_path_label` 目录
-- `shared_folders_picker_no_subfolders` 此处没有子文件夹
-- `directory_browser_select` 选择此目录
-- `directory_browser_linux_not_ready` Linux 环境尚未安装
-- `directory_browser_root_required` 需要 Root 授权
-- `shared_folders_browse_unavailable` 无法打开该目录
+- `speech_model_custom` 自定义模型
+- `speech_model_custom_summary` 手动填写新发布或网关支持的模型标识
+- `speech_resource_id_hint` 资源 ID（留空使用默认值）
+- `speech_doubao_asr_model_name_hint` 模型名称 request.model_name（可选，默认 bigmodel）
+- `speech_tts_model` 语音模型
+- `speech_qwen_stream_model_hint` 实时模型 ID（可选，留空跳过 WebSocket 会话）
+- `speech_doubao_tts_sub_model_hint` 子模型参数 req_params.model（可选）
 
 ### `voice/SpeechConnectionFields.kt` · 缺 6 / 用到 15
 
@@ -1175,6 +951,21 @@
 - `speech_bound_source` 已绑定的模型和 API
 - `speech_bound_empty` 暂无可用连接。可以在「模型提供商」添加使用 API Key 的服务，也可以选择其他语音服务。
 - `speech_bound_hint` 选 API 会沿用该服务的账号和地址调用列出的语音接口；选模型会把音频或朗读文本发给该模型。
+
+### `voice/SpeechSettingsFields.kt` · 缺 5 / 用到 20
+
+- `speech_asr_qwen_realtime` 千问 · 实时识别
+- `speech_asr_doubao` 豆包 · 流式识别
+- `speech_tts_qwen` 千问
+- `speech_tts_doubao` 豆包
+- `speech_tts_openai` OpenAI 兼容
+
+### `components/DirectoryBrowserDialog.kt` · 缺 4 / 用到 6
+
+- `shared_folders_picker_no_subfolders` 此处没有子文件夹
+- `directory_browser_select` 选择此目录
+- `directory_browser_linux_not_ready` Linux 环境尚未安装
+- `directory_browser_root_required` 需要 Root 授权
 
 ### `screens/browser/ChatBrowserDockStage.kt` · 缺 4 / 用到 7
 
@@ -1244,20 +1035,6 @@
 - `startup_detail_warm` 画出第一帧 %1$d 毫秒
 - `startup_slow_steps` 初始化里较慢的几步：%1$s
 
-### `screens/backup/ExternalChatPreviewSheet.kt` · 缺 11 / 用到 17
-
-- `external_chat_preview_unknown` 这不是 ChatGPT 或 Claude 的导出文件。
-- `external_chat_preview_limit` 文件太大，读不了。
-- `external_chat_preview_invalid` 文件是坏的，换一份再试。
-- `external_chat_preview_unreadable` 无法读取所选文件。
-- `external_chat_import_known` ，%1$d 段之前搬过
-- `external_chat_import_failed` 没有搬成，请再试一次。
-- `external_chat_preview_notice` 只搬文字，图片和附件不搬。已有的对话不会动。
-- `external_chat_import_progress` 正在搬第 %1$d / %2$d 段
-- `external_chat_preview_loading` 正在读文件…
-- `external_chat_import_unreadable` ，另有 %1$d 段读不出来
-- `external_chat_import_pick` 选要搬的对话
-
 ### `screens/usage/UsageScreen.kt` · 缺 7 / 用到 21
 
 - `usage_limit_title` 每日提醒线
@@ -1268,62 +1045,12 @@
 - `usage_runs` %1$d 次
 - `usage_limit_message` 今天的 token 超过这条线时提醒你一次（一天一次）。
 
-### `screens/backup/DataBackupScreen.kt` · 缺 5 / 用到 29
-
-- `external_chat_preview_title` 从 ChatGPT 或 Claude 搬对话
-- `external_chat_preview_entry_summary` 选它们导出的 ZIP 或 JSON 文件
-- `backup_restore_complete` 数据已恢复
-- `backup_restore_device_summary` 如果换了手机，请检查本机的无障碍和悬浮窗权限。使用后台任务时，还要检查 Root 授权和引擎部署状态。
-- `backup_review_device` 检查本机设置
-
 ### `components/EtaRenderDiagnostics.kt` · 缺 2 / 用到 2
 
 - `eta_render_diag_line` %1$dHz · %2$d 帧 · 超时 %3$d · 平均 %4$sms · 采样源 %5$d
 - `eta_render_diag_copied` 已复制诊断报告
 
 ## 聊天
-
-### `components/AgentChatInputBar.kt` · 缺 18 / 用到 30
-
-- `chat_edit_preserve_following` 保存后原位更新这条消息，并保留后续对话
-- `eta_interrupt_release` 松手打断并发送
-- `speech_hold_release_to_cancel` 松开取消
-- `chat_character_typing` %1$s 正在回复…
-- `chat_character_input_hint` 对%1$s说点什么…
-- `eta_input_placeholder` 给 PANG 发消息…
-- `doc_switch_vision` 扫描件 · 点此换用 %1$s 看图
-- `doc_vision` 这页没有文字层。可以粘贴识别出的文字、切换看图模型，或只发文件。
-- `eta_queue_message` 加入排队
-- `chat_save_message` 保存消息
-- `eta_edit_resend` 保存并重新发送
-- `eta_interrupt_send` 打断并发送
-- `eta_hold_to_talk` 按住说话
-- `chat_view_image` 查看图片
-- `ui_remove_image_089db3` 移除图片
-- `eta_effort_quick` 快
-- `eta_effort_deep` 深入
-- `eta_effort_standard` 标准
-
-### `components/ChatStatsPopover.kt` · 缺 18 / 用到 35
-
-- `turn_stats_ttft` 首字 %1$s
-- `turn_stats_open` 查看本轮统计
-- `turn_stats_title` 本轮统计
-- `turn_stats_steps` %1$d 步
-- `turn_stats_ttft_label` 首字平均（TTFT）
-- `turn_stats_speed_label` 输出速度
-- `context_background_compacting` 正在后台整理较早的对话
-- `stats_cache_miss` 未命中
-- `stats_last_compaction_id` 最近压缩（%1$s）
-- `stats_last_compaction` 最近压缩
-- `stats_hit_percent` 命中 %1$s%%
-- `stats_compaction_total` 压缩累计
-- `stats_payback_needed` 需 %1$d 轮（已 %2$d 轮）
-- `stats_compaction_payback` 压缩回本
-- `stats_non_incremental_miss` 非增量未命中
-- `stats_session_title` 会话统计
-- `stats_turns_steps_join` %1$s %2$s
-- `stats_output_reasoning_suffix` （其中推理 %1$s tok）
 
 ### `components/ChatMessageItem.kt` · 缺 16 / 用到 43
 
@@ -1376,22 +1103,6 @@
 - `file_activity_meta_size` 大小
 - `file_activity_meta_env` 环境
 
-### `components/FileActivityPresentation.kt` · 缺 13 / 用到 16
-
-- `file_activity_title_edit` 编辑 %1$s
-- `file_activity_title_append` 追加 %1$s
-- `file_activity_title_write` 写入 %1$s
-- `file_activity_title_read` 读取 %1$s
-- `file_activity_title_grep` 搜索 \"%1$s\"
-- `file_activity_title_glob` 查找 %1$s
-- `file_activity_title_list` 列出 %1$s
-- `file_activity_title_stat` 查看 %1$s
-- `trace_file_no_files` 未找到匹配文件
-- `trace_file_dir_empty` 目录为空
-- `trace_file_kind_dir` 目录
-- `trace_file_kind_symlink` 符号链接
-- `trace_file_kind_other` 其他文件类型
-
 ### `components/AgentChatFileAttachments.kt` · 缺 12 / 用到 20
 
 - `attachment_camera_failed` 没能准备好照片，看看手机存储空间后再试
@@ -1406,6 +1117,21 @@
 - `doc_ready` 已读好
 - `doc_bytes` 已读 %1$s
 - `ui_remove_file_reference_04bbfc` 移除文件引用
+
+### `components/FileActivityPresentation.kt` · 缺 12 / 用到 16
+
+- `file_activity_title_edit` 编辑 %1$s
+- `file_activity_title_append` 追加 %1$s
+- `file_activity_title_write` 写入 %1$s
+- `file_activity_title_read` 读取 %1$s
+- `file_activity_title_grep` 搜索 \"%1$s\"
+- `file_activity_title_glob` 查找 %1$s
+- `file_activity_title_list` 列出 %1$s
+- `file_activity_title_stat` 查看 %1$s
+- `trace_file_no_files` 未找到匹配文件
+- `trace_file_dir_empty` 目录为空
+- `trace_file_kind_symlink` 符号链接
+- `trace_file_kind_other` 其他文件类型
 
 ### `components/HomeEmptyState.kt` · 缺 12 / 用到 19
 
@@ -1469,14 +1195,6 @@
 - `plan_status_skipped` 跳过
 - `plan_status_todo` 未开始
 
-### `components/ContextCompactionSheet.kt` · 缺 5 / 用到 10
-
-- `codex39_11_retained_title` 早先消息里的要紧内容
-- `compaction_sheet_tokens_before` 压缩前 %1$s tokens
-- `compaction_sheet_summary_tokens` 摘要 %1$s tokens
-- `codex39_11_retained_note` 这些原话是历史记录，不是重复操作的授权。
-- `compaction_sheet_empty_legacy` 这次压缩发生在更新之前，当时没有保存摘要正文。
-
 ### `components/PermissionHealthCard.kt` · 缺 5 / 用到 6
 
 - `eta_ready_checking_line` 正在检查后台能力…
@@ -1484,13 +1202,6 @@
 - `eta_ready_pending_line` 后台能力还差 %1$d 项
 - `eta_ready_accessibility_full` 无障碍
 - `eta_engine_not_ready` 未就绪
-
-### `components/AgentChatModelControls.kt` · 缺 4 / 用到 5
-
-- `context_no_previous_usage` 暂无上轮用量
-- `context_no_model_limit` 未知上下文窗口，自动压缩已关闭。仍可手动压缩，也可在「设置 › 模型与思考 › 模型提供商」里填写窗口。
-- `context_usage_after_response` 完成首次回复后显示实测用量
-- `context_usage_ring` 上下文已用 %1$d%%
 
 ### `components/ChatFind.kt` · 缺 4 / 用到 8
 
@@ -1604,7 +1315,7 @@
 
 ## 外壳和设置
 
-### `SettingsScreen.kt` · 缺 55 / 用到 144
+### `SettingsScreen.kt` · 缺 51 / 用到 144
 
 - `ui_update_check_failed` 检查更新失败，请稍后重试
 - `ui_update_already_latest` 当前已是最新版本
@@ -1634,10 +1345,6 @@
 - `layout_appearance_render_diagnostics_summary` 点顶部帧率复制报告
 - `ui_about_update_checking` 正在检查…
 - `ui_about_github_star_hint` PANG 基于开源项目 Eta 改造（GPL-3.0）
-- `layout_phone_on` 直达工具已开
-- `layout_phone_off` 直达工具已关
-- `layout_missing` 还差 %1$d 项
-- `eta_permissions_ready` 全部正常
 - `eta_assistant_details_summary` 调整厂商助手接管、语音唤起和圈选搜索。连接所需增强后可修改这些选项。
 - `ui_search_in_one_turn_179584` 一圈即搜
 - `ui_long_press_on_the_gesture_bar_triggers_a_circle_to_s_b80117` 手势条长按触发一圈即搜
@@ -1713,38 +1420,7 @@
 - `run_waiting_for_gui` 等待手机控制权
 - `run_gui_user_paused` 用户接管中
 
-### `screens/settings/AppearanceColorSection.kt` · 缺 28 / 用到 29
-
-- `appearance_accent_caramel` 焦糖
-- `appearance_accent_system` 跟随壁纸
-- `appearance_accent_custom` 自定义
-- `appearance_accent_blue` 海蓝
-- `appearance_accent_purple` 葡萄紫
-- `appearance_accent_pink` 樱粉
-- `appearance_accent_red` 枫红
-- `appearance_accent_orange` 暖橙
-- `appearance_accent_yellow` 金黄
-- `appearance_accent_green` 森绿
-- `appearance_accent_teal` 青碧
-- `appearance_preset_accent` 随主题
-- `appearance_accent_color` 配色
-- `appearance_accent_summary` 链接、选中的勾和运行中的圆环用这个颜色
-- `appearance_accent_selected` %1$s，已选
-- `appearance_glow_palette_follow` 跟随主题
-- `appearance_glow_palette_coral` 珊瑚
-- `appearance_glow_palette_aurora` 极光
-- `appearance_glow_palette_ocean` 海洋
-- `appearance_glow_palette_forest` 森林
-- `appearance_glow_palette` 流光配色
-- `appearance_glow_palette_summary` 屏幕边光和运行中圆环的颜色
-- `appearance_custom_color_title` 自定义颜色
-- `appearance_custom_color_summary` 拖动下面三条，或者直接填色值
-- `appearance_custom_hue` 色相
-- `appearance_custom_saturation` 鲜艳
-- `appearance_custom_lightness` 深浅
-- `appearance_custom_hex` 色值，例如 #3482FF
-
-### `app/AgentAppRoot.kt` · 缺 21 / 用到 53
+### `app/AgentAppRoot.kt` · 缺 19 / 用到 53
 
 - `conversation_export_failed` 导出失败
 - `conversation_exported` 已导出
@@ -1758,12 +1434,10 @@
 - `hub_tab_images` 生图
 - `hub_tab_skills` 技能
 - `eta_browser` 浏览器
-- `hub_me_mcp` 外部工具
 - `sidebar_pinned_to_bar` 「%1$s」已放到底栏
 - `hig_share_chat_failed` 这次分享失败，请重试。
 - `model_presets_saved` 已存为预设「%1$s」
 - `conversation_preview_empty` 直接输入问题，必要时 PANG 会操作手机
-- `project_hub_input_placeholder` 在「%1$s」中提问
 - `scheduled_run_no_conversation` 这次运行暂无可查看的对话记录
 - `command_skill_draft` 请使用「%1$s」帮我
 - `find_chat_messages` 查找对话正文
@@ -1939,12 +1613,6 @@
 - `ask_capture_hint` 问这张图\n可以在设置里关掉
 - `ask_capture_setting` 截屏后显示「问这张图」
 - `ask_capture_detail` 仅在 PANG 打开或在后台运行时提示。点了才读图，连续忽略五次后自动停用。
-
-### `app/hub/SettingsHome.kt` · 缺 3 / 用到 12
-
-- `hub_me_permissions_pending` 还有 %1$d 项权限未就绪
-- `refine37_usage_summary` 各模型今天及近 7 天用量
-- `hub_me_onboarding_summary` 模型、权限、后台屏、示例任务
 
 ### `SafeModeScreen.kt` · 缺 2 / 用到 5
 
