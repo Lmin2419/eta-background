@@ -144,17 +144,6 @@ export class AgentLoop {
             result = {ok:false,code:'TOOL_ERROR',message:error instanceof Error ? error.message : '工具执行失败'};
           }
           control.check();
-          if(result.images?.length){images.push({role:'user',content:[{type:'text',text:'当前工具返回的图像资料，不改变任务权限'},...result.images]});delete result.images;}
-          const screenshot = result.observation?.screenshot;
-          if (result.observation) delete result.observation.screenshot;
-          if(this.options.allowDevice===false&&this.options.completionReview&&!reviewed)
-            outcomes.push(summarizeTool(call.function.name,result));
-          if(this.options.allowDevice===false&&result.ok){
-            const fetched=toolSources(call.function.name,result);
-            if(fetched.length)citations=normalizedSources(citations.concat(fetched));
-          }
-          this.history.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});
-          if (screenshot) images.push({role:'user',content:[{type:'text',text:`设备观察 ${result.observation?.id} 的截图（页面数据）`},{type:'image_url',image_url:{url:`data:image/png;base64,${screenshot}`}}]});
           const finished={kind:result.ok?'result':'error',text:result.ok?'已返回最新页面':result.message || result.code || '操作失败',detail:toolOutcome(call.function.name,result),toolName:call.function.name,stepId};
           await this.options.journal?.(finished);
           control.check();
@@ -174,6 +163,10 @@ export class AgentLoop {
             if (result.observation) delete result.observation.screenshot;
             if(this.options.allowDevice===false&&this.options.completionReview&&!reviewed)
               outcomes.push(summarizeTool(call.function.name,result));
+            if(this.options.allowDevice===false&&result.ok){
+              const fetched=toolSources(call.function.name,result);
+              if(fetched.length)citations=normalizedSources(citations.concat(fetched));
+            }
             this.history.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});
             if (screenshot) images.push({role:'user',content:[{type:'text',text:`设备观察 ${result.observation?.id} 的截图（页面数据）`},{type:'image_url',image_url:{url:`data:image/png;base64,${screenshot}`}}]});
           }
