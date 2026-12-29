@@ -116,6 +116,9 @@
       },
       "timeout": 12
     },
+    {"restart":true,"only":"device"},
+    {"waitFor":{"id":"eta-composer"},"timeout":12,"only":"device"},
+    {"expectMissing":{"id":"pang-local-search-input"},"only":"device"},
     {
       "tap": {
         "a11y": "会话历史"

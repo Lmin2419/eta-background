@@ -240,6 +240,23 @@
         "id": "eta-appearance-open"
       },
       "timeout": 12
-    }
+    },
+    {"restart":true,"only":"device"},
+    {"waitFor":{"id":"eta-composer"},"timeout":12,"only":"device"},
+    {"tap":{"a11y":"会话历史"},"only":"device"},
+    {"waitFor":{"a11y":"设置"},"timeout":15,"only":"device"},
+    {"tap":{"a11y":"设置"},"only":"device"},
+    {"waitFor":{"id":"pang-settings-search"},"timeout":12,"only":"device"},
+    {"scrollTo":{"id":"pang-settings-category-General"},"only":"device"},
+    {"tap":{"id":"pang-settings-category-General","enabled":true},"settle":1,"only":"device"},
+    {"waitFor":{"id":"eta-appearance-open"},"timeout":12,"only":"device"},
+    {"tap":{"id":"eta-appearance-open","enabled":true},"settle":1,"only":"device"},
+    {"scrollTo":{"id":"appearance-glow-local"},"only":"device"},
+    {"waitFor":{"id":"appearance-glow-local"},"timeout":12,"only":"device"},
+    {"expect":{"text":"顶部光条","within":{"id":"appearance-glow-local"}},"only":"device"},
+    {"scrollTo":{"id":"appearance-swipe"},"only":"device"},
+    {"waitFor":{"id":"appearance-swipe"},"timeout":12,"only":"device"},
+    {"expect":{"type":"Toggle","attrs":{"isOn":"true"},"within":{"id":"appearance-swipe"}},"only":"device"},
+    {"screenshot":"GlowAfterRestart","only":"device"}
   ]
 }
