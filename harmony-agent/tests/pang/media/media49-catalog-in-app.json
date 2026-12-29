@@ -278,7 +278,9 @@
       },
       "timeout": 20
     },
-    {
+    {"restart":true,"only":"device"},
+  {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
+  {
       "tap": {
         "a11y": "会话历史"
       },

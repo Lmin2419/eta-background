@@ -162,7 +162,17 @@
       "expectMissing": {
         "id": "browser-address"
       }
-    }
+    },
+  {"restart":true,"only":"device"},
+  {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
+  {"expectMissing":{"id":"browser-address"},"only":"device"},
+  {"expectMissing":{"id":"browser-error"},"only":"device"},
+  {"tap":{"id":"pang-chat-browser"},"settle":1.4,"only":"device"},
+  {"waitFor":{"id":"browser-address"},"timeout":20,"only":"device"},
+  {"waitFor":{"id":"browser-forward","a11y":"前进","enabled":false},"timeout":20,"only":"device"},
+  {"expectMissing":{"id":"browser-error"},"only":"device"},
+  {"expectMissing":{"text":"weather tomorrow"},"only":"device"},
+  {"screenshot":"BrowserColdOpen","only":"device"}
   ],
   "screen": {
     "width": 822,

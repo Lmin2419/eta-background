@@ -301,6 +301,21 @@
     },
     {
       "screenshot": "SeedPreset"
-    }
+    },
+  {"restart":true,"only":"device"},
+  {"waitFor":{"a11y":"会话历史"},"timeout":20,"only":"device"},
+  {"tap":{"a11y":"会话历史"},"only":"device"},
+  {"waitFor":{"a11y":"设置"},"timeout":10,"only":"device"},
+  {"tap":{"a11y":"设置"},"only":"device"},
+  {"waitFor":{"id":"pang-settings-category-Assistant"},"timeout":10,"only":"device"},
+  {"tap":{"id":"pang-settings-category-Assistant"},"only":"device"},
+  {"waitFor":{"id":"pang-settings-row-speech_settings_title"},"timeout":10,"only":"device"},
+  {"tap":{"id":"pang-settings-row-speech_settings_title"},"only":"device"},
+  {"waitFor":{"id":"speech-open-recognition"},"timeout":10,"only":"device"},
+  {"expect":{"id":"speech-open-synthesis"},"only":"device"},
+  {"tap":{"id":"speech-open-synthesis"},"settle":1,"only":"device"},
+  {"waitFor":{"id":"speech-tts-engine"},"timeout":20,"only":"device"},
+  {"expectMissing":{"id":"speech-tts-model","text":"seed-tts-3.0"},"only":"device"},
+  {"screenshot":"UnsavedPresetDiscarded","only":"device"}
   ]
 }
