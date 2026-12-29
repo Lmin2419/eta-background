@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AdaptiveTopAppBar.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import {homeTextLength} from '../../../core/pang/shell/homeType50';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { PangTopBarDefaults as T } from '../../../core/eta/adaptivePageLayout';
 import { PangTypography as F } from '../../../core/eta/pangTokens';
@@ -24,6 +25,17 @@ export struct AdaptiveTopAppBar {
   @BuilderParam navigationIcon: () => void = EmptyEtaSlot;
   @BuilderParam actions: () => void = EmptyEtaSlot;
   @BuilderParam bottomContent: () => void = EmptyEtaSlot;
+  @State private typeScale:number=1;
+  private readTypeScale():void{
+    const ui=this.getUIContext();
+    const scale=ui.px2vp(ui.fp2px(1));
+    if(Number.isFinite(scale)&&scale>0&&scale!==this.typeScale)this.typeScale=scale;
+  }
+  aboutToAppear():void{this.readTypeScale();}
+  private titleLength(value:number):string{
+    if(this.capLargeHeading&&!this.headlineAfterTitle)return this.headingLength(value);
+    return homeTextLength(value,F.LargeTitle,this.headlineAfterTitle?this.typeScale:1);
+  }
   @State private expansion: number = F.LargeTitleLineHeight + T.LargeTitleTopPadding + T.LargeTitleBottomPadding;
   private headingLength(base:number):string{
     const ui=this.getUIContext();
@@ -57,8 +69,7 @@ export struct AdaptiveTopAppBar {
             .constraintSize({ minWidth: T.CollapsedHeight, maxWidth: '45%' }).justifyContent(FlexAlign.End)
         }.width('100%').height(this.toolbarHeight())
         if (!this.wide && !this.compact) {
-          Text(this.title).fontSize(this.capLargeHeading?this.headingLength(F.LargeTitle):F.LargeTitle)
-            .lineHeight(this.capLargeHeading?this.headingLength(F.LargeTitleLineHeight):F.LargeTitleLineHeight+'fp').fontWeight(600)
+          Text(this.title).fontSize(this.titleLength(F.LargeTitle)).lineHeight(this.titleLength(F.LargeTitleLineHeight)).fontWeight(600)
             .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
             .fontColor($r('app.color.pang_text_primary')).width('100%')
             .padding({ left: this.largeTitleHorizontalPadding, right: this.largeTitleHorizontalPadding,
@@ -67,6 +78,7 @@ export struct AdaptiveTopAppBar {
             .scale({ x: this.scaleFactor(), y: this.scaleFactor(), centerX: '0%', centerY: '100%' })
             .translate({ y: this.toolbarHeight() - (this.headlineAfterTitle?6:0) - this.expansion * this.fraction() })
             .onAreaChange((_old, area) => {
+              this.readTypeScale();
               const h = Number(area.height);
               if (h > 0 && this.scrollOffset <= 0 && h !== this.expansion) this.expansion = h;
             })
