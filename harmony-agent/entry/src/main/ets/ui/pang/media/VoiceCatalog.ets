@@ -1,6 +1,8 @@
 // SpeechVoiceCatalog.kt, SpeechModelCatalog.kt and SpeechVoiceFields.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 
+import { mimoBingtang,mimoMoli,mimoSuda,mimoBaihua } from '../../../core/speech/voiceCatalog';
+
 export function voiceLabel(id:string):Resource{
   if(id==='Cherry')return $r('app.string.speech_voice_qwen_cherry');
   if(id==='Serena')return $r('app.string.speech_voice_qwen_serena');
@@ -56,10 +58,10 @@ export function voiceLabel(id:string):Resource{
   if(id==='Chinese (Mandarin)_Reliable_Executive')return $r('app.string.speech_voice_minimax_executive');
   if(id==='Chinese (Mandarin)_News_Anchor')return $r('app.string.speech_voice_minimax_news');
   if(id==='mimo_default')return $r('app.string.speech_voice_mimo_default');
-  if(id==='冰糖')return $r('app.string.speech_voice_mimo_bingtang');
-  if(id==='茉莉')return $r('app.string.speech_voice_mimo_moli');
-  if(id==='苏打')return $r('app.string.speech_voice_mimo_suda');
-  if(id==='白桦')return $r('app.string.speech_voice_mimo_baihua');
+  if(id===mimoBingtang)return $r('app.string.speech_voice_mimo_bingtang');
+  if(id===mimoMoli)return $r('app.string.speech_voice_mimo_moli');
+  if(id===mimoSuda)return $r('app.string.speech_voice_mimo_suda');
+  if(id===mimoBaihua)return $r('app.string.speech_voice_mimo_baihua');
   if(id==='Mia')return $r('app.string.speech_voice_mimo_mia');
   if(id==='Chloe')return $r('app.string.speech_voice_mimo_chloe');
   if(id==='Milo')return $r('app.string.speech_voice_mimo_milo');
@@ -83,8 +85,8 @@ export function voiceSummary(id:string):ResourceStr{
   if(id==='Dylan')return $r('app.string.speech_voice_beijing_male');
   if(id==='Aoede')return $r('app.string.speech_voice_breezy');
   if(id==='Zephyr')return $r('app.string.speech_voice_bright');
-  if(['冰糖','茉莉'].includes(id))return $r('app.string.speech_voice_chinese_female');
-  if(['苏打','白桦'].includes(id))return $r('app.string.speech_voice_chinese_male');
+  if([mimoBingtang,mimoMoli].includes(id))return $r('app.string.speech_voice_chinese_female');
+  if([mimoSuda,mimoBaihua].includes(id))return $r('app.string.speech_voice_chinese_male');
   if(['Mia','Chloe'].includes(id))return $r('app.string.speech_voice_english_female');
   if(['Milo','Dean'].includes(id))return $r('app.string.speech_voice_english_male');
   if(['Cherry','Serena','Chelsie','Momo','Vivian','Maia','Bella','Katerina','zh_female_vv_uranus_bigtts','zh_female_xiaohe_uranus_bigtts','zh_female_qingxinnvsheng_uranus_bigtts','zh_female_cancan_uranus_bigtts','zh_female_tianmeixiaoyuan_uranus_bigtts','zh_female_tianmeitaozi_uranus_bigtts','zh_female_shuangkuaisisi_uranus_bigtts','zh_female_linjianvhai_uranus_bigtts','female-chengshu','female-tianmei','female-shaonv','female-yujie','Chinese (Mandarin)_News_Anchor','stella'].includes(id))return $r('app.string.speech_voice_female');

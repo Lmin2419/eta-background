@@ -7,6 +7,12 @@ export function voiceGroup(provider:TtsEngine,model:string):VoiceGroup{
   if(provider!=='doubao')return provider;
   return /icl/i.test(model)?'doubaoICL':/3\.0|v3/i.test(model)?'doubaoV3':'doubaoV2';
 }
+// MiMo's protocol IDs are fixed across locales. Their visible labels
+// and descriptions come from the localized resource tables.
+export const mimoBingtang='冰糖';
+export const mimoMoli='茉莉';
+export const mimoSuda='苏打';
+export const mimoBaihua='白桦';
 const groups:Record<VoiceGroup,string[]>={
   system:[],
   doubaoICL:[],
@@ -41,8 +47,8 @@ const groups:Record<VoiceGroup,string[]>={
     'Chinese (Mandarin)_Reliable_Executive','Chinese (Mandarin)_News_Anchor',
   ],
   mimo:[
-    'mimo_default','冰糖','茉莉',
-    '苏打','白桦','Mia',
+    'mimo_default',mimoBingtang,mimoMoli,
+    mimoSuda,mimoBaihua,'Mia',
     'Chloe','Milo','Dean',
   ],
   deepseek:[
