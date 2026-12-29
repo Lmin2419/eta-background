@@ -58,7 +58,7 @@
     },
     {
       "name": "port_task_help",
-      "value": "Text tasks use the selected model while PANG is open. Tools are disabled. Power saving may delay reminders. On return, tasks up to two minutes late run immediately. Older tasks follow your catch-up settings."
+      "value": "Tasks run while PANG is in the foreground. System reminders can arrive in the background and may be delayed by power saving. When you return, runs up to 2 minutes late start normally. Later runs follow your missed-run setting."
     },
     {
       "name": "port_task_then",

@@ -15,6 +15,7 @@ export struct DataPages {
   readSnapshot:()=>ConversationDocument|null=()=>null;
   onOpenSource:(id:string)=>Promise<boolean>=async(_id:string)=>false;
   attachFullOwner:(back:()=>boolean,sync:()=>void)=>GalleryFullAccess|null=(_back:()=>boolean,_sync:()=>void)=>null;
+  private activeCount():number{const c=this.controller;return c?.runtime.active()?c.ports.chats.list().filter((row):boolean=>c.runtime.active(row.id)).length:0;}
   build(){
     Column(){
       if(this.name==='ArtifactLibrary'){
@@ -22,7 +23,7 @@ export struct DataPages {
       }else if(this.name==='DataBackup'){
         DataBackupScreen({state:this.state,controller:this.controller,pickerEnabled:this.pickerEnabled})
       }else if(this.name==='LocalDiagnostics'){
-        PangLocalDiagnosticsScreen({appReady:this.state.ready,appBusy:this.state.busy,blurEnabled:this.state.appearance.blurEnabled,
+        PangLocalDiagnosticsScreen({active:this.activeCount(),appReady:this.state.ready,appBusy:this.state.busy,blurEnabled:this.state.appearance.blurEnabled,
           progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',onBack:()=>{this.controller?.back();}})
       }
     }.width('100%').height('100%')

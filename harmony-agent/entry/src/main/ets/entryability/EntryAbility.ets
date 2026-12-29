@@ -1,3 +1,4 @@
+import { RuntimeHealth } from '../platform/RuntimeHealth';
 import { receiveMcpAuthorization } from '../platform/McpAuthorization';
 import { StartupGuard } from '../platform/StartupGuard';
 // Ported startup/navigation from app/src/main/kotlin/io/github/mangi/eta/ui/app/StartupSplash.kt, AgentAppRoot.kt @ 3b1794d.
@@ -35,7 +36,11 @@ export default class EntryAbility extends UIAbility {
     // A registered ErrorObserver suppresses normal OS crash termination.
     // Keep the default OS handling; the next launch supplies its own fixed exit reason.
     LocalDiagnosticExitRuntime.capture(launch.lastExitReason);
+    RuntimeHealth.begin(this.context,launch.launchUptime??0);
+    const guardAt=RuntimeHealth.time();
     StartupGuard.begin(this.context);
+    RuntimeHealth.step('guard',guardAt);
+    RuntimeHealth.initialized();
     if(StartupGuard.blocked)return;
     const restored = want.parameters?.etaNavigation;
     if (!isShareAction(want.action)&&!launcherIntent(want.parameters?.pangLaunch)&&typeof restored === 'string') FoundationHost.get(this.context).controller.restoreNavigation(restored);
@@ -58,12 +63,16 @@ export default class EntryAbility extends UIAbility {
     controller.foreground(false); TrialPlatform.foreground(false); void controller.flush();
   }
   onConfigurationUpdate(_configuration:Configuration):void{if(StartupGuard.blocked)return;void FoundationHost.get(this.context).appearance.refreshSystemBars().catch(()=>{});}
-  onWindowStageCreate(stage: window.WindowStage): void { void this.prepare(stage); }
+  onWindowStageCreate(stage: window.WindowStage): void { RuntimeHealth.windowStarted();void this.prepare(stage); }
   private async prepare(stage: window.WindowStage): Promise<void> {
     await this.startup.load(async () => {
       if(StartupGuard.blocked)return;
+      const started=RuntimeHealth.time();
       const host=FoundationHost.get(this.context);
+      RuntimeHealth.step('root',started);
+      const prepareAt=RuntimeHealth.time();
       try { await host.appearance.prepare(stage); } catch(e) { host.diagnostics.record('app','恢复外观失败',(e as Error).message); }
+      RuntimeHealth.step('appearance',prepareAt);
     }, async () => {
       await stage.loadContent('pages/Index');
       if(StartupGuard.blocked)return;

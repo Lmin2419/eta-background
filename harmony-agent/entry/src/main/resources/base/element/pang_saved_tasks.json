@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_saved_delete",
+      "value": "删除“%1$s”？已有会话会保留。"
+    },
+    {
+      "name": "pang_saved_run_failed",
+      "value": "任务未能开始，请检查模型和任务设置后重试。"
+    }
+  ]
+}

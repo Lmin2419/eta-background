@@ -1,0 +1,289 @@
+{
+  "name": "data49-diagnostics",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1
+    },
+    {
+      "scrollTo": {
+        "id": "pang-settings-category-About"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-About",
+        "enabled": true
+      },
+      "settle": 1
+    },
+    {
+      "scrollTo": {
+        "text": "本机诊断"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "text": "本机诊断"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "引擎测试报告"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "记录到 1 次异常"
+      },
+      "only": "preview",
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "上次启动用时 0.84 秒"
+      },
+      "only": "preview"
+    },
+    {
+      "expect": {
+        "text": "最近冷启动的中位数：0.91 秒"
+      },
+      "only": "preview"
+    },
+    {
+      "dump": "Health49"
+    },
+    {
+      "tap": {
+        "text": "引擎测试报告"
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "contains": "请选择有效的六步引擎报告"
+      },
+      "timeout": 10,
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "text": "关闭"
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "tap": {
+        "text": "引擎测试报告"
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "contains": "创建屏幕 · 失败"
+      },
+      "timeout": 10,
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "contains": "部署 · 通过"
+      },
+      "timeout": 10,
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "text": "关闭"
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "only": "preview",
+      "swipe": {
+        "direction": "up",
+        "distance": 0.5,
+        "duration": 0.5
+      }
+    },
+    {
+      "tap": {
+        "text": "应用无响应"
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "only": "preview",
+      "swipe": {
+        "direction": "up",
+        "distance": 0.18,
+        "duration": 0.5
+      },
+      "expectChange": false
+    },
+    {
+      "expect": {
+        "text": "由鸿蒙系统在进程退出时记录。"
+      },
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "text": "应用无响应"
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "text": "由鸿蒙系统在进程退出时记录。"
+      },
+      "only": "preview"
+    },
+    {
+      "only": "preview",
+      "swipe": {
+        "direction": "down",
+        "distance": 0.5,
+        "duration": 0.5
+      }
+    },
+    {
+      "tap": {
+        "id": "health-clear",
+        "enabled": true
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "清除这台设备上的全部崩溃记录？"
+      },
+      "only": "preview",
+      "timeout": 10
+    },
+    {
+      "dump": "HealthClear49",
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "text": "取消"
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "expect": {
+        "id": "health-clear",
+        "enabled": true
+      },
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "id": "health-clear",
+        "enabled": true
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "清除这台设备上的全部崩溃记录？"
+      },
+      "only": "preview",
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "health-confirm",
+        "enabled": true
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "only": "preview",
+      "waitFor": {
+        "text": "暂无崩溃或卡死记录"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "暂无崩溃或卡死记录"
+      },
+      "only": "preview"
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "本机诊断"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "本机诊断"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "导出运行诊断"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "暂无崩溃或卡死记录"
+      },
+      "only": "preview"
+    },
+    {
+      "expect": {
+        "text": "最近冷启动的中位数：0.91 秒"
+      },
+      "only": "preview"
+    },
+    {
+      "dump": "HealthEmpty49"
+    }
+  ]
+}

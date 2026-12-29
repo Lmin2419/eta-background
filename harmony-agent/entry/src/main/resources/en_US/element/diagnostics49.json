@@ -1,0 +1,156 @@
+{
+  "string": [
+    {
+      "name": "local_crashes_clear",
+      "value": "Clear crash records"
+    },
+    {
+      "name": "local_crashes_confirm",
+      "value": "Clear all local crash records?"
+    },
+    {
+      "name": "local_crashes_loading",
+      "value": "Loading records…"
+    },
+    {
+      "name": "local_crashes_empty",
+      "value": "No crashes recorded"
+    },
+    {
+      "name": "local_crashes_unavailable",
+      "value": "Could not read records. Tap to retry."
+    },
+    {
+      "name": "local_crashes_anr",
+      "value": "App stopped responding"
+    },
+    {
+      "name": "local_crashes_native",
+      "value": "Native crash"
+    },
+    {
+      "name": "local_crashes_memory",
+      "value": "Process stopped due to low memory"
+    },
+    {
+      "name": "local_crashes_java",
+      "value": "Uncaught exception"
+    },
+    {
+      "name": "local_crashes_uptime",
+      "value": "%1$s s after start · version %2$d"
+    },
+    {
+      "name": "startup_section_title",
+      "value": "Recent startup times"
+    },
+    {
+      "name": "startup_empty",
+      "value": "Nothing recorded yet. Open PANG from the home screen and check again."
+    },
+    {
+      "name": "startup_median",
+      "value": "Median of recent cold starts: %1$s s"
+    },
+    {
+      "name": "startup_cold",
+      "value": "Cold start %1$s s"
+    },
+    {
+      "name": "startup_warm",
+      "value": "Screen reopened %1$s s"
+    },
+    {
+      "name": "startup_detail_cold",
+      "value": "Process up %1$d ms · waiting for main screen %2$d ms · first frame %3$d ms"
+    },
+    {
+      "name": "startup_detail_warm",
+      "value": "First frame %1$d ms"
+    },
+    {
+      "name": "startup_slow_steps",
+      "value": "Slowest startup steps: %1$s"
+    },
+    {
+      "name": "engine_smoke_report",
+      "value": "Engine test report"
+    },
+    {
+      "name": "engine_smoke_select_file",
+      "value": "Open report.txt from a simulator test run."
+    },
+    {
+      "name": "engine_smoke_invalid",
+      "value": "Select a valid six-stage engine report (up to 256 KiB)."
+    },
+    {
+      "name": "engine_smoke_steps0",
+      "value": "Installation"
+    },
+    {
+      "name": "engine_smoke_steps1",
+      "value": "Display"
+    },
+    {
+      "name": "engine_smoke_steps2",
+      "value": "Launch"
+    },
+    {
+      "name": "engine_smoke_steps3",
+      "value": "Input"
+    },
+    {
+      "name": "engine_smoke_steps4",
+      "value": "Handoff"
+    },
+    {
+      "name": "engine_smoke_steps5",
+      "value": "Recents"
+    },
+    {
+      "name": "engine_smoke_states0",
+      "value": "Not run"
+    },
+    {
+      "name": "engine_smoke_states1",
+      "value": "Incomplete"
+    },
+    {
+      "name": "engine_smoke_states2",
+      "value": "Passed"
+    },
+    {
+      "name": "engine_smoke_states3",
+      "value": "Failed"
+    },
+    {
+      "name": "pang49_crash_origin",
+      "value": "Recorded by HarmonyOS when the app exited."
+    },
+    {
+      "name": "pang49_observed",
+      "value": "Observed at the next launch on %1$s"
+    },
+    {
+      "name": "pang49_resource",
+      "value": "System resource management"
+    },
+    {
+      "name": "pang49_clear_failed",
+      "value": "Failed to clear crash history. The records are still available. Try again."
+    },
+    {
+      "name": "pang49_health_export",
+      "value": "Export active task count, startup timings and crash history"
+    },
+    {
+      "name": "pang49_copy_summary",
+      "value": "Copy"
+    },
+    {
+      "name": "pang49_health_detail",
+      "value": "The system provided the previous exit category at launch."
+    }
+  ]
+}

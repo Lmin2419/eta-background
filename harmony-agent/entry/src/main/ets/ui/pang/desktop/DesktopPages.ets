@@ -36,6 +36,7 @@ export struct DesktopPages {
   @State private unavailable:boolean=false;
   @State private projected:DesktopReferenceProjection=projectDesktopReference([],[],'',[]);
   @State private showControls:boolean=false;
+  @State private viewport:number=0;
   @State private menuSession:string='';
   @State private showSessionMenu:boolean=false;
   @State private renaming:boolean=false;
@@ -352,7 +353,7 @@ export struct DesktopPages {
         }
       }
     }.width('100%').padding({left:S.Lg,right:S.Lg}).alignItems(HorizontalAlign.Start)
-      .bindSheet($$this.showSessionMenu,this.sessionSheet,{height:SheetSize.MEDIUM,title:{title:this.sessionTitle()}})
+      .bindSheet($$this.showSessionMenu,this.sessionSheet,{height:SheetSize.FIT_CONTENT,title:{title:this.sessionTitle()}})
   }
   @Builder private detailText(model:DetailText){
     Text(model.value).width('100%').fontSize(T.Mono).copyOption(CopyOptions.InApp).fontColor($r('app.color.pang_text_secondary'))
@@ -433,7 +434,7 @@ export struct DesktopPages {
     return !!this.modelSession()&&this.desk.catalog.groups.length>0||this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
   }
   @Builder private controlsPanel(){
-    DesktopControls({client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
+    DesktopControls({viewport:this.viewport,client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
       ready:this.desk.loaded&&this.desk.online&&!this.desk.pending,error:!!this.desk.error})
   }
   private queued():DeskQueued[]{return this.desk.queue.filter((row:DeskQueued)=>!row.steering);}
@@ -500,7 +501,7 @@ export struct DesktopPages {
             .width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface_sunken'))
             .accessibilityText($r('app.string.desktop_session_settings')).id('desktop-controls')
             .onClick(()=>{this.showControls=true;})
-            .bindSheet($$this.showControls,this.controlsPanel,{height:SheetSize.LARGE,title:{title:$r('app.string.desktop_session_settings')}})
+            .bindSheet($$this.showControls,this.controlsPanel,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.desktop_session_settings')}})
         }else{Blank().width(S.MinTouchTarget)}
       }.width('100%').padding(S.Sm)
       if(this.desk.error||!this.desk.online){this.status()}
@@ -577,7 +578,7 @@ export struct DesktopPages {
     }
   }
   @Builder private schedulesPage(){
-    DesktopSchedules({client:this.client(),desk:this.desk,open:(id:string)=>this.open(id),configure:()=>{this.configure();}})
+    DesktopSchedules({client:this.client(),desk:this.desk,log:(stage:string)=>{this.controller?.log('ui',stage);},open:(id:string)=>this.open(id),configure:()=>{this.configure();}})
   }
   build(){
     Stack(){
@@ -600,6 +601,9 @@ export struct DesktopPages {
           }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
         }
       }
-    }.width('100%').height('100%')
+    }.width('100%').height('100%').onAreaChange((_old,area)=>{
+      const height=Number(area.height);
+      if(height>0&&height!==this.viewport)this.viewport=height;
+    })
   }
 }

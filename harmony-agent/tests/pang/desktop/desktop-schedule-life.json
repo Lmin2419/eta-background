@@ -22,6 +22,8 @@
     {"type":"report"},
     {"waitFor":{"id":"desktop-schedule-prompt","text":"report"}},
     {"hideKeyboard": true, "only": "device"},
+    {"tap":{"id":"desktop-schedule-target"},"settle":1},
+    {"waitFor":{"id":"desktop-schedule-target-session"}},
     {"tap":{"text":"已有会话"}},
     {"waitFor":{"text":"整理 CI 缓存"}},
     {"tap":{"id":"desktop-schedule-save"}},

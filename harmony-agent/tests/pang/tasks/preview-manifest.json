@@ -1,4 +1,12 @@
 [
+  {"file":"task49-completion.json","page":"pages/FoundationPreview"},
+  {"file":"task49-saved.json","page":"pages/FoundationPreview"},
+  {"file":"task49-storage.json","page":"pages/FoundationPreview"},
+  {"file":"task49-storage-dark.json","page":"pages/FoundationPreview"},
+  {"file":"task49-health.json","page":"pages/FoundationPreview"},
+  {"file":"task49-run-archive.json","page":"pages/FoundationPreview"},
+  {"file":"task49-preset-editor.json","page":"pages/FoundationPreview"},
+  {"file":"task49-wifi-editor.json","page":"pages/FoundationPreview"},
   {"file":"task-history-in-app.json","page":"pages/FoundationPreview"},
   {"file":"task45-scheduled.json","page":"pages/FoundationPreview"},
   {"file":"task48-cancel-invalid-reopen.json","page":"pages/FoundationPreview"},

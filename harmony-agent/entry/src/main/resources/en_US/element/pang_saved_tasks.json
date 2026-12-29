@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_saved_delete",
+      "value": "Delete “%1$s”? Existing conversations will be kept."
+    },
+    {
+      "name": "pang_saved_run_failed",
+      "value": "Could not start the task. Check the model and task settings before trying again."
+    }
+  ]
+}

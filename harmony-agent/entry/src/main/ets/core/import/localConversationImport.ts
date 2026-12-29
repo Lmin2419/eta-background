@@ -2,7 +2,7 @@ import { ImportTextPreview } from './conversationPreview';
 
 export interface ImportLimits { title?:number; conversations: number; turns: number; request: number; reply: number }
 export interface LocalTextTurn { request: string; reply: string; missingReply: boolean }
-export interface LocalTextConversation { createdAt?:number; updatedAt?:number; title: string; turns: LocalTextTurn[] }
+export interface LocalTextConversation { externalId?:string; createdAt?:number; updatedAt?:number; title: string; turns: LocalTextTurn[] }
 export function planLocalTextImport(preview: ImportTextPreview, limits: ImportLimits): LocalTextConversation[] {
   if (!['chatgpt','claude','pang'].includes(preview.source) || !Array.isArray(preview.conversations) ||
       !preview.conversations.length || preview.conversations.length>limits.conversations)
@@ -35,6 +35,13 @@ export function planLocalTextImport(preview: ImportTextPreview, limits: ImportLi
     if(turns.length>limits.turns) throw new Error('单个会话轮次超过本地限制；没有修改历史。');
     const row:LocalTextConversation={title:c.title,turns};
     if(preview.source!=='pang'){
+      // Only accept an identity produced by ExternalChatImporter. Never reuse
+      // a file-supplied identifier as a local conversation ID.
+      if(c.externalId!==undefined){
+        if(!/^import-[a-f0-9]{8}-[a-f0-9]{4}-3[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(c.externalId))
+          throw Error('Invalid external identity');
+        row.externalId=c.externalId;
+      }
       if(c.createdAt!==undefined&&Number.isSafeInteger(c.createdAt)&&c.createdAt>=0)row.createdAt=c.createdAt;
       if(c.updatedAt!==undefined&&Number.isSafeInteger(c.updatedAt)&&c.updatedAt>=0)row.updatedAt=c.updatedAt;
     }
@@ -71,7 +78,7 @@ export function textPreviewPages(preview:ImportTextPreview,pageSize=50):ImportTe
   const pages:ImportTextPreview[]=[];
   for(let i=0;i<preview.conversations.length;i+=pageSize){
     const conversations=preview.conversations.slice(i,i+pageSize);
-    pages.push(Object.freeze({source:preview.source,conversations:Object.freeze(conversations),
+    pages.push(Object.freeze({source:preview.source,unreadable:preview.unreadable,conversations:Object.freeze(conversations),
       counts:Object.freeze({conversations:conversations.length,messages:conversations.reduce((n,c)=>n+c.messages.length,0),
         omitted:preview.counts.omitted}),limitations:preview.limitations}));
   }
@@ -83,7 +90,7 @@ export function combineTextPages(pages:readonly ImportTextPreview[]):ImportTextP
   if(!first||pages.some(p=>p.source!==first.source||!p.conversations.length))throw Error('Invalid preview');
   if(pages.length===1)return first;
   const conversations=pages.flatMap(page=>page.conversations);
-  return Object.freeze({source:first.source,conversations:Object.freeze(conversations),
+  return Object.freeze({source:first.source,unreadable:first.unreadable,conversations:Object.freeze(conversations),
     counts:Object.freeze({conversations:conversations.length,messages:conversations.reduce((n,c)=>n+c.messages.length,0),
       omitted:first.counts.omitted}),limitations:first.limitations});
 }

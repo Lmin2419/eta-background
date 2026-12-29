@@ -57,7 +57,12 @@ import { ImageStudio } from '../core/pang/media/imageGen';
 import { isChatImage } from '../core/pang/media/attachmentKeys';
 import { PersonalReminders, reminderTools } from '../core/pang/tasks/personalReminders';
 import { ScheduledReminder } from './ScheduledReminder';
-import { ScheduledTasks, textTaskRunner } from '../core/pang/tasks/scheduledTasks';
+import { TaskEvidence } from '../core/pang/tasks/taskEvidence';
+import { TaskEvidenceDevice } from './TaskEvidenceDevice';
+import { SavedTasks } from '../core/pang/tasks/savedTasks';
+import { storageCleanup } from './TaskStorageDevice';
+import { ScheduledEnvironment } from './ScheduledEnvironment';
+import { ScheduledTasks, ScheduledTask, textTaskRunner } from '../core/pang/tasks/scheduledTasks';
 import { PANG_CATALOG_REVISION } from '../core/eta/officialModelCatalog';
 import { ProfileRepository } from '../core/profiles';
 import { ChatNotifications } from '../core/notices/chatNotifications';
@@ -104,6 +109,7 @@ export class FoundationHost {
       new ChatNoticeDriver(()=>context),()=>this.controller?.changed());
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
     const attachments=new ChatAttachmentStore(context);
+    const evidence=new TaskEvidence(new DatabaseDocumentStorage(db,'task_evidence'),new TaskEvidenceDevice(context),uuid);
     const images=new ImageStudio(new DatabaseDocumentStorage(db,'pang_image_studio'),new AssetSecretStorage(),new ImageStudioPort(context),uuid);
     const alarms=new ScheduledReminder(context);
     const reminders=new PersonalReminders(alarms);
@@ -133,8 +139,17 @@ export class FoundationHost {
         new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status(),Date.now,()=>toolSettings.disabledTools()),
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
       userSkills,activeSkills,
+      savedTasks:new SavedTasks(new DatabaseDocumentStorage(db,'task_templates'),uuid),
+      evidence,storageCleanup:storageCleanup(context,images,diagnostics,evidence),
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
-        textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport()),alarms),
+        textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport(),{
+          preferences:()=>this.runtimePreferences.snapshot(),
+          tools:async(task:ScheduledTask):Promise<ChatTools>=>{
+            const deny:ApproveTool=async()=>false;
+            const remote:ChatTools[]=task.mcpTools?[await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),deny)]:[];
+            return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,()=>false),files,deny,remote,toolSettings.runtime());
+          }
+        }),alarms,Date.now,new ScheduledEnvironment(context,chats,diagnostics)),
       workspace:new WorkspaceFiles(files,{
         importFiles:()=>files.importFiles(context),
         exportFile:(name:string)=>files.exportFile(context,name)
@@ -177,7 +192,9 @@ export class FoundationHost {
             script:(code:string):Promise<string>=>host.script(code)
           });
         }
-        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime(),render);
+        const tools=productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime(),render);
+        return evidence.attach(tools,id,()=>this.controller.runtime.activity(id)?.id||'',()=>images.snapshot().gallery,
+          ()=>this.controller.log('ui','task.evidence.store'));
       },
       mcp,mcpTransport:()=>new HarmonyMcpTransport(),
       memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),
@@ -281,6 +298,7 @@ export class FoundationHost {
     }
     // Invalid or partial notification tokens do not redirect to an unrelated conversation.
     if (id !== undefined || token !== undefined) return;
+    if(want.parameters?.openSchedules===true){this.controller.openLinePage('ScheduledTasks');return;}
     this.controller.navigate('chat');
   }
 }

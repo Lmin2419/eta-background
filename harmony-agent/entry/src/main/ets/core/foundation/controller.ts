@@ -2,6 +2,7 @@ import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, 
 import { ChatFindSession,ChatFindView } from '../pang/chat/chatFind';
 import { LocalProjectDeletionTarget,LocalProjectOrderTarget,LocalProjectMoveDirection } from '../eta/presentation/localProjects';
 import { ProjectDirectory, editProjectDirectory } from '../pang/library/projectDirectory';
+import { schedulePreset } from '../pang/tasks/schedulePresets';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
@@ -53,6 +54,7 @@ import { ModelPreset, ModelPresetRepository, PresetTarget, availablePresetModel 
 import { DocumentQuery } from '../pang/media/tableReader';
 import { AttachmentKind,AttachmentPage,AttachmentShelf,prepareAttachments } from '../pang/media/chatAttachments';
 import { attachmentExt,validAttachment,attachmentLabel,isChatImage,checkAttachmentKeys } from '../pang/media/attachmentKeys';
+import { savedTaskLimit,savedTaskInstructionLength } from '../pang/tasks/savedTasks';
 import { ChatTools } from './chatTools';
 import { PresentedChatSelection, ChatMessageSelectionView, emptyChatMessageSelection } from '../pang/data/presentedChatSelection';
 import type { DeleteSelectedResult } from '../pang/data/selectedMessageDeletion';
@@ -124,6 +126,9 @@ export interface FoundationDependencies {
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
+  evidence?:import('../pang/tasks/taskEvidence').TaskEvidence;
+  savedTasks?:import('../pang/tasks/savedTasks').SavedTasks;
+  storageCleanup?:import('../pang/tasks/taskStorage').StorageCleanup;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
   localMcp?:import('../pang/tools/localMcp').LocalMcp;
@@ -325,6 +330,7 @@ export class FoundationController {
     }
     let messages = foundationChatMessages(rows,this.messageCache.get(id),this.projectedSteps.value);
     const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
+      if(m.completion)return m;
       const live=byId.get(m.id);
       // A completed step can reach the journal before its matching UI event.
       if(m.kind==='tool'&&live?.kind==='tool'&&m.status!==live.status)return m;
@@ -627,6 +633,7 @@ export class FoundationController {
         this.ports.drafts.setQueue(chatId,restored);
       }
       await this.ports.images?.load();
+      await this.ports.savedTasks?.load();
       await this.ports.scheduled?.load();
       this.ports.scheduled?.foreground(this.isForeground);
       this.ready = true; this.inputVersion++;
@@ -676,9 +683,11 @@ export class FoundationController {
     if(name==='CommunityCatalogProvider'&&(this.topModelPage()?.name!=='CommunityCatalog'||!this.community?.providers().some(p=>p.id===argument)))return false;
     if(name.startsWith('ImageGen')&&!this.ports.images)return false;
     if(name==='Workspace'&&!this.ports.workspace)return false;
+    if(name==='EvidenceStorage'&&!this.ports.storageCleanup)return false;
     if(name.startsWith('ScheduledTask')){
       const plan=this.ports.scheduled?.snapshot();
-      if(!plan?.loaded||argument&&!plan.tasks.some(t=>t.id===argument))return false;
+      const template=name==='ScheduledTaskEditor'&&(schedulePreset(argument)||argument.startsWith('turn:')&&!!this.taskPrompt(argument.slice(5)));
+      if(!plan?.loaded||argument&&!template&&!plan.tasks.some(t=>t.id===argument))return false;
     }
     if((name==='McpServers'||name==='McpServerDetail')&&!this.mcp)return false;
     if(name==='McpServerDetail'&&!this.mcp?.snapshot().servers.some(s=>s.id===argument))return false;
@@ -1337,6 +1346,53 @@ export class FoundationController {
     if(before)await this.discardUnused(id,before);
     this.ports.drafts.setViewport(id,0,true);
   }
+  taskPrompt(messageId:string):string{
+    const selected=this.ports.chats.selectedId;
+    const turn=this.ports.chats.get(selected)?.turns.find(t=>t.id+'-assistant'===messageId&&!t.deletedAssistant);
+    if(!turn||turn.mode!=='chat'||turn.status!=='completed')return '';
+    return (turn.supplements?.[turn.supplements.length-1]?.text||(turn.deletedUser?'':turn.request)).trim();
+  }
+  async saveTurnTask(messageId:string):Promise<'saved'|'missing'|'full'|'error'>{
+    const prompt=this.taskPrompt(messageId),store=this.ports.savedTasks;
+    if(!prompt)return 'missing';
+    if(!store||this.localSelection.active()||!this.isForeground)return 'error';
+    if(store.snapshot().items.length>=savedTaskLimit)return 'full';
+    try{
+      await store.save({name:Array.from(prompt.split(/\r?\n/)[0]).slice(0,24).join(''),
+        instruction:prompt.slice(0,savedTaskInstructionLength),parameterized:false});
+      return 'saved';
+    }catch(_){return 'error';}
+  }
+  repeatTurnTask(messageId:string):boolean{
+    return !!this.taskPrompt(messageId)&&!!this.ports.scheduled&&this.openLinePage('ScheduledTaskEditor','turn:'+messageId);
+  }
+  async rememberTurn(messageId:string,prompt:string):Promise<boolean>{
+    let started=false;
+    await this.action(async()=>{
+      const id=this.ports.chats.selectedId;
+      if(!this.isForeground||!this.taskPrompt(messageId)||!prompt.trim()||this.runtime.active(id)||
+        this.localSelection.active()||this.edits.has(id)||this.queuedHandoffs.has(id))return;
+      await this.submit(id,prompt);started=true;
+    });
+    return started;
+  }
+  async runSavedTask(id:string,revision:number,values:string[]):Promise<boolean>{
+    let started=false;
+    await this.action(async()=>{
+      const instruction=this.ports.savedTasks?.instruction(id,revision,values);
+      if(!instruction||!this.isForeground)return;
+      const choice=this.selection();
+      if(!choice)throw Error('先在“模型服务”添加服务，再选择聊天模型');
+      const conversation=await this.ports.chats.create(choice.profileId,'chat');
+      this.inputVersion++;
+      this.navigation.linePages.clear();this.navigation.push('chat');
+      this.ports.drafts.setMessage(conversation,instruction);
+      await this.submit(conversation,instruction);
+      if(this.ports.drafts.message(conversation).text===instruction)this.ports.drafts.setMessage(conversation,'');
+      this.inputVersion++;await this.flush();started=true;
+    });
+    return started;
+  }
   async send(immediateInterrupt=false):Promise<void> {
     this.voice.stop();
     await this.sendInput(immediateInterrupt);
@@ -1585,6 +1641,7 @@ export class FoundationController {
     }
     if(!value){this.titles?.cancel();this.compactions?.cancel();}
     this.ports.scheduled?.foreground(value);
+    if(value&&this.navigation.linePages.snapshot().some(page=>page.name==='EvidenceStorage'))void this.ports.storageCleanup?.refresh();
     if(!value&&this.localSelection.clear())this.changed();
     if(!value)for(const handoff of this.queuedHandoffs.values())handoff.cancelled=true;
     if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));
