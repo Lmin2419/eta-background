@@ -1,12 +1,96 @@
 {
   "string": [
     {
+      "name": "desk37_choose",
+      "value": "选择模型"
+    },
+    {
+      "name": "desk37_copy",
+      "value": "复制详情"
+    },
+    {
+      "name": "desk37_details",
+      "value": "电脑返回的详情"
+    },
+    {
+      "name": "desk37_model",
+      "value": "该模型不可用。请在本会话另选模型，或检查电脑 DSH 的服务商设置。"
+    },
+    {
+      "name": "desk37_need_key",
+      "value": "此模型需要密钥。可在电脑 DSH 的模型服务商设置中填写，或选择账号可用的模型。"
+    },
+    {
+      "name": "desk37_preset",
+      "value": "工作模式不可用。请检查电脑 DSH 的 Agent 预设或选择其他工作模式。"
+    },
+    {
+      "name": "desk37_search",
+      "value": "电脑上没有开启会话搜索，仍可按标题查找。"
+    },
+    {
+      "name": "desk37_workspace",
+      "value": "找不到工作区目录。请在电脑上重新打开工作区，然后刷新列表。"
+    },
+    {
+      "name": "desk39_duplicate_host",
+      "value": "电脑连接已被占用。请检查是否有另一个 DSH 进程正在运行。"
+    },
+    {
+      "name": "desk39_host_ready",
+      "value": "电脑服务还没就绪。请检查 DSH 插件，等启动完成。"
+    },
+    {
+      "name": "desk39_login",
+      "value": "请先在电脑上登录 DSH，再试一次。"
+    },
+    {
+      "name": "desk39_missing_session",
+      "value": "电脑没有返回新对话。请先刷新列表，再尝试新建。"
+    },
+    {
+      "name": "desk39_rate_limit",
+      "value": "电脑端模型服务达到限流，稍后再试，或检查电脑上的 DSH 模型服务。"
+    },
+    {
+      "name": "desk39_workspace_moved_unconfirmed",
+      "value": "这个工作区的文件夹可能搬过家了，对话可能已经建好。请先在电脑上找到该对话，不要重复新建。"
+    },
+    {
+      "name": "desktop_action_branch_latest",
+      "value": "分支会话"
+    },
+    {
+      "name": "desktop_action_branch_latest_summary",
+      "value": "把到最近一轮结束为止的内容复制成新会话，原会话不变"
+    },
+    {
+      "name": "desktop_action_compact",
+      "value": "压缩上下文"
+    },
+    {
+      "name": "desktop_action_compact_summary",
+      "value": "在电脑上执行 /compact，把较早的记录总结成摘要"
+    },
+    {
+      "name": "desktop_action_export",
+      "value": "导出为 Markdown"
+    },
+    {
+      "name": "desktop_action_export_summary",
+      "value": "把整个会话（含更早的记录）存成文件"
+    },
+    {
       "name": "desktop_address",
       "value": "地址"
     },
     {
       "name": "desktop_address_invalid",
       "value": "请填写类似 https://desk.example.com 的地址"
+    },
+    {
+      "name": "desktop_advanced_summary",
+      "value": "重新配对、手动设置、诊断、断开"
     },
     {
       "name": "desktop_approval_allow",
@@ -23,6 +107,38 @@
     {
       "name": "desktop_archive",
       "value": "归档"
+    },
+    {
+      "name": "desktop_ask_banner",
+      "value": "有 %1$d 个问题需要你回答"
+    },
+    {
+      "name": "desktop_ask_banner_plan",
+      "value": "有计划等你审阅"
+    },
+    {
+      "name": "desktop_ask_open",
+      "value": "回答"
+    },
+    {
+      "name": "desktop_attachment",
+      "value": "附件"
+    },
+    {
+      "name": "desktop_branched",
+      "value": "已分支到新会话"
+    },
+    {
+      "name": "desktop_builtin_server",
+      "value": "内置中转服务器：%1$s"
+    },
+    {
+      "name": "desktop_cache_hit",
+      "value": "缓存命中 %1$d%%"
+    },
+    {
+      "name": "desktop_cert_pin",
+      "value": "证书指纹：%1$s"
     },
     {
       "name": "desktop_changes_binary",
@@ -47,6 +163,26 @@
     {
       "name": "desktop_changes_oversized",
       "value": "文件太大，不显示内容"
+    },
+    {
+      "name": "desktop_command_done",
+      "value": "%1$s · 已完成"
+    },
+    {
+      "name": "desktop_command_error",
+      "value": "%1$s · 失败"
+    },
+    {
+      "name": "desktop_command_failed",
+      "value": "命令没有完成：%1$s"
+    },
+    {
+      "name": "desktop_command_running",
+      "value": "%1$s · 执行中"
+    },
+    {
+      "name": "desktop_commands_title",
+      "value": "电脑上的命令"
     },
     {
       "name": "desktop_context_breakdown_missing",
@@ -83,6 +219,34 @@
     {
       "name": "desktop_context_used_of",
       "value": "%1$s / %2$s（%3$d%%）"
+    },
+    {
+      "name": "desktop_diag_dsh",
+      "value": "DSH %1$s"
+    },
+    {
+      "name": "desktop_diag_dsh_legacy",
+      "value": "DSH（版本未知，旧版接口）"
+    },
+    {
+      "name": "desktop_diag_node_warning",
+      "value": "插件没有运行在桌面版里，会话可能和桌面不一致。请用 deploy/desktop/install-plugin.ps1 重新安装。"
+    },
+    {
+      "name": "desktop_diag_plugin",
+      "value": "电脑：dsh-bridge %1$s · %2$s"
+    },
+    {
+      "name": "desktop_diag_plugin_outdated",
+      "value": "电脑插件需要更新到 0.4.0 或更高，这个 DSH 版本上的排队、标题和历史才能正常同步。"
+    },
+    {
+      "name": "desktop_diag_sessions",
+      "value": "%1$d 个会话 · %2$d 个已归档 · 已隐藏 %3$d 个空白新对话"
+    },
+    {
+      "name": "desktop_diag_tunnel",
+      "value": "通道：%1$s"
     },
     {
       "name": "desktop_diff_truncated",
@@ -325,6 +489,14 @@
       "value": "没有后台任务"
     },
     {
+      "name": "desktop_jobs_finished",
+      "value": "%1$d 个已结束"
+    },
+    {
+      "name": "desktop_jobs_running",
+      "value": "%1$d 个在运行"
+    },
+    {
       "name": "desktop_jobs_title",
       "value": "后台任务"
     },
@@ -369,6 +541,38 @@
       "value": "已连接电脑"
     },
     {
+      "name": "desktop_link_enable",
+      "value": "打开电脑同步"
+    },
+    {
+      "name": "desktop_link_remind_approval",
+      "value": "需要审批"
+    },
+    {
+      "name": "desktop_link_remind_completed",
+      "value": "任务完成"
+    },
+    {
+      "name": "desktop_link_remind_error",
+      "value": "出错"
+    },
+    {
+      "name": "desktop_link_remind_question",
+      "value": "PANG 提问 / 计划审阅"
+    },
+    {
+      "name": "desktop_link_reminders_title",
+      "value": "提醒"
+    },
+    {
+      "name": "desktop_link_sound",
+      "value": "响铃和振动"
+    },
+    {
+      "name": "desktop_link_switch",
+      "value": "电脑同步"
+    },
+    {
       "name": "desktop_load_older",
       "value": "加载更早的"
     },
@@ -389,6 +593,10 @@
       "value": "标为未读"
     },
     {
+      "name": "desktop_model_line",
+      "value": "模型：%1$s"
+    },
+    {
       "name": "desktop_models",
       "value": "模型"
     },
@@ -399,6 +607,14 @@
     {
       "name": "desktop_new_session_in",
       "value": "在 %1$s 里新建会话"
+    },
+    {
+      "name": "desktop_notice_quiet",
+      "value": "安静"
+    },
+    {
+      "name": "desktop_notice_standard",
+      "value": "标准"
     },
     {
       "name": "desktop_offline_hint",
@@ -429,6 +645,18 @@
       "value": "粘贴并连接"
     },
     {
+      "name": "desktop_permission_auto",
+      "value": "自动"
+    },
+    {
+      "name": "desktop_permission_auto_summary",
+      "value": "由电脑判断什么时候问你"
+    },
+    {
+      "name": "desktop_permission_custom",
+      "value": "自定义"
+    },
+    {
       "name": "desktop_permission_dialog_summary",
       "value": "电脑上的 Agent 能做什么、做之前要不要先问你。"
     },
@@ -449,6 +677,18 @@
       "value": "切换到完全访问？"
     },
     {
+      "name": "desktop_permission_full_summary",
+      "value": "不受沙箱限制，也不再询问"
+    },
+    {
+      "name": "desktop_permission_read_only",
+      "value": "只读"
+    },
+    {
+      "name": "desktop_permission_read_only_summary",
+      "value": "只看文件，改动和运行命令前先问你"
+    },
+    {
       "name": "desktop_permission_title",
       "value": "权限"
     },
@@ -457,12 +697,28 @@
       "value": "这台电脑没有可切换的权限预设。"
     },
     {
+      "name": "desktop_permission_workspace",
+      "value": "可改工作区"
+    },
+    {
+      "name": "desktop_permission_workspace_summary",
+      "value": "可以改工作区里的文件，超出范围先问你"
+    },
+    {
       "name": "desktop_pin",
       "value": "置顶"
     },
     {
       "name": "desktop_pinned",
       "value": "已置顶"
+    },
+    {
+      "name": "desktop_plan_approve",
+      "value": "批准"
+    },
+    {
+      "name": "desktop_plan_feedback",
+      "value": "修改意见（可选）"
     },
     {
       "name": "desktop_plan_mode",
@@ -477,16 +733,128 @@
       "value": "从下一步起生效"
     },
     {
+      "name": "desktop_plan_review_open",
+      "value": "审阅计划"
+    },
+    {
+      "name": "desktop_plan_review_title",
+      "value": "审阅计划"
+    },
+    {
+      "name": "desktop_plan_revise",
+      "value": "退回修改"
+    },
+    {
       "name": "desktop_plugin_update_hint",
       "value": "请把电脑上的 dsh-bridge 插件更新到 %1$s 或更高版本：在仓库目录执行 git pull，然后重启 DSH。"
+    },
+    {
+      "name": "desktop_preset_cordis",
+      "value": "创造模式"
+    },
+    {
+      "name": "desktop_preset_cordis_summary",
+      "value": "用对话定制 DSH：让 Agent 编写插件、添加功能"
+    },
+    {
+      "name": "desktop_preset_create",
+      "value": "新建"
+    },
+    {
+      "name": "desktop_preset_default",
+      "value": "%1$s（默认）"
+    },
+    {
+      "name": "desktop_preset_minimal",
+      "value": "极简模式"
+    },
+    {
+      "name": "desktop_preset_minimal_summary",
+      "value": "只有终端和看图，用来测试基本表现"
+    },
+    {
+      "name": "desktop_preset_ptc",
+      "value": "PTC 模式"
+    },
+    {
+      "name": "desktop_preset_ptc_summary",
+      "value": "包含标准模式的全部能力，更适合批量调用工具再整理结果"
+    },
+    {
+      "name": "desktop_preset_standard",
+      "value": "标准模式"
+    },
+    {
+      "name": "desktop_preset_standard_summary",
+      "value": "处理代码、文件和资料，适合大多数任务"
+    },
+    {
+      "name": "desktop_preset_summary",
+      "value": "选这次会话用的 Agent 预设。发出第一条消息后就不能再换。"
+    },
+    {
+      "name": "desktop_preset_title",
+      "value": "新会话"
     },
     {
       "name": "desktop_preview_too_large",
       "value": "文件太大，手机上没法预览，请在电脑上打开。"
     },
     {
+      "name": "desktop_question_answer",
+      "value": "你的回答"
+    },
+    {
+      "name": "desktop_question_closed",
+      "value": "这个问题已在别处回答或已结束"
+    },
+    {
+      "name": "desktop_question_later",
+      "value": "PANG 已先继续工作，你的回答会作为一条新消息送达。"
+    },
+    {
+      "name": "desktop_question_later_button",
+      "value": "稍后"
+    },
+    {
+      "name": "desktop_question_other",
+      "value": "其他（可选）"
+    },
+    {
+      "name": "desktop_question_submit",
+      "value": "发送回答"
+    },
+    {
+      "name": "desktop_question_title",
+      "value": "PANG 在等你回答"
+    },
+    {
       "name": "desktop_refresh",
       "value": "刷新"
+    },
+    {
+      "name": "desktop_remind_done_empty",
+      "value": "电脑上的任务已完成。"
+    },
+    {
+      "name": "desktop_remind_scope_all",
+      "value": "全部会话"
+    },
+    {
+      "name": "desktop_remind_scope_summary",
+      "value": "在手机上发过消息的会话算「参与过」。会话顶栏的铃铛可以单独开关。"
+    },
+    {
+      "name": "desktop_remind_scope_watched",
+      "value": "我参与过的"
+    },
+    {
+      "name": "desktop_remind_what",
+      "value": "提醒哪些事"
+    },
+    {
+      "name": "desktop_remind_which",
+      "value": "提醒哪些会话"
     },
     {
       "name": "desktop_rename",
@@ -501,8 +869,40 @@
       "value": "重试"
     },
     {
+      "name": "desktop_retry_action",
+      "value": "重试"
+    },
+    {
+      "name": "desktop_retry_resent",
+      "value": "电脑上的 DSH 不能原地重试，已重新发送上一条消息。"
+    },
+    {
+      "name": "desktop_retry_title",
+      "value": "上一轮出错了"
+    },
+    {
       "name": "desktop_running",
       "value": "运行中"
+    },
+    {
+      "name": "desktop_running_for",
+      "value": "运行中 · %1$s"
+    },
+    {
+      "name": "desktop_runtime_desktop",
+      "value": "DSH 桌面版"
+    },
+    {
+      "name": "desktop_runtime_node",
+      "value": "独立的 dsh 进程"
+    },
+    {
+      "name": "desktop_runtime_unknown",
+      "value": "旧版插件"
+    },
+    {
+      "name": "desktop_save_connect",
+      "value": "保存并连接"
     },
     {
       "name": "desktop_schedule_busy",
@@ -797,8 +1197,28 @@
       "value": "会话操作"
     },
     {
+      "name": "desktop_session_remind",
+      "value": "提醒此会话"
+    },
+    {
+      "name": "desktop_session_remind_summary",
+      "value": "完成、需要审批或提问时通知"
+    },
+    {
       "name": "desktop_session_settings",
       "value": "会话设置"
+    },
+    {
+      "name": "desktop_setup_note",
+      "value": "先在电脑上安装 dsh-bridge 插件，再用 frp 把 127.0.0.1:7788 映射到服务器并配好 HTTPS，详见仓库里的 deploy/README.md。"
+    },
+    {
+      "name": "desktop_speed_tools",
+      "value": "工具用时 %1$s"
+    },
+    {
+      "name": "desktop_speed_ttft",
+      "value": "首字 %1$s"
     },
     {
       "name": "desktop_stat_time",
@@ -877,6 +1297,34 @@
       "value": "首 token 平均（TTFT）"
     },
     {
+      "name": "desktop_subagent_done",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_subagent_external",
+      "value": "外部任务"
+    },
+    {
+      "name": "desktop_subagent_idle",
+      "value": "未运行"
+    },
+    {
+      "name": "desktop_subagent_readonly",
+      "value": "一次性子代理只能查看，不能继续发消息"
+    },
+    {
+      "name": "desktop_subagent_running",
+      "value": "运行中"
+    },
+    {
+      "name": "desktop_subagents",
+      "value": "子代理"
+    },
+    {
+      "name": "desktop_subagents_empty",
+      "value": "这个会话还没有子代理"
+    },
+    {
       "name": "desktop_team_blocked",
       "value": "等 %1$s"
     },
@@ -917,8 +1365,188 @@
       "value": "团队看板"
     },
     {
+      "name": "desktop_time_line",
+      "value": "开始于 %1$s · 共 %2$d 步"
+    },
+    {
       "name": "desktop_token",
       "value": "Token"
+    },
+    {
+      "name": "desktop_token_hint",
+      "value": "电脑上 ~/.dsh-bridge/token 文件的内容"
+    },
+    {
+      "name": "desktop_token_required",
+      "value": "请填写 Token"
+    },
+    {
+      "name": "desktop_token_saved_hint",
+      "value": "留空则沿用已保存的 Token"
+    },
+    {
+      "name": "desktop_tool_create",
+      "value": "新建 %1$s"
+    },
+    {
+      "name": "desktop_tool_edit",
+      "value": "编辑 %1$s"
+    },
+    {
+      "name": "desktop_tool_fetch",
+      "value": "打开网页 %1$s"
+    },
+    {
+      "name": "desktop_tool_glob",
+      "value": "查找文件 %1$s"
+    },
+    {
+      "name": "desktop_tool_grep",
+      "value": "搜索「%1$s」"
+    },
+    {
+      "name": "desktop_tool_job",
+      "value": "后台任务 %1$s"
+    },
+    {
+      "name": "desktop_tool_patch",
+      "value": "修改 %1$s"
+    },
+    {
+      "name": "desktop_tool_present",
+      "value": "展示 %1$s"
+    },
+    {
+      "name": "desktop_tool_read",
+      "value": "读取 %1$s"
+    },
+    {
+      "name": "desktop_tool_schedule",
+      "value": "定时任务 %1$s"
+    },
+    {
+      "name": "desktop_tool_search",
+      "value": "搜索网页「%1$s」"
+    },
+    {
+      "name": "desktop_tool_skill",
+      "value": "调用技能 %1$s"
+    },
+    {
+      "name": "desktop_tool_terminal",
+      "value": "终端 %1$s"
+    },
+    {
+      "name": "desktop_tool_todo",
+      "value": "待办 · 完成 %1$d/%2$d"
+    },
+    {
+      "name": "desktop_tool_write",
+      "value": "写入 %1$s"
+    },
+    {
+      "name": "desktop_trigger_agent_message",
+      "value": "子代理发来消息"
+    },
+    {
+      "name": "desktop_trigger_approval",
+      "value": "审批结果"
+    },
+    {
+      "name": "desktop_trigger_auto_resume",
+      "value": "自动继续"
+    },
+    {
+      "name": "desktop_trigger_cwd",
+      "value": "工作目录"
+    },
+    {
+      "name": "desktop_trigger_goal",
+      "value": "目标续跑"
+    },
+    {
+      "name": "desktop_trigger_hook",
+      "value": "钩子消息"
+    },
+    {
+      "name": "desktop_trigger_im",
+      "value": "聊天消息"
+    },
+    {
+      "name": "desktop_trigger_instructions",
+      "value": "项目说明"
+    },
+    {
+      "name": "desktop_trigger_jobs",
+      "value": "后台任务状态"
+    },
+    {
+      "name": "desktop_trigger_model",
+      "value": "切换模型"
+    },
+    {
+      "name": "desktop_trigger_other",
+      "value": "系统消息"
+    },
+    {
+      "name": "desktop_trigger_plan_mode",
+      "value": "计划模式"
+    },
+    {
+      "name": "desktop_trigger_plugin_reference",
+      "value": "引用插件"
+    },
+    {
+      "name": "desktop_trigger_question_reply",
+      "value": "提问的回答"
+    },
+    {
+      "name": "desktop_trigger_schedule",
+      "value": "定时任务"
+    },
+    {
+      "name": "desktop_trigger_session_reference",
+      "value": "引用会话"
+    },
+    {
+      "name": "desktop_trigger_skill",
+      "value": "调用技能"
+    },
+    {
+      "name": "desktop_trigger_skill_catalog",
+      "value": "技能目录"
+    },
+    {
+      "name": "desktop_trigger_subagent_settled",
+      "value": "子代理已结束"
+    },
+    {
+      "name": "desktop_trigger_team",
+      "value": "团队消息"
+    },
+    {
+      "name": "desktop_trigger_webhook",
+      "value": "Webhook"
+    },
+    {
+      "name": "desktop_tunnel_absent",
+      "value": "这台电脑没有配置（运行 setup-frpc）"
+    },
+    {
+      "name": "desktop_tunnel_connected",
+      "value": "已连上中转服务器"
+    },
+    {
+      "name": "desktop_tunnel_error",
+      "value": "失败：%1$s"
+    },
+    {
+      "name": "desktop_tunnel_starting",
+      "value": "正在连接…"
+    },
+    {
+      "name": "desktop_turn",
+      "value": "本轮"
     },
     {
       "name": "desktop_unarchive",
@@ -927,6 +1555,30 @@
     {
       "name": "desktop_unpin",
       "value": "取消置顶"
+    },
+    {
+      "name": "desktop_usage_cache_read",
+      "value": "缓存读取 %1$s"
+    },
+    {
+      "name": "desktop_usage_cache_write",
+      "value": "缓存写入 %1$s"
+    },
+    {
+      "name": "desktop_usage_input",
+      "value": "未缓存输入 %1$s"
+    },
+    {
+      "name": "desktop_usage_output",
+      "value": "输出 %1$s"
+    },
+    {
+      "name": "desktop_usage_reasoning",
+      "value": "（其中推理 %1$s）"
+    },
+    {
+      "name": "desktop_when_date_pattern",
+      "value": "M月d日 HH:mm"
     },
     {
       "name": "desktop_when_today",
@@ -941,8 +1593,16 @@
       "value": "昨天 %1$s"
     },
     {
+      "name": "desktop_workflow_tool",
+      "value": "运行工作流 · %1$s"
+    },
+    {
       "name": "desktop_working_hint",
       "value": "电脑正在执行…"
+    },
+    {
+      "name": "run_indicators_title",
+      "value": "运行提示"
     },
     {
       "name": "speech_list_separator",

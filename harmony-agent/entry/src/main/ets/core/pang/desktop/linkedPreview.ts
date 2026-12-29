@@ -2,11 +2,17 @@
 // files or network. Protocol behavior is exercised separately against dsh-bridge.
 import { DeskModelSelection, readCatalog, validModelChoice } from './desktopModels';
 import { canChangeSession,SessionChange } from './desktopSessionChange';
-import { DesktopClient,DeskMessage,DeskState,emptyDesk } from './desktopClient';
+import { chatExample } from './desktopExample';
+import { ChildSession, childSessions } from './desktopSession';
+import { list } from './desktopControls';
+import { watchSession } from './desktopReminders';
+import { DesktopClient,DeskMessage,DeskState,emptyDesk,mergeDesktopMessages } from './desktopClient';
 import { desktopReferenceRows,desktopReferenceWorkspaces,DesktopReferenceRow } from './desktopReference';
 import { DeskDirectory, DeskLedger, DeskPreview, directory, emptyUsage, readLedger, usageProjection,
   workspacePreview } from './desktopInspect';
 import { DeskDraft, DeskHistory, DeskSchedule, checkDraft, readHistory, readSchedule } from './desktopSchedules';
+import {AgentPreset,desktopFailure} from './desktopFailure';
+import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,validAnswers,questionKey} from './desktopQuestions';
 import { DeskControls, DeskFrame, DeskJobOutput, emptyControls, object, projectControls } from './desktopControls';
 import { DeskQueued,desktopQueue } from './desktopQueue';
 import { previewController } from '../../foundation/previewFixture';
@@ -17,6 +23,7 @@ function itemMessage(seq:number,kind:string,text:string,tool='',detail=''):DeskM
   return {seq,kind,text,tool,detail,images:[],metadata:'',truncated:false,failed:false,omitted:0,signal:''};
 }
 
+import { desktopServer,changeLinkSetting,LinkOption,LinkResult } from './desktopLink';
 class LinkedPreview extends DesktopClient {
   private view:DeskState=emptyDesk();
   private observers=new Set<()=>void>();
@@ -27,31 +34,69 @@ class LinkedPreview extends DesktopClient {
   private tasks=new Map<string,DeskFrame>();
   private reports=new Map<string,DeskFrame[]>();
   private firstHistory=true;
+  private example=false;
   private sequence=0;
-  constructor(){
+  constructor(exampleSchedules:boolean=false){
     super({read:unavailable,save:unavailable,clear:unavailable,tls:unavailable,uuid:unavailable,
       codec:{encode:unavailable,decode:unavailable,base64:unavailable,random:unavailable,sha1:unavailable}});
     this.threads.set('s1',[itemMessage(1,'user','检查登录页的空值处理。'),
       itemMessage(2,'tool_result','','read_file','Login.ets · 24'),
       itemMessage(3,'assistant','找到了一个没有处理空值的分支。')]);
     this.view={...emptyDesk(),address:'studio.example',latency:18,online:true,
+      rowsLoaded:true,server:desktopServer({version:'0.5.0',runtime:'desktop',dsh:{version:'0.2.2',api:['events']},tunnel:{state:'connected'}}),
       features:['reading','pin','archive','titles','schedule','plan','queue-by-request','browse','context-breakdown','ledger'],scheduleReady:true,
       rows:desktopReferenceRows().map(row=>({...row,updatedAt:Date.now()-(510-row.updatedAt)*60000})),workspaces:desktopReferenceWorkspaces(),workPaths:['/example/web'],
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
+    if(exampleSchedules){
+      this.example=true;this.view.approvals=[];
+      // DesktopScreensRenderTest.kt / questionSheetLight and planReviewSheetLight
+      this.view.features.push('questions');
+      this.view.questions=[activeQuestion({id:'q1',sessionId:'s4',callId:'call',questions:[
+        {id:'fmt',question:'周报用什么格式？',options:[{label:'Markdown',description:'直接贴进飞书'},{label:'PDF'}]},
+        {id:'parts',question:'要包含哪些部分？',options:[{label:'进度'},{label:'风险'},{label:'下周计划'}],multiSelect:true}]})!,
+        activeQuestion({id:'p',sessionId:'s4',questions:[{id:'plan',question:'批准这个计划吗？',
+          detail:'## 计划\n1. 给 `validate()` 加判空\n2. 补充登录表单单测\n3. 跑一遍回归',options:[{label:'批准'},{label:'修改'}],
+          intent:{kind:'plan-review',approve:'批准'}}]})!];
+      this.view.questions=projectQuestions(this.view.questions,'s4',{active:[{callId:'wait',state:'continued',
+        questions:[{id:'name',question:'这份文件怎么命名？'}]}]});
+      this.view.rows=this.view.rows.map(row=>row.id==='s1'?{...row,busy:false}:row);
+      this.threads.set('s1',mergeDesktopMessages([],list(chatExample.items)));
+      this.threads.set('s2',[itemMessage(1,'user','帮我检查构建记录。'),
+        {...itemMessage(2,'turn_end','rate limited: try again later'),failure:desktopFailure('','rate limited: try again later')}]);
+      this.threads.set('c9',[itemMessage(1,'assistant','检查注册页 已完成')]);
+      // DesktopScreensRenderTest.kt / deskSchedules. Use the local date so
+      // the fixture preserves the screenshot's relative day across time zones.
+      const day=new Date();day.setHours(11,54,0,0);
+      const now=day.getTime(),timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+      this.tasks.set('a',{id:'a',title:'早报',prompt:'总结昨天合并的提交和还开着的 PR',status:'active',kind:'weekly',
+        scheduledAt:new Date(now+3600000).toISOString(),updatedAt:'1',target:{kind:'session',sessionId:'s2'},
+        rule:{kind:'weekly',time:'09:00:00.000',timeZone,weekdays:[1,2,3,4,5]}});
+      this.tasks.set('b',{id:'b',title:'盯 CI',prompt:'看一眼主分支 CI，失败就把原因写下来',status:'active',kind:'every',
+        scheduledAt:new Date(now+600000).toISOString(),running:true,updatedAt:'2',rule:{kind:'every',everySeconds:1800}});
+      this.tasks.set('c',{id:'c',title:'周报',prompt:'生成本周周报',status:'paused',kind:'cron',updatedAt:'3',
+        rule:{kind:'cron',expression:'0 17 * * 5',timeZone}});
+      this.tasks.set('d',{id:'d',title:'发版提醒',prompt:'提醒我检查发版清单',status:'ended',kind:'at',updatedAt:'4',
+        lastDelivery:{messageId:'x',deliveredAt:new Date(now-86400000).toISOString(),targetSessionId:'s4'}});
+      this.sequence=4;this.listSchedules();
+    }
   }
   override observe(fn:()=>void):()=>void{
     this.observers.add(fn);fn();return ()=>this.observers.delete(fn);
   }
   override snapshot():DeskState{
     const state=this.view;
-    const extra=state.sessionId==='s6'?['permissions','goal']:state.sessionId==='s4'?['jobs','team']:[];
-    return {...state,features:state.features.concat(extra),rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)})),
-      approvals:state.approvals.filter(a=>a.sessionId===state.sessionId),items:this.threads.get(state.sessionId)||[]};
+    const extra=this.example&&state.sessionId==='s1'?['fork','commands']:state.sessionId==='s6'?['permissions','goal']:state.sessionId==='s4'?['jobs','team']:[];
+    return {...state,features:state.features.concat(extra),rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)||state.questions.some(q=>q.sessionId===row.id)})),
+      questions:state.questions.filter(q=>q.sessionId===state.sessionId),approvals:state.approvals.filter(a=>a.sessionId===state.sessionId),items:this.threads.get(state.sessionId)||[]};
   }
   private publish():void{for(const fn of this.observers)fn();}
   override select(id:string):void{
     const row=this.view.rows.find(entry=>entry.id===id);
     this.view={...this.view,sessionId:id,title:row?.title||'',loaded:!!row,running:!!row?.busy,queue:this.inbox.get(id)||[]};
+    const parent=this.example&&id==='s1';
+    this.view.commands=parent?[{name:'compact',description:'压缩上下文',hint:''}]:[];this.view.hasChildren=parent;this.view.compact=parent;
+    this.view.child=this.example&&id==='c9'?this.childExamples()[0]:undefined;
+    if(this.view.child){this.view.title=this.view.child.title;this.view.loaded=true;}
     this.view.catalog=id==='s1'?readCatalog({
       default:{provider:'studio',model:'fast'},groups:[{id:'studio',name:'Studio',models:[
         {id:'fast',name:'Swift'},{id:'deep',name:'Reason',reasoning:{efforts:[{id:'low'},{id:'medium'},{id:'high'}],defaultEffort:'high'}}
@@ -59,13 +104,49 @@ class LinkedPreview extends DesktopClient {
     }):readCatalog();
     this.view.model=this.selectedModels.get(id)||null;
     this.view.controls=this.settings.get(id)||emptyControls();
-    this.view.usage=id==='s2'?usageProjection(emptyUsage(),{
+    this.view.usage=parent?usageProjection(emptyUsage(),chatExample):id==='s2'?usageProjection(emptyUsage(),{
       pressure:{pressureTokens:1536,contextWindow:8192},breakdown:{system:512,tools:256,messages:768},
       usage:{uncachedInputTokens:2048,cacheReadTokens:1024,cacheWriteTokens:128,outputTokens:640},
       stats:{turns:1,steps:3,llmMs:2800,toolMs:650}
     }):emptyUsage();
     if(row)void this.mark(id,false);
     else this.publish();
+  }
+  private childExamples():ChildSession[]{
+    return childSessions({children:chatExample.subagents});
+  }
+  override get supportsNotices():boolean{return this.example;}
+  override async linkOption(option:LinkOption,on:boolean):Promise<LinkResult>{
+    this.view={...this.view,prefs:changeLinkSetting(this.view.prefs,option,on)};
+    if(option==='enabled')this.view.online=on;
+    this.publish();return 'saved';
+  }
+  override async sessionReminder(id:string,on:boolean):Promise<'saved'|'permission'|'storage'>{
+    if(id!==this.view.sessionId)return 'storage';
+    this.view.prefs=watchSession(this.view.prefs,id,on);this.publish();return 'saved';
+  }
+  override async childrenOfSession():Promise<ChildSession[]|null>{
+    return this.view.hasChildren?this.childExamples():[];
+  }
+  override async compactSession():Promise<boolean>{
+    if(!this.view.compact||this.view.running)return false;
+    const thread=this.threads.get(this.view.sessionId)||[];
+    this.threads.set(this.view.sessionId,mergeDesktopMessages(thread,[
+      {k:'notice',id:'compact',seq:thread.length+1,code:'command',text:'/compact'},
+      {k:'notice',id:'compact',seq:thread.length+2,code:'command_done',kind:'success',text:'已压缩上下文'}
+    ]));
+    this.publish();return true;
+  }
+  override async fork(atSeq?:number):Promise<string>{
+    const source=this.view.rows.find(row=>row.id===this.view.sessionId);
+    if(!source||!this.example||source.id!=='s1')return '';
+    const rows=this.threads.get(source.id)||[];
+    const seq=atSeq??rows.filter(row=>row.kind==='turn_end').pop()?.seq;
+    if(seq===undefined||!rows.some(row=>row.seq===seq&&row.kind==='turn_end'))return '';
+    const id=await this.create(source.workspaceId||'');
+    this.threads.set(id,rows.filter(row=>row.seq<=seq));
+    this.view.rows=this.view.rows.map(row=>row.id===id?{...row,title:source.title+' (1)',blank:false}:row);
+    this.publish();return id;
   }
   override async pair(code:string):Promise<boolean>{
     if(code)return false;
@@ -93,7 +174,7 @@ class LinkedPreview extends DesktopClient {
     if(item&&previous?.updatedAt!==item.updatedAt)return 'conflict';
     const fields=checked.fields,rule=object(fields.timing||previous?.rule);
     this.tasks.set(id,{...previous,...fields,id,kind:rule.kind,rule,
-      scheduledAt:rule.at,updatedAt:String(++this.sequence)});
+      scheduledAt:fields.timing?rule.at:previous?.scheduledAt,updatedAt:String(++this.sequence)});
     this.listSchedules();
     return '';
   }
@@ -154,6 +235,17 @@ class LinkedPreview extends DesktopClient {
     }
     return results;
   }
+  override pendingActionCount():number{return this.view.approvals.length+this.view.questions.length;}
+  override async answerQuestion(target:DesktopQuestion,answers:DesktopAnswer[]):Promise<QuestionResult>{
+    const key=questionKey(target);
+    if(!this.view.questions.some(item=>item.sessionId===this.view.sessionId&&questionKey(item)===key))return 'closed';
+    if(!validAnswers(target,answers))return 'error';
+    this.view.questions=this.view.questions.filter(item=>questionKey(item)!==key);
+    const rows=this.threads.get(target.sessionId)||[];
+    const text=answers.map(a=>[...a.selected,a.custom].filter(Boolean).join('、')).filter(Boolean).join(' · ');
+    if(text)this.threads.set(target.sessionId,rows.concat(itemMessage(rows.length+1,'user',text)));
+    this.publish();return 'sent';
+  }
   override async answer(id:string,allow:boolean):Promise<void>{
     const session=this.view.sessionId;
     if(!this.view.approvals.some(a=>a.sessionId===session&&a.id===id))return;
@@ -162,7 +254,15 @@ class LinkedPreview extends DesktopClient {
     this.view.rows=this.view.rows.map(row=>row.id===session?{...row,busy:false}:row);
     this.append('notice',allow?'已允许本次操作。':'已拒绝本次操作。');
   }
-  override async create(workspaceId=''):Promise<string>{
+  override async agentPresets():Promise<AgentPreset[]>{
+    // DesktopScreensRenderTest.kt / presetDialogLight
+    return this.example?[
+      {id:'standard',name:'standard',description:'',isDefault:true,broken:null},
+      {id:'ptc',name:'ptc',description:'',isDefault:false,broken:null},
+      {id:'lab',name:'Lab',description:'',isDefault:false,broken:'missing plugin'}]:[];
+  }
+  override async create(workspaceId='',agentPreset=''):Promise<string>{
+    if(agentPreset&&!(await this.agentPresets()).some(p=>p.id===agentPreset&&p.broken===null))return '';
     if(!this.view.online||workspaceId&&!this.view.workspaces.some(w=>w.id===workspaceId))return '';
     const id='new'+(++this.sequence);
     this.view.rows=[...this.view.rows,{id,title:'',workspaceId:workspaceId||null,updatedAt:Date.now(),
@@ -176,9 +276,19 @@ class LinkedPreview extends DesktopClient {
     this.inbox.set(this.view.sessionId,this.view.queue);
     this.publish();
   }
+  override async retryTurn(at:number):Promise<'retry'|'resent'|'failed'>{
+    const rows=this.snapshot().items;
+    if(!this.view.online||this.view.running||!rows.some(i=>i.seq===at&&!!i.failure))return 'failed';
+    this.view.running=true;this.append('turn_start','');return 'retry';
+  }
+  override async cancel():Promise<void>{
+    if(!this.view.running)return;
+    this.view.running=false;this.append('turn_end','已停止');
+  }
   override async send(text:string):Promise<boolean>{
     const id=this.view.sessionId,value=text.trim();
     if(!this.view.online||!this.view.loaded||!id||!value)return false;
+    if(this.view.compact&&value==='/compact')return this.compactSession();
     if(this.view.running){
       const label=String(++this.sequence);
       this.projectQueue([...this.view.queue,{id:'q'+label,rpcId:'r'+label,text:value,steering:false,echo:false,leaving:0}]);
@@ -287,8 +397,8 @@ class LinkedPreview extends DesktopClient {
   }
 }
 
-export function linkedDesktopPreview():FoundationController{
+export function linkedDesktopPreview(exampleSchedules:boolean=false):FoundationController{
   const controller=previewController();
-  controller.ports.desktop=new LinkedPreview();
+  controller.ports.desktop=new LinkedPreview(exampleSchedules);
   return controller;
 }

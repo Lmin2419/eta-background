@@ -10,10 +10,18 @@ import {DeskQueued,DESK_HANDOFF_MS,desktopQueue} from './desktopQueue';
 import {DeskDraft,DeskHistory,DeskSchedule,checkDraft,readSchedule,readHistory} from './desktopSchedules';
 import {DeskUsage,DeskDirectory,DeskLedger,DeskPreview,directory,emptyUsage,usageProjection,readLedger,
   workspaceType,workspacePath,workspacePreview} from './desktopInspect';
+import { ChildSession, childSessions, DisplayTool, describeTool, hiddenTrigger, Trace, traceFrame, TurnData, completedTurns } from './desktopSession';
+import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession } from './desktopReminders';
+import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
+import {DeskCommand,commandLine,failedPrompt,readCommands} from './desktopInline';
 type Frame=DeskFrame;
+import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,addQuestion,validAnswers,questionKey} from './desktopQuestions';
+import {AgentPreset,DesktopFailure,desktopFailure,presetAction,safeDiagnostic} from './desktopFailure';
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
   seq:number;kind:string;text:string;detail:string;images:string[];
+  prompt?:string;failure?:DesktopFailure;trace?:Trace;trigger?:string;heading?:string;tools?:DisplayTool[];turn?:TurnData;hidden?:boolean;
+  command?:string;noticeId?:string;status?:string;operation?:string;files?:string[];
   tool:string;metadata:string;truncated:boolean;failed:boolean;omitted:number;exit?:number;signal:string;
 }
 export interface DesktopImage {mediaType:string;data:string}
@@ -38,21 +46,25 @@ function metadata(meta:Frame):string{
   return lines.filter(Boolean).join('\n');
 }
 export interface DeskState extends DeskModelState {
+  server?:DesktopServer;rowsLoaded?:boolean;
+  prefs:DesktopLinkPrefs;child?:ChildSession;hasChildren:boolean;subagentsRunning:number;commands:DeskCommand[];compact:boolean;
+  failure?:DesktopFailure;searchFailure?:DesktopFailure;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
   schedules:DeskSchedule[];scheduleReady:boolean;scheduleFailed:boolean;workPaths:string[];requestError:string;
   usage:DeskUsage;controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
   sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
-  queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
+  queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;questions:DesktopQuestion[];approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
-  return {catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
-    running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
+  return {prefs:linkPrefs(),hasChildren:false,subagentsRunning:0,commands:[],compact:false,catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
+    running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',questions:[],approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
+  notices?:DesktopNoticePort;
   read():Promise<string>;save(value:string):Promise<void>;clear():Promise<void>;
   tls():DesktopTls;codec:DesktopCodec;uuid():string;
 }
-interface Pending {quiet:boolean;done:(data:Frame|null)=>void;timer:ReturnType<typeof setTimeout>}
+interface Pending {fallback?:(code:string)=>boolean;op:string;quiet:boolean;done:(data:Frame|null)=>void;timer:ReturnType<typeof setTimeout>}
 
 function row(f:Frame):DesktopReferenceRow{
   return {id:str(f.id),title:str(f.title),workspaceId:str(f.workspaceId)||null,updatedAt:seq(f.updatedAt),
@@ -64,6 +76,7 @@ function approval(f:Frame):DeskApproval{
 }
 function message(f:Frame):DeskMessage{
   const text:string[]=[],detail:string[]=[],tools:string[]=[];
+  const failure=f.k==='turn_end'&&f.reason==='error'?desktopFailure(str(f.code),str(f.message)):undefined;
   if(f.k==='assistant'){
     for(const b of list(f.blocks)){
       if(b.type==='text')text.push(str(b.text));
@@ -78,10 +91,17 @@ function message(f:Frame):DeskMessage{
     const error=object(f.error);
     detail.push(str(f.text),str(error.reason)||str(error.code));
   }
-  else if(f.k==='turn_end'&&f.reason==='error')text.push(str(f.message));
+  else if(failure)text.push(failure.detail);
   else if(['user','trigger','notice'].includes(str(f.k)))text.push(str(f.text));
   if(Array.isArray(f.files))text.push(...f.files.map(str));
-  return {seq:seq(f.seq),kind:str(f.k),text:text.join('\n').trim(),detail:detail.join('\n').trim(),
+  const meta=object(f.meta),trace=['turn_start','step_start','tool_call','tool_result','assistant','turn_end'].includes(str(f.k))?traceFrame(f):undefined;
+  const hidden=['turn_start','step_start','tool_call'].includes(str(f.k));
+  const trigger=f.k==='trigger'?str(f.kind)||'other':undefined;
+  const display=f.k==='assistant'?list(f.blocks).filter(b=>b.type==='tool').map(describeTool):undefined;
+  const command=f.k==='notice'&&['command','command_done'].includes(str(f.code))?str(f.code):undefined;
+  return {prompt:f.k==='user'?str(f.text):undefined,failure,trace,hidden,trigger,tools:display,operation:str(meta.operation),files:list(meta.diffs).map(file=>str(file.path)).filter(Boolean),
+    command,noticeId:str(f.id),status:str(f.kind),heading:str(f.summary)||str(f.name)||str(f.sender),
+    seq:seq(f.seq),kind:str(f.k),text:text.join('\n').trim(),detail:detail.join('\n').trim(),
     tool:tools.join(' · '),metadata:metadata(object(f.meta)),truncated:f.truncated===true,failed:f.isError===true,
     omitted:Math.max(0,seq(f.omitted)),exit:typeof f.exitCode==='number'?f.exitCode:undefined,signal:str(f.signal),
     images:list(f.imageRefs).filter(x=>str(x.attachmentId)).map(x=>JSON.stringify(x))};
@@ -90,9 +110,34 @@ export function mergeDesktopMessages(existing:DeskMessage[],frames:Frame[]):Desk
   const bySeq=new Map(existing.map(item=>[item.seq,item]));
   for(const frame of frames){
     const item=message(frame);
-    if(item.seq>=0&&!bySeq.has(item.seq)&&(item.text||item.detail||item.images.length||item.kind==='changes'||item.kind==='tool_result'))bySeq.set(item.seq,item);
+    if(item.trigger&&hiddenTrigger(item.trigger))continue;
+    if(item.seq>=0&&!bySeq.has(item.seq)&&(item.trace||item.text||item.detail||item.command||item.trigger||item.images.length||item.kind==='changes'))bySeq.set(item.seq,item);
   }
-  return Array.from(bySeq.values()).sort((a,b)=>a.seq-b.seq);
+  const all=Array.from(bySeq.values()).sort((a,b)=>a.seq-b.seq),turns=completedTurns(all);
+  const results=new Map<string,DeskMessage>(),finished=new Map<string,DeskMessage>(),lines=new Map<string,DeskMessage>();
+  for(const row of all){
+    if(row.kind==='tool_result'&&row.trace?.call)results.set(row.trace.call,row);
+    if(row.noticeId&&row.command==='command_done')finished.set(row.noticeId,row);
+    if(row.noticeId&&row.command==='command')lines.set(row.noticeId,row);
+  }
+  return all.map(row=>{
+    if(row.kind==='turn_end')return {...row,turn:turns.get(row.seq),hidden:!turns.has(row.seq)&&!row.text&&!row.failure};
+    if(row.kind==='assistant'&&row.tools?.length){
+      const tools=row.tools.map(tool=>{
+        const result=results.get(tool.id);
+        if(tool.kind==='write'&&result?.operation==='create')return {...tool,kind:'create'};
+        if(tool.kind==='patch'&&!tool.count&&result?.files?.length){
+          const files=Array.from(new Set(result.files));
+          return {...tool,target:files[0].split('/').slice(-2).join('/'),count:files.length};
+        }
+        return tool;
+      });
+      return {...row,tools};
+    }
+    if(row.command==='command'&&row.noticeId&&finished.has(row.noticeId))return {...row,hidden:true};
+    if(row.command==='command_done')return {...row,heading:lines.get(row.noticeId||'')?.text||'/'};
+    return row;
+  });
 }
 
 /** A single foreground link. Only subscriptions are re-established. Mutating requests are never replayed. */
@@ -112,6 +157,8 @@ export class DesktopClient {
   private turns=new Map<string,number>();
   private manual=new Set<string>();
   private followed='';
+  private lastSearch='';
+  private roster:AgentPreset[]=[];
   private calls=new Map<string,Pending>();
   private cursor=-1;
   private olderBefore=-1;
@@ -124,14 +171,20 @@ export class DesktopClient {
   private selected=0;
   private preview=0;
   private scheduleVersion=0;
-  constructor(private ports:DesktopPorts){}
+  private children=new Map<string,ChildSession>();
+  private reminders:DesktopReminders;
+  private publishing:Promise<void>=Promise.resolve();
+  private linkSetting=false;
+  pendingActionCount():number{return this.state.approvals.length+this.state.questions.length;}
+  constructor(private ports:DesktopPorts){
+    this.reminders=new DesktopReminders(ports.notices,prefs=>{this.state.prefs=prefs;this.emit();});
+  }
   get online():boolean{return this.state.online;}
   snapshot():DeskState{
     const s=this.state;
-    return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)})),
-      approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
+    return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)||s.questions.some(q=>q.sessionId===x.id)})),
+      questions:s.questions.filter(q=>q.sessionId===s.sessionId),approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
   }
-  pendingActionCount():number{return this.state.approvals.length;}
   // Watching a badge must never start a connection or restore a session.
   observePendingActions(listener:(count:number)=>void):()=>void{
     let previous=-1;
@@ -148,24 +201,77 @@ export class DesktopClient {
     return ()=>this.listeners.delete(listener);
   }
   private emit():void{for(const listener of this.listeners)listener();}
+  restoreSavedLink():void{if(!this.loaded&&!this.busyStorage)void this.restore();}
+  private connection(online:boolean,refresh=false):void{
+    const port=this.ports.notices;
+    if(!port?.connection)return;
+    if(online&&!this.state.prefs.showStatus)return;
+    const quiet=this.state.prefs.quiet;
+    this.publishing=this.publishing.then(()=>port.connection!(online,quiet,refresh))
+      .catch(()=>{port.log('desktop.notifications.connection');});
+  }
+  async linkOption(option:LinkOption,on:boolean):Promise<LinkResult>{
+    if(!this.ports.notices||this.busyStorage||this.linkSetting||!this.state.address)return 'storage';
+    if(!this.state.prefs.enabled&&option!=='enabled')return 'storage';
+    this.linkSetting=true;
+    try{
+      const ask=option==='quiet'||on&&option!=='enabled';
+      const result=await this.reminders.save(p=>changeLinkSetting(p,option,on),ask);
+      if(result!=='saved')return result;
+      if(option==='enabled'){
+        if(on)this.reconnect();
+        else{
+          this.stop();this.state.error='';this.state.requestError='';this.emit();
+        }
+      }else if(this.online&&option==='quiet')this.connection(true);
+      else if(this.online&&option==='showStatus')this.connection(on);
+      return result;
+    }finally{this.linkSetting=false;}
+  }
   private async restore():Promise<void>{
     const version=this.generation;
     this.busyStorage=true;this.state.loading=true;this.emit();
     try{
       const code=await this.ports.read();
+      await this.reminders.load();
       if(version!==this.generation)return;
       this.loaded=true;
       if(code)this.start(code);
     }catch{this.state.error='storage';}
     finally{this.busyStorage=false;this.state.loading=false;this.emit();}
   }
+  /** The reusable secret never leaves the transport. Only the matching
+   * public certificate fingerprint can enter the manual configuration view. */
+  async pairingPin(authority:string):Promise<string>{
+    if(!authority||authority!==this.state.address||this.busyStorage)return '';
+    const version=this.generation;
+    try{
+      const current=desktopPair(await this.ports.read());
+      return version===this.generation&&current?.address.authority===authority?current.address.pin:'';
+    }catch(_){this.ports.notices?.log('desktop.pairing.fingerprint');return '';}
+  }
+  async reconnectSaved(authority:string,pin:string):Promise<boolean>{
+    if(!pin||!authority||this.busyStorage||this.linkSetting||this.state.address!==authority)return false;
+    this.busyStorage=true;this.state.loading=true;this.emit();
+    const version=this.generation;
+    try{
+      const code=await this.ports.read(),current=desktopPair(code);
+      if(!current||version!==this.generation||authority!==current.address.authority||pin!==current.address.pin)return false;
+      if(!this.state.prefs.enabled){
+        if(await this.reminders.save(p=>changeLinkSetting(p,'enabled',true))!=='saved'||version!==this.generation)return false;
+      }
+      this.start(code);return true;
+    }catch(_){this.state.error='storage';return false;}
+    finally{this.busyStorage=false;this.state.loading=false;this.emit();}
+  }
   async pair(code:string):Promise<boolean>{
-    if(this.busyStorage)return false;
+    if(this.busyStorage||this.linkSetting)return false;
     if(code&&!desktopPair(code)){this.state.error='pair';this.emit();return false;}
     this.busyStorage=true;this.state.loading=true;this.emit();
     try{
       if(code)await this.ports.save(code.trim());else await this.ports.clear();
-      this.stop();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
+      if(this.ports.notices)await this.reminders.save(()=>linkPrefs());
+      this.stop();this.children.clear();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
       this.loaded=true;this.failures=0;this.turns.clear();this.manual.clear();this.readingOnOpen=false;
       if(code)this.start(code);
       return true;
@@ -177,8 +283,9 @@ export class DesktopClient {
     ++this.generation;clearTimeout(this.handoff);this.state.queuePending=false;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
     this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
+    if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
-    this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];
+    this.roster=[];this.state.failure=undefined;this.state.searchFailure=undefined;this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
     for(const call of this.calls.values()){clearTimeout(call.timer);call.done(null);}
     this.calls.clear();
   }
@@ -186,6 +293,10 @@ export class DesktopClient {
     const config=desktopPair(code);
     if(!config){this.state.error='pair';return;}
     this.stop();
+    if(!this.reminders.current.enabled){
+      this.state.address=config.address.authority;
+      this.state.error='';this.emit();return;
+    }
     const version=this.generation;
     this.started=Date.now();
     this.state.address=config.address.authority;this.state.error='';this.state.connecting=true;
@@ -228,6 +339,7 @@ export class DesktopClient {
       const result=await this.call('ping',{},true);
       if(version!==this.generation||!this.online)return;
       if(!result){this.drop('timeout');return;}
+      this.connection(true,true);
       if(intervalMs===(this.foregrounded?15000:60000)){
         clearTimeout(this.heartbeat);
         this.heartbeat=setTimeout(()=>void tick(),intervalMs);
@@ -235,15 +347,16 @@ export class DesktopClient {
     };
     this.heartbeat=setTimeout(()=>void tick(),intervalMs);
   }
-  private call(op:string,fields:Frame={},quiet=false):Promise<Frame|null>{
+  private call(op:string,fields:Frame={},quiet=false,fallback?:(code:string)=>boolean):Promise<Frame|null>{
     const link=this.link;
     if(!link||(!this.state.online&&op!=='hello'))return Promise.resolve(null);
     const id=this.ports.uuid();
+    if(op==='sessions.search'){this.lastSearch=id;this.state.searchFailure=undefined;}
     return new Promise(resolve=>{
-      const limit=['hello','ping'].includes(op)?10000:op==='workspace.bytes'?120000:['attachments.image','team.set','workspace.read'].includes(op)||op.startsWith('schedule.')?60000:
+      const limit=op==='commands.run'?300000:op==='sessions.fork'?60000:['hello','ping'].includes(op)?10000:op==='workspace.bytes'?120000:['attachments.image','team.set','workspace.read'].includes(op)||op.startsWith('schedule.')?60000:
         op==='sessions.prompt'&&fields.images?120000:20000;
       const timer=setTimeout(()=>this.drop('timeout'),limit);
-      this.calls.set(id,{done:resolve,timer,quiet});
+      this.calls.set(id,{op,done:resolve,timer,quiet,fallback});
       try{
         if(!link.send(JSON.stringify({id,op,...fields}))){
           clearTimeout(timer);this.calls.delete(id);this.state.error='large';resolve(null);this.emit();
@@ -262,10 +375,17 @@ export class DesktopClient {
     if(data?.protocol!==1){this.drop('protocol');return;}
     this.state.latency=Math.max(0,Date.now()-before);
     this.state.online=true;this.state.connecting=false;
+    this.state.server=desktopServer(data);
+    this.connection(true);
     this.state.features=Array.isArray(data.features)?data.features.map(str).filter(Boolean):[];
     this.pulse();
     void this.loadCatalog(version);
     if(this.state.features.includes('schedule'))void this.schedules();
+    this.state.questions=[];
+    for(const frame of list(data.questions)){
+      const pending=activeQuestion(frame);
+      if(pending)this.state.questions=addQuestion(this.state.questions,pending);
+    }
     this.state.approvals=list(data.approvals).map(approval).filter(a=>a.id&&a.sessionId);
     this.readingEnabled=this.state.features.includes('reading');
     this.applyReading(list(data.reading),true);
@@ -295,7 +415,7 @@ export class DesktopClient {
   async refresh():Promise<void>{
     const data=await this.call('sessions.list');
     if(!data)return;
-    this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
+    this.state.rowsLoaded=true;this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
     this.state.workPaths=list(data.workspaces).map(w=>str(w.path));
     this.state.workspaces=list(data.workspaces).map(w=>({id:str(w.id),title:str(w.title)}));
     this.emit();
@@ -383,7 +503,8 @@ export class DesktopClient {
     this.readingOnOpen=!!id;
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
-    this.state={...old,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
+    const child=this.children.get(id);if(id&&!child)this.children.clear();
+    this.state={...old,questions:old.questions.filter(q=>!!q.questionId),child,hasChildren:false,subagentsRunning:0,commands:[],compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
       queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
@@ -402,17 +523,84 @@ export class DesktopClient {
     this.olderBefore=first>=0?first:seq(frames[0]?.seq);
     this.state.more=data.hasMore===true&&this.olderBefore>=0;
   }
-  async create(workspaceId=''):Promise<string>{
-    const response=await this.mutate('sessions.create',{workspaceId:workspaceId||undefined});
+  get supportsNotices():boolean{return !!this.ports.notices;}
+  async sessionReminder(id:string,on:boolean):Promise<'saved'|'permission'|'storage'>{
+    if(this.state.sessionId!==id||!id||this.state.child)return 'storage';
+    return this.reminders.save(prefs=>watchSession(prefs,id,on),on);
+  }
+  async childrenOfSession():Promise<ChildSession[]|null>{
+    const current=this.selected,sessionId=this.state.sessionId;
+    if(!this.online||!this.state.loaded||!sessionId)return null;
+    const response=await this.call('sessions.subagents',{sessionId});
+    if(!response||this.selected!==current)return null;
+    const rows=childSessions(response);
+    this.children.clear();
+    for(const child of rows)if(child.mode!=='external'&&child.id!==sessionId)this.children.set(child.id,child);
+    return rows;
+  }
+  async fork(atSeq?:number):Promise<string>{
+    if(this.state.child||!this.can('fork')||atSeq!==undefined&&!this.state.items.some(item=>item.seq===atSeq&&item.kind==='turn_end'))return '';
+    const selected=this.selected,sessionId=this.state.sessionId;
+    const result=await this.mutate('sessions.fork',{sessionId,atSeq});
+    const id=str(result?.sessionId);
+    if(id&&selected===this.selected){void this.refresh();return id;}
+    return '';
+  }
+  async compactSession():Promise<boolean>{
+    if(this.state.child||!this.can('commands')||!this.state.compact||this.state.running)return false;
+    const result=await this.mutate('commands.run',{sessionId:this.state.sessionId,line:'/compact'});
+    return !!result&&result.kind!=='error';
+  }
+  private async discoverCommands():Promise<void>{
+    if(!this.can('commands')||this.state.child)return;
+    const selected=this.selected;
+    const data=await this.call('commands.list',{sessionId:this.state.sessionId},true);
+    if(selected!==this.selected)return;
+    this.state.commands=readCommands(data?.commands);
+    this.state.compact=this.state.commands.some(command=>command.name==='compact');
+    this.emit();
+  }
+  async transcript():Promise<DeskMessage[]|null>{
+    const selected=this.selected;
+    if(!this.online||!this.state.loaded||!this.state.sessionId||this.state.child)return null;
+    let before=this.olderBefore,rows=this.state.items,more=this.state.more;
+    while(more){
+      if(before<0)return null;
+      const data=await this.call('sessions.older',{sessionId:this.state.sessionId,beforeSeq:before});
+      if(!data||selected!==this.selected)return null;
+      const frames=list(data.items),first=seq(data.firstSeq)>=0?seq(data.firstSeq):seq(frames[0]?.seq);
+      if(first<0||first>=before)return null;
+      rows=mergeDesktopMessages(rows,frames);before=first;more=data.hasMore===true;
+    }
+    return rows.filter(row=>!row.hidden);
+  }
+  async agentPresets():Promise<AgentPreset[]|null>{
+    const generation=this.generation;
+    if(!this.online)return null;
+    if(!this.state.features.includes('presets'))return [];
+    const data=await this.call('presets.list');
+    if(!data||generation!==this.generation||!this.online)return null;
+    this.roster=list(data.presets).filter(p=>!!str(p.id)).map(p=>({id:str(p.id),name:str(p.name)||str(p.id),
+      description:str(p.description),isDefault:p.isDefault===true,broken:typeof p.broken==='string'?safeDiagnostic(p.broken):null}));
+    return this.roster.map(p=>({...p}));
+  }
+  async create(workspaceId='',agentPreset=''):Promise<string>{
+    if(agentPreset&&!this.roster.some(p=>p.id===agentPreset&&p.broken===null))return '';
+    if(!agentPreset&&presetAction(this.roster)!=='default')return '';
+    const response=await this.mutate('sessions.create',{workspaceId:workspaceId||undefined,agentPreset:agentPreset||undefined});
     if(!response)return '';
     const id=str(response.sessionId);
     if(id)void this.refresh();
+    else{
+      this.state.error='request';this.state.requestError='session-create/no-id';
+      this.state.failure=desktopFailure(this.state.requestError,'');this.emit();
+    }
     return id;
   }
   private async mutate(op:string,fields:Frame):Promise<Frame|null>{
     const s=this.state;
     if(s.pending||!s.online)return null;
-    s.pending=true;s.error='';s.requestError='';this.emit();
+    s.pending=true;s.error='';s.requestError='';s.failure=undefined;this.emit();
     const version=this.generation;
     const data=await this.call(op,fields);
     if(this.state!==s||this.generation!==version)return null;
@@ -553,8 +741,71 @@ export class DesktopClient {
       this.state.controls={...this.state.controls,team:data.enabled===true};this.emit();
     }
   }
+  async retryTurn(at:number):Promise<'retry'|'resent'|'failed'>{
+    const s=this.state,version=this.generation;
+    const prompt=failedPrompt(s.items,at);
+    if(!s.sessionId||!s.loaded||s.pending||s.running||s.child||!s.online||!prompt||s.queue.length)return 'failed';
+    s.pending=true;s.error='';s.requestError='';s.failure=undefined;this.emit();
+    const active=()=>this.generation===version&&this.state===s;
+    let fallback=false;
+    try{
+      const requestId=this.ports.uuid(),sessionId=s.sessionId;
+      const response=await this.call('sessions.retry',{sessionId,requestId},false,code=>{
+        fallback=code==='unsupported'||code==='unknown-op';
+        return fallback;
+      });
+      if(!active())return 'failed';
+      if(response?.accepted===true)return 'retry';
+      if(fallback){
+        const ready=()=>active()&&!s.running&&!s.queue.length&&failedPrompt(s.items,at)===prompt;
+        const images:DesktopImage[]=[];
+        for(const ref of prompt.images){
+          if(!ready())return 'failed';
+          const data=await this.call('attachments.image',{ref:JSON.parse(ref)});
+          const image=desktopImage('data:'+(str(data?.mediaType)||'image/jpeg')+';base64,'+str(data?.data));
+          if(!image){if(active()&&!s.error)s.error='request';return 'failed';}
+          images.push(image);
+        }
+        // A retried user prompt never runs as a slash command. Do not resend displayed file paths as text.
+        const text=prompt.prompt||'';
+        if(ready()&&(text.trim()||images.length)){
+          const result=await this.call('sessions.prompt',{sessionId,text,mode:'queue',images:images.length?images:undefined,requestId});
+          if(result?.accepted===true&&active()){await this.reminders.sent(sessionId);return 'resent';}
+        }
+      }
+      if(active()&&!s.error)s.error='request';
+      return 'failed';
+    }finally{if(active()){s.pending=false;this.emit();}}
+  }
+  private async slash(line:string):Promise<boolean|null>{
+    const s=this.state,version=this.generation;
+    if(!s.online||s.pending)return false;
+    s.pending=true;s.error='';s.requestError='';s.failure=undefined;this.emit();
+    let fallback=false;
+    const result=await this.call('commands.run',{sessionId:s.sessionId,line},false,code=>{
+      fallback=code==='unknown-command';return fallback;
+    });
+    if(s!==this.state||version!==this.generation)return false;
+    s.pending=false;
+    if(result?.kind==='error'){s.error='request';s.failure=desktopFailure('command',str(result.text));}
+    this.emit();
+    return fallback?null:!!result&&result.kind!=='error';
+  }
   async send(text:string,urls:string[]=[]):Promise<boolean>{
+    if(this.state.child&&this.state.child.mode!=='continuable')return false;
     if(!this.state.sessionId||(!text.trim()&&!urls.length)||!this.state.loaded)return false;
+    if(this.state.child){
+      if(urls.length)return false;
+      const response=await this.mutate('subagents.prompt',{childSessionId:this.state.sessionId,text:text.trim(),mode:'queue',
+        requestId:this.ports.uuid(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+      return response?.accepted===true;
+    }
+    const line=!urls.length&&this.can('commands')?commandLine(this.state.commands,text):'';
+    if(line){
+      const state=this.state,version=this.generation,result=await this.slash(line);
+      if(result!==null)return result;
+      if(state!==this.state||version!==this.generation)return false;
+    }
     const images:DesktopImage[]=[];
     for(const url of urls){
       const image=desktopImage(url);
@@ -572,6 +823,7 @@ export class DesktopClient {
     if(data?.accepted!==true&&s===this.state){
       s.queue=s.queue.filter(row=>!row.echo||row.rpcId!==requestId);this.emit();
     }
+    if(data?.accepted===true&&!s.child)await this.reminders.sent(s.sessionId);
     return data?.accepted===true;
   }
   private updateQueue(frame:Frame):void{
@@ -604,7 +856,29 @@ export class DesktopClient {
     this.emit();
     return accepted;
   }
-  async cancel():Promise<void>{if(this.state.sessionId)await this.mutate('sessions.cancel',{sessionId:this.state.sessionId});}
+  async cancel():Promise<void>{
+    if(this.state.child){
+      if(this.state.child.mode==='continuable')await this.mutate('subagents.interrupt',{childSessionId:this.state.sessionId});
+      return;
+    }
+    if(this.state.sessionId)await this.mutate('sessions.cancel',{sessionId:this.state.sessionId});
+  }
+  async answerQuestion(target:DesktopQuestion,answers:DesktopAnswer[]):Promise<QuestionResult>{
+    const selected=this.selected,version=this.generation,s=this.state,key=questionKey(target);
+    const current=s.questions.find(q=>q.sessionId===s.sessionId&&questionKey(q)===key);
+    if(!current||JSON.stringify(current)!==JSON.stringify(target))return 'closed';
+    if(!this.can('questions')||s.pending||!validAnswers(current,answers))return 'error';
+    const reply=answers.map(a=>({id:a.id,selected:a.selected.slice(),custom:a.custom?.trim()||undefined}));
+    s.pending=true;s.error='';s.requestError='';s.failure=undefined;this.emit();
+    const response=current.questionId?
+      await this.call('question.answer',{questionId:current.questionId,answers:reply}):
+      await this.call('question.reply',{sessionId:current.sessionId,callId:current.callId,answers:reply});
+    if(version!==this.generation||selected!==this.selected||this.state!==s)return 'closed';
+    s.pending=false;
+    if(response&&typeof response.accepted==='boolean')s.questions=s.questions.filter(q=>questionKey(q)!==key);
+    this.emit();
+    return response?.accepted===true?'sent':response?.accepted===false?'closed':'error';
+  }
   async answer(id:string,allow:boolean):Promise<void>{
     if(!this.state.approvals.some(a=>a.sessionId===this.state.sessionId&&a.id===id))return;
     const response=await this.mutate('approval.answer',{approvalId:id,outcome:allow?'allowed-once':'rejected'});
@@ -657,13 +931,32 @@ export class DesktopClient {
       const key=str(frame.id),call=this.calls.get(key);
       if(!call)return;
       clearTimeout(call.timer);this.calls.delete(key);
-      if(!frame.ok&&!call.quiet){s.error='request';s.requestError=str(object(frame.error).code);}
+      if(!frame.ok){
+        const error=object(frame.error),code=str(error.code),failure=desktopFailure(code,str(error.message));
+        if(!call.quiet&&!call.fallback?.(code)){
+          s.error='request';s.requestError=code;s.failure=failure;
+        }else if(call.op==='sessions.search'&&this.lastSearch===key)s.searchFailure=failure;
+      }
       call.done(frame.ok?object(frame.data):null);this.emit();return;
     }
+    if(frame.t==='tunnel'&&s.server){s.server={...s.server,tunnel:desktopTunnel(frame)};this.emit();return;}
     if(frame.t==='schedule')void this.schedules();
+    const visible=this.foregrounded?this.followed:'';
+    if(frame.t==='turn')void this.reminders.event(frame,visible);
+    if(frame.t==='question'){
+      const q=activeQuestion(object(frame.question));
+      if(q&&!s.questions.some(item=>item.questionId===q.questionId)){
+        s.questions=addQuestion(s.questions,q);
+        void this.reminders.event({t:'question',sessionId:q.sessionId},visible);
+      }
+    }
+    if(frame.t==='question-done'&&str(frame.questionId))s.questions=s.questions.filter(q=>q.questionId!==frame.questionId);
+    if(frame.t==='session-removed')s.questions=s.questions.filter(q=>q.sessionId!==id);
     if(frame.t==='approval'){
       const next=approval(object(frame.approval));
-      if(next.id&&next.sessionId&&!s.approvals.some(a=>a.id===next.id))s.approvals=s.approvals.concat(next);
+      if(next.id&&next.sessionId&&!s.approvals.some(a=>a.id===next.id)){
+        s.approvals=s.approvals.concat(next);void this.reminders.event({t:'approval',sessionId:next.sessionId},visible);
+      }
     }
     if(frame.t==='approval-done')this.dismissApproval(str(frame.approvalId));
     if(frame.t==='reading'){
@@ -682,19 +975,28 @@ export class DesktopClient {
     if(current&&this.followed===id){
       if(frame.t==='snapshot'&&(!frame.resumed||seq(frame.cursor)>=this.cursor)){
         s.model=modelSelection(frame.model)||s.model;
+        s.questions=projectQuestions(s.questions,id,frame.questions);
         s.controls=projectControls(s.controls,frame);s.usage=usageProjection(s.usage,frame);
         this.acknowledge(id);
         if(!frame.resumed){s.items=[];this.history(frame);}
         else s.items=mergeDesktopMessages(s.items,list(frame.items));
         this.cursor=seq(frame.cursor);s.loaded=true;s.running=frame.running===true;
+        s.hasChildren=list(frame.subagents).length>0||seq(frame.subagentsRunning)>0;
+        void this.discoverCommands();
         if(typeof frame.title==='string')s.title=frame.title;
         this.updateQueue(frame);
         const live=object(frame.live);
         this.resetLive(str(live.attemptId));this.delta(list(live.blocks));
       }
+      if(Array.isArray(frame.subagents))s.hasChildren=frame.subagents.length>0;
+      if('subagentsRunning' in frame||frame.t==='snapshot'&&!frame.resumed){
+        s.subagentsRunning=Math.max(0,seq(frame.subagentsRunning));
+        if(s.subagentsRunning)s.hasChildren=true;
+      }
       if(frame.t==='projection'&&Array.isArray(frame.queue))this.updateQueue(frame);
       if(frame.t==='status'&&!s.running)this.updateQueue(frame);
       if(frame.t==='projection'){
+        s.questions=projectQuestions(s.questions,id,frame.questions);
         s.usage=usageProjection(s.usage,frame);
         if('model' in frame)s.model=modelSelection(frame.model)||s.model;
       }

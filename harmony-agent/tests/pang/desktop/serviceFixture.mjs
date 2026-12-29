@@ -24,7 +24,7 @@ export function serviceFixture(png){
       catalog:()=>({options:[{value:'read-only',name:'Read'},{value:'full-access',name:'Full'}]}),
       setPreset:request=>{presetChanges.push(request);return {currentValue:request.preset};}
     },
-    commands:{execute:async(target,line)=>{
+    commands:{list:target=>{assert.equal(target,agent);return [{name:'compact'}];},execute:async(target,line)=>{
       assert.equal(target,agent);
       commands.push(line);
       return {result:{kind:'success',text:'fixture '+line}};
@@ -99,6 +99,12 @@ export function serviceFixture(png){
     assert.equal(controls().plan,true);
     await client.plan(false);
     assert.deepEqual(commands,['/plan','/plan off']);
+    await until(()=>client.snapshot().compact);
+    assert.equal(await client.compactSession(),true);
+    assert.deepEqual(commands,['/plan','/plan off','/compact']);
+    assert.deepEqual(client.snapshot().commands.map(c=>c.name),['compact']);
+    assert.equal(await client.send('/compact '),true);
+    assert.deepEqual(commands,['/plan','/plan off','/compact','/compact']);
     assert.equal(controls().plan,false);
     assert.equal(await client.goal('create','First'),true);
     assert.equal(await client.goal('pause'),true);

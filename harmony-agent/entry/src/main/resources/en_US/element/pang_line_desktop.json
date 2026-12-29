@@ -1,12 +1,96 @@
 {
   "string": [
     {
+      "name": "desk37_choose",
+      "value": "Choose model"
+    },
+    {
+      "name": "desk37_copy",
+      "value": "Copy details"
+    },
+    {
+      "name": "desk37_details",
+      "value": "Computer response"
+    },
+    {
+      "name": "desk37_model",
+      "value": "This model is unavailable. Choose another in this session or check DSH Providers on the computer."
+    },
+    {
+      "name": "desk37_need_key",
+      "value": "This model needs an API key. Add one in DSH Providers on the computer or select an account model."
+    },
+    {
+      "name": "desk37_preset",
+      "value": "Check the agent preset in DSH on the computer or choose another preset."
+    },
+    {
+      "name": "desk37_search",
+      "value": "Session search is disabled on the computer. Titles still work."
+    },
+    {
+      "name": "desk37_workspace",
+      "value": "This folder is unavailable. Reopen the workspace on the computer and refresh the list."
+    },
+    {
+      "name": "desk39_duplicate_host",
+      "value": "The desktop connection is already in use. Check for another DSH process on the computer."
+    },
+    {
+      "name": "desk39_host_ready",
+      "value": "The desktop service is not ready. Check the DSH plugin and wait for it to finish starting."
+    },
+    {
+      "name": "desk39_login",
+      "value": "Sign in to DSH on the computer, then try again."
+    },
+    {
+      "name": "desk39_missing_session",
+      "value": "The computer did not return a new conversation. Refresh the list before trying again."
+    },
+    {
+      "name": "desk39_rate_limit",
+      "value": "The model service on the computer is rate-limited. Try again later or check the model service in DSH."
+    },
+    {
+      "name": "desk39_workspace_moved_unconfirmed",
+      "value": "This workspace folder may have moved and the conversation may already exist. Find it on the computer before creating another."
+    },
+    {
+      "name": "desktop_action_branch_latest",
+      "value": "Branch Session"
+    },
+    {
+      "name": "desktop_action_branch_latest_summary",
+      "value": "Copy everything up to the last finished turn into a new session; this one stays as it is"
+    },
+    {
+      "name": "desktop_action_compact",
+      "value": "Compact Context"
+    },
+    {
+      "name": "desktop_action_compact_summary",
+      "value": "Run /compact on the computer to summarize earlier history"
+    },
+    {
+      "name": "desktop_action_export",
+      "value": "Export as Markdown"
+    },
+    {
+      "name": "desktop_action_export_summary",
+      "value": "Save the whole session, including earlier history, as a file"
+    },
+    {
       "name": "desktop_address",
       "value": "Address"
     },
     {
       "name": "desktop_address_invalid",
       "value": "Enter an address such as https://desk.example.com"
+    },
+    {
+      "name": "desktop_advanced_summary",
+      "value": "Re-pair, manual setup, diagnostics, disconnect"
     },
     {
       "name": "desktop_approval_allow",
@@ -23,6 +107,38 @@
     {
       "name": "desktop_archive",
       "value": "Archive"
+    },
+    {
+      "name": "desktop_ask_banner",
+      "value": "%1$d question(s) need your answer"
+    },
+    {
+      "name": "desktop_ask_banner_plan",
+      "value": "A plan is waiting for your review"
+    },
+    {
+      "name": "desktop_ask_open",
+      "value": "Answer"
+    },
+    {
+      "name": "desktop_attachment",
+      "value": "Attachment"
+    },
+    {
+      "name": "desktop_branched",
+      "value": "Branched into a new session"
+    },
+    {
+      "name": "desktop_builtin_server",
+      "value": "Built-in relay server: %1$s"
+    },
+    {
+      "name": "desktop_cache_hit",
+      "value": "Cache hit %1$d%%"
+    },
+    {
+      "name": "desktop_cert_pin",
+      "value": "Certificate fingerprint: %1$s"
     },
     {
       "name": "desktop_changes_binary",
@@ -47,6 +163,26 @@
     {
       "name": "desktop_changes_oversized",
       "value": "File too large to show"
+    },
+    {
+      "name": "desktop_command_done",
+      "value": "%1$s · done"
+    },
+    {
+      "name": "desktop_command_error",
+      "value": "%1$s · failed"
+    },
+    {
+      "name": "desktop_command_failed",
+      "value": "The command didn't finish: %1$s"
+    },
+    {
+      "name": "desktop_command_running",
+      "value": "%1$s · running"
+    },
+    {
+      "name": "desktop_commands_title",
+      "value": "Commands on the Computer"
     },
     {
       "name": "desktop_context_breakdown_missing",
@@ -83,6 +219,34 @@
     {
       "name": "desktop_context_used_of",
       "value": "%1$s of %2$s (%3$d%%)"
+    },
+    {
+      "name": "desktop_diag_dsh",
+      "value": "DSH %1$s"
+    },
+    {
+      "name": "desktop_diag_dsh_legacy",
+      "value": "DSH (version unknown, older interface)"
+    },
+    {
+      "name": "desktop_diag_node_warning",
+      "value": "The plugin is not running inside the desktop app, so the list may differ from the desktop. Reinstall it with deploy/desktop/install-plugin.ps1."
+    },
+    {
+      "name": "desktop_diag_plugin",
+      "value": "Computer: dsh-bridge %1$s · %2$s"
+    },
+    {
+      "name": "desktop_diag_plugin_outdated",
+      "value": "Update the computer plugin to 0.4.0 or later for live queue, titles and history on this DSH version."
+    },
+    {
+      "name": "desktop_diag_sessions",
+      "value": "%1$d sessions · %2$d archived · %3$d blank drafts hidden"
+    },
+    {
+      "name": "desktop_diag_tunnel",
+      "value": "Tunnel: %1$s"
     },
     {
       "name": "desktop_diff_truncated",
@@ -325,6 +489,14 @@
       "value": "No background jobs"
     },
     {
+      "name": "desktop_jobs_finished",
+      "value": "Finished: %1$d"
+    },
+    {
+      "name": "desktop_jobs_running",
+      "value": "Running: %1$d"
+    },
+    {
       "name": "desktop_jobs_title",
       "value": "Background jobs"
     },
@@ -369,6 +541,38 @@
       "value": "Connected to computer"
     },
     {
+      "name": "desktop_link_enable",
+      "value": "Turn on"
+    },
+    {
+      "name": "desktop_link_remind_approval",
+      "value": "Needs approval"
+    },
+    {
+      "name": "desktop_link_remind_completed",
+      "value": "Task finished"
+    },
+    {
+      "name": "desktop_link_remind_error",
+      "value": "Errors"
+    },
+    {
+      "name": "desktop_link_remind_question",
+      "value": "Agent asks a question"
+    },
+    {
+      "name": "desktop_link_reminders_title",
+      "value": "Reminders"
+    },
+    {
+      "name": "desktop_link_sound",
+      "value": "Sound and vibration"
+    },
+    {
+      "name": "desktop_link_switch",
+      "value": "Computer sync"
+    },
+    {
       "name": "desktop_load_older",
       "value": "Load earlier"
     },
@@ -389,6 +593,10 @@
       "value": "Mark as unread"
     },
     {
+      "name": "desktop_model_line",
+      "value": "Model: %1$s"
+    },
+    {
       "name": "desktop_models",
       "value": "Model"
     },
@@ -399,6 +607,14 @@
     {
       "name": "desktop_new_session_in",
       "value": "New session in %1$s"
+    },
+    {
+      "name": "desktop_notice_quiet",
+      "value": "Quiet"
+    },
+    {
+      "name": "desktop_notice_standard",
+      "value": "Standard"
     },
     {
       "name": "desktop_offline_hint",
@@ -429,6 +645,18 @@
       "value": "Paste and connect"
     },
     {
+      "name": "desktop_permission_auto",
+      "value": "Auto"
+    },
+    {
+      "name": "desktop_permission_auto_summary",
+      "value": "The computer decides when to ask"
+    },
+    {
+      "name": "desktop_permission_custom",
+      "value": "Custom"
+    },
+    {
       "name": "desktop_permission_dialog_summary",
       "value": "What the agent on the computer may do without asking you first."
     },
@@ -449,6 +677,18 @@
       "value": "Switch to full access?"
     },
     {
+      "name": "desktop_permission_full_summary",
+      "value": "No sandbox and no confirmations"
+    },
+    {
+      "name": "desktop_permission_read_only",
+      "value": "Read only"
+    },
+    {
+      "name": "desktop_permission_read_only_summary",
+      "value": "Reads files; asks before changing anything or running commands"
+    },
+    {
       "name": "desktop_permission_title",
       "value": "Permissions"
     },
@@ -457,12 +697,28 @@
       "value": "This computer has no permission presets to switch."
     },
     {
+      "name": "desktop_permission_workspace",
+      "value": "Workspace"
+    },
+    {
+      "name": "desktop_permission_workspace_summary",
+      "value": "Edits files in the workspace; asks before going outside it"
+    },
+    {
       "name": "desktop_pin",
       "value": "Pin"
     },
     {
       "name": "desktop_pinned",
       "value": "Pinned"
+    },
+    {
+      "name": "desktop_plan_approve",
+      "value": "Approve"
+    },
+    {
+      "name": "desktop_plan_feedback",
+      "value": "Feedback (optional)"
     },
     {
       "name": "desktop_plan_mode",
@@ -477,16 +733,128 @@
       "value": "Applies from the next step"
     },
     {
+      "name": "desktop_plan_review_open",
+      "value": "Review plan"
+    },
+    {
+      "name": "desktop_plan_review_title",
+      "value": "Review the Plan"
+    },
+    {
+      "name": "desktop_plan_revise",
+      "value": "Revise"
+    },
+    {
       "name": "desktop_plugin_update_hint",
       "value": "Update the dsh-bridge plugin on the computer to %1$s or later: run git pull in the repository, then restart DSH."
+    },
+    {
+      "name": "desktop_preset_cordis",
+      "value": "Creator mode"
+    },
+    {
+      "name": "desktop_preset_cordis_summary",
+      "value": "Customize DSH by conversation: the agent writes plugins that add features"
+    },
+    {
+      "name": "desktop_preset_create",
+      "value": "Create"
+    },
+    {
+      "name": "desktop_preset_default",
+      "value": "%1$s (default)"
+    },
+    {
+      "name": "desktop_preset_minimal",
+      "value": "Minimal mode"
+    },
+    {
+      "name": "desktop_preset_minimal_summary",
+      "value": "Terminal and image reading only; for testing basic performance"
+    },
+    {
+      "name": "desktop_preset_ptc",
+      "value": "PTC mode"
+    },
+    {
+      "name": "desktop_preset_ptc_summary",
+      "value": "Everything in Standard; better for calling tools in batches and summarizing the results"
+    },
+    {
+      "name": "desktop_preset_standard",
+      "value": "Standard mode"
+    },
+    {
+      "name": "desktop_preset_standard_summary",
+      "value": "Code, files and research; fits most tasks"
+    },
+    {
+      "name": "desktop_preset_summary",
+      "value": "Pick the agent preset this session starts with. It cannot be changed after the first message."
+    },
+    {
+      "name": "desktop_preset_title",
+      "value": "New session"
     },
     {
       "name": "desktop_preview_too_large",
       "value": "The file is too large to preview here. Open it on the computer."
     },
     {
+      "name": "desktop_question_answer",
+      "value": "Your answer"
+    },
+    {
+      "name": "desktop_question_closed",
+      "value": "This question was already answered or closed"
+    },
+    {
+      "name": "desktop_question_later",
+      "value": "The agent kept working; your answer will be sent as a new message."
+    },
+    {
+      "name": "desktop_question_later_button",
+      "value": "Later"
+    },
+    {
+      "name": "desktop_question_other",
+      "value": "Other (optional)"
+    },
+    {
+      "name": "desktop_question_submit",
+      "value": "Send answer"
+    },
+    {
+      "name": "desktop_question_title",
+      "value": "The Agent Is Asking"
+    },
+    {
       "name": "desktop_refresh",
       "value": "Refresh"
+    },
+    {
+      "name": "desktop_remind_done_empty",
+      "value": "The task finished on the computer."
+    },
+    {
+      "name": "desktop_remind_scope_all",
+      "value": "All sessions"
+    },
+    {
+      "name": "desktop_remind_scope_summary",
+      "value": "Sessions you sent a message to from the phone count as joined. Use the bell in a session to change it."
+    },
+    {
+      "name": "desktop_remind_scope_watched",
+      "value": "Ones I joined"
+    },
+    {
+      "name": "desktop_remind_what",
+      "value": "Remind me when"
+    },
+    {
+      "name": "desktop_remind_which",
+      "value": "For which sessions"
     },
     {
       "name": "desktop_rename",
@@ -501,8 +869,40 @@
       "value": "Retry"
     },
     {
+      "name": "desktop_retry_action",
+      "value": "Retry"
+    },
+    {
+      "name": "desktop_retry_resent",
+      "value": "This computer's DSH can't retry in place, so the last message was sent again."
+    },
+    {
+      "name": "desktop_retry_title",
+      "value": "The Last Turn Failed"
+    },
+    {
       "name": "desktop_running",
       "value": "Running"
+    },
+    {
+      "name": "desktop_running_for",
+      "value": "Running · %1$s"
+    },
+    {
+      "name": "desktop_runtime_desktop",
+      "value": "DSH desktop app"
+    },
+    {
+      "name": "desktop_runtime_node",
+      "value": "separate dsh process"
+    },
+    {
+      "name": "desktop_runtime_unknown",
+      "value": "old plugin"
+    },
+    {
+      "name": "desktop_save_connect",
+      "value": "Save and connect"
     },
     {
       "name": "desktop_schedule_busy",
@@ -797,8 +1197,28 @@
       "value": "Session actions"
     },
     {
+      "name": "desktop_session_remind",
+      "value": "Remind me about this session"
+    },
+    {
+      "name": "desktop_session_remind_summary",
+      "value": "Notify when it finishes, needs approval or asks a question"
+    },
+    {
       "name": "desktop_session_settings",
       "value": "Session settings"
+    },
+    {
+      "name": "desktop_setup_note",
+      "value": "Install the dsh-bridge plugin on the computer and expose 127.0.0.1:7788 through frp and HTTPS. See deploy/README.md in the repository."
+    },
+    {
+      "name": "desktop_speed_tools",
+      "value": "Tools %1$s"
+    },
+    {
+      "name": "desktop_speed_ttft",
+      "value": "First token %1$s"
     },
     {
       "name": "desktop_stat_time",
@@ -877,6 +1297,34 @@
       "value": "Avg time to first token"
     },
     {
+      "name": "desktop_subagent_done",
+      "value": "Finished"
+    },
+    {
+      "name": "desktop_subagent_external",
+      "value": "External task"
+    },
+    {
+      "name": "desktop_subagent_idle",
+      "value": "Idle"
+    },
+    {
+      "name": "desktop_subagent_readonly",
+      "value": "This one-shot subagent is read-only"
+    },
+    {
+      "name": "desktop_subagent_running",
+      "value": "Running"
+    },
+    {
+      "name": "desktop_subagents",
+      "value": "Subagents"
+    },
+    {
+      "name": "desktop_subagents_empty",
+      "value": "No subagents in this session yet"
+    },
+    {
       "name": "desktop_team_blocked",
       "value": "waiting on %1$s"
     },
@@ -917,8 +1365,188 @@
       "value": "Team Board"
     },
     {
+      "name": "desktop_time_line",
+      "value": "Started %1$s · %2$d steps"
+    },
+    {
       "name": "desktop_token",
       "value": "Token"
+    },
+    {
+      "name": "desktop_token_hint",
+      "value": "Contents of ~/.dsh-bridge/token on the computer"
+    },
+    {
+      "name": "desktop_token_required",
+      "value": "Enter the token"
+    },
+    {
+      "name": "desktop_token_saved_hint",
+      "value": "Leave empty to keep the saved token"
+    },
+    {
+      "name": "desktop_tool_create",
+      "value": "Create %1$s"
+    },
+    {
+      "name": "desktop_tool_edit",
+      "value": "Edit %1$s"
+    },
+    {
+      "name": "desktop_tool_fetch",
+      "value": "Fetch %1$s"
+    },
+    {
+      "name": "desktop_tool_glob",
+      "value": "Find files %1$s"
+    },
+    {
+      "name": "desktop_tool_grep",
+      "value": "Search for “%1$s”"
+    },
+    {
+      "name": "desktop_tool_job",
+      "value": "Background job %1$s"
+    },
+    {
+      "name": "desktop_tool_patch",
+      "value": "Patch %1$s"
+    },
+    {
+      "name": "desktop_tool_present",
+      "value": "Present %1$s"
+    },
+    {
+      "name": "desktop_tool_read",
+      "value": "Read %1$s"
+    },
+    {
+      "name": "desktop_tool_schedule",
+      "value": "Scheduled task %1$s"
+    },
+    {
+      "name": "desktop_tool_search",
+      "value": "Search the web for “%1$s”"
+    },
+    {
+      "name": "desktop_tool_skill",
+      "value": "Use skill %1$s"
+    },
+    {
+      "name": "desktop_tool_terminal",
+      "value": "Terminal %1$s"
+    },
+    {
+      "name": "desktop_tool_todo",
+      "value": "To-dos · %1$d/%2$d done"
+    },
+    {
+      "name": "desktop_tool_write",
+      "value": "Write %1$s"
+    },
+    {
+      "name": "desktop_trigger_agent_message",
+      "value": "Message from a subagent"
+    },
+    {
+      "name": "desktop_trigger_approval",
+      "value": "Approval result"
+    },
+    {
+      "name": "desktop_trigger_auto_resume",
+      "value": "Auto resume"
+    },
+    {
+      "name": "desktop_trigger_cwd",
+      "value": "Working directory"
+    },
+    {
+      "name": "desktop_trigger_goal",
+      "value": "Goal continuation"
+    },
+    {
+      "name": "desktop_trigger_hook",
+      "value": "Hook message"
+    },
+    {
+      "name": "desktop_trigger_im",
+      "value": "Chat message"
+    },
+    {
+      "name": "desktop_trigger_instructions",
+      "value": "Project instructions"
+    },
+    {
+      "name": "desktop_trigger_jobs",
+      "value": "Background jobs"
+    },
+    {
+      "name": "desktop_trigger_model",
+      "value": "Model changed"
+    },
+    {
+      "name": "desktop_trigger_other",
+      "value": "System message"
+    },
+    {
+      "name": "desktop_trigger_plan_mode",
+      "value": "Plan mode"
+    },
+    {
+      "name": "desktop_trigger_plugin_reference",
+      "value": "Plugin reference"
+    },
+    {
+      "name": "desktop_trigger_question_reply",
+      "value": "Question answered"
+    },
+    {
+      "name": "desktop_trigger_schedule",
+      "value": "Scheduled task"
+    },
+    {
+      "name": "desktop_trigger_session_reference",
+      "value": "Session reference"
+    },
+    {
+      "name": "desktop_trigger_skill",
+      "value": "Skill loaded"
+    },
+    {
+      "name": "desktop_trigger_skill_catalog",
+      "value": "Skill catalog"
+    },
+    {
+      "name": "desktop_trigger_subagent_settled",
+      "value": "Subagent finished"
+    },
+    {
+      "name": "desktop_trigger_team",
+      "value": "Team message"
+    },
+    {
+      "name": "desktop_trigger_webhook",
+      "value": "Webhook"
+    },
+    {
+      "name": "desktop_tunnel_absent",
+      "value": "not set up on this computer (run setup-frpc)"
+    },
+    {
+      "name": "desktop_tunnel_connected",
+      "value": "connected to the relay server"
+    },
+    {
+      "name": "desktop_tunnel_error",
+      "value": "failed: %1$s"
+    },
+    {
+      "name": "desktop_tunnel_starting",
+      "value": "connecting…"
+    },
+    {
+      "name": "desktop_turn",
+      "value": "Turn"
     },
     {
       "name": "desktop_unarchive",
@@ -927,6 +1555,30 @@
     {
       "name": "desktop_unpin",
       "value": "Unpin"
+    },
+    {
+      "name": "desktop_usage_cache_read",
+      "value": "cache read %1$s"
+    },
+    {
+      "name": "desktop_usage_cache_write",
+      "value": "cache write %1$s"
+    },
+    {
+      "name": "desktop_usage_input",
+      "value": "Uncached input %1$s"
+    },
+    {
+      "name": "desktop_usage_output",
+      "value": "output %1$s"
+    },
+    {
+      "name": "desktop_usage_reasoning",
+      "value": "(reasoning %1$s)"
+    },
+    {
+      "name": "desktop_when_date_pattern",
+      "value": "MMM d, HH:mm"
     },
     {
       "name": "desktop_when_today",
@@ -941,8 +1593,16 @@
       "value": "Yesterday %1$s"
     },
     {
+      "name": "desktop_workflow_tool",
+      "value": "Run workflow · %1$s"
+    },
+    {
       "name": "desktop_working_hint",
       "value": "The computer is working…"
+    },
+    {
+      "name": "run_indicators_title",
+      "value": "Run Indicators"
     },
     {
       "name": "speech_list_separator",
