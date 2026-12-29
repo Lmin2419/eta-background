@@ -71,3 +71,11 @@ board_empty_saved 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 �
 
 # app/hub/FocusHome.kt @ bc970716
 focus_invite 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 CELADON 只由旧主题测试注入。
+
+# SettingsScreen.kt · 唤醒主屏只服务于安卓的后台虚拟屏操作。
+bg_screen_main_wake_never_summary 手机操作组排除。鸿蒙普通应用无 ACCESS_VIRTUAL_SCREEN 后台操作权限。
+bg_screen_main_wake_scheduled_summary 手机操作组排除。普通应用不能借定时任务在锁屏时唤醒用于操作的主屏。
+bg_screen_main_wake_always_summary 手机操作组排除。保持当前窗口常亮不会点亮已熄灭的屏幕。
+bg_screen_main_wake_never 手机操作组排除。无后台虚拟屏唤醒失败后切换主屏的功能。
+bg_screen_main_wake_scheduled 手机操作组排除。定时任务不操作手机，不会唤醒主屏。
+bg_screen_main_wake_always 手机操作组排除。普通应用不得为手机操作自动唤醒主屏。

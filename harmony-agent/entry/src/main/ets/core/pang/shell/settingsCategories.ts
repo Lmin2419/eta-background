@@ -65,6 +65,10 @@ export function settingsHomeCards(available: readonly string[]): PangSettingsCat
 // Resolve the words through the same locale as the displayed row. Only
 // available entries participate, including Harmony's local diagnostics row.
 const SETTING_WORDS:Record<string,string>={
+  settings_keep_screen_on:'eta_settings_background',
+  appearance_task_completion_alerts:'eta_settings_background',
+  background_notifications_title:'eta_settings_background',
+  task37_show_locked:'eta_settings_background',
   appearance_title:'settings_words_appearance',
   ui_permission_health_3048bb:'settings_words_permissions',
   desktop_title:'settings_words_computer',
@@ -122,6 +126,7 @@ export interface PangSettingsAvailability {
   readonly runtimePreferences?:boolean;
   readonly defaultEffort?:boolean;
   readonly completionReview?:boolean;
+  readonly taskScreen?:boolean;
   readonly taskVisibility?:boolean;
   readonly storageCleanup?:boolean;
   readonly workspace?:boolean;
@@ -132,7 +137,12 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.appearance)rows.push('appearance_title','appearance_turn_stats');
   if(value.runtimePreferences&&value.defaultEffort)rows.push('settings_default_reasoning_effort');
   if(value.appearance&&value.completionReview)rows.push('completion_review_setting');
-  if(value.taskVisibility)rows.push('task37_show_locked');
+  if(value.taskScreen)rows.push('settings_keep_screen_on');
+  if(value.taskVisibility){
+    rows.push('background_notifications_title');
+    if(value.appearance)rows.push('appearance_task_completion_alerts');
+    rows.push('task37_show_locked');
+  }
   if(value.language)rows.push('settings_language');
   if(value.localBackup)rows.push('pang_backup_inventory_title');
   if(value.localImport)rows.push('pang_import_title');

@@ -243,3 +243,8 @@ task37_show_locked
 task37_locked_summary
 task_public_running
 task_public_done
+eta_settings_background
+keep_screen_on_mode_off
+keep_screen_on_mode_foreground
+keep_screen_on_mode_all
+keep_screen_on_mode_off_summary

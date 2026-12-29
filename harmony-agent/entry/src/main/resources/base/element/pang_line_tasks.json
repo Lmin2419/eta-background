@@ -105,6 +105,10 @@
       "value": "后台执行中"
     },
     {
+      "name": "eta_settings_background",
+      "value": "后台执行"
+    },
+    {
       "name": "eta_task_stop_confirm",
       "value": "停止这个任务？"
     },
@@ -135,6 +139,22 @@
     {
       "name": "hig_unlock_to_view",
       "value": "解锁后查看详情。"
+    },
+    {
+      "name": "keep_screen_on_mode_all",
+      "value": "所有任务"
+    },
+    {
+      "name": "keep_screen_on_mode_foreground",
+      "value": "前台和对话"
+    },
+    {
+      "name": "keep_screen_on_mode_off",
+      "value": "关闭"
+    },
+    {
+      "name": "keep_screen_on_mode_off_summary",
+      "value": "任务执行时不额外常亮，按系统设置息屏"
     },
     {
       "name": "route_scheduled_task_detail",

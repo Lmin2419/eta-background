@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "pang_task_screen_window",
+      "value": "Applies only while PANG is visible. It will not wake the screen."
+    }
+  ]
+}

@@ -22,6 +22,7 @@ import { SettingsActivity,settingsActivity,defaultModelPresentation } from '../.
 import { common } from '@kit.AbilityKit';
 import { openEtaLink } from '../../../platform/EtaTextActions';
 
+import { TaskScreenPreference,SystemNotificationPreference } from '../tasks/TaskRuntimePreferences';
 import { TaskLockScreenPreference } from '../tasks/TaskLockScreenPreference';
 import { HubBarEditor,barSummary } from './HubBarEditor';
 
@@ -77,6 +78,7 @@ export struct PangSettingsHome {
       completionReview:!!this.controller?.ports.appearance,
       defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
       workspace:!!this.controller?.ports.workspace,
+      taskScreen:!!this.controller?.ports.taskScreen,
       taskVisibility:this.controller?.ports.chatNotifications?.canChooseVisibility,
       storageCleanup:!!this.controller?.ports.storageCleanup,
       localImport:this.state.ready&&!!this.onOpenLocalImport&&!!this.controller?.ports.chats,
@@ -131,6 +133,9 @@ export struct PangSettingsHome {
       case 'settings_sec_web':return $r('app.string.settings_sec_web');
       case 'settings_sec_files':return $r('app.string.settings_sec_files');
       case 'settings_sec_speed':return $r('app.string.settings_sec_speed');
+      case 'settings_keep_screen_on':return $r('app.string.settings_keep_screen_on');
+      case 'background_notifications_title':return $r('app.string.background_notifications_title');
+      case 'appearance_task_completion_alerts':return $r('app.string.appearance_task_completion_alerts');
       case 'task37_show_locked':return $r('app.string.task37_show_locked');
       case 'settings_sec_running':return $r('app.string.settings_sec_running');
       case 'settings_sec_notify':return $r('app.string.settings_sec_notify');
@@ -349,6 +354,16 @@ export struct PangSettingsHome {
         checked:this.state.appearance.completionReviewEnabled,isEnabled:this.state.ready&&!this.state.busy,
         hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_checklist'))},
         onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({completionReviewEnabled:enabled});}})
+    }else if(key==='settings_keep_screen_on'){
+      TaskScreenPreference({screen:this.controller?.ports.taskScreen})
+    }else if(key==='background_notifications_title'){
+      SystemNotificationPreference()
+    }else if(key==='appearance_task_completion_alerts'){
+      EtaSwitchPreference({controlId:this.state.appearance.taskCompletionAlertsEnabled?'task-alert-on':'task-alert-off',
+        title:$r('app.string.appearance_task_completion_alerts'),summary:$r('app.string.appearance_task_completion_alerts_summary'),
+        checked:this.state.appearance.taskCompletionAlertsEnabled,isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,
+        startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications_active'),color:$r('app.color.eta_preference_blue')})},
+        onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({taskCompletionAlertsEnabled:enabled});}})
     }else if(key==='task37_show_locked'){
       TaskLockScreenPreference({notices:this.controller?.ports.chatNotifications})
     }else if(key==='settings_language'){
