@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "project_hub_input_placeholder",
+      "value": "在「%1$s」中提問"
+    },
+    {
+      "name": "project_hub_open_files",
+      "value": "檔案"
+    }
+  ]
+}

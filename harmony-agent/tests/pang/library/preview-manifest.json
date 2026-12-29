@@ -62,5 +62,9 @@
   {
     "file": "library49-project-folder-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "library49-project-empty-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

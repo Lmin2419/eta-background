@@ -104,3 +104,15 @@ test('Only a member chat defaults the file picker to the approved directory',asy
   assert.ok(await c.pickAttachment('file'));
   assert.deepEqual(observed,[garden,undefined,undefined]);
 });
+test('Direct project editor routing requires an active member chat and consumes the request once',async()=>{
+  const c=previewController(true);await c.initialize();
+  const id=await c.ports.chats.createLocalProject('work','',garden);
+  c.editChatProject(id);
+  assert.equal(c.snapshot().screen,'chat');assert.equal(c.takeProjectEditor(),'');
+  c.navigateHub('projects');assert.ok(await c.newConversationInLocalProject(id));
+  assert.equal(c.snapshot().chat.projectId,id);assert.equal(c.snapshot().chat.projectName,'work');
+  c.editChatProject('wrong');assert.equal(c.snapshot().screen,'chat');
+  c.editChatProject(id);assert.equal(c.snapshot().screen,'projects');
+  assert.equal(c.takeProjectEditor(),id);assert.equal(c.takeProjectEditor(),'');
+  c.back();assert.equal(c.snapshot().screen,'chat');assert.equal(c.snapshot().chat.projectId,id);
+});
