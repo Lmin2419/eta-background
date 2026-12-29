@@ -1,0 +1,40 @@
+{
+  "plural": [
+    {
+      "name": "external_chat_preview_count",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "共 %1$d 段對話"
+        }
+      ]
+    },
+    {
+      "name": "external_chat_preview_item",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%1$s · %2$d 則文字訊息"
+        }
+      ]
+    },
+    {
+      "name": "external_chat_import_confirm",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "搬 %1$d 段對話"
+        }
+      ]
+    },
+    {
+      "name": "external_chat_import_done",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "搬來了 %1$d 段對話"
+        }
+      ]
+    }
+  ]
+}

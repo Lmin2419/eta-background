@@ -74,5 +74,9 @@
   {
     "file": "data48-markdown-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data49-external-chat.json",
+    "page": "pages/FoundationPreview"
   }
 ]

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { codec,zip } from '../../eta/support/skillFixture';
 import { CHAT_LIMITS,ConversationRepository } from '../../../entry/src/main/ets/core/conversations';
-import { externalChatJson,externalChatPages } from '../../../entry/src/main/ets/core/import/externalChatArchive';
+import { externalChatJson,externalChatPages,externalProblem } from '../../../entry/src/main/ets/core/import/externalChatArchive';
 import { selectLocalTextImport } from '../../../entry/src/main/ets/core/import/localConversationImport';
 const chatgpt={conversation_id:'sample',title:'GPT Export',current_node:'b',create_time:1000,update_time:1001,mapping:{
  root:{message:null},a:{parent:'root',message:{author:{role:'user'},content:{content_type:'multimodal_text',
@@ -131,4 +131,45 @@ test('oversize or overly nested external chat skips only that record; structural
   assert.equal(page.conversations[0].messages[1].text,'First\nSecond');
   assert.equal(page.counts.omitted,4);
   assert.throws(()=>externalChatPages(raw.slice(0,-1),'chatgpt',ETA_TEXT_IMPORT));
+});
+
+test('automatic format selection uses the Android stable IDs across mixed JSON, ZIP, restart and duplicate imports',async()=>{
+  const raw=JSON.stringify([chatgpt,claude,claude,{unknown:'skip'}]);
+  const [page]=externalChatPages(raw,'auto',ETA_TEXT_IMPORT);
+  assert.equal(page.unreadable,1);
+  assert.deepEqual(page.conversations.map(row=>row.externalSource),['chatgpt','claude']);
+  const expected=['import-c99458d2-7fa8-306a-8ebc-e10f2f003bcc','import-d06cfe4e-83fe-3bb5-9035-773ed78682b5'];
+  assert.deepEqual(page.conversations.map(row=>row.externalId),expected);
+  let storage='',writes=0,seq=0,failed=false;
+  const open=()=>new ConversationRepository({read:async()=>storage,write:async s=>{
+    if(failed)throw Error('WRITE_FAILED');
+    writes++;storage=s;
+  }},()=>String(++seq),()=>1800000000000);
+  const repo=open();await repo.load();
+  const prior=storage;
+  failed=true;
+  await assert.rejects(repo.appendImportedText(page,true),/WRITE_FAILED/);
+  assert.equal(storage,prior);
+  failed=false;
+  const progress:number[]=[];
+  assert.equal(await repo.appendImportedText(page,true,n=>progress.push(n)),2);
+  assert.deepEqual(progress,[1,2]);
+  const second=open();await second.load();
+  const before=writes;
+  const [archive]=await externalArchivePages(zip([['conversations.json',raw]],true),input,()=>true,'auto',ETA_TEXT_IMPORT);
+  assert.equal(await second.appendImportedText(archive,true,n=>progress.push(n)),0);
+  assert.deepEqual(progress,[1,2,1,2]);
+  assert.equal(writes,before);
+  assert.deepEqual(second.snapshot().conversations.map(c=>c.id),expected);
+  const spoof={...archive,conversations:[{...archive.conversations[0],externalId:'chosen-existing-id'}]};
+  await assert.rejects(second.appendImportedText(spoof,true),/identity/);
+  assert.equal(writes,before);
+});
+
+test('external failures use bounded reasons for unknown exports, declared limits, invalid JSON and I/O',()=>{
+  for(const [value,problem] of [['[]','unknown'],['[{}]','unknown'],['[{','invalid'],['[{"invalid":}]','invalid'],
+    [JSON.stringify([{uuid:'q'.repeat(257),chat_messages:[]}]),'limit']] as const){
+    assert.throws(()=>externalChatPages(value,'auto',ETA_TEXT_IMPORT),error=>externalProblem(error)===problem);
+  }
+  assert.equal(externalProblem(new Error('example local filename')),'unreadable');
 });

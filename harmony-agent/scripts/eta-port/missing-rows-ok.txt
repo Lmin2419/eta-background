@@ -26,3 +26,4 @@ shared_folders_error_path_duplicate Android Linux 挂载错误。鸿蒙没有挂
 shared_folders_error_path_invalid Android Linux 挂载错误。系统选择器授权无效时由 project_folder_grant_lost 提醒重新选择。
 shared_folders_error_limit 鸿蒙普通应用不能执行 Linux 挂载，不存在共享挂载数量限制。
 shared_folders_error_save 鸿蒙没有 Android 的 SharedFolderMounts。项目目录保存失败使用 project_save_failed。
+backup_restore_device_summary 换了说法。鸿蒙使用 pang49_backup_restore_device_summary 提醒检查本机通知和麦克风授权。Android 无障碍、悬浮窗、Root 与后台引擎部署在这里没有对应入口。
