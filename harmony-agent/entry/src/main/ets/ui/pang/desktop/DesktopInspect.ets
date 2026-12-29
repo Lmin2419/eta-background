@@ -252,9 +252,11 @@ export struct DesktopInspect {
   }
   @Builder private statistic(item:SessionStatistic){
     Column({space:2}){
-      Text(item.value).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).id('desktop-stat-'+item.id)
-      Text(item.label).fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary'))
-    }.layoutWeight(1).alignItems(HorizontalAlign.Start).padding({left:S.Md,right:S.Md,top:10,bottom:10})
+      Text(item.value).maxLines(1).minFontSize('12vp').maxFontSize(T.Headline)
+        .textOverflow({overflow:TextOverflow.Ellipsis}).fontColor($r('app.color.pang_text_primary')).id('desktop-stat-'+item.id)
+      Text(item.label).maxLines(1).minFontSize('10vp').maxFontSize(T.Caption)
+        .textOverflow({overflow:TextOverflow.Ellipsis}).fontColor($r('app.color.pang_text_tertiary'))
+    }.layoutWeight(1).alignItems(HorizontalAlign.Start).padding({left:S.Md,right:S.Xs,top:10,bottom:10})
       .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md).accessibilityGroup(true)
   }
   private olderPlugin():boolean{

@@ -49,5 +49,17 @@
  {"waitFor":{"id":"desktop-composer"}},
  {"expectMissing":{"id":"desktop-mode-plan"}},
  {"expectMissing":{"id":"desktop-mode-jobs"}},
- {"expectMissing":{"id":"desktop-mode-goal"}}
+ {"expectMissing":{"id":"desktop-mode-goal"}},
+ {"tap":{"id":"desktop-controls"},"settle":1},
+ {"waitFor":{"a11y":"计划模式","attrs":{"isOn":"false"}}},
+ {"waitFor":{"id":"desktop-plan-label"}},
+ {"tap":{"id":"desktop-plan-label"},"settle":1},
+ {"waitFor":{"a11y":"计划模式","attrs":{"isOn":"true"}}},
+ {"back":true,"settle":1},
+ {"waitFor":{"id":"desktop-mode-plan"}},
+ {"back":true,"settle":1},
+ {"waitFor":{"id":"desktop-row-recent-s6"}},
+ {"tap":{"id":"desktop-row-recent-s6"},"settle":1},
+ {"waitFor":{"id":"desktop-mode-plan"}},
+ {"screenshot":"mode-restored-by-label"}
 ]}

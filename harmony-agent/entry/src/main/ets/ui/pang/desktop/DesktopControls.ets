@@ -180,16 +180,19 @@ export struct DesktopControls {
     Text(model.value).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).copyOption(CopyOptions.InApp)
   }
   @Builder private toggle(model:ControlToggle){
-    Row(){
+    Row({space:model.summary?12:0}){
       Column({space:2}){
         Text(model.label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
         if(model.summary){Text(model.summary).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))}
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      Toggle({type:ToggleType.Switch,isOn:model.value}).width(C.SwitchWidth).height(C.SwitchHeight).margin(0)
-        .responseRegion({x:(C.SwitchWidth-S.MinTouchTarget)/2,y:(C.SwitchHeight-S.MinTouchTarget)/2,
+        .id(model.summary?'desktop-plan-label':'')
+        .onClick(()=>{if(this.ready&&!model.pending)model.action(!model.value);})
+      Toggle({type:ToggleType.Switch,isOn:model.value})
+        .width(model.summary?48:C.SwitchWidth).height(model.summary?28:C.SwitchHeight).margin(0)
+        .responseRegion({x:model.summary?0:(C.SwitchWidth-S.MinTouchTarget)/2,y:((model.summary?28:C.SwitchHeight)-S.MinTouchTarget)/2,
           width:S.MinTouchTarget,height:S.MinTouchTarget})
         .selectedColor($r('app.color.eta_status_success')).switchPointColor(Color.White)
-        .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(C.SwitchHeight/2)
+        .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(model.summary?14:C.SwitchHeight/2)
         .enabled(this.ready&&!model.pending).accessibilityText(model.label).onChange(model.action)
     }.width('100%').constraintSize({minHeight:model.summary?64:S.MinTouchTarget})
       .padding(model.summary?{left:16,right:16,top:10,bottom:12}:0)
