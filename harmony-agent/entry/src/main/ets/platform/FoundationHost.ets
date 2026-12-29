@@ -204,7 +204,9 @@ export class FoundationHost {
     this.controller.subscribe(()=>{
       if(this.loaded)widgets.refresh(chats,id=>this.controller.runtime.active(id),
         !!dependencies.voicePreferences?.ready&&!!dependencies.voicePreferences?.snapshot().recognition&&
-          (dependencies.voicePreferences?.snapshot().engine==='system'?!!dependencies.voice?.available:!!dependencies.voice?.cloudAvailable));
+          (dependencies.voicePreferences?.snapshot().engine==='system'?!!dependencies.voice?.available:!!dependencies.voice?.cloudAvailable),
+        profiles.document.profiles.some(profile=>profile.isEnabled!==false&&!!profile.model.trim()&&!!profile.baseUrl.trim()),
+        this.controller.runtime.active());
       if(chatNotifications.enabled)this.controller.runtime.publishProgress(row=>chatNotifications.observe(row));
     });
   }
