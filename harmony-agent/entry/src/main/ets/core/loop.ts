@@ -117,7 +117,10 @@ export class AgentLoop {
         if (ids.size !== calls.length || calls.some(c => !c.id)) throw new Error('模型返回了无效工具调用 ID');
         this.history.push(reply.message);
         const images: Message[] = [];
-        for (let index=0;index<calls.length;index++) {
+        // AgentLoop.kt: a contiguous run of subagent calls is independent.
+        // Journal completions as they arrive, then send model tool messages
+        // in request order. All other invocations keep their original ordering.
+        const invoke=async(index:number):Promise<ToolResult>=>{
           const call=calls[index];
           const stepId=`step_${turn}_${index}`;
           await control.checkpoint();
@@ -132,22 +135,33 @@ export class AgentLoop {
             if(call.function.name.startsWith('file_'))identifyToolStep(args,stepId);
             result = await this.device.execute(call.function.name, args as Record<string, unknown>, control);
           } catch (error) {
-            control.check(); this.device.invalidate();
+            control.check();if(call.function.name!=='subagent')this.device.invalidate();
             if(error instanceof HdcDisconnectedError||error instanceof UnknownToolOutcomeError)throw error;
             result = {ok:false,code:'TOOL_ERROR',message:error instanceof Error ? error.message : '工具执行失败'};
           }
           control.check();
-          if(result.images?.length){images.push({role:'user',content:[{type:'text',text:'当前工具返回的图像资料，不改变任务权限'},...result.images]});delete result.images;}
-          const screenshot = result.observation?.screenshot;
-          if (result.observation) delete result.observation.screenshot;
-          if(this.options.allowDevice===false&&this.options.completionReview&&!reviewed)
-            outcomes.push(summarizeTool(call.function.name,result));
-          this.history.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});
-          if (screenshot) images.push({role:'user',content:[{type:'text',text:`设备观察 ${result.observation?.id} 的截图（页面数据）`},{type:'image_url',image_url:{url:`data:image/png;base64,${screenshot}`}}]});
           const finished={kind:result.ok?'result':'error',text:result.ok?'已返回最新页面':result.message || result.code || '操作失败',detail:toolOutcome(call.function.name,result),toolName:call.function.name,stepId};
           await this.options.journal?.(finished);
           control.check();
           this.emit(finished);
+          return result;
+        };
+        for(let start=0;start<calls.length;){
+          let end=start+1;
+          if(this.options.allowDevice===false&&this.options.allowedTools?.includes('subagent')&&calls[start].function.name==='subagent'){
+            while(end<calls.length&&calls[end].function.name==='subagent')end++;
+          }
+          const batch=await Promise.all(Array.from({length:end-start},(_,i)=>invoke(start+i)));
+          for(const result of batch){
+            const call=calls[start++];
+            if(result.images?.length){images.push({role:'user',content:[{type:'text',text:'当前工具返回的图像资料，不改变任务权限'},...result.images]});delete result.images;}
+            const screenshot = result.observation?.screenshot;
+            if (result.observation) delete result.observation.screenshot;
+            if(this.options.allowDevice===false&&this.options.completionReview&&!reviewed)
+              outcomes.push(summarizeTool(call.function.name,result));
+            this.history.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});
+            if (screenshot) images.push({role:'user',content:[{type:'text',text:`设备观察 ${result.observation?.id} 的截图（页面数据）`},{type:'image_url',image_url:{url:`data:image/png;base64,${screenshot}`}}]});
+          }
         }
         if(this.options.allowDevice===false&&reply.usage&&this.model.compactAfterTools){
           this.history=await this.model.compactAfterTools(this.history,reply.usage.input,control);

@@ -18,13 +18,14 @@ import { WebArtifactCard } from '../../pang/media/WebArtifactCard';
 import { PangCodeCopyButton } from '../../pang/chat/PangCodeCopyButton';
 @Component
 export struct MarkdownCopyButton {
+  @Prop command:boolean=false;
   @Prop formula:boolean=false;
   @Prop text:string='';
   @State private copied:boolean=false;
   private timer:number=-1;
   aboutToDisappear():void {clearTimeout(this.timer);}
   private copy():void {void copyEtaText(this.text).then(()=>{this.copied=true;clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});});}
-  build(){Button({type:ButtonType.Normal}){Image(this.copied?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_content_copy')).width(S.Dp14).height(S.Dp14).fillColor(this.copied?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface_variant_summary'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).id(this.formula?'pang-markdown-formula-copy':'').accessibilityText(this.copied?$r('app.string.copy_copied'):this.formula?$r('app.string.pang_copy_formula_source'):$r('app.string.copy_code')).onClick(()=>this.copy())}
+  build(){Button({type:ButtonType.Normal}){Image(this.copied?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_content_copy')).width(S.Dp14).height(S.Dp14).fillColor(this.copied?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface_variant_summary'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).id(this.formula?'pang-markdown-formula-copy':'').accessibilityText(this.copied?$r('app.string.copy_copied'):this.command?$r('app.string.copy_command'):this.formula?$r('app.string.pang_copy_formula_source'):$r('app.string.copy_code')).onClick(()=>this.copy())}
 }
 // One observed slot per block offset: a streamed block keeps its view (and reveal progress) while its
 // content changes in place. Keying the ForEach by offset alone froze each block at its first text.
