@@ -1,6 +1,6 @@
 // Ported from ui/screens/tools/{AgentToolsScreen,ToolCard}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { projectToolSections, ToolAvailability, ToolEntry, ToolGroup, ToolGroupId, ToolSection } from '../../../core/pang/tools/toolCapabilities';
+import { projectToolSections, ToolAvailability, ToolEntry, ToolGroup, ToolGroupId, ToolSection, ToolAccess, ToolDestination, ToolNotice, toolDestination, sharedToolRequirement } from '../../../core/pang/tools/toolCapabilities';
 import { EtaComponentSizes as S, EtaControlDefaults as C, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaPreferenceDivider, EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
 import { EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
@@ -32,7 +32,37 @@ struct ToolCard {
   entry:ToolEntry={name:'web_search',available:true};
   @Prop checked:boolean=false;
   @Prop isEnabled:boolean=true;
+  @Prop destination:ToolDestination|undefined=undefined;
+  @Prop covered:boolean=false;
+  open:(destination:ToolDestination)=>void=()=>{};
   onChange:(enabled:boolean)=>void=()=>{};
+  private actionLabel():Resource{
+    switch(this.destination){
+      case 'WebToolsSettings':return $r('app.string.web_tools_configure_action');
+      case 'ImageGenSettings':return $r('app.string.image_gen_configure_action');
+      case 'Browser':return $r('app.string.action_open_browser');
+      default:return $r('app.string.tools_manage_permissions');
+    }
+  }
+  @Builder private title(){
+    Text(this.label.title).width('100%').fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp')
+      .fontWeight(FontWeight.Medium).fontColor(this.isEnabled?$r('app.color.miuix_on_background'):$r('app.color.miuix_disabled_on_secondary_variant'))
+      .onClick(()=>{if(this.destination)this.open(this.destination);else this.change(!this.checked);})
+    Text(this.entry.available?this.label.summary:$r('app.string.pang_tool_desc_not_available'))
+      .width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').padding({top:S.Dp2})
+      .fontColor(this.isEnabled?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_disabled_on_secondary_variant'))
+  }
+  @Builder private action(){
+    if(this.destination==='Permissions'){
+      Text($r('app.string.scheduled_health_notification_title')).width('100%').fontSize(T.Footnote).padding({left:S.Dp40})
+        .fontColor($r('app.color.pang_tool_attention_text'))
+    }
+    Text(this.actionLabel()).width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+      .padding({left:S.Dp40})
+      .fontColor($r('app.color.miuix_primary')).id('tool-action-'+this.entry.name)
+      .accessibilityRole(AccessibilityRoleType.BUTTON)
+      .onClick(()=>{if(this.destination&&this.isEnabled)this.open(this.destination);})
+  }
   private change(value:boolean):void{
     if(this.isEnabled&&this.checked!==value){
       this.onChange(value);
@@ -40,7 +70,7 @@ struct ToolCard {
     }
   }
   @Builder private start(){
-    EtaPreferenceIcon({icon:this.label.icon,optical:true,isEnabled:this.isEnabled,
+    EtaPreferenceIcon({icon:this.label.icon,optical:true,isEnabled:this.isEnabled&&!this.covered,
       color:$r('app.color.miuix_on_surface_variant_summary')})
   }
   @Builder private end(){
@@ -54,7 +84,8 @@ struct ToolCard {
   }
   build(){
     EtaPreferenceRow({controlId:'tool-'+this.entry.name,title:this.label.title,
-      summary:this.entry.available?this.label.summary:$r('app.string.pang_tool_desc_not_available'),
+      hasCustomTitle:true,titleAction:()=>{this.title();},
+      hasBottom:!!this.destination&&!this.covered,bottomAction:()=>{this.action();},
       hasLeading:true,startAction:()=>{this.start();},hasActions:true,endActions:()=>{this.end();},
       isEnabled:this.isEnabled,onAction:()=>{this.change(!this.checked);}})
       .accessibilityRole(AccessibilityRoleType.SWITCH).accessibilityChecked(this.checked)
@@ -71,6 +102,8 @@ export struct ToolCapabilityList {
   }
   device:ToolAvailability={images:false,reminders:false,memory:false,roles:false,workspace:false};
   @Prop disabled:string[]=[];
+  @Prop access:ToolAccess={browser:true,notifications:true};
+  open:(destination:ToolDestination)=>void=()=>{};
   @Prop lost:boolean=false;
   @State private showAll:boolean=false;
   @State private stacked:boolean=false;
@@ -105,11 +138,34 @@ export struct ToolCapabilityList {
       .accessibilityRole(AccessibilityRoleType.BUTTON).accessibilitySelected(all===this.showAll)
       .onClick(()=>{this.showAll=all;})
   }
-  @Builder private entries(group:ToolGroup){
+  @Builder private info(){
+    Image($r('app.media.ic_rounded_info')).width(22).height(22)
+      .fillColor($r('app.color.pang_tool_attention_text')).accessibilityLevel('no')
+  }
+  @Builder private noticeTitle(notice:ToolNotice){
+    Text(notice.destination==='Tools'?$r('app.string.ui_enable_web_browsing_tools_8b6b03'):$r('app.string.scheduled_health_notification_title'))
+      .fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp').fontWeight(FontWeight.Medium).width('100%').fontColor($r('app.color.pang_tool_attention_text'))
+    Text($r('app.string.tools_shared_requirement',notice.count)).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').padding({top:S.Dp2}).width('100%')
+      .fontColor($r('app.color.miuix_on_surface_variant_summary'))
+  }
+  @Builder private arrow(){
+    Image($r('app.media.ic_miuix_basic_arrow_right')).width(S.Dp8).height(S.Dp14)
+      .fillColor($r('app.color.eta_preference_arrow')).matchTextDirection(true).accessibilityLevel('no')
+  }
+  @Builder private groupNotice(notice:ToolNotice){
+    EtaPreferenceRow({controlId:'tools-shared-'+notice.destination,
+      hasCustomTitle:true,titleAction:()=>{this.noticeTitle(notice);},
+      hasLeading:true,startAction:()=>{this.info();},hasActions:true,endActions:()=>{this.arrow();},
+      onAction:()=>{this.open(notice.destination);}})
+  }
+  @Builder private entries(group:ToolGroup,notice:ToolNotice|undefined){
     Column(){
+      if(notice){this.groupNotice(notice)}
       ForEach(group.entries,(entry:ToolEntry,index:number)=>{
-        if(index>0){EtaPreferenceDivider()}
-        ToolCard({entry,label:this.lookup(entry.name),checked:entry.available&&!this.disabled.includes(entry.name)&&
+        if(index>0||notice){EtaPreferenceDivider()}
+        ToolCard({entry,label:this.lookup(entry.name),destination:toolDestination(entry,this.access),
+          covered:!!notice&&notice.destination===toolDestination(entry,this.access),
+          open:(destination:ToolDestination)=>{this.open(destination);},checked:entry.available&&!this.disabled.includes(entry.name)&&
           !(this.lost&&(entry.name==='web_fetch'||entry.name==='web_search')),
           isEnabled:entry.available&&!this.lost,onChange:(v:boolean)=>{this.change(entry.name,v);}})
       },(entry:ToolEntry)=>entry.name)
@@ -135,12 +191,12 @@ export struct ToolCapabilityList {
           Text(){
             Span(section.general?$r('app.string.settings_general'):$r('app.string.desktop_advanced'))
             Span('  ·  '+section.count)
-          }.width('100%').fontSize(F.Title3).fontWeight(FontWeight.Medium)
+          }.width('100%').fontSize(F.Title3).lineHeight('30fp').fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.miuix_on_background')).padding({left:S.Dp16,right:S.Dp16,top:S.Dp10,bottom:S.Dp10})
             .id(section.general?'tools-general-count':'tools-advanced-count')
           ForEach(section.groups,(group:ToolGroup)=>{
             EtaPreferenceGroupTitle({title:groupTitle(group.id)})
-            EtaPreferenceGroup({content:()=>{this.entries(group);}})
+            EtaPreferenceGroup({content:()=>{this.entries(group,sharedToolRequirement(group,this.access));}})
           },(group:ToolGroup)=>group.id)
         }.width('100%')
       },(section:ToolSection)=>String(section.general)+'-'+section.count)

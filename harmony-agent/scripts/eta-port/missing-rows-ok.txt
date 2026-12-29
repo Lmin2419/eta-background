@@ -97,3 +97,14 @@ web_tools_enhancement_note 改为 pang_web_enhancement_access。鸿蒙调用已�
 
 # AgentToolsScreen.kt
 capability_enhancements_summary 安卓跳转 Root 授权与 Xposed 框架状态，仅对应手机操作增强。鸿蒙普通应用不读取或安装框架。
+
+# ToolCard.kt
+capability_terminal_ordinary_summary 鸿蒙工作区仅提供文件工具，没有 Android Shell 与免 Root Linux 命令执行环境。
+tools_view_enhancements 查看系统增强只通往安卓 Root 与框架诊断，手机操作排除。
+capability_root_required 普通应用无 Root 运行能力，未开放 Root 工具。
+capability_accessibility_required 安卓无障碍代操作不在迁移范围，未开放对应工具。
+capability_notification_access_required 安卓读取其他应用通知所需的 NotificationListenerService 未移植。系统提醒的发送授权单独检查。
+capability_usage_access_required 安卓 UsageStatsManager 属于跨应用使用情况授权，本端没有读取应用历史的工具。
+capability_location_access_required 现有工具没有读取定位的入口。定时任务 Wi-Fi 条件另在用户选择后按鸿蒙接口申请权限。
+capability_coloros_required ColorOS 系统命令仅适用于安卓厂商设备。
+capability_root_partial 安卓工具通过 Root 扩展的路径在鸿蒙不适用，保留应用沙箱可用工具。

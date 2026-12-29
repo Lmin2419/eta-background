@@ -1,5 +1,7 @@
 import { ToolCapabilityList, ToolLabel } from './ToolCapabilityList';
-import { ToolAvailability } from '../../../core/pang/tools/toolCapabilities';
+import { common } from '@kit.AbilityKit';
+import { readSettingsPermissions, watchSettingsReturn } from '../../../platform/SettingsPermissions';
+import { ToolAvailability, ToolDestination } from '../../../core/pang/tools/toolCapabilities';
 import { TypedText } from '../../../core/eta/typedText';
 // Ported from ui/screens/tools/{AgentToolsScreen,WebToolsSettingsScreen}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -137,6 +139,7 @@ export struct ToolPreferences {
   @State saving:boolean=false;
   @State feedback:number=0;
   @State private lost:boolean=false;
+  @State private notifications:boolean=true;
   @State private loadFailed:boolean=false;
   @State private loading:boolean=false;
   @State private issue:WebIssue='save';
@@ -198,7 +201,8 @@ export struct ToolPreferences {
     return {reminders:!!ports?.reminders,images:!!ports?.images,workspace:!!ports?.workspace,
       memory:!!ports?.memory&&!!ports?.approveMemory,roles:!!ports?.localRoles};
   }
-  aboutToDisappear():void{this.viewId++;clearTimeout(this.feedbackTimer);}
+  private unwatch?:()=>void;
+  aboutToDisappear():void{this.viewId++;clearTimeout(this.feedbackTimer);this.unwatch?.();}
   aboutToAppear():void{void this.restore();}
   private async restore():Promise<void>{
     const view=++this.viewId;
@@ -210,6 +214,13 @@ export struct ToolPreferences {
       catch(_){this.controller?.log('app','tools.settings.reload','');}
       if(view!==this.viewId)return;
       this.loading=false;
+    }
+    if(!this.web&&this.controller?.ports.reminders){
+      this.notifications=readSettingsPermissions().notifications;
+      this.unwatch?.();
+      this.unwatch=watchSettingsReturn(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>{
+        this.notifications=readSettingsPermissions().notifications;
+      });
     }
     this.loadFailed=repo.loadFailed;
     this.lost=repo.credentialsLost;
@@ -259,8 +270,24 @@ export struct ToolPreferences {
       }
     }
   }
+  private openTool(destination:ToolDestination):void{
+    const controller=this.controller;
+    if(!controller||this.saving)return;
+    if(destination==='Tools'){
+      controller.back();
+      if(controller.navigation.localPanel?.kind!=='settingsCategory')controller.openSettingsCategory('Tools');
+    }else if(destination==='Browser'){
+      controller.navigate('chat');
+      if(!controller.browserAvailable(controller.ports.chats.selectedId))controller.toggleBrowser();
+    }else if(!controller.openLinePage(destination)){
+      controller.log('ui','tools.open.'+destination,'');
+    }
+  }
   private switchTool(name:string,on:boolean):void{
-    if(this.saving||this.lost)return;
+    const repo=this.controller?.ports.toolSettings;
+    if(this.saving||this.lost||!repo||repo.loadFailed||repo.credentialsLost)return;
+    // A child service editor may have saved while this capability page was suspended.
+    this.config=repo.snapshot();
     const disabled=this.config.disabled.filter(n=>n!==name);
     if(!on)disabled.push(name);
     this.config.disabled=disabled;void this.save();
@@ -351,6 +378,8 @@ export struct ToolPreferences {
         }.width('100%').padding({left:16,right:16,top:12,bottom:16})
       }else if(!this.loading&&!this.loadFailed){
         ToolCapabilityList({labels:this.options(),device:this.capabilities(),disabled:this.config.disabled,lost:this.lost,
+          access:{browser:this.config.browserToolsEnabled!==false,notifications:this.notifications},
+          open:(destination:ToolDestination)=>{this.openTool(destination);},
           change:(name:string,enabled:boolean)=>{this.switchTool(name,enabled);}})
       }
     }.width('100%').enabled(this.web||!this.saving)

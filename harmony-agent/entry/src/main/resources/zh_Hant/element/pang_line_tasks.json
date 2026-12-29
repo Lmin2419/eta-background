@@ -141,6 +141,10 @@
       "value": "解鎖後查看詳情。"
     },
     {
+      "name": "image_gen_configure_action",
+      "value": "設定生圖"
+    },
+    {
       "name": "keep_screen_on_mode_all",
       "value": "所有任務"
     },
@@ -923,6 +927,10 @@
     {
       "name": "task_public_running",
       "value": "PANG 正在執行任務"
+    },
+    {
+      "name": "tools_shared_requirement",
+      "value": "下面 %1$d 個工具在等這項權限"
     },
     {
       "name": "turn_no_prompt",

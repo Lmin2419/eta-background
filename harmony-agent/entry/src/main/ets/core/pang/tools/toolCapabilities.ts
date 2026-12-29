@@ -42,3 +42,31 @@ export function projectToolSections(device:ToolAvailability,showAll:boolean):Too
 export function toolEnabled(name:string,disabled:readonly string[]):boolean{
   return !disabled.includes(name)&&!(name.startsWith('browser_')&&disabled.includes('browser_use'));
 }
+
+// AgentToolsScreen keeps common permission notices at group level, leaving
+// individual switches intact. Viewing/cancelling existing reminders still works
+// with OS notifications off, so only creation points to the permission screen.
+export type ToolDestination='WebToolsSettings'|'ImageGenSettings'|'Permissions'|'Browser'|'Tools';
+export interface ToolAccess {browser:boolean;notifications:boolean;}
+export interface ToolNotice {destination:ToolDestination;count:number;}
+export function toolDestination(entry:ToolEntry,access:ToolAccess):ToolDestination|undefined{
+  if(!entry.available)return undefined;
+  switch(entry.name){
+    case 'web_fetch':case 'web_search':return access.browser?'WebToolsSettings':'Tools';
+    case 'browser_use':return access.browser?'Browser':'Tools';
+    case 'generate_image':return 'ImageGenSettings';
+    case 'set_reminder':return access.notifications?undefined:'Permissions';
+    default:return undefined;
+  }
+}
+export function sharedToolRequirement(group:ToolGroup,access:ToolAccess):ToolNotice|undefined{
+  const counts=new Map<ToolDestination,number>();
+  for(const entry of group.entries){
+    const destination=toolDestination(entry,access);
+    if(destination==='Tools'||destination==='Permissions')
+      counts.set(destination,(counts.get(destination)??0)+1);
+  }
+  let shared:ToolNotice|undefined;
+  for(const [destination,count] of counts)if(count>=3&&count>(shared?.count??0))shared={destination,count};
+  return shared;
+}

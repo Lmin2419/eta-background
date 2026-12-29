@@ -141,6 +141,10 @@
       "value": "Unlock to see details."
     },
     {
+      "name": "image_gen_configure_action",
+      "value": "Set up image generation"
+    },
+    {
       "name": "keep_screen_on_mode_all",
       "value": "All tasks"
     },
@@ -923,6 +927,10 @@
     {
       "name": "task_public_running",
       "value": "PANG is working on a task"
+    },
+    {
+      "name": "tools_shared_requirement",
+      "value": "%1$d tools below are waiting for this"
     },
     {
       "name": "turn_no_prompt",
