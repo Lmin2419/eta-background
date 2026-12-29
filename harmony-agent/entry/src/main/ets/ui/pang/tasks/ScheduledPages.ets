@@ -84,8 +84,13 @@ export struct ScheduledPages{
 
     const row=this.current();
     if(row)this.task=row;
-    else if(this.argument&&!schedulePreset(this.argument))this.error=$r('app.string.port_task_removed');
+    else if(this.argument&&!this.argument.startsWith('turn:')&&!schedulePreset(this.argument))this.error=$r('app.string.port_task_removed');
     else{
+      if(this.argument.startsWith('turn:')){
+        const prompt=this.controller?.taskPrompt(this.argument.slice(5));
+        if(!prompt)this.error=$r('app.string.turn_no_prompt');
+        else{this.task.prompt=prompt.slice(0,8000);this.task.name=prompt.split(/\r?\n/)[0].slice(0,24);}
+      }
       const key=schedulePreset(this.argument);
       if(key){
         const manager=this.getUIContext().getHostContext()?.resourceManager;
@@ -235,7 +240,7 @@ export struct ScheduledPages{
     if(this.busy||!this.controller?.ports.scheduled)return;
     this.busy=true;this.error='';
     try{
-      if(this.argument&&!schedulePreset(this.argument)&&!this.current()){this.error=$r('app.string.port_task_removed');return;}
+      if(this.argument&&!this.argument.startsWith('turn:')&&!schedulePreset(this.argument)&&!this.current()){this.error=$r('app.string.port_task_removed');return;}
       if(!this.task.name.trim()||!this.task.prompt.trim()){this.error=$r('app.string.pang_scheduled_missing_fields');return;}
       if(this.modelIndex()<0){this.error=$r('app.string.port_task_add_model');return;}
       hideKeyboard(this.getUIContext());

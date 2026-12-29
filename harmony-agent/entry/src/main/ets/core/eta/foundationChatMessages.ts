@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatBody.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { completionFor } from '../pang/tasks/taskCompletion';
 import { MessageRow } from '../foundation/controller';
 import { AgentChatMessageUi, ToolActivityMessageUi, agentMessage, thinkingMessage, userMessage, noticeMessage } from './model/conversation';
 /** Durable 0.9 turn schema to Eta's message identities. Never infer or execute tools. */
@@ -15,9 +16,11 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
     if(row.reasoning||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add(thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply));
     // Optional display-only metadata; all execution/queue projections continue using the default empty map.
     for(const step of toolSteps?.get(row.id)||[])add({...step});
-    if(!row.deletedAssistant&&row.reply)add({...agentMessage(row.id+'-assistant',row.reply,row.active),...(row.deletedUser?{unpaired:true}:{}),usage:row.usage||null,...(row.elapsedMs!=null?{elapsedMs:row.elapsedMs,performance:row.performance,decodeMs:row.decodeMs,decodeTokens:row.decodeTokens}:{})});
-    if(row.notice)add(noticeMessage(row.id+'-notice',row.resultStatus==='stopped'?'Stopped':row.resultStatus==='interrupted'?'Interrupted':'RuntimeFailed',row.notice));
-    else if(!row.active&&!row.reply&&!row.deletedAssistant)add(noticeMessage(row.id+'-notice','EmptyResult'));
+    const completion=completionFor(row,toolSteps?.get(row.id));
+    const card=completion?{completion}:{};
+    if(!row.deletedAssistant&&row.reply)add({...(completion?.outcome==='success'||!row.notice?card:{}),...agentMessage(row.id+'-assistant',row.reply,row.active),...(row.deletedUser?{unpaired:true}:{}),usage:row.usage||null,...(row.elapsedMs!=null?{elapsedMs:row.elapsedMs,performance:row.performance,decodeMs:row.decodeMs,decodeTokens:row.decodeTokens}:{})});
+    if(row.notice)add({...(completion?.outcome==='success'?{}:card),...noticeMessage(row.id+'-notice',row.resultStatus==='stopped'?'Stopped':row.resultStatus==='interrupted'?'Interrupted':'RuntimeFailed',row.notice)});
+    else if(!row.active&&!row.reply&&!row.deletedAssistant)add({...noticeMessage(row.id+'-notice','EmptyResult'),...card});
   }
   return result;
 }

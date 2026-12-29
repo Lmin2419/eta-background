@@ -7,6 +7,7 @@ import { DiagnosticLog } from '../core/diagnostics';
 import { ImageStudio } from '../core/pang/media/imageGen';
 import { CleanupFile,CleanupKind,CleanupDirectory,CleanupDisk,CleanupOwner,StorageCleanup,StorageUsage,
   cleanupOwned,cleanupFiles,eraseFiles } from '../core/pang/tasks/taskStorage';
+import { TaskEvidence } from '../core/pang/tasks/taskEvidence';
 import { RuntimeHealth } from './RuntimeHealth';
 import { utf8Bytes } from './Utf8';
 
@@ -64,7 +65,9 @@ class AppStorage implements CleanupOwner {
   private images:ImageStudio;
   private log:DiagnosticLog;
   private disk:PrivateCopies;
-  constructor(context:common.UIAbilityContext,images:ImageStudio,log:DiagnosticLog){
+  private evidence:TaskEvidence;
+  constructor(context:common.UIAbilityContext,images:ImageStudio,log:DiagnosticLog,evidence:TaskEvidence){
+    this.evidence=evidence;
     this.context=context;this.images=images;this.log=log;this.disk=new PrivateCopies(context);
   }
   async usage(kind:CleanupKind):Promise<StorageUsage>{
@@ -89,7 +92,9 @@ class AppStorage implements CleanupOwner {
       state.gallery.forEach(entry=>{names.add(entry.id+'.png');});
       return {items:names.size,bytes:filesUsage(files).bytes};
     }
-    return filesUsage(await cleanupFiles(this.disk,'evidence',now));
+    const index=await this.evidence.usage();
+    const files=filesUsage(await cleanupFiles(this.disk,'evidence',now));
+    return {items:Math.max(index.items,files.items),bytes:index.bytes+files.bytes};
   }
   async clear(kind:CleanupKind):Promise<void>{
     const now=Date.now();
@@ -107,9 +112,11 @@ class AppStorage implements CleanupOwner {
       await eraseFiles(this.disk,'share',await cleanupFiles(this.disk,'share',now));
       return;
     }
-    await eraseFiles(this.disk,'evidence',await cleanupFiles(this.disk,'evidence',now));
+    await this.evidence.clear(async():Promise<void>=>{
+      await eraseFiles(this.disk,'evidence',await cleanupFiles(this.disk,'evidence',now));
+    });
   }
 }
-export function storageCleanup(context:common.UIAbilityContext,images:ImageStudio,log:DiagnosticLog):StorageCleanup{
-  return new StorageCleanup(new AppStorage(context,images,log));
+export function storageCleanup(context:common.UIAbilityContext,images:ImageStudio,log:DiagnosticLog,evidence:TaskEvidence):StorageCleanup{
+  return new StorageCleanup(new AppStorage(context,images,log,evidence));
 }

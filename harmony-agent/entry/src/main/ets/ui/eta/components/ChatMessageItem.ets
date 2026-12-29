@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
 import { capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
+import { TaskCompletionCard } from '../../pang/tasks/TaskCompletionCard';
 import { FoundationController } from '../../../core/foundation/controller';
 import { CitationHost,CitationPreview,resolveDocumentCitation } from '../../../core/pang/media/documentCitation';
 import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
@@ -364,6 +365,9 @@ export struct ChatMessageItem {
           .fontColor($r('app.color.miuix_primary')).backgroundColor($r('app.color.eta_transparent'))
           .id('pang-inline-retry-'+this.message.id).accessibilityText($r('app.string.action_retry')).onClick(()=>this.retryFailedNotice())
       }
+    }
+    if(this.message.completion&&!this.replyPage?.prefix&&(this.message.kind==='notice'||this.revealed)){
+      TaskCompletionCard({summary:this.message.completion,controller:this.controller,actionsEnabled:this.actionsEnabled})
     }
   }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp20,right:S.Dp20,top:this.topGap(),bottom:this.replyPage?.prefix?S.Dp0:S.Dp8})
     .enabled(!this.selection.active).hitTestBehavior(this.selection.active?HitTestMode.None:HitTestMode.Default)}

@@ -1,0 +1,18 @@
+{"name":"task49-completion","page":"pages/FoundationPreview","screen":{"width":822,"height":2200,"density":320},"steps":[
+  {"waitFor":{"id":"eta-composer"},"timeout":20},
+  {"tap":{"id":"eta-composer"},"expectChange":false},
+  {"type":"search-fixture-45"},
+  {"tap":{"a11y":"发送","enabled":true}},
+  {"waitFor":{"id":"task-card-details"},"timeout":60},
+  {"screenshot":"task-completion-card"},
+  {"tap":{"id":"task-card-details"}},
+  {"waitFor":{"text":"没有附带证据"}},
+  {"expect":{"contains":"工具调用 1 次"}},
+  {"screenshot":"task-completion-details"},
+  {"tap":{"id":"task-card-save"}},
+  {"waitFor":{"text":"已存为常用任务"}},
+  {"tap":{"id":"task-card-daily"},"settle":1},
+  {"waitFor":{"id":"scheduled-prompt","text":"search-fixture-45"}},
+  {"expect":{"id":"scheduled-name","text":"search-fixture-45"}},
+  {"screenshot":"completion-daily-editor"}
+]}

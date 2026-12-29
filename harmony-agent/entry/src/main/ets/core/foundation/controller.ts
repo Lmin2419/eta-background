@@ -53,6 +53,7 @@ import { ModelPreset, ModelPresetRepository, PresetTarget, availablePresetModel 
 import { DocumentQuery } from '../pang/media/tableReader';
 import { AttachmentKind,AttachmentPage,AttachmentShelf,prepareAttachments } from '../pang/media/chatAttachments';
 import { attachmentExt,validAttachment,attachmentLabel,isChatImage,checkAttachmentKeys } from '../pang/media/attachmentKeys';
+import { savedTaskLimit,savedTaskInstructionLength } from '../pang/tasks/savedTasks';
 import { ChatTools } from './chatTools';
 import { PresentedChatSelection, ChatMessageSelectionView, emptyChatMessageSelection } from '../pang/data/presentedChatSelection';
 import type { DeleteSelectedResult } from '../pang/data/selectedMessageDeletion';
@@ -125,6 +126,7 @@ export interface FoundationDependencies {
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
+  evidence?:import('../pang/tasks/taskEvidence').TaskEvidence;
   savedTasks?:import('../pang/tasks/savedTasks').SavedTasks;
   storageCleanup?:import('../pang/tasks/taskStorage').StorageCleanup;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
@@ -306,6 +308,7 @@ export class FoundationController {
     }
     let messages = foundationChatMessages(rows,this.messageCache.get(id),this.projectedSteps.value);
     const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
+      if(m.completion)return m;
       const live=byId.get(m.id);
       // A completed step can reach the journal before its matching UI event.
       if(m.kind==='tool'&&live?.kind==='tool'&&m.status!==live.status)return m;
@@ -581,7 +584,7 @@ export class FoundationController {
     if(name==='EvidenceStorage'&&!this.ports.storageCleanup)return false;
     if(name.startsWith('ScheduledTask')){
       const plan=this.ports.scheduled?.snapshot();
-      const template=name==='ScheduledTaskEditor'&&schedulePreset(argument);
+      const template=name==='ScheduledTaskEditor'&&(schedulePreset(argument)||argument.startsWith('turn:')&&!!this.taskPrompt(argument.slice(5)));
       if(!plan?.loaded||argument&&!template&&!plan.tasks.some(t=>t.id===argument))return false;
     }
     if((name==='McpServers'||name==='McpServerDetail')&&!this.mcp)return false;
@@ -1198,6 +1201,36 @@ export class FoundationController {
     await this.runtime.admitted(id);
     if(before)await this.discardUnused(id,before);
     this.ports.drafts.setViewport(id,0,true);
+  }
+  taskPrompt(messageId:string):string{
+    const selected=this.ports.chats.selectedId;
+    const turn=this.ports.chats.get(selected)?.turns.find(t=>t.id+'-assistant'===messageId&&!t.deletedAssistant);
+    if(!turn||turn.mode!=='chat'||turn.status!=='completed')return '';
+    return (turn.supplements?.[turn.supplements.length-1]?.text||(turn.deletedUser?'':turn.request)).trim();
+  }
+  async saveTurnTask(messageId:string):Promise<'saved'|'missing'|'full'|'error'>{
+    const prompt=this.taskPrompt(messageId),store=this.ports.savedTasks;
+    if(!prompt)return 'missing';
+    if(!store||this.localSelection.active()||!this.isForeground)return 'error';
+    if(store.snapshot().items.length>=savedTaskLimit)return 'full';
+    try{
+      await store.save({name:Array.from(prompt.split(/\r?\n/)[0]).slice(0,24).join(''),
+        instruction:prompt.slice(0,savedTaskInstructionLength),parameterized:false});
+      return 'saved';
+    }catch(_){return 'error';}
+  }
+  repeatTurnTask(messageId:string):boolean{
+    return !!this.taskPrompt(messageId)&&!!this.ports.scheduled&&this.openLinePage('ScheduledTaskEditor','turn:'+messageId);
+  }
+  async rememberTurn(messageId:string,prompt:string):Promise<boolean>{
+    let started=false;
+    await this.action(async()=>{
+      const id=this.ports.chats.selectedId;
+      if(!this.isForeground||!this.taskPrompt(messageId)||!prompt.trim()||this.runtime.active(id)||
+        this.localSelection.active()||this.edits.has(id)||this.queuedHandoffs.has(id))return;
+      await this.submit(id,prompt);started=true;
+    });
+    return started;
   }
   async runSavedTask(id:string,revision:number,values:string[]):Promise<boolean>{
     let started=false;

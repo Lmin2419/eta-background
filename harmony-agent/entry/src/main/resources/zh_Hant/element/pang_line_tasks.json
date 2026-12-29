@@ -77,6 +77,22 @@
       "value": "常用任務"
     },
     {
+      "name": "completion_copy_unavailable",
+      "value": "任務已完成。「%1$s」的副本無法開啟，請查看原始檔案。"
+    },
+    {
+      "name": "completion_copy_unreadable",
+      "value": "「%1$s」的副本無法開啟，請查看原始檔案。"
+    },
+    {
+      "name": "completion_hide_details",
+      "value": "收合詳細資料"
+    },
+    {
+      "name": "completion_show_details",
+      "value": "詳細資料"
+    },
+    {
       "name": "desktop_entry",
       "value": "電腦"
     },
@@ -127,6 +143,10 @@
     {
       "name": "route_scheduled_tasks",
       "value": "排程任務"
+    },
+    {
+      "name": "run_performance_tokens",
+      "value": "%1$s · %2$d 個 token"
     },
     {
       "name": "schedule_trigger_kind",
@@ -769,6 +789,26 @@
       "value": "讀取失敗，點此重試"
     },
     {
+      "name": "task_card_completed",
+      "value": "任務已完成"
+    },
+    {
+      "name": "task_card_failed",
+      "value": "任務失敗"
+    },
+    {
+      "name": "task_card_failure_details",
+      "value": "查看失敗詳情"
+    },
+    {
+      "name": "task_card_no_evidence",
+      "value": "沒有附帶證據"
+    },
+    {
+      "name": "task_evidence_add_picture",
+      "value": "加入截圖"
+    },
+    {
       "name": "task_evidence_clear_confirm",
       "value": "清除完成卡片中的本機截圖和檔案證據？原始檔案會保留在裝置上。"
     },
@@ -777,8 +817,40 @@
       "value": "任務證據"
     },
     {
+      "name": "task_evidence_generated_image",
+      "value": "產生的圖片 %1$d"
+    },
+    {
+      "name": "task_evidence_open_document",
+      "value": "用其他應用程式開啟檔案"
+    },
+    {
+      "name": "task_evidence_original",
+      "value": "開啟原始檔案 · %1$s"
+    },
+    {
+      "name": "task_evidence_screenshot",
+      "value": "查看截圖"
+    },
+    {
+      "name": "task_evidence_screenshot_unreadable",
+      "value": "這張截圖無法讀取。"
+    },
+    {
+      "name": "task_evidence_select_named_original",
+      "value": "若要開啟「%1$s」，請在系統檔案選取器中選擇這份原件。"
+    },
+    {
       "name": "task_evidence_storage",
       "value": "空間清理"
+    },
+    {
+      "name": "task_evidence_unavailable",
+      "value": "無法開啟或更新這份附件。"
+    },
+    {
+      "name": "task_evidence_unavailable_named",
+      "value": "無法開啟「%1$s」。請檢查檔案是否仍在原處。"
     },
     {
       "name": "task_evidence_usage",
@@ -807,6 +879,30 @@
     {
       "name": "task_parameters_too_long",
       "value": "填入後的指令過長，請縮短後再執行。"
+    },
+    {
+      "name": "turn_no_prompt",
+      "value": "沒找到這條回答對應的那句話"
+    },
+    {
+      "name": "turn_remember",
+      "value": "記住這個辦法"
+    },
+    {
+      "name": "turn_remember_prompt",
+      "value": "把剛才這件事的做法（關鍵步驟和要注意的地方）用 memory_write 記進記憶，以後遇到類似的事照著做。"
+    },
+    {
+      "name": "turn_repeat_daily",
+      "value": "每天再做"
+    },
+    {
+      "name": "turn_save_common",
+      "value": "存為常用"
+    },
+    {
+      "name": "turn_saved_common",
+      "value": "已存為常用任務"
     }
   ]
 }

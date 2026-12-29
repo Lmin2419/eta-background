@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "task_card_time",
+      "value": "%1$s s"
+    },
+    {
+      "name": "completion_more",
+      "value": "%1$d more items"
+    },
+    {
+      "name": "completion_more_one",
+      "value": "1 more item"
+    },
+    {
+      "name": "pang_completion_calls",
+      "value": "Tool calls %1$d, failed %2$d"
+    },
+    {
+      "name": "pang_completion_time_unknown",
+      "value": "Time unavailable"
+    },
+    {
+      "name": "pang_completion_failed",
+      "value": "Could not submit. Try again later."
+    }
+  ]
+}
