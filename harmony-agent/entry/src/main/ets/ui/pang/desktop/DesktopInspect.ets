@@ -130,6 +130,7 @@ export struct DesktopInspect {
     }.width('100%')
   }
   @Builder private contextPanel(){
+    if(!this.used()&&!this.usage.breakdown){this.note({message:$r('app.string.desktop_context_none')})}
     if(this.usage.window>0){
       this.note({message:$r('app.string.desktop_context_used_of',this.used().toString(),this.usage.window.toString(),Math.floor(this.used()*100/this.usage.window))})
       Progress({value:this.used(),total:this.usage.window,type:ProgressType.Linear}).width('100%')
@@ -148,6 +149,7 @@ export struct DesktopInspect {
     this.note({message:$r('app.string.desktop_context_note')})
   }
   @Builder private turnRows(){
+    this.note({message:$r('app.string.desktop_ledger_summary')})
     this.note({message:$r('app.string.desktop_stats_counts',this.usage.turns,this.usage.steps)})
     this.note({message:$r('app.string.desktop_ledger_total_time',this.duration(this.usage.totalMs))})
     if(!this.turns.length&&!this.busy&&!this.failed){
@@ -191,6 +193,7 @@ export struct DesktopInspect {
       .enabled(!this.busy).onClick(()=>{void this.ledger(this.older);})}
   }
   @Builder private directory(){
+    this.note({message:$r('app.string.desktop_files_summary')})
     TextInput({text:this.query,placeholder:$r('app.string.desktop_files_search')})
       .id('desktop-file-query').accessibilityText($r('app.string.desktop_files_search'))
       .constraintSize({minHeight:S.MinTouchTarget})
@@ -254,6 +257,11 @@ export struct DesktopInspect {
     }.layoutWeight(1).alignItems(HorizontalAlign.Start).padding({left:S.Md,right:S.Md,top:10,bottom:10})
       .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md).accessibilityGroup(true)
   }
+  private olderPlugin():boolean{
+    const snapshot=this.client?.snapshot();
+    return !!snapshot?.online&&/^v?0\./.test(snapshot.server?.version||'')&&
+      (!this.features.includes('browse')||!this.features.includes('ledger')||!this.features.includes('context-breakdown'));
+  }
   @Builder private tab(mode:string,title:Resource,a11y:Resource){
     Text(title).layoutWeight(1).textAlign(TextAlign.Center).fontSize(T.Footnote)
       .fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
@@ -277,6 +285,7 @@ export struct DesktopInspect {
           if(this.features.includes('browse')){this.tab('browse',$r('app.string.desktop_files_title'),$r('app.string.desktop_files_title'))}
         }.width('100%').backgroundColor($r('app.color.pang_control_fill')).borderRadius(R.Md).padding(2)
       }
+      if(this.olderPlugin()){this.note({message:$r('app.string.desk37_plugin')})}
       if(this.mode==='browse'){
         if(this.selected){this.preview()}else{this.directory()}
       }

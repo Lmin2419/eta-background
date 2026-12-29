@@ -1,3 +1,4 @@
+import {BranchResult,rewindPoint} from './desktopBranches';
 import {workflowExample} from './desktopWorkflowExample';
 import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
 // Test fixture for PangDesktopLinkedPreview only. No device, socket, credentials,
@@ -143,6 +144,16 @@ class LinkedPreview extends DesktopClient {
       {k:'notice',id:'compact',seq:thread.length+2,code:'command_done',kind:'success',text:'已压缩上下文'}
     ]));
     this.publish();return true;
+  }
+  override async branchPrompt(seq:number,edit?:string):Promise<BranchResult|null>{
+    if(!this.example||this.view.sessionId!=='s1')return null;
+    const point=rewindPoint(this.snapshot().items,seq);
+    if(!point)return null;
+    const id=await this.create('w1'),text=edit??point.text;
+    const rows=this.snapshot().items.filter(row=>row.seq<=(point.at??-1));
+    this.threads.set(id,[...rows,itemMessage(rows.length+1,'user',text)]);
+    this.view.rows=this.view.rows.map(row=>row.id===id?{...row,title:this.view.title+' (1)',blank:false}:row);
+    this.publish();return {id,moved:false,sent:true,hadFiles:false};
   }
   override async fork(atSeq?:number):Promise<string>{
     const source=this.view.rows.find(row=>row.id===this.view.sessionId);
