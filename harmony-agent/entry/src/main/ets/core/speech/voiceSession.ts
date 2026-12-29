@@ -1,8 +1,9 @@
+import type { SpeechBinding } from './boundSpeech';
 import { ProbeResult,probeSpeech } from './systemSpeechProbe';
 import { RunControl } from '../types';
 import type { TranscriptRefiner } from './speechRefinement';
 import { realtime } from './realtimeAsr';
-import { TtsEngine,TtsConnection } from './providerTts';
+import { SpeechRenderer,TtsConnection } from './providerTts';
 import { SpeechEngine, CloudAccount } from './cloudSpeech';
 import { VOICE_SILENCE_MS } from './voiceConversation';
 // Adapted from ui/components/AgentChatInputBar.kt and ui/voice/SpeechInput.kt @ bc97071.
@@ -17,7 +18,7 @@ export interface VoiceDevice {
   start(result:(text:string)=>void,status:VoiceStatus,engine?:SpeechEngine,preview?:CloudAccount,automaticEndpoint?:boolean):Promise<void>;
   finish():Promise<void>;
   cancel():void;
-  speak(text:string,status:VoiceStatus,speed:number,engine?:TtsEngine,preview?:TtsConnection):Promise<void>;
+  speak(text:string,status:VoiceStatus,speed:number,engine?:SpeechRenderer,preview?:TtsConnection,binding?:SpeechBinding):Promise<void>;
   pause():void;
   resume():void;
   stopSpeaking():void;
@@ -114,7 +115,7 @@ export class VoiceSession {
     this.state.text=message;
     this.changed();
   }
-  async read(owner:string,text:string,speed:number=1,completed?:()=>void,engine:TtsEngine='system',preview?:TtsConnection):Promise<void>{
+  async read(owner:string,text:string,speed:number=1,completed?:()=>void,engine:SpeechRenderer='system',preview?:TtsConnection,binding?:SpeechBinding):Promise<void>{
     if(!this.device||!(engine==='system'?this.device.available:this.device.cloudAvailable)||!owner)return;
     this.reset();
     this.owner=owner;
@@ -134,7 +135,7 @@ export class VoiceSession {
           completed?.();
           this.changed();
         }else if(event==='failed')this.failed(token,message);
-      },speed,engine,preview);
+      },speed,engine,preview,binding);
     }catch(e){this.failed(token,e instanceof Error?e.message:'');}
   }
   togglePlayback():void {

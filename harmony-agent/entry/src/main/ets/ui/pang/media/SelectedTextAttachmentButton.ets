@@ -85,6 +85,8 @@ struct AttachmentEffortSlider {
 @Component
 export struct SelectedTextAttachmentButton {
   controller:FoundationController|undefined=undefined;
+  @Prop canAsk:boolean=false;
+  onAsk:()=>void=()=>{};
   @Prop @Watch('ownerChanged') owner:string='';
   @State private sheetVisible:boolean=false;
   @State private pending:boolean=false;
@@ -142,6 +144,11 @@ export struct SelectedTextAttachmentButton {
         }.width('100%')
         Scroll(){
           Column(){
+            if(this.canAsk){
+              Button($r('app.string.ask_pang')).id('ask-draft').width('100%').constraintSize({minHeight:S.Dp48})
+                .fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+                .onClick(()=>{this.dismiss();this.onAsk();})
+            }
             this.pick('image',$r('app.string.attachment_image'),$r('app.media.pang_symbol_image'))
             this.pick('camera',$r('app.string.attachment_camera'),$r('app.media.ic_rounded_photo_camera'))
             this.pick('file',$r('app.string.attachment_file'),$r('app.media.pang_symbol_description'))

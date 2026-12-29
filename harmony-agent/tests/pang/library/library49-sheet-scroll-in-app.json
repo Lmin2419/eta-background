@@ -1,0 +1,23 @@
+{
+  "name":"library49-sheet-scroll-in-app",
+  "page":"pages/FoundationPreview",
+  "screen":{"width":822,"height":1792,"density":320},
+  "steps":[
+    {"waitFor":{"id":"eta-composer"},"timeout":20},
+    {"tap":{"id":"eta-composer"}},
+    {"type":"many-sources-49"},
+    {"tap":{"a11y":"发送","enabled":true}},
+    {"waitFor":{"id":"message-sources","text":"16 个来源"},"timeout":45},
+    {"tap":{"id":"message-sources"},"settle":1.3},
+    {"waitFor":{"id":"message-source-1"},"timeout":15},
+    {"expect":{"text":"气象报告 1","within":{"id":"message-source-1"}}},
+    {"screenshot":"TallSources"},
+    {"swipe":{"on":{"id":"eta-sheet-body"},"direction":"up","distance":0.83,"duration":0.58},"settle":1.6},
+    {"waitFor":{"text":"气象报告 16","within":{"id":"message-source-16"}}},
+    {"expect":{"id":"eta-sheet-resize","a11y":"展开至全屏"}},
+    {"expect":{"text":"weather.example","within":{"id":"message-source-16"}}},
+    {"screenshot":"LastSource"},
+    {"tap":{"id":"message-sources-close"},"settle":1.3},
+    {"expectMissing":{"id":"message-source-16"}}
+  ]
+}

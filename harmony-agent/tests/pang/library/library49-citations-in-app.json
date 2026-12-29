@@ -1,0 +1,26 @@
+{
+  "name":"library49-citations-in-app",
+  "page":"pages/FoundationPreview",
+  "screen":{"width":822,"height":1792,"density":320},
+  "steps":[
+    {"waitFor":{"id":"eta-composer"},"timeout":20},
+    {"tap":{"id":"eta-composer"}},
+    {"type":"sources-49"},
+    {"tap":{"a11y":"发送","enabled":true}},
+    {"waitFor":{"id":"message-sources","text":"2 个来源"},"timeout":45},
+    {"screenshot":"SourceNumbers"},
+    {"tap":{"type":"Span","text":"\u20021\u2002"},"offset":[-51,0],"settle":1.2},
+    {"waitFor":{"id":"citation-open"},"timeout":15},
+    {"expect":{"text":"今日天气","within":{"id":"citation-actions"}}},
+    {"expect":{"text":"weather.example","within":{"id":"citation-open"}}},
+    {"screenshot":"SourceMenu"},
+    {"back":true,"settle":1.2},
+    {"expectMissing":{"id":"citation-open"}},
+    {"tap":{"type":"Span","text":"\u20022\u2002"},"offset":[155,0],"settle":1.2},
+    {"waitFor":{"id":"citation-open"},"timeout":15},
+    {"expect":{"text":"明日风力","within":{"id":"citation-actions"}}},
+    {"expect":{"text":"wind.example","within":{"id":"citation-open"}}},
+    {"back":true,"settle":1.2},
+    {"expectMissing":{"id":"citation-open"}}
+  ]
+}

@@ -150,12 +150,36 @@ export struct McpHostSettings {
       this.notice=$r('app.string.mcp_host_copied');
     }catch(_){this.notice=$r('app.string.pang_mcp_config_copy_failed');}
   }
+  private callClock(item:LocalCall):string{
+    const stamp=new Date(item.time);
+    return String(stamp.getHours()).padStart(2,'0')+':'+String(stamp.getMinutes()).padStart(2,'0');
+  }
   @Builder private log(){
-    if(!this.calls.length){Text($r('app.string.mcp_host_calls_empty')).id('local-mcp-empty').fontColor($r('app.color.pang_text_secondary'))}
-    ForEach(this.calls,(item:LocalCall)=>{
-      Text(new Date(item.time).toLocaleString()+'  '+item.name+(item.ok?'  ✓':'  ×')).fontSize(F.Body2)
-        .width('100%').fontColor($r('app.color.pang_text_primary')).padding(S.Dp12)
-    },(item:LocalCall,i:number)=>String(item.time)+'-'+i)
+    if(!this.calls.length){
+      Column({space:12}){
+        Image($r('app.media.ic_rounded_hub')).width(48).height(48).fillColor($r('app.color.pang_text_secondary'))
+        Text($r('app.string.mcp_host_calls_empty')).id('local-mcp-empty')
+          .fontSize(17).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+        EtaTextButton({text:$r('app.string.mcp_host_title'),controlId:'local-calls-return',onAction:()=>this.controller?.back()})
+      }.width('100%').padding(32)
+    }else{
+      EtaPreferenceGroup({content:()=>{this.logRows()}}).margin({top:8})
+    }
+  }
+  @Builder private logRows(){
+    ForEach(this.calls,(item:LocalCall,i:number)=>{
+      if(i>0){EtaPreferenceDivider({hasLeading:false})}
+      Column({space:2}){
+        Text(item.name).fontSize(17).fontColor($r('app.color.pang_text_primary'))
+        Text(){
+          Span(new Date(item.time).toDateString()===new Date().toDateString()?
+            $r('app.string.pang_mcp_call_today'):$r('app.string.pang_mcp_call_yesterday'))
+          Span($r('app.string.mcp_host_call_summary',this.callClock(item),item.client||'unknown'))
+          Span(item.ok?$r('app.string.mcp_host_call_ok'):(item.code||'ERROR'))
+          Span($r('app.string.pang_mcp_call_duration',item.duration??0))
+        }.fontSize(13).fontColor($r('app.color.pang_text_secondary')).id('mcp-call-detail-'+i)
+      }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:12,bottom:12})
+    },(item:LocalCall,i:number)=>String(i)+JSON.stringify(item))
   }
   @Builder private stateRow(){
     EtaSwitchPreference({title:$r('app.string.mcp_host_enable'),checked:this.hostEnabled,isEnabled:!this.busy&&!!this.controller?.ports.localMcp,

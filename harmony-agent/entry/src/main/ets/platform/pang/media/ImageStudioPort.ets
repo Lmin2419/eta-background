@@ -17,6 +17,7 @@ export class ImageStudioPort implements ImagePort {
     return this.root+'/'+id+'.png';
   }
   uri(id:string):string{return fileUri.getUriFromPath(this.path(id));}
+  async size(id:string):Promise<number>{return (await fs.stat(this.path(id))).size;}
   cancel():void{this.active?.destroy();this.active=undefined;}
   private async edit(wire:ImageWire):Promise<http.MultiFormData[]>{
     const parts:http.MultiFormData[]=[];

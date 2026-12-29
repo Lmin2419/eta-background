@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "hig_sheet_expand",
+      "value": "展开至全屏"
+    },
+    {
+      "name": "hig_sheet_half",
+      "value": "收为半屏"
+    }
+  ]
+}

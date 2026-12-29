@@ -34,7 +34,7 @@ export interface LocalMessageSelectionSnapshot {
   readonly active:boolean;
   readonly previewOpen:boolean;
 }
-interface Witness { readonly id:string; readonly block:LongImageTextBlock }
+interface Witness { readonly id:string; readonly block:LongImageTextBlock;readonly keys:readonly string[] }
 interface SelectionState {
  readonly conversationId:string;
  readonly revision:number;
@@ -73,7 +73,11 @@ function witness(c:Conversation,index:SourceIndex,id:string,limits:SelectionLimi
   if(turn.mode!=='chat'||turn.status!=='completed'||!Array.isArray(turn.steps)||turn.steps.length!==0)return null;
   // A visible UI message must agree with the actual selected durable record,
   // not an invented row with a matching ID. Reasoning/tool/notice never qualify.
+  const keys=turn.attachments??[];
+  if(!Array.isArray(keys))return null;
   if(m.kind==='user'){
+    const shown=m.attachments??[];
+    if(!Array.isArray(shown)||shown.length!==keys.length||shown.some((k,i)=>keys[i]!==k))return null;
     if(id!==turn.id+'-user'||m.content!==turn.request||!Array.isArray(m.images)||m.images.length!==0)return null;
   }else if(m.kind==='assistant'){
     if(id!==turn.id+'-assistant'||m.isStreaming||m.characterEditable||m.candidateCount!==1||m.selectedCandidate!==0||m.content!==turn.reply)return null;
@@ -82,7 +86,7 @@ function witness(c:Conversation,index:SourceIndex,id:string,limits:SelectionLimi
   // Reuse the single-turn projector on the indexed actual durable turn, not an
   // N-turn scan for every candidate. Whole-selection preview rechecks full c.
   const blocks=projectSelectedChatText({...c,turns:[turn]},{conversationId:c.id,messageIds:[id]});
-  return blocks?.length===1&&blocks[0].text.length<=limits.blockCharacters?{id,block:blocks[0]}:null;
+  return blocks?.length===1&&blocks[0].text.length<=limits.blockCharacters?{id,block:blocks[0],keys:keys.slice()}:null;
 }
 /** IDs of exact, currently presented complete literal rows only. Used for
  * ordinary menus; the reducer revalidates each tap again. */
@@ -95,7 +99,8 @@ function fits(witnesses:readonly Witness[],limits:SelectionLimits):boolean {
   return witnesses.length<=limits.blocks&&witnesses.reduce((n,w)=>n+w.block.text.length,0)<=limits.characters;
 }
 function sameWitness(a:Witness,b:Witness|null):boolean {
-  return !!b&&a.id===b.id&&a.block.speaker===b.block.speaker&&a.block.text===b.block.text;
+  return !!b&&a.id===b.id&&a.block.speaker===b.block.speaker&&a.block.text===b.block.text&&
+    a.block.omittedImages===b.block.omittedImages&&a.keys.length===b.keys.length&&a.keys.every((key,i)=>b.keys[i]===key);
 }
 /** Immutable state transitions. Only an explicit, currently visible message
  * intent may enter or toggle selection. Public snapshots expose IDs only. */

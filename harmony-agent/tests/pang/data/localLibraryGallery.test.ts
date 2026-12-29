@@ -59,7 +59,9 @@ test('Previewer fixture uses actual committed dates, retains archived source per
     {file:'data49-render.json',page:'pages/FoundationPreview'},
     {file:'data49-chart.json',page:'pages/FoundationPreview'},
     {file:'data49-revisions.json',page:'pages/FoundationPreview'},
-    {file:'data49-artifact-gallery.json',page:'pages/PangArtifactGallery49'}]);
+    {file:'data49-artifact-gallery.json',page:'pages/PangArtifactGallery49'},
+    {file:'data49-album-save.json',page:'pages/FoundationPreview'},
+    {file:'data49-image-omission.json',page:'pages/FoundationPreview'}]);
  const scenario=JSON.parse(readFileSync(new URL('local-library-gallery-preview.json',import.meta.url),'utf8'));assert.equal(scenario.page,'pages/PangLocalLibraryPreview');for(const entry of catalog.entries){assert.ok(scenario.steps.some((s:{expect?:{id?:string};waitFor?:{id?:string}})=>s.expect?.id==='pang-library-entry-'+entry.id||s.waitFor?.id==='pang-library-entry-'+entry.id));}
 });
 

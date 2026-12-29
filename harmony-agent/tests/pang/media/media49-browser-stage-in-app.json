@@ -1,0 +1,180 @@
+{
+  "name": "media49-browser-stage-in-app",
+  "page": "pages/FoundationPreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-chat-browser"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-options"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "BrowserStart"
+    },
+    {
+      "tap": {
+        "id": "browser-options"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-shared-data"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-stage-open"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "BrowserActions"
+    },
+    {
+      "tap": {
+        "id": "browser-shared-data"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-data-delete"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-data-cancel"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "ClearBrowserData"
+    },
+    {
+      "tap": {
+        "id": "browser-data-cancel"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "browser-data-delete"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "browser-options"
+      },
+      "settle": 1.4
+    },
+    {
+      "tap": {
+        "id": "browser-stage-open"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-stage-exit"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "screenshot": "BrowserStage"
+    },
+    {
+      "tap": {
+        "id": "browser-open"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-error"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "BrowserInvalid"
+    },
+    {
+      "tap": {
+        "id": "browser-stage-exit"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-error"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "browser-close"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "browser-address"
+      }
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320
+  }
+}

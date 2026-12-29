@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "imagegen_gallery_clear_message_one",
+      "value": "将删除本地缓存的 %1$d 张图片（约 %2$s），已保存到系统相册的图片不受影响。"
+    },
+    {
+      "name": "imagegen_gallery_clear_message_other",
+      "value": "将删除本地缓存的 %1$d 张图片（约 %2$s），已保存到系统相册的图片不受影响。"
+    },
+    {
+      "name": "imagegen_gallery_clear_title",
+      "value": "清空已生成图片"
+    },
+    {
+      "name": "imagegen_gallery_cleared_one",
+      "value": "已清理 %1$d 张本地图片"
+    },
+    {
+      "name": "imagegen_gallery_cleared_other",
+      "value": "已清理 %1$d 张本地图片"
+    },
+    {
+      "name": "imagegen_gallery_header_summary_one",
+      "value": "共 %1$d 张 · 占用 %2$s（点击大图可保存或分享）"
+    },
+    {
+      "name": "imagegen_gallery_header_summary_other",
+      "value": "共 %1$d 张 · 占用 %2$s（点击大图可保存或分享）"
+    },
+    {
+      "name": "imagegen_gallery_header_with_delete",
+      "value": "%1$s · 长按可删除"
+    },
+    {
+      "name": "imagegen_gallery_nothing_to_clear",
+      "value": "没有可清理的图片"
+    }
+  ]
+}

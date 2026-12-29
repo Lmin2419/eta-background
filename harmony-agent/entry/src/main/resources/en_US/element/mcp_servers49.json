@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "mcp_group_local_service",
+      "value": "Host on device"
+    },
+    {
+      "name": "mcp_group_external_servers",
+      "value": "External servers"
+    },
+    {
+      "name": "mcp_server_row_summary_reauth",
+      "value": "Needs authorization"
+    },
+    {
+      "name": "mcp_catalog_mode_hint",
+      "value": "%1$d MCP tools are on, more than %2$d. In chats the model looks tools up by name before calling them, so every enabled tool still works."
+    },
+    {
+      "name": "mcp_oauth_detected_hint",
+      "value": "This server needs browser sign-in, so the method was switched to OAuth. Tap the button below to continue."
+    },
+    {
+      "name": "mcp_oauth_authorized_toast",
+      "value": "Authorized. %1$d tools synced."
+    },
+    {
+      "name": "mcp_oauth_cleared_toast",
+      "value": "Authorization cleared"
+    }
+  ]
+}

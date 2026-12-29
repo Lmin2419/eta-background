@@ -154,5 +154,29 @@
   {
     "file": "shell49-onboarding.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-safe-light.json",
+    "page": "pages/PangSafeModePreview49"
+  },
+  {
+    "file": "shell49-safe-dark.json",
+    "page": "pages/PangSafeModePreview49"
+  },
+  {
+    "file": "shell49-safe-large.json",
+    "page": "pages/PangSafeModePreview49"
+  },
+  {
+    "file": "shell49-ask.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-ask-rewrite.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-shot-prompt.json",
+    "page": "pages/FoundationPreview"
   }
 ]

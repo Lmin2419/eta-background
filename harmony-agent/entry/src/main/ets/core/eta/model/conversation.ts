@@ -19,8 +19,9 @@ export type ToolActivityStatusUi = 'Running' | 'Success' | 'Failed' | 'Unknown';
 export type SystemNoticeCode = 'Stopped' | 'EmptyResult' | 'RuntimeFailed' | 'ModelRetry' | 'ContextCompaction' | 'Interrupted';
 export interface TokenUsageUi { contextTokens: number | null; inputTokens: number | null; outputTokens: number | null; reasoningTokens: number | null; cachedTokens: number | null; }
 export interface MessageBase { id: string; kind: string; completion?:import('../../pang/tasks/taskCompletion').TaskCompletion; }
-export interface UserMessageUi extends MessageBase { attachments?:string[]; kind: 'user'; content: string; images: string[]; isEdited: boolean; }
+export interface UserMessageUi extends MessageBase { generated?:ToolActivityStatusUi[]; attachments?:string[]; kind: 'user'; content: string; images: string[]; isEdited: boolean; }
 export interface AgentMessageUi extends MessageBase {
+  sources?:import('../../pang/chat/messageSources').CitationSource[];
   unpaired?:boolean;
   kind: 'assistant'; content: string; isStreaming: boolean; renderMarkdown: boolean;
   performance?:import('../../pang/chat/chatStats').TurnPerformance;

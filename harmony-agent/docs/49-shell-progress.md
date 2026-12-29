@@ -16,4 +16,9 @@
 | app/hub/SettingsSearch.kt | 2→0 | 2022aa97b | shell49-search-light、dark、large 20/7/7 步。shell49-global-search 45 步、50-pang41-sidebar-history 68 步，102 项单测。触感开关和设置共用偏好，聚焦取消、展开、点开并返回。 | SettingsSearchTest.kt:138 的三个样例用 measure-search49.py 核对 61 项，位置、高度差均小于 2dp。200% 字号用本机 Previewer 字号注入，云端默认字号只验路径。顶部安卓测试宿主 56dp 不计，底部只量共同可见部分。振动强度需真机。 |
 | AppearanceSettingsScreen.kt | 4→0（3 项接通、1 项安卓悬浮层不适用） | de9ecaa22 | shell49-run-indicators 35 步、shell49-home-running 25 步、shell48-appearance-in-app 66 步、shell49-appearance-colors。19 项单测。实际任务出现边缘流光，能点任务卡。重进保留顶部光条、横移返回开关、深色和 95% 缩放。 | 本机与电脑各自控制 PANG 窗口内的提示，未连接时置灰。系统跨应用胶囊与摄像头校准不在范围。电脑实机流光和重启系统后的状态仍需设备。 |
 | AppearanceSettingsScreen.kt / 07-appearance | 0→0 | 01f91b8c1 | 原 35 步保持顺序，新增等待配色及预览、设备各自的滚动，38 步全部通过 | 子线 52512734555 的第 4 片在新配色与两组流光加入后首屏看不到主题模式，滚动到达后仍须验证深色及返回。 |
-| app/hub/OnboardingScreen.kt | 13→0 | 本行所在提交 | shell49-onboarding 28 步、原 shell45-onboarding 13 步、25 项定向单测 | 新装无可用模型首次普通启动进入。外部启动与初始化失败不标已读。模型设置返回、权限页、跳过和重开可用。原生鸿蒙只保留模型和权限两步，其余为控制手机、后台屏、Root。首次启动偏好及授权仍待设备。 |
+| app/hub/OnboardingScreen.kt | 13→0 | c38e877b8 | shell49-onboarding 28 步、原 shell45-onboarding 13 步、25 项定向单测 | 新装无可用模型首次普通启动进入。外部启动与初始化失败不标已读。模型设置返回、权限页、跳过和重开可用。原生鸿蒙只保留模型和权限两步，其余为控制手机、后台屏、Root。首次启动偏好及授权仍待设备。 |
+| SafeModeScreen.kt | 2→0 | 2d8b6e677 | shell49-safe-light 9 步、dark 和 large 各 3 步，8 项定向单测。诊断返回、继续到首页、取消和旧窗口失效。 | measure-safe49.py 按 DeviceModeScreensTest.safeMode 的崩溃 2 次样例测 43 处，最大差 1.5dp。真实崩溃恢复后前台事件和外观准备需设备确认。 |
+| ask/AskSession.kt | 1→0 | 0e6bc1a08 | askSession49、incomingShare 12 项，含保存故障重试、截断、取消晚到、追问归档、文件只在确认时打开 | 卡片显示与系统入口见紧接的两笔。完成的多轮回答一起写入后再切会话，打开失败仍留原卡。 |
+| ask/AskCard.kt | 12→0 | d8f76258b | shell49-ask 36 步，shell49-ask-rewrite 25 步。从首页加号进入、解释、追问、接着聊、在历史重开、改写、替换、取消 | 对齐源码 480dp 卡片、12dp 外距、16/12dp 内距、10dp 间距。安卓没有对应图库样例。只替换仍与原文相同的可编辑选区。 |
+| ask/AskActivity.kt | 1→0 | e838cd95d | askActivity49 的原生 Want 适配器测试。三次系统分享按顺序接收，失败显示不可读，不提前复制附件。 | 使用鸿蒙系统分享和卡片，安卓 PROCESS_TEXT 只在自有编辑框提供等效改写。第三方应用实际授权仍待设备。 |
+| ask/ScreenQuestion.kt | 4→0 | 本行所在提交 | shell49-shot-prompt 23 步，onboarding 28 步，hub-bar 45 步，选图提示及问答 5 项测试 | 前台 PANG 窗口订阅系统截图、首次提示、超时和连续忽略 5 次自动关闭。系统事件无图片地址，点提示后由用户经系统相册授权一张。安装包截屏、授权、重启需设备。 |

@@ -1,0 +1,138 @@
+{
+  "name": "media49-browser-receipts-in-app",
+  "page": "pages/FoundationPreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-chat-browser"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "settle": 1.4
+    },
+    {
+      "type": "receipts-49"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 45
+    },
+    {
+      "tap": {
+        "id": "browser-close"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "browser-address"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-step-browser_input"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "BeforeReceipt"
+    },
+    {
+      "tap": {
+        "id": "browser-step-browser_input"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-receipt-strip"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-receipt-1"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-receipt-2"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-receipt-sensitive",
+        "text": "隐私输入已隐藏"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "PrivateReceipt"
+    },
+    {
+      "tap": {
+        "id": "browser-receipt-1"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "ReceiptBrowser"
+    },
+    {
+      "tap": {
+        "id": "browser-close"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "browser-address"
+      }
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320
+  }
+}

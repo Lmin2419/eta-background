@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "answer_source_count_one",
+      "value": "%1$d 個來源"
+    },
+    {
+      "name": "answer_source_count_other",
+      "value": "%1$d 個來源"
+    },
+    {
+      "name": "chat_sources_open_desc",
+      "value": "在瀏覽器中開啟"
+    },
+    {
+      "name": "chat_sources_open_failed",
+      "value": "無法開啟該連結"
+    },
+    {
+      "name": "chat_sources_sheet_title",
+      "value": "參考來源 (%1$d)"
+    }
+  ]
+}

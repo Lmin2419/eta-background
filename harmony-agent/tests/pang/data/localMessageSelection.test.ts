@@ -97,3 +97,16 @@ test('1200 presented message IDs with no eligible row are indexed linearly, not 
  const single={...c,turns:[...c.turns,last]},one=context(single);assert.equal(s.start(one,single.id),true);
  const session=s.snapshot().session;assert.ok(s.toggle(one,single.id,session,'last-valid-assistant'));assert.deepEqual(s.openPreview(one,single.id,session)?.messageIds,['last-valid-assistant']);
 });
+
+test('attachment rows require presented keys, invalidate a selected row on same-count replacement',async()=>{
+ const {conversation}=await fixture();
+ const key='00000000-0000-0000-0000-000000000001.png~private.png';
+ const c=patchTurn(conversation,{attachments:[key]});
+ const visible=(source:Conversation)=>context(source,{visibleMessages:foundationChatMessages(rows(source).map((row,i)=>({...row,attachments:source.turns[i].attachments})))});
+ const s=new LocalMessageSelection();
+ assert.equal(s.start(context(c),c.id,'first-user'),false);
+ assert.ok(s.start(visible(c),c.id,'first-user'));
+ const changed=patchTurn(c,{attachments:[key.replace('1.png','2.png')]});
+ assert.ok(s.sync(visible(changed)));
+ assert.equal(s.snapshot().active,false);
+});

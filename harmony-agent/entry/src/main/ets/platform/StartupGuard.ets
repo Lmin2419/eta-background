@@ -39,6 +39,24 @@ export class StartupGuard {
       if(!StartupGuard.blocked)StartupGuard.resume();
     }catch(_){console.warn('Startup guard storage unavailable');}
   }
+  private static pendingWindow:(()=>Promise<void>)|undefined;
+  private static resuming:boolean=false;
+  static deferWindow(prepare:()=>Promise<void>):void{
+    if(StartupGuard.blocked)StartupGuard.pendingWindow=prepare;
+  }
+  static async continueStartup():Promise<boolean>{
+    const prepare=StartupGuard.pendingWindow,token=StartupGuard.generation;
+    if(!StartupGuard.blocked||!prepare||StartupGuard.resuming)return false;
+    StartupGuard.resuming=true;
+    try{
+      await prepare();
+      if(token!==StartupGuard.generation||prepare!==StartupGuard.pendingWindow)return false;
+      StartupGuard.resume();
+      return true;
+    }finally{
+      if(token===StartupGuard.generation)StartupGuard.resuming=false;
+    }
+  }
   static resume():void{
     StartupGuard.blocked=false;
     StartupGuard.end();
@@ -51,6 +69,8 @@ export class StartupGuard {
   }
   static end():void{
     StartupGuard.generation++;
+    StartupGuard.pendingWindow=undefined;
+    StartupGuard.resuming=false;
     if(StartupGuard.timer!==-1)clearTimeout(StartupGuard.timer);
     StartupGuard.timer=-1;
   }

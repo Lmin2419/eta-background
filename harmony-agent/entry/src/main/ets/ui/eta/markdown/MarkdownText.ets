@@ -3,7 +3,11 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
 import { MarkdownText as MarkdownValue, plainText } from '../../../core/eta/markdown/markdownModel';
-import { FormulaSpan,formulaSelection,inlineFormulaSpans } from '../../../core/pang/chat/inlineFormula';
+import { CitationSource,sourceDisplayHost } from '../../../core/pang/chat/messageSources';
+import { CitationSpan,currentCitation,inlineCitationSpans } from '../../../core/pang/chat/messageCitation';
+import { openSourceUrl } from '../../pang/chat/MessageSourcesSheet';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
+import { formulaSelection,inlineFormulaSpans } from '../../../core/pang/chat/inlineFormula';
 import { InlineMathSourceRange } from '../../../core/eta/markdown/markdownModel';
 import { RenderSpan } from '../../../core/eta/markdown/markdownRendering';
 import { SmoothTextRevealCoordinator, SmoothTextRevealState, RevealNode } from '../../../core/eta/markdown/smoothTextReveal';
@@ -39,7 +43,13 @@ export struct MarkdownTextView {
   private linkGeneration:number=0;
   private onScreen:boolean=false;
   @Prop @Watch('refresh') mathSources:InlineMathSourceRange[]=[];
-  @State private spans:FormulaSpan[]=[];
+  @Consume('pangAnswerSources') @Watch('refresh') private sources:CitationSource[]=[];
+  @State private spans:CitationSpan[]=[];
+  @State private sourceTitle:string='';
+  @State private sourceDomain:string='';
+  @State private sourceMenu:boolean=false;
+  @State private sourceOffset:number=0;
+  private selectedSource:CitationSpan|undefined=undefined;
   private selectionStart:number=-1;
   private selectionEnd:number=-1;
   private node:MarkdownRevealNode=new MarkdownRevealNode(()=>this.paint());
@@ -53,7 +63,9 @@ export struct MarkdownTextView {
   private paint():void {
     const draw=this.revealState?.drawSnapshot();
     const count=draw?draw.boundaries[Math.min(Math.floor(draw.progress),draw.boundaries.length-1)]:this.value.text.length;
-    this.spans=inlineFormulaSpans(this.value,count,this.mathSources);
+    const spans=inlineFormulaSpans(this.value,count,this.mathSources);
+    this.spans=this.code?spans:inlineCitationSpans(spans,this.sources);
+    if(this.selectedSource&&!currentCitation(this.selectedSource,this.spans,this.sources))this.sourceMenu=false;
   }
   private dismissLink(generation:number,close:boolean=true):void{
     if(generation!==this.linkGeneration)return;
@@ -115,9 +127,45 @@ export struct MarkdownTextView {
       customStyle:true,cancel:()=>this.dismissLink(generation,false)});
     this.linkDialog.open();
   }
+  private inspectSource(span:CitationSpan,event:ClickEvent):void{
+    const source=currentCitation(span,this.spans,this.sources);
+    if(!this.onScreen||!source||this.linkDialog||this.sourceMenu)return;
+    this.selectedSource=span;
+    this.sourceDomain=sourceDisplayHost(source.url);
+    this.sourceTitle=source.title||this.sourceDomain;
+    this.sourceOffset=Math.max(0,event.x-108);
+    this.sourceMenu=true;
+  }
+  private async visitSource():Promise<void>{
+    const source=this.selectedSource?currentCitation(this.selectedSource,this.spans,this.sources):undefined;
+    this.sourceMenu=false;
+    if(!this.onScreen||!source||this.linkDialog)return;
+    const ui=this.getUIContext();
+    try{await openSourceUrl(ui.getHostContext() as common.UIAbilityContext,source.url);}
+    catch(_){ui.getPromptAction().showToast({message:$r('app.string.chat_sources_open_failed')});}
+  }
+  @Builder private sourceActions(){
+    Column(){
+      Text(this.sourceTitle).fontColor($r('app.color.pang_text_secondary')).fontSize(T.Footnote)
+        .width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).padding({left:12,right:12,top:8,bottom:6})
+      Row({space:10}){
+        Image($r('app.media.ic_rounded_open_in_new')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
+        Column({space:2}){
+          Text(this.sourceDomain).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).width('100%')
+          Text($r('app.string.chat_sources_open_desc')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
+        }.layoutWeight(1)
+      }.padding(12).width('100%').id('citation-open').onClick(()=>{void this.visitSource();})
+    }.width(216).id('citation-actions')
+  }
   build() {
     Text() {
-      ForEach(this.spans,(span:RenderSpan)=>{
+      ForEach(this.spans,(span:CitationSpan)=>{
+        if(span.number){
+          Span(span.text).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
+            .textBackgroundStyle({color:$r('app.color.pang_surface_sunken'),radius:100})
+            .accessibilityText(this.sources[span.number-1]?.title||sourceDisplayHost(span.destination||''))
+            .onClick((event:ClickEvent)=>this.inspectSource(span,event))
+        }else{
         Span(span.text).fontSize(span.code?(this.muted?F.Fp12:F.Fp13):this.fontSizeValue)
           .fontWeight(span.bold||this.bold?FontWeight.Bold:this.isLink(span)?FontWeight.Medium:FontWeight.Normal).fontStyle(span.italic?FontStyle.Italic:FontStyle.Normal)
           .fontFamily(this.code||span.code?EtaFontFamilies.Normal:'sans-serif')
@@ -125,17 +173,20 @@ export struct MarkdownTextView {
           .decoration({type:span.strike?TextDecorationType.LineThrough:this.isLink(span)?TextDecorationType.Underline:TextDecorationType.None})
           .textBackgroundStyle({color:span.code&&span.visible?$r('app.color.eta_markdown_inline_code'):$r('app.color.eta_transparent'),radius:S.Dp2})
           .onClick(()=>{this.link(span);})
-      },(span:RenderSpan)=>span.key)
+        }
+      },(span:CitationSpan)=>span.key)
     }.fontSize(this.fontSizeValue).lineHeight(this.lineHeightValue).textAlign(this.textAlignment)
       .constraintSize({minWidth:this.fillTableCell?'100%':undefined,maxWidth:this.fillTableCell?'100%':undefined})
       .fontColor(this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
       .onTextSelectionChange((start:number,end:number)=>{this.selectionStart=start;this.selectionEnd=end;})
       .onCopy((selected:string)=>{
-        if(this.mathSources.length){
+        if(this.mathSources.length||this.sources.length){
           const original=formulaSelection(this.spans,this.selectionStart,this.selectionEnd,selected);
           if(original!==selected)void copyEtaText(original).catch(()=>{});
         }
       })
+      .bindMenu(this.sourceMenu,this.sourceActions,{placement:Placement.BottomLeft,offset:{x:this.sourceOffset,y:0},
+        onDisappear:()=>{this.sourceMenu=false;this.selectedSource=undefined;}})
       .copyOption(this.copyMode()).wordBreak(this.code?WordBreak.NORMAL:WordBreak.BREAK_WORD)
   }
 }

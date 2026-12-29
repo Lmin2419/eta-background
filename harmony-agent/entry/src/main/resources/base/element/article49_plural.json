@@ -1,0 +1,13 @@
+{
+  "plural": [
+    {
+      "name": "longimage39_gallery_saved",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "已保存 %1$d 张到相册"
+        }
+      ]
+    }
+  ]
+}

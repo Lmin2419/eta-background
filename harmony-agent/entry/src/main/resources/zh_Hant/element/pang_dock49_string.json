@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "browser_stage_collapse",
+      "value": "收合為微縮膠囊"
+    },
+    {
+      "name": "browser_stage_expand",
+      "value": "展開瀏覽器舞台"
+    },
+    {
+      "name": "browser_stage_running",
+      "value": "PANG 正在瀏覽"
+    },
+    {
+      "name": "browser_stage_takeover",
+      "value": "接管"
+    },
+    {
+      "name": "browser_stage_user_controlling",
+      "value": "你正在接管瀏覽器"
+    }
+  ]
+}

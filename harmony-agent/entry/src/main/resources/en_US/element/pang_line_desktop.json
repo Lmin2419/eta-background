@@ -153,6 +153,10 @@
       "value": "Desktop sessions accept images only"
     },
     {
+      "name": "desktop_background_command",
+      "value": "Runs in background"
+    },
+    {
       "name": "desktop_branch_files_not_resent",
       "value": "Attached files weren't sent again. Add them in the new branch if you need them."
     },
@@ -167,6 +171,78 @@
     {
       "name": "desktop_cache_hit",
       "value": "Cache hit %1$d%%"
+    },
+    {
+      "name": "desktop_card_dismiss",
+      "value": "Not now"
+    },
+    {
+      "name": "desktop_card_enable",
+      "value": "Enable"
+    },
+    {
+      "name": "desktop_card_enable_confirm_body",
+      "value": "“%1$s” will be available in every conversation on the computer."
+    },
+    {
+      "name": "desktop_card_enable_confirm_title",
+      "value": "Enable this plugin on the computer?"
+    },
+    {
+      "name": "desktop_card_failed",
+      "value": "The action didn’t go through"
+    },
+    {
+      "name": "desktop_card_on_computer",
+      "value": "Continue on the computer"
+    },
+    {
+      "name": "desktop_card_phase_cancelled",
+      "value": "Cancelled"
+    },
+    {
+      "name": "desktop_card_phase_created",
+      "value": "Created"
+    },
+    {
+      "name": "desktop_card_phase_creating",
+      "value": "Creating…"
+    },
+    {
+      "name": "desktop_card_phase_dismissed",
+      "value": "Dismissed"
+    },
+    {
+      "name": "desktop_card_phase_enabled",
+      "value": "Enabled"
+    },
+    {
+      "name": "desktop_card_phase_failed",
+      "value": "That didn’t work. You can retry."
+    },
+    {
+      "name": "desktop_card_phase_removed",
+      "value": "Removed"
+    },
+    {
+      "name": "desktop_card_phase_restart",
+      "value": "Saved. Restart DSH to apply."
+    },
+    {
+      "name": "desktop_card_phase_unconfirmed",
+      "value": "Couldn’t confirm the result. You can retry."
+    },
+    {
+      "name": "desktop_card_refused",
+      "value": "Not done: %1$s"
+    },
+    {
+      "name": "desktop_card_retry",
+      "value": "Retry enabling"
+    },
+    {
+      "name": "desktop_card_working",
+      "value": "Working…"
     },
     {
       "name": "desktop_cert_pin",
@@ -187,6 +263,10 @@
     {
       "name": "desktop_changes_fallback",
       "value": "The computer no longer has this turn’s full comparison. Showing what the file tools changed."
+    },
+    {
+      "name": "desktop_changes_loading",
+      "value": "Loading changes…"
     },
     {
       "name": "desktop_changes_more",
@@ -261,6 +341,10 @@
       "value": "%1$s of %2$s (%3$d%%)"
     },
     {
+      "name": "desktop_created_lines",
+      "value": "New file · %1$d lines"
+    },
+    {
       "name": "desktop_diag_dsh",
       "value": "DSH %1$s"
     },
@@ -287,6 +371,10 @@
     {
       "name": "desktop_diag_tunnel",
       "value": "Tunnel: %1$s"
+    },
+    {
+      "name": "desktop_diff_more",
+      "value": "%1$d more lines"
     },
     {
       "name": "desktop_diff_truncated",
@@ -1355,6 +1443,10 @@
     {
       "name": "desktop_setup_note",
       "value": "Install the dsh-bridge plugin on the computer and expose 127.0.0.1:7788 through frp and HTTPS. See deploy/README.md in the repository."
+    },
+    {
+      "name": "desktop_sources_title",
+      "value": "Sources"
     },
     {
       "name": "desktop_speed_tools",

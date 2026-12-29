@@ -22,6 +22,8 @@ import { hideKeyboard } from '../../../platform/EtaKeyboard';
 export struct AgentHomeScreen {
   @Prop @Watch('syncChat') state: ShellState = emptyShellState();
   @Prop @Watch('syncChat') keyboardVisible: boolean = false;
+  @Prop browserHeight:number=0;
+  onComposerHeight:(vp:number)=>void=(_vp:number):void=>{};
   controller: FoundationController | undefined = undefined;
   private shownMutation:string='';
   private selecting:boolean=false;
@@ -107,7 +109,7 @@ export struct AgentHomeScreen {
       actionsEnabled:!this.state.chat.active&&!this.state.chat.messageEdit&&!this.state.chat.messageSelection.active});
   }
   private idleHome(): boolean {
-    return this.state.ready&&!this.state.chat.active&&this.state.chat.rows.length===0&&!this.keyboardVisible;
+    return this.browserHeight===0&&this.state.ready&&!this.state.chat.active&&this.state.chat.rows.length===0&&!this.keyboardVisible;
   }
   @Builder private empty() {
     if(!this.keyboardVisible&&this.state.chat.projectId&&this.state.chat.projectName&&!this.state.chat.characterName){
@@ -143,12 +145,14 @@ export struct AgentHomeScreen {
         }.width('100%').layoutWeight(1)
           .onAreaChange((_old,area)=>{this.selectionHeight=this.selectionViewport.measure(Number(area.width),Number(area.height));})
       }
+      if(this.browserHeight>0){Blank().width(1).height(this.browserHeight).flexShrink(0)}
       if(this.state.ready&&this.state.chat.messageSelection.active){ChatMessageSelectionBar({selection:this.state.chat.messageSelection,controller:this.controller})}
       else if(this.state.chat.find){ChatFindControls({controller:this.controller,find:this.state.chat.find})}
       else if(this.state.ready){
         // One live editor for empty and populated conversations; only the surrounding layout changes.
         Column(){AgentChatInputBar({state:this.state,controller:this.controller})}.width('100%')
           .padding({left:S.Dp16,right:S.Dp16,top:this.idleHome()?S.Dp8:S.Dp0,bottom:this.idleHome()?S.Dp8:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-home-composer-shell')
+          .onAreaChange((_before:Area,current:Area)=>{this.onComposerHeight(Number(current.height));})
       }
       if(this.idleHome()){
         // Keep the lower spacer independent of the running/finished slot's height.

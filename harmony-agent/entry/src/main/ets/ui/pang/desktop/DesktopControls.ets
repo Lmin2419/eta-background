@@ -10,7 +10,7 @@ import { DesktopUsageDetails } from './DesktopUsageDetails';
 import { DesktopInspect } from './DesktopInspect';
 import { DeskUsage, emptyUsage } from '../../../core/pang/desktop/desktopInspect';
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
-import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermissionConfirmation } from '../../../core/pang/desktop/desktopControls';
+import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermissionConfirmation, terminalJob, terminalClosed, sameJobRun } from '../../../core/pang/desktop/desktopControls';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaControlDefaults as C } from '../../../core/eta/tokens';
 import { renderKey } from '../../../core/eta/renderKey';
@@ -21,12 +21,13 @@ interface ControlToggle {label:Resource;value:boolean;pending:boolean;action:(on
 export struct DesktopControls {
   client:DesktopClient|undefined=undefined;
   @Prop modelState:DeskModelState={catalog:readCatalog(),model:null};
-  @Prop sessionId:string='';
+  @Prop @Watch('resetOutput') sessionId:string='';
   @Prop viewport:number=0;
-  @Prop controls:DeskControls=emptyControls();
+  @Prop @Watch('observeJobs') controls:DeskControls=emptyControls();
+  @Prop @Watch('observeLink') online:boolean=false;
   @Prop features:string[]=[];
   @Prop usage:DeskUsage=emptyUsage();
-  @Prop ready:boolean=false;
+  @Prop @Watch('observeLink') ready:boolean=false;
   @Prop error:boolean=false;
   @Prop canRemind:boolean=false;
   @Prop reminder:boolean=false;
@@ -44,6 +45,8 @@ export struct DesktopControls {
   @State private selected:string='';
   @State private output:string='';
   @State private gap:boolean=false;
+  @State private logState:string='';
+  private reading?:DeskJob;
   private poll:number=-1;
   private generation:number=0;
   private changeDialog:CustomDialogController|undefined;
@@ -80,14 +83,48 @@ export struct DesktopControls {
     const action=this.controls.goal&&this.controls.goal.phase!=='complete'?'edit':'create';
     if(await this.client?.goal(action,this.objective)){this.editing=false;this.objective='';}
   }
-  private selectJob(id:string):void{
+  private resetOutput():void{
     clearTimeout(this.poll);this.generation++;
-    this.selected=this.selected===id?'':id;this.output='';this.gap=false;
-    if(this.selected)void this.readOutput(id,this.generation);
+    this.reading=undefined;this.selected='';this.output='';this.gap=false;this.logState='';
+  }
+  private observeJobs():void{
+    if(!this.reading)return;
+    const job=this.controls.jobs.find(item=>item.id===this.selected);
+    if(!job){this.resetOutput();return;}
+    if(!sameJobRun(this.reading,job)){
+      this.resetOutput();
+      this.selectJob(job);
+    }
+  }
+  private observeLink():void{
+    if(!this.reading)return;
+    if(!this.online){
+      clearTimeout(this.poll);this.generation++;
+      this.logState='offline';
+    }else if(this.logState==='offline'&&this.ready){
+      void this.client?.jobs();
+      this.retryOutput();
+    }
+  }
+  private selectJob(job:DeskJob):void{
+    const collapse=this.selected===job.id;
+    this.resetOutput();
+    if(collapse)return;
+    this.reading=job;this.selected=job.id;
+    this.retryOutput();
+  }
+  private retryOutput():void{
+    if(!this.reading)return;
+    if(!this.online){this.logState='offline';return;}
+    clearTimeout(this.poll);this.generation++;
+    this.output='';this.gap=false;this.logState='loading';
+    void this.readOutput(this.selected,this.generation);
   }
   private async readOutput(id:string,generation:number,from?:number):Promise<void>{
     const page=await this.client?.jobOutput(id,from);
-    if(!page||generation!==this.generation)return;
+    if(generation!==this.generation||!this.reading||id!==this.selected)return;
+    if(!page){this.logState=this.online?'failed':'offline';return;}
+    this.logState='ready';
     if(page.gap){this.output='';this.gap=true;}
     this.output+=page.text;
     if(page.running)this.poll=setTimeout(()=>{void this.readOutput(id,generation,page.next);},1000);
@@ -208,10 +245,21 @@ export struct DesktopControls {
         if(job.detail){this.caption({value:job.detail})}
       }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_surface_sunken'))
         .constraintSize({minHeight:S.MinTouchTarget}).accessibilityGroup(true).accessibilityText(job.label)
-        .borderRadius(R.Md).onClick(()=>this.selectJob(job.id))
+        .borderRadius(R.Md).onClick(()=>this.selectJob(job))
       if(this.selected===job.id){
+        if(terminalClosed(job)){this.caption({value:$r('app.string.terminal_session_closed')})}
         if(this.gap){this.caption({value:$r('app.string.desktop_job_output_gap')})}
-        this.caption({value:this.output||$r('app.string.desktop_job_output_empty')})
+        if(this.output&&(this.output.trim()||!terminalJob(job))){this.caption({value:this.output})}
+        else if(this.logState==='ready'){
+          this.caption({value:terminalJob(job)?$r('app.string.terminal_daemon_logs_empty'):$r('app.string.desktop_job_output_empty')})
+        }
+        if(this.logState==='loading'){this.caption({value:$r('app.string.desktop_loading')})}
+        if(this.logState==='failed'||this.logState==='offline'){
+          this.caption({value:this.logState==='failed'?$r('app.string.desktop_err_request_failed'):
+            (terminalJob(job)?$r('app.string.terminal_session_restarted'):$r('app.string.desktop_err_disconnected'))})
+          Button($r('app.string.desktop_retry')).id('desktop-job-log-retry').constraintSize({minHeight:S.MinTouchTarget})
+            .onClick(()=>{if(this.online)this.retryOutput();else this.client?.reconnect();})
+        }
         if(job.status==='running'){
           Button($r('app.string.action_stop'))
             .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.miuix_error')).constraintSize({minHeight:S.MinTouchTarget})

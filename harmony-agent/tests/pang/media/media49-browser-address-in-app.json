@@ -1,0 +1,172 @@
+{
+  "name": "media49-browser-address-in-app",
+  "page": "pages/FoundationPreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-chat-browser"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-forward",
+        "a11y": "前进",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Address"
+    },
+    {
+      "tap": {
+        "id": "browser-options"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-viewport-mode",
+        "text": "桌面版视图"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-close-menu"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-open-external",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "AddressOptions"
+    },
+    {
+      "tap": {
+        "id": "browser-viewport-mode"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "browser-viewport-mode"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Desktop"
+    },
+    {
+      "tap": {
+        "id": "browser-options"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-viewport-mode",
+        "text": "移动版视图"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "DesktopOptions"
+    },
+    {
+      "tap": {
+        "id": "browser-viewport-mode"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "browser-viewport-mode"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Mobile"
+    },
+    {
+      "tap": {
+        "id": "browser-address"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "browser-forward"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "browser-refresh"
+      }
+    },
+    {
+      "type": "weather tomorrow"
+    },
+    {
+      "waitFor": {
+        "id": "browser-address",
+        "text": "weather tomorrow"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Editing"
+    },
+    {
+      "tap": {
+        "id": "browser-options"
+      },
+      "settle": 1.4
+    },
+    {
+      "tap": {
+        "id": "browser-close-menu"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "browser-address"
+      }
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320
+  }
+}

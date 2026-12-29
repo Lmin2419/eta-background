@@ -22,14 +22,14 @@ LEGACY_PAGES = ("pages/FoundationPreview", "pages/PangLocalRolePreview", "pages/
 # Only explicitly reviewed own-app preview wrappers; no production or device route.
 LINE_PAGES = {
     "base": (),
-    "shell": ("pages/PangLaunchHomePreview", "pages/PangQueuePreview", "pages/PangQueueDraftPreview", "pages/PangLanguagePreferencePreview", "pages/PangAdaptiveWorkspacePreview","pages/PangSettingsGallery49","pages/PangHomeGallery49","pages/PangSidebarPreview49","pages/PangSearchGallery49"),
+    "shell": ("pages/PangLaunchHomePreview", "pages/PangQueuePreview", "pages/PangQueueDraftPreview", "pages/PangLanguagePreferencePreview", "pages/PangAdaptiveWorkspacePreview","pages/PangSettingsGallery49","pages/PangHomeGallery49","pages/PangSidebarPreview49","pages/PangSearchGallery49","pages/PangSafeModePreview49"),
     "chat": ("pages/PangContextRingPreview", "pages/PangThinkingPreview", "pages/PangCodeViewportPreview", "pages/PangPartialResponsePreview", "pages/PangMarkdownLinkPreview", "pages/PangMathOperatorPreview", "pages/PangCompactionSettingsInAppPreview", "pages/PangChatRecoveryPreview", "pages/PangSelectionCopyPreview", "pages/PangSelectionFailurePreview", "pages/PangSecureProfilePreview"),
     "model": ("pages/PangModelPickerProductPreview", "pages/PangModelPickerPreview", "pages/PangModelProviderPreview", "pages/PangModelPresetPreview", "pages/PangUsageCommonPreview", "pages/PangUsagePreview", "pages/PangModelCatalogPreview", "pages/PangModelContextPreview"),
     "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview", "pages/PangUsageGallery49", "pages/PangArtifactGallery49"),
-    "media": ("pages/PangSelectedPngPreview", "pages/PangSpeechRecoveryPreview"),
+    "media": ("pages/PangSelectedPngPreview", "pages/PangSpeechRecoveryPreview", "pages/PangBoundSpeechPreview", "pages/PangGeneratedPreview"),
     "tasks": ("pages/PangPersonalRemindersPreview",),
     "tools": ("pages/PangMcpSavedPreview","pages/PangSkillsGallery49"),
-    "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview", "pages/PangDesktopLinkedPreview"),
+    "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview", "pages/PangDesktopLinkedPreview", "pages/PangDesktopSchedulesReferencePreview", "pages/PangDesktopToolsReferencePreview"),
     "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview", "pages/PangCharacterGridPreview", "pages/PangMemorySeededLifecyclePreview", "pages/PangProjectHubArchivePreview", "pages/PangMemoryInAppPreview"),
 }
 

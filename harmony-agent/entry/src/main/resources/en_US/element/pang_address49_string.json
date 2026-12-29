@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "browser_stage_desktop_mode",
+      "value": "Desktop site"
+    },
+    {
+      "name": "browser_stage_mobile_mode",
+      "value": "Mobile site"
+    }
+  ]
+}

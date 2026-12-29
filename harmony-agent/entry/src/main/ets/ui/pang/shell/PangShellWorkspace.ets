@@ -1,3 +1,5 @@
+import { ScreenQuestionPill49 } from './ScreenQuestionPill49';
+import { AskCard49 } from './AskCard49';
 // Ported from AdaptiveWorkspace.kt and ui/app/AgentAppRoot.kt
 // @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -148,6 +150,11 @@ export struct PangShellWorkspace {
       }
       if(this.glowShape()!==2){
         RuntimeGlow49({shape:this.glowShape(),settings:this.state.appearance,seed:this.seed})
+      }
+      ScreenQuestionPill49({controller:this.controller,preview:this.preview,eligible:this.state.ready&&!this.state.busy&&
+        !this.state.ask&&!this.state.runningCount&&this.state.sheet==='none'})
+      if(this.state.ask){
+        AskCard49({view:this.state.ask,controller:this.controller,preview:this.preview,language:this.state.language})
       }
     }.width('100%').height('100%')
   }
