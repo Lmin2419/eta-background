@@ -174,5 +174,9 @@
   {
     "file": "shell49-ask-rewrite.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-shot-prompt.json",
+    "page": "pages/FoundationPreview"
   }
 ]

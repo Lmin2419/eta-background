@@ -1,0 +1,168 @@
+{
+  "name": "shell49-shot-prompt",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.2
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1.4
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.6,
+        "duration": 0.5
+      },
+      "only": "preview",
+      "settle": 1.3
+    },
+    {
+      "scrollTo": {
+        "id": "settings-shot"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "true"
+        },
+        "within": {
+          "id": "settings-shot"
+        }
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "ScreenQuestionOn"
+    },
+    {
+      "tap": {
+        "id": "settings-shot"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "false"
+        },
+        "within": {
+          "id": "settings-shot"
+        }
+      },
+      "timeout": 16
+    },
+    {
+      "back": true,
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "only": "preview"
+    },
+    {
+      "back": true,
+      "only": "preview",
+      "settle": 1.2
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1.4
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.6,
+        "duration": 0.5
+      },
+      "only": "preview",
+      "settle": 1.3
+    },
+    {
+      "scrollTo": {
+        "id": "settings-shot"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "false"
+        },
+        "within": {
+          "id": "settings-shot"
+        }
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "ScreenQuestionOff"
+    },
+    {
+      "tap": {
+        "id": "settings-shot"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "true"
+        },
+        "within": {
+          "id": "settings-shot"
+        }
+      },
+      "timeout": 16
+    }
+  ]
+}
