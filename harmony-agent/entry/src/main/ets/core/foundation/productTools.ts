@@ -4,7 +4,7 @@ import { HttpTransport, tool, field } from '../model';
 import { RenderPage } from '../eta/web/renderedWeb';
 import { WEB_TOOLS, WebTools } from '../webTools';
 import { WorkspaceBackend, WorkspaceTools, WORKSPACE_TOOLS } from '../workspace';
-import { SystemPort, SystemTools, SYSTEM_TOOLS } from '../systemTools';
+import { InvalidCalendarDraft, SystemPort, SystemTools, SYSTEM_TOOLS } from '../systemTools';
 import { ChatTools, chatToolNames, combineChatTools } from './chatTools';
 
 export type ApproveTool = (label:string,args:Record<string,unknown>)=>Promise<boolean>;
@@ -38,7 +38,11 @@ export function productTools(http:HttpTransport,system:SystemPort,files:Workspac
           return {ok:false,code:'DENIED',message:'未获用户确认，未执行'};
         control.check();
       }
-      return local.device.execute(name,args,control);
+      try{return await local.device.execute(name,args,control);}
+      catch(error){
+        if(error instanceof InvalidCalendarDraft)return {ok:false,code:'INVALID_CALENDAR_DRAFT',message:error.message};
+        throw error;
+      }
     }
   }},...enabledExtras])||{definitions:[],device:{invalidate(){},execute:async()=>({ok:false,code:'UNKNOWN_TOOL'})}};
 }

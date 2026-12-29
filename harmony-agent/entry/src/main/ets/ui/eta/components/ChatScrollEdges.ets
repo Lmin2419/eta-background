@@ -1,4 +1,4 @@
-// Ported from ui/components/TopBarBackdrop.kt @ bc970716 (fogBrush).
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/TopBarBackdrop.kt @ bc970716 (fogBrush).
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 
