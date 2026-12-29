@@ -42,3 +42,11 @@ export function barTabs(slots:readonly BarSlot[]):BarTab[]{
   for(const tab of slots)if(tab!==null)tabs.push(tab.toLowerCase() as BarTab);
   return tabs;
 }
+
+// AgentAppRoot.sidebarEntries: images, scheduled, skills, memory and
+// characters remain discoverable in More after being pinned.
+export function sidebarDestinations(encoded?:string):BarDestination[]{
+  const slots=decodeBar(encoded);
+  const core:BarDestination[]=['Projects','Desktop','Tasks'];
+  return [...core.filter(tab=>!slots.includes(tab)),'Images','Scheduled','Skills','Memory','Characters'];
+}

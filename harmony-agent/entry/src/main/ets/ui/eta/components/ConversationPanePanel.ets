@@ -126,7 +126,7 @@ struct ConversationPaneRow {
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       if(this.item.isActiveRun){Row(){}.width(M.ActiveDotSize).height(M.ActiveDotSize).borderRadius(M.ActiveDotSize/2).backgroundColor(this.runColors[2]||$r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
     }
-  }.width('100%').constraintSize({minHeight:this.quick?S.Dp48:M.RowMinHeight}).padding({left:this.quick?S.Dp12:M.RowHorizontalPadding,right:this.quick?S.Dp12:M.RowHorizontalPadding,top:this.quick?S.Dp10:M.RowVerticalPadding,bottom:this.quick?S.Dp10:M.RowVerticalPadding})
+  }.width('100%').constraintSize({minHeight:this.quick?45:M.RowMinHeight}).padding({left:this.quick?S.Dp12:M.RowHorizontalPadding,right:this.quick?S.Dp12:M.RowHorizontalPadding,top:this.quick?S.Dp10:M.RowVerticalPadding,bottom:this.quick?S.Dp10:M.RowVerticalPadding})
     .id('eta-conversation-row-'+this.item.id)
     // The platform reads the row description separately from its spoken label.
     .accessibilityLevel('yes').accessibilityDescription(this.item.title.trim()||this.item.preview)
@@ -205,7 +205,7 @@ export struct ConversationPanePanel {
         rowContent:(item:ConversationSummaryUi)=>{this.historyRow(item)},onBack:()=>this.onHistoryBack?.(),onArchiveMode:(archived:boolean)=>this.onArchiveMode?.(archived),
         onSearchChange:(query:string)=>this.controller?.searchHistoryConversations(query),onNew:()=>this.onNewHistoryConversation?.()})
     }else if(this.viewMode==='sidebar'&&this.onCloseSidebar&&this.onOpenHistory&&this.onOpenLocalSearch){
-      PangSidebar({groups:this.state.paneGroups,query:this.state.search,onFilter:(text:string)=>this.controller?.searchConversations(text),rowContent:(item:ConversationSummaryUi)=>{this.quickRow(item)},
+      PangSidebar({controller:this.controller,configured:this.state.appearance.barSlots,groups:this.state.paneGroups,query:this.state.search,onFilter:(text:string)=>this.controller?.searchConversations(text),rowContent:(item:ConversationSummaryUi)=>{this.quickRow(item)},
         onClose:()=>this.onCloseSidebar?.(),onOpenHistory:()=>this.onOpenHistory?.(),onOpenSearch:()=>this.onOpenLocalSearch?.(),onOpenGallery:this.onOpenGallery,
         onOpenSettings:()=>this.controller?.navigate('settings'),
         onNew:()=>{this.controller?.drawer(false);void this.controller?.newConversation();}})
