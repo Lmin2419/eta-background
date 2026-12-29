@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "command_skill_draft",
+      "value": "请使用「%1$s」帮我"
+    },
+    {
       "name": "fold37_recent",
       "value": "最近对话"
     }

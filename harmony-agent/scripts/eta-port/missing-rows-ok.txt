@@ -27,6 +27,37 @@ shared_folders_error_path_invalid Android Linux 挂载错误。系统选择器�
 shared_folders_error_limit 鸿蒙普通应用不能执行 Linux 挂载，不存在共享挂载数量限制。
 shared_folders_error_save 鸿蒙没有 Android 的 SharedFolderMounts。项目目录保存失败使用 project_save_failed。
 backup_restore_device_summary 换了说法。鸿蒙使用 pang49_backup_restore_device_summary 提醒检查本机通知和麦克风授权。Android 无障碍、悬浮窗、Root 与后台引擎部署在这里没有对应入口。
+# screens/settings/ThemePresetPreference.kt @ bc970716
+appearance_preset_classic 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+appearance_preset_celadon 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+appearance_preset_tide 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+appearance_preset_mulberry 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+theme_classic_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+theme_focus_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+theme_workspace_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+theme_journal_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+
+# app/hub/JournalHome.kt @ bc970716
+theme_journal_title 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_prev_month 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_prev_week 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_show_week 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_show_month 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_next_month 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_next_week 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_empty_day 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_day_with_entries 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+
+# app/hub/TaskBoardHome.kt @ bc970716
+theme_workspace_title 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
+board_all_tasks 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
+board_empty_running 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
+board_saved 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
+board_empty_saved 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
+
+# app/hub/FocusHome.kt @ bc970716
+focus_invite 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 CELADON 只由旧主题测试注入。
+
 # ScheduledTaskEditorScreen.kt
 scheduled_trigger_notification 鸿蒙读取其他应用通知需 ohos.permission.SUBSCRIBE_NOTIFICATION（system_basic），普通应用不能订阅通知事件。
 scheduled_notification_app_pick 鸿蒙读取其他应用通知需 ohos.permission.SUBSCRIBE_NOTIFICATION（system_basic），普通应用不能订阅通知事件。

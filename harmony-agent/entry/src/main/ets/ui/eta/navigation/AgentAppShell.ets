@@ -253,8 +253,8 @@ export struct AgentAppShell {
           else if (name === AppRouteName.Settings) { this.settingsContent('') }
           else if (destinationSettingsCategory(name)!=='') { this.settingsContent(destinationSettingsCategory(name)) }
           else if (name === 'PangLocalSearch') {
-            PangLocalSearch({conversations:this.state.conversations,availableSettingRows:availableShellSettingRows(this.settingAvailability()),resultQuery:this.state.search,
-              ready:this.state.ready,failed:false,onSearchChange:(query:string)=>this.controller?.searchConversations(query),
+            PangLocalSearch({controller:this.controller,conversations:this.state.conversations,availableSettingRows:availableShellSettingRows(this.settingAvailability()),resultQuery:this.state.search,
+              ready:this.state.ready,pending:this.controller?.searchPending()||false,failed:this.controller?.searchFailed()||false,onSearchChange:(query:string)=>this.controller?.searchConversations(query),
               onSelectConversation:(id:string)=>{void this.controller?.selectConversation(id);},
               onOpenSetting:(category:PangSettingsCategoryKey,row:string)=>this.openSearchSetting(category,row),onBack:()=>{this.controller?.back();}})
           }
