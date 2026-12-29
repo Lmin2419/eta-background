@@ -18,6 +18,7 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
     if(row.reasoning||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add({...thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply),elapsedSeconds:row.reasoningSeconds??null});
     // Optional display-only metadata; all execution/queue projections continue using the default empty map.
     for(const step of toolSteps?.get(row.id)||[])add({...step});
+    if(!row.active)for(const round of row.retryRounds||[])add(noticeMessage('assistant-'+row.id+'-retry-'+round,'ModelRetry'));
     const completion=completionFor(row,toolSteps?.get(row.id));
     const card=completion?{completion}:{};
     if(!row.deletedAssistant&&row.reply)add({...(completion?.outcome==='success'||!row.notice?card:{}),...agentMessage(row.id+'-assistant',row.reply,row.active),

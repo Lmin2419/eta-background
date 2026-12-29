@@ -38,7 +38,7 @@ export interface ChatTurn {
   replyCandidates?:RoleplayReplyRevision;questionCandidates?:RoleplayReplyRevision;
   rewriteTarget?:string;rewriteInterrupted?:boolean;
   savingsModelName?:string;savingsDefaultModelId?:string;
-  copiedTurn?:boolean;waitingNetwork?:boolean;
+  copiedTurn?:boolean;waitingNetwork?:boolean;retryRounds?:number[];
   id: string; request: string; reply: string; status: TurnStatus; mode: ConversationMode;
   modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;reasoningSeconds?:number;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;metrics?:TurnMetrics;contextUsageSource?:ContextUsageSource;
 }
@@ -149,6 +149,9 @@ export function parseConversationValue(value:unknown):ConversationDocument {
           t.deletedAssistant&&(t.reply!==''||!t.request||t.reasoning||t.usage||t.metrics||t.contextUsageSource))throw Error('消息缺失标记与内容不符');
       }
       if(t.reasoningSeconds!==undefined&&(!t.reasoning||typeof t.reasoningSeconds!=='number'||!Number.isSafeInteger(t.reasoningSeconds)||t.reasoningSeconds<0))throw Error('思考用时无效');
+      const retries=t.retryRounds;
+      if(retries!==undefined&&(!Array.isArray(retries)||t.waitingNetwork||!retries.length||
+        retries.some((round,i)=>!Number.isSafeInteger(round)||round<1||i>0&&round<=retries[i-1])))throw Error('重试记录无效');
       if(t.waitingNetwork!==undefined&&(t.waitingNetwork!==true||c.story||t.status!=='interrupted'||t.mode!=='chat'||
         !string(t.request).trim()||t.reply||steps.length||t.deletedUser||t.deletedAssistant||t.supplements||t.rewriteTarget))throw Error('待发送消息无效');
       if(t.rewriteTarget!==undefined&&(!c.story||t.status!=='running'||!turns.some(x=>x.id===t.rewriteTarget&&!x.deletedAssistant&&!!x.reply)))throw Error('角色改写目标无效');
@@ -159,6 +162,7 @@ export function parseConversationValue(value:unknown):ConversationDocument {
         ...(t.rewriteInterrupted===true?{rewriteInterrupted:true}:{}),
         ...(t.savingsModelName!==undefined?{savingsModelName:string(t.savingsModelName)}:{}),
         ...(t.savingsDefaultModelId!==undefined?{savingsDefaultModelId:string(t.savingsDefaultModelId)}:{}),
+        ...(Array.isArray(retries)?{retryRounds:retries.slice()}:{}),
         ...(t.waitingNetwork===true?{waitingNetwork:true}:{}),
         ...(t.copiedTurn===true?{copiedTurn:true}:{}),
         ...(typeof t.reasoningSeconds==='number'?{reasoningSeconds:t.reasoningSeconds}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
@@ -199,7 +203,7 @@ export function conversationContext(conversation:Conversation,contextWindow:numb
 }
 
 function copyTurn(t:ChatTurn):ChatTurn{
-  return {...t,...(t.replyCandidates?{replyCandidates:{...t.replyCandidates,candidates:t.replyCandidates.candidates.slice()}}:{}),
+  return {...t,...(t.retryRounds?{retryRounds:t.retryRounds.slice()}:{}),...(t.replyCandidates?{replyCandidates:{...t.replyCandidates,candidates:t.replyCandidates.candidates.slice()}}:{}),
     ...(t.questionCandidates?{questionCandidates:{...t.questionCandidates,candidates:t.questionCandidates.candidates.slice()}}:{}),steps:t.steps.map(s=>({...s})),...(t.attachments?{attachments:t.attachments.slice()}:{}),
     ...(t.supplements?{supplements:t.supplements.map(item=>({...item}))}:{}),...(t.usage?{usage:{...t.usage}}:{}),...(t.metrics?{metrics:{...t.metrics}}:{}),
     ...(t.contextUsageSource?{contextUsageSource:{...t.contextUsageSource}}:{})};
@@ -256,7 +260,12 @@ export class ConversationRepository {
   }
   acceptCommitted(raw:string):void{this.acceptDocument(parseConversationDocument(raw));}
   acceptDocument(document:ConversationDocument):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state={...document,conversations:document.conversations.map(c=>copyChat(c,'owner')),...(document.projects?{projects:document.projects.map(p=>({...p}))}:{})};this.durable=this.state;this.committedRevision++;this.loaded=true;this.changed();}
-  async annotate(id:string,turnId:string,meta:{revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource}):Promise<void>{return this.queue(async()=>{const next=this.edit(id,turnId),c=this.find(next,id),turn=c.turns.find(t=>t.id===turnId);if(!turn)throw new Error('轮次不存在');if(meta.revisionOf)turn.revisionOf=meta.revisionOf;if(meta.attachments)turn.attachments=meta.attachments.slice();
+  async annotate(id:string,turnId:string,meta:{retryRound?:number;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource}):Promise<void>{return this.queue(async()=>{const next=this.edit(id,turnId),c=this.find(next,id),turn=c.turns.find(t=>t.id===turnId);if(!turn)throw new Error('轮次不存在');if(meta.revisionOf)turn.revisionOf=meta.revisionOf;if(meta.attachments)turn.attachments=meta.attachments.slice();
+    if(meta.retryRound!==undefined){
+      const rounds=turn.retryRounds||[];
+      if(turn.status!=='running'||!Number.isSafeInteger(meta.retryRound)||meta.retryRound<=(rounds[rounds.length-1]||0))throw Error('重试记录无效');
+      turn.retryRounds=[...rounds,meta.retryRound];
+    }
     if(meta.usage){
       // The per-turn counters may accumulate multiple replies. A context-window comparison
       // requires one actual text response with its initiating source, not that aggregate.

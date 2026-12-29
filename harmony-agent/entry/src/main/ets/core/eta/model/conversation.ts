@@ -32,7 +32,7 @@ export interface AgentMessageUi extends MessageBase {
 export interface ThinkingMessageUi extends MessageBase { kind: 'thinking'; content: string; isStreaming: boolean; elapsedSeconds: number | null; collapsed: boolean; }
 export interface ToolActivityMessageUi extends MessageBase { workspace?:import('../../pang/chat/fileActivity').ActivityRef; kind: 'tool'; toolName: string; status: ToolActivityStatusUi; argumentsSummary: string; command: string | null; resultSummary: string | null; imageCount: number; }
 export interface ToolSummaryMessageUi extends MessageBase { kind: 'toolSummary'; tools: string[]; }
-export interface SystemNoticeMessageUi extends MessageBase { kind: 'notice'; code: SystemNoticeCode; detail: string | null; contextTokens: number | null; running: boolean; }
+export interface SystemNoticeMessageUi extends MessageBase { retrySeconds?:number;kind: 'notice'; code: SystemNoticeCode; detail: string | null; contextTokens: number | null; running: boolean; }
 export interface CapabilityUi { title: string; items: string[]; }
 export interface RunTraceMessageUi extends MessageBase { kind: 'trace'; capabilities: CapabilityUi[]; }
 export interface SuggestionChipsMessageUi extends MessageBase { kind: 'suggestions'; prompts: string[]; }

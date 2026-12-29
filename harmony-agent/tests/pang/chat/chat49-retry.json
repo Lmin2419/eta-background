@@ -1,0 +1,155 @@
+{
+  "name": "chat49-retry",
+  "page": "pages/PangNetworkPreview49",
+  "screen": {
+    "width": 822,
+    "height": 2060,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "preview-network-toggle"
+      },
+      "expectChange": false
+    },
+    {
+      "tap": {
+        "id": "preview-retry-delay"
+      },
+      "expectChange": false
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "offline-49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "offline-49"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "id": "chat-retry-now",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "chat-retry-seconds",
+        "contains": "秒后重试"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "contains": "列表第二项"
+      }
+    },
+    {
+      "screenshot": "waiting-before-retry"
+    },
+    {
+      "tap": {
+        "id": "chat-retry-now",
+        "enabled": true
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "chat-retry-now"
+      }
+    },
+    {
+      "screenshot": "recovered"
+    },
+    {
+      "waitFor": {
+        "text": "模型请求重试"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "offline-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "offline-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "模型请求重试"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "chat-retry-now"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-retry-seconds"
+      }
+    },
+    {
+      "screenshot": "archived-retry"
+    }
+  ]
+}

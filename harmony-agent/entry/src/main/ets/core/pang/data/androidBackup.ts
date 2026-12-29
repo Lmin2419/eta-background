@@ -155,6 +155,10 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
     revisions?.add(text(message.id),turn,type,content);
     if(waiting){
       turn.waitingNetwork=true;turn.status='interrupted';
+    }else if(type==='system_notice'&&content==='model_retry'){
+      if(turn.waitingNetwork)invalid();
+      const rounds=turn.retryRounds??=[];
+      rounds.push(rounds.length+1);
     }else if(type==='user')turn.request=content;
     else if(type==='assistant'){
       turn.reply+=(turn.reply?'\n':'')+content;
@@ -400,6 +404,7 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
       const question='message_'+String(messages);
       if(!t.deletedUser)await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images)},!!t.deletedAssistant);
       if(t.waitingNetwork){await append('system_notice','marker',{id:'offline37-'+question});continue;}
+      for(const _round of t.retryRounds||[])await append('system_notice','model_retry');
       if(t.reasoning)await append('thinking',t.reasoning,{elapsedSeconds:t.reasoningSeconds});
       for(const step of t.steps){
         const split=step.tool==='update_plan'?step.argsLength:undefined;

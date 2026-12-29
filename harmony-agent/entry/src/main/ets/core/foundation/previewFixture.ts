@@ -111,6 +111,7 @@ export interface PreviewServices {
   settingsGallery?:boolean;
   voice?:import('../speech/voiceSession').VoiceDevice;
   beforeLoad?:()=>void;
+  beforeStream?:()=>void;
   profileSecrets?:SecretStorage;
   observeChatRequest?:(prompt:string)=>void;
   beforeChatWrite?:(document:string)=>void;
@@ -155,6 +156,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     return { cancel: () => { cancelled = true; }, post: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] }),
       get: async () => JSON.stringify({ data: ['示例模型', '示例推理模型', '新增模型 A', '新增模型 B', '新增模型 C'].map(id => ({ id })) }),
       stream: async (_url, _headers, _body, chunk) => {
+        services.beforeStream?.();
         if((_body.includes('child49')||_body.includes('parallel49')||_body.includes('parallel-1')||_body.includes('行程助手')||_body.includes('天气助手')||_body.includes('child-search-49')||_body.includes('child-preview-49'))&&
           await previewChild(_body,chunk,()=>cancelled))return;
         const messages=array(object(JSON.parse(_body))?.messages);

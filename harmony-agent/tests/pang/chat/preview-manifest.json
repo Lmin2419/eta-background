@@ -258,5 +258,9 @@
   {
     "file": "chat49-network.json",
     "page": "pages/PangNetworkPreview49"
+  },
+  {
+    "file": "chat49-retry.json",
+    "page": "pages/PangNetworkPreview49"
   }
 ]

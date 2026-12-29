@@ -503,7 +503,19 @@ export struct ChatMessageItem {
       }else if(!this.replyPage?.prefix){
         Row().width('100%').height(52).hitTestBehavior(HitTestMode.None)
       }
-    }else if(this.message.kind==='notice'&&this.message.code==='Marker'&&this.message.id.startsWith('offline37-')){
+    }else if(this.message.kind==='notice'&&this.message.code==='ModelRetry'){
+      if(this.message.retrySeconds){
+        Row(){
+          Text($r('app.string.refine37_countdown',this.message.retrySeconds)).fontSize(13).fontFeature('tnum')
+            .fontColor($r('app.color.pang_text_secondary')).layoutWeight(1).id('chat-retry-seconds')
+          Button($r('app.string.refine37_now')).constraintSize({minHeight:44}).fontSize(15)
+            .padding({left:16,right:16,top:10,bottom:10}).id('chat-retry-now')
+            .onClick(()=>{this.controller?.runtime.retryNow(this.ownerId(),this.message.id);})
+        }.width('100%')
+      }else{
+        Text($r('app.string.system_notice_model_retry')).fontSize(13).fontColor($r('app.color.pang_text_secondary'))
+      }
+    }else if(this.message.kind==='notice'&&this.message.code==='Marker' &&this.message.id.startsWith('offline37-')){
       WaitingForNetwork({controller:this.controller,owner:this.ownerId(),marker:this.message.id,enabledAction:this.actionsEnabled})
     }else if(this.message.kind==='notice'){
       if(this.message.code!=='RuntimeFailed'||!this.content()){

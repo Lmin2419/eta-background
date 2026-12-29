@@ -23,15 +23,17 @@ import { ChatTools, chatToolNames, combineChatTools } from './chatTools';
 import { DiagnosticLog } from '../diagnostics';
 import { implementedProtocol } from '../eta/protocol/foundationProviderBridge';
 
+import { ChatRetryTransport, RetryTick } from '../pang/chat/retryCountdown';
 import type { HomeCompletion } from '../pang/shell/homeCompletion';
 export interface ChatActivity {
+  retry?:RetryTick;
   rewriteTarget?:string;
   plan?:import('../pang/chat/planTool').PlanProgress;
   id: string; conversationId: string; text: string; model: string;
   reply: string; reasoning: string; phase: string; error: string; active: boolean;
 }
 interface ChatPreferences extends RuntimePreferences { completionReview?: boolean; }
-interface Execution { activity: ChatActivity; run: ConversationRun; done: Promise<void>; admitted:Promise<void>; projection:FoundationRunProjection; stoppedByUser:boolean; acceptsSupplement?:boolean; transport?:LifecycleTextTransport }
+interface Execution { retry?:ChatRetryTransport;activity: ChatActivity; run: ConversationRun; done: Promise<void>; admitted:Promise<void>; projection:FoundationRunProjection; stoppedByUser:boolean; acceptsSupplement?:boolean; transport?:LifecycleTextTransport }
 
 /** A text run may finish a request it already issued, but cannot start another while hidden.
  * This guard deliberately preserves the optional streaming capability and transport cancellation.
@@ -116,6 +118,11 @@ export class FoundationChatRuntime {
   observeCompletions(listener:(notice:HomeCompletion)=>void):()=>void{
     this.completions.add(listener);return ()=>this.completions.delete(listener);
   }
+  retryNow(chat:string,id:string):boolean{
+    const current=this.executions.get(chat);
+    return !!(this.foreground&&chat===this.chats.selectedId&&current?.activity.active&&
+      current.activity.retry?.id===id&&current.retry?.now(id));
+  }
   activeCount(): number {return [...this.executions.values()].filter(e=>e.activity.active).length;}
   active(id?: string): boolean {
     return id ? Boolean(this.executions.get(id)?.activity.active) : [...this.executions.values()].some(e => e.activity.active);
@@ -167,6 +174,12 @@ export class FoundationChatRuntime {
         if(guidance&&snapshot.systemPrompt?.trim())snapshot.systemPrompt=snapshot.systemPrompt.trim()+'\n\n'+guidance;
         const transport = new LifecycleTextTransport(this.transport(), () => this.foreground,this.clock);
         execution.transport = transport;
+        const retry=new ChatRetryTransport(transport,activity.id,()=>!stopped&&activity.active&&this.foreground&&
+          activity.phase!=='正在整理上下文',value=>{
+          if(value)activity.retry=value;else delete activity.retry;
+          this.changed();
+        },this.clock()===0?Date.now:this.clock,round=>this.chats.annotate(conversationId,activity.id,{retryRound:round}));
+        execution.retry=retry;
         let childMessageId='';
         const base=enabled&&this.children?this.children.connect(conversationId,snapshot,this.profiles,
           ()=>new LifecycleTextTransport(this.transport(),()=>this.foreground),
@@ -176,7 +189,7 @@ export class FoundationChatRuntime {
           ]),local,()=>childMessageId,secrets):local;
         const tools=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
         if (stopped) throw new Error('CANCELLED');
-        loop = new AgentLoop(new OpenAIClient({ ...snapshot, elapsedClock:this.clock, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:rewrite?undefined:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, tools?.definitions||[]),
+        loop = new AgentLoop(new OpenAIClient({ ...snapshot, elapsedClock:this.clock, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:rewrite?undefined:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, retry, tools?.definitions||[]),
           tools?.device||new ChatDevice(), (event: RunEvent) => {
             if (stopped) return;
             if(event.kind==='tool'){

@@ -1,5 +1,6 @@
 // Preview-only network indicator. Uses the production shell and controller.
 // The control changes connectivity only. It cannot dispatch or confirm a turn.
+import { modelHttpFailure } from '../core/pang/model/networkFailure';
 import { previewController } from '../core/foundation/previewFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { NetworkAvailability } from '../core/pang/chat/network';
@@ -18,7 +19,12 @@ class NetworkFixture implements NetworkAvailability{
 @Component
 struct PangNetworkPreview49 {
   @Provide('pangWorkspaceState') private state:ShellState=emptyShellState();
-  private controller=previewController(false);
+  private nextWait:boolean=false;
+  private controller=previewController(false,undefined,{beforeStream:()=>{
+    if(!this.nextWait)return;
+    this.nextWait=false;
+    throw modelHttpFailure(429,'',60000);
+  }});
   private network:NetworkFixture=new NetworkFixture();
   private unsubscribe:()=>void=()=>{};
   aboutToAppear():void{
@@ -31,7 +37,10 @@ struct PangNetworkPreview49 {
   aboutToDisappear():void{this.unsubscribe();}
   build(){
     Column(){
-      Button('Network').id('preview-network-toggle').onClick(()=>this.network.toggle())
+      Row(){
+        Button('Network').id('preview-network-toggle').onClick(()=>this.network.toggle())
+        Button('Retry-After').id('preview-retry-delay').onClick(()=>{this.nextWait=true;})
+      }
       PangShellWorkspace({controller:this.controller,preview:true}).layoutWeight(1)
     }.width('100%').height('100%')
   }

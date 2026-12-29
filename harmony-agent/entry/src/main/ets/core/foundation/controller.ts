@@ -36,7 +36,7 @@ import { foundationChatMessages } from '../eta/foundationChatMessages';
 import { EtaMessageDefaults } from '../eta/tokens';
 import { chatToolSteps } from '../pang/chat/chatToolSteps';
 import { failedNoticeRetryAllowed, failedNoticeRetryEligible, ordinaryFailedRetryHistory, ordinaryFailedRetryNoticeIds } from '../pang/chat/failedNoticeRetry';
-import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
+import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, noticeMessage, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
 import { ConversationRepository, ConversationSummary, Conversation, ChatTurn, TurnStatus, statusLabel } from '../conversations';
 import { BackupPort, BackupPlan } from '../pang/data/androidBackup';
 import { DraftRepository } from '../drafts';
@@ -67,7 +67,7 @@ import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
 
 export interface MessageRow {
-  waitingNetwork?:boolean;
+  waitingNetwork?:boolean;retryRounds?:number[];
   candidateCount?:number;selectedCandidate?:number;roleReply?:boolean;rewriteInterrupted?:boolean;
   savingsModelName?:string;savingsDefaultModelId?:string;
   recheck?:boolean;
@@ -326,6 +326,7 @@ export class FoundationController {
     const presented=selected&&earlierTurns?{...selected,turns:selected.turns.slice(earlierTurns)}:selected;
     const latestReply=presented?.turns.slice().reverse().find(t=>!t.deletedAssistant&&!t.rewriteTarget&&!!t.reply.trim());
     const rows: MessageRow[] = (presented?.turns || []).filter(turn=>!turn.rewriteTarget).map((turn: ChatTurn): MessageRow => ({
+      ...(turn.retryRounds?{retryRounds:turn.retryRounds}:{}),
       ...(turn.waitingNetwork?{waitingNetwork:true}:{}),
       ...(selected?.story?{roleReply:true,candidateCount:turn.replyCandidates?.candidates.length,selectedCandidate:turn.replyCandidates?.selected,
         rewriteInterrupted:turn.rewriteInterrupted}:{}),
@@ -350,6 +351,7 @@ export class FoundationController {
       // The live text projection does not carry the durable turn journal counters.
       return m.kind==='assistant'&&live?.kind==='assistant'?{...live,usage:m.usage||live.usage,performance:m.performance,elapsedMs:m.elapsedMs,decodeMs:m.decodeMs,decodeTokens:m.decodeTokens}:live||m;
     });}
+    if(activity?.active&&activity.retry)messages.push({...noticeMessage(activity.retry.id,'ModelRetry'),retrySeconds:activity.retry.seconds});
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
     for(const key of this.messageCache.keys()) if(key!==id)this.messageCache.delete(key);
@@ -1331,7 +1333,7 @@ export class FoundationController {
     const c=this.ports.chats.get(id),state=emptyChatState();
     state.input=this.ports.drafts.message(id).text;state.isStreaming=this.runtime.active(id);
     state.queuedMessages=this.queueStates.get(id)||[];state.messageEdit=this.edits.get(id)||null;
-    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
+    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,...(t.retryRounds?{retryRounds:t.retryRounds}:{}),...(t.waitingNetwork?{waitingNetwork:true}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
     state.messages=foundationChatMessages(rows);
     for(const turn of c?.turns||[]){if(!turn.deletedUser)state.history.push(conversationMessage('user',turn.request));if(turn.reply&&!turn.deletedAssistant)state.history.push(conversationMessage('assistant',turn.reply));}
     state.journal=state.history;return state;

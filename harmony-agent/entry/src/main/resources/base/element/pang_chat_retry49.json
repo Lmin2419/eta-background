@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "refine37_countdown",
+      "value": "%1$d 秒后重试"
+    },
+    {
+      "name": "refine37_now",
+      "value": "现在重试"
+    }
+  ]
+}
