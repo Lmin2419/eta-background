@@ -206,7 +206,8 @@ export struct AgentChatInputBar {
           }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
             .accessibilityText($r('app.string.ui_cancel_edit_c698df')).onClick(()=>this.controller?.cancelMessageEdit())
         }
-        else { SelectedTextAttachmentButton({owner:this.state.chat.id,controller:this.controller}) }
+        else { SelectedTextAttachmentButton({owner:this.state.chat.id,controller:this.controller,
+          canAsk:!!this.text.trim(),onAsk:()=>{this.controller?.askDraft(this.state.chat.id,this.selectionStart,this.selectionEnd);}}) }
         if(this.home()&&this.state.picker.selectedModel){
           Row(){this.modelButton(true)}.layoutWeight(1)
         }else{Blank()}
