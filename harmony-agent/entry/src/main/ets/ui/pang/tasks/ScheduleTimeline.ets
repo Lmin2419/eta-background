@@ -4,6 +4,7 @@ import { TaskDraft, TaskRecord } from '../../../core/pang/tasks/scheduledTasks';
 import { timeLabel } from '../../../core/pang/tasks/schedule';
 import { PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { taskRecordText } from './TaskNotices';
+import { historyNotice } from '../../../core/pang/tasks/scheduleNotice';
 
 export function deliveryPolicy(task:TaskDraft):Resource{
   if(task.delivery==='silent')return $r('app.string.scheduled_delivery_badge_silent');
@@ -27,7 +28,7 @@ export function runState(run?:TaskRecord):Resource{
   switch(run.status){
     case 'running':return $r('app.string.scheduled_status_running');
     case 'completed':return run.outcome==='no_change'?$r('app.string.scheduled_status_no_change'):$r('app.string.scheduled_status_delivered');
-    case 'failed':return run.summary==='运行超时'?$r('app.string.scheduled_status_timeout'):$r('app.string.scheduled_status_failed');
+    case 'failed':return historyNotice(run)==='run_timeout'?$r('app.string.scheduled_status_timeout'):$r('app.string.scheduled_status_failed');
     case 'skipped':return $r('app.string.scheduled_status_skipped');
     default:return $r('app.string.scheduled_status_cancelled');
   }
