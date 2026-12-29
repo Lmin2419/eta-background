@@ -213,7 +213,7 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
     const name=text(g.name);
     if(name!==name.trim()||!name||Array.from(name).length>20||names.has(name.toLowerCase()))invalid();
     names.add(name.toLowerCase());
-    return {id:text(g.id),name,instructions:text(g.instructions),createdAt:time(g.created_at,now),updatedAt:time(g.updated_at,now)};
+    return {id:text(g.id),name,...(g.collapsed===true||g.collapsed===1?{collapsed:true}:{}),instructions:text(g.instructions),createdAt:time(g.created_at,now),updatedAt:time(g.updated_at,now)};
   });
   const perChat=new Map<string,JsonObject[]>();
   for(const m of ordered(doc.messages,'sortIndex')){
@@ -333,7 +333,7 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
     await out.write((providers++?',':'')+JSON.stringify({provider,models}));
   }
   const selected=profiles.profiles.find(p=>p.id===profiles.selectedId);
-  const conversationGroups=(chats.projects||[]).map((g,index)=>({id:g.id,name:g.name,instructions:g.instructions||'',sort_order:index,created_at:g.createdAt,updated_at:g.updatedAt}));
+  const conversationGroups=(chats.projects||[]).map((g,index)=>({id:g.id,name:g.name,...(g.collapsed?{collapsed:true}:{}),instructions:g.instructions||'',sort_order:index,created_at:g.createdAt,updated_at:g.updatedAt}));
   const subagentSettings=subagents?{modelId:modelIds.get(JSON.stringify([subagents.profile,subagents.model]))||null,
     reasoningEffort:subagents.effort||null,maxConcurrent:subagents.maxConcurrent,maxSteps:subagents.maxSteps}:null;
   const header={conversationGroups,subagentSettings,selectedProviderId:selected?.id,selectedModelId:selected?modelIds.get(JSON.stringify([selected.id,selected.model])):null,

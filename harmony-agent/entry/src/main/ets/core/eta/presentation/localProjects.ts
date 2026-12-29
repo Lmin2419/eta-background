@@ -3,7 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // Project instructions are app-local metadata. No working directory is mounted.
 import type { ConversationDocument } from '../../conversations';
-export interface LocalProject { instructions?:string; id: string; name: string; createdAt: number; updatedAt: number }
+export interface LocalProject { collapsed?:boolean; instructions?:string; id: string; name: string; createdAt: number; updatedAt: number }
 export interface LocalProjectSummary { id: string; name: string; updatedAt: number; conversationCount: number }
 export interface LocalProjectConversation { id: string; title: string; projectId: string | null; running: boolean }
 export interface LocalProjectDeletionTarget {
@@ -59,7 +59,8 @@ export function parseLocalProjects(value: unknown): LocalProject[] | undefined {
   for (const candidate of value) {
     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) throw Error('项目记录无效，已保留原文件');
     const item = candidate as Record<string,unknown>;
-    if (Object.keys(item).some(key => !['id','name','createdAt','updatedAt','instructions'].includes(key)) ||
+    if (Object.keys(item).some(key => !['id','name','createdAt','updatedAt','instructions','collapsed'].includes(key)) ||
+        item.collapsed!==undefined&&typeof item.collapsed!=='boolean'||
         typeof item.id !== 'string' || !item.id || item.id.length > 128 || ids.has(item.id) ||
         typeof item.name !== 'string' || validLocalProjectName(item.name) !== item.name ||
         typeof item.createdAt !== 'number' || !Number.isFinite(item.createdAt) || item.createdAt < 0 ||
@@ -67,7 +68,7 @@ export function parseLocalProjects(value: unknown): LocalProject[] | undefined {
       throw Error('项目记录无效，已保留原文件');
     ids.add(item.id);
     const instructions=validProjectInstructions(item.instructions);
-    result.push({id:item.id,name:item.name,createdAt:item.createdAt,updatedAt:item.updatedAt,...(instructions?{instructions}:{})});
+    result.push({...(item.collapsed?{collapsed:true}:{}),id:item.id,name:item.name,createdAt:item.createdAt,updatedAt:item.updatedAt,...(instructions?{instructions}:{})});
   }
   return result;
 }

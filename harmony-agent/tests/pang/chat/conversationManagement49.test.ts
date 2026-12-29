@@ -76,3 +76,35 @@ test('selection is scoped to visible rows, back cancels, and failed storage cann
   await c.flush();
   assert.throws(()=>parseConversationDocument(JSON.stringify({...sample(),recentlyDeleted:[item('bad')]})));
 });
+
+import { historySections,historyPage } from '../../../entry/src/main/ets/core/pang/chat/conversationPane';
+import {PaneDateContext,ConversationDrawerGroup} from '../../../entry/src/main/ets/core/eta/conversationDrawer';
+
+test('project folding survives reopening and does not hide a pin, filtered result, or empty header',async()=>{
+  const sql=new SqliteConversationConnection();
+  try{
+    const repo=fixture(sql);await repo.load();
+    const project=await repo.createLocalProject('Release');
+    await repo.changeList(['a','b'],'move',undefined,project);
+    await repo.changeList(['a'],'pin');await repo.toggleProjectCollapsed(project);
+    const opened=fixture(sql);await opened.load();
+    assert.equal(opened.projectFor(project)?.collapsed,true);
+    const now=Date.UTC(2026,2,4),day=86400000;
+    const context:PaneDateContext={now,locale:'en',timeZone:'UTC',use24HourClock:true,yesterdayLabel:'yesterday',recentLabel:'recent',
+      formatter:{calendarDate(ms){const date=new Date(ms);return {year:date.getUTCFullYear(),month:date.getUTCMonth()+1,day:date.getUTCDate()};},
+        format(){return '';},mediumDate(){return '';}}};
+    const rows=opened.list().map(c=>({id:c.id,title:c.title,preview:c.preview,projectId:c.projectId,isPinned:!!c.pinned,
+      isActiveRun:false,runStatus:null,timeLabel:'',updatedAtMillis:now}));
+    const extra=[1,7,8].map(n=>({...rows[2],id:'day'+n,projectId:undefined,isPinned:false,updatedAtMillis:now-day*n}));
+    const groups:ConversationDrawerGroup[]=[{id:'demo',section:'Today',label:'',items:rows.concat(extra)}];
+    const source=historySections(groups,'',false,opened.projectChoices(),context);
+    const page=historyPage(source,1);
+    assert.deepEqual(page.sections.map(section=>section.age||section.project?.name||section.header?.section),
+      ['Pinned','Release','today','yesterday','lastWeek','earlier']);
+    assert.equal(page.sections[1].count,1);
+    assert.deepEqual(page.sections.flatMap(s=>s.items).map(row=>row.id),['a','c','day1','day7','day8']);
+    assert.equal(historySections(groups,'query',false,opened.projectChoices(),context).sections[0].items.length,6);
+    await opened.toggleProjectCollapsed(project);assert.equal(opened.projectFor(project)?.collapsed,undefined);
+    assert.deepEqual(historySections(groups,'',false,opened.projectChoices(),context).sections[1].items.map(c=>c.id),['b']);
+  }finally{sql.close();}
+});

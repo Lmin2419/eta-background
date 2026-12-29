@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "eta_delete_count_body",
+      "value": "%1$d conversations and their messages will be deleted. This cannot be undone."
+    },
+    {
+      "name": "eta_earlier",
+      "value": "Earlier"
+    },
+    {
+      "name": "eta_group_collapsed",
+      "value": "Collapsed"
+    },
+    {
+      "name": "eta_group_count",
+      "value": "%1$s · %2$d"
+    },
+    {
+      "name": "eta_group_expanded",
+      "value": "Expanded"
+    },
+    {
+      "name": "eta_last_week",
+      "value": "Last 7 days"
+    },
+    {
+      "name": "eta_yesterday",
+      "value": "Yesterday"
+    },
+    {
+      "name": "hig_recently_deleted",
+      "value": "Recently Deleted"
+    },
+    {
+      "name": "hig_restore",
+      "value": "Restore"
+    },
+    {
+      "name": "hig_trash_delete_all",
+      "value": "Delete All"
+    },
+    {
+      "name": "hig_trash_empty",
+      "value": "No deleted chats"
+    }
+  ]
+}

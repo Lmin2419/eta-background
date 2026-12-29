@@ -466,8 +466,11 @@ export class FoundationController {
   }
   private paneGroups(summaries:ConversationSummary[]):ConversationDrawerGroup[]{
     if(!this.ready||!this.ports.paneDate)return [];const context=this.ports.paneDate();
-    const values:ConversationSummaryUi[]=summaries.map(c=>({id:c.id,title:c.title,preview:c.preview,updatedAtMillis:c.updatedAt,timeLabel:conversationTimeLabel(c.updatedAt,context),isActiveRun:this.runtime.active(c.id),runStatus:this.runtime.active(c.id)?this.runtime.activity(c.id)?.phase||null:null,isPinned:Boolean(c.pinned),isArchived:Boolean(c.archived)}));
+    const values:ConversationSummaryUi[]=summaries.map(c=>({id:c.id,projectId:c.projectId,title:c.title,preview:c.preview,updatedAtMillis:c.updatedAt,timeLabel:conversationTimeLabel(c.updatedAt,context),isActiveRun:this.runtime.active(c.id),runStatus:this.runtime.active(c.id)?this.runtime.activity(c.id)?.phase||null:null,isPinned:Boolean(c.pinned),isArchived:Boolean(c.archived)}));
     return groupForDrawer(values,context);
+  }
+  async togglePaneGroup(id:string):Promise<boolean>{
+    return this.action(()=>this.ports.chats.toggleProjectCollapsed(id));
   }
   selectPaneRows(ids:readonly string[],archived:boolean):void{
     if(this.busy||!this.ready)return;

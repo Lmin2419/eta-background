@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "eta_delete_count_body",
+      "value": "將刪除 %1$d 個對話及其訊息，此操作無法復原。"
+    },
+    {
+      "name": "eta_earlier",
+      "value": "更早"
+    },
+    {
+      "name": "eta_group_collapsed",
+      "value": "已摺疊"
+    },
+    {
+      "name": "eta_group_count",
+      "value": "%1$s · %2$d"
+    },
+    {
+      "name": "eta_group_expanded",
+      "value": "已展開"
+    },
+    {
+      "name": "eta_last_week",
+      "value": "7 天內"
+    },
+    {
+      "name": "eta_yesterday",
+      "value": "昨天"
+    },
+    {
+      "name": "hig_recently_deleted",
+      "value": "最近刪除"
+    },
+    {
+      "name": "hig_restore",
+      "value": "還原"
+    },
+    {
+      "name": "hig_trash_delete_all",
+      "value": "全部刪除"
+    },
+    {
+      "name": "hig_trash_empty",
+      "value": "沒有已刪除的對話"
+    }
+  ]
+}

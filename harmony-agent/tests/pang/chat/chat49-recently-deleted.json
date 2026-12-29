@@ -1,0 +1,265 @@
+{
+  "name": "chat49-recently-deleted",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "restore49"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "restore49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "longPress": {
+        "text": "restore49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "id": "pane-select-multiple"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-select-multiple"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pane-selection-count",
+        "text": "已选 1 个"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-selection-delete"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "删除 1 个对话？"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pane-selection-delete-confirm"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "text": "restore49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-history-open"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-view-all"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pane-recently-deleted"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-recently-deleted"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pane-trash-sheet"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "删除的对话会保留 30 天。"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "text": "restore49"
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "trash-after-reopen"
+    },
+    {
+      "tap": {
+        "id": "pane-trash-purge-all"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "将删除 1 个对话及其消息，此操作无法撤销。"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pane-selection-delete-cancel"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "restore49"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "text": "恢复"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pane-trash-empty"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "trash-empty"
+    },
+    {
+      "tap": {
+        "id": "pane-trash-close"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "restore49",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "tap": {
+        "text": "restore49",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "text": "restore49",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "restored-turn"
+    }
+  ]
+}

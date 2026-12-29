@@ -36,7 +36,7 @@ export struct PaneDeleteDialog {
   }
   build(){
     EtaDialogContent({title:$r('app.string.eta_delete_count_title',this.count),
-      summary:$r('app.string.hig_trash_retention'),content:()=>{this.actions();}})
+      summary:this.permanent?$r('app.string.eta_delete_count_body',this.count):$r('app.string.hig_trash_retention'),content:()=>{this.actions();}})
   }
 }
 @Component

@@ -218,7 +218,7 @@ export struct ConversationPanePanel {
   }
   @Builder private pane(){
     if(this.viewMode!=='sidebar'&&this.onHistoryBack&&this.onArchiveMode&&this.onNewHistoryConversation){
-      PangConversationHistory({groups:this.state.paneGroups,searchQuery:this.state.search,archived:this.viewMode==='archive',
+      PangConversationHistory({controller:this.controller,groups:this.state.paneGroups,searchQuery:this.state.search,archived:this.viewMode==='archive',
         rowContent:(item:ConversationSummaryUi)=>{this.historyRow(item)},onBack:()=>this.onHistoryBack?.(),onArchiveMode:(archived:boolean)=>this.onArchiveMode?.(archived),
         onSearchChange:(query:string)=>this.controller?.searchHistoryConversations(query),onNew:()=>this.onNewHistoryConversation?.()})
     }else if(this.viewMode==='sidebar'&&this.onCloseSidebar&&this.onOpenHistory&&this.onOpenLocalSearch){
