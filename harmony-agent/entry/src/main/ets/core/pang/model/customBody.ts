@@ -11,6 +11,26 @@ const protectedKeys=new Set(['model','stream','messages','input','contents','ins
 const thinkingKeys=new Set(['thinking','thinking_budget','thinking_level','thinking_summaries','reasoning','reasoning_effort',
   'reasoning_budget','reasoning_max_tokens','enable_thinking','thinkingconfig','thinking_config']);
 function thinking(key:string):boolean{return thinkingKeys.has(key.trim().toLowerCase().replace(/-/g,'_'));}
+// CustomBodyFilter traverses both JSON arrays and maps. Inspect parsed
+// values, never free text. Request filtering only touches the fresh parse.
+function walkThinking(body:JsonObject,remove:boolean):boolean{
+  let found=false;
+  const pending:unknown[]=[body];
+  while(pending.length){
+    const item=pending.pop();
+    if(Array.isArray(item)){for(const value of item)pending.push(value);continue;}
+    const row=object(item);
+    if(!row)continue;
+    for(const key of Object.keys(row)){
+      if(thinking(key)){
+        found=true;
+        if(!remove)return true;
+        delete row[key];
+      }else pending.push(row[key]);
+    }
+  }
+  return found;
+}
 export interface ModelBody{id:string;json:string}
 export interface RequestBodies{customBody?:string;modelBodies?:ModelBody[]}
 type BodyIssueKind='size'|'json'|'object'|'blank'|'protected'|'number';
@@ -47,14 +67,14 @@ export function parseBody(raw=''):JsonObject{
 export interface RequestBodySummary {count:number;issue?:BodyIssue;thinking:boolean}
 export function requestBodySummary(raw:string):RequestBodySummary{
   try{
-    const fields=Object.keys(parseBody(raw));
-    return {count:fields.length,thinking:fields.some(thinking)};
+    const body=parseBody(raw);
+    return {count:Object.keys(body).length,thinking:walkThinking(body,false)};
   }catch(error){
     return {count:0,thinking:false,issue:error instanceof BodyIssue?error:new BodyIssue('json','自定义请求体不是合法的 JSON')};
   }
 }
 export function customBodyError(raw:string):string{try{parseBody(raw);return '';}catch(e){return (e as Error).message;}}
-export function hasThinkingKeys(raw:string):boolean{try{return Object.keys(parseBody(raw)).some(thinking);}catch(_){return false;}}
+export function hasThinkingKeys(raw:string):boolean{return requestBodySummary(raw).thinking;}
 export function formattedBody(raw:string):string{
   const body=parseBody(raw),pretty=JSON.stringify(body,null,2);
   return !Object.keys(body).length?'':utf8Size(pretty)<=16384?pretty:raw;
@@ -70,15 +90,9 @@ export function requestBody(settings:ModelSettings):CustomBody[]{
   const model=settings.modelBodies?.find(row=>row.id===settings.model);
   const merged={...parseBody(settings.customBody),...parseBody(model?.json)};
   const allow=settings.thinkingEnabled!==false&&(!settings.reasoningEffort||settings.reasoningEffort==='default');
+  if(!allow)walkThinking(merged,true);
   const result:CustomBody[]=[];
-  for(const [key,value] of Object.entries(merged)){
-    if(!allow&&thinking(key))continue;
-    const config=object(value);
-    if(!allow&&config&&(key==='generation_config'||key==='generationConfig')){
-      for(const field of Object.keys(config))if(thinking(field))delete config[field];
-    }
-    result.push({key,value});
-  }
+  for(const [key,value] of Object.entries(merged))result.push({key,value});
   return result;
 }
 /** Extension values live in ASSET, like custom headers. Avoid splitting surrogate pairs between records. */

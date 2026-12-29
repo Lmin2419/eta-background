@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_custom_body_thinking_disabled_hint",
+      "value": "Contains thinking parameters. Turn on Thinking above and keep the Default effort, or they'll be removed when sending."
+    }
+  ]
+}
