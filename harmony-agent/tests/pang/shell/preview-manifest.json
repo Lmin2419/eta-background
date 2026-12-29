@@ -122,5 +122,13 @@
   {
     "file": "shell49-sidebar-gallery.json",
     "page": "pages/PangSettingsGallery49"
+  },
+  {
+    "file": "shell49-home-running.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-home-gallery.json",
+    "page": "pages/PangHomeGallery49"
   }
 ]

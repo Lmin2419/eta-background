@@ -107,6 +107,7 @@ export function previewTerminalChunk(body:string):string{
 export interface PreviewServices {
   localMemory?:import('../eta/memory/agentMemoryRepository').AgentMemoryRepository;
   settingsGallery?:boolean;
+  voice?:import('../speech/voiceSession').VoiceDevice;
   beforeLoad?:()=>void;
   profileSecrets?:SecretStorage;
   observeChatRequest?:(prompt:string)=>void;
@@ -190,6 +191,10 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(prompt==='work-48'||prompt==='stop-48'||prompt==='lost-48'){
           chunk('data: '+JSON.stringify({choices:[{delta:{reasoning_content:'Recorded thought 48.'},finish_reason:null}]})+'\n\n');
         }
+        if(prompt==='running-strip-49'){
+          chunk('data: '+JSON.stringify({choices:[{delta:{content:'Preparing\nCollecting sources'},finish_reason:null}]})+'\n\n');
+          for(let i=0;i<240&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
+        }
         for (const text of previewReplyChunks(_body)) {
           // Keep the second delta pending while the user stops generation.
           if(prompt==='stop-48'&&text.startsWith('\n\n')){
@@ -247,7 +252,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       }
     },
     selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
-    voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
+    voice:services.voice,voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     // The home journey must have the same route as the app, with predictable
     // offline refresh and no credentials or HTTP in the preview environment.
     communityCatalog:readCatalog?new CommunityCatalogRepository({
