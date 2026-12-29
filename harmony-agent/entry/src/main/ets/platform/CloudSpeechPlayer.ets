@@ -1,6 +1,8 @@
 // Harmony adapter for Android agent/voice/{SpeechPlaybackController,SpeechPcmOutput}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { audio } from '@kit.AudioKit';
+import { QwenSpeechSocket } from './QwenSpeechSocket';
+import { SpeechBuffers,qwenStreamModel } from '../core/speech/realtimeTts';
 import { http } from '@kit.NetworkKit';
 import { common } from '@kit.AbilityKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
@@ -18,6 +20,7 @@ export class CloudSpeechPlayer {
   private diagnostics?:DiagnosticLog;
   private generation:number=0;
   private active:http.HttpRequest|undefined=undefined;
+  private session:QwenSpeechSocket|undefined=undefined;
   private renderer:audio.AudioRenderer|undefined=undefined;
   private paused:boolean=false;
   private playing:boolean=false;
@@ -54,7 +57,39 @@ export class CloudSpeechPlayer {
     try{renderer.off('writeData');}catch(_){}
     try{await renderer.release();}catch(_){this.diagnostics?.record('app','speech.tts.release');}
   }
-  private async output(pcm:Uint8Array,token:number):Promise<void>{
+  private async stream(config:TtsConnection,text:string,token:number):Promise<boolean>{
+    // As in SpeechPlaybackController, HTTP fallback is allowed only before
+    // receiving a single audio frame. Never speak an already heard prefix twice.
+    const socket=new QwenSpeechSocket(),queue=new SpeechBuffers();
+    this.session=socket;
+    let produced=false,playbackFailed=false;
+    let playback:Promise<void>=Promise.resolve();
+    try{
+      try{
+        await socket.run(config,text,(bytes:Uint8Array)=>{
+          if(token!==this.generation){bytes.fill(0);return;}
+          queue.feed(bytes);
+          if(!produced){
+            produced=true;
+            playback=this.output(queue,token).catch(()=>{playbackFailed=true;socket.close('tts playback');});
+          }
+        });
+      }finally{
+        queue.finish();
+        if(this.session===socket)this.session=undefined;
+        socket.close();
+        await playback;
+      }
+      if(playbackFailed)throw Error('tts playback');
+      return true;
+    }catch(e){
+      if(token!==this.generation)return true;
+      if(produced)throw Error((e as Error).message||'tts provider');
+      this.diagnostics?.record('http','speech.tts.websocket.fallback','qwen');
+      return false;
+    }finally{queue.clear();}
+  }
+  private async output(pcm:Uint8Array|SpeechBuffers,token:number):Promise<void>{
     const renderer=await audio.createAudioRenderer({
       streamInfo:{samplingRate:audio.AudioSamplingRate.SAMPLE_RATE_24000,channels:audio.AudioChannel.CHANNEL_1,
         sampleFormat:audio.AudioSampleFormat.SAMPLE_FORMAT_S16LE,encodingType:audio.AudioEncodingType.ENCODING_TYPE_RAW},
@@ -67,7 +102,13 @@ export class CloudSpeechPlayer {
       let consumed:()=>void=()=>{};
       const done=new Promise<void>(resolve=>{consumed=resolve;this.releaseWait=resolve;});
       renderer.on('writeData',(buffer:ArrayBuffer):audio.AudioDataCallbackResult=>{
-        if(token!==this.generation||this.paused||cursor>=pcm.length)return audio.AudioDataCallbackResult.INVALID;
+        if(token!==this.generation||this.paused)return audio.AudioDataCallbackResult.INVALID;
+        if(pcm instanceof SpeechBuffers){
+          const filled=pcm.read(new Uint8Array(buffer));
+          if(pcm.drained)setTimeout(consumed,0);
+          return filled?audio.AudioDataCallbackResult.VALID:audio.AudioDataCallbackResult.INVALID;
+        }
+        if(cursor>=pcm.length)return audio.AudioDataCallbackResult.INVALID;
         const output=new Uint8Array(buffer),count=Math.min(output.length,pcm.length-cursor);
         output.set(pcm.subarray(cursor,cursor+count));cursor+=count;
         if(cursor===pcm.length){
@@ -91,9 +132,15 @@ export class CloudSpeechPlayer {
     }
   }
   private failure(provider:TtsProvider,code:string):Resource{
+    if(code==='tts playback')return $r('app.string.voice_i18n_audio_playback_failed');
+    if(code==='tts timeout')return $r('app.string.voice_i18n_service_timeout');
+    if(code==='tts ended')return $r('app.string.voice_i18n_qwen_tts_connection_ended_early');
+    if(code==='tts provider')return $r('app.string.voice_i18n_qwen_tts_stream_failed');
     if(code==='tts incomplete')return $r('app.string.voice_i18n_audio_incomplete');
     if(code==='tts format'||code==='tts audio')return $r('app.string.voice_i18n_audio_format_or_length_invalid');
     if(code==='tts filter')return $r('app.string.voice_i18n_mimo_tts_content_filter');
+    if(provider==='qwen')return $r('app.string.voice_i18n_qwen_tts_failed');
+    if(provider==='doubao')return $r('app.string.voice_i18n_doubao_tts_stream_failed');
     if(provider==='gemini')return $r('app.string.voice_i18n_gemini_tts_failed');
     if(provider==='minimax')return $r('app.string.voice_i18n_minimax_tts_invalid_config');
     if(provider==='deepseek')return $r('app.string.voice_i18n_deepseek_tts_invalid_input');
@@ -109,7 +156,10 @@ export class CloudSpeechPlayer {
       const config=await this.store.effectiveTts(provider,preview);
       const chunks=ttsChunks(text);
       if(!chunks.length)throw Error('tts empty');
-      for(let i=0;i<chunks.length;i++){
+      if(token!==this.generation)return;
+      stage='request';
+      const streamed=provider==='qwen'&&!!qwenStreamModel(config)&&await this.stream(config,text,token);
+      for(let i=0;!streamed&&i<chunks.length;i++){
         if(token!==this.generation)return;
         if(this.paused)await new Promise<void>(resolve=>{this.releaseWait=resolve;});
         if(token!==this.generation)return;
@@ -140,6 +190,7 @@ export class CloudSpeechPlayer {
   }
   stop():void{
     this.generation++;
+    this.session?.close();this.session=undefined;
     this.paused=false;this.playing=false;
     this.releaseWait();this.releaseWait=()=>{};this.status=()=>{};
     try{this.active?.destroy();}catch(_){}

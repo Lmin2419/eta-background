@@ -1,0 +1,88 @@
+{
+  "string": [
+    {
+      "name": "speech_minimax_26_hd",
+      "value": "Speech 2.6 HD · 品质优先"
+    },
+    {
+      "name": "speech_minimax_26_turbo",
+      "value": "Speech 2.6 Turbo · 响应更快"
+    },
+    {
+      "name": "speech_model_doubao_tts_2",
+      "value": "豆包语音合成 2.0"
+    },
+    {
+      "name": "speech_model_doubao_tts_3",
+      "value": "豆包语音合成 3.0"
+    },
+    {
+      "name": "speech_model_doubao_tts_icl_2",
+      "value": "豆包声音复刻 2.0"
+    },
+    {
+      "name": "speech_model_mimo_asr_v25",
+      "value": "MiMo V2.5 ASR"
+    },
+    {
+      "name": "speech_model_mimo_tts_v25",
+      "value": "MiMo V2.5 TTS"
+    },
+    {
+      "name": "speech_model_openai_asr_gpt4o_mini",
+      "value": "GPT-4o Mini Transcribe"
+    },
+    {
+      "name": "speech_model_openai_asr_gpt_transcribe",
+      "value": "GPT Transcribe"
+    },
+    {
+      "name": "speech_model_openai_asr_whisper1",
+      "value": "Whisper 1"
+    },
+    {
+      "name": "speech_model_openai_tts_1",
+      "value": "TTS-1"
+    },
+    {
+      "name": "speech_model_openai_tts_1_hd",
+      "value": "TTS-1 HD"
+    },
+    {
+      "name": "speech_model_openai_tts_gpt4o_mini",
+      "value": "GPT-4o Mini TTS"
+    },
+    {
+      "name": "speech_model_qwen_tts_flash",
+      "value": "Qwen3 TTS Flash"
+    },
+    {
+      "name": "speech_model_qwen_tts_instruct_flash",
+      "value": "Qwen3 TTS Instruct Flash"
+    },
+    {
+      "name": "speech_qwen_stream_model_hint",
+      "value": "实时模型 ID（可选，留空跳过 WebSocket 会话）"
+    },
+    {
+      "name": "voice_i18n_audio_playback_failed",
+      "value": "音频播放失败"
+    },
+    {
+      "name": "voice_i18n_doubao_tts_stream_failed",
+      "value": "豆包语音合成失败，请检查音色和服务配置"
+    },
+    {
+      "name": "voice_i18n_qwen_tts_connection_ended_early",
+      "value": "千问语音合成连接提前结束"
+    },
+    {
+      "name": "voice_i18n_qwen_tts_failed",
+      "value": "千问语音合成失败，请检查配置"
+    },
+    {
+      "name": "voice_i18n_qwen_tts_stream_failed",
+      "value": "千问语音合成失败，请检查模型权限和配置"
+    }
+  ]
+}
