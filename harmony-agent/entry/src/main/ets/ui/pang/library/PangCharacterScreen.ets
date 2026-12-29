@@ -7,6 +7,9 @@ import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { CharacterDraft,CharacterField,editCharacter,writeCharacter } from '../../../core/pang/library/characterDraft';
 import { defaultCharacter } from '../../../core/pang/library/defaultCharacter';
 import { EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
+import { CardFormat } from '../../../core/pang/library/characterExport';
+import { saveCharacter } from '../../../platform/CharacterExport';
+import { CharacterSharePreference } from './CharacterSharePreference';
 import { CharacterImportActions } from './CharacterImportDialog';
 import { CharacterEditorFields,CharacterFieldPage } from './CharacterEditorFields';
 import { BookDraft, editBook, writeBook } from '../../../core/pang/library/worldbook';
@@ -312,7 +315,7 @@ export struct PangCharacterScreen {
  }
  @Builder private grid(){Column({space:12}){
     ForEach(characterTileRows(this.records,this.query,this.columns()),(row:CharacterTileRow)=>{Row({space:12}){ForEach(row.tiles,(tile:CharacterTile)=>{if(tile.kind==='create'){this.addTile()}else if(tile.record){this.portrait(tile.record)}else{Blank().layoutWeight(1)}},(tile:CharacterTile)=>tile.key)}.width('100%')},(row:CharacterTileRow)=>row.key+':'+this.columns().toString())
-  }.width('100%').onAreaChange((_old,area)=>{const width=Number(area.width);if(Number.isFinite(width)&&width>0&&width!==this.measuredWidth)this.measuredWidth=width;this.refreshScale()})}
+  }.width('100%')}
  @Builder private empty(){
    Column({space:S.Md}){
      Image(this.records.length?$r('app.media.ic_rounded_search_off'):$r('app.media.ic_rounded_theater_comedy'))
@@ -358,25 +361,28 @@ export struct PangCharacterScreen {
      if(this.focusedSearch){
        EtaTextButton({controlId:'character-search-cancel',ghost:true,text:$r('app.string.action_cancel'),onAction:()=>this.resetSearch()})
      }
-   }.width('100%')
-   if(this.available){
-     if(filteredLocalCharacters(this.records,this.query).length===0){this.empty()}else{this.grid()}
-   }else if(this.busy){
-     this.loadingLibrary()
-   }else{
-     Text($r('app.string.character_error_load_library')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))
-     EtaTextButton({text:$r('app.string.pang_role_retry'),controlId:'character-load-again',onAction:()=>{void this.load();}})
-   }
-   if(this.controller){
-     Column(){
-       Text($r('app.string.character_library_section_mine')).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
-         .padding({top:S.Xs,bottom:6,left:S.Lg,right:S.Lg}).fontColor($r('app.color.pang_text_secondary')).width('100%')
+   }.width('100%').onAreaChange((_old,area)=>{const width=Number(area.width);if(Number.isFinite(width)&&width>0&&width!==this.measuredWidth)this.measuredWidth=width;this.refreshScale()})
+   // Measure the stable search row first. Never flash a guessed two-column grid.
+   if(this.measuredWidth>0){
+     if(this.available){
+       if(filteredLocalCharacters(this.records,this.query).length===0){this.empty()}else{this.grid()}
+     }else if(this.busy){
+       this.loadingLibrary()
+     }else{
+       Text($r('app.string.character_error_load_library')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))
+       EtaTextButton({text:$r('app.string.pang_role_retry'),controlId:'character-load-again',onAction:()=>{void this.load();}})
+     }
+     if(this.controller){
        Column(){
-         EtaArrowPreference({controlId:'character-persona-entry',title:$r('app.string.character_persona_title'),
-           summary:$r('app.string.character_persona_entry_summary'),hasLeading:true,startAction:()=>{this.identityIcon();},
-           onAction:()=>{this.controller?.openLinePage('CharacterPersona');}})
-       }.width('100%').padding({top:1,bottom:3}).id('character-persona-group').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
-     }.width('100%')
+         Text($r('app.string.character_library_section_mine')).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+           .padding({top:S.Xs,bottom:6,left:S.Lg,right:S.Lg}).fontColor($r('app.color.pang_text_secondary')).width('100%')
+         Column(){
+           EtaArrowPreference({controlId:'character-persona-entry',title:$r('app.string.character_persona_title'),
+             summary:$r('app.string.character_persona_entry_summary'),hasLeading:true,startAction:()=>{this.identityIcon();},
+             onAction:()=>{this.controller?.openLinePage('CharacterPersona');}})
+         }.width('100%').padding({top:1,bottom:3}).id('character-persona-group').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
+       }.width('100%')
+     }
    }
  }
  @Builder private profileRow(label:Resource,action:()=>void,destructive:boolean=false){Row(){Text(label).fontSize(T.Body).fontColor(destructive?$r('app.color.pang_danger'):$r('app.color.pang_text_primary')).layoutWeight(1);if(!destructive){Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))}}.width('100%').constraintSize({minHeight:48}).padding({left:16,right:16,top:8,bottom:8}).enabled(!this.busy).onClick(action)}
@@ -467,6 +473,33 @@ export struct PangCharacterScreen {
          .background(this.heroBackground()).clip(true).id('character-hero')
    }
  }
+ private outcome(value:Resource):void{
+   this.notice=value;
+   try{this.getUIContext().getPromptAction().showToast({message:value});}catch(_){}
+ }
+ private async exportCharacter(format:CardFormat):Promise<void>{
+   const source=this.selected,repository=this.repository,version=this.generation;
+   if(this.busy||!source||!repository)return;
+   this.busy=true;this.notice=null;
+   let stage='character.export.load';
+   try{
+     const records=await repository.list();
+     const role=records.find(row=>row.id===source.id);
+     if(!role)throw Error('character missing');
+     if(this.generation!==version||!this.activeRoute)return;
+     stage='character.export.'+format;
+     const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
+     const uri=roleThumbnail(this.controller?.ports.attachments,role.id,role.avatarKey);
+     const done=await saveCharacter(context,role,format,uri);
+     if(done&&this.generation===version)this.outcome($r('app.string.character_notice_exported'));
+   }catch(_){
+     this.controller?.log('storage',stage);
+     if(this.generation===version)this.outcome($r('app.string.character_error_export'));
+   }finally{if(this.generation===version)this.busy=false;}
+ }
+ @Builder private divide(){
+   Divider().strokeWidth(0.5).color($r('app.color.pang_surface_sunken')).margin({left:16,right:16})
+ }
  @Builder private detail(){if(this.selected){this.hero();
  if(this.controller){
    Column(){
@@ -485,12 +518,28 @@ export struct PangCharacterScreen {
      onSelect:(index:number)=>{this.greetingIndex=index;},onRead:(index:number)=>this.read(index)})
  }
  Text($r('app.string.character_detail_section_manage')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').lineHeight(T.FootnoteLineHeight+'fp').padding({left:S.Lg,top:S.Xs,bottom:6})
- Column(){this.profileRow($r('app.string.character_action_edit'),()=>{this.startEdit(this.selected);});Divider().strokeWidth(0.5).color($r('app.color.pang_surface_sunken')).margin({left:16,right:16});this.profileRow($r('app.string.character_action_duplicate'),()=>{void this.duplicate();})}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
- if(this.controller){
-   Column(){
-     this.profileRow($r('app.string.character_memory_title'),()=>{if(this.selected)this.controller?.openLinePage('CharacterMemory',this.selected.id);})
-   }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
- }
+ Column(){
+   this.profileRow($r('app.string.character_action_edit'),()=>{this.startEdit(this.selected);})
+   this.divide()
+   if(this.controller){
+     EtaArrowPreference({controlId:'character-detail-memory',title:$r('app.string.character_memory_title'),
+       summary:$r('app.string.character_detail_memory_summary'),isEnabled:!this.busy,
+       onAction:()=>{if(this.selected)this.controller?.openLinePage('CharacterMemory',this.selected.id);}})
+     this.divide()
+   }
+   this.profileRow($r('app.string.character_action_duplicate'),()=>{void this.duplicate();})
+   if(this.controller){
+     this.divide()
+     EtaArrowPreference({controlId:'character-export-png',title:$r('app.string.character_action_export_png'),isEnabled:!this.busy,
+       onAction:()=>{void this.exportCharacter('png');}})
+     this.divide()
+     EtaArrowPreference({controlId:'character-export-json',title:$r('app.string.character_action_export_json'),isEnabled:!this.busy,
+       onAction:()=>{void this.exportCharacter('json');}})
+     this.divide()
+     CharacterSharePreference({role:this.selected,controller:this.controller,isEnabled:!this.busy,
+       exportFile:()=>{void this.exportCharacter('json');},onFailure:()=>{this.outcome($r('app.string.character_error_export'));}})
+   }
+ }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
  // Android places the destructive action at the end, separated from ordinary management.
  Column(){this.profileRow($r('app.string.character_action_delete'),()=>{this.confirmingDelete=true;this.notice=null;},true)}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).margin({top:8})}}
  @Builder private editor(){

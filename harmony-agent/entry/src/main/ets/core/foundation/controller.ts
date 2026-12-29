@@ -1,3 +1,4 @@
+import type { CardEncoding } from '../pang/library/characterCodec';
 import { ProjectDirectory } from '../pang/library/projectDirectory';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
@@ -116,6 +117,7 @@ export interface FoundationDependencies {
   voice?:VoiceDevice;
   cloudSpeech?:CloudSpeechStore;
   projectDirectory?:ProjectDirectory;
+  characterEncoding?:CardEncoding;
   pickCharacterFile?:()=>Promise<Uint8Array|string|undefined>;
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;
