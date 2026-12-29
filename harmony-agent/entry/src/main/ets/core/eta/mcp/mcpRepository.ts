@@ -3,10 +3,26 @@
 import {ProfileStorage,SecretStorage} from '../../profiles';import {copy} from '../protocol/providerTypes';import {utf8Size} from '../searchSuggestionsBudget';
 import {McpServer,decodeMcpServers,mcpToEntity} from './mcpTypes';
 import { McpOAuthClient,OAuthAssets,OAuthGrant } from './mcpOAuth';
+export interface McpAuthorizationStatus { id:string; reauth:boolean; scope:string }
 export class McpServerRepository {
  private tail:Promise<void>=Promise.resolve();
  constructor(private storage:ProfileStorage,private secrets:SecretStorage,private uuid:()=>string,readonly oauth?:McpOAuthClient){}
  private get grants():OAuthAssets{return new OAuthAssets(this.secrets,this.uuid);}
+ // Read-only UI projection. Opening a page must never contact the issuer or renew grants.
+ authorizationStatus(servers:McpServer[],now:number):Promise<McpAuthorizationStatus[]>{
+   return this.serial(async()=>{
+     const statuses:McpAuthorizationStatus[]=[];
+     for(const server of servers){
+       if(server.authorizationType!=='oauth')continue;
+       try{
+         const value=await this.grants.get(server.id,server.url);
+         const reauth=!!value.expiresAt&&value.expiresAt<=now&&!value.refresh;
+         statuses.push({id:server.id,reauth,scope:reauth?'':value.scope||''});
+       }catch(_){statuses.push({id:server.id,reauth:true,scope:''});}
+     }
+     return statuses;
+   });
+ }
  private async authorized(server:McpServer):Promise<string>{
    if(!this.oauth)throw Error('MCP_AUTH_UNSUPPORTED');
    const previous=await this.grants.get(server.id,server.url),grant=await this.oauth.renew(previous);

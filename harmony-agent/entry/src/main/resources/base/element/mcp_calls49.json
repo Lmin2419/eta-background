@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "mcp_host_call_ok",
+      "value": "成功"
+    },
+    {
+      "name": "mcp_host_call_summary",
+      "value": "%1$s · %2$s · "
+    },
+    {
+      "name": "pang_mcp_call_duration",
+      "value": " · %1$d 毫秒"
+    },
+    {
+      "name": "pang_mcp_call_today",
+      "value": "今天 "
+    },
+    {
+      "name": "pang_mcp_call_yesterday",
+      "value": "昨天 "
+    }
+  ]
+}

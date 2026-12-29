@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "mcp_oauth_scope_optional",
+      "value": "權限範圍 Scope（可不填，空格分隔）"
+    },
+    {
+      "name": "mcp_oauth_discovering",
+      "value": "正在查找授權方式…"
+    },
+    {
+      "name": "mcp_oauth_status_authorized_scope",
+      "value": "已授權 · %1$s"
+    },
+    {
+      "name": "mcp_oauth_status_reauth",
+      "value": "授權已過期，需要重新授權"
+    },
+    {
+      "name": "mcp_oauth_status_unauthorized",
+      "value": "還沒授權"
+    },
+    {
+      "name": "mcp_oauth_status_title",
+      "value": "授權狀態"
+    },
+    {
+      "name": "mcp_oauth_action_authorize",
+      "value": "去授權"
+    },
+    {
+      "name": "mcp_oauth_advanced_summary",
+      "value": "只有伺服器不支援自動註冊、或要指定權限範圍時才需要填"
+    }
+  ]
+}

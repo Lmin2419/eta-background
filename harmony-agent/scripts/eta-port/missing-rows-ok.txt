@@ -179,3 +179,5 @@ mcp_tier_credentials_summary 安全限制，不实现向外部客户端提取短
 mcp_tier_system_modify_summary 全局设置、冻结应用等需要系统权限，且属手机操作。
 mcp_tier_terminal_summary 安卓 Shell 与任意路径读写不适用于鸿蒙普通应用的沙箱。
 mcp_tier_web_summary tests/eta/mcpServerToolPolicy.test.ts 对 web_search、web_fetch、browser_use 等逐项要求 private，保留聊天内工具。
+# McpOAuthControls.kt — 鸿蒙走原生公共客户端 PKCE。mcpOAuthMetadata 测试要求拒绝需要机密客户端的服务，不收集或持久化 Client Secret。
+mcp_oauth_client_secret_optional

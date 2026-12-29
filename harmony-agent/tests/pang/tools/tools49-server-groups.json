@@ -1,0 +1,155 @@
+{
+  "name": "tools49-server-groups",
+  "page": "pages/PangMcpSavedPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Tools"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-route_mcp_servers"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-route_mcp_servers"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "PANG Desktop"
+      }
+    },
+    {
+      "expect": {
+        "text": "对外开放"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "mcp-host-state",
+        "text": "未启用"
+      }
+    },
+    {
+      "screenshot": "Groups"
+    },
+    {
+      "tap": {
+        "id": "mcp-local-host"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-mcp-port",
+        "enabled": true
+      }
+    },
+    {
+      "tap": {
+        "id": "local-mcp-enable"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-mcp-running"
+      }
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "mcp-host-state",
+        "text": "运行中"
+      }
+    },
+    {
+      "screenshot": "Running"
+    },
+    {
+      "tap": {
+        "id": "mcp-local-host"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-mcp-running"
+      }
+    },
+    {
+      "tap": {
+        "id": "local-mcp-enable"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-mcp-port",
+        "enabled": true
+      }
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "mcp-host-state",
+        "text": "未启用"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "PANG Desktop"
+      }
+    },
+    {
+      "tap": {
+        "text": "PANG Desktop"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "http://127.0.0.1:8790/mcp"
+      }
+    }
+  ]
+}

@@ -5,7 +5,14 @@ import { MCP_HEADER_BYTES,MCP_BODY_BYTES } from './localMcpRequest';
 import { utf8Size as bytes } from '../../eta/searchSuggestionsBudget';
 import { ProfileStorage, SecretStorage } from '../../profiles';
 interface Config {enabled:boolean;port:number;alias:string;}
-export interface LocalCall {time:number;name:string;ok:boolean;}
+export interface LocalCall {time:number;name:string;ok:boolean;client?:string;duration?:number;code?:string;}
+interface ClientSession {until:number;client:string}
+interface ClientInfo {name?:string}
+function clientName(info:unknown,secret:string):string{
+  const name=(info as ClientInfo|null)?.name;
+  if(typeof name!=='string'||!name.trim()||name.includes(secret)||/bearer |authorization|api[_-]?key|[\x00-\x1f\x7f]/i.test(name))return 'unknown';
+  return name.trim().slice(0,80);
+}
 interface HostState extends Config {calls:LocalCall[];basic?:boolean;}
 export type ClientFormat='json'|'command'|'token';
 export interface ServerBinding {close():Promise<void>;}
@@ -37,7 +44,7 @@ export class LocalMcp {
   private visibilityChange=0;
   private observers=new Set<(visible:boolean)=>void>();
   private configuration=Promise.resolve();
-  private sessions=new Map<string,number>();
+  private sessions=new Map<string,ClientSession>();
   constructor(private storage:ProfileStorage,private secrets:SecretStorage,private random:()=>string,private socket:LocalSocket,
     private status:()=>Promise<string>,private now:()=>number=Date.now,
     private disabled:()=>readonly string[]=()=>[]){}
@@ -160,7 +167,7 @@ export class LocalMcp {
     if(headers.has('transfer-encoding')||headers.get('content-length')!==String(bytes(data))||bytes(data)>MCP_BODY_BYTES||
       headers.get('content-type')?.split(';')[0]!=='application/json')return response(400);
     try{
-      const msg=JSON.parse(data) as {id?:number|string;jsonrpc:string;method:string;params?:{protocolVersion?:string;name?:string;arguments?:unknown;_meta?:Record<string,string>}};
+      const msg=JSON.parse(data) as {id?:number|string;jsonrpc:string;method:string;params?:{protocolVersion?:string;name?:string;arguments?:unknown;clientInfo?:ClientInfo;_meta?:Record<string,unknown>}};
       if(msg.jsonrpc!=='2.0'||typeof msg.method!=='string')return response(400);
       const id=msg.id,params=msg.params,method=msg.method;
       const modern=params?._meta?.['io.modelcontextprotocol/protocolVersion'];
@@ -177,10 +184,10 @@ export class LocalMcp {
       }else if(method==='initialize'){
         if(this.sessions.size>=64)this.sessions.delete(Array.from(this.sessions.keys())[0]);
         const sid=this.random();
-        this.sessions.set(sid,this.now()+3600000);
+        this.sessions.set(sid,{until:this.now()+3600000,client:clientName(params?.clientInfo,this.token)});
         const protocolVersion=versions.slice(1).find(v=>v===params?.protocolVersion)||versions[1];
         return ok({protocolVersion,serverInfo:info,capabilities,instructions},sid);
-      }else if((this.sessions.get(headers.get('mcp-session-id')||'')||0)<=this.now()||
+      }else if((this.sessions.get(headers.get('mcp-session-id')||'')?.until||0)<=this.now()||
         (version&&!versions.slice(1).includes(version)))return response(404);
       if(id===undefined)return response(202);
       if(method==='ping')return ok({});
@@ -191,16 +198,21 @@ export class LocalMcp {
       if(!name||!this.toolNames().includes(name))return error(200,-32602,'Unknown tool');
       const args=params?.arguments;
       if(args!=null&&(typeof args!=='object'||Array.isArray(args)))return error(200,-32602,'Tool arguments must be an object');
+      const client=modern?clientName(params?._meta?.['io.modelcontextprotocol/clientInfo'],this.token):
+        this.sessions.get(headers.get('mcp-session-id')||'')?.client||'unknown';
+      const started=this.now();
       let text='',success=true;
       try{text=name==='time_now'?new Date(this.now()).toString():await this.status();}
       catch(_){text='Unavailable';success=false;}
       if(generation!==this.generation)return response(503);
       if(!this.toolNames().includes(name))return error(200,-32602,'Unknown tool');
       const result=toCallToolResult(text,[],!success);
-      const call:LocalCall={time:this.now(),name,ok:!result.isError};
+      const time=this.now();
+      const call:LocalCall={time,name,ok:!result.isError,client,duration:Math.max(0,time-started),code:result.isError?'ERROR':undefined};
       await this.update(doc=>({...doc,calls:[call,...this.calls()].slice(0,200)}));
       if(generation!==this.generation)return response(503);
       if(!this.toolNames().includes(name))return error(200,-32602,'Unknown tool');
+      this.publishActivity();
       return ok(result);
     }catch(_){return response(400);}
   }
