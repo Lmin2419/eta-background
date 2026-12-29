@@ -94,6 +94,12 @@ class Handler(BaseHTTPRequestHandler):
         def send(line):
             raw = ('data: ' + line + '\n\n').encode(); self.wfile.write(b'%x\r\n' % len(raw) + raw + b'\r\n'); self.wfile.flush()
         try:
+            if text == 'review-fixture-49':
+                # Match the preview fixture. The empty test workspace has no such document.
+                call = dict(index=0, id='review-49', type='function',
+                            function=dict(name='file_read', arguments=json.dumps({'name': 'Missing.md'})))
+                send(json.dumps({'choices': [{'delta': {'tool_calls': [call]}, 'finish_reason': 'tool_calls'}]}))
+                send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
             if text in ('status-check-48', 'calendar-cancel-48', 'calendar-invalid-48'):
                 status = text == 'status-check-48'
                 params = {} if status else dict(title='Planning 48', start_time='2030-05-10T08:00:00Z',

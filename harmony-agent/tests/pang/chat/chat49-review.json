@@ -81,6 +81,21 @@
       "timeout": 18
     },
     {
+      "expectChatRequests": 3,
+      "only": "device"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-history-open"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
       "tap": {
         "id": "eta-history-open"
       },
@@ -129,6 +144,10 @@
     },
     {
       "screenshot": "review-reopened"
+    },
+    {
+      "expectChatRequests": 3,
+      "only": "device"
     }
   ]
 }

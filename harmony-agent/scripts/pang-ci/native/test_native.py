@@ -114,6 +114,15 @@ class Native(unittest.TestCase):
         self.addCleanup(server.server_close); self.addCleanup(server.shutdown); model_server.time.sleep = lambda _: None
         ask = lambda text: urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(f'http://127.0.0.1:{server.server_port}/v1/chat/completions', json.dumps({'stream': True, 'messages': [{'role': 'user', 'content': text}]}).encode())).read().decode()
         self.assertIn('[DONE]', ask('hi')); self.assertNotIn('usage', ask('hi')); self.assertIn('"total_tokens": 15', ask('usage-fixture-40'))
+        review = ask('review-fixture-49')
+        first = json.loads(review.splitlines()[0].removeprefix('data: '))['choices'][0]
+        self.assertEqual(first['finish_reason'], 'tool_calls')
+        self.assertEqual(len(first['delta']['tool_calls']), 1)
+        call = first['delta']['tool_calls'][0]['function']
+        self.assertEqual(call['name'], 'file_read')
+        self.assertEqual(json.loads(call['arguments']), {'name': 'Missing.md'})
+        self.assertIn('[DONE]', review)
+        self.assertNotIn('tool_calls', ask('review-fixture-49-extra'))
         thinking = ask('thinking-fixture-41')
         self.assertLess(thinking.index('Recorded fixture thought A.'), thinking.index('Recorded fixture thought B.'))
         self.assertLess(thinking.index('Recorded fixture thought B.'), thinking.index('Synthetic final answer.'))
