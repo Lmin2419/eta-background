@@ -1,3 +1,7 @@
+import { EngineDocuments,readEngineReport } from '../platform/HealthFiles';
+import { engineReport } from '../core/diagnostic/engineSmokeReport';
+import { previewHealth } from '../core/diagnostic/previewHealth';
+import { RuntimeHealth } from '../platform/RuntimeHealth';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaFonts.kt @ 3b1794d (font registration only).
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { previewCatalog } from '../core/pang/model/previewCatalogAsset';
@@ -60,13 +64,16 @@ struct FoundationPreview {
     });
   }
   aboutToAppear(): void {
+    RuntimeHealth.current=previewHealth();
+    let selection=0;
+    EngineDocuments.select=async()=>engineReport(selection++===0?'STEP 04-input':'STEP 01-install\nSTEP 02-display\nFAIL 02-display: synthetic');
     installPreviewSystemTools(this.controller,(label:string,args:Object):Promise<boolean>=>this.ask(label,args));
     registerEtaFonts(this.getUIContext());
     AppStorage.setOrCreate('darkTheme', false);
     this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.shellProperties(); });
     void this.controller.initialize();
   }
-  aboutToDisappear(): void { this.prompt?.close();this.finishDecision(false);this.unsubscribe?.(); }
+  aboutToDisappear(): void { RuntimeHealth.current=undefined;EngineDocuments.select=readEngineReport;this.prompt?.close();this.finishDecision(false);this.unsubscribe?.(); }
   onBackPress(): boolean { return this.controller.back(); }
   // Dedicated Previewer synthetic input, exact light tokens from existing bitmap fixture.
   private longImagePalette():LongImagePaletteInput{return {paperArgb:0xFFFFFFFF,inkArgb:0xFF1A1A19,secondaryArgb:0xFF555450,questionArgb:0xFFF0EFEC,userLabel:'我'};}

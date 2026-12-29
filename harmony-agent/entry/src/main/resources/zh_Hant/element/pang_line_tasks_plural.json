@@ -1,0 +1,22 @@
+{
+  "plural": [
+    {
+      "name": "scheduled_interval_hours",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "每 %1$d 小時"
+        }
+      ]
+    },
+    {
+      "name": "scheduled_next_run_in_minutes",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%1$d 分鐘後（%2$s）"
+        }
+      ]
+    }
+  ]
+}

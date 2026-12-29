@@ -1,8 +1,116 @@
 {
   "string": [
     {
+      "name": "common_tasks_conflict",
+      "value": "此任務剛被修改。請關閉編輯視窗，重新開啟最新流程後再儲存。"
+    },
+    {
+      "name": "common_tasks_copy",
+      "value": "複製任務"
+    },
+    {
+      "name": "common_tasks_copy_name",
+      "value": "%1$s（副本）"
+    },
+    {
+      "name": "common_tasks_create",
+      "value": "新增任務"
+    },
+    {
+      "name": "common_tasks_delete",
+      "value": "刪除任務"
+    },
+    {
+      "name": "common_tasks_edit",
+      "value": "編輯任務"
+    },
+    {
+      "name": "common_tasks_empty",
+      "value": "尚無常用任務"
+    },
+    {
+      "name": "common_tasks_input_limit",
+      "value": "名稱最多 %1$d 字，指令最多 %2$d 字。"
+    },
+    {
+      "name": "common_tasks_instruction",
+      "value": "執行指令"
+    },
+    {
+      "name": "common_tasks_limit",
+      "value": "最多儲存 %1$d 個任務，刪除不用的任務後可繼續新增。"
+    },
+    {
+      "name": "common_tasks_load_failed",
+      "value": "無法讀取常用任務"
+    },
+    {
+      "name": "common_tasks_load_preserved",
+      "value": "本機檔案已保留，請重新讀取後再編輯。"
+    },
+    {
+      "name": "common_tasks_manage",
+      "value": "管理"
+    },
+    {
+      "name": "common_tasks_name",
+      "value": "任務名稱"
+    },
+    {
+      "name": "common_tasks_retry",
+      "value": "重試"
+    },
+    {
+      "name": "common_tasks_run",
+      "value": "立即執行"
+    },
+    {
+      "name": "common_tasks_save",
+      "value": "儲存"
+    },
+    {
+      "name": "common_tasks_save_failed",
+      "value": "無法儲存本次修改，現有任務保留，請重試。"
+    },
+    {
+      "name": "common_tasks_title",
+      "value": "常用任務"
+    },
+    {
+      "name": "desktop_entry",
+      "value": "電腦"
+    },
+    {
+      "name": "eta_accessibility_background_running",
+      "value": "背景執行中"
+    },
+    {
+      "name": "eta_task_stop_confirm",
+      "value": "停止這個任務？"
+    },
+    {
+      "name": "eta_task_view",
+      "value": "檢視"
+    },
+    {
+      "name": "eta_tasks_empty",
+      "value": "沒有正在執行的任務"
+    },
+    {
       "name": "eta_tasks_running",
       "value": "進行中"
+    },
+    {
+      "name": "eta_tasks_saved",
+      "value": "常用"
+    },
+    {
+      "name": "eta_tasks_start_saved",
+      "value": "從常用任務開始"
+    },
+    {
+      "name": "hig_schedule_tip",
+      "value": "點加號，選擇要做的事和執行時間。"
     },
     {
       "name": "route_scheduled_task_detail",
@@ -21,6 +129,18 @@
       "value": "排程任務"
     },
     {
+      "name": "schedule_trigger_kind",
+      "value": "觸發方式"
+    },
+    {
+      "name": "scheduled_action_clear",
+      "value": "清空"
+    },
+    {
+      "name": "scheduled_action_clear_memo",
+      "value": "清空記事本"
+    },
+    {
       "name": "scheduled_action_delete_task",
       "value": "刪除排程任務"
     },
@@ -37,6 +157,26 @@
       "value": "全部任務 · %1$d/%2$d 已開啟"
     },
     {
+      "name": "scheduled_auto_paused_title",
+      "value": "已自動暫停"
+    },
+    {
+      "name": "scheduled_cap_none",
+      "value": "僅純對話推理"
+    },
+    {
+      "name": "scheduled_cap_short_browser",
+      "value": "網頁與瀏覽器"
+    },
+    {
+      "name": "scheduled_chain_detail",
+      "value": "完成後接著：%1$s"
+    },
+    {
+      "name": "scheduled_chain_hint",
+      "value": "這個任務成功做完才接著做下一個，並把結果交給它；一條鏈最多 %1$d 步。"
+    },
+    {
       "name": "scheduled_chain_none",
       "value": "不接"
     },
@@ -45,8 +185,64 @@
       "value": "完成後接著做"
     },
     {
+      "name": "scheduled_charging_hint",
+      "value": "到點時未在充電會略過本次，仍可手動執行。"
+    },
+    {
+      "name": "scheduled_clear_memo_dialog_message",
+      "value": "清空後，下一次排程執行將不再參考上次記錄的狀態或游標。"
+    },
+    {
+      "name": "scheduled_clear_memo_dialog_title",
+      "value": "清空任務小記事本"
+    },
+    {
+      "name": "scheduled_cooldown_hours",
+      "value": "%1$d 小時"
+    },
+    {
+      "name": "scheduled_cooldown_minutes",
+      "value": "%1$d 分鐘"
+    },
+    {
+      "name": "scheduled_date_time_short",
+      "value": "%1$d月%2$d日 %3$s"
+    },
+    {
+      "name": "scheduled_delete_dialog_message",
+      "value": "確定刪除「%1$s」？這會取消後續排程並清除其執行時間軸，已匯入主對話的紀錄會保留不受影響。"
+    },
+    {
+      "name": "scheduled_delivery_badge_always",
+      "value": "每次通知"
+    },
+    {
+      "name": "scheduled_delivery_badge_on_change",
+      "value": "僅變動提醒"
+    },
+    {
+      "name": "scheduled_delivery_badge_silent",
+      "value": "靜默歸檔"
+    },
+    {
+      "name": "scheduled_delivery_option_always",
+      "value": "每次完成後通知"
+    },
+    {
+      "name": "scheduled_delivery_option_on_change",
+      "value": "僅發現變動時通知"
+    },
+    {
+      "name": "scheduled_delivery_option_silent",
+      "value": "靜默歸檔不通知"
+    },
+    {
       "name": "scheduled_detail_enable_schedule_title",
       "value": "啟用定時排程"
+    },
+    {
+      "name": "scheduled_detail_memo_title_with_hint",
+      "value": "任務小記事本（供下次執行對比）"
     },
     {
       "name": "scheduled_detail_missing",
@@ -61,8 +257,32 @@
       "value": "尚無執行紀錄，點按上方「立即試跑」即可驗證實際效果。"
     },
     {
+      "name": "scheduled_duration_minutes_seconds",
+      "value": "%1$d 分 %2$d 秒"
+    },
+    {
+      "name": "scheduled_duration_seconds",
+      "value": "%1$d 秒"
+    },
+    {
+      "name": "scheduled_duration_under_1s",
+      "value": "<1 秒"
+    },
+    {
+      "name": "scheduled_ed_cap_mcp",
+      "value": "外部工具"
+    },
+    {
       "name": "scheduled_ed_cron_label",
       "value": "Cron：分 時 日 月 週（例如 0 9 * * 1-5）"
+    },
+    {
+      "name": "scheduled_ed_field_conversation",
+      "value": "對話"
+    },
+    {
+      "name": "scheduled_ed_field_notify",
+      "value": "通知"
     },
     {
       "name": "scheduled_ed_misfire",
@@ -77,12 +297,96 @@
       "value": "夜間勿擾"
     },
     {
+      "name": "scheduled_ed_quiet_hours_summary",
+      "value": "23:00–07:30 之間的週期觸發自動跳過"
+    },
+    {
+      "name": "scheduled_ed_reasoning_effort",
+      "value": "思考強度"
+    },
+    {
+      "name": "scheduled_ed_section_advanced",
+      "value": "進階"
+    },
+    {
+      "name": "scheduled_ed_section_delivery",
+      "value": "結果怎麼給你"
+    },
+    {
+      "name": "scheduled_ed_section_model",
+      "value": "模型"
+    },
+    {
+      "name": "scheduled_ed_section_tools",
+      "value": "能用哪些工具（再和全域開關取交集）"
+    },
+    {
+      "name": "scheduled_ed_session_dedicated",
+      "value": "固定專屬對話（按時間續寫）"
+    },
+    {
       "name": "scheduled_ed_timeout",
       "value": "單次最長執行"
     },
     {
+      "name": "scheduled_ed_timeout_30m",
+      "value": "30 分鐘"
+    },
+    {
       "name": "scheduled_editor_name_label",
       "value": "任務名稱"
+    },
+    {
+      "name": "scheduled_editor_name_label_with_example",
+      "value": "任務名稱（如：每日晚間簡報）"
+    },
+    {
+      "name": "scheduled_editor_prompt_label",
+      "value": "要 PANG 做什麼"
+    },
+    {
+      "name": "scheduled_editor_section_content",
+      "value": "任務內容"
+    },
+    {
+      "name": "scheduled_editor_section_schedule",
+      "value": "執行時間"
+    },
+    {
+      "name": "scheduled_editor_show_progress_title",
+      "value": "執行時顯示進度通知"
+    },
+    {
+      "name": "scheduled_editor_trigger_time",
+      "value": "觸發時間"
+    },
+    {
+      "name": "scheduled_effort_follow_default",
+      "value": "跟隨全域預設"
+    },
+    {
+      "name": "scheduled_effort_model_default",
+      "value": "模型預設"
+    },
+    {
+      "name": "scheduled_error_cooldown_range",
+      "value": "間隔需在 0 到 24 小時之間"
+    },
+    {
+      "name": "scheduled_error_wifi_required",
+      "value": "請填寫要連上的 Wi-Fi 名稱"
+    },
+    {
+      "name": "scheduled_event_cooldown",
+      "value": "兩次至少間隔"
+    },
+    {
+      "name": "scheduled_event_preview",
+      "value": "%1$s執行，兩次至少隔 %2$s"
+    },
+    {
+      "name": "scheduled_event_waiting",
+      "value": "等待觸發 · 兩次至少隔 %1$s"
     },
     {
       "name": "scheduled_field_model",
@@ -91,6 +395,258 @@
     {
       "name": "scheduled_field_prompt",
       "value": "指令"
+    },
+    {
+      "name": "scheduled_health_notification_action",
+      "value": "開啟通知"
+    },
+    {
+      "name": "scheduled_health_notification_title",
+      "value": "系統通知未開啟"
+    },
+    {
+      "name": "scheduled_interval_hours_minutes",
+      "value": "每 %1$d 小時 %2$d 分鐘"
+    },
+    {
+      "name": "scheduled_meta_next_run",
+      "value": "下次 %1$s"
+    },
+    {
+      "name": "scheduled_misfire_option_catchup",
+      "value": "3 小時內最多補跑最近 1 次"
+    },
+    {
+      "name": "scheduled_misfire_option_skip",
+      "value": "錯過即略過"
+    },
+    {
+      "name": "scheduled_model_follow_default",
+      "value": "跟隨全域預設模型"
+    },
+    {
+      "name": "scheduled_model_follow_default_named",
+      "value": "跟隨預設（%1$s）"
+    },
+    {
+      "name": "scheduled_model_unavailable_fallback",
+      "value": "模型已失效（將回退預設）"
+    },
+    {
+      "name": "scheduled_next_run_day_after_tomorrow",
+      "value": "後天 %1$s"
+    },
+    {
+      "name": "scheduled_next_run_prefix",
+      "value": "下次執行：%1$s"
+    },
+    {
+      "name": "scheduled_next_run_soon",
+      "value": "即將執行"
+    },
+    {
+      "name": "scheduled_next_run_today",
+      "value": "今天 %1$s"
+    },
+    {
+      "name": "scheduled_next_run_tomorrow",
+      "value": "明天 %1$s"
+    },
+    {
+      "name": "scheduled_notification_failed_fallback",
+      "value": "任務執行失敗，點按檢視詳情。"
+    },
+    {
+      "name": "scheduled_only_charging",
+      "value": "僅充電時執行"
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_name",
+      "value": "每日晚間簡報"
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_prompt",
+      "value": "整理一份簡潔清晰的今日晚間簡報：\n1. 檢查今天的重要通知紀錄，挑出我可能忽略、需要跟進的事項（略過行銷廣告與無關系統提示）；\n2. 檢視明天的行事曆安排，列出關鍵時間點與需要提前準備的事；\n3. 簡要點評今天的應用程式使用分布（如有權限）。\n輸出控制在一個畫面可讀完的篇幅，重點前置。"
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_subtitle",
+      "value": "彙整今天錯過的重要通知、應用程式使用與明日行程"
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_title",
+      "value": "每日晚間簡報"
+    },
+    {
+      "name": "scheduled_preset_morning_digest_name",
+      "value": "工作日晨間早報"
+    },
+    {
+      "name": "scheduled_preset_morning_digest_prompt",
+      "value": "為我準備今日晨間早報：\n1. 檢視今天的行事曆行程與待辦提醒；\n2. 結合目前位置或常用城市查詢今天天氣與穿搭/出行建議；\n3. 如果長期記憶中有我正在持續關注的專案或主題，順帶提醒關鍵進展。\n語氣自然簡練，直接給重點。"
+    },
+    {
+      "name": "scheduled_preset_morning_digest_subtitle",
+      "value": "結合今日行程、當地天氣與關注動態產生晨間重點"
+    },
+    {
+      "name": "scheduled_preset_morning_digest_title",
+      "value": "工作日晨間早報"
+    },
+    {
+      "name": "scheduled_preset_web_watcher_name",
+      "value": "網頁動態雷達"
+    },
+    {
+      "name": "scheduled_preset_web_watcher_prompt",
+      "value": "請幫我巡檢目標網頁的最新動態（請在此替換為你要追蹤的網址或主題）：\n- 讀取目前頁面最新內容，與任務小記事本中記錄的上次狀態對比；\n- 如果沒有任何實質更新，呼叫 scheduled_task_report 標記 no_change 保持靜默；\n- 如果發現新公告、價格變動或狀態變化，更新小記事本並用簡短結論回報具體變動內容。"
+    },
+    {
+      "name": "scheduled_preset_web_watcher_subtitle",
+      "value": "定時巡檢指定網頁，有變動立刻通知，無變動靜默"
+    },
+    {
+      "name": "scheduled_preset_web_watcher_title",
+      "value": "網頁動態雷達"
+    },
+    {
+      "name": "scheduled_preset_weekly_review_name",
+      "value": "每週手機回顧"
+    },
+    {
+      "name": "scheduled_preset_weekly_review_prompt",
+      "value": "幫我做一次輕量級的本週回顧：\n1. 彙整本週的應用程式使用時長變化與主要耗時應用；\n2. 檢查裝置儲存空間和明顯的大檔案/異常佔用（如目前權限允許）；\n3. 總結 3 條具體、不空泛的下週最佳化建議。\n客觀陳述觀察到的事實，不要過度臆測。"
+    },
+    {
+      "name": "scheduled_preset_weekly_review_subtitle",
+      "value": "週日晚間總結本週應用程式時長、儲存空間與記憶整理"
+    },
+    {
+      "name": "scheduled_preset_weekly_review_title",
+      "value": "每週手機與習慣回顧"
+    },
+    {
+      "name": "scheduled_progress_badge_show_full",
+      "value": "顯示執行進度"
+    },
+    {
+      "name": "scheduled_progress_badge_silent",
+      "value": "靜默執行"
+    },
+    {
+      "name": "scheduled_quick_start",
+      "value": "快速開始"
+    },
+    {
+      "name": "scheduled_schedule_wifi",
+      "value": "連上 Wi-Fi「%1$s」時"
+    },
+    {
+      "name": "scheduled_session_mode_dedicated_label",
+      "value": "固定專屬對話頻道"
+    },
+    {
+      "name": "scheduled_session_mode_isolated_label",
+      "value": "每次獨立歸檔（不洗版主對話）"
+    },
+    {
+      "name": "scheduled_session_option_isolated",
+      "value": "每次獨立歸檔（不刷主對話）"
+    },
+    {
+      "name": "scheduled_status_awaiting_first_run",
+      "value": "等待首次觸發"
+    },
+    {
+      "name": "scheduled_status_cancelled",
+      "value": "已停止"
+    },
+    {
+      "name": "scheduled_status_delivered",
+      "value": "已送達"
+    },
+    {
+      "name": "scheduled_status_failed",
+      "value": "執行失敗"
+    },
+    {
+      "name": "scheduled_status_never_run",
+      "value": "尚未執行"
+    },
+    {
+      "name": "scheduled_status_no_change",
+      "value": "無變動"
+    },
+    {
+      "name": "scheduled_status_paused",
+      "value": "已暫停"
+    },
+    {
+      "name": "scheduled_status_running",
+      "value": "執行中"
+    },
+    {
+      "name": "scheduled_status_skipped",
+      "value": "已略過"
+    },
+    {
+      "name": "scheduled_status_timeout",
+      "value": "已逾時"
+    },
+    {
+      "name": "scheduled_timeline_tap_conversation",
+      "value": "點按檢視完整對話並繼續追問"
+    },
+    {
+      "name": "scheduled_timeline_tap_live",
+      "value": "點按即時檢視執行過程"
+    },
+    {
+      "name": "scheduled_timeout_10m",
+      "value": "10 分鐘"
+    },
+    {
+      "name": "scheduled_timeout_15m",
+      "value": "15 分鐘"
+    },
+    {
+      "name": "scheduled_timeout_2m",
+      "value": "2 分鐘"
+    },
+    {
+      "name": "scheduled_timeout_5m_recommended",
+      "value": "5 分鐘（推薦）"
+    },
+    {
+      "name": "scheduled_timestamp_today",
+      "value": "今天 %1$s"
+    },
+    {
+      "name": "scheduled_timestamp_yesterday",
+      "value": "昨天 %1$s"
+    },
+    {
+      "name": "scheduled_toast_already_running",
+      "value": "此任務正在執行中"
+    },
+    {
+      "name": "scheduled_toast_memo_cleared",
+      "value": "已清空任務小記事本"
+    },
+    {
+      "name": "scheduled_toast_save_failed",
+      "value": "儲存排程任務失敗"
+    },
+    {
+      "name": "scheduled_toast_stopping",
+      "value": "正在停止目前執行…"
+    },
+    {
+      "name": "scheduled_toast_task_not_found",
+      "value": "任務不存在"
+    },
+    {
+      "name": "scheduled_toggle_failed",
+      "value": "更新定時任務開關失敗"
     },
     {
       "name": "scheduled_trigger_cron",
@@ -109,12 +665,124 @@
       "value": "一次性"
     },
     {
+      "name": "scheduled_trigger_source_chain",
+      "value": "上一步做完後"
+    },
+    {
+      "name": "scheduled_trigger_source_event",
+      "value": "事件觸發"
+    },
+    {
+      "name": "scheduled_trigger_source_manual",
+      "value": "手動試跑"
+    },
+    {
+      "name": "scheduled_trigger_source_misfire_catchup",
+      "value": "延遲補跑"
+    },
+    {
+      "name": "scheduled_trigger_source_schedule",
+      "value": "排程觸發"
+    },
+    {
       "name": "scheduled_trigger_weekdays",
       "value": "工作日"
     },
     {
       "name": "scheduled_trigger_weekly",
       "value": "每週"
+    },
+    {
+      "name": "scheduled_trigger_wifi",
+      "value": "連上 Wi-Fi"
+    },
+    {
+      "name": "scheduled_untitled",
+      "value": "未命名任務"
+    },
+    {
+      "name": "scheduled_wifi_ssid_label",
+      "value": "Wi-Fi 名稱"
+    },
+    {
+      "name": "scheduled_wifi_use_current",
+      "value": "填入目前的 Wi-Fi"
+    },
+    {
+      "name": "storage_apply",
+      "value": "確認清理"
+    },
+    {
+      "name": "storage_cache_confirm",
+      "value": "清除超過六小時的圖片傳輸副本？"
+    },
+    {
+      "name": "storage_cache_detail",
+      "value": "即時截圖只在記憶體中。這裡統計超過六小時的圖片傳輸副本。"
+    },
+    {
+      "name": "storage_calculating",
+      "value": "正在統計…"
+    },
+    {
+      "name": "storage_clear_category",
+      "value": "清除%1$s？"
+    },
+    {
+      "name": "storage_clear_failed",
+      "value": "清理尚未完成，請查看剩餘用量。"
+    },
+    {
+      "name": "storage_clearing",
+      "value": "正在清理…"
+    },
+    {
+      "name": "storage_crashes",
+      "value": "當機記錄"
+    },
+    {
+      "name": "storage_crashes_confirm",
+      "value": "清除本機記錄的當機和應用程式無回應報告？"
+    },
+    {
+      "name": "storage_generated",
+      "value": "生成的圖片"
+    },
+    {
+      "name": "storage_generated_confirm",
+      "value": "清除應用程式內的生成原圖？對話卡片可能無法再顯示這些圖片，已存入相簿的副本會保留。"
+    },
+    {
+      "name": "storage_image_cache",
+      "value": "暫存圖片"
+    },
+    {
+      "name": "storage_logs",
+      "value": "執行記錄"
+    },
+    {
+      "name": "storage_logs_confirm",
+      "value": "清除本機的執行摘要與引擎執行記錄？"
+    },
+    {
+      "name": "storage_read_failed",
+      "value": "讀取失敗，點此重試"
+    },
+    {
+      "name": "task_evidence_clear_confirm",
+      "value": "清除完成卡片中的本機截圖和檔案證據？原始檔案會保留在裝置上。"
+    },
+    {
+      "name": "task_evidence_files",
+      "value": "任務證據"
+    },
+    {
+      "name": "task_evidence_storage",
+      "value": "空間清理"
+    },
+    {
+      "name": "task_evidence_usage",
+      "value": "%1$d 項 · %2$s"
     },
     {
       "name": "task_notice_failed",
@@ -127,6 +795,18 @@
     {
       "name": "task_notice_view",
       "value": "查看"
+    },
+    {
+      "name": "task_parameters",
+      "value": "執行前填寫參數"
+    },
+    {
+      "name": "task_parameters_hint",
+      "value": "在指令中用 {{名稱}} 標出要填寫的位置。"
+    },
+    {
+      "name": "task_parameters_too_long",
+      "value": "填入後的指令過長，請縮短後再執行。"
     }
   ]
 }

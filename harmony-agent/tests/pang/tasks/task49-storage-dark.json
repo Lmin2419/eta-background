@@ -1,0 +1,118 @@
+{
+  "name": "task49-storage-dark",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "dark"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-About"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-task_evidence_storage"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-task_evidence_storage"
+      },
+      "settle": 2
+    },
+    {
+      "waitFor": {
+        "id": "cleanup-total",
+        "text": "3.1 MB"
+      }
+    },
+    {
+      "expect": {
+        "id": "cleanup-largest",
+        "text": "崩溃记录占用最多"
+      }
+    },
+    {
+      "expect": {
+        "id": "cleanup-status-evidence",
+        "text": "1 项 · 256 B"
+      }
+    },
+    {
+      "expect": {
+        "id": "cleanup-status-temporary",
+        "text": "2 项 · 307 kB"
+      }
+    },
+    {
+      "expect": {
+        "id": "cleanup-status-generated",
+        "text": "3 项 · 615 kB"
+      }
+    },
+    {
+      "expect": {
+        "id": "cleanup-status-logs",
+        "text": "4 项 · 0.92 MB"
+      }
+    },
+    {
+      "expect": {
+        "id": "cleanup-status-crashes",
+        "text": "5 项 · 1.2 MB"
+      }
+    },
+    {
+      "screenshot": "storage-cleanup-dark"
+    },
+    {
+      "tap": {
+        "id": "cleanup-temporary"
+      },
+      "settle": 1
+    },
+    {
+      "expect": {
+        "text": "清除超过六小时的图片传输副本？"
+      }
+    },
+    {
+      "screenshot": "storage-temporary-dark"
+    },
+    {
+      "tap": {
+        "id": "cleanup-cancel"
+      },
+      "settle": 1
+    },
+    {
+      "expect": {
+        "id": "cleanup-status-temporary",
+        "text": "2 项 · 307 kB"
+      }
+    }
+  ]
+}

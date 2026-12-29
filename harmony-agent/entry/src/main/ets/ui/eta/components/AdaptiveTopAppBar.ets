@@ -13,6 +13,9 @@ export struct AdaptiveTopAppBar {
   @Prop wide: boolean = false;
   @Prop compact: boolean = false;
   @Prop scrollOffset: number = S.Dp0;
+  @Prop tightTitle:boolean=false;
+  @Prop headlineAfterTitle:boolean=false;
+  @Prop tightTitleBottom:number=11;
   @Prop largeTitleHorizontalPadding: number = T.TitlePadding;
   @Prop hasCompactTitle: boolean = false;
   @BuilderParam compactTitle: () => void = EmptyEtaSlot;
@@ -52,10 +55,10 @@ export struct AdaptiveTopAppBar {
             .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
             .fontColor($r('app.color.pang_text_primary')).width('100%')
             .padding({ left: this.largeTitleHorizontalPadding, right: this.largeTitleHorizontalPadding,
-              top: this.settingsInsets?4:T.LargeTitleTopPadding, bottom: this.settingsInsets?11:T.LargeTitleBottomPadding })
+              top: this.settingsInsets?4:this.tightTitle?0:T.LargeTitleTopPadding, bottom: this.headlineAfterTitle?2:this.settingsInsets?11:this.tightTitle?this.tightTitleBottom:T.LargeTitleBottomPadding })
             .opacity(largeTitleOpacity(this.fraction()))
             .scale({ x: this.scaleFactor(), y: this.scaleFactor(), centerX: '0%', centerY: '100%' })
-            .translate({ y: this.toolbarHeight() - this.expansion * this.fraction() })
+            .translate({ y: this.toolbarHeight() - (this.headlineAfterTitle?6:0) - this.expansion * this.fraction() })
             .onAreaChange((_old, area) => {
               const h = Number(area.height);
               if (h > 0 && this.scrollOffset <= 0 && h !== this.expansion) this.expansion = h;
@@ -63,7 +66,7 @@ export struct AdaptiveTopAppBar {
             .accessibilityLevel(this.fraction() < 1 / 3 ? 'yes' : 'no')
             .hitTestBehavior(HitTestMode.None)
         }
-      }.width('100%').height(this.toolbarHeight() + this.expansion * (1 - this.fraction())).clip(true)
+      }.width('100%').height(this.toolbarHeight() + (this.expansion-(this.headlineAfterTitle?6:0)) * (1 - this.fraction())).clip(true)
       this.bottomContent()
     }.width('100%').overlay(this.line(), {align: Alignment.Bottom})
   }

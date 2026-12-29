@@ -1,8 +1,116 @@
 {
   "string": [
     {
+      "name": "common_tasks_conflict",
+      "value": "This task changed elsewhere. Close the editor and reopen the latest version before saving."
+    },
+    {
+      "name": "common_tasks_copy",
+      "value": "Make a copy"
+    },
+    {
+      "name": "common_tasks_copy_name",
+      "value": "%1$s (copy)"
+    },
+    {
+      "name": "common_tasks_create",
+      "value": "New task"
+    },
+    {
+      "name": "common_tasks_delete",
+      "value": "Delete task"
+    },
+    {
+      "name": "common_tasks_edit",
+      "value": "Edit task"
+    },
+    {
+      "name": "common_tasks_empty",
+      "value": "No saved tasks yet"
+    },
+    {
+      "name": "common_tasks_input_limit",
+      "value": "Name: up to %1$d characters. Instruction: up to %2$d characters."
+    },
+    {
+      "name": "common_tasks_instruction",
+      "value": "Instruction"
+    },
+    {
+      "name": "common_tasks_limit",
+      "value": "Up to %1$d tasks. Delete an unused task to add another."
+    },
+    {
+      "name": "common_tasks_load_failed",
+      "value": "Could not read saved tasks"
+    },
+    {
+      "name": "common_tasks_load_preserved",
+      "value": "The local file has been kept. Retry before editing tasks."
+    },
+    {
+      "name": "common_tasks_manage",
+      "value": "Manage"
+    },
+    {
+      "name": "common_tasks_name",
+      "value": "Task name"
+    },
+    {
+      "name": "common_tasks_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "common_tasks_run",
+      "value": "Run now"
+    },
+    {
+      "name": "common_tasks_save",
+      "value": "Save"
+    },
+    {
+      "name": "common_tasks_save_failed",
+      "value": "Could not save this change. Your existing tasks are kept; please try again."
+    },
+    {
+      "name": "common_tasks_title",
+      "value": "Common tasks"
+    },
+    {
+      "name": "desktop_entry",
+      "value": "Computer"
+    },
+    {
+      "name": "eta_accessibility_background_running",
+      "value": "Running in background"
+    },
+    {
+      "name": "eta_task_stop_confirm",
+      "value": "Stop this task?"
+    },
+    {
+      "name": "eta_task_view",
+      "value": "View"
+    },
+    {
+      "name": "eta_tasks_empty",
+      "value": "No tasks running"
+    },
+    {
       "name": "eta_tasks_running",
       "value": "In progress"
+    },
+    {
+      "name": "eta_tasks_saved",
+      "value": "Saved"
+    },
+    {
+      "name": "eta_tasks_start_saved",
+      "value": "Start with a saved task"
+    },
+    {
+      "name": "hig_schedule_tip",
+      "value": "Tap Add to choose what to run and when."
     },
     {
       "name": "route_scheduled_task_detail",
@@ -21,6 +129,18 @@
       "value": "Scheduled Tasks"
     },
     {
+      "name": "schedule_trigger_kind",
+      "value": "Trigger"
+    },
+    {
+      "name": "scheduled_action_clear",
+      "value": "Clear"
+    },
+    {
+      "name": "scheduled_action_clear_memo",
+      "value": "Clear Memo"
+    },
+    {
       "name": "scheduled_action_delete_task",
       "value": "Delete Scheduled Task"
     },
@@ -37,6 +157,26 @@
       "value": "All tasks · %1$d/%2$d on"
     },
     {
+      "name": "scheduled_auto_paused_title",
+      "value": "Auto-paused"
+    },
+    {
+      "name": "scheduled_cap_none",
+      "value": "Chat reasoning only"
+    },
+    {
+      "name": "scheduled_cap_short_browser",
+      "value": "Web & browser"
+    },
+    {
+      "name": "scheduled_chain_detail",
+      "value": "Then: %1$s"
+    },
+    {
+      "name": "scheduled_chain_hint",
+      "value": "The next task starts only after this one succeeds, with its result passed along. Up to %1$d steps."
+    },
+    {
       "name": "scheduled_chain_none",
       "value": "Nothing"
     },
@@ -45,8 +185,64 @@
       "value": "Then run"
     },
     {
+      "name": "scheduled_charging_hint",
+      "value": "If the device is unplugged at the scheduled time, skip this run. You can still run it manually."
+    },
+    {
+      "name": "scheduled_clear_memo_dialog_message",
+      "value": "After clearing, the next scheduled run will no longer reference the previously recorded state or cursor."
+    },
+    {
+      "name": "scheduled_clear_memo_dialog_title",
+      "value": "Clear Task Memo"
+    },
+    {
+      "name": "scheduled_cooldown_hours",
+      "value": "%1$d h"
+    },
+    {
+      "name": "scheduled_cooldown_minutes",
+      "value": "%1$d min"
+    },
+    {
+      "name": "scheduled_date_time_short",
+      "value": "%1$d/%2$d %3$s"
+    },
+    {
+      "name": "scheduled_delete_dialog_message",
+      "value": "Delete \"%1$s\"? Future schedules will be cancelled and its run timeline cleared. Conversations already imported into main chat will be kept."
+    },
+    {
+      "name": "scheduled_delivery_badge_always",
+      "value": "Notify every run"
+    },
+    {
+      "name": "scheduled_delivery_badge_on_change",
+      "value": "On change only"
+    },
+    {
+      "name": "scheduled_delivery_badge_silent",
+      "value": "Silent archive"
+    },
+    {
+      "name": "scheduled_delivery_option_always",
+      "value": "Notify after every run"
+    },
+    {
+      "name": "scheduled_delivery_option_on_change",
+      "value": "Notify only on changes"
+    },
+    {
+      "name": "scheduled_delivery_option_silent",
+      "value": "Archive silently"
+    },
+    {
       "name": "scheduled_detail_enable_schedule_title",
       "value": "Enable Schedule"
+    },
+    {
+      "name": "scheduled_detail_memo_title_with_hint",
+      "value": "Task memo (used for next-run comparison)"
     },
     {
       "name": "scheduled_detail_missing",
@@ -61,8 +257,32 @@
       "value": "No runs yet. Tap \"Run now\" above to test this task."
     },
     {
+      "name": "scheduled_duration_minutes_seconds",
+      "value": "%1$dm %2$ds"
+    },
+    {
+      "name": "scheduled_duration_seconds",
+      "value": "%1$ds"
+    },
+    {
+      "name": "scheduled_duration_under_1s",
+      "value": "<1s"
+    },
+    {
+      "name": "scheduled_ed_cap_mcp",
+      "value": "MCP tools"
+    },
+    {
       "name": "scheduled_ed_cron_label",
       "value": "Cron: minute hour day month weekday (e.g. 0 9 * * 1-5)"
+    },
+    {
+      "name": "scheduled_ed_field_conversation",
+      "value": "Conversation"
+    },
+    {
+      "name": "scheduled_ed_field_notify",
+      "value": "Notification"
     },
     {
       "name": "scheduled_ed_misfire",
@@ -77,12 +297,96 @@
       "value": "Night quiet hours"
     },
     {
+      "name": "scheduled_ed_quiet_hours_summary",
+      "value": "Recurring runs between 23:00 and 07:30 are skipped"
+    },
+    {
+      "name": "scheduled_ed_reasoning_effort",
+      "value": "Thinking effort"
+    },
+    {
+      "name": "scheduled_ed_section_advanced",
+      "value": "Advanced"
+    },
+    {
+      "name": "scheduled_ed_section_delivery",
+      "value": "How you get the result"
+    },
+    {
+      "name": "scheduled_ed_section_model",
+      "value": "Model"
+    },
+    {
+      "name": "scheduled_ed_section_tools",
+      "value": "Allowed tools (also limited by the global switches)"
+    },
+    {
+      "name": "scheduled_ed_session_dedicated",
+      "value": "One fixed chat"
+    },
+    {
       "name": "scheduled_ed_timeout",
       "value": "Max run time"
     },
     {
+      "name": "scheduled_ed_timeout_30m",
+      "value": "30 minutes"
+    },
+    {
       "name": "scheduled_editor_name_label",
       "value": "Task name"
+    },
+    {
+      "name": "scheduled_editor_name_label_with_example",
+      "value": "Task name (e.g. Daily evening briefing)"
+    },
+    {
+      "name": "scheduled_editor_prompt_label",
+      "value": "What should PANG do"
+    },
+    {
+      "name": "scheduled_editor_section_content",
+      "value": "Task content"
+    },
+    {
+      "name": "scheduled_editor_section_schedule",
+      "value": "Schedule"
+    },
+    {
+      "name": "scheduled_editor_show_progress_title",
+      "value": "Show Progress Notification While Running"
+    },
+    {
+      "name": "scheduled_editor_trigger_time",
+      "value": "Trigger time"
+    },
+    {
+      "name": "scheduled_effort_follow_default",
+      "value": "Follow global default"
+    },
+    {
+      "name": "scheduled_effort_model_default",
+      "value": "Model default"
+    },
+    {
+      "name": "scheduled_error_cooldown_range",
+      "value": "The gap must be between 0 and 24 hours"
+    },
+    {
+      "name": "scheduled_error_wifi_required",
+      "value": "Enter the Wi-Fi name to watch for"
+    },
+    {
+      "name": "scheduled_event_cooldown",
+      "value": "At most once every"
+    },
+    {
+      "name": "scheduled_event_preview",
+      "value": "%1$s, at most once every %2$s"
+    },
+    {
+      "name": "scheduled_event_waiting",
+      "value": "Waiting for the event · at most once every %1$s"
     },
     {
       "name": "scheduled_field_model",
@@ -91,6 +395,258 @@
     {
       "name": "scheduled_field_prompt",
       "value": "Instruction"
+    },
+    {
+      "name": "scheduled_health_notification_action",
+      "value": "Enable notifications"
+    },
+    {
+      "name": "scheduled_health_notification_title",
+      "value": "Notifications Are Turned Off"
+    },
+    {
+      "name": "scheduled_interval_hours_minutes",
+      "value": "Every %1$dh %2$dm"
+    },
+    {
+      "name": "scheduled_meta_next_run",
+      "value": "Next %1$s"
+    },
+    {
+      "name": "scheduled_misfire_option_catchup",
+      "value": "Catch up within 3 hrs"
+    },
+    {
+      "name": "scheduled_misfire_option_skip",
+      "value": "Skip if missed"
+    },
+    {
+      "name": "scheduled_model_follow_default",
+      "value": "Follow global default model"
+    },
+    {
+      "name": "scheduled_model_follow_default_named",
+      "value": "Follow default (%1$s)"
+    },
+    {
+      "name": "scheduled_model_unavailable_fallback",
+      "value": "Model unavailable (falling back to default)"
+    },
+    {
+      "name": "scheduled_next_run_day_after_tomorrow",
+      "value": "In 2 days, %1$s"
+    },
+    {
+      "name": "scheduled_next_run_prefix",
+      "value": "Next run: %1$s"
+    },
+    {
+      "name": "scheduled_next_run_soon",
+      "value": "Starting soon"
+    },
+    {
+      "name": "scheduled_next_run_today",
+      "value": "Today %1$s"
+    },
+    {
+      "name": "scheduled_next_run_tomorrow",
+      "value": "Tomorrow %1$s"
+    },
+    {
+      "name": "scheduled_notification_failed_fallback",
+      "value": "Execution failed. Tap to inspect details."
+    },
+    {
+      "name": "scheduled_only_charging",
+      "value": "Run only while charging"
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_name",
+      "value": "Daily evening briefing"
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_prompt",
+      "value": "Prepare a concise evening briefing for today:\n1. Review today's important notifications and highlight items I may have missed that need follow-up (ignore ads and routine system prompts).\n2. Check tomorrow's calendar for key times and anything that needs preparation in advance.\n3. Briefly summarize today's app usage distribution (if permission is available).\nKeep the output concise enough to read on one screen, with key points first."
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_subtitle",
+      "value": "Summarize missed important notifications, app usage, and tomorrow's schedule"
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_title",
+      "value": "Daily Evening Briefing"
+    },
+    {
+      "name": "scheduled_preset_morning_digest_name",
+      "value": "Weekday morning digest"
+    },
+    {
+      "name": "scheduled_preset_morning_digest_prompt",
+      "value": "Prepare today's morning digest for me:\n1. Check today's calendar events and reminders.\n2. Look up today's weather for my current location or usual city, with clothing and commute tips.\n3. If my long-term memory lists ongoing projects or topics I'm tracking, remind me of key updates.\nKeep the tone natural and concise, getting straight to the point."
+    },
+    {
+      "name": "scheduled_preset_morning_digest_subtitle",
+      "value": "Morning highlights combining today's schedule, local weather, and tracked topics"
+    },
+    {
+      "name": "scheduled_preset_morning_digest_title",
+      "value": "Weekday Morning Digest"
+    },
+    {
+      "name": "scheduled_preset_web_watcher_name",
+      "value": "Web change radar"
+    },
+    {
+      "name": "scheduled_preset_web_watcher_prompt",
+      "value": "Monitor the latest updates on my target web page (replace this with the URL or topic you want to watch):\n- Read the current page content and compare it against the previous state saved in the task memo.\n- If there are no meaningful updates, call scheduled_task_report with no_change to stay silent.\n- If you spot new announcements, price changes, or status updates, update the memo and briefly report what changed."
+    },
+    {
+      "name": "scheduled_preset_web_watcher_subtitle",
+      "value": "Check a web page on schedule; notify immediately on changes, stay silent otherwise"
+    },
+    {
+      "name": "scheduled_preset_web_watcher_title",
+      "value": "Web Change Radar"
+    },
+    {
+      "name": "scheduled_preset_weekly_review_name",
+      "value": "Weekly phone review"
+    },
+    {
+      "name": "scheduled_preset_weekly_review_prompt",
+      "value": "Create a lightweight weekly review for me:\n1. Summarize this week's app usage changes and top time-consuming apps.\n2. Check device storage space and notable large files or unusual usage (if permissions allow).\n3. Suggest 3 concrete, actionable improvements for next week.\nStick strictly to observed facts without speculation."
+    },
+    {
+      "name": "scheduled_preset_weekly_review_subtitle",
+      "value": "Sunday evening summary of weekly app time, storage usage, and memory cleanup"
+    },
+    {
+      "name": "scheduled_preset_weekly_review_title",
+      "value": "Weekly phone & habit review"
+    },
+    {
+      "name": "scheduled_progress_badge_show_full",
+      "value": "Show run progress"
+    },
+    {
+      "name": "scheduled_progress_badge_silent",
+      "value": "Silent run"
+    },
+    {
+      "name": "scheduled_quick_start",
+      "value": "Quick start"
+    },
+    {
+      "name": "scheduled_schedule_wifi",
+      "value": "When joining Wi-Fi \"%1$s\""
+    },
+    {
+      "name": "scheduled_session_mode_dedicated_label",
+      "value": "Dedicated conversation channel"
+    },
+    {
+      "name": "scheduled_session_mode_isolated_label",
+      "value": "Isolated archive each run (off main chat)"
+    },
+    {
+      "name": "scheduled_session_option_isolated",
+      "value": "New chat per run"
+    },
+    {
+      "name": "scheduled_status_awaiting_first_run",
+      "value": "Waiting for first run"
+    },
+    {
+      "name": "scheduled_status_cancelled",
+      "value": "Stopped"
+    },
+    {
+      "name": "scheduled_status_delivered",
+      "value": "Delivered"
+    },
+    {
+      "name": "scheduled_status_failed",
+      "value": "Failed"
+    },
+    {
+      "name": "scheduled_status_never_run",
+      "value": "Not run yet"
+    },
+    {
+      "name": "scheduled_status_no_change",
+      "value": "No change"
+    },
+    {
+      "name": "scheduled_status_paused",
+      "value": "Paused"
+    },
+    {
+      "name": "scheduled_status_running",
+      "value": "Running"
+    },
+    {
+      "name": "scheduled_status_skipped",
+      "value": "Skipped"
+    },
+    {
+      "name": "scheduled_status_timeout",
+      "value": "Timed out"
+    },
+    {
+      "name": "scheduled_timeline_tap_conversation",
+      "value": "Tap to view full conversation and follow up"
+    },
+    {
+      "name": "scheduled_timeline_tap_live",
+      "value": "Tap to watch live progress"
+    },
+    {
+      "name": "scheduled_timeout_10m",
+      "value": "10 minutes"
+    },
+    {
+      "name": "scheduled_timeout_15m",
+      "value": "15 minutes"
+    },
+    {
+      "name": "scheduled_timeout_2m",
+      "value": "2 minutes"
+    },
+    {
+      "name": "scheduled_timeout_5m_recommended",
+      "value": "5 minutes (Recommended)"
+    },
+    {
+      "name": "scheduled_timestamp_today",
+      "value": "Today %1$s"
+    },
+    {
+      "name": "scheduled_timestamp_yesterday",
+      "value": "Yesterday %1$s"
+    },
+    {
+      "name": "scheduled_toast_already_running",
+      "value": "This task is already running"
+    },
+    {
+      "name": "scheduled_toast_memo_cleared",
+      "value": "Task memo cleared"
+    },
+    {
+      "name": "scheduled_toast_save_failed",
+      "value": "Failed to save scheduled task"
+    },
+    {
+      "name": "scheduled_toast_stopping",
+      "value": "Stopping current run…"
+    },
+    {
+      "name": "scheduled_toast_task_not_found",
+      "value": "Task not found"
+    },
+    {
+      "name": "scheduled_toggle_failed",
+      "value": "Couldn't update the scheduled task"
     },
     {
       "name": "scheduled_trigger_cron",
@@ -109,12 +665,124 @@
       "value": "One-time"
     },
     {
+      "name": "scheduled_trigger_source_chain",
+      "value": "After the previous step"
+    },
+    {
+      "name": "scheduled_trigger_source_event",
+      "value": "Event"
+    },
+    {
+      "name": "scheduled_trigger_source_manual",
+      "value": "Manual run"
+    },
+    {
+      "name": "scheduled_trigger_source_misfire_catchup",
+      "value": "Catch-up"
+    },
+    {
+      "name": "scheduled_trigger_source_schedule",
+      "value": "Scheduled"
+    },
+    {
       "name": "scheduled_trigger_weekdays",
       "value": "Weekdays"
     },
     {
       "name": "scheduled_trigger_weekly",
       "value": "Weekly"
+    },
+    {
+      "name": "scheduled_trigger_wifi",
+      "value": "Joins Wi-Fi"
+    },
+    {
+      "name": "scheduled_untitled",
+      "value": "Untitled task"
+    },
+    {
+      "name": "scheduled_wifi_ssid_label",
+      "value": "Wi-Fi name"
+    },
+    {
+      "name": "scheduled_wifi_use_current",
+      "value": "Use current Wi-Fi"
+    },
+    {
+      "name": "storage_apply",
+      "value": "Confirm clear"
+    },
+    {
+      "name": "storage_cache_confirm",
+      "value": "Remove image transfer copies older than six hours?"
+    },
+    {
+      "name": "storage_cache_detail",
+      "value": "Live screenshots stay in memory. This size covers transfer copies older than six hours."
+    },
+    {
+      "name": "storage_calculating",
+      "value": "Calculating…"
+    },
+    {
+      "name": "storage_clear_category",
+      "value": "Clear %1$s?"
+    },
+    {
+      "name": "storage_clear_failed",
+      "value": "Could not finish clearing. Check the remaining size."
+    },
+    {
+      "name": "storage_clearing",
+      "value": "Clearing…"
+    },
+    {
+      "name": "storage_crashes",
+      "value": "Crash records"
+    },
+    {
+      "name": "storage_crashes_confirm",
+      "value": "Remove recorded crashes and unresponsive app reports from this device?"
+    },
+    {
+      "name": "storage_generated",
+      "value": "Generated images"
+    },
+    {
+      "name": "storage_generated_confirm",
+      "value": "Remove original images from the app? Chat cards may lose their images. Copies saved to your gallery will remain."
+    },
+    {
+      "name": "storage_image_cache",
+      "value": "Temporary images"
+    },
+    {
+      "name": "storage_logs",
+      "value": "Runtime logs"
+    },
+    {
+      "name": "storage_logs_confirm",
+      "value": "Clear local run summaries and engine lifecycle logs?"
+    },
+    {
+      "name": "storage_read_failed",
+      "value": "Could not measure this category. Tap to retry."
+    },
+    {
+      "name": "task_evidence_clear_confirm",
+      "value": "Remove local screenshots and file evidence from completion cards? Original documents will stay on your device."
+    },
+    {
+      "name": "task_evidence_files",
+      "value": "Task evidence"
+    },
+    {
+      "name": "task_evidence_storage",
+      "value": "Storage Cleanup"
+    },
+    {
+      "name": "task_evidence_usage",
+      "value": "%1$d items · %2$s"
     },
     {
       "name": "task_notice_failed",
@@ -127,6 +795,18 @@
     {
       "name": "task_notice_view",
       "value": "View"
+    },
+    {
+      "name": "task_parameters",
+      "value": "Ask for parameters"
+    },
+    {
+      "name": "task_parameters_hint",
+      "value": "Use {{name}} in the instruction for each value to fill in."
+    },
+    {
+      "name": "task_parameters_too_long",
+      "value": "The completed instruction is too long. Shorten the values before running."
     }
   ]
 }

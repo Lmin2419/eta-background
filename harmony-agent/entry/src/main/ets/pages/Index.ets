@@ -1,3 +1,4 @@
+import { RuntimeHealth } from '../platform/RuntimeHealth';
 import { preferences } from '@kit.ArkData';
 import { WorkspaceMetrics as W } from '../core/pang/shell/workspaceSizing';
 import { PangShellWorkspace } from '../ui/pang/shell/PangShellWorkspace';
@@ -29,7 +30,10 @@ struct Index {
   private timer: number = -1;
   aboutToAppear(): void {
     this.attached=true;
+    const fontsAt=RuntimeHealth.time();
     registerEtaFonts(this.getUIContext());
+    RuntimeHealth.step('fonts',fontsAt);
+    RuntimeHealth.firstFrame(this.getUIContext());
     if(!this.safe)this.openApp();
   }
   private openApp():void {

@@ -269,6 +269,19 @@ export class ImageStudio{
     finally{this.end();}
   }
   cancel():void{if(this.control){this.control.stop();this.files.cancel();}}
+  /** Hold the generation lock through index persistence and orphan cleanup.
+   * An index write failure leaves originals in place. A failed unlink remains
+   * measurable by the owner on the next cleanup attempt. */
+  async clearGenerated(prepare:()=>Promise<()=>Promise<void>>):Promise<void>{
+    this.start();
+    try{
+      const clearFiles=await prepare();
+      await this.store.write(this.serialize(this.state.settings.backend,this.slots,[]));
+      this.state.gallery=[];
+      await clearFiles();
+    }catch(e){this.state.error=STUDIO_FAILURES.imageCleanup;throw e;}
+    finally{this.end();}
+  }
   async remove(ids:string[]):Promise<void>{
     this.start();
     try{

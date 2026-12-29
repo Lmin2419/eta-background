@@ -1,3 +1,4 @@
+import { schedulePreset } from '../pang/tasks/schedulePresets';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
@@ -117,6 +118,8 @@ export interface FoundationDependencies {
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
+  savedTasks?:import('../pang/tasks/savedTasks').SavedTasks;
+  storageCleanup?:import('../pang/tasks/taskStorage').StorageCleanup;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
   localMcp?:import('../pang/tools/localMcp').LocalMcp;
@@ -514,6 +517,7 @@ export class FoundationController {
         this.ports.drafts.setQueue(chatId,restored);
       }
       await this.ports.images?.load();
+      await this.ports.savedTasks?.load();
       await this.ports.scheduled?.load();
       this.ports.scheduled?.foreground(this.isForeground);
       this.ready = true; this.inputVersion++;
@@ -563,9 +567,11 @@ export class FoundationController {
     if(name==='CommunityCatalogProvider'&&(this.topModelPage()?.name!=='CommunityCatalog'||!this.community?.providers().some(p=>p.id===argument)))return false;
     if(name.startsWith('ImageGen')&&!this.ports.images)return false;
     if(name==='Workspace'&&!this.ports.workspace)return false;
+    if(name==='EvidenceStorage'&&!this.ports.storageCleanup)return false;
     if(name.startsWith('ScheduledTask')){
       const plan=this.ports.scheduled?.snapshot();
-      if(!plan?.loaded||argument&&!plan.tasks.some(t=>t.id===argument))return false;
+      const template=name==='ScheduledTaskEditor'&&schedulePreset(argument);
+      if(!plan?.loaded||argument&&!template&&!plan.tasks.some(t=>t.id===argument))return false;
     }
     if((name==='McpServers'||name==='McpServerDetail')&&!this.mcp)return false;
     if(name==='McpServerDetail'&&!this.mcp?.snapshot().servers.some(s=>s.id===argument))return false;
@@ -1152,6 +1158,23 @@ export class FoundationController {
     if(before)await this.discardUnused(id,before);
     this.ports.drafts.setViewport(id,0,true);
   }
+  async runSavedTask(id:string,revision:number,values:string[]):Promise<boolean>{
+    let started=false;
+    await this.action(async()=>{
+      const instruction=this.ports.savedTasks?.instruction(id,revision,values);
+      if(!instruction||!this.isForeground)return;
+      const choice=this.selection();
+      if(!choice)throw Error('先在“模型服务”添加服务，再选择聊天模型');
+      const conversation=await this.ports.chats.create(choice.profileId,'chat');
+      this.inputVersion++;
+      this.navigation.linePages.clear();this.navigation.push('chat');
+      this.ports.drafts.setMessage(conversation,instruction);
+      await this.submit(conversation,instruction);
+      if(this.ports.drafts.message(conversation).text===instruction)this.ports.drafts.setMessage(conversation,'');
+      this.inputVersion++;await this.flush();started=true;
+    });
+    return started;
+  }
   async send(immediateInterrupt=false):Promise<void> {
     this.voice.stop();
     await this.sendInput(immediateInterrupt);
@@ -1378,6 +1401,7 @@ export class FoundationController {
     }
     if(!value){this.titles?.cancel();this.compactions?.cancel();}
     this.ports.scheduled?.foreground(value);
+    if(value&&this.navigation.linePages.snapshot().some(page=>page.name==='EvidenceStorage'))void this.ports.storageCleanup?.refresh();
     if(!value&&this.localSelection.clear())this.changed();
     if(!value)for(const handoff of this.queuedHandoffs.values())handoff.cancelled=true;
     if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));
