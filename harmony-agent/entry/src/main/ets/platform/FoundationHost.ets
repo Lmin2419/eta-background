@@ -46,6 +46,7 @@ import { WorkspaceFiles } from '../core/pang/tools/workspaceFiles';
 import { WorkspaceStore } from './WorkspaceStore';
 import { HarmonySystemPort } from './SystemPort';
 import { productTools, ApproveTool } from '../core/foundation/productTools';
+import { planTools } from '../core/pang/chat/planTool';
 import { ChatTools } from '../core/foundation/chatTools';
 import { mcpChatTools } from '../core/eta/mcp/mcpChatTools';
 import { display, window } from '@kit.ArkUI';
@@ -145,7 +146,7 @@ export class FoundationHost {
         const visible = ():boolean=>this.controller.canConfirmTool(id);
         const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>approveFor(id,label,args);
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
-        const extra:ChatTools[]=[remote,chatSkills(activeSkills,userSkills)];
+        const extra:ChatTools[]=[planTools(),remote,chatSkills(activeSkills,userSkills)];
         if(activeSkills.snapshot().includes('skill-installer')){
           extra.push(chatSkillInstaller(activeSkills,userSkills,new PublicGitHubSkillSource(new PublicSkillNetwork()),
             new SkillCodec(),approve,visible));

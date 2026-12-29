@@ -1,3 +1,5 @@
+import { combineChatTools } from './chatTools';
+import { planTools } from '../pang/chat/planTool';
 import { previewPaneDate } from './previewPaneDate';
 import { CommunityCatalogRepository } from '../eta/communityCatalog';
 import { LocalMcp } from '../pang/tools/localMcp';
@@ -134,6 +136,12 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(last?.role==='user'){
           const payload=typeof last.content==='string'?last.content:object(array(last.content)[0])?.text;
           const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
+          if(payload==='plan-fixture-49'){
+            const steps=[{text:'Map',status:'done'},{text:'Draft',status:'doing'},{text:'Record',status:'skipped'},{text:'Review',status:'todo'}];
+            const call={index:0,id:'plan-49',type:'function',function:{name:'update_plan',arguments:JSON.stringify({steps})}};
+            chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
+            return;
+          }
           if(systemCall){chunk(systemCall);return;}
         }
         if(last?.role==='user'&&(last.content==='search-fixture-45'||object(array(last.content)[0])?.text==='search-fixture-45')){
@@ -249,14 +257,14 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     mcpTransport:services.mcpTransport||(()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}})),
     backup:previewBackup(chatData,profileData,draftData),
     attachments:attachmentPreviewShelf(),
-    chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
+    chatTools:()=>combineChatTools([planTools(),{definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
       invalidate(){},
       execute:async(_name,_args,control)=>{
         await new Promise(resolve=>setTimeout(resolve,2200));
         control.check();
         return {ok:true,data:{results:[{title:'Fixture forecast: sunny'}]}};
       }
-    }}),
+    }}]),
     // Previewer cannot change the system locale. Keep the same preference
     // lifetime as its other in-memory settings and exercise the real menu.
     language:()=>configuredLanguage||'default',

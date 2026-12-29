@@ -66,7 +66,7 @@ export interface MessageRow {
   deletedUser?:boolean;deletedAssistant?:boolean;
   supplements?:import('../conversations').ChatSupplement[];
   attachments?:string[];
-  id: string; request: string; reply: string; reasoning: string; model: string; status: string; notice: string;
+  id: string; request: string; reply: string; reasoning: string; reasoningSeconds?:number; model: string; status: string; notice: string;
   active: boolean; resultStatus?: TurnStatus; performance?:TurnPerformance;usage?: TokenUsageUi|null; elapsedMs?: number|null; decodeMs?:number; decodeTokens?:number;
 }
 /** Use only committed per-turn counters and wall-clock start/end where both are known.
@@ -313,7 +313,7 @@ export class FoundationController {
     const presented=selected&&earlierTurns?{...selected,turns:selected.turns.slice(earlierTurns)}:selected;
     const rows: MessageRow[] = (presented?.turns || []).map((turn: ChatTurn): MessageRow => ({
       id: turn.id, ...(turn.deletedUser?{deletedUser:true}:{}),...(turn.deletedAssistant?{deletedAssistant:true}:{}),request: turn.request, supplements:turn.supplements?.map(s=>({...s})), attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
-      reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
+      reasoningSeconds:turn.reasoningSeconds,reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
       notice: activity?.id === turn.id && activity.active && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
       usage:turnUsage(turn),performance:turnPerformance(turn),elapsedMs:turnElapsedMs(turn),decodeMs:turn.metrics?.decodeMs??turn.usage?.decodeMs,decodeTokens:turn.metrics?.decodeTokens??turn.usage?.decodeTokens

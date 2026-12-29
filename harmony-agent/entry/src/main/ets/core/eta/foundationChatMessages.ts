@@ -12,7 +12,7 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
     if(row.attachments?.length)user.attachments=row.attachments;
     if(!row.deletedUser)add(user);
     for(const item of row.supplements||[])add(userMessage(row.id+'-supplement-'+item.id,item.text));
-    if(row.reasoning||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add(thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply));
+    if(row.reasoning||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add({...thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply),elapsedSeconds:row.reasoningSeconds??null});
     // Optional display-only metadata; all execution/queue projections continue using the default empty map.
     for(const step of toolSteps?.get(row.id)||[])add({...step});
     if(!row.deletedAssistant&&row.reply)add({...agentMessage(row.id+'-assistant',row.reply,row.active),...(row.deletedUser?{unpaired:true}:{}),usage:row.usage||null,...(row.elapsedMs!=null?{elapsedMs:row.elapsedMs,performance:row.performance,decodeMs:row.decodeMs,decodeTokens:row.decodeTokens}:{})});
