@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "character_action_change_avatar",
+      "value": "Change Avatar"
+    },
+    {
+      "name": "character_detail_creator_byline",
+      "value": "By %1$s"
+    },
+    {
+      "name": "character_greeting_empty",
+      "value": "No preset greeting — you start the conversation"
+    },
+    {
+      "name": "character_greeting_read_full",
+      "value": "Read full text"
+    },
+    {
+      "name": "character_greeting_selected",
+      "value": "Selected"
+    }
+  ]
+}

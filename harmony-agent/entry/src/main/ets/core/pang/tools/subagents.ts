@@ -54,6 +54,7 @@ export class Subagents {
   private running=new Set<string>();
   readonly activity=new ChildActivityFeed(()=>this.state.activities||[],()=>this.state.settings.maxConcurrent);
   constructor(private storage:ProfileStorage,private onError:(step:string)=>void=()=>{}){}
+  hasActiveRuns():boolean{return this.running.size>0;}
   snapshot():ChildSettings{return {...this.state.settings};}
   usageForChat(chat:string):ChildUsageTotals{
     const totals:ChildUsageTotals={count:0,input:0,cached:0,output:0};

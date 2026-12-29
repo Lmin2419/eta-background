@@ -65,8 +65,8 @@ export struct MiuixDialogActions {
   onConfirm: () => void = () => {};
   build() {
     Row({ space: S.Dp8 }) {
-      EtaTextButton({ controlId: this.cancelId, text: this.cancelText, isEnabled: this.cancelEnabled, onAction: this.onCancel }).layoutWeight(1)
-      EtaTextButton({ controlId: this.confirmId, text: this.confirmText, isEnabled: this.confirmEnabled, destructive: this.destructive,
+      EtaTextButton({ fill: true, minHeight: G.MinTouchTarget, controlId: this.cancelId, text: this.cancelText, isEnabled: this.cancelEnabled, onAction: this.onCancel }).layoutWeight(1)
+      EtaTextButton({ fill: true, minHeight: G.MinTouchTarget, controlId: this.confirmId, text: this.confirmText, isEnabled: this.confirmEnabled, destructive: this.destructive,
         primary: true, onAction: this.onConfirm }).layoutWeight(1)
     }.width('100%')
   }

@@ -100,3 +100,14 @@ export class SavedTasks {
     return item?renderTemplate(item,values):null;
   }
 }
+
+// CommonTaskShortcuts.kt. Local quick links resolve an opaque id against the latest committed
+// repository, never cached instructions. Undefined means wait or already consumed, null means gone.
+export class SavedTaskLink {
+  private consumed=false;
+  resolve(id:string,view:SavedTaskSnapshot):SavedTask|null|undefined{
+    if(!id||this.consumed||view.busy||view.failed||!view.loaded)return undefined;
+    this.consumed=true;
+    return view.items.find(task=>task.id===id)??null;
+  }
+}

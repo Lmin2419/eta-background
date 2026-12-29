@@ -93,7 +93,15 @@ export struct ArtifactLibraryScreen {
     this.previewId=entry.id;
   }
 
-  aboutToAppear(): void { this.generation++; this.opening = false; this.fullAccess=this.attachFullOwner(()=>this.localBack(),()=>this.syncFullOwner());this.syncFullOwner();this.refresh(); }
+  initialQuery:string='';
+  initialEntry:string='';
+  aboutToAppear(): void { this.generation++; this.opening = false; this.fullAccess=this.attachFullOwner(()=>this.localBack(),()=>this.syncFullOwner());this.syncFullOwner();this.refresh();
+    if(this.initialEntry){
+      this.query=this.initialQuery;
+      const hit=this.catalog.entries.find(entry=>entry.id===this.initialEntry);
+      if(hit)this.showPreview(hit);else this.failed=true;
+    }
+  }
   aboutToDisappear(): void { this.generation++; this.fullAccess?.release();this.fullAccess=null;this.fullAllowed=false;this.catalog = { entries: [], complete: true };this.displayDates=[];this.widthVp=0; this.query = ''; this.closePreview(); }
 
   private refresh(): void {

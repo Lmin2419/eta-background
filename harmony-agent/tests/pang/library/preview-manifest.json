@@ -70,5 +70,33 @@
   {
     "file": "library49-subagent-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "library49-character-editor-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "library49-character-hero-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "library49-character-import-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "library49-character-default-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "library49-grid-light.json",
+    "page": "pages/PangCharacterGridPreview"
+  },
+  {
+    "file": "library49-grid-dark.json",
+    "page": "pages/PangCharacterGridPreview"
+  },
+  {
+    "file": "library49-character-share-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
   }
 ]

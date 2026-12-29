@@ -4,6 +4,7 @@
 import { androidModelFields, exportModelFields, stageBodies, encodeBody, OVERRIDE_FAILURE, BODY_FAILURE } from './androidModelFields';
 import { bodyChunks, readBodies } from '../model/customBody';
 import { JsonObject, array, object, integer } from '../../eta/protocol/providerTypes';
+import { fromPlanSummary } from '../chat/planTool';
 import { ChatTurn, Conversation, ConversationDocument, parseConversationDocument, TOOL_LABELS } from '../../conversations';
 import { ProfileDocument, ModelProfile, parseProfileDocument, SecretStorage } from '../../profiles';
 import { mergeBuiltinProviders } from '../../eta/builtinProviders';
@@ -152,13 +153,19 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
     else if(type==='assistant'){
       turn.reply+=(turn.reply?'\n':'')+content;
       turn.usage=usageOf({input:message.inputTokens,output:message.outputTokens})||turn.usage;
-    }else if(type==='thinking'||type==='reasoning')turn.reasoning=(turn.reasoning||'')+content;
+    }else if(type==='thinking'||type==='reasoning'){
+      turn.reasoning=(turn.reasoning||'')+content;
+      if(content&&typeof message.elapsedSeconds==='number'&&Number.isSafeInteger(message.elapsedSeconds)&&message.elapsedSeconds>=0)
+        turn.reasoningSeconds=(turn.reasoningSeconds||0)+message.elapsedSeconds;
+    }
     else if(type==='tool'||type==='tool_call'){
       const name=text(message.toolName,'unknown'),label=Object.keys(TOOL_LABELS).includes(name)?name:'unknown';
       const summary=text(message.resultSummary)||content;
+      const args=label==='update_plan'?text(message.argumentsSummary):'';
+      const plan=args&&args.length<=500&&fromPlanSummary(args,true).length?args:'';
       turn.steps.push({id:text(message.id),tool:label,startedAt:created,endedAt:created,
         status:text(message.toolStatus).toLowerCase()==='failed'?'failed':text(message.toolStatus).toLowerCase()==='running'?'interrupted':'completed',
-        detail:(name===label?'':name+' · ')+summary});
+        ...(plan?{argsLength:plan.length,detail:[plan,summary].filter(Boolean).join('\n')}:{detail:(name===label?'':name+' · ')+summary})});
     }else if(content)turn.notice=(turn.notice?turn.notice+'\n':'')+content;
   }
   return result;
@@ -226,7 +233,7 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
     const name=text(g.name);
     if(name!==name.trim()||!name||Array.from(name).length>20||names.has(name.toLowerCase()))invalid();
     names.add(name.toLowerCase());
-    return {id:text(g.id),name,instructions:text(g.instructions),createdAt:time(g.created_at,now),updatedAt:time(g.updated_at,now)};
+    return {id:text(g.id),name,...(g.collapsed===true||g.collapsed===1?{collapsed:true}:{}),instructions:text(g.instructions),createdAt:time(g.created_at,now),updatedAt:time(g.updated_at,now)};
   });
   const perChat=new Map<string,JsonObject[]>();
   for(const m of ordered(doc.messages,'sortIndex')){
@@ -341,7 +348,7 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
     await out.write((providers++?',':'')+JSON.stringify({provider,models}));
   }
   const selected=profiles.profiles.find(p=>p.id===profiles.selectedId);
-  const conversationGroups=(chats.projects||[]).map((g,index)=>({id:g.id,name:g.name,instructions:g.instructions||'',sort_order:index,created_at:g.createdAt,updated_at:g.updatedAt}));
+  const conversationGroups=(chats.projects||[]).map((g,index)=>({id:g.id,name:g.name,...(g.collapsed?{collapsed:true}:{}),instructions:g.instructions||'',sort_order:index,created_at:g.createdAt,updated_at:g.updatedAt}));
   const subagentSettings=subagents?{modelId:modelIds.get(JSON.stringify([subagents.profile,subagents.model]))||null,
     reasoningEffort:subagents.effort||null,maxConcurrent:subagents.maxConcurrent,maxSteps:subagents.maxSteps}:null;
   const header={conversationGroups,subagentSettings,selectedProviderId:selected?.id,selectedModelId:selected?modelIds.get(JSON.stringify([selected.id,selected.model])):null,
@@ -366,8 +373,12 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
       const images:string[]=[];
       if(out.image)for(const key of t.attachments||[])if(isChatImage(key))images.push(await out.image(c.id,key,false));
       if(!t.deletedUser)await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images)},!!t.deletedAssistant);
-      if(t.reasoning)await append('thinking',t.reasoning);
-      for(const step of t.steps)await append('tool','',{toolName:step.tool,toolStatus:step.status,resultSummary:step.detail});
+      if(t.reasoning)await append('thinking',t.reasoning,{elapsedSeconds:t.reasoningSeconds});
+      for(const step of t.steps){
+        const split=step.tool==='update_plan'?step.argsLength:undefined;
+        await append('tool','',{toolName:step.tool,toolStatus:step.status,argumentsSummary:split?step.detail?.slice(0,split):undefined,
+          resultSummary:split?step.detail?.slice(split+1):step.detail});
+      }
       if(t.reply&&!t.deletedAssistant)await append('assistant',t.reply,{inputTokens:t.usage?.input,outputTokens:t.usage?.output},!!t.deletedUser);
       if(t.notice)await append('system',t.notice);
     }

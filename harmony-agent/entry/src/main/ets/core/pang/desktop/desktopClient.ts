@@ -13,11 +13,15 @@ import {DeskUsage,DeskDirectory,DeskLedger,DeskPreview,directory,emptyUsage,usag
 import { ChildSession, childSessions, DisplayTool, describeTool, hiddenTrigger, Trace, traceFrame, TurnData, completedTurns } from './desktopSession';
 import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession } from './desktopReminders';
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
+import {DeskCommand,commandLine,failedPrompt,readCommands} from './desktopInline';
+import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
 type Frame=DeskFrame;
+import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,addQuestion,validAnswers,questionKey} from './desktopQuestions';
+import {AgentPreset,DesktopFailure,desktopFailure,presetAction,safeDiagnostic} from './desktopFailure';
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
   seq:number;kind:string;text:string;detail:string;images:string[];
-  trace?:Trace;trigger?:string;heading?:string;tools?:DisplayTool[];turn?:TurnData;hidden?:boolean;
+  prompt?:string;failure?:DesktopFailure;trace?:Trace;trigger?:string;heading?:string;tools?:DisplayTool[];turn?:TurnData;hidden?:boolean;
   command?:string;noticeId?:string;status?:string;operation?:string;files?:string[];
   tool:string;metadata:string;truncated:boolean;failed:boolean;omitted:number;exit?:number;signal:string;
 }
@@ -43,24 +47,25 @@ function metadata(meta:Frame):string{
   return lines.filter(Boolean).join('\n');
 }
 export interface DeskState extends DeskModelState {
-  server?:DesktopServer;rowsLoaded?:boolean;
-  prefs:DesktopLinkPrefs;child?:ChildSession;hasChildren:boolean;compact:boolean;
+  server?:DesktopServer;rowsLoaded?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
+  prefs:DesktopLinkPrefs;child?:ChildSession;hasChildren:boolean;subagentsRunning:number;commands:DeskCommand[];compact:boolean;
+  failure?:DesktopFailure;searchFailure?:DesktopFailure;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
   schedules:DeskSchedule[];scheduleReady:boolean;scheduleFailed:boolean;workPaths:string[];requestError:string;
   usage:DeskUsage;controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
   sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
-  queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
+  queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;questions:DesktopQuestion[];approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
-  return {prefs:linkPrefs(),hasChildren:false,compact:false,catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
-    running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
+  return {prefs:linkPrefs(),hasChildren:false,subagentsRunning:0,commands:[],compact:false,catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
+    running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',questions:[],approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
   notices?:DesktopNoticePort;
   read():Promise<string>;save(value:string):Promise<void>;clear():Promise<void>;
   tls():DesktopTls;codec:DesktopCodec;uuid():string;
 }
-interface Pending {quiet:boolean;done:(data:Frame|null)=>void;timer:ReturnType<typeof setTimeout>}
+interface Pending {fallback?:(code:string)=>boolean;op:string;quiet:boolean;done:(data:Frame|null)=>void;timer:ReturnType<typeof setTimeout>}
 
 function row(f:Frame):DesktopReferenceRow{
   return {id:str(f.id),title:str(f.title),workspaceId:str(f.workspaceId)||null,updatedAt:seq(f.updatedAt),
@@ -72,6 +77,7 @@ function approval(f:Frame):DeskApproval{
 }
 function message(f:Frame):DeskMessage{
   const text:string[]=[],detail:string[]=[],tools:string[]=[];
+  const failure=f.k==='turn_end'&&f.reason==='error'?desktopFailure(str(f.code),str(f.message)):undefined;
   if(f.k==='assistant'){
     for(const b of list(f.blocks)){
       if(b.type==='text')text.push(str(b.text));
@@ -86,7 +92,7 @@ function message(f:Frame):DeskMessage{
     const error=object(f.error);
     detail.push(str(f.text),str(error.reason)||str(error.code));
   }
-  else if(f.k==='turn_end'&&f.reason==='error')text.push(str(f.message));
+  else if(failure)text.push(failure.detail);
   else if(['user','trigger','notice'].includes(str(f.k)))text.push(str(f.text));
   if(Array.isArray(f.files))text.push(...f.files.map(str));
   const meta=object(f.meta),trace=['turn_start','step_start','tool_call','tool_result','assistant','turn_end'].includes(str(f.k))?traceFrame(f):undefined;
@@ -94,7 +100,7 @@ function message(f:Frame):DeskMessage{
   const trigger=f.k==='trigger'?str(f.kind)||'other':undefined;
   const display=f.k==='assistant'?list(f.blocks).filter(b=>b.type==='tool').map(describeTool):undefined;
   const command=f.k==='notice'&&['command','command_done'].includes(str(f.code))?str(f.code):undefined;
-  return {trace,hidden,trigger,tools:display,operation:str(meta.operation),files:list(meta.diffs).map(file=>str(file.path)).filter(Boolean),
+  return {prompt:f.k==='user'?str(f.text):undefined,failure,trace,hidden,trigger,tools:display,operation:str(meta.operation),files:list(meta.diffs).map(file=>str(file.path)).filter(Boolean),
     command,noticeId:str(f.id),status:str(f.kind),heading:str(f.summary)||str(f.name)||str(f.sender),
     seq:seq(f.seq),kind:str(f.k),text:text.join('\n').trim(),detail:detail.join('\n').trim(),
     tool:tools.join(' · '),metadata:metadata(object(f.meta)),truncated:f.truncated===true,failed:f.isError===true,
@@ -116,7 +122,7 @@ export function mergeDesktopMessages(existing:DeskMessage[],frames:Frame[]):Desk
     if(row.noticeId&&row.command==='command')lines.set(row.noticeId,row);
   }
   return all.map(row=>{
-    if(row.kind==='turn_end')return {...row,turn:turns.get(row.seq),hidden:!turns.has(row.seq)&&!row.text};
+    if(row.kind==='turn_end')return {...row,turn:turns.get(row.seq),hidden:!turns.has(row.seq)&&!row.text&&!row.failure};
     if(row.kind==='assistant'&&row.tools?.length){
       const tools=row.tools.map(tool=>{
         const result=results.get(tool.id);
@@ -146,12 +152,16 @@ export class DesktopClient {
   private refollow?:ReturnType<typeof setTimeout>;
   private handoff?:ReturnType<typeof setTimeout>;
   private failures=0;
+  private listing=0;
   private started=0;
   private foregrounded=true;
   private readingOnOpen=false;
   private turns=new Map<string,number>();
   private manual=new Set<string>();
   private followed='';
+  private lastSearch='';
+  private roster:AgentPreset[]=[];
+  private drafts=new Map<string,string>();
   private calls=new Map<string,Pending>();
   private cursor=-1;
   private olderBefore=-1;
@@ -168,17 +178,16 @@ export class DesktopClient {
   private reminders:DesktopReminders;
   private publishing:Promise<void>=Promise.resolve();
   private linkSetting=false;
-  private asked=new Set<string>();
+  pendingActionCount():number{return this.state.approvals.length+this.state.questions.length;}
   constructor(private ports:DesktopPorts){
     this.reminders=new DesktopReminders(ports.notices,prefs=>{this.state.prefs=prefs;this.emit();});
   }
   get online():boolean{return this.state.online;}
   snapshot():DeskState{
     const s=this.state;
-    return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)})),
-      approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
+    return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)||s.questions.some(q=>q.sessionId===x.id)})),
+      questions:s.questions.filter(q=>q.sessionId===s.sessionId),approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
   }
-  pendingActionCount():number{return this.state.approvals.length;}
   // Watching a badge must never start a connection or restore a session.
   observePendingActions(listener:(count:number)=>void):()=>void{
     let previous=-1;
@@ -215,7 +224,7 @@ export class DesktopClient {
       if(option==='enabled'){
         if(on)this.reconnect();
         else{
-          this.stop();this.state.error='';this.state.requestError='';this.asked.clear();this.emit();
+          this.stop();this.state.error='';this.state.requestError='';this.emit();
         }
       }else if(this.online&&option==='quiet')this.connection(true);
       else if(this.online&&option==='showStatus')this.connection(on);
@@ -265,7 +274,7 @@ export class DesktopClient {
     try{
       if(code)await this.ports.save(code.trim());else await this.ports.clear();
       if(this.ports.notices)await this.reminders.save(()=>linkPrefs());
-      this.stop();this.children.clear();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
+      this.stop();this.children.clear();this.drafts.clear();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
       this.loaded=true;this.failures=0;this.turns.clear();this.manual.clear();this.readingOnOpen=false;
       if(code)this.start(code);
       return true;
@@ -276,10 +285,10 @@ export class DesktopClient {
   stop():void{
     ++this.generation;clearTimeout(this.handoff);this.state.queuePending=false;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
-    this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
+    this.listing++;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
     if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
-    this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];
+    this.roster=[];this.state.failure=undefined;this.state.searchFailure=undefined;this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
     for(const call of this.calls.values()){clearTimeout(call.timer);call.done(null);}
     this.calls.clear();
   }
@@ -302,6 +311,7 @@ export class DesktopClient {
   }
   private drop(error:DesktopError):void{
     this.stop();this.state.error=error;
+    this.state.reconnectReason=error==='network'||error==='timeout'?error:undefined;
     if(['network','timeout'].includes(error)){
       this.failures=Date.now()-this.started>10000?0:Math.min(this.failures+1,4);
       this.retry=setTimeout(()=>this.reconnect(),[300,1000,2000,4000,8000][this.failures]);
@@ -341,15 +351,16 @@ export class DesktopClient {
     };
     this.heartbeat=setTimeout(()=>void tick(),intervalMs);
   }
-  private call(op:string,fields:Frame={},quiet=false):Promise<Frame|null>{
+  private call(op:string,fields:Frame={},quiet=false,fallback?:(code:string)=>boolean):Promise<Frame|null>{
     const link=this.link;
     if(!link||(!this.state.online&&op!=='hello'))return Promise.resolve(null);
     const id=this.ports.uuid();
+    if(op==='sessions.search'){this.lastSearch=id;this.state.searchFailure=undefined;}
     return new Promise(resolve=>{
       const limit=op==='commands.run'?300000:op==='sessions.fork'?60000:['hello','ping'].includes(op)?10000:op==='workspace.bytes'?120000:['attachments.image','team.set','workspace.read'].includes(op)||op.startsWith('schedule.')?60000:
         op==='sessions.prompt'&&fields.images?120000:20000;
       const timer=setTimeout(()=>this.drop('timeout'),limit);
-      this.calls.set(id,{done:resolve,timer,quiet});
+      this.calls.set(id,{op,done:resolve,timer,quiet,fallback});
       try{
         if(!link.send(JSON.stringify({id,op,...fields}))){
           clearTimeout(timer);this.calls.delete(id);this.state.error='large';resolve(null);this.emit();
@@ -367,14 +378,18 @@ export class DesktopClient {
     if(version!==this.generation)return;
     if(data?.protocol!==1){this.drop('protocol');return;}
     this.state.latency=Math.max(0,Date.now()-before);
-    this.state.online=true;this.state.connecting=false;
+    this.state.online=true;this.state.connecting=false;this.state.reconnectReason=undefined;
     this.state.server=desktopServer(data);
     this.connection(true);
     this.state.features=Array.isArray(data.features)?data.features.map(str).filter(Boolean):[];
     this.pulse();
     void this.loadCatalog(version);
     if(this.state.features.includes('schedule'))void this.schedules();
-    this.asked.clear();
+    this.state.questions=[];
+    for(const frame of list(data.questions)){
+      const pending=activeQuestion(frame);
+      if(pending)this.state.questions=addQuestion(this.state.questions,pending);
+    }
     this.state.approvals=list(data.approvals).map(approval).filter(a=>a.id&&a.sessionId);
     this.readingEnabled=this.state.features.includes('reading');
     this.applyReading(list(data.reading),true);
@@ -401,9 +416,19 @@ export class DesktopClient {
     // changed the selection while our response was in flight.
     return true;
   }
+  async refreshList():Promise<void>{
+    if(!this.state.online||this.state.refreshing)return;
+    if(this.state.error==='request'){this.state.error='';this.state.requestError='';this.state.failure=undefined;}
+    await this.refresh();
+  }
   async refresh():Promise<void>{
+    if(!this.state.online)return;
+    const listing=++this.listing;
+    this.state.refreshing=true;this.emit();
     const data=await this.call('sessions.list');
-    if(!data)return;
+    if(listing!==this.listing)return;
+    this.state.refreshing=false;
+    if(!data){this.emit();return;}
     this.state.rowsLoaded=true;this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
     this.state.workPaths=list(data.workspaces).map(w=>str(w.path));
     this.state.workspaces=list(data.workspaces).map(w=>({id:str(w.id),title:str(w.title)}));
@@ -493,7 +518,7 @@ export class DesktopClient {
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
     const child=this.children.get(id);if(id&&!child)this.children.clear();
-    this.state={...old,child,hasChildren:false,compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
+    this.state={...old,questions:old.questions.filter(q=>!!q.questionId),child,hasChildren:false,subagentsRunning:0,commands:[],compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
       queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
@@ -545,7 +570,8 @@ export class DesktopClient {
     const selected=this.selected;
     const data=await this.call('commands.list',{sessionId:this.state.sessionId},true);
     if(selected!==this.selected)return;
-    this.state.compact=list(data?.commands).some(command=>command.name==='compact');
+    this.state.commands=readCommands(data?.commands);
+    this.state.compact=this.state.commands.some(command=>command.name==='compact');
     this.emit();
   }
   async transcript():Promise<DeskMessage[]|null>{
@@ -562,17 +588,33 @@ export class DesktopClient {
     }
     return rows.filter(row=>!row.hidden);
   }
-  async create(workspaceId=''):Promise<string>{
-    const response=await this.mutate('sessions.create',{workspaceId:workspaceId||undefined});
+  async agentPresets():Promise<AgentPreset[]|null>{
+    const generation=this.generation;
+    if(!this.online)return null;
+    if(!this.state.features.includes('presets'))return [];
+    const data=await this.call('presets.list');
+    if(!data||generation!==this.generation||!this.online)return null;
+    this.roster=list(data.presets).filter(p=>!!str(p.id)).map(p=>({id:str(p.id),name:str(p.name)||str(p.id),
+      description:str(p.description),isDefault:p.isDefault===true,broken:typeof p.broken==='string'?safeDiagnostic(p.broken):null}));
+    return this.roster.map(p=>({...p}));
+  }
+  async create(workspaceId='',agentPreset=''):Promise<string>{
+    if(agentPreset&&!this.roster.some(p=>p.id===agentPreset&&p.broken===null))return '';
+    if(!agentPreset&&presetAction(this.roster)!=='default')return '';
+    const response=await this.mutate('sessions.create',{workspaceId:workspaceId||undefined,agentPreset:agentPreset||undefined});
     if(!response)return '';
     const id=str(response.sessionId);
     if(id)void this.refresh();
+    else{
+      this.state.error='request';this.state.requestError='session-create/no-id';
+      this.state.failure=desktopFailure(this.state.requestError,'');this.emit();
+    }
     return id;
   }
   private async mutate(op:string,fields:Frame):Promise<Frame|null>{
     const s=this.state;
     if(s.pending||!s.online)return null;
-    s.pending=true;s.error='';s.requestError='';this.emit();
+    s.pending=true;s.error='';s.requestError='';s.failure=undefined;this.emit();
     const version=this.generation;
     const data=await this.call(op,fields);
     if(this.state!==s||this.generation!==version)return null;
@@ -636,6 +678,17 @@ export class DesktopClient {
   async ledger(beforeSeq?:number):Promise<DeskLedger|null>{
     const data=await this.query('ledger','stats.turns',{beforeSeq});
     return data?readLedger(data):null;
+  }
+  // DesktopBridge.drafts is process-local. Forget and pairing clear all previous host drafts.
+  draft(id:string):string{return this.drafts.get(id)||'';}
+  setDraft(id:string,text:string):void{
+    if(!id||this.snapshot().sessionId!==id)return;
+    if(text)this.drafts.set(id,text);else this.drafts.delete(id);
+  }
+  async completeFiles(id:string,query:string):Promise<DeskFileCandidate[]|null>{
+    if(this.state.sessionId!==id||this.state.child)return null;
+    const data=await this.query('file-references','files.complete',{query:query.trim()});
+    return data&&Array.isArray(data.items)?fileCandidates(data.items):null;
   }
   async files(path:string,search=''):Promise<DeskDirectory|null>{
     if(!workspacePath(path))return null;
@@ -713,6 +766,56 @@ export class DesktopClient {
       this.state.controls={...this.state.controls,team:data.enabled===true};this.emit();
     }
   }
+  async retryTurn(at:number):Promise<'retry'|'resent'|'failed'>{
+    const s=this.state,version=this.generation;
+    const prompt=failedPrompt(s.items,at);
+    if(!s.sessionId||!s.loaded||s.pending||s.running||s.child||!s.online||!prompt||s.queue.length)return 'failed';
+    s.pending=true;s.error='';s.requestError='';s.failure=undefined;this.emit();
+    const active=()=>this.generation===version&&this.state===s;
+    let fallback=false;
+    try{
+      const requestId=this.ports.uuid(),sessionId=s.sessionId;
+      const response=await this.call('sessions.retry',{sessionId,requestId},false,code=>{
+        fallback=code==='unsupported'||code==='unknown-op';
+        return fallback;
+      });
+      if(!active())return 'failed';
+      if(response?.accepted===true)return 'retry';
+      if(fallback){
+        const ready=()=>active()&&!s.running&&!s.queue.length&&failedPrompt(s.items,at)===prompt;
+        const images:DesktopImage[]=[];
+        for(const ref of prompt.images){
+          if(!ready())return 'failed';
+          const data=await this.call('attachments.image',{ref:JSON.parse(ref)});
+          const image=desktopImage('data:'+(str(data?.mediaType)||'image/jpeg')+';base64,'+str(data?.data));
+          if(!image){if(active()&&!s.error)s.error='request';return 'failed';}
+          images.push(image);
+        }
+        // A retried user prompt never runs as a slash command. Do not resend displayed file paths as text.
+        const text=prompt.prompt||'';
+        if(ready()&&(text.trim()||images.length)){
+          const result=await this.call('sessions.prompt',{sessionId,text,mode:'queue',images:images.length?images:undefined,requestId});
+          if(result?.accepted===true&&active()){await this.reminders.sent(sessionId);return 'resent';}
+        }
+      }
+      if(active()&&!s.error)s.error='request';
+      return 'failed';
+    }finally{if(active()){s.pending=false;this.emit();}}
+  }
+  private async slash(line:string):Promise<boolean|null>{
+    const s=this.state,version=this.generation;
+    if(!s.online||s.pending)return false;
+    s.pending=true;s.error='';s.requestError='';s.failure=undefined;this.emit();
+    let fallback=false;
+    const result=await this.call('commands.run',{sessionId:s.sessionId,line},false,code=>{
+      fallback=code==='unknown-command';return fallback;
+    });
+    if(s!==this.state||version!==this.generation)return false;
+    s.pending=false;
+    if(result?.kind==='error'){s.error='request';s.failure=desktopFailure('command',str(result.text));}
+    this.emit();
+    return fallback?null:!!result&&result.kind!=='error';
+  }
   async send(text:string,urls:string[]=[]):Promise<boolean>{
     if(this.state.child&&this.state.child.mode!=='continuable')return false;
     if(!this.state.sessionId||(!text.trim()&&!urls.length)||!this.state.loaded)return false;
@@ -721,6 +824,12 @@ export class DesktopClient {
       const response=await this.mutate('subagents.prompt',{childSessionId:this.state.sessionId,text:text.trim(),mode:'queue',
         requestId:this.ports.uuid(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});
       return response?.accepted===true;
+    }
+    const line=!urls.length&&this.can('commands')?commandLine(this.state.commands,text):'';
+    if(line){
+      const state=this.state,version=this.generation,result=await this.slash(line);
+      if(result!==null)return result;
+      if(state!==this.state||version!==this.generation)return false;
     }
     const images:DesktopImage[]=[];
     for(const url of urls){
@@ -779,6 +888,22 @@ export class DesktopClient {
     }
     if(this.state.sessionId)await this.mutate('sessions.cancel',{sessionId:this.state.sessionId});
   }
+  async answerQuestion(target:DesktopQuestion,answers:DesktopAnswer[]):Promise<QuestionResult>{
+    const selected=this.selected,version=this.generation,s=this.state,key=questionKey(target);
+    const current=s.questions.find(q=>q.sessionId===s.sessionId&&questionKey(q)===key);
+    if(!current||JSON.stringify(current)!==JSON.stringify(target))return 'closed';
+    if(!this.can('questions')||s.pending||!validAnswers(current,answers))return 'error';
+    const reply=answers.map(a=>({id:a.id,selected:a.selected.slice(),custom:a.custom?.trim()||undefined}));
+    s.pending=true;s.error='';s.requestError='';s.failure=undefined;this.emit();
+    const response=current.questionId?
+      await this.call('question.answer',{questionId:current.questionId,answers:reply}):
+      await this.call('question.reply',{sessionId:current.sessionId,callId:current.callId,answers:reply});
+    if(version!==this.generation||selected!==this.selected||this.state!==s)return 'closed';
+    s.pending=false;
+    if(response&&typeof response.accepted==='boolean')s.questions=s.questions.filter(q=>questionKey(q)!==key);
+    this.emit();
+    return response?.accepted===true?'sent':response?.accepted===false?'closed':'error';
+  }
   async answer(id:string,allow:boolean):Promise<void>{
     if(!this.state.approvals.some(a=>a.sessionId===this.state.sessionId&&a.id===id))return;
     const response=await this.mutate('approval.answer',{approvalId:id,outcome:allow?'allowed-once':'rejected'});
@@ -831,7 +956,12 @@ export class DesktopClient {
       const key=str(frame.id),call=this.calls.get(key);
       if(!call)return;
       clearTimeout(call.timer);this.calls.delete(key);
-      if(!frame.ok&&!call.quiet){s.error='request';s.requestError=str(object(frame.error).code);}
+      if(!frame.ok){
+        const error=object(frame.error),code=str(error.code),failure=desktopFailure(code,str(error.message));
+        if(!call.quiet&&!call.fallback?.(code)){
+          s.error='request';s.requestError=code;s.failure=failure;
+        }else if(call.op==='sessions.search'&&this.lastSearch===key)s.searchFailure=failure;
+      }
       call.done(frame.ok?object(frame.data):null);this.emit();return;
     }
     if(frame.t==='tunnel'&&s.server){s.server={...s.server,tunnel:desktopTunnel(frame)};this.emit();return;}
@@ -839,13 +969,14 @@ export class DesktopClient {
     const visible=this.foregrounded?this.followed:'';
     if(frame.t==='turn')void this.reminders.event(frame,visible);
     if(frame.t==='question'){
-      const q=object(frame.question),key=str(q.id);
-      if(key&&!this.asked.has(key)){
-        this.asked.add(key);
+      const q=activeQuestion(object(frame.question));
+      if(q&&!s.questions.some(item=>item.questionId===q.questionId)){
+        s.questions=addQuestion(s.questions,q);
         void this.reminders.event({t:'question',sessionId:q.sessionId},visible);
       }
     }
-    if(frame.t==='question-done')this.asked.delete(str(frame.questionId));
+    if(frame.t==='question-done'&&str(frame.questionId))s.questions=s.questions.filter(q=>q.questionId!==frame.questionId);
+    if(frame.t==='session-removed')s.questions=s.questions.filter(q=>q.sessionId!==id);
     if(frame.t==='approval'){
       const next=approval(object(frame.approval));
       if(next.id&&next.sessionId&&!s.approvals.some(a=>a.id===next.id)){
@@ -857,6 +988,7 @@ export class DesktopClient {
       this.applyReading(list(frame.items),frame.baseline===true);
     }
     if(frame.t==='session'||frame.t==='session-removed'||frame.t==='workspaces')void this.refresh();
+    if(frame.t==='session-removed')this.drafts.delete(id);
     if(frame.t==='session-removed'&&current){s.loaded=false;s.error='request';}
     const r=s.rows.find(candidate=>candidate.id===id);
     if(r&&frame.t==='session-flags'){r.archived=frame.archived===true;r.pinned=frame.pinned===true;}
@@ -869,6 +1001,7 @@ export class DesktopClient {
     if(current&&this.followed===id){
       if(frame.t==='snapshot'&&(!frame.resumed||seq(frame.cursor)>=this.cursor)){
         s.model=modelSelection(frame.model)||s.model;
+        s.questions=projectQuestions(s.questions,id,frame.questions);
         s.controls=projectControls(s.controls,frame);s.usage=usageProjection(s.usage,frame);
         this.acknowledge(id);
         if(!frame.resumed){s.items=[];this.history(frame);}
@@ -882,10 +1015,14 @@ export class DesktopClient {
         this.resetLive(str(live.attemptId));this.delta(list(live.blocks));
       }
       if(Array.isArray(frame.subagents))s.hasChildren=frame.subagents.length>0;
-      if(seq(frame.subagentsRunning)>0)s.hasChildren=true;
+      if('subagentsRunning' in frame||frame.t==='snapshot'&&!frame.resumed){
+        s.subagentsRunning=Math.max(0,seq(frame.subagentsRunning));
+        if(s.subagentsRunning)s.hasChildren=true;
+      }
       if(frame.t==='projection'&&Array.isArray(frame.queue))this.updateQueue(frame);
       if(frame.t==='status'&&!s.running)this.updateQueue(frame);
       if(frame.t==='projection'){
+        s.questions=projectQuestions(s.questions,id,frame.questions);
         s.usage=usageProjection(s.usage,frame);
         if('model' in frame)s.model=modelSelection(frame.model)||s.model;
       }

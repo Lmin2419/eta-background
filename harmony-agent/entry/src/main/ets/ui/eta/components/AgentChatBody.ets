@@ -23,6 +23,7 @@ import { failedNoticeRetryEligible } from '../../../core/pang/chat/failedNoticeR
 import { ChatMessageSelectionView, ChatSelectionRow, emptyChatMessageSelection } from '../../../core/pang/data/presentedChatSelection';
 @Observed
 class TimelineItem {
+  highlighted:boolean=false;
   data:AgentTimelineEntry;
   showTurnStats:boolean;
   selection:ChatSelectionRow;
@@ -77,7 +78,8 @@ struct TimelineEntryView {
   @Prop actionsEnabled:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
-  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({subagents:this.controller?.ports.subagents,chat:this.controller?.ports.chats.selectedId||'',identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%')}
+  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({subagents:this.controller?.ports.subagents,chat:this.controller?.ports.chats.selectedId||'',identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%').backgroundColor(this.item.highlighted?$r('app.color.pang_control_fill'):$r('app.color.eta_transparent'))
+    .id(this.item.highlighted?'chat-find-highlight':'')}
 }
 @Component
 export struct AgentChatBody {
@@ -127,7 +129,7 @@ export struct AgentChatBody {
     this.refresh();
   }
   aboutToDisappear():void {
-    this.mounted=false;this.frames?.stop();this.rememberViewport();this.store.clear();this.pages.clear();clearTimeout(this.pageReceiptTimer);
+    clearTimeout(this.findTimer);this.mounted=false;this.frames?.stop();this.rememberViewport();this.store.clear();this.pages.clear();clearTimeout(this.pageReceiptTimer);
     const controller=this.controller,owner=this.pageOwner;this.pageOwner=0;
     if(controller&&owner)setTimeout(()=>controller.releaseMessageSelectionPage(owner),0);
   }
@@ -162,6 +164,45 @@ export struct AgentChatBody {
     const unread=resolveBottomUnread(this.unreadBelow,this.chat.active,this.anchored,this.atBottom,grew);
     if(unread!==this.unreadBelow)this.unreadBelow=unread;
   }
+  private previousFindTarget:string='';
+  private previousFindSequence:number=0;
+  private findTimer:number=-1;
+  private glow:string='';
+  private highlight(target:string):void{
+    this.glow=target;
+    for(const item of this.source.items){
+      const matched=!!target&&item.data.kind==='message'&&item.data.message.id===target;
+      if(item.highlighted!==matched)item.highlighted=matched;
+    }
+  }
+  private revealFindTarget():void{
+    const target=this.chat.find?.target||'',sequence=this.chat.find?.sequence||0;
+    if(this.previousFindTarget===target&&this.previousFindSequence===sequence){this.highlight(this.glow);return;}
+    this.previousFindTarget=target;this.previousFindSequence=sequence;
+    clearTimeout(this.findTimer);
+    this.highlight(target);
+    if(!target)return;
+    this.anchored=false;this.frames?.stop();
+    const id=this.identity;
+    new EtaFrameLoop(this.getUIContext(),()=>{
+      if(!this.mounted||id!==this.identity||this.chat.find?.target!==target||this.chat.find?.sequence!==sequence)return false;
+      // User and assistant messages are individual entries even when the tool process is collapsed.
+      // Re-read the index after layout so earlier pages and a deleted hit cannot shift the selected row.
+      const index=this.entries.findIndex(entry=>entry.kind==='message'&&entry.message.id===target);
+      if(index>=0){
+        try{
+          this.scroller.scrollToIndex(index+(this.earlier?1:0),false,ScrollAlign.CENTER);
+          this.findTimer=setTimeout(()=>{if(this.mounted&&this.identity===id)this.highlight('');},1800);
+          return false;
+        }catch(_){}
+      }
+      const find=this.controller?.findInChat;
+      if(find?.owner===id&&find.unavailable(target,sequence)){
+        this.getUIContext().getPromptAction().showToast({message:$r('app.string.find_chat_unavailable')});
+      }
+      return false;
+    }).start();
+  }
   private refresh(newPages:boolean=false):void {
     if(!this.mounted)return;
     const switched=this.identity!==this.chat.id;
@@ -181,6 +222,11 @@ export struct AgentChatBody {
     this.lastFollow=this.chat.followBottom;
     if(!switched&&!this.anchored&&this.chat.messages.length>this.lastMessageCount)this.limit+=this.chat.messages.length-this.lastMessageCount;
     this.lastMessageCount=this.chat.messages.length;
+    if(this.chat.find?.target){
+      const target=this.chat.find.target;
+      const index=this.chat.messages.findIndex(m=>m.id===target);
+      if(index>=0)this.limit=Math.max(this.limit,this.chat.messages.length-index);
+    }
     const page=messagePage(this.chat.messages,this.chat.messages.length,this.limit);this.start=page.startIndex;this.earlier=page.hasEarlierMessages||(this.chat.earlierTurns||0)>0;
     const latest=page.messages[page.messages.length-1];
     const waiting=!!this.pendingReply;
@@ -199,6 +245,7 @@ export struct AgentChatBody {
     this.entries=expandReplyPages(toTimelineEntries(page.messages,this.entries),this.pages);
     const last=this.entries[this.entries.length-1];this.activeWork=last?.kind==='work'&&this.chat.active?last.key:'';
     this.source.setSelection(this.chat.messageSelection);this.source.update(this.entries);
+    this.revealFindTarget();
     if(!newPages)this.reportPage(page.startIndex,page.messages);
     // Place the existing tail and sentinel before the next layout. Otherwise
     // insertion at the head briefly exposes the first page before follow().
@@ -212,7 +259,7 @@ export struct AgentChatBody {
         this.limit+=C.PageSize;this.refresh();
       },
       bottomAnchorChanged:(value:boolean)=>{this.anchored=value;},
-      viewportChanged:(latest:boolean)=>{if(latest&&!this.chat.messageSelection.active&&this.limit>C.PageSize*3){this.limit=C.PageSize;this.controller?.pageHistory(this.identity,false);this.refresh();}},
+      viewportChanged:(latest:boolean)=>{if(latest&&!this.chat.find&&!this.chat.messageSelection.active&&this.limit>C.PageSize*3){this.limit=C.PageSize;this.controller?.pageHistory(this.identity,false);this.refresh();}},
       requestScrollToItem:(index:number,offset:number)=>{const id=this.identity;new EtaFrameLoop(this.getUIContext(),()=>{if(this.mounted&&this.identity===id)try{this.scroller.scrollToIndex(index,false,ScrollAlign.START,{extraOffset:LengthMetrics.vp(offset)});}catch(_){}return false;}).start();}
     });
     else this.paging.configure(this.configuration(),this.viewport());

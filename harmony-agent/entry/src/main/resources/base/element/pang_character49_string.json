@@ -1,0 +1,92 @@
+{
+  "string": [
+    {
+      "name": "character_editor_advanced_summary",
+      "value": "性格、背景、示例对话、提示词、作者信息与世界书"
+    },
+    {
+      "name": "character_editor_advanced_title",
+      "value": "高级设置"
+    },
+    {
+      "name": "character_editor_compatibility_note",
+      "value": "角色卡中的第三方脚本与扩展界面不会执行，相关数据会保留在导出的角色卡中。"
+    },
+    {
+      "name": "character_editor_load_failed",
+      "value": "无法读取角色"
+    },
+    {
+      "name": "character_editor_loading",
+      "value": "正在读取…"
+    },
+    {
+      "name": "character_editor_processing",
+      "value": "正在处理…"
+    },
+    {
+      "name": "character_field_creator",
+      "value": "作者"
+    },
+    {
+      "name": "character_field_creator_notes",
+      "value": "作者备注"
+    },
+    {
+      "name": "character_field_example_messages",
+      "value": "示例对话"
+    },
+    {
+      "name": "character_field_personality",
+      "value": "性格与说话风格"
+    },
+    {
+      "name": "character_field_post_history_instructions",
+      "value": "对话后置指令"
+    },
+    {
+      "name": "character_field_scenario",
+      "value": "故事背景"
+    },
+    {
+      "name": "character_field_system_prompt",
+      "value": "系统提示词"
+    },
+    {
+      "name": "character_field_tags",
+      "value": "标签（每行一个）"
+    },
+    {
+      "name": "character_field_version",
+      "value": "角色版本"
+    },
+    {
+      "name": "character_greeting_add_alternate",
+      "value": "添加备用开场白"
+    },
+    {
+      "name": "character_greeting_default",
+      "value": "默认开场白"
+    },
+    {
+      "name": "character_greeting_numbered",
+      "value": "开场白 %1$d"
+    },
+    {
+      "name": "character_greeting_remove",
+      "value": "移除此开场白"
+    },
+    {
+      "name": "character_section_credits",
+      "value": "作者信息"
+    },
+    {
+      "name": "character_section_greetings",
+      "value": "开场白"
+    },
+    {
+      "name": "character_section_prompts",
+      "value": "提示词"
+    }
+  ]
+}

@@ -6,4 +6,5 @@
 | screens/backup/DataBackupScreen.kt | 5→0（含说明改写 1） | 1ec363cdf | data48-backup-in-app | 确认导入后进入权限页、返回、重开原对话已过。安装版文件选择器走取消，仍需外部文件验收 |
 | LocalDiagnosticsScreen.kt、EngineSmokeReportPreference.kt | 20→0（含鸿蒙退出来源说明 1） | 70b88c262 | data49-diagnostics、34、53 | 23 处高度和中心误差 ≤2dp。保留 10 次启动和 30 条脱敏异常，最近 5 次作图。保留原报告在顶栏。未获系统事件时只显示上次退出类别，不猜异常时间。安装版文件选择、真实退出事件和启动计时仍待验 |
 | screens/usage/UsageScreen.kt | 7→0 | 753dc1d79 | data49-usage、data49-usage-gallery、model48-usage-history | 首页设提醒、取消、重开和关闭，写失败保留旧值，重试成功。按运行编号记账，删聊天不抹去已记用量。安卓英文 7 天样例 39 项位置和高度误差 ≤2dp。系统真机跨日提醒待验 |
-| components/EtaRenderDiagnostics.kt | 2→0 | 本行所在提交 | data49-render | 30 步含无信号重试、复制报告、返回重开、关掉后注销。API 20 只量 ArkUI 帧回调到 willDraw 的用时，报告明确不含 GPU，采样源只计实际模糊顶栏。Linux 观察器无帧，预览入口用固定回调测 60Hz、3 帧、超时 1、均值 12.0ms。正式回调与剪贴板待真机验 |
+| components/EtaRenderDiagnostics.kt | 2→0 | aa2b7f244 | data49-render | 30 步含无信号重试、复制报告、返回重开、关掉后注销。API 20 只量 ArkUI 帧回调到 willDraw 的用时，报告明确不含 GPU，采样源只计实际模糊顶栏。Linux 观察器无帧，预览入口用固定回调测 60Hz、3 帧、超时 1、均值 12.0ms。正式回调与剪贴板待真机验 |
+| app/AgentAppState.kt:392–434（只计备份与追加） | 3→0 | 本行所在提交 | data49-external-chat 75 步、data48-backup-in-app 91 步，含失败重试、导入和重开。58 个定向单测通过 | 鸿蒙对话和分身运行状态由本进程持有。整库替换和追加期间拒绝旧文档的新写入，提交或失败后解锁。其余 AgentAppState 由各功能线跟进。 |

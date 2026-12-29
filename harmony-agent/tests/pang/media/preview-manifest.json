@@ -34,5 +34,13 @@
   {
     "file": "media49-account-voices-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-voice-presets-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-speech-recovery-in-app.json",
+    "page": "pages/PangSpeechRecoveryPreview"
   }
 ]

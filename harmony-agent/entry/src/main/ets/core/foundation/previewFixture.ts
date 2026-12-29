@@ -2,6 +2,8 @@ import { scheduleSamples } from './scheduleSamples';
 import { FrameWindow,RenderFactory } from '../diagnostic/renderMetrics';
 import { UsageLedger } from '../pang/model/usageLedger';
 import { previewChild } from './previewChild';
+import { combineChatTools } from './chatTools';
+import { planTools } from '../pang/chat/planTool';
 import { previewPaneDate } from './previewPaneDate';
 import { CommunityCatalogRepository } from '../eta/communityCatalog';
 import { LocalMcp } from '../pang/tools/localMcp';
@@ -59,6 +61,7 @@ export function previewReplyChunks(body:string):string[] {
     if(command==='code-48')return ["```text\n", "copy the entire source\n", "line 48\n```"];
     if(command==='math-48')return ["$$n \\ge 10$$\n\n", "Inline $x^2$ and $y_1$."];
     if(command==='link-48')return ["[Inspect reference](https://example.invalid/guide?q=48#part)"];
+    if(command==='switch-49')return ['Switch fixture.',' First response complete.'];
     if(command==='stop-48')return ["```text\nstored source 48\n```", "\n\nUnexpected late answer."];
     if(command==='lost-48')return ["```text\nstored source 48\n```"];
     if(command==='thinking-fixture-41')return ['Synthetic final answer.'];
@@ -108,6 +111,7 @@ export interface PreviewServices {
   localMemory?:import('../eta/memory/agentMemoryRepository').AgentMemoryRepository;
   settingsGallery?:boolean;
   voice?:import('../speech/voiceSession').VoiceDevice;
+  pickSkill?:()=>Promise<import('../pang/tools/userSkills').ImportedSkill|null>;
   beforeLoad?:()=>void;
   profileSecrets?:SecretStorage;
   observeChatRequest?:(prompt:string)=>void;
@@ -150,6 +154,12 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(last?.role==='user'){
           const payload=typeof last.content==='string'?last.content:object(array(last.content)[0])?.text;
           const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
+          if(payload==='plan-fixture-49'){
+            const steps=[{text:'Map',status:'done'},{text:'Draft',status:'doing'},{text:'Record',status:'skipped'},{text:'Review',status:'todo'}];
+            const call={index:0,id:'plan-49',type:'function',function:{name:'update_plan',arguments:JSON.stringify({steps})}};
+            chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
+            return;
+          }
           if(systemCall){chunk(systemCall);return;}
         }
         if(last?.role==='user'&&(last.content==='search-fixture-45'||object(array(last.content)[0])?.text==='search-fixture-45')){
@@ -196,6 +206,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
           for(let i=0;i<240&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
         }
         for (const text of previewReplyChunks(_body)) {
+          if(prompt==='switch-49'&&text===' First response complete.'){
+            for(let i=0;i<80&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
+          }
           // Keep the second delta pending while the user stops generation.
           if(prompt==='stop-48'&&text.startsWith('\n\n')){
             for(let i=0;i<40&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
@@ -265,7 +278,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture',Date.now,()=>toolSettings.disabledTools()),
     subagents:new Subagents(memory()),
     activeSkills:new ActiveSkills(memory()),
-    userSkills:new UserSkills(memory(),async()=>null),
+    userSkills:new UserSkills(memory(),services.pickSkill??(async()=>null)),
     savedTasks:new SavedTasks(memory(),()=> 'saved-'+ ++counter),
     images:previewImageStudio(),storageCleanup:previewCleanup(),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples,
@@ -281,14 +294,18 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     mcpTransport:services.mcpTransport||(()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}})),
     backup:previewBackup(chatData,profileData,draftData),
     attachments:attachmentPreviewShelf(),
-    chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
+    pickCharacterFile:async()=>JSON.stringify({spec:'chara_card_v3',spec_version:'3.0',data:{
+      name:'Nova',creator:'Field Notes',description:'Your guide through the night sky.',first_mes:'Welcome aboard.',
+      personality:'{{unknown}}',scenario:'<p>At the observatory</p>',extensions:{scripts:['unsupported'],regex:true},
+      alternate_greetings:['Look up!'],tags:['Astronomy']}}),
+    chatTools:()=>combineChatTools([planTools(),{definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
       invalidate(){},
       execute:async(_name,_args,control)=>{
         await new Promise(resolve=>setTimeout(resolve,2200));
         control.check();
         return {ok:true,data:{results:[{title:'Fixture forecast: sunny'}]}};
       }
-    }}),
+    }}]),
     // Previewer cannot change the system locale. Keep the same preference
     // lifetime as its other in-memory settings and exercise the real menu.
     language:()=>configuredLanguage||'default',

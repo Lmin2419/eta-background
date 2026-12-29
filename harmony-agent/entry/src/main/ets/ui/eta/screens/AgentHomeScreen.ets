@@ -3,6 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { HomeRun, runningAtHome } from '../../../core/pang/shell/homeRunning';
 import { HomeRunningStrip } from '../../pang/shell/HomeRunningStrip';
+import { ChatFindControls } from '../../pang/chat/ChatFind';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { homeGreetingPeriod } from '../../../core/eta/homeGreeting';
@@ -93,6 +94,7 @@ export struct AgentHomeScreen {
           .onAreaChange((_old,area)=>{this.selectionHeight=this.selectionViewport.measure(Number(area.width),Number(area.height));})
       }
       if(this.state.ready&&this.state.chat.messageSelection.active){ChatMessageSelectionBar({selection:this.state.chat.messageSelection,controller:this.controller})}
+      else if(this.state.chat.find){ChatFindControls({controller:this.controller,find:this.state.chat.find})}
       else if(this.state.ready){
         // One live editor for empty and populated conversations; only the surrounding layout changes.
         Column(){AgentChatInputBar({state:this.state,controller:this.controller})}.width('100%')

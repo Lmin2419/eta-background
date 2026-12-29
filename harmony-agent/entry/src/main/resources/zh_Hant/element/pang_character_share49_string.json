@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "character_action_export_json",
+      "value": "匯出 JSON 角色卡"
+    },
+    {
+      "name": "character_action_export_png",
+      "value": "匯出 PNG 角色卡"
+    },
+    {
+      "name": "character_error_export",
+      "value": "角色卡匯出失敗，請重試"
+    },
+    {
+      "name": "character_export_default_basename",
+      "value": "角色"
+    },
+    {
+      "name": "character_notice_exported",
+      "value": "角色卡已匯出"
+    },
+    {
+      "name": "role_link_share",
+      "value": "分享角色連結"
+    },
+    {
+      "name": "role_link_share_summary",
+      "value": "包含角色文字和設定。分享頭像請匯出 PNG。"
+    }
+  ]
+}

@@ -2,9 +2,13 @@
 // @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaMessageDefaults } from '../../eta/tokens';
-import { ConversationDrawerGroup, ConversationSummaryUi } from '../../eta/conversationDrawer';
+import type { LocalProject } from '../../eta/presentation/localProjects';
+import { ConversationDrawerGroup, ConversationSummaryUi, PaneDateContext } from '../../eta/conversationDrawer';
 
 export interface PangConversationPaneSection {
+  project?:LocalProject;
+  count?:number;
+  age?:'today'|'yesterday'|'lastWeek'|'earlier';
   key:string;
   header:ConversationDrawerGroup|null;
   items:ConversationSummaryUi[];
@@ -63,13 +67,46 @@ export function historyPage(source:PangConversationPaneProjection,pages:number):
   let remaining=Math.max(1,Number.isSafeInteger(pages)?pages:1)*size;
   const sections:PangConversationPaneSection[]=[];
   for(const section of source.sections){
+    if(!remaining)return {sections,archiveCount:source.archiveCount,showArchiveEntry:false};
+    if(section.project&&!section.items.length){sections.push(section);continue;}
     for(let offset=0;offset<section.items.length;){
       if(!remaining)return {sections,archiveCount:source.archiveCount,showArchiveEntry:false};
       const items=section.items.slice(offset,offset+(remaining%size||size));
       const header=!offset&&section.header?{...section.header,items}:null;
-      sections.push({key:JSON.stringify([section.key,offset]),header,items});
+      sections.push({...(!offset?section:{}),key:JSON.stringify([section.key,offset]),header,items});
       remaining-=items.length;offset+=items.length;
     }
   }
   return {sections,archiveCount:source.archiveCount,showArchiveEntry:source.showArchiveEntry};
+}
+
+/** Calendar days are evaluated in the shell's zone, including DST boundaries. */
+export function historySections(groups:ConversationDrawerGroup[],query:string,archived:boolean,
+  projects:LocalProject[],context?:PaneDateContext):PangConversationPaneProjection{
+  const base=projectPangConversationPane(groups,query,archived);
+  if(!context||archived||query.trim())return base;
+  const sections:PangConversationPaneSection[]=[];
+  const day=(millis:number):number=>{
+    const d=context.formatter.calendarDate(millis,context.timeZone);
+    return Date.UTC(d.year,d.month-1,d.day)/86400000;
+  };
+  const today=day(context.now);
+  const ages=['today','yesterday','lastWeek','earlier'] as const;
+  const pinned:ConversationSummaryUi[]=[],buckets:ConversationSummaryUi[][]=[[],[],[],[]];
+  const byProject=new Map<string,ConversationSummaryUi[]>(projects.map(p=>[p.id,[]]));
+  for(const row of rowsFrom(groups)){
+    if(row.isArchived)continue;
+    if(row.isPinned){pinned.push(row);continue;}
+    const project=row.projectId?byProject.get(row.projectId):undefined;
+    if(project){project.push(row);continue;}
+    const age=row.updatedAtMillis>0?today-day(row.updatedAtMillis):0;
+    buckets[age<=0?0:age===1?1:age<=7?2:3].push(row);
+  }
+  if(pinned.length)sections.push({key:'pinned',header:{id:'pins',section:'Pinned',label:'',items:pinned},items:pinned});
+  for(const project of projects){
+    const items=byProject.get(project.id)||[];
+    sections.push({key:'group:'+project.id,header:null,project,count:items.length,items:project.collapsed?[]:items});
+  }
+  for(let i=0;i<ages.length;i++)if(buckets[i].length)sections.push({key:ages[i],age:ages[i],header:null,items:buckets[i]});
+  return {...base,sections};
 }

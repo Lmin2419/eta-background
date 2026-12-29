@@ -114,6 +114,9 @@ export struct DataBackupScreen {
       case 'collision':return $r('app.string.pang_backup_attachment_exists');
       case 'verify':return $r('app.string.pang_backup_verify_failed');
       case 'cleanup':return $r('app.string.pang_backup_cleanup_failed');
+      case 'active':return $r('app.string.ui_misc_backup_stop_active_runs');
+      case 'runtime':return $r('app.string.ui_misc_backup_runtime_unavailable');
+      case 'persistence':return $r('app.string.ui_misc_backup_wait_persistence');
       case 'busy':return $r('app.string.pang_backup_busy');
       case 'unlock':return $r('app.string.backup_encryption_unreadable');
       case 'crypto':return $r('app.string.pang_backup_crypto_unavailable');

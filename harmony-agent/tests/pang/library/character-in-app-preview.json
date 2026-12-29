@@ -318,6 +318,18 @@
       }
     },
     {
+      "swipe": {"direction": "up", "distance": 0.28},
+      "settle": 1.5,
+      "only": "preview"
+    },
+    {
+      "scrollTo": {"text": "删除角色"},
+      "only": "device"
+    },
+    {
+      "expect": {"id": "character-share-link", "enabled": true}
+    },
+    {
       "tap": {
         "text": "删除角色"
       }

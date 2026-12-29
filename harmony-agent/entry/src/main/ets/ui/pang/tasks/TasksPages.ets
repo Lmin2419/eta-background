@@ -126,7 +126,7 @@ export struct TasksPages {
       }
       if(this.sizes().listVp>0){this.pane()}
       Column(){
-        if(this.name==='Tasks'){TasksScreen({savedTarget:this.argument.startsWith('saved:')?this.argument.slice(6):'',shell:this.state,view:localTasksFor(this.controller,this.state),controller:this.controller,blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',onBack:()=>{this.controller?.back();}})}
+        if(this.name==='Tasks'){TasksScreen({showSaved:this.argument==='saved',savedTarget:this.argument.startsWith('saved:')?this.argument.slice(6):'',shell:this.state,view:localTasksFor(this.controller,this.state),controller:this.controller,blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',onBack:()=>{this.controller?.back();}})}
         else{ScheduledPages({name:this.name,argument:this.argument,controller:this.controller})}
       }.layoutWeight(1).height('100%').clip(true).id('tasks-workspace-detail')
     }.id('pang-tasks-screen').width('100%').height('100%').backgroundColor($r('app.color.pang_grouped_canvas'))

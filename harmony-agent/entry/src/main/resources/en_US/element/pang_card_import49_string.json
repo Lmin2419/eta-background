@@ -1,0 +1,120 @@
+{
+  "string": [
+    {
+      "name": "card_import_byline",
+      "value": "%1$s · By %2$s"
+    },
+    {
+      "name": "card_import_preview",
+      "value": "Review character card"
+    },
+    {
+      "name": "card_import_same_name",
+      "value": "A character with this name already exists. Both will stay in your library."
+    },
+    {
+      "name": "card_note_assets",
+      "value": "The app uses the main card image and keeps the list of additional assets."
+    },
+    {
+      "name": "card_note_depth",
+      "value": "The depth prompt is skipped because its parameters are unsupported."
+    },
+    {
+      "name": "card_note_group_greetings",
+      "value": "Group greetings are preserved for export. This character uses the single-chat greeting."
+    },
+    {
+      "name": "card_note_html",
+      "value": "HTML and interactive markup are displayed as text."
+    },
+    {
+      "name": "card_note_macros",
+      "value": "Unsupported macros are kept as text."
+    },
+    {
+      "name": "card_note_regex",
+      "value": "Regular expression extensions are stored as card data only."
+    },
+    {
+      "name": "card_note_script",
+      "value": "Script extensions are stored as card data only."
+    },
+    {
+      "name": "card_note_worldbook",
+      "value": "Worldbook entries skipped due to unsupported conditions (%1$d)."
+    },
+    {
+      "name": "character_action_import_card",
+      "value": "Import Card or QR"
+    },
+    {
+      "name": "character_detail_compatibility_title",
+      "value": "Compatibility Notes"
+    },
+    {
+      "name": "character_error_import_generic",
+      "value": "Import failed. Make sure the file is a valid PNG or JSON character card within the size limit"
+    },
+    {
+      "name": "character_import_error_invalid_data",
+      "value": "Invalid character card fields. Check the name, text, greetings, and embedded worldbook data."
+    },
+    {
+      "name": "character_import_error_invalid_json",
+      "value": "Invalid character card JSON format. Check that the file is complete."
+    },
+    {
+      "name": "character_import_error_invalid_png",
+      "value": "The PNG file is corrupted or incomplete. Please redownload the original character card."
+    },
+    {
+      "name": "character_import_error_invalid_utf8",
+      "value": "Invalid text encoding. A UTF-8 encoded JSON file is required."
+    },
+    {
+      "name": "character_import_error_metadata_missing",
+      "value": "No character card data or readable QR code found. Choose the original card or a clear QR image."
+    },
+    {
+      "name": "character_import_error_too_large",
+      "value": "Character card exceeds the size limit. Simplify the card or choose a smaller file."
+    },
+    {
+      "name": "character_import_error_unsupported_spec",
+      "value": "This character card format is not supported. Export it as a V2 or V3 character card and try again."
+    },
+    {
+      "name": "character_import_error_v3_invalid",
+      "value": "The prioritized V3 character data in this PNG is corrupted and did not fall back to V2. Please redownload the original character card."
+    },
+    {
+      "name": "role_link_import",
+      "value": "Import from link"
+    },
+    {
+      "name": "role_link_invalid",
+      "value": "Paste a complete PANG character link."
+    },
+    {
+      "name": "role_link_large",
+      "value": "This card is too large for a link. Share it as a file."
+    },
+    {
+      "name": "role_link_paste",
+      "value": "Paste a PANG character link to review the card."
+    },
+    {
+      "name": "role_link_preview",
+      "value": "Preview"
+    },
+    {
+      "name": "role_qr_foreign",
+      "value": "This QR code does not contain a PANG character card."
+    },
+    {
+      "name": "role_qr_missing",
+      "value": "No readable QR code found. Choose a clear original image."
+    }
+  ]
+}

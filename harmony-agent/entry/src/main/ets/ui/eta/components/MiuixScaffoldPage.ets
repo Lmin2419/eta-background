@@ -22,6 +22,8 @@ export struct MiuixScaffoldPage {
   @Provide('etaPreferenceTheme') preferenceTheme: boolean = true;
   @Prop title: ResourceStr = '';
   @Prop settingsInsets: boolean = false;
+  @Prop chevronBack:boolean=false;
+  @Prop toolbarTitleSize:number=0;
   @Prop compactTitle: boolean = false;
   @Prop tightTitle:boolean=false;
   @Prop headlineAfterTitle:boolean=false;
@@ -38,9 +40,10 @@ export struct MiuixScaffoldPage {
   @Prop rightInset: number = S.Dp0;
   @BuilderParam actions: () => void = EmptyEtaSlot;
   @BuilderParam content: () => void = EmptyEtaSlot;
+  @BuilderParam fixedHeader: () => void = EmptyEtaSlot;
   @BuilderParam overlayContent: () => void = EmptyEtaSlot;
   onBack: () => void = () => {};
-  private scroller: Scroller = new Scroller();
+  scroller: Scroller = new Scroller();
   @State private viewportHeight: number = S.Dp0;
   private edgeHaptic: ScrollEndHapticGate = new ScrollEndHapticGate();
   private gradient(): LinearGradientBlurOptions {
@@ -52,13 +55,14 @@ export struct MiuixScaffoldPage {
   @State private widthVp: number = S.Dp0;
   @State private barHeight: number = S.Dp0;
   @State private scrollOffset: number = S.Dp0;
-  @Builder private back() { MiuixBackButton({ onAction: this.onBack }) }
+  @Builder private back() { MiuixBackButton({ chevron:this.chevronBack,onAction: this.onBack }) }
   @Builder private topBar() {
     Column() {
       Blank().height(this.topInset)
-      AdaptiveTopAppBar({ title: this.title, settingsInsets: this.settingsInsets, tightTitle:this.tightTitle,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth,
+      AdaptiveTopAppBar({ title: this.title,toolbarTitleSize:this.toolbarTitleSize, settingsInsets: this.settingsInsets, tightTitle:this.tightTitle,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth,
         compact: this.compactTitle || isShortPageWindow(this.viewportHeight), scrollOffset: this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,
         navigationIcon: () => { this.back(); }, actions: () => { this.actions(); } })
+      this.fixedHeader()
     }.width('100%').onAreaChange((_old, area) => {
       const height = Number(area.height);
       if (Number.isFinite(height) && height !== this.barHeight) this.barHeight = height;

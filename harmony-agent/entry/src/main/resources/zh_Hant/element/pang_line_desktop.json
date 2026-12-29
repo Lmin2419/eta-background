@@ -1,6 +1,70 @@
 {
   "string": [
     {
+      "name": "desk37_choose",
+      "value": "選擇模型"
+    },
+    {
+      "name": "desk37_copy",
+      "value": "複製詳情"
+    },
+    {
+      "name": "desk37_details",
+      "value": "電腦傳回的詳情"
+    },
+    {
+      "name": "desk37_model",
+      "value": "此模型無法使用。請在本對話另選模型，或檢查電腦 DSH 的服務商設定。"
+    },
+    {
+      "name": "desk37_need_key",
+      "value": "此模型需要金鑰。可在電腦 DSH 的模型服務商設定中填寫，或選擇帳號可用的模型。"
+    },
+    {
+      "name": "desk37_preset",
+      "value": "工作模式無法使用。請檢查電腦 DSH 的 Agent 預設或選擇其他工作模式。"
+    },
+    {
+      "name": "desk37_search",
+      "value": "電腦上沒有開啟對話搜尋，仍可按標題尋找。"
+    },
+    {
+      "name": "desk37_workspace",
+      "value": "找不到工作區目錄。請在電腦上重新開啟工作區，然後重新整理清單。"
+    },
+    {
+      "name": "desk39_diagnose",
+      "value": "電腦沒有完成這次操作。請檢查 DSH 和外掛，或開啟詳情。"
+    },
+    {
+      "name": "desk39_duplicate_host",
+      "value": "電腦連線已被占用。請檢查是否有另一個 DSH 程序正在執行。"
+    },
+    {
+      "name": "desk39_host_ready",
+      "value": "電腦服務尚未就緒。請檢查 DSH 外掛，等候啟動完成。"
+    },
+    {
+      "name": "desk39_login",
+      "value": "請先在電腦上登入 DSH，再試一次。"
+    },
+    {
+      "name": "desk39_missing_session",
+      "value": "電腦沒有傳回新對話。請先重新整理清單，再嘗試新增。"
+    },
+    {
+      "name": "desk39_rate_limit",
+      "value": "電腦端模型服務達到限流，稍後再試，或檢查電腦上的 DSH 模型服務。"
+    },
+    {
+      "name": "desk39_timeout",
+      "value": "電腦還沒有回覆。請先重新整理清單，再試一次。"
+    },
+    {
+      "name": "desk39_workspace_moved_unconfirmed",
+      "value": "這個工作區的資料夾可能搬過家了，對話可能已經建立。請先在電腦上找到該對話，不要重複新增。"
+    },
+    {
       "name": "desktop_action_branch_latest",
       "value": "分支工作階段"
     },
@@ -51,6 +115,18 @@
     {
       "name": "desktop_archive",
       "value": "封存"
+    },
+    {
+      "name": "desktop_ask_banner",
+      "value": "有 %1$d 個問題需要你回答"
+    },
+    {
+      "name": "desktop_ask_banner_plan",
+      "value": "有計畫等你審閱"
+    },
+    {
+      "name": "desktop_ask_open",
+      "value": "回答"
     },
     {
       "name": "desktop_attachment",
@@ -111,6 +187,14 @@
     {
       "name": "desktop_command_running",
       "value": "%1$s · 執行中"
+    },
+    {
+      "name": "desktop_commands_title",
+      "value": "電腦上的指令"
+    },
+    {
+      "name": "desktop_connection_version_line",
+      "value": "%1$s · 外掛程式 %2$s"
     },
     {
       "name": "desktop_context_breakdown_missing",
@@ -217,16 +301,56 @@
       "value": "電腦回應逾時"
     },
     {
+      "name": "desktop_error_archived",
+      "value": "那個會話在電腦上已封存，換一個吧。"
+    },
+    {
+      "name": "desktop_error_busy",
+      "value": "會話還在執行，先停止再操作"
+    },
+    {
       "name": "desktop_error_conflict",
       "value": "電腦上剛改過，重新整理後再試。"
+    },
+    {
+      "name": "desktop_error_fork_unavailable",
+      "value": "這裡還沒有可以分支的內容，等這一輪結束後再試。"
+    },
+    {
+      "name": "desktop_error_not_found",
+      "value": "這個工作階段在電腦上已經不存在了。"
+    },
+    {
+      "name": "desktop_error_not_live",
+      "value": "這個會話在電腦上沒有執行，請到電腦上回答"
     },
     {
       "name": "desktop_error_not_queued",
       "value": "這則訊息已經送達，不在佇列裡了"
     },
     {
+      "name": "desktop_error_not_retryable",
+      "value": "沒有可以重試的出錯輪次，或者已經有新訊息在等著。"
+    },
+    {
+      "name": "desktop_error_offline",
+      "value": "未連接到電腦"
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "電腦上的外掛版本太舊，不支援這個操作。請更新 dsh-bridge 並重新啟動 DSH。"
+    },
+    {
+      "name": "desktop_error_refused",
+      "value": "電腦沒有同意這個操作。"
+    },
+    {
+      "name": "desktop_error_unavailable",
+      "value": "電腦上執行的 DSH 沒有這項功能。"
+    },
+    {
+      "name": "desktop_error_unsupported",
+      "value": "電腦上的 DeepSeek Harness 還不支援這個操作。"
     },
     {
       "name": "desktop_exit_code",
@@ -235,6 +359,30 @@
     {
       "name": "desktop_exit_signal",
       "value": "被 %1$s 終止"
+    },
+    {
+      "name": "desktop_file_browse",
+      "value": "電腦上的檔案"
+    },
+    {
+      "name": "desktop_file_empty",
+      "value": "沒有符合的路徑"
+    },
+    {
+      "name": "desktop_file_open_folder",
+      "value": "開啟目錄"
+    },
+    {
+      "name": "desktop_file_query",
+      "value": "搜尋工作區路徑"
+    },
+    {
+      "name": "desktop_file_retry",
+      "value": "重試"
+    },
+    {
+      "name": "desktop_file_searching",
+      "value": "正在搜尋…"
     },
     {
       "name": "desktop_files_back",
@@ -417,6 +565,14 @@
       "value": "沒有背景任務"
     },
     {
+      "name": "desktop_jobs_finished",
+      "value": "%1$d 個已結束"
+    },
+    {
+      "name": "desktop_jobs_running",
+      "value": "%1$d 個執行中"
+    },
+    {
       "name": "desktop_jobs_title",
       "value": "背景任務"
     },
@@ -565,6 +721,18 @@
       "value": "貼上並連線"
     },
     {
+      "name": "desktop_permission_auto",
+      "value": "自動"
+    },
+    {
+      "name": "desktop_permission_auto_summary",
+      "value": "由電腦判斷什麼時候問你"
+    },
+    {
+      "name": "desktop_permission_custom",
+      "value": "自訂"
+    },
+    {
       "name": "desktop_permission_dialog_summary",
       "value": "電腦上的 Agent 能做什麼、做之前要不要先問你。"
     },
@@ -585,6 +753,18 @@
       "value": "切換到完全存取？"
     },
     {
+      "name": "desktop_permission_full_summary",
+      "value": "不受沙箱限制，也不再詢問"
+    },
+    {
+      "name": "desktop_permission_read_only",
+      "value": "唯讀"
+    },
+    {
+      "name": "desktop_permission_read_only_summary",
+      "value": "只看檔案，修改與執行命令前先問你"
+    },
+    {
       "name": "desktop_permission_title",
       "value": "權限"
     },
@@ -593,12 +773,28 @@
       "value": "這台電腦沒有可切換的權限預設。"
     },
     {
+      "name": "desktop_permission_workspace",
+      "value": "可改工作區"
+    },
+    {
+      "name": "desktop_permission_workspace_summary",
+      "value": "可以修改工作區內的檔案，超出範圍先問你"
+    },
+    {
       "name": "desktop_pin",
       "value": "置頂"
     },
     {
       "name": "desktop_pinned",
       "value": "已置頂"
+    },
+    {
+      "name": "desktop_plan_approve",
+      "value": "批准"
+    },
+    {
+      "name": "desktop_plan_feedback",
+      "value": "修改意見（選填）"
     },
     {
       "name": "desktop_plan_mode",
@@ -613,12 +809,100 @@
       "value": "從下一步起生效"
     },
     {
+      "name": "desktop_plan_review_open",
+      "value": "審閱計畫"
+    },
+    {
+      "name": "desktop_plan_review_title",
+      "value": "審閱計畫"
+    },
+    {
+      "name": "desktop_plan_revise",
+      "value": "退回修改"
+    },
+    {
       "name": "desktop_plugin_update_hint",
       "value": "請把電腦上的 dsh-bridge 插件更新到 %1$s 或更高版本：在倉庫目錄執行 git pull，然後重啟 DSH。"
     },
     {
+      "name": "desktop_preset_cordis",
+      "value": "創造模式"
+    },
+    {
+      "name": "desktop_preset_cordis_summary",
+      "value": "用對話自訂 DSH：讓 Agent 撰寫外掛、新增功能"
+    },
+    {
+      "name": "desktop_preset_create",
+      "value": "新建"
+    },
+    {
+      "name": "desktop_preset_default",
+      "value": "%1$s（預設）"
+    },
+    {
+      "name": "desktop_preset_minimal",
+      "value": "極簡模式"
+    },
+    {
+      "name": "desktop_preset_minimal_summary",
+      "value": "只有終端和看圖，用來測試基本表現"
+    },
+    {
+      "name": "desktop_preset_ptc",
+      "value": "PTC 模式"
+    },
+    {
+      "name": "desktop_preset_ptc_summary",
+      "value": "包含標準模式的全部能力，更適合批次呼叫工具再整理結果"
+    },
+    {
+      "name": "desktop_preset_standard",
+      "value": "標準模式"
+    },
+    {
+      "name": "desktop_preset_standard_summary",
+      "value": "處理程式碼、檔案和資料，適合大多數任務"
+    },
+    {
+      "name": "desktop_preset_summary",
+      "value": "選這次會話用的 Agent 預設。送出第一則訊息後就不能再換。"
+    },
+    {
+      "name": "desktop_preset_title",
+      "value": "新會話"
+    },
+    {
       "name": "desktop_preview_too_large",
       "value": "檔案太大，手機上沒法預覽，請在電腦上打開。"
+    },
+    {
+      "name": "desktop_question_answer",
+      "value": "你的回答"
+    },
+    {
+      "name": "desktop_question_closed",
+      "value": "這個問題已在別處回答或已結束"
+    },
+    {
+      "name": "desktop_question_later",
+      "value": "PANG 已先繼續工作，你的回答會作為一則新訊息送達。"
+    },
+    {
+      "name": "desktop_question_later_button",
+      "value": "稍後"
+    },
+    {
+      "name": "desktop_question_other",
+      "value": "其他（選填）"
+    },
+    {
+      "name": "desktop_question_submit",
+      "value": "傳送回答"
+    },
+    {
+      "name": "desktop_question_title",
+      "value": "PANG 在等你回答"
     },
     {
       "name": "desktop_refresh",
@@ -661,8 +945,24 @@
       "value": "重試"
     },
     {
+      "name": "desktop_retry_action",
+      "value": "重試"
+    },
+    {
+      "name": "desktop_retry_resent",
+      "value": "電腦上的 DSH 不能原地重試，已重新傳送上一則訊息。"
+    },
+    {
+      "name": "desktop_retry_title",
+      "value": "上一輪出錯了"
+    },
+    {
       "name": "desktop_running",
       "value": "執行中"
+    },
+    {
+      "name": "desktop_running_for",
+      "value": "執行中 · %1$s"
     },
     {
       "name": "desktop_runtime_desktop",
@@ -1007,6 +1307,10 @@
     {
       "name": "desktop_state_connecting",
       "value": "正在連線…"
+    },
+    {
+      "name": "desktop_state_reconnecting",
+      "value": "重新連線中 · %1$s"
     },
     {
       "name": "desktop_state_refused",

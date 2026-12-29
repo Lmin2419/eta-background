@@ -1,0 +1,92 @@
+{
+  "string": [
+    {
+      "name": "character_editor_advanced_summary",
+      "value": "Personality, scenario, example dialogue, prompts, credits, and worldbook"
+    },
+    {
+      "name": "character_editor_advanced_title",
+      "value": "Advanced Settings"
+    },
+    {
+      "name": "character_editor_compatibility_note",
+      "value": "Third-party scripts and extension UIs in character cards are not executed, and their data is preserved when exporting."
+    },
+    {
+      "name": "character_editor_load_failed",
+      "value": "Could not load character"
+    },
+    {
+      "name": "character_editor_loading",
+      "value": "Loading…"
+    },
+    {
+      "name": "character_editor_processing",
+      "value": "Processing…"
+    },
+    {
+      "name": "character_field_creator",
+      "value": "Creator"
+    },
+    {
+      "name": "character_field_creator_notes",
+      "value": "Creator notes"
+    },
+    {
+      "name": "character_field_example_messages",
+      "value": "Example dialogue"
+    },
+    {
+      "name": "character_field_personality",
+      "value": "Personality and speaking style"
+    },
+    {
+      "name": "character_field_post_history_instructions",
+      "value": "Post-history instructions"
+    },
+    {
+      "name": "character_field_scenario",
+      "value": "Scenario"
+    },
+    {
+      "name": "character_field_system_prompt",
+      "value": "System prompt"
+    },
+    {
+      "name": "character_field_tags",
+      "value": "Tags (one per line)"
+    },
+    {
+      "name": "character_field_version",
+      "value": "Character version"
+    },
+    {
+      "name": "character_greeting_add_alternate",
+      "value": "Add alternate greeting"
+    },
+    {
+      "name": "character_greeting_default",
+      "value": "Default greeting"
+    },
+    {
+      "name": "character_greeting_numbered",
+      "value": "Greeting %1$d"
+    },
+    {
+      "name": "character_greeting_remove",
+      "value": "Remove greeting"
+    },
+    {
+      "name": "character_section_credits",
+      "value": "Credits"
+    },
+    {
+      "name": "character_section_greetings",
+      "value": "Greetings"
+    },
+    {
+      "name": "character_section_prompts",
+      "value": "Prompts"
+    }
+  ]
+}

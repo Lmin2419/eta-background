@@ -51,6 +51,19 @@
           "value": "Every %1$d minutes"
         }
       ]
+    },
+    {
+      "name": "desktop_subagents_working",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%d subagent still running"
+        },
+        {
+          "quantity": "other",
+          "value": "%d subagents still running"
+        }
+      ]
     }
   ]
 }

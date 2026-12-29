@@ -96,7 +96,7 @@ export struct AgentAppShell {
     return ():void=>{c.openLocalRolesFromSettings();};
   }
   private settingAvailability():PangSettingsAvailability{
-    return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
+    return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,haptics:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
       completionReview:!!this.controller?.ports.appearance,
       defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
       localImport:!!this.localImportEntryAction(),localBackup:!!this.backupInventoryEntryAction(),localDiagnostics:!!this.localDiagnosticsEntryAction(),localRoles:!!this.localRolesEntryAction(),harmonyEntries:!!this.harmonyEntryAction(),sourceLink:true,linePages:this.localPanelsReady()};
@@ -160,11 +160,12 @@ export struct AgentAppShell {
   @Builder private homeContent() {
     Stack(){
       Column() {
-        AgentTopBar({portrait:this.state.chat.rows.length?this.state.chat.portrait||'':'',onBrowser:()=>this.controller?.toggleBrowser(),conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage,
+        AgentTopBar({find:this.state.chat.find,canFind:!this.state.chat.messageEdit,portrait:this.state.chat.rows.length?this.state.chat.portrait||'':'',onBrowser:()=>this.controller?.toggleBrowser(),conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage,
           controller:this.controller,statsConversationId:this.state.chat.id,backgroundCompacting:this.state.chat.compaction==='background'||this.state.chat.compaction==='manual',route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy&&!this.state.chat.messageSelection.active,
           conversationModel:this.state.picker.selectedModel?.displayName||this.state.chat.model,
-          canChooseModel:(!this.state.chat.active||!!this.state.chat.nextTurnPreset)&&this.state.chat.compaction!=='manual'&&this.state.chat.compaction!=='background'&&modelCount(this.state.picker)>0,
-          onChooseModel:()=>{hideKeyboard(this.getUIContext());this.controller?.chooseModel();},
+          queuedModel:!!this.state.chat.queuedModel,changedModel:this.state.chat.changedModel||'',
+          canChooseModel:(!this.state.chat.active||!!this.state.chat.nextTurnModel)&&this.state.chat.compaction!=='manual'&&this.state.chat.compaction!=='background'&&modelCount(this.state.picker)>0,
+          onChooseModel:()=>{hideKeyboard(this.getUIContext());this.controller?.openTitleModelPicker();},
           canCompact:this.state.chat.canCompact===true,onCompact:()=>{void this.controller?.compactContext(this.state.chat.id);},
           canSelectMessages:this.state.chat.messageSelection.eligibleIds.length>0&&!this.state.chat.messageSelection.active,
           selectionPageToken:this.state.chat.messageSelection.pageToken,selectionConversationId:this.state.chat.messageSelection.conversationId,
@@ -252,8 +253,8 @@ export struct AgentAppShell {
           else if (name === AppRouteName.Settings) { this.settingsContent('') }
           else if (destinationSettingsCategory(name)!=='') { this.settingsContent(destinationSettingsCategory(name)) }
           else if (name === 'PangLocalSearch') {
-            PangLocalSearch({conversations:this.state.conversations,availableSettingRows:availableShellSettingRows(this.settingAvailability()),resultQuery:this.state.search,
-              ready:this.state.ready,failed:false,onSearchChange:(query:string)=>this.controller?.searchConversations(query),
+            PangLocalSearch({controller:this.controller,hapticEnabled:this.state.appearance.hapticsEnabled!==false,saving:this.state.busy,conversations:this.state.conversations,availableSettingRows:availableShellSettingRows(this.settingAvailability()),resultQuery:this.state.search,
+              ready:this.state.ready,pending:this.controller?.searchPending()||false,failed:this.controller?.searchFailed()||false,onSearchChange:(query:string)=>this.controller?.searchConversations(query),
               onSelectConversation:(id:string)=>{void this.controller?.selectConversation(id);},
               onOpenSetting:(category:PangSettingsCategoryKey,row:string)=>this.openSearchSetting(category,row),onBack:()=>{this.controller?.back();}})
           }

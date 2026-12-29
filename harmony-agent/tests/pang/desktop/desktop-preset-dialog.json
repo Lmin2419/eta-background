@@ -1,0 +1,21 @@
+{"name":"desktop49-preset-dialog","page":"pages/PangDesktopSchedulesReferencePreview","screen":{"width":822,"height":1792,"density":320},"steps":[
+ {"waitFor":{"id":"eta-composer"},"timeout":20},
+ {"tap":{"id":"pang-hub-tab-desktop"},"settle":1},
+ {"waitFor":{"id":"desktop-create","enabled":true}},
+ {"tap":{"id":"desktop-create"},"settle":2},
+ {"waitFor":{"id":"desktop-preset-standard"}},
+ {"expect":{"text":"标准模式（默认）"}},
+ {"expect":{"text":"PTC 模式"}},
+ {"expectMissing":{"text":"Lab"}},
+ {"screenshot":"desktop-preset-dialog-light"},
+ {"tap":{"id":"desktop-preset-cancel"},"settle":1},
+ {"waitFor":{"id":"desktop-create"}},
+ {"expectMissing":{"id":"desktop-composer"}},
+ {"tap":{"id":"desktop-create"},"settle":1},
+ {"waitFor":{"id":"desktop-preset-ptc"}},
+ {"tap":{"id":"desktop-preset-ptc"}},
+ {"tap":{"id":"desktop-preset-confirm"},"settle":1},
+ {"waitFor":{"id":"desktop-composer"}},
+ {"expect":{"text":"新对话","within":{"id":"desktop-chat-title"}}},
+ {"screenshot":"desktop-preset-created"}
+]}

@@ -1,0 +1,76 @@
+{
+  "string": [
+    {
+      "name": "conversation_select_multiple",
+      "value": "多选"
+    },
+    {
+      "name": "eta_archive",
+      "value": "归档"
+    },
+    {
+      "name": "eta_archive_done",
+      "value": "已归档 %1$d 个对话"
+    },
+    {
+      "name": "eta_archived_skipped",
+      "value": "已归档 %1$d 个，%2$d 个正在执行任务未归档"
+    },
+    {
+      "name": "eta_delete_count_title",
+      "value": "删除 %1$d 个对话？"
+    },
+    {
+      "name": "eta_deselect_all",
+      "value": "取消全选"
+    },
+    {
+      "name": "eta_more",
+      "value": "更多"
+    },
+    {
+      "name": "eta_move_to_group",
+      "value": "移到分组"
+    },
+    {
+      "name": "eta_pin",
+      "value": "置顶"
+    },
+    {
+      "name": "eta_remove_from_group",
+      "value": "移出分组"
+    },
+    {
+      "name": "eta_select_all",
+      "value": "全选"
+    },
+    {
+      "name": "eta_selection_count",
+      "value": "已选 %1$d 个"
+    },
+    {
+      "name": "eta_single_only",
+      "value": "仅单选时可用"
+    },
+    {
+      "name": "eta_unarchive",
+      "value": "取消归档"
+    },
+    {
+      "name": "eta_unarchived_count",
+      "value": "已取消归档 %1$d 个对话"
+    },
+    {
+      "name": "eta_undo",
+      "value": "撤销"
+    },
+    {
+      "name": "eta_unpin",
+      "value": "取消置顶"
+    },
+    {
+      "name": "hig_trash_retention",
+      "value": "删除的对话会保留 30 天。"
+    }
+  ]
+}

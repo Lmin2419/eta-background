@@ -1,6 +1,6 @@
 // Storage failures from EtaBackupRepository.kt / EtaBackupJsonStreams.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-export type BackupFailure='space'|'format'|'version'|'changed'|'size'|'read'|'write'|'image'|'collision'|'verify'|'cleanup'|'busy'|'unlock'|'crypto'|'unknown';
+export type BackupFailure='space'|'format'|'version'|'changed'|'size'|'read'|'write'|'image'|'collision'|'verify'|'cleanup'|'busy'|'active'|'runtime'|'persistence'|'unlock'|'crypto'|'unknown';
 
 type StorageOperation='read'|'write'|'cleanup';
 class StorageFailure extends Error{
@@ -41,6 +41,9 @@ export function backupFailure(error:unknown):BackupFailure{
     case 'BACKUP_COLLISION':return 'collision';
     case 'BACKUP_VERIFY_FAILED':return 'verify';
     case 'BACKUP_CLEANUP_FAILED':return 'cleanup';
+    case 'BACKUP_ACTIVE':return 'active';
+    case 'BACKUP_RUNTIME':return 'runtime';
+    case 'BACKUP_PERSISTENCE':return 'persistence';
     case 'BACKUP_BUSY':return 'busy';
     case 'BACKUP_UNLOCK':return 'unlock';
     case 'BACKUP_CRYPTO_UNAVAILABLE':return 'crypto';

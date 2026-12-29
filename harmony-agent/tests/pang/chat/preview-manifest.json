@@ -178,5 +178,29 @@
   {
     "file": "chat49-turn-stats.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-find.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-model-next-turn.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-selection.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-recently-deleted.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-groups.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-plan.json",
+    "page": "pages/FoundationPreview"
   }
 ]

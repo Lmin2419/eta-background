@@ -1,3 +1,4 @@
+import { EtaHaptics } from './EtaHaptics';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/data/repository/AppearanceSettingsRepository.kt,
 // ui/app/StartupSplash.kt @ 3b1794d. Harmony platform port; Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { commitAppearance } from '../core/eta/appearanceCommit';
@@ -45,6 +46,7 @@ export class EtaAppearance implements AppearancePlatform {
   async prepare(stage:window.WindowStage):Promise<void>{this.stage=stage;await this.repository.load();}
   async afterContent():Promise<void>{this.contentReady=true;await this.apply(this.repository.snapshot());}
   async apply(settings:AppearanceSettings):Promise<void>{
+    EtaHaptics.enabled=settings.hapticsEnabled!==false;
     const mode=settings.themeMode==='light'?ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT:settings.themeMode==='dark'?ConfigurationConstant.ColorMode.COLOR_MODE_DARK:ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
     try{
       this.context.getApplicationContext().setColorMode(mode);

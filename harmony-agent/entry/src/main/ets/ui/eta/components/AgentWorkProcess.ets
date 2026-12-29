@@ -3,6 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { SubagentActivityRow } from '../../pang/library/SubagentActivityRow';
 import { Subagents } from '../../../core/pang/tools/subagents';
+import { PlanStatus, PlanStep, planForWork, planDone } from '../../../core/pang/chat/planTool';
 import { AgentChatMessageUi, ThinkingMessageUi, ToolActivityMessageUi } from '../../../core/eta/model/conversation';
 import { AgentWorkStep, WorkToolGroup, AgentWorkSummary, toWorkSteps, workSummary, outcomeLine } from '../../../core/eta/agentWorkSteps';
 import { MarkdownRenderStore } from '../../../core/eta/markdown/markdownRendering';
@@ -36,6 +37,7 @@ function androidToolName(name:string):string {
   }
 }
 function workToolLabel(name:string):ResourceStr {
+  if(name==='update_plan')return $r('app.string.tool_update_plan');
   switch(name){
     case 'character_memory_get':return $r('app.string.ui_misc_tool_character_memory_get');
     case 'character_memory_write':return $r('app.string.ui_misc_tool_character_memory_write');
@@ -53,7 +55,7 @@ function workToolLabel(name:string):ResourceStr {
     default:return toolLabel(androidToolName(name));
   }
 }
-function workIcon(name:string):Resource {return toolIcon(androidToolName(name));}
+function workIcon(name:string):Resource {return name==='update_plan'?$r('app.media.ic_rounded_checklist'):toolIcon(androidToolName(name));}
 function localTimeStatus(tool:ToolActivityMessageUi):ResourceStr{
   if(tool.toolName!=='time_now'||tool.argumentsSummary||tool.command||tool.resultSummary)return '';
   return tool.status==='Running'?$r('app.string.tool_status_running'):tool.status==='Success'?$r('app.string.tool_status_success'):tool.status==='Failed'?$r('app.string.tool_status_failed'):$r('app.string.tool_status_unknown');
@@ -110,6 +112,43 @@ struct ToolCallView {
   build(){Row(){Row(){}.width(S.Dp5).height(S.Dp5).borderRadius(S.Dp5/2).backgroundColor(this.slot.value.status==='Failed'?$r('app.color.miuix_error'):$r('app.color.miuix_primary')).margin({top:S.Dp13,right:S.Dp8});ToolActivityRow({tool:this.slot.value}).layoutWeight(1)}.alignItems(VerticalAlign.Top)}
 }
 @Component
+struct PlanChecklist {
+  @Prop items:PlanStep[]=[];
+  private label(status:PlanStatus):Resource{
+    if(status==='done')return $r('app.string.plan_status_done');
+    if(status==='doing')return $r('app.string.plan_status_doing');
+    return status==='skipped'?$r('app.string.plan_status_skipped'):$r('app.string.plan_status_todo');
+  }
+  private tint(status:PlanStatus):Resource{
+    return status==='doing'?$r('app.color.miuix_primary'):$r('app.color.pang_text_secondary');
+  }
+  @Builder private marker(status:PlanStatus){
+    Stack(){
+      if(status==='done'){
+        Image($r('app.media.pang_symbol_check_circle')).width(S.Dp16).height(S.Dp16).fillColor(this.tint(status))
+      }else{
+        Image($r('app.media.ic_rounded_radio_button_unchecked')).width(S.Dp16).height(S.Dp16).fillColor(this.tint(status))
+        if(status==='doing'){Image($r('app.media.ic_rounded_play_arrow')).width(S.Dp12).height(S.Dp12).fillColor(this.tint(status))}
+        if(status==='skipped'){Row(){}.width(S.Dp8).height(S.Dp2).backgroundColor(this.tint(status))}
+      }
+    }.width(S.Dp16).height(S.Dp16).accessibilityLevel('yes').accessibilityText(this.label(status))
+  }
+  build(){
+    Column({space:S.Dp4}){
+      Text($r('app.string.plan_header',planDone(this.items),this.items.length)).fontSize(F.Footnote1)
+        .fontColor($r('app.color.pang_text_secondary')).id('pane-plan-header')
+      ForEach(this.items,(item:PlanStep,index:number)=>{
+        Row({space:S.Dp8}){
+          this.marker(item.status)
+          Text(item.text).fontSize(F.Body2).layoutWeight(1)
+            .fontColor(item.status==='done'||item.status==='skipped'?$r('app.color.pang_text_secondary'):$r('app.color.pang_text_primary'))
+            .decoration({type:item.status==='skipped'?TextDecorationType.LineThrough:TextDecorationType.None})
+        }.width('100%').id('pane-plan-step-'+index)
+      },(item:PlanStep,index:number)=>String(index)+'-'+item.status+'-'+item.text)
+    }.width('100%').alignItems(HorizontalAlign.Start).padding({top:S.Dp4,bottom:S.Dp4})
+  }
+}
+@Component
 struct WorkStepView {
   subagents:Subagents|undefined=undefined;
   @Prop chat:string='';
@@ -117,7 +156,8 @@ struct WorkStepView {
   store:MarkdownRenderStore|undefined=undefined;
   private failed():boolean {const step=this.slot.value;return step.kind==='group'?step.failedCount>0:step.message.kind==='tool'&&step.message.status==='Failed';}
   @Builder private content(){
-    if(this.slot.value.kind==='group'){ToolGroupRow({group:this.slot.value})}
+    if(planForWork(this.slot.value).length){PlanChecklist({items:planForWork(this.slot.value)})}
+    else if(this.slot.value.kind==='group'){ToolGroupRow({group:this.slot.value})}
     else if(this.slot.value.message.kind==='thinking'){ThinkingRow({message:this.slot.value.message as ThinkingMessageUi,store:this.store})}
     else if(this.slot.value.message.kind==='tool'&&this.slot.value.message.toolName==='subagent'&&this.subagents){
       SubagentActivityRow({tool:this.slot.value.message as ToolActivityMessageUi,service:this.subagents,chat:this.chat,store:this.store})
@@ -148,6 +188,7 @@ export struct AgentWorkProcess {
   @State private localExpanded:boolean=false;
   @State private runningName:string='';
   @State private runningArgs:string='';
+  @State private seconds:number=0;
   @State private recordedSummary:AgentWorkSummary={thinkingCount:0,toolCount:0,failedCount:0};
   aboutToAppear():void {this.syncSteps();}
   private syncSteps():void {
@@ -163,6 +204,11 @@ export struct AgentWorkProcess {
     }
     this.runningName=name;
     this.runningArgs=args;
+    let seconds=0;
+    for(const item of this.messages){
+      if(item.kind==='thinking'&&item.elapsedSeconds&&item.elapsedSeconds>0)seconds+=item.elapsedSeconds;
+    }
+    if(this.seconds!==seconds)this.seconds=seconds;
     const summary=workSummary(this.messages);
     this.recordedSummary={thinkingCount:recordedThinkingCount(this.messages),toolCount:summary.toolCount,failedCount:summary.failedCount};
   }
@@ -192,6 +238,11 @@ export struct AgentWorkProcess {
       if(this.recordedSummary.toolCount>0){
         Span(' · ')
         Span($r('app.plural.work_summary_tools',this.recordedSummary.toolCount,this.recordedSummary.toolCount))
+      }
+      if(this.seconds>0){
+        Span(' · ')
+        Span(this.seconds>=60?$r('app.string.eta_turn_duration_min_sec',Math.floor(this.seconds/60),this.seconds%60):
+          $r('app.string.eta_turn_duration_sec',this.seconds))
       }
       if(this.recordedSummary.failedCount>0){
         Span(' · ')

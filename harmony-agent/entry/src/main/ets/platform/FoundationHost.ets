@@ -29,6 +29,7 @@ import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
 import { systemMcpAuthorization } from './McpAuthorization';
 import {createEtaMcpRepository,HarmonyMcpTransport} from './EtaMcp';
 import {createEtaMemoryRepository} from './EtaMemory';
+import { chooseCharacterFile } from './CharacterFiles';
 import {createPangLocalRoleRepository} from './PangLocalRoles';
 import {createModelPresetRepository} from './pang/model/ModelPresetStore';
 import { RuntimePreferencesRepository } from '../core/eta/runtimePreferences';
@@ -50,6 +51,7 @@ import { WorkspaceFiles } from '../core/pang/tools/workspaceFiles';
 import { WorkspaceStore } from './WorkspaceStore';
 import { HarmonySystemPort } from './SystemPort';
 import { productTools, ApproveTool } from '../core/foundation/productTools';
+import { planTools } from '../core/pang/chat/planTool';
 import { ChatTools } from '../core/foundation/chatTools';
 import { mcpChatTools } from '../core/eta/mcp/mcpChatTools';
 import { display, window } from '@kit.ArkUI';
@@ -130,7 +132,7 @@ export class FoundationHost {
     };
     const cloudSpeech=new CloudSpeechStore(new DatabaseDocumentStorage(db,'speech_account'),new AssetSecretStorage(),uuid,profiles,loadAccountVoices);
     const cloudVoice=new CloudVoiceDevice(context,cloudSpeech,new DatabaseDocumentStorage(db,'speech_oss_cleanup'),uuid,diagnostics);
-    const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context));
+    const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context),stage=>diagnostics.record('app',stage,'Skill'));
     const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'));
     const dependencies: FoundationDependencies = {
       usageLedger:new UsageLedger((key:string)=>new DatabaseDocumentStorage(db,key),async(total:number)=>{
@@ -165,12 +167,12 @@ export class FoundationHost {
       }),
       toolSettings,
       chatNotifications,
-      attachments,images,
+      attachments,images,pickCharacterFile:()=>chooseCharacterFile(context),
       chatTools:async (id:string):Promise<ChatTools>=>{
         const visible = ():boolean=>this.controller.canConfirmTool(id);
         const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>approveFor(id,label,args);
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
-        const extra:ChatTools[]=[remote,chatSkills(activeSkills,userSkills)];
+        const extra:ChatTools[]=[planTools(),remote,chatSkills(activeSkills,userSkills)];
         if(activeSkills.snapshot().includes('skill-installer')){
           extra.push(chatSkillInstaller(activeSkills,userSkills,new PublicGitHubSkillSource(new PublicSkillNetwork()),
             new SkillCodec(),approve,visible));

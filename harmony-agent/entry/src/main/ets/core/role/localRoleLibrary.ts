@@ -65,7 +65,18 @@ function same(a:LocalRole,b:LocalRole):boolean{return a.id===b.id&&a.avatarKey==
  * other documents; an invalid old value fails closed, never silently overwritten. */
 export class PangLocalRoleRepository {
   private tail:Promise<void>=Promise.resolve();
-  constructor(private storage:LocalRoleStorage,private id:()=>string){}
+  constructor(private storage:LocalRoleStorage,private id:()=>string,private initial?:()=>LocalRoleDraft){}
+  /** An absent document means first use. An empty document records an intentional
+   * deletion, so neither reopening nor restoring an empty library reseeds it. */
+  ensureDefaultCharacter():Promise<void>{
+    return this.serial(async()=>{
+      if(!this.initial||await this.storage.read()!=='')return;
+      const draft=this.initial();
+      if(!validLocalRoleDraft(draft))throw Error('role draft invalid');
+      const record:LocalRole={id:this.reserveId(),...draft};
+      await this.write({version:1,roles:[record]});
+    });
+  }
   private serial<T>(action:()=>Promise<T>):Promise<T>{const result=this.tail.then(action);this.tail=result.then(()=>{},()=>{});return result;}
   async list():Promise<LocalRole[]>{return this.serial(async()=>parse(await this.storage.read()).roles);}
   notes():Promise<StoryNotebook>{return this.serial(async()=>notebook(parse(await this.storage.read()).notebook));}
@@ -105,7 +116,7 @@ export class PangLocalRoleRepository {
     if(!validId(id))throw Error('role id invalid');
     return id;
   }
-  save(draft:LocalRoleDraft,expected:LocalRole|null,reservedId=''):Promise<LocalRoleWriteResult>{
+  save(draft:LocalRoleDraft,expected:LocalRole|null,reservedId='',favorite=false):Promise<LocalRoleWriteResult>{
     const copy={name:draft.name,description:draft.description,avatarKey:draft.avatarKey,cardJson:draft.cardJson};
     const old=expected?{...expected}:null;
     return this.serial(async()=>{
@@ -121,7 +132,7 @@ export class PangLocalRoleRepository {
       }else{
         const id=reservedId||this.reserveId();
         if(!validId(id)||doc.roles.some(role=>role.id===id))throw Error('role id invalid');
-        next=copyLocalRole({id,name:copy.name.trim(),description:copy.description,avatarKey:copy.avatarKey,cardJson:copy.cardJson});doc.roles.push(next);
+        next=copyLocalRole({id,favorite,name:copy.name.trim(),description:copy.description,avatarKey:copy.avatarKey,cardJson:copy.cardJson});doc.roles.push(next);
       }
       if(copy.cardJson!==undefined){
         next.cardJson=roleCard(next);

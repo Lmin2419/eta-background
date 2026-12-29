@@ -10,6 +10,8 @@ import {crc32} from '../../../entry/src/main/ets/core/backup';
 import {BrowserTools} from '../../../entry/src/main/ets/core/browser';
 import {RunControl} from '../../../entry/src/main/ets/core/types';
 import * as panel from '../../../entry/src/main/ets/core/eta/browser/browserPanelState';
+import * as skillSource from '../../../entry/src/main/ets/core/eta/skills/skillSource';
+import * as skillUtf8 from '../../../entry/src/main/ets/core/eta/skills/skillUtf8';
 import {SKILL_LIMITS} from '../../../entry/src/main/ets/core/eta/skills/skillTypes';
 
 function adapter<T>(name:'BrowserHost'|'ImportSkill',ports:Record<string,unknown>):T{
@@ -82,6 +84,9 @@ for(const stage of ['open','stat','read','close','short'] as const){
     const {importSkill}=adapter<{importSkill:(context:object)=>Promise<void>}>('ImportSkill',{
       '@kit.ArkTS':{util:{}},'@kit.CoreFileKit':{fileIo:io,picker},
       '../core/eta/skills/skillTypes':{SKILL_LIMITS},
+      '../core/eta/skills/skillSource':skillSource,
+      '../core/eta/skills/skillUtf8':skillUtf8,
+      './OfflineQrReader':{readQrImage:async()=>assert.fail('failed file must never reach image decoding')},
       '../core/pang/tools/userSkills':{readSkill:()=>{reviewed=true;}},
       './pang/media/ChatAttachmentStore':{DocumentCodec:class{}}
     });

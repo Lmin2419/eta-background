@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "eta_model_changed",
+      "value": "Switched to %1$s"
+    },
+    {
+      "name": "eta_model_locked",
+      "value": "You can switch models after this reply finishes"
+    },
+    {
+      "name": "eta_model_next_turn",
+      "value": "Next turn"
+    }
+  ]
+}

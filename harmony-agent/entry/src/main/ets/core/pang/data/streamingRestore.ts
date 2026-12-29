@@ -180,7 +180,7 @@ class Stage {
       try{
         const key=id(g.id),label=name(g.name);
         if(ids.has(key)||names.has(label.toLowerCase()))invalid();
-        const project=parseLocalProjects([{id:key,name:label,createdAt:time(g.created_at,now),
+        const project=parseLocalProjects([{id:key,name:label,...(g.collapsed===true||g.collapsed===1?{collapsed:true}:{}),createdAt:time(g.created_at,now),
           updatedAt:time(g.updated_at,now),instructions:str(g.instructions)}])![0];
         result.push(project);names.add(label.toLowerCase());ids.add(key);
         if(g.working_dir_path||g.workingDirPath)this.skip('settings',idx);

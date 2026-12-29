@@ -54,9 +54,13 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   let emit=()=>{},reconnected=false;
   const fixture=serviceFixture(png);
   const backlog=[];
+  const created=[];
+  const agentPresets={remoteExportList:async()=>({presets:[
+    {id:'standard',name:'standard',isDefault:true},{id:'ptc',name:'ptc'},{id:'lab',name:'Lab',broken:'missing plugin'}
+  ]})};
   const controller={
     list:async()=>({items:[{sessionId:'s1',updatedAt:10,running:false,blank:false,projections:{kind:'cached',asOfSeq:1,values:{title:'Example'}}}]}),
-    create:async()=>({sessionId:'s2'}),
+    create:async request=>{created.push(request);return {sessionId:'s2'};},
     fork:async request=>{branches.push(request);return {sessionId:'new-branch'};},
     search:async({query})=>({items:query==='example'?[{sessionId:'s1',snippet:'matched'}]:[]}),
     events:async({beforeSeq})=>({records:beforeSeq===undefined?fixture.events:[tool,result].filter(event=>event.seq<beforeSeq).map(event=>({type:'event',event}))}),
@@ -95,7 +99,7 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   };
   let bridge,stopReading,server,peer,writes=0,saved='',localAddress=host;
   async function launch(activeToken){
-    bridge=new Bridge({controller,logger,version:'test',sessionStatus,attachments,...fixture.services});
+    bridge=new Bridge({agentPresets,controller,logger,version:'test',sessionStatus,attachments,...fixture.services});
     stopReading=bridge.startReadingFeed(sessionStatus);
     server=await startServer({bridge,token:activeToken,host,port:0,logger});
   }
@@ -202,6 +206,21 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   await client.answer(client.snapshot().approvals[0].id,false);
   assert.equal(await denied,'rejected');
   await until(()=>!client.snapshot().approvals.length);
+  const request={agent:{id:'s1',session:{id:'s1'}},wait:{callId:'c1',timed:true},questions:[
+    {id:'fmt',question:'Format?',options:[{label:'PDF'},{label:'Markdown'}]},
+    {id:'parts',question:'Parts?',options:[{label:'done'},{label:'next'}],multiSelect:true}]};
+  const questions=bridge.requestQuestion(request,()=>new Promise((_,reject)=>{
+    request.signal.addEventListener('abort',()=>reject(Error('answered on device')),{once:true});
+  }));
+  await until(()=>client.snapshot().questions.length===1);
+  assert.equal(client.pendingActionCount(),1);
+  const current=client.snapshot().questions[0];
+  const answers=[{id:'fmt',selected:['Markdown']},{id:'parts',selected:['done','next'],custom:'risks'}];
+  assert.equal(await client.answerQuestion({...current,sessionId:'s2'},answers),'closed');
+  assert.equal(await client.answerQuestion(current,answers),'sent');
+  assert.deepEqual(await questions,{answers});
+  await until(()=>client.pendingActionCount()===0);
+  assert.equal(await client.answerQuestion(current,answers),'closed');
   await fixture.verify(client,until);
   reconnected=true;peer.destroy();
   await until(()=>subscriptions.length===2&&client.snapshot().online);
@@ -210,6 +229,13 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   assert.deepEqual(client.snapshot().items.map(item=>item.seq),[4,5,6]);
   assert.equal(prompts.length,1);
   assert.equal(await client.create(),'s2');
+  const presets=await client.agentPresets();
+  assert.deepEqual(presets.map(p=>[p.id,p.broken]),[['standard',null],['ptc',null],['lab','missing plugin']]);
+  assert.equal(await client.create('','lab'),'');
+  assert.equal(await client.create('','missing'),'');
+  assert.equal(await client.create('','ptc'),'s2');
+  assert.equal(created.length,2);
+  assert.equal(created[1].agentPreset,'ptc');
   assert.equal(await client.fork(9999),'');
   assert.equal(await client.fork(),'new-branch');
   assert.deepEqual(branches,[{sessionId:'s1'}]);

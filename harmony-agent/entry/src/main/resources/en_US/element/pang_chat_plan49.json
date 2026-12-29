@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "eta_turn_duration_min_sec",
+      "value": "%1$dm %2$ds"
+    },
+    {
+      "name": "eta_turn_duration_sec",
+      "value": "%1$ds"
+    },
+    {
+      "name": "plan_header",
+      "value": "Plan · %1$d of %2$d done"
+    },
+    {
+      "name": "plan_status_doing",
+      "value": "In progress"
+    },
+    {
+      "name": "plan_status_done",
+      "value": "Done"
+    },
+    {
+      "name": "plan_status_skipped",
+      "value": "Skipped"
+    },
+    {
+      "name": "plan_status_todo",
+      "value": "Not started"
+    },
+    {
+      "name": "tool_update_plan",
+      "value": "Plan"
+    }
+  ]
+}

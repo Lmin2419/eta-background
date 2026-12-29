@@ -1,0 +1,248 @@
+{
+  "name": "chat49-model-next-turn",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "switch-49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "switch-49"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-title-model",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-chat-title",
+        "text": "switch-49"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-chat-subtitle",
+        "text": "示例模型"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-chat-title-model",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "model-picker-option-示例推理模型",
+        "enabled": true
+      }
+    },
+    {
+      "tap": {
+        "id": "model-picker-option-示例推理模型",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-model-next-turn",
+        "text": "下一轮"
+      },
+      "timeout": 12
+    },
+    {
+      "expect": {
+        "id": "pang-chat-subtitle",
+        "text": "示例推理模型"
+      }
+    },
+    {
+      "screenshot": "model-pending-next-turn"
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 45
+    },
+    {
+      "expectMissing": {
+        "id": "pang-chat-model-next-turn"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-subtitle",
+        "text": "示例推理模型"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "model-picker-option-示例推理模型",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-chat-title",
+        "text": "switch-49"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-chat-title-model",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "a11y": "切换模型，当前为 示例推理模型",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "heading-model-changed"
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "draft48"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "draft48"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-new-conversation-menu"
+      }
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      }
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "switch-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "tap": {
+        "text": "switch-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "draft48"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "switch-49",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-title-model",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-chat-title",
+        "text": "switch-49"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-chat-subtitle",
+        "text": "示例推理模型"
+      }
+    },
+    {
+      "expect": {
+        "a11y": "切换模型，当前为 示例推理模型",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "heading-reopened"
+    }
+  ]
+}

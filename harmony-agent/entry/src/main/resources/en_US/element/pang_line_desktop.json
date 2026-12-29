@@ -1,6 +1,70 @@
 {
   "string": [
     {
+      "name": "desk37_choose",
+      "value": "Choose model"
+    },
+    {
+      "name": "desk37_copy",
+      "value": "Copy details"
+    },
+    {
+      "name": "desk37_details",
+      "value": "Computer response"
+    },
+    {
+      "name": "desk37_model",
+      "value": "This model is unavailable. Choose another in this session or check DSH Providers on the computer."
+    },
+    {
+      "name": "desk37_need_key",
+      "value": "This model needs an API key. Add one in DSH Providers on the computer or select an account model."
+    },
+    {
+      "name": "desk37_preset",
+      "value": "Check the agent preset in DSH on the computer or choose another preset."
+    },
+    {
+      "name": "desk37_search",
+      "value": "Session search is disabled on the computer. Titles still work."
+    },
+    {
+      "name": "desk37_workspace",
+      "value": "This folder is unavailable. Reopen the workspace on the computer and refresh the list."
+    },
+    {
+      "name": "desk39_diagnose",
+      "value": "The computer could not finish this operation. Check DSH and its plugin, or open Details."
+    },
+    {
+      "name": "desk39_duplicate_host",
+      "value": "The desktop connection is already in use. Check for another DSH process on the computer."
+    },
+    {
+      "name": "desk39_host_ready",
+      "value": "The desktop service is not ready. Check the DSH plugin and wait for it to finish starting."
+    },
+    {
+      "name": "desk39_login",
+      "value": "Sign in to DSH on the computer, then try again."
+    },
+    {
+      "name": "desk39_missing_session",
+      "value": "The computer did not return a new conversation. Refresh the list before trying again."
+    },
+    {
+      "name": "desk39_rate_limit",
+      "value": "The model service on the computer is rate-limited. Try again later or check the model service in DSH."
+    },
+    {
+      "name": "desk39_timeout",
+      "value": "The computer has not replied. Refresh the list before trying again."
+    },
+    {
+      "name": "desk39_workspace_moved_unconfirmed",
+      "value": "This workspace folder may have moved and the conversation may already exist. Find it on the computer before creating another."
+    },
+    {
       "name": "desktop_action_branch_latest",
       "value": "Branch Session"
     },
@@ -51,6 +115,18 @@
     {
       "name": "desktop_archive",
       "value": "Archive"
+    },
+    {
+      "name": "desktop_ask_banner",
+      "value": "%1$d question(s) need your answer"
+    },
+    {
+      "name": "desktop_ask_banner_plan",
+      "value": "A plan is waiting for your review"
+    },
+    {
+      "name": "desktop_ask_open",
+      "value": "Answer"
     },
     {
       "name": "desktop_attachment",
@@ -111,6 +187,14 @@
     {
       "name": "desktop_command_running",
       "value": "%1$s · running"
+    },
+    {
+      "name": "desktop_commands_title",
+      "value": "Commands on the Computer"
+    },
+    {
+      "name": "desktop_connection_version_line",
+      "value": "%1$s · Plugin %2$s"
     },
     {
       "name": "desktop_context_breakdown_missing",
@@ -217,16 +301,56 @@
       "value": "The computer didn't respond in time"
     },
     {
+      "name": "desktop_error_archived",
+      "value": "That conversation is archived on the computer. Pick another one."
+    },
+    {
+      "name": "desktop_error_busy",
+      "value": "The session is still running. Stop it first."
+    },
+    {
       "name": "desktop_error_conflict",
       "value": "It was changed on the computer in the meantime. Reload and try again."
+    },
+    {
+      "name": "desktop_error_fork_unavailable",
+      "value": "Nothing to branch from here yet. Wait for a turn to finish, then try again."
+    },
+    {
+      "name": "desktop_error_not_found",
+      "value": "This session no longer exists on the computer."
+    },
+    {
+      "name": "desktop_error_not_live",
+      "value": "The session is not active on the computer. Open it there to answer."
     },
     {
       "name": "desktop_error_not_queued",
       "value": "This message has already been delivered and is no longer in the queue"
     },
     {
+      "name": "desktop_error_not_retryable",
+      "value": "There is no failed turn to retry, or a new message is already waiting."
+    },
+    {
+      "name": "desktop_error_offline",
+      "value": "Not connected to the computer"
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "The computer plugin is too old for this. Update dsh-bridge and restart DSH."
+    },
+    {
+      "name": "desktop_error_refused",
+      "value": "The computer declined this."
+    },
+    {
+      "name": "desktop_error_unavailable",
+      "value": "This isn't available in the DSH running on the computer."
+    },
+    {
+      "name": "desktop_error_unsupported",
+      "value": "The DeepSeek Harness on the computer doesn't support this yet."
     },
     {
       "name": "desktop_exit_code",
@@ -235,6 +359,30 @@
     {
       "name": "desktop_exit_signal",
       "value": "Killed by %1$s"
+    },
+    {
+      "name": "desktop_file_browse",
+      "value": "Computer files"
+    },
+    {
+      "name": "desktop_file_empty",
+      "value": "No matching paths"
+    },
+    {
+      "name": "desktop_file_open_folder",
+      "value": "Open folder"
+    },
+    {
+      "name": "desktop_file_query",
+      "value": "Search workspace paths"
+    },
+    {
+      "name": "desktop_file_retry",
+      "value": "Try again"
+    },
+    {
+      "name": "desktop_file_searching",
+      "value": "Searching…"
     },
     {
       "name": "desktop_files_back",
@@ -417,6 +565,14 @@
       "value": "No background jobs"
     },
     {
+      "name": "desktop_jobs_finished",
+      "value": "Finished: %1$d"
+    },
+    {
+      "name": "desktop_jobs_running",
+      "value": "Running: %1$d"
+    },
+    {
       "name": "desktop_jobs_title",
       "value": "Background jobs"
     },
@@ -565,6 +721,18 @@
       "value": "Paste and connect"
     },
     {
+      "name": "desktop_permission_auto",
+      "value": "Auto"
+    },
+    {
+      "name": "desktop_permission_auto_summary",
+      "value": "The computer decides when to ask"
+    },
+    {
+      "name": "desktop_permission_custom",
+      "value": "Custom"
+    },
+    {
       "name": "desktop_permission_dialog_summary",
       "value": "What the agent on the computer may do without asking you first."
     },
@@ -585,6 +753,18 @@
       "value": "Switch to full access?"
     },
     {
+      "name": "desktop_permission_full_summary",
+      "value": "No sandbox and no confirmations"
+    },
+    {
+      "name": "desktop_permission_read_only",
+      "value": "Read only"
+    },
+    {
+      "name": "desktop_permission_read_only_summary",
+      "value": "Reads files; asks before changing anything or running commands"
+    },
+    {
       "name": "desktop_permission_title",
       "value": "Permissions"
     },
@@ -593,12 +773,28 @@
       "value": "This computer has no permission presets to switch."
     },
     {
+      "name": "desktop_permission_workspace",
+      "value": "Workspace"
+    },
+    {
+      "name": "desktop_permission_workspace_summary",
+      "value": "Edits files in the workspace; asks before going outside it"
+    },
+    {
       "name": "desktop_pin",
       "value": "Pin"
     },
     {
       "name": "desktop_pinned",
       "value": "Pinned"
+    },
+    {
+      "name": "desktop_plan_approve",
+      "value": "Approve"
+    },
+    {
+      "name": "desktop_plan_feedback",
+      "value": "Feedback (optional)"
     },
     {
       "name": "desktop_plan_mode",
@@ -613,12 +809,100 @@
       "value": "Applies from the next step"
     },
     {
+      "name": "desktop_plan_review_open",
+      "value": "Review plan"
+    },
+    {
+      "name": "desktop_plan_review_title",
+      "value": "Review the Plan"
+    },
+    {
+      "name": "desktop_plan_revise",
+      "value": "Revise"
+    },
+    {
       "name": "desktop_plugin_update_hint",
       "value": "Update the dsh-bridge plugin on the computer to %1$s or later: run git pull in the repository, then restart DSH."
     },
     {
+      "name": "desktop_preset_cordis",
+      "value": "Creator mode"
+    },
+    {
+      "name": "desktop_preset_cordis_summary",
+      "value": "Customize DSH by conversation: the agent writes plugins that add features"
+    },
+    {
+      "name": "desktop_preset_create",
+      "value": "Create"
+    },
+    {
+      "name": "desktop_preset_default",
+      "value": "%1$s (default)"
+    },
+    {
+      "name": "desktop_preset_minimal",
+      "value": "Minimal mode"
+    },
+    {
+      "name": "desktop_preset_minimal_summary",
+      "value": "Terminal and image reading only; for testing basic performance"
+    },
+    {
+      "name": "desktop_preset_ptc",
+      "value": "PTC mode"
+    },
+    {
+      "name": "desktop_preset_ptc_summary",
+      "value": "Everything in Standard; better for calling tools in batches and summarizing the results"
+    },
+    {
+      "name": "desktop_preset_standard",
+      "value": "Standard mode"
+    },
+    {
+      "name": "desktop_preset_standard_summary",
+      "value": "Code, files and research; fits most tasks"
+    },
+    {
+      "name": "desktop_preset_summary",
+      "value": "Pick the agent preset this session starts with. It cannot be changed after the first message."
+    },
+    {
+      "name": "desktop_preset_title",
+      "value": "New session"
+    },
+    {
       "name": "desktop_preview_too_large",
       "value": "The file is too large to preview here. Open it on the computer."
+    },
+    {
+      "name": "desktop_question_answer",
+      "value": "Your answer"
+    },
+    {
+      "name": "desktop_question_closed",
+      "value": "This question was already answered or closed"
+    },
+    {
+      "name": "desktop_question_later",
+      "value": "The agent kept working; your answer will be sent as a new message."
+    },
+    {
+      "name": "desktop_question_later_button",
+      "value": "Later"
+    },
+    {
+      "name": "desktop_question_other",
+      "value": "Other (optional)"
+    },
+    {
+      "name": "desktop_question_submit",
+      "value": "Send answer"
+    },
+    {
+      "name": "desktop_question_title",
+      "value": "The Agent Is Asking"
     },
     {
       "name": "desktop_refresh",
@@ -661,8 +945,24 @@
       "value": "Retry"
     },
     {
+      "name": "desktop_retry_action",
+      "value": "Retry"
+    },
+    {
+      "name": "desktop_retry_resent",
+      "value": "This computer's DSH can't retry in place, so the last message was sent again."
+    },
+    {
+      "name": "desktop_retry_title",
+      "value": "The Last Turn Failed"
+    },
+    {
       "name": "desktop_running",
       "value": "Running"
+    },
+    {
+      "name": "desktop_running_for",
+      "value": "Running · %1$s"
     },
     {
       "name": "desktop_runtime_desktop",
@@ -1007,6 +1307,10 @@
     {
       "name": "desktop_state_connecting",
       "value": "Connecting…"
+    },
+    {
+      "name": "desktop_state_reconnecting",
+      "value": "Reconnecting · %1$s"
     },
     {
       "name": "desktop_state_refused",
