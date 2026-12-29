@@ -756,6 +756,10 @@ export class FoundationController {
     if(this.browserAvailable(this.ports.chats.selectedId)){this.toggleBrowser();return true;}
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
     if(this.navigation.sheet==='none'&&this.navigation.linePages.size>0){
+      if(this.navigation.linePages.snapshot()[this.navigation.linePages.size-1]?.name==='DesktopChat'){
+        const client=this.ports.desktop,desktop=client?.snapshot();
+        if(client&&(desktop?.imageRef||desktop?.image||desktop?.imagePending)){void client.image('');return true;}
+      }
       if(this.topModelPage()?.name==='ModelProviderNew'){
         if(this.editor.state.selectionMode){this.editor.endModelSelection();return true;}
         this.editor.close();

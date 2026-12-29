@@ -238,5 +238,9 @@
   {
     "file": "chat49-paths.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-photos.json",
+    "page": "pages/FoundationPreview"
   }
 ]

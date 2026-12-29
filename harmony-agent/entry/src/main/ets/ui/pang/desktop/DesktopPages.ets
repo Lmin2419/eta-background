@@ -1,4 +1,5 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/desktop/{DesktopSessionsScreen,DesktopBridgeSettingsScreen,DesktopChatScreen}.kt @ bc97071
+import { ChatImageViewer } from '../media/ChatImageViewer';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceWorkspace, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
   referenceGroupStatus,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
@@ -953,6 +954,10 @@ export struct DesktopPages {
         .onClick(()=>{void this.client()?.schedules();})
     }
   }
+  private photoGroup():string[]{
+    const ref=this.desk.imageRef||'';
+    return this.desk.items.find(item=>item.images.includes(ref))?.images||[];
+  }
   @Builder private schedulesPage(){
     DesktopSchedules({client:this.client(),desk:this.desk,log:(stage:string)=>{this.controller?.log('ui',stage);},open:(id:string)=>this.open(id),configure:()=>{this.configure();}})
   }
@@ -974,12 +979,12 @@ export struct DesktopPages {
           content:()=>{this.settings()}})
       }else if(this.name==='DesktopChat'){
         this.chat()
-        if(this.desk.image||this.desk.imagePending){
-          Column(){
-            Button($r('app.string.action_close')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).onClick(()=>{void this.client()?.image('');})
-            if(this.desk.imagePending){LoadingProgress().width(40).height(40)}
-            else{Image(this.desk.image).objectFit(ImageFit.Contain).layoutWeight(1).width('100%')}
-          }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
+        if(this.desk.image||this.desk.imagePending||this.desk.imageRef){
+          ChatImageViewer({source:this.desk.image,label:this.desk.title||'',pending:this.desk.imagePending,remote:true,
+            closeId:'desktop-image-close',onDismiss:()=>{void this.client()?.image('');},
+            onRetry:()=>{void this.client()?.image(this.desk.imageRef||'');},
+            index:this.photoGroup().indexOf(this.desk.imageRef||''),count:this.photoGroup().length,
+            onPage:(index:number)=>{const ref=this.photoGroup()[index];if(ref)void this.client()?.image(ref);}})
         }
       }
     }.width('100%').height('100%').onAreaChange((_old,area)=>{
