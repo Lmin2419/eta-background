@@ -90,5 +90,9 @@
   {
     "file": "shell48-subagent-choices.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-settings-unfolded.json",
+    "page": "pages/FoundationPreview"
   }
 ]

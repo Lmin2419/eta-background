@@ -545,8 +545,8 @@ export class FoundationController {
   openArchive():boolean{if(!this.localPanelAllowed()||!this.navigation.openArchive())return false;this.search='';this.changed();return true;}
   openSettingsCategory(key:PangSettingsCategoryKey):boolean{const search=this.navigation.localPanel?.kind==='localSearch';if(!this.localPanelAllowed()||!this.navigation.openSettingsCategory(key))return false;if(search)this.search='';this.changed();return true;}
   /** Explicit own-app workspace settings list intent, not the root/search API. */
-  selectWorkspaceSettingsCategory(key:PangSettingsCategoryKey):boolean{
-    if(!this.localPanelAllowed()||!this.navigation.selectWorkspaceSettingsCategory(key))return false;
+  selectWorkspaceSettingsCategory(key:PangSettingsCategoryKey,available?:readonly PangSettingsCategoryKey[]):boolean{
+    if(!this.localPanelAllowed()||!this.navigation.selectWorkspaceSettingsCategory(key,available))return false;
     this.changed();return true;
   }
   /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */

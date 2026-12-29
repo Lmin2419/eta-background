@@ -7,7 +7,7 @@ import { PangAdaptiveWorkspace } from './PangAdaptiveWorkspace';
 import { PangWorkspaceConversationList } from './PangWorkspaceConversationList';
 import { PangWorkspaceSettingsList } from './PangWorkspaceSettingsList';
 import { PangSettingsCategory, PangSettingsCategoryKey, availableSettingsCategories, availableShellSettingRows } from '../../../core/pang/shell/settingsCategories';
-import { WorkspaceListPage, workspaceListPage, workspaceSettingsCategoryAllowed } from '../../../core/pang/shell/workspaceRouting';
+import { WorkspaceListPage, workspaceListPage } from '../../../core/pang/shell/workspaceRouting';
 import { PangHomeTabs, PangHubTab } from '../../eta/components/PangHomeTabs';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { AgentAppShell } from '../../eta/navigation/AgentAppShell';
@@ -53,7 +53,8 @@ export struct PangShellWorkspace {
   // A sheet, drawer or message selection is still the same route. Keep its
   // editor, list and divider in place while the overlay owns input.
   private unobstructed():boolean{
-    return !this.state.drawer&&this.state.sheet==='none'&&!this.state.chat.messageSelection.active;
+    // Only the chat route displays the conversation pane and selection bar.
+    return this.state.sheet==='none'&&(this.state.screen!=='chat'||(!this.state.drawer&&!this.state.chat.messageSelection.active));
   }
   private interactive():boolean{
     return this.state.ready&&this.unobstructed()&&!this.state.busy;
@@ -71,10 +72,10 @@ export struct PangShellWorkspace {
     const rows=availableShellSettingRows({memory:!!c.memory,appearance:!!c.ports.appearance,language:!!c.ports.setLanguage,
       localImport:ready&&!!c.ports.chats.selectedId,localBackup:ready,localDiagnostics:ready,localRoles:ready&&!!c.ports.localRoles,
       harmonyEntries:true,runtimePreferences:!!c.ports.runtimePreferences,sourceLink:true,linePages:ready});
-    return availableSettingsCategories(rows).filter(category=>!category.direct&&workspaceSettingsCategoryAllowed(category.key));
+    return availableSettingsCategories(rows);
   }
   private selectCategory(key:PangSettingsCategoryKey):void{
-    if(this.settingsCategories().some(category=>category.key===key))this.controller?.selectWorkspaceSettingsCategory(key);
+    if(this.interactive())this.controller?.selectWorkspaceSettingsCategory(key,this.settingsCategories().map(category=>category.key));
   }
   @Builder private list(){
     if(this.workspacePage()==='settings'){
