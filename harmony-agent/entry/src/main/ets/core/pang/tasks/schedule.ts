@@ -1,5 +1,6 @@
 // Ported from agent/scheduler/{ScheduledTaskScheduleCalculator,ScheduledTaskChains}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { networkName } from './wifiSchedule';
 export type Trigger='once'|'daily'|'weekdays'|'weekly'|'interval'|'cron'|'wifi';
 export const triggers:Trigger[]=['once','daily','weekdays','weekly','interval','cron','wifi'];
 export interface Schedule {
@@ -76,7 +77,7 @@ function integer(n:number,min:number,max:number):boolean{return Number.isInteger
 export function nextRun(s:Schedule,after:number):number|null{
   if(!triggers.includes(s.kind)||!integer(s.start,0,1439)||!integer(s.end,0,1439)||!integer(s.window,5,1440))throw Error('请检查免打扰时间和补跑窗口（5 至 1440 分钟）');
   if(s.kind==='wifi'){
-    if(!s.ssid?.trim())throw Error('请填写 Wi-Fi 名称');
+    if(!networkName(s.ssid))throw Error('请填写 Wi-Fi 名称');
     if(!integer(s.cooldown??30,0,1440))throw Error('请选择事件间隔');
     return null;
   }

@@ -804,7 +804,7 @@ export struct ScheduledPages{
     try{
       const ssid=await service.currentWifi();
       if(this.unsubscribe&&this.plan.kind==='wifi'&&this.plan.ssid===previous)this.plan.ssid=ssid;
-    }catch(_){if(this.unsubscribe&&this.plan.kind==='wifi')this.error=$r('app.string.pang_schedule_wifi_error');}
+    }catch(e){if(this.unsubscribe&&this.plan.kind==='wifi'&&this.plan.ssid===previous)this.error=schedulerWarning(e instanceof Error?e.message:'WIFI_FAILED');}
     finally{this.wifiBusy=false;}
   }
   @Builder private cloudIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_cloud')})}
@@ -846,10 +846,11 @@ export struct ScheduledPages{
         TextInput({text:this.plan.ssid||'',placeholder:$r('app.string.scheduled_wifi_ssid_label')}).id('scheduled-wifi')
           .accessibilityText($r('app.string.scheduled_wifi_ssid_label')).constraintSize({minHeight:G.MinTouchTarget})
           .onChange((v:string)=>{this.plan.ssid=v;this.error='';})
+        Text($r('app.string.pang_schedule_wifi_foreground')).id('scheduled-wifi-purpose')
+          .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary')).width('100%')
         Button($r('app.string.scheduled_wifi_use_current')).id('scheduled-fill-wifi').enabled(!this.wifiBusy)
           .fontColor($r('app.color.pang_accent')).backgroundColor(Color.Transparent)
           .constraintSize({minHeight:G.MinTouchTarget}).onClick(()=>{void this.fillWifi();})
-        this.note($r('app.string.pang_schedule_wifi_foreground'))
       }.width('100%').padding(G.Lg)
       EtaOverlayDropdownPreference({controlId:'scheduled-gap',title:$r('app.string.scheduled_event_cooldown'),
         items:this.durationItems(this.cooldownChoices),selectedIndex:this.cooldownChoices.indexOf(this.plan.cooldown??30),
