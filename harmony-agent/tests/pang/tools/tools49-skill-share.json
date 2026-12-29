@@ -143,6 +143,15 @@
       "dump": "ReviewSkill"
     },
     {
+      "expect": {
+        "type": "Toggle",
+        "id": "skill-enable-install",
+        "attrs": {
+          "isOn": "true"
+        }
+      }
+    },
+    {
       "tap": {
         "id": "skill-accept-review"
       },
@@ -153,6 +162,40 @@
         "id": "user-skill-timer"
       },
       "timeout": 12
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "true"
+        },
+        "within": {
+          "id": "user-skill-timer"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "skill-result",
+        "text": "Skill 已安装"
+      }
+    },
+    {
+      "expect": {
+        "id": "skill-result-detail",
+        "contains": "已启用"
+      }
+    },
+    {
+      "tap": {
+        "id": "skill-result-close"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "skill-result"
+      }
     },
     {
       "tap": {
@@ -401,6 +444,13 @@
       "expectMissing": {
         "id": "skill-share-timer"
       }
+    },
+    {
+      "waitFor": {
+        "id": "skill-result-detail",
+        "contains": "已从 PANG 删除"
+      },
+      "timeout": 10
     }
   ]
 }

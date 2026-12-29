@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // User-selected ZIP packages contribute instructions only after an explicit switch.
 import { SkillTransferDialog } from './SkillTransferDialog';
+import { skillProblem,displaySkillName,SkillProblem } from '../../../core/pang/tools/skillNotices49';
 import { renderKey } from '../../../core/eta/renderKey';
 import { ImportedSkill,SkillReference,UserSkills } from '../../../core/pang/tools/userSkills';
 import { EmptyEtaSlot } from '../../eta/components/EtaCard';
@@ -22,6 +23,47 @@ export struct UserSkillSettings {
   @State private rows:ImportedSkill[]=[];
   @State private busy:boolean=false;
   @State private notice:ResourceStr='';
+  @State private detail:ResourceStr='';
+  @State private enableInstall:boolean=true;
+  @State private needsRecovery:boolean=false;
+  private reviewedContent:string='';
+  private failure(problem:SkillProblem):void{
+    this.notice=problem==='expired'||problem==='unavailable'?$r('app.string.state_unable_to_continue_installation_136d7c'):
+      problem==='choose'||problem==='read'?$r('app.string.state_unable_to_read_skill_pack_a53563'):
+      problem==='registry'?$r('app.string.state_unable_to_read_skills_599082'):$r('app.string.state_unable_to_install_skill_0ec70b');
+    switch(problem){
+      case 'format':this.detail=$r('app.string.state_ui_the_selected_file_is_not_a_valid_zip_package_bff052');break;
+      case 'limit':this.detail=$r('app.string.state_ui_the_skill_pack_exceeds_the_safe_size_or_file_num_42e151');break;
+      case 'unsafe':this.detail=$r('app.string.state_ui_the_skill_pack_contains_an_unsafe_file_path_and__d8cfc0');break;
+      case 'missing':this.detail=$r('app.string.state_ui_skill_md_not_found_in_zip_a57975');break;
+      case 'multiple':this.detail=$r('app.string.state_ui_the_local_zip_must_contain_only_one_skill_b89daf');break;
+      case 'manifest':this.detail=$r('app.string.state_ui_skill_md_is_missing_required_information_or_is_i_debe6e');break;
+      case 'changed':this.detail=$r('app.string.state_ui_the_zip_content_has_changed_please_reselect_and__ab8b12');break;
+      case 'builtin':this.detail=$r('app.string.state_ui_built_in_skills_with_the_same_name_are_protected_446ad3');break;
+      case 'target':this.detail=$r('app.string.state_ui_the_target_with_the_same_name_is_not_a_user_skil_00474b');break;
+      case 'read':this.detail=$r('app.string.state_ui_the_selected_file_cannot_be_read_please_select_a_7265b9');break;
+      case 'store':this.detail=$r('app.string.state_ui_unable_to_save_skills_original_skills_have_been__9d4748');break;
+      case 'expired':this.detail=$r('app.string.state_replacement_confirmation_has_expired_please_select_t_fce9f2');break;
+      case 'choose':this.detail=$r('app.string.state_please_select_the_zip_file_provided_by_the_system_fi_fea145');break;
+      case 'unavailable':this.detail=$r('app.string.state_skill_pack_is_no_longer_available_please_select_the__7cdfb4');break;
+      case 'invalidImage':this.detail=$r('app.string.skill_transfer_invalid');break;
+      case 'recovery':this.detail=$r('app.string.state_ui_the_installation_failed_and_automatic_recovery_d_0d9e01');break;
+      case 'registry':this.detail=$r('app.string.state_the_skill_list_is_temporarily_unavailable_please_try_29b0be');break;
+    }
+  }
+  private async recover():Promise<void>{
+    if(this.busy||!this.store)return;
+    this.busy=true;
+    try{
+      await this.store.load();this.rows=this.store.list();
+      this.needsRecovery=false;this.notice='';this.detail='';this.rejected=false;
+    }catch(_){this.store.record('skill recovery read');this.failure('registry');}
+    finally{this.busy=false;}
+  }
+  private displayName(name:string):string{
+    const label=displaySkillName(name);
+    return label||this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.state_ui_unnamed_skill_a58008').id);
+  }
   @State private review:ImportedSkill|null=null;
   @State private deleting:boolean=false;
   @State private reviewing:boolean=false;
@@ -44,6 +86,7 @@ export struct UserSkillSettings {
   }
   private openReview(item:ImportedSkill,deleting:boolean):void{
     if(this.disposed)return;
+    this.reviewedContent=JSON.stringify(item);this.enableInstall=true;
     this.review=item;this.deleting=deleting;this.rejected=false;this.reviewing=true;
     if(deleting)this.reviewedAt=this.store?.version??-1;
   }
@@ -67,7 +110,7 @@ export struct UserSkillSettings {
     catch(error){
       const image=(error as Error).message==='INVALID_SKILL_IMAGE';
       this.store.record(image?'skill QR read':'skill package read');
-      if(!this.disposed)this.notice=image?$r('app.string.skill_transfer_invalid'):$r('app.string.state_unable_to_read_skill_pack_a53563');
+      if(!this.disposed)this.failure(skillProblem(error));
     }
     finally{this.busy=false;this.installing=false;}
   }
@@ -75,24 +118,43 @@ export struct UserSkillSettings {
     if(this.busy||!this.store)return;
     this.busy=true;this.notice='';
     try{
+      const name=this.displayName(this.rows.find((row:ImportedSkill)=>row.id===id)?.name||id);
       if(typeof value!=='boolean'&&this.reviewedAt!==this.store.version)throw Error('SKILL_CHANGED');
       if(value&&typeof value==='object'){
         this.installing=true;
         const replace=this.rows.some((item:ImportedSkill)=>item.id===id);
-        await this.store.installReviewed([value],this.reviewedAt,replace?id:undefined);
+        if(!this.reviewedContent)throw Error('NO_SKILL');
+        if(JSON.stringify(value)!==this.reviewedContent)throw Error('PACKAGE_CHANGED');
+        await this.store.installReviewed([value],this.reviewedAt,replace?id:undefined,this.enableInstall);
       }else{
         await this.store.change(id,value);
       }
       if(this.disposed)return;
       this.rows=this.store.list();
       this.reviewing=false;
-      this.notice=value===null?$r('app.string.state_skill_has_been_deleted_34c29b'):$r('app.string.speech_saved');
-    }catch(_){
+      this.detail='';
+      if(value===null){
+        this.notice=$r('app.string.state_skill_has_been_deleted_34c29b');this.detail=$r('app.string.skill_deleted_message',name);
+      }else if(typeof value==='boolean'){
+        this.notice=value?$r('app.string.skill_enabled_message',name):$r('app.string.ui_disabled_0fe5a9');
+      }else{
+        this.notice=$r('app.string.state_skill_installed_b07e54');
+        this.detail=this.enableInstall?$r('app.string.skill_enabled_message',name):$r('app.string.ui_disabled_0fe5a9');
+      }
+    }catch(error){
       this.store.record(value===null?'skill delete':typeof value==='boolean'?'skill switch':'skill install');
       if(this.disposed)return;
       this.rows=this.store.list();
       this.rejected=true;
-      this.notice=$r('app.string.state_unable_to_update_skills_04e56c');
+      this.needsRecovery=this.store.unavailable;
+      if(this.needsRecovery&&value!==null){this.failure(skillProblem(error,true));}
+      else if(value===null){
+        this.notice=$r('app.string.state_unable_to_delete_skill_1583c9');
+        this.detail=$r('app.string.state_deletion_is_not_complete_eta_will_try_to_recover_whe_c4297e');
+      }else if(typeof value==='boolean'){
+        this.notice=$r('app.string.state_unable_to_update_skills_04e56c');
+        this.detail=$r('app.string.state_the_skill_switch_has_not_changed_please_try_again_la_fa262f');
+      }else this.failure(skillProblem(error,true));
     }
     finally{this.busy=false;this.installing=false;}
   }
@@ -113,7 +175,7 @@ export struct UserSkillSettings {
   @Builder private row(item:ImportedSkill){
     Column(){
       SkillSwitchRow49({item:{id:item.id,name:item.name,description:item.description},checked:item.active,
-        controlId:'user-skill-'+item.id,available:!this.busy&&!this.parentBusy,
+        controlId:'user-skill-'+item.id,available:!this.busy&&!this.parentBusy&&!this.needsRecovery,
         onShare:item.transferLink||item.archiveParts?()=>this.transfer(item):undefined,
         onDelete:()=>this.openReview(item,true),onToggle:(v:boolean)=>{void this.change(item.id,v);}})
       if(item.loadedReferences?.length){
@@ -151,9 +213,16 @@ export struct UserSkillSettings {
           this.referencePreview(this.review)
           Scroll(){Text(this.review.instructions).width('100%').fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary'))}
             .constraintSize({maxHeight:200}).width('100%')
+          Row({space:12}){
+            Text($r('app.string.skills49_enable_after_install')).fontColor($r('app.color.pang_text_primary')).fontSize(F.Body2).layoutWeight(1)
+            Toggle({type:ToggleType.Switch,isOn:this.enableInstall}).id('skill-enable-install')
+              .accessibilityText($r('app.string.skills49_enable_after_install')).enabled(!this.busy&&!this.rejected)
+              .onChange((enabled:boolean)=>{this.enableInstall=enabled;})
+          }.width('100%').constraintSize({minHeight:44})
         }
         if(this.rejected){
-          Text($r('app.string.state_unable_to_update_skills_04e56c')).id('skill-review-error').fontColor($r('app.color.miuix_error'))
+          Text(this.notice).id('skill-review-error').fontColor($r('app.color.miuix_error'))
+          Text(this.detail).fontColor($r('app.color.pang_text_secondary'))
         }
         Row({space:S.Dp8}){
           Column(){
@@ -193,13 +262,25 @@ export struct UserSkillSettings {
   }
   build(){
     Column(){
+      if(!this.needsRecovery){
       this.heading($r('app.string.ui_install_087db6'))
       EtaPreferenceGroup(){
         this.installOption(true)
         EtaPreferenceDivider()
         this.installOption(false)
       }
-      if(this.notice!==''){Text(this.notice).fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary')).id('skill-result')}
+      }
+      if(this.notice!==''&&!this.reviewing){
+        Column({space:6}){
+          Text(this.notice).fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).id('skill-result').width('100%')
+          if(this.detail!==''){Text(this.detail).fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary')).width('100%').id('skill-result-detail')}
+          if(this.needsRecovery){
+            EtaTextButton({controlId:'skill-recovery-retry',text:$r('app.string.action_retry'),onAction:()=>{void this.recover();}})
+          }else{
+          EtaTextButton({controlId:'skill-result-close',text:$r('app.string.action_close'),onAction:()=>{this.notice='';this.detail='';}})
+          }
+        }.width('100%').padding({left:32,right:32,bottom:12})
+      }
       this.builtins()
       if(this.rows.length>0){
         this.heading($r('app.string.ui_user_skills_748e7f'))
@@ -211,7 +292,7 @@ export struct UserSkillSettings {
         }
       }
       this.removed()
-      if(!this.builtinCount&&!this.rows.length){
+      if(!this.needsRecovery&&!this.builtinCount&&!this.rows.length){
         EtaPreferenceGroup(){
           EtaPreferenceRow({title:$r('app.string.ui_no_skills_installed_yet_4e960f'),
             summary:$r('app.string.layout_skills_choose_package'),onAction:()=>{void this.selectFile();}})
@@ -223,7 +304,7 @@ export struct UserSkillSettings {
         height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface'),
         keyboardAvoidMode:SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL,
         onWillDismiss:(action:DismissSheetAction)=>{if(!this.busy)action.dismiss();},
-        onDisappear:()=>{if(!this.reviewing){this.review=null;this.deleting=false;}}
+        onDisappear:()=>{if(!this.reviewing){this.review=null;this.deleting=false;this.reviewedContent='';}}
       })
   }
 }
