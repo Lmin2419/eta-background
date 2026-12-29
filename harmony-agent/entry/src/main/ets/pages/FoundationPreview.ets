@@ -38,7 +38,7 @@ struct FoundationPreview {
   private rejectedDelete:boolean=false;
   private chatAttempts:number=0;
   @State private thinkingRequests:number=0;
-  private controller = previewController(true,undefined,{localMemory:previewMemoryRepository(),
+  private controller = previewController(false,undefined,{localMemory:previewMemoryRepository(),
     // Test-only events at the actual transport and durable write boundaries.
     observeChatRequest:(prompt:string):void=>{
       this.chatAttempts++;
