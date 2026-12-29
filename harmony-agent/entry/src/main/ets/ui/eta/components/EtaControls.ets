@@ -80,8 +80,9 @@ export struct EtaSwitch {
         // Keep the Android track at 44 x 24 inside its 52 vp preference row.
         .responseRegion({ x:(C.SwitchWidth-G.MinTouchTarget)/2, y:(C.SwitchHeight-G.MinTouchTarget)/2,
           width:G.MinTouchTarget, height:G.MinTouchTarget })
-        .selectedColor((this.preferenceTheme ? $r('app.color.eta_settings_primary') : $r('app.color.miuix_primary'))).switchPointColor($r('app.color.miuix_on_primary'))
-        .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(C.SwitchHeight / 2)
+        .selectedColor(this.preferenceTheme?$r('app.color.eta_settings_primary'):$r('app.color.pang_success'))
+        .switchStyle({pointColor:Color.White,unselectedColor:$r('app.color.pang_switch_track_off')})
+        .borderRadius(C.SwitchHeight/2)
         .onChange((checked: boolean) => { if (this.isEnabled && checked !== this.checked) { this.onCheckedChange(checked); EtaHaptics.perform(checked ? EtaHaptic.ToggleOn : EtaHaptic.ToggleOff); } })
     }
   }

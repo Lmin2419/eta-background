@@ -239,7 +239,7 @@ export struct ModelProviderDetailScreen {
   }
   @Builder private body(){
     Column(){
-      if(this.state.editor.draft.id){Column(){this.tabs()}.padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12})}
+      if(this.state.editor.draft.id){Column(){this.tabs()}.padding({left:S.Dp16,right:S.Dp16,top:S.Dp16,bottom:S.Dp12})}
       Column(){
         if(this.state.editor.tab==='models'&&this.state.editor.draft.id){
           ProviderModelsTab({state:this.state,controller:this.controller})
@@ -249,10 +249,18 @@ export struct ModelProviderDetailScreen {
       }.width('100%').layoutWeight(1)
     }.width('100%').height('100%')
   }
-  @Builder private backButton(){MiuixBackButton({onAction:()=>this.controller?.back()})}
+  @Builder private backButton(){MiuixBackButton({chevron:true,onAction:()=>this.controller?.back()})}
+  // Android's compact 16sp heading scales nonlinearly to 27dp at 200%.
+  private compactTitleSize():number{
+    const ui=this.getUIContext();
+    const scale=ui.px2vp(ui.fp2px(16))/16;
+    if(!Number.isFinite(scale)||scale<=1.3)return 16;
+    const length=scale>=2?27*scale/2:16*1.3+(27-16*1.3)*(scale-1.3)/0.7;
+    return length/scale;
+  }
   @Builder private bar(){
     AdaptiveTopAppBar({title:this.state.editor.draft.id?(this.state.editor.persistedName??$r('app.string.route_provider_details')):$r('app.string.route_new_provider'),
-      compact:true,wide:this.widthVp>=P.WideScreenMinWidth,
+      compact:true,settingsInsets:true,toolbarTitleSize:this.compactTitleSize(),wide:this.widthVp>=P.WideScreenMinWidth,
       navigationIcon:()=>{this.backButton();},
       actions:()=>{this.saveNew();}})
   }

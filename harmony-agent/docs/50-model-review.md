@@ -17,3 +17,40 @@
 - 首页依次打开设置、模型提供商、社区目录。读取顺序是本机缓存、包内目录，刷新成功后写回。损坏的时间戳不能阻止重新加载，刷新报错保留现有目录。选择模型后可取消或提交，提交失败保留选择。
 - 修正系统网络请求创建失败和释放异常的处理，空响应和缺少响应头显示格式错误。取消请求只释放一次，迟到结果不能覆盖下一次刷新。保留安卓 16 MiB 的目录大小检查。
 - 实际 NetworkKit、资源和数据库适配器用模拟系统接口做首次打开、拒绝、损坏、取消和重开检查，连同目录与导入逻辑共 18 项通过。model48-catalog-in-app 覆盖首页导入和重开，最新预览及设备上的真实资源、断网重试待验。
+
+## 详情页与公共开关对照
+
+- 安卓详情标题图宽 53.5dp，鸿蒙 58dp。200% 字体两边分别为 91.5dp 和 116dp。按安卓小标题调整了缩放曲线、居中高度和返回箭头。编辑连接时，隐藏的上级服务商列表原先每次键入都会重建，改用系统提供的非活动页面冻结，返回时再刷新。
+- 浅色和深色的对照图还显示深色开关滑块几乎不可见。公共开关使用安卓 EtaCouiSwitch 的白色滑块、绿色开启轨道和随主题变化的关闭轨道。仍使用原生 Toggle，保留点击区域、禁用判断和开关回调。
+- 原 model41-provider-preview 包含明确光标定位后的 57 步已通过，模型目录导入并重开 66 步通过。初版连接测试云端 162665630390 通过，当前分支的新版仍需复测。开关、列表和标题核对 11 项以及资源打包检查通过，调后截图和真机触控未验。
+
+## ProviderConfigDraft.kt 与系统安全存储
+
+- 在已有提供商内，API Key 可选只留本次会话或本机安全保存。首次没有记录、系统拒绝、读回空内容或损坏文本都不能当作已经取到密钥，回到配置页重新填写。空标识不会调用读写或清除操作。
+- 校验 UTF-8 失败时按读取失败处理，失败不修改原配置。尚未写入就被拒绝的过大内容也清空临时字节。系统 ASSET 只接受单条最多 1024 字节，未改平台约束。
+- 系统适配器加上请求体、协议、预设和云端语音的 31 项检查通过。98-pang-home-secure-profile 的配置、读失败、关闭和重开此前在预览器走通，真实密钥库锁定或拒绝仍需设备。
+
+## 按 49-GAPS 的文件查入口与保存
+
+本表是安卓回调和鸿蒙接线核查。脚本列用于复现，并不代表所有真机路径已验。
+
+| 安卓源文件 | 首页内操作 | 重开与错误 |
+| --- | --- | --- |
+| pages/providers/CommunityCatalogScreens.kt | 设置 → 模型提供商 → 社区目录，搜索、按协议筛选、选模型、导入或取消 | model48-catalog-in-app 导入并重开 66 步通过。model49-catalog-empty 覆盖无结果 |
+| pages/providers/ProviderAccountControls.kt | 暂不做订阅登录 | 18 项留在原缺口中 |
+| pages/providers/ProviderModelsTab.kt | 打开已有服务的模型页，搜索、全选、设当前、增改删、确认删除、设置视觉与推理 | providerModelsTab49、model49-tab-in-app。服务配置草稿和模型列表确认分别保存。重复标识和错误窗口不能提交 |
+| pages/providers/ModelProviderDetailScreen.kt | 新建、测试、保存、删除与恢复内置服务，配置和模型切换 | providerDetailTitle、providerDeployment49 和 model41-provider-preview。失败不改持久标题，重开分辨草稿与已保存值 |
+| app/CommunityCatalogStore.kt | 先载本地，显示缓存来源，手动更新与重新导入 | catalogStore49 和 catalogPlatform50 验证写缓存失败、拒绝、来迟的响应、恢复已有目录，见上方 |
+| pages/providers/ProviderLoginStore.kt | 暂不做订阅登录 | 9 项留在原缺口中，账号登录合计 27 项不豁免 |
+| voice/SpeechAsrProviderFields.kt | 语音设置内识别引擎、地址和验证 | 语音模块负责；本轮仅随安全存储检查 cloudSpeech，未实测录音 |
+| voice/SpeechTtsProviderFields.kt | 语音设置内朗读引擎、地址和试听 | 语音模块负责；未实测音量、输出设备或授权 |
+| pages/providers/ProviderConnectionFields.kt | 协议、名称、地址、密钥可见性、Vertex 项目和地区，清空并校验 | endpointPreview50、model50-connection-in-app 和 model49-vertex-in-app。换服务清除旧凭据，错误地址不能提交 |
+| pages/providers/ProviderConfigDraft.kt | 服务商名称和要求字段、请求头、协议特性及保存 | providerDeployment49、providerBody 和 modelStoragePlatform50 核对提交、回退和重开，见上方 |
+| pages/providers/ProviderCustomBodyEditor.kt | 展开、编辑 JSON、显示错误、还原和清空 | providerBody 验证真正生成请求、冷启动和写入失败回滚。model48-custom-body-in-app 的 81 步原生脚本已过，含错误折叠和重开 |
+| screens/settings/ModelPresetsScreen.kt | 模型面板保存预设，设置页改名、确认删除和套用 | modelPresetManagement、modelPresetApply。固定数据库文档串行写入，不存凭据。服务失效不偷偷迁移到同名模型，正式仓库使用不截断列表的读取实现 |
+
+## 短外屏与实际滚动
+
+- b323da9cd 云检 52575040871 的 TypeScript、ArkTS、HAP 和第 1、2、3、5 片预览通过。第 3 片含 model49-vertex-in-app 和 model50-connection-in-app 的 63 步连接设置。独立运行时曾在长地址输入后鼠标事件无响应，打开编辑时阻止底层列表跟着每个键重排，保留原输入和时限。
+- 第 4 片 model41-provider-list-dark-cover 的 600×714 像素、320dpi 短外屏第 31 步未见通用。滚动前工具行底边 712px，滚动后权限行起于 629px，通用仍在下方。750×1140 的可见性场景通过。
+- 同步联调版 c5ea0ebd3 在这两个场景已有的上滑动作。保留原窗口、初始不可见断言、第一次滚动、通用行可见断言和 10 秒时限。真机在第二次上滑后还核对目标行位置。等待重跑。
