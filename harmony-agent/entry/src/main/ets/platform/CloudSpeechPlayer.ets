@@ -1,3 +1,4 @@
+import { SpeechBinding,boundChatRequest,boundChatAudio } from '../core/speech/boundSpeech';
 // Harmony adapter for Android agent/voice/{SpeechPlaybackController,SpeechPcmOutput}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { audio } from '@kit.AudioKit';
@@ -37,7 +38,7 @@ export class CloudSpeechPlayer {
     try{
       const options:http.HttpRequestOptions={method:http.RequestMethod.POST,header:input.headers,usingCache:false,
         connectTimeout:15000,readTimeout:90000,maxRedirects:0,maxLimit:100*1024*1024,
-        expectDataType:(input.sse||input.ndjson)?http.HttpDataType.STRING:http.HttpDataType.ARRAY_BUFFER,extraData:input.body};
+        expectDataType:(input.sse||input.ndjson||input.chatAudio)?http.HttpDataType.STRING:http.HttpDataType.ARRAY_BUFFER,extraData:input.body};
       const response=await request.request(input.url,options);
       if(token!==this.generation)throw Error('tts cancelled');
       if(response.responseCode<200||response.responseCode>=300)throw Error('tts http '+response.responseCode);
@@ -45,6 +46,7 @@ export class CloudSpeechPlayer {
       const mime=headers['content-type']||headers['Content-Type']||'';
       const body=response.result;
       const decode=(value:string):Uint8Array=>new util.Base64Helper().decodeSync(value);
+      if(input.chatAudio&&typeof body==='string')return boundChatAudio(body,decode);
       if((input.sse||input.ndjson)&&typeof body==='string')return ttsAudio(provider,mime,body,decode);
       if(!input.sse&&!input.ndjson&&body instanceof ArrayBuffer)return ttsAudio(provider,mime,new Uint8Array(body),decode);
       throw Error('tts audio');
@@ -147,24 +149,32 @@ export class CloudSpeechPlayer {
     if(provider==='mimo')return $r('app.string.voice_i18n_mimo_tts_failed');
     return $r('app.string.voice_i18n_openai_tts_failed');
   }
-  async speak(text:string,status:VoiceStatus,provider:TtsProvider,preview?:TtsConnection):Promise<void>{
+  async speak(text:string,status:VoiceStatus,engine:TtsProvider|'bound',preview?:TtsConnection,binding?:SpeechBinding):Promise<void>{
+    let provider:TtsProvider=engine==='bound'?'openai':engine;
     this.stop();
     const token=this.generation;
     this.status=status;
     let stage='settings';
     try{
-      const config=await this.store.effectiveTts(provider,preview);
+      let config:TtsConnection;
+      let chatAudio=false;
+      if(engine==='bound'){
+        const output=await this.store.boundSpeaker(binding);
+        provider=output.provider;config=output.config;chatAudio=output.chatAudio;
+      }else config=await this.store.effectiveTts(provider,preview);
       const chunks=ttsChunks(text);
       if(!chunks.length)throw Error('tts empty');
       if(token!==this.generation)return;
       stage='request';
-      const streamed=provider==='qwen'&&!!qwenStreamModel(config)&&await this.stream(config,text,token);
+      const streamed=engine!=='bound'&&provider==='qwen'&&!!qwenStreamModel(config)&&await this.stream(config,text,token);
       for(let i=0;!streamed&&i<chunks.length;i++){
         if(token!==this.generation)return;
         if(this.paused)await new Promise<void>(resolve=>{this.releaseWait=resolve;});
         if(token!==this.generation)return;
         stage='request';
-        const pcm=await this.request(ttsRequest(provider,config,chunks[i],util.generateRandomUUID(),util.generateRandomUUID()),provider,token);
+        const request=chatAudio?boundChatRequest(config,chunks[i]):
+          ttsRequest(provider,config,chunks[i],util.generateRandomUUID(),util.generateRandomUUID());
+        const pcm=await this.request(request,provider,token);
         try{
           if(token!==this.generation)return;
           stage='playback';
@@ -175,7 +185,7 @@ export class CloudSpeechPlayer {
       if(token===this.generation)status('','completed');
     }catch(error){
       if(token===this.generation){
-        const label=stage==='playback'?$r('app.string.pang_speech_synthesis_unavailable'):this.failure(provider,(error as Error).message);
+        const label=stage==='settings'&&engine==='bound'?$r('app.string.speech_bound_unavailable'):stage==='playback'?$r('app.string.pang_speech_synthesis_unavailable'):this.failure(provider,(error as Error).message);
         this.diagnostics?.record(stage==='request'?'http':'app','speech.tts.'+stage,provider+' '+label.id);
         status(this.context.resourceManager.getStringSync(label.id),'failed');
       }

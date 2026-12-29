@@ -1,8 +1,9 @@
+import type { SpeechBinding } from '../speech/boundSpeech';
 import type { ProbeResult } from '../speech/systemSpeechProbe';
 import { SpeechRefinement } from '../speech/speechRefinement';
 import { auxiliaryModels,auxiliarySettings } from '../pang/chat/conversationTitle';
 import { realtime } from '../speech/realtimeAsr';
-import { TtsEngine, TtsConnection, validTts } from '../speech/providerTts';
+import { SpeechRenderer, TtsConnection, validTts } from '../speech/providerTts';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
@@ -843,7 +844,9 @@ export class FoundationController {
     }
     if((patch.tts!==undefined||patch.synthesis===true)&&next.synthesis&&next.tts&&next.tts!=='system'){
       const store=this.ports.cloudSpeech;
-      if(!store||!validTts(next.tts,await store.effectiveTts(next.tts)))throw Error('speech credentials');
+      if(!store)throw Error('speech credentials');
+      if(next.tts==='bound')await store.boundSpeaker();
+      else if(!validTts(next.tts,await store.effectiveTts(next.tts)))throw Error('speech credentials');
     }
     await this.ports.voicePreferences.save(patch);
     this.changed();
@@ -857,10 +860,10 @@ export class FoundationController {
     const scope=this.speechScope();
     if(scope==='preview-SpeechRecognition')void this.voice.listen(scope,false,result,false,engine,preview,refine);
   }
-  previewSpeech(text:string,speed:number,engine:TtsEngine='system',preview?:TtsConnection):void{
+  previewSpeech(text:string,speed:number,engine:SpeechRenderer='system',preview?:TtsConnection,binding?:SpeechBinding):void{
     const scope=this.speechScope();
     const validSpeed=engine==='openai'?speed>=0.25&&speed<=4:speed>=0.5&&speed<=2;
-    if(scope==='preview-SpeechSynthesis'&&text.trim()&&text.length<=500&&validSpeed)void this.voice.read(scope,text,speed,undefined,engine,preview);
+    if(scope==='preview-SpeechSynthesis'&&text.trim()&&text.length<=500&&validSpeed)void this.voice.read(scope,text,speed,undefined,engine,preview,binding);
   }
   canReadReply():boolean{
     const prefs=this.ports.voicePreferences;

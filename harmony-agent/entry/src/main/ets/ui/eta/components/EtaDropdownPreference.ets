@@ -26,6 +26,7 @@ export struct EtaDropdownPreference {
   @Prop hasLeading: boolean = false;
   @Prop hasBottom: boolean = false;
   @Prop separateValue: boolean = false;
+  @Prop singleLineValue: boolean = false;
 // ArkUI bindMenu is window-managed in both cases; Eta selection/dismissal semantics are preserved.
   @Prop useWindow: boolean = true;
   @BuilderParam bottomAction: () => void = EmptyEtaSlot;
@@ -41,7 +42,13 @@ export struct EtaDropdownPreference {
   @Builder private selectedLabel() {
     Row({ space: S.Dp8 }) {
       if (this.selectedIndex >= 0 && this.selectedIndex < this.items.length) {
-        Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'').fontSize(F.Body2).fontColor(this.actionColor()).textAlign(TextAlign.End).flexShrink(1)
+        if (this.singleLineValue) {
+          Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'')
+            .fontSize(F.Body2).fontColor(this.actionColor()).textAlign(TextAlign.End).flexShrink(1)
+            .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+        }else{
+          Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'').fontSize(F.Body2).fontColor(this.actionColor()).textAlign(TextAlign.End).flexShrink(1)
+        }
       }
       Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(S.Dp10).height(S.Dp16)
         .fillColor(this.actionColor()).accessibilityLevel('no').flexShrink(0)
@@ -89,6 +96,7 @@ export struct EtaWindowSpinnerPreference {
 
 @Component
 export struct EtaOverlayDropdownPreference {
+  @Prop singleLineValue: boolean = false;
   @Prop controlId: string = '';
   @Prop title: ResourceStr = '';
   @Prop summary: ResourceStr = '';
@@ -101,6 +109,6 @@ export struct EtaOverlayDropdownPreference {
   build() {
     EtaDropdownPreference({ controlId: this.controlId, title: this.title, summary: this.summary, isEnabled: this.isEnabled, items: this.items,
       selectedIndex: this.selectedIndex, hasLeading: this.hasLeading, startAction: () => { this.startAction(); },
-      useWindow: false, onSelectedIndexChange: this.onSelectedIndexChange })
+      useWindow: false, singleLineValue: this.singleLineValue, onSelectedIndexChange: this.onSelectedIndexChange })
   }
 }

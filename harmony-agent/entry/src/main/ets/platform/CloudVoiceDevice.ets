@@ -1,3 +1,4 @@
+import { BoundConnection } from '../core/speech/boundSpeech';
 import { SpeechUpdate,realtime } from '../core/speech/realtimeAsr';
 import { RealtimeSpeechDevice } from './RealtimeSpeechDevice';
 import { CloudSpeechPlayer } from './CloudSpeechPlayer';
@@ -77,6 +78,7 @@ export class CloudVoiceDevice {
   private result:(text:string)=>void=()=>{};
   private status:VoiceStatus=()=>{};
   private account:CloudAccount|undefined=undefined;
+  private bound:BoundConnection|undefined=undefined;
   private diagnostics:DiagnosticLog|undefined=undefined;
   constructor(context:common.UIAbilityContext,store:CloudSpeechStore,journal:ConversationStorage,uuid:()=>string,diagnostics?:DiagnosticLog){
     this.player=new CloudSpeechPlayer(context,store,diagnostics);
@@ -97,14 +99,20 @@ export class CloudVoiceDevice {
     this.socket?.close();this.socket=undefined;
     this.network?.cancel();this.network=undefined;
     void this.release();
-    this.account=undefined;this.status=()=>{};this.result=()=>{};
+    this.account=undefined;this.bound=undefined;this.status=()=>{};this.result=()=>{};
     this.pcm.fill(0);this.pcm=new Uint8Array(0);this.used=0;
   }
   async start(result:(text:string)=>void,status:VoiceStatus,engine:SpeechEngine,preview?:CloudAccount,automaticEndpoint?:boolean):Promise<void>{
     this.cancel();const token=this.generation;
     if(!this.available||!this.visible)throw Error('请在前台使用语音输入');
     let account:CloudAccount;
-    try{account=preview||await this.store.effective(engine);}catch(_){this.diagnostics?.record('storage','speech.asr.read',engine);throw Error('无法读取语音设置，请返回后重试');}
+    let bound:BoundConnection|undefined=undefined;
+    try{
+      account=preview||await this.store.effective(engine);
+      if(engine==='bound')bound=await this.store.boundInput(account);
+    }catch(_){
+      if(engine==='bound')throw Error(this.context.resourceManager.getStringSync($r('app.string.speech_bound_unavailable').id));
+      this.diagnostics?.record('storage','speech.asr.read',engine);throw Error('无法读取语音设置，请返回后重试');}
     if(token!==this.generation)return;
     if(!cloudReady(engine,account)){
       this.diagnostics?.record('storage','speech.asr.configuration',engine);
@@ -141,7 +149,7 @@ export class CloudVoiceDevice {
         channels:audio.AudioChannel.CHANNEL_1,sampleFormat:audio.AudioSampleFormat.SAMPLE_FORMAT_S16LE,
         encodingType:audio.AudioEncodingType.ENCODING_TYPE_RAW},capturerInfo:{source:audio.SourceType.SOURCE_TYPE_MIC,capturerFlags:0}});
       if(token!==this.generation||!this.visible){await recorder.release();return;}
-      this.account=account;this.engine=engine;
+      this.account=account;this.engine=engine;this.bound=bound;
       this.status=status;this.result=result;this.capturer=recorder;
       this.pcm=new Uint8Array(this.socket?0:1920000);
       const limit=():void=>{
@@ -174,6 +182,8 @@ export class CloudVoiceDevice {
     return manager.getStringSync(label.id);
   }
   private failure(engine:SpeechEngine,code:string):Resource{
+    if(code==='speech binding')return $r('app.string.speech_bound_unavailable');
+    if(engine==='bound')return $r('app.string.voice_i18n_network_unavailable');
     if(code==='speech opening'||code==='speech timeout')return $r('app.string.voice_i18n_service_timeout');
     if(code==='speech connection')return $r('app.string.voice_i18n_network_unavailable');
     if(code==='speech receive')return $r('app.string.voice_i18n_socket_receive_backpressure');
@@ -217,7 +227,13 @@ export class CloudVoiceDevice {
       this.status('','processing');
       if(engine==='file')await this.service.retry(network,account.oss);
       if(!alive())return;
-      const text=await this.service.transcribe(engine,account,pcm,network,alive);
+      if(engine==='bound'){
+        const now=await this.store.boundInput(account);
+        if(!alive())return;
+        if(!this.bound||now.base!==this.bound.base||now.key!==this.bound.key||
+          now.choice.api!==this.bound.choice.api||now.choice.model!==this.bound.choice.model)throw Error('speech binding');
+      }
+      const text=await this.service.transcribe(engine,account,pcm,network,alive,this.bound);
       if(!alive())return;
       this.result(text);this.status('','completed');
     }catch(error){
