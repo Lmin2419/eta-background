@@ -2,6 +2,37 @@
 # 原因只能是：系统不给做（写明是哪个接口或权限）、换了说法（写鸿蒙用的名字）、安卓自己也没用到。
 # 「暂时不做」「以后再说」不是原因，不要写进来。
 
+# screens/settings/ThemePresetPreference.kt @ bc970716
+appearance_preset_classic 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+appearance_preset_celadon 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+appearance_preset_tide 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+appearance_preset_mulberry 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+theme_classic_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+theme_focus_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+theme_workspace_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+theme_journal_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
+
+# app/hub/JournalHome.kt @ bc970716
+theme_journal_title 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_prev_month 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_prev_week 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_show_week 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_show_month 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_next_month 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_next_week 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_empty_day 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+journal_day_with_entries 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
+
+# app/hub/TaskBoardHome.kt @ bc970716
+theme_workspace_title 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
+board_all_tasks 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
+board_empty_running 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
+board_saved 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
+board_empty_saved 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
+
+# app/hub/FocusHome.kt @ bc970716
+focus_invite 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 CELADON 只由旧主题测试注入。
+
 # ScheduledTaskEditorScreen.kt
 scheduled_trigger_notification 鸿蒙读取其他应用通知需 ohos.permission.SUBSCRIBE_NOTIFICATION（system_basic），普通应用不能订阅通知事件。
 scheduled_notification_app_pick 鸿蒙读取其他应用通知需 ohos.permission.SUBSCRIBE_NOTIFICATION（system_basic），普通应用不能订阅通知事件。
@@ -42,35 +73,12 @@ layout_scheduled_ed_health_exact_alarm_summary 安卓 ACTION_REQUEST_SCHEDULE_EX
 scheduled_ed_health_exact_alarm_action 安卓 ACTION_REQUEST_SCHEDULE_EXACT_ALARM 在鸿蒙不存在；此处按系统 ReminderAgent 的通知授权处理。
 
 # screens/settings/ThemePresetPreference.kt @ bc970716
-appearance_preset_classic 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
-appearance_preset_celadon 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
-appearance_preset_tide 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
-appearance_preset_mulberry 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
-theme_classic_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
-theme_focus_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
-theme_workspace_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
-theme_journal_layout 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
 
 # app/hub/JournalHome.kt @ bc970716
-theme_journal_title 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
-journal_prev_month 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
-journal_prev_week 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
-journal_show_week 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
-journal_show_month 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
-journal_next_month 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
-journal_next_week 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
-journal_empty_day 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
-journal_day_with_entries 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 MULBERRY 只由旧主题测试注入。
 
 # app/hub/TaskBoardHome.kt @ bc970716
-theme_workspace_title 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
-board_all_tasks 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
-board_empty_running 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
-board_saved 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
-board_empty_saved 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 TIDE 只由旧主题测试注入。
 
 # app/hub/FocusHome.kt @ bc970716
-focus_invite 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 CELADON 只由旧主题测试注入。
 
 # SettingsScreen.kt · 唤醒主屏只服务于安卓的后台虚拟屏操作。
 bg_screen_main_wake_never_summary 手机操作组排除。鸿蒙普通应用无 ACCESS_VIRTUAL_SCREEN 后台操作权限。
@@ -108,3 +116,11 @@ capability_usage_access_required 安卓 UsageStatsManager 属于跨应用使用�
 capability_location_access_required 现有工具没有读取定位的入口。定时任务 Wi-Fi 条件另在用户选择后按鸿蒙接口申请权限。
 capability_coloros_required ColorOS 系统命令仅适用于安卓厂商设备。
 capability_root_partial 安卓工具通过 Root 扩展的路径在鸿蒙不适用，保留应用沙箱可用工具。
+# DesktopLinkSettingsSections.kt
+desktop_link_switch_summary 改用 pang_desktop_sync_help。鸿蒙连接由系统管理，常驻后台需要专用后台任务许可，普通应用不能承诺。
+desktop_link_notification_title 改用 pang_desktop_link_style。Harmony NotificationRequest.isOngoing 不受支持，连接状态只能发可移除通知。
+desktop_notice_quiet_summary 改用 pang_desktop_link_quiet。鸿蒙 CONTENT_INFORMATION 由系统通知槽位管理展示方式。
+desktop_notice_standard_summary 改用 pang_desktop_link_normal。鸿蒙 SERVICE_INFORMATION 通知可以被用户移除。
+run_indicators_desktop_entry_summary 安卓跨应用悬浮层及相机孔胶囊不在鸿蒙系统通知能力内，连接开关控制系统提醒。应用内流光已接电脑状态，入口在外观。
+desktop_link_sound_summary 改用 pang_desktop_link_alert。鸿蒙通知响铃和振动由系统服务提醒槽位管理。
+island_group AppearanceSettingsScreen.kt:44 的 CapsulePlacePreferences 调整的是安卓无障碍悬浮窗与前摄孔相对位置，依赖本轮排除的 RunIndicatorSettings.kt:129–154、overlay 服务。PANG 进程内流光与系统通知不使用安卓悬浮窗，不能校准系统实况的位置，不计已实现。

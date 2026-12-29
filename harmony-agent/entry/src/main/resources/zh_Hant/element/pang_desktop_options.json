@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "pang_desktop_allow_notifications",
+      "value": "請在系統設定裡允許 PANG 傳送通知，再開啟對話提醒。"
+    },
+    {
+      "name": "pang_desktop_sync_help",
+      "value": "在 PANG 執行時同步狀態、核准和提醒。進入背景後連線可能暫停。關閉同步不會停止電腦上的外掛程式。"
+    },
+    {
+      "name": "pang_desktop_link_style",
+      "value": "連線通知"
+    },
+    {
+      "name": "pang_desktop_link_quiet",
+      "value": "低優先順序，不響鈴、不顯示橫幅。"
+    },
+    {
+      "name": "pang_desktop_link_normal",
+      "value": "依系統的服務提醒設定顯示。"
+    },
+    {
+      "name": "pang_desktop_link_status",
+      "value": "連線時在通知欄顯示狀態，點按可回到電腦任務。"
+    },
+    {
+      "name": "pang_desktop_link_alert",
+      "value": "使用系統服務提醒的聲音和振動，關閉後靜音提醒。"
+    },
+    {
+      "name": "pang_desktop_link_failure",
+      "value": "設定未儲存，請檢查儲存空間後再試。"
+    }
+  ]
+}

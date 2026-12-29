@@ -1,8 +1,44 @@
 {
   "string": [
     {
+      "name": "appearance_runtime_glow_shape_edge",
+      "value": "整圈边框"
+    },
+    {
+      "name": "appearance_runtime_glow_shape_top",
+      "value": "顶部光条"
+    },
+    {
+      "name": "command_skill_draft",
+      "value": "请使用「%1$s」帮我"
+    },
+    {
       "name": "fold37_recent",
       "value": "最近对话"
+    },
+    {
+      "name": "run_indicators_desktop_glow_summary",
+      "value": "电脑上有任务在跑时亮起"
+    },
+    {
+      "name": "run_indicators_desktop_group",
+      "value": "电脑任务运行时"
+    },
+    {
+      "name": "run_indicators_desktop_off",
+      "value": "先在「设置 › 电脑」里打开电脑同步"
+    },
+    {
+      "name": "run_indicators_glow",
+      "value": "屏幕流光"
+    },
+    {
+      "name": "run_indicators_glow_off",
+      "value": "关"
+    },
+    {
+      "name": "run_indicators_phone_group",
+      "value": "手机任务运行时"
     }
   ]
 }

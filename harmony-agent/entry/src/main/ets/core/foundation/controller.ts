@@ -1,3 +1,5 @@
+import { GlobalMatches,GlobalRow,SearchReturn,emptyMatches,matchingCreations,searchCommands,resolveSearchCommand } from '../pang/shell/globalSearch';
+import { CatalogResult,localArtifactCatalog } from '../eta/presentation/localArtifactCatalog';
 import { schedulePreset } from '../pang/tasks/schedulePresets';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
@@ -173,6 +175,11 @@ export class FoundationController {
   private busy = false;
   private error = '';
   private search = '';
+  private searchReturn?:SearchReturn;
+  private searchRestore?:SearchReturn;
+  private creationSearch?:{revision:number;catalog:CatalogResult};
+  private searchLanding?:{screen:'chat'|'gallery';id:string};
+  private libraryFocus?:{query:string;id:string};
   private providerSearch = '';
   private pickerSession = new ModelPickerSession();
   private modelQuery = '';
@@ -419,7 +426,77 @@ export class FoundationController {
   closeSelectedLongImage(conversationId:string,session:number):void{
     if(this.localSelection.closePreview(this.freshMessageSelectionContext(),conversationId,session))this.changed();
   }
-  private historySearch?:{query:string;revision:number;matches:Set<string>|null};
+  private historySearch?:{query:string;revision:number;matches:Set<string>|null;pending:boolean};
+  searchPending():boolean{return this.historySearch?.pending===true;}
+  searchFailed():boolean{return this.historySearch?.matches===null;}
+  restoredSearch():SearchReturn|undefined{return this.searchRestore;}
+  creationFocus():{query:string;id:string}|undefined{return this.libraryFocus;}
+  globalMatches(query:string):GlobalMatches{
+    if(!query.trim()||this.navigation.localPanel?.kind!=='localSearch'||!this.ready)return emptyMatches();
+    const matches=searchCommands(this.ports,query);
+    const chats=this.ports.chats;
+    try{
+      if(this.creationSearch?.revision!==chats.contentRevision){
+        this.creationSearch={revision:chats.contentRevision,catalog:localArtifactCatalog(chats.snapshot())};
+      }
+      matches.creations=matchingCreations(this.creationSearch.catalog,query);
+      matches.failedCreations=!this.creationSearch.catalog.complete;
+    }catch(_){
+      this.log('storage','library search');
+      matches.failedCreations=true;
+    }
+    return matches;
+  }
+  // A result opens local content or creates an unsent draft. Resolve identity
+  // and revision again at click time. Never overwrite the previous draft.
+  async openSearchResult(row:GlobalRow,origin:SearchReturn,skillText:(name:string)=>string):Promise<boolean>{
+    if(!this.localPanelAllowed()||this.navigation.localPanel?.kind!=='localSearch'||this.search!==origin.query||!this.search.trim())return false;
+    const chats=this.ports.chats;
+    if(row.kind==='creation'){
+      const found=this.globalMatches(origin.query).creations.some(it=>it.id===row.id&&it.revision===row.revision);
+      if(!found)return false;
+      this.libraryFocus={query:this.search.trim(),id:row.id};
+      this.search='';this.searchReturn=origin;this.searchLanding={screen:'gallery',id:chats.selectedId};
+      this.navigation.push('gallery');this.changed();return true;
+    }
+    const command=row.kind==='chat'?'':resolveSearchCommand(this.ports,row,origin.query,skillText);
+    if(row.kind==='chat'?!this.searchedConversations().some(it=>it.id===row.id):!command)return false;
+    return this.action(async()=>{
+      if(row.kind==='chat'){
+        await chats.select(row.id);
+      }else{
+        const choice=this.selection(),previous=chats.selectedId;
+        const id=await chats.create(choice?.profileId||'','chat');
+        try{
+          if(choice)await chats.preferences(id,choice.profileId,'chat',choice.model);
+          this.ports.drafts.setMessage(id,command);
+          this.ports.drafts.showing(id);
+          await this.ports.drafts.flush();
+        }catch(_){
+          this.ports.drafts.setMessage(id,'');
+          this.ports.drafts.showing(previous);
+          await chats.select(previous);
+          this.log('storage','global search draft');
+          throw Error('SEARCH_DRAFT_FAILED');
+        }
+      }
+      this.search='';this.inputVersion++;this.searchReturn=origin;
+      this.searchLanding={screen:'chat',id:chats.selectedId};
+      this.navigation.push('chat');
+    });
+  }
+  private clearSearchPath():void{
+    this.libraryFocus=undefined;this.searchReturn=undefined;this.searchRestore=undefined;
+    this.searchLanding=undefined;this.creationSearch=undefined;
+  }
+  private backToSearch():boolean{
+    const landing=this.searchLanding,origin=this.searchReturn;
+    if(!landing||!origin||this.navigation.localPanel||this.navigation.drawer||this.navigation.sheet!=='none'||this.navigation.screen!==landing.screen)return false;
+    if(this.ports.chats.selectedId!==landing.id){this.clearSearchPath();return false;}
+    if(landing.screen==='gallery')this.navigation.back();
+    if(!this.navigation.openLocalSearch())return false;
+    this.clearSearchPath();this.searchRestore=origin;this.search=origin.query;this.changed();return true;
+  }
   private searchedConversations():ConversationSummary[]{
     const query=this.search.trim(),folded=conversationCaseFold(query),notices=this.ports.noticeSearch?.(query)||[];
     const chats=this.ports.chats;
@@ -427,13 +504,13 @@ export class FoundationController {
     if(chats.canSearchStorage){
       const revision=chats.contentRevision;
       if(this.historySearch?.query!==query||this.historySearch.revision!==revision){
-        const job={query,revision,matches:new Set<string>() as Set<string>|null};
+        const job={query,revision,pending:true,matches:new Set<string>() as Set<string>|null};
         this.historySearch=job;
         const check=()=>{if(this.historySearch!==job||chats.contentRevision!==revision)throw Error('搜索已更新');};
         void chats.searchMessages(query,notices,check).then(matches=>{
-          check();job.matches=matches;this.changed();
+          check();job.pending=false;job.matches=matches;this.changed();
         }).catch(()=>{
-          if(this.historySearch===job&&chats.contentRevision===revision){job.matches=null;this.changed();}
+          if(this.historySearch===job&&chats.contentRevision===revision){job.pending=false;job.matches=null;this.log('storage','conversation search');this.changed();}
         });
       }
       const found=this.historySearch.matches;
@@ -542,6 +619,7 @@ export class FoundationController {
   navigateHub(target: 'chat' | 'projects' | 'gallery' | 'tasks' | 'settings'): void {
     if (!this.ready || this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return;
     if (this.navigation.screen === target) return;
+    this.clearSearchPath();
     if (this.navigation.screen === 'provider') this.editor.close();
     if (this.navigation.screen === 'memory') this.memory?.close();
     this.pickerSession.cancel();
@@ -552,7 +630,7 @@ export class FoundationController {
   }
   drawer(value: boolean): void { this.navigation.drawer = value; this.changed(); }
   private localPanelAllowed():boolean{return this.ready&&!this.busy&&!this.paneMutation&&!this.mutation&&this.editor.state.working!=='保存'&&this.editor.state.working!=='删除';}
-  openLocalSearch():boolean{if(!this.localPanelAllowed()||!this.navigation.openLocalSearch())return false;this.search='';this.changed();return true;}
+  openLocalSearch():boolean{if(!this.localPanelAllowed()||!this.navigation.openLocalSearch())return false;this.clearSearchPath();this.search='';this.changed();return true;}
   openHistory():boolean{if(!this.localPanelAllowed()||!this.navigation.openHistory())return false;this.search='';this.changed();return true;}
   openArchive():boolean{if(!this.localPanelAllowed()||!this.navigation.openArchive())return false;this.search='';this.changed();return true;}
   openSettingsCategory(key:PangSettingsCategoryKey):boolean{const search=this.navigation.localPanel?.kind==='localSearch';if(!this.localPanelAllowed()||!this.navigation.openSettingsCategory(key))return false;if(search)this.search='';this.changed();return true;}
@@ -645,6 +723,7 @@ export class FoundationController {
     if(this.navigation.localPanel&&this.paneMutation){this.dismissPaneMutation();return true;}
     if(this.navigation.localPanel&&this.mutation){this.dismissMessageMutation();return true;}
     if(this.localSelection.active()&&!this.mutation&&!this.paneMutation&&this.navigation.screen==='chat'&&!this.navigation.drawer&&!this.navigation.localPanel&&this.navigation.sheet==='none'){this.localSelection.back(this.freshMessageSelectionContext());this.changed();return true;}
+    if(this.backToSearch())return true;
     const wasMcpDetail=this.navigation.screen==='mcpDetail';
     if((this.navigation.screen==='mcp'||wasMcpDetail)&&this.mcp?.snapshot().modal){this.mcp.dismiss();return true;}
     if (this.navigation.sheet === 'models') this.pickerSession.cancel();
@@ -652,7 +731,9 @@ export class FoundationController {
     if (this.navigation.sheet === 'catalog') this.editor.dismissCatalog();
     if (this.navigation.sheet === 'none' && this.navigation.screen === 'provider') this.editor.close();
     if(this.navigation.screen==='memory')this.memory?.close();
-    const leaving=this.navigation.localPanel;const hadSheet=this.navigation.sheet!=='none';const handled = this.navigation.back();if(handled&&!hadSheet&&leaving&&(leaving.kind==='localSearch'||leaving.kind==='history'||leaving.kind==='archive'))this.search='';if(wasMcpDetail&&this.navigation.routes[this.navigation.routes.length-1]?.name===AppRouteName.McpServers)void this.mcp?.open();this.changed(); return handled;
+    const leaving=this.navigation.localPanel;
+    if(leaving?.kind==='localSearch'&&this.navigation.sheet==='none')this.clearSearchPath();
+    const hadSheet=this.navigation.sheet!=='none';const handled = this.navigation.back();if(handled&&!hadSheet&&leaving&&(leaving.kind==='localSearch'||leaving.kind==='history'||leaving.kind==='archive'))this.search='';if(wasMcpDetail&&this.navigation.routes[this.navigation.routes.length-1]?.name===AppRouteName.McpServers)void this.mcp?.open();this.changed(); return handled;
   }
   async setLanguage(language:string):Promise<void>{await this.action(async()=>{if(!this.ports.setLanguage)throw new Error('语言服务尚未初始化');this.ports.setLanguage(language);});}
   async updateRuntimePreferences(patch:Partial<RuntimePreferences>):Promise<void>{await this.action(async()=>{if(!this.ports.runtimePreferences)throw Error('运行偏好尚未初始化');await this.ports.runtimePreferences.update(patch);if(patch.titleEnabled===false)this.titles?.cancel();

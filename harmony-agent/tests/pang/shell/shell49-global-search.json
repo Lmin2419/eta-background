@@ -1,0 +1,239 @@
+{
+  "name": "shell49-global-search",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-tasks"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-tasks"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "tasks-open-saved"
+      }
+    },
+    {
+      "expect": {
+        "text": "没有正在执行的任务"
+      }
+    },
+    {
+      "screenshot": "tasks-running-empty"
+    },
+    {
+      "tap": {
+        "id": "tasks-open-saved"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "还没有常用任务"
+      }
+    },
+    {
+      "tap": {
+        "id": "saved-create"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "saved-name"
+      }
+    },
+    {
+      "expect": {
+        "id": "saved-save",
+        "enabled": false
+      }
+    },
+    {
+      "tap": {
+        "id": "saved-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "digest"
+    },
+    {
+      "tap": {
+        "id": "saved-instruction"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "daily summary"
+    },
+    {
+      "expect": {
+        "id": "saved-save",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "saved-editor"
+    },
+    {
+      "tap": {
+        "id": "saved-save"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "digest"
+      }
+    },
+    {
+      "expect": {
+        "text": "daily summary"
+      }
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "back": true,
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-search"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-search"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "pang-local-search-input"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "pang-local-search-input"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "dgt"
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "digest"
+      },
+      "timeout": 12
+    },
+    {
+      "dump": "SavedTaskMatch"
+    },
+    {
+      "tap": {
+        "type": "Text",
+        "text": "digest"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "daily summary"
+      },
+      "timeout": 12
+    },
+    {
+      "expectMissing": {
+        "text": "daily summary",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "screenshot": "UnsentTask"
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "back": true,
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "pang-local-search-input",
+        "text": "dgt"
+      },
+      "timeout": 12
+    },
+    {
+      "waitFor": {
+        "text": "digest"
+      },
+      "timeout": 12
+    },
+    {
+      "dump": "BackToTaskMatch"
+    },
+    {
+      "tap": {
+        "id": "pang-local-search-input"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "xyz"
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "没有找到相关设置"
+      },
+      "timeout": 12
+    },
+    {
+      "expectMissing": {
+        "text": "digest"
+      }
+    }
+  ]
+}

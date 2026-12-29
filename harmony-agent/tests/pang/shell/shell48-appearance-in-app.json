@@ -182,6 +182,21 @@
       "timeout": 15
     },
     {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.43,
+        "duration": 0.45
+      },
+      "settle": 1.2,
+      "only": "preview"
+    },
+    {
+      "scrollTo": {
+        "id": "pang-appearance-theme"
+      },
+      "only": "device"
+    },
+    {
       "tap": {
         "id": "pang-appearance-theme"
       }
@@ -232,6 +247,21 @@
         "text": "95%"
       },
       "timeout": 15
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.43,
+        "duration": 0.45
+      },
+      "settle": 1.2,
+      "only": "preview"
+    },
+    {
+      "scrollTo": {
+        "id": "pang-appearance-theme"
+      },
+      "only": "device"
     },
     {
       "waitFor": {
@@ -308,6 +338,12 @@
         "text": "95%"
       },
       "timeout": 15
+    },
+    {
+      "scrollTo": {
+        "id": "pang-appearance-theme"
+      },
+      "only": "device"
     },
     {
       "waitFor": {

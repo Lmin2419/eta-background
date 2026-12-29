@@ -112,6 +112,7 @@ export interface PangSettingsAvailability {
   readonly memory: boolean;
   readonly appearance: boolean;
   readonly language: boolean;
+  readonly haptics?:boolean;
   /** Deprecated broad legacy flag: never enables any concrete child entry. */
   readonly localData?: boolean;
   readonly localImport?: boolean;
@@ -146,6 +147,7 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
     rows.push('task37_show_locked');
   }
   if(value.language)rows.push('settings_language');
+  if(value.haptics)rows.push('settings_haptics_title');
   if(value.localBackup)rows.push('pang_backup_inventory_title');
   if(value.localImport)rows.push('pang_import_title');
   if(value.localDiagnostics)rows.push('pang_local_diag_title');

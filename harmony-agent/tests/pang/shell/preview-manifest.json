@@ -130,5 +130,25 @@
   {
     "file": "shell49-home-gallery.json",
     "page": "pages/PangHomeGallery49"
+  },
+  {
+    "file": "shell49-global-search.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-search-light.json",
+    "page": "pages/PangSearchGallery49"
+  },
+  {
+    "file": "shell49-search-dark.json",
+    "page": "pages/PangSearchGallery49"
+  },
+  {
+    "file": "shell49-search-large.json",
+    "page": "pages/PangSearchGallery49"
+  },
+  {
+    "file": "shell49-run-indicators.json",
+    "page": "pages/FoundationPreview"
   }
 ]

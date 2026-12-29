@@ -53,7 +53,7 @@
     "07-appearance.json": {
       "name": "07-appearance",
       "original_sha256": "277aa366915f1a4b9563152dbfe7ff34cb8223c717867e896b1f805ac1642559",
-      "accepted_sha256": "e0b3f699f01f6d95dd692e0613d83b195adb27ed6acd09f128a1538d4e628d34",
+      "accepted_sha256": "425ff189eda184034720ba888ff10861727f53683f721b38d540653be6c4df36",
       "lines": [
         "shell"
       ]

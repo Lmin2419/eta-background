@@ -1,6 +1,15 @@
 {
   "plural": [
     {
+      "name": "desktop_changes_files",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "改動了 %1$d 個檔案"
+        }
+      ]
+    },
+    {
       "name": "desktop_schedule_every_days",
       "value": [
         {
@@ -24,6 +33,15 @@
         {
           "quantity": "other",
           "value": "每 %1$d 分鐘"
+        }
+      ]
+    },
+    {
+      "name": "desktop_subagents_working",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%d 個子代理還在執行"
         }
       ]
     }

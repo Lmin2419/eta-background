@@ -17,6 +17,7 @@ import {McpServersScreen} from '../screens/McpServersScreen';
 import { PangMemoryScreen } from '../../pang/library/PangMemoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AppearanceSettingsScreen } from '../screens/AppearanceSettingsScreen';
+import { swipedBack } from '../../../core/pang/shell/runIndicators';
 import { runningAtHome } from '../../../core/pang/shell/homeRunning';
 import { CapsuleAction,capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { PangTaskCapsule } from '../../harmony/PangTaskCapsule';
@@ -95,7 +96,7 @@ export struct AgentAppShell {
     return ():void=>{c.openLocalRolesFromSettings();};
   }
   private settingAvailability():PangSettingsAvailability{
-    return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
+    return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,haptics:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
       completionReview:!!this.controller?.ports.appearance,
       defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
       localImport:!!this.localImportEntryAction(),localBackup:!!this.backupInventoryEntryAction(),localDiagnostics:!!this.localDiagnosticsEntryAction(),localRoles:!!this.localRolesEntryAction(),harmonyEntries:!!this.harmonyEntryAction(),sourceLink:true,linePages:this.localPanelsReady()};
@@ -223,6 +224,18 @@ export struct AgentAppShell {
       onOpenLocalImport:this.localImportEntryAction(),onOpenBackupInventory:this.backupInventoryEntryAction(),
       onOpenLocalDiagnostics:this.localDiagnosticsEntryAction(),onOpenLocalRoles:this.localRolesEntryAction(),onOpenHarmonyEntry:this.harmonyEntryAction()})
   }
+  private destinationBack(name:string):boolean{
+    if((name==='PangGallery'||linePageFromIdentity(name)?.name==='ArtifactLibrary')&&this.galleryFullOwner.back())return true;
+    if(name==='PangLocalRoles'&&this.legacyCharacterBack?.())return true;
+    this.controller?.back();return true;
+  }
+  private finishSwipe(name:string,event:GestureEvent):void{
+    const busy=this.state.busy||this.keyboardVisible||this.sheetVisible||this.state.sheet!=='none'||
+      this.state.chat.messageSelection.previewOpen;
+    if(swipedBack(this.state.appearance.swipeDismissEnabled,busy,this.widthVp,event.offsetX,event.offsetY,event.velocityX)){
+      this.destinationBack(name);
+    }
+  }
   @Builder private destination(name: string) {
     NavDestination() {
       Column() {
@@ -249,8 +262,8 @@ export struct AgentAppShell {
           else if (name === AppRouteName.Settings) { this.settingsContent('') }
           else if (destinationSettingsCategory(name)!=='') { this.settingsContent(destinationSettingsCategory(name)) }
           else if (name === 'PangLocalSearch') {
-            PangLocalSearch({conversations:this.state.conversations,availableSettingRows:availableShellSettingRows(this.settingAvailability()),resultQuery:this.state.search,
-              ready:this.state.ready,failed:false,onSearchChange:(query:string)=>this.controller?.searchConversations(query),
+            PangLocalSearch({controller:this.controller,hapticEnabled:this.state.appearance.hapticsEnabled!==false,saving:this.state.busy,conversations:this.state.conversations,availableSettingRows:availableShellSettingRows(this.settingAvailability()),resultQuery:this.state.search,
+              ready:this.state.ready,pending:this.controller?.searchPending()||false,failed:this.controller?.searchFailed()||false,onSearchChange:(query:string)=>this.controller?.searchConversations(query),
               onSelectConversation:(id:string)=>{void this.controller?.selectConversation(id);},
               onOpenSetting:(category:PangSettingsCategoryKey,row:string)=>this.openSearchSetting(category,row),onBack:()=>{this.controller?.back();}})
           }
@@ -262,7 +275,9 @@ export struct AgentAppShell {
       }.width('100%').height('100%')
     // 底色画在 NavDestination 上，才会一直铺到状态栏和屏幕底边，跟着页面一起滑。
     }.backgroundColor(name==='PangLocalHistory'||name==='PangLocalArchive'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))
-      .hideTitleBar(true).onBackPressed(() => { if((name==='PangGallery'||linePageFromIdentity(name)?.name==='ArtifactLibrary')&&this.galleryFullOwner.back())return true;if(name==='PangLocalRoles'&&this.legacyCharacterBack?.())return true;this.controller?.back(); return true; })
+      .hideTitleBar(true).onBackPressed(()=>this.destinationBack(name))
+      .gesture(PanGesture({direction:PanDirection.Right,distance:16})
+        .onActionEnd((event:GestureEvent)=>this.finishSwipe(name,event)),GestureMask.Normal)
   }
   @Builder private modelSheet() { RemoteModelImportSheet({ state: this.state, controller: this.controller }) }
   private attachGalleryFullOwner(back:()=>boolean,sync:()=>void):GalleryFullAccess|null {

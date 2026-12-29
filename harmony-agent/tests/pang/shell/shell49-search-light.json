@@ -1,0 +1,130 @@
+{
+  "name": "shell49-search-light",
+  "page": "pages/PangSearchGallery49",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-local-search-chat-chat0"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-local-search-more-chat"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-local-search-chat-chat3"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-local-search-chat-chat3"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "chosen",
+        "text": "chat-chat3"
+      }
+    },
+    {
+      "tap": {
+        "id": "chosen"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "chosen"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-local-search-task-t"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "chosen",
+        "text": "task-t"
+      }
+    },
+    {
+      "tap": {
+        "id": "chosen"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "chosen"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-local-search-skill-s"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "chosen",
+        "text": "skill-s"
+      }
+    },
+    {
+      "tap": {
+        "id": "chosen"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "chosen"
+      }
+    },
+    {
+      "dump": "GlobalSearch"
+    },
+    {
+      "tap": {
+        "id": "pang-haptic-enabled"
+      },
+      "settle": 1
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "false"
+        },
+        "within": {
+          "id": "pang-haptic-enabled"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-local-search-task-t"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "chosen",
+        "text": "task-t"
+      }
+    }
+  ]
+}

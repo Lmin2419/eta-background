@@ -1,6 +1,8 @@
 // Ported from AdaptiveWorkspace.kt and ui/app/AgentAppRoot.kt
 // @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { activeGlow } from '../../../core/pang/shell/runIndicators';
+import { RuntimeGlow49 } from './RuntimeGlow49';
 import { accentInk, accentSample, chosenAccent, glowColors } from '../../../core/eta/appearanceColors';
 import { WallpaperAccent } from '../../../platform/WallpaperAccent';
 import { window } from '@kit.ArkUI';
@@ -49,8 +51,12 @@ export struct PangShellWorkspace {
     this.ink=classic?'':accentInk(accentSample(key,cfg,sample,dark),dark);
     this.ring=glowColors(cfg,sample);
   }
-  aboutToDisappear():void{this.wallpaper.stop();}
+  @State private remoteActive:boolean=false;
+  private releaseGlow?:()=>void;
+  private glowShape():number{return activeGlow(this.state.appearance,this.state.runningCount??0,this.remoteActive);}
+  aboutToDisappear():void{this.wallpaper.stop();this.releaseGlow?.();this.releaseGlow=undefined;}
   aboutToAppear():void{
+    this.releaseGlow=this.controller?.ports.desktop?.observeRunIndicators((_:boolean,active:boolean)=>{this.remoteActive=active;});
     this.simulated=this.preview;
     this.gallery=this.preview&&this.gallerySettings;
     // Android appearance-30 screenshot fixture uses system_accent1_500.
@@ -102,7 +108,7 @@ export struct PangShellWorkspace {
     const c=this.controller;
     if(!c)return [];
     const ready=this.state.ready;
-    const rows=availableShellSettingRows({memory:!!c.memory,appearance:!!c.ports.appearance,language:!!c.ports.setLanguage,
+    const rows=availableShellSettingRows({memory:!!c.memory,appearance:!!c.ports.appearance,haptics:!!c.ports.appearance,language:!!c.ports.setLanguage,
       localImport:ready&&!!c.ports.chats.selectedId,localBackup:ready,localDiagnostics:ready,localRoles:ready&&!!c.ports.localRoles,
       harmonyEntries:true,runtimePreferences:!!c.ports.runtimePreferences,sourceLink:true,linePages:ready});
     return availableSettingsCategories(rows);
@@ -131,9 +137,14 @@ export struct PangShellWorkspace {
       externalWorkspaceRail:workspacePaneSizes(this.viewport,this.preferredVp,this.workspacePage()!=='none').railVp>0})
   }
   build(){
+    Stack(){
     PangAdaptiveWorkspace({showList:this.workspacePage()!=='none',preferredListVp:this.preferredVp,
       initialViewportVp:Number(this.viewport),canResize:this.unobstructed(),onResizeEnd:this.onResizeEnd,
       onMeasureWidth:(width:number)=>{if(this.viewport!==width)this.viewport=width;},
       listContent:()=>{this.list();},railContent:()=>{this.rail();},detailContent:()=>{this.detail();}})
+      if(this.glowShape()!==2){
+        RuntimeGlow49({shape:this.glowShape(),settings:this.state.appearance,seed:this.seed})
+      }
+    }.width('100%').height('100%')
   }
 }

@@ -1,8 +1,44 @@
 {
   "string": [
     {
+      "name": "appearance_runtime_glow_shape_edge",
+      "value": "整圈邊框"
+    },
+    {
+      "name": "appearance_runtime_glow_shape_top",
+      "value": "頂部光條"
+    },
+    {
+      "name": "command_skill_draft",
+      "value": "請使用「%1$s」幫我"
+    },
+    {
       "name": "fold37_recent",
       "value": "最近對話"
+    },
+    {
+      "name": "run_indicators_desktop_glow_summary",
+      "value": "電腦上有任務在跑時亮起"
+    },
+    {
+      "name": "run_indicators_desktop_group",
+      "value": "電腦任務執行時"
+    },
+    {
+      "name": "run_indicators_desktop_off",
+      "value": "先在「設定 › 電腦」裡開啟電腦同步"
+    },
+    {
+      "name": "run_indicators_glow",
+      "value": "螢幕流光"
+    },
+    {
+      "name": "run_indicators_glow_off",
+      "value": "關"
+    },
+    {
+      "name": "run_indicators_phone_group",
+      "value": "手機任務執行時"
     }
   ]
 }

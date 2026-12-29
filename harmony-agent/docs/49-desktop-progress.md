@@ -2,4 +2,14 @@
 
 | 安卓文件 | 缺口 | 提交 | 场景 | 还差什么 |
 | --- | --- | --- | --- | --- |
-| DesktopSchedulesScreen.kt | 5 → 0 | a6ae62719 | desktop48-schedule-details、life、rules、weekdays，另跑会话菜单和统计面板 | 预览均过。安卓无独立详情截图，按源码比过详情表格行距 6、列距 12、左列 32%，实测偏差小于 1 vp。待云端和真插件。 |
+| DesktopSchedulesScreen.kt | 5 → 0 | a6ae62719 | desktop48-schedule-details、life、rules、weekdays，另跑会话菜单和统计面板 | 云检 52478778302 已过。随后找到安卓 desk-schedule-detail-light 样例，按详情表格行距 6、列距 12、左列 32% 比对，实测偏差小于 1vp。待真插件。 |
+| DesktopScheduleDraft.kt | 1 → 0 | beaddc068 | desktop49-schedule-reference（desk-schedules-light、desk-schedule-detail-light、desk-schedule-editor-weekly-light） | Android 样例日程、今天与跨月日期已走。鸿蒙原生面板标题、关闭按钮与状态栏仍有差异，待真机和插件。 |
+| DesktopScheduleDraft.kt 回归 | 0 → 0 | 5e2a7c2ed | desktop48-schedule-life | 修复未收到下次排期时列表缺投递会话。原断言保留，复跑云检 52488267575 全过。 |
+| DesktopSessionSheets.kt | 52 → 0 | f84115926 | desktop49-session-sheets（37 步，计算耗时和首字、打开子代理并返回、会话提醒、压缩和分支），75 个电脑单测，真实 dsh-bridge 回环 TLS | 实插件已测分支、/compact、空子代理列表及导出取数。系统文档保存、跨设备提醒与锁屏尚需真机。 |
+| DesktopLinkSettingsSections.kt | 29 → 0 | 2a2c8593f | desktop49-link-options（32 步）、77 个桌面测试、真实 dsh-bridge 回环联调关闭同步、重开不连、恢复并核对插件元数据。 | 桌面通知请求仅在明确选择时发生。鸿蒙没有不可移除通知，安静与标准接系统槽位。运行提示先用连接状态开关，后续和外观页共用。安卓独立英语样例和嵌入设置的中文版尚不能逐像素比较。 |
+| DesktopSessionsScreen.kt | 1 → 0 | 2a2c8593f | 同步关闭后从会话页重新启用，支持应用启动恢复。 | 等真机确认锁屏、挂起和通知跳转行为。 |
+| DesktopBridgeSettingsScreen.kt | 8 → 0 | 3789a09b2（共用标题紧凑布局来自 70b88c262，tightTitleBottom 与任务线 37f28c956 一致） | desktop49-manual-setup、desktop48-manual、desktop49-link-options、desktop-setup；4 个配对单测。安卓 desktop-settings-light 扣系统栏后配对卡 y=117.5，高 138，鸿蒙 y=119，高 137.5。 | 仅相同端点与证书指纹可复用已保存的令牌。粘贴使用系统安全控件。已配对时按原测试保留直接重新配对及清除入口。真机粘贴、密码显隐待复核。 |
+| DesktopQuestionSheet.kt | 11 → 0 | e1f42a4a2 | desktop49-question-sheet 37 步，80 个电脑测试通过。实插件 dsh-bridge 回环实测单选、多选、附言、跨会话保护及重复提交。按安卓测试内容对照 411vp 截图，首个选项 y=333，安卓 y=332，其他选项、计划输入和底部按钮 y 均一致。 | 已按截图收紧标题间距，系统底部面板圆角与安卓不同。超时后补答按插件 continued 投影实现，待真实 DSH 前台复核。 |
+| DesktopFailureHint.kt | 12 → 0 | fd15b82f8 | desktop49-failure-hint 15 步与 4 项分类、限流误判、诊断遮盖、损坏默认预设测试通过。 | 用户点开详情后才能复制过滤后的诊断。安卓独立错误卡的重试入口随 DesktopInlineCards 接入，预设选择随 DesktopSessionControls 接入。 |
+| DesktopSessionControls.kt | 20 → 0 | de02d5d1d | 真插件列出、拒绝失效预设、按指定预设创建，19 步选择及取消，63 步原权限与目标、59 步发送队列和 48 步看板预览通过。 | 逐项对 desktop-preset-dialog-light 的标题 656、两行 764/836，修正顶栏、抓手和行侧距。云端跟进编译与原场景。 |
+| DesktopInlineCards.kt | 2 → 0 | 8d6a6ff1f | 真插件命令列表和执行、3 项单测、29 步斜杠命令/失败重试/停止与原错误详情 15 步通过。 | 限制只对齐安卓六个可见候选，保留全目录。仅宿主明确 unsupported 或 unknown-op 时依照原样重发，离线、换会话、已有新输入不重发。 |

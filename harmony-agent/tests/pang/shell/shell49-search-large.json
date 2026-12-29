@@ -1,0 +1,49 @@
+{
+  "name": "shell49-search-large",
+  "page": "pages/PangSearchGallery49",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-local-search-chat-chat0"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-search-cancel"
+      },
+      "timeout": 8
+    },
+    {
+      "dump": "GlobalSearch"
+    },
+    {
+      "tap": {
+        "id": "pang-search-cancel"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-local-search-input",
+        "text": ""
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-search-cancel"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-local-search-chat-chat0"
+      }
+    }
+  ]
+}

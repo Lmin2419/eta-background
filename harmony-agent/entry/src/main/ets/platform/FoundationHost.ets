@@ -1,3 +1,4 @@
+import { DesktopNotices } from './DesktopNotices';
 import { chatBrowserActions } from '../core/pang/tools/chatBrowserActions';
 import { chatSkills } from '../core/pang/tools/chatSkills';
 import { UserSkills } from '../core/pang/tools/userSkills';
@@ -137,7 +138,7 @@ export class FoundationHost {
       reminders,
       cloudSpeech,voice:new HarmonyVoiceDevice(context,cloudVoice),
       voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
-      desktop:createDesktopClient(),
+      desktop:createDesktopClient(new DesktopNotices(context,new DatabaseDocumentStorage(db,'desktop_link_options'),diagnostics)),
       localMcp:new LocalMcp(new DatabaseDocumentStorage(db,'mcp_local'),new AssetSecretStorage(),uuid,
         new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status(),Date.now,()=>toolSettings.disabledTools()),
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
@@ -235,6 +236,7 @@ export class FoundationHost {
       // The diagnostic log never throws; a broken log must not block the chat data.
       recordProductChatStage('LOAD_START');
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
+      this.controller.ports.desktop?.restoreSavedLink();
       await this.runtimePreferences.load();
       try{await this.controller.ports.toolSettings?.load();}
       catch(_){this.diagnostics.record('app','tools.settings.load','');}
@@ -287,6 +289,14 @@ export class FoundationHost {
   }
   async route(want: Want): Promise<void> {
     await this.controller.initialize();
+    if(want.parameters?.openDesktopSessions===true){this.controller.openLinePage('DesktopSessions');return;}
+    const session=want.parameters?.openDesktopSession;
+    if(typeof session==='string'&&session){
+      this.controller.openLinePage('DesktopSessions');
+      const row=this.controller.ports.desktop?.snapshot().rows.find(item=>item.id===session&&!item.subagent);
+      if(row)this.controller.openLinePage('DesktopChat',row.id);
+      return;
+    }
     const id = want.parameters?.runId, token = want.parameters?.taskToken;
     if (typeof id === 'string' && typeof token === 'string') {
       const task = this.ledger.validAction(id, token);

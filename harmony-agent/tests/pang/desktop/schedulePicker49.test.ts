@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hours, minutes, localDate, monthRows, monthOf, intervalStep } from '../../../entry/src/main/ets/core/pang/desktop/desktopSchedulePicker';
 import { linkedDesktopPreview } from '../../../entry/src/main/ets/core/pang/desktop/linkedPreview';
-import { scheduleDraft } from '../../../entry/src/main/ets/core/pang/desktop/desktopSchedules';
+import { scheduleDraft, scheduleMoment, checkDraft } from '../../../entry/src/main/ets/core/pang/desktop/desktopSchedules';
 
 test('inline time wheel keeps non-five minute plugin values and bounds each interval step',()=>{
   assert.equal(hours().length,24);
@@ -35,4 +35,13 @@ test('run confirmation requires an accepted command on the current revision',asy
   assert.ok(client.snapshot().schedules[0].last);
   assert.equal(await client.scheduleAction(item,'delete'),true);
   assert.equal(await client.scheduleAction(item,'delete'),false);
+});
+
+test('resource patterns preserve civil dates, zero-padded clocks and blank session validation',()=>{
+ const now=new Date(2026,3,1,20).getTime(),later=new Date(2026,4,3,7,2).toISOString();
+ assert.equal(scheduleMoment(later,'zh-Hant',now,'M月d日 HH:mm')?.text,'5月3日 07:02');
+ assert.equal(scheduleMoment(later,'en',now,'MMM d, HH:mm')?.text,'May 3, 07:02');
+ assert.equal(scheduleMoment('invalid','en',now,'MMM d, HH:mm'),null);
+ const draft={...scheduleDraft(),title:'Draft',prompt:'Run',target:'session',sessionId:'   '};
+ assert.equal(checkDraft(draft).problem,'session');
 });
