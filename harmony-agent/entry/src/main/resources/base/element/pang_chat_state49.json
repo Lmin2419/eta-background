@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "chat_queue_steer_images_deferred",
+      "value": "包含图片的消息将在当前任务完成后优先发送"
+    },
+    {
+      "name": "completion_review_marker",
+      "value": "已自动复核"
+    },
+    {
+      "name": "eta_deleted_count",
+      "value": "已删除 %1$d 个对话"
+    },
+    {
+      "name": "eta_model_queued_next_turn",
+      "value": "这一轮回复完后换成 %1$s"
+    },
+    {
+      "name": "system_notice_run_performance",
+      "value": "执行统计"
+    },
+    {
+      "name": "ui_misc_character_prepare_failed",
+      "value": "无法读取或保存角色设定，请重试。"
+    },
+    {
+      "name": "ui_misc_character_save_failed",
+      "value": "无法保存角色会话设定"
+    },
+    {
+      "name": "ui_misc_compaction_interrupted",
+      "value": "上下文压缩已中断"
+    },
+    {
+      "name": "ui_misc_compaction_stopped",
+      "value": "上下文压缩已停止"
+    }
+  ]
+}

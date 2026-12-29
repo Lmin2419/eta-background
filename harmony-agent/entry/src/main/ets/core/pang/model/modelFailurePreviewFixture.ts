@@ -1,5 +1,6 @@
 // Synthetic own-app Previewer only; production does not import this fixture.
 // Match the final explicit plain-text user request exactly. No network or tool behavior.
+import { WORKSPACE_TOOLS } from '../../workspace';
 import { planTools } from '../chat/planTool';
 import { modelNetworkFailure } from './networkFailure';
 import { AgentModelFailure } from '../../eta/protocol/agentModelFailure';
@@ -33,7 +34,11 @@ function ordinaryFinalText(body:string):string {
       const planned=planner&&(
         (names.length===2&&names[0]==='update_plan'&&names[1]==='web_search')||
         (names.length===4&&names[0]==='calendar_draft'&&names[1]==='system_status'&&names[2]==='update_plan'&&names[3]==='web_search'));
-      if(!search&&!home&&!planned)return '';
+      const read=WORKSPACE_TOOLS.find(row=>object(row.function)?.name==='file_read');
+      const local=planner&&!!read&&array(request.tools).some(row=>JSON.stringify(row)===JSON.stringify(read))&&(
+        (names.length===3&&names[0]==='file_read'&&names[1]==='update_plan'&&names[2]==='web_search')||
+        (names.length===5&&names[0]==='calendar_draft'&&names[1]==='file_read'&&names[2]==='system_status'&&names[3]==='update_plan'&&names[4]==='web_search'));
+      if(!search&&!home&&!planned&&!local)return '';
     }
     const messages=array(request.messages),last=object(messages[messages.length-1]);
     if(last?.role!=='user'||Object.prototype.hasOwnProperty.call(last,'tool_calls'))return '';

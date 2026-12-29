@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "file_activity_copy_content",
+      "value": "Copy content"
+    },
+    {
+      "name": "file_activity_kind_file",
+      "value": "File"
+    },
+    {
+      "name": "file_activity_meta_env",
+      "value": "Environment"
+    },
+    {
+      "name": "file_activity_meta_kind",
+      "value": "Type"
+    },
+    {
+      "name": "file_activity_meta_path",
+      "value": "Path"
+    },
+    {
+      "name": "file_activity_meta_size",
+      "value": "Size"
+    },
+    {
+      "name": "file_activity_open_all_items",
+      "value": "View all items"
+    },
+    {
+      "name": "file_activity_open_all_matches",
+      "value": "View all matches"
+    },
+    {
+      "name": "file_activity_open_full_content",
+      "value": "View full content"
+    },
+    {
+      "name": "file_activity_open_full_diff",
+      "value": "View full diff"
+    },
+    {
+      "name": "file_activity_truncated_notice",
+      "value": "Content truncated to head and tail excerpts"
+    },
+    {
+      "name": "file_activity_wrap_off",
+      "value": "Scroll horizontally"
+    },
+    {
+      "name": "file_activity_wrap_on",
+      "value": "Wrap lines"
+    },
+    {
+      "name": "trace_file_kind_dir",
+      "value": "Directory"
+    },
+    {
+      "name": "trace_res_truncated",
+      "value": "Truncated"
+    }
+  ]
+}

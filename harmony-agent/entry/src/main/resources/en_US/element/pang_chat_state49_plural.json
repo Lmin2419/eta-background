@@ -1,0 +1,17 @@
+{
+  "plural": [
+    {
+      "name": "completion_review_details",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%1$d failed step wasn't resolved before answering, so it re-checked and retried first."
+        },
+        {
+          "quantity": "other",
+          "value": "%1$d failed steps weren't resolved before answering, so it re-checked and retried first."
+        }
+      ]
+    }
+  ]
+}

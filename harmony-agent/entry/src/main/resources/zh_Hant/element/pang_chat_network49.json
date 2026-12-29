@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "refine37_send",
+      "value": "確認傳送"
+    },
+    {
+      "name": "refine37_send_question",
+      "value": "網路已恢復，要傳送這則訊息嗎？"
+    },
+    {
+      "name": "refine37_wait_net",
+      "value": "等網路，尚未傳送"
+    }
+  ]
+}

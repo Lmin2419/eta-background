@@ -1,0 +1,195 @@
+{
+  "name": "chat49-paths",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 2050,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-preview-add"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-pick-folder"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "tiles"
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-pick-folder"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "workspace/"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "text": "workspace/"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-page",
+        "contains": "notes.md"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "directory"
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-close"
+      },
+      "settle": 1.4
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-preview-add"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-pick-path"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-pick-path"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "attachment-absolute-path"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "attachment-confirm-path",
+        "enabled": false
+      }
+    },
+    {
+      "tap": {
+        "id": "attachment-cancel-path"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "attachment-absolute-path"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-preview-add"
+      },
+      "settle": 1.4
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-pick-path"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "attachment-absolute-path"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "attachment-absolute-path"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "/workspace/notes.md",
+      "delay": 0.08
+    },
+    {
+      "waitFor": {
+        "id": "attachment-confirm-path",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "target"
+    },
+    {
+      "tap": {
+        "id": "attachment-confirm-path"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "notes.md"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "已读好"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "both"
+    },
+    {
+      "tap": {
+        "text": "notes.md"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-page",
+        "contains": "Synthetic attachment text."
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-close"
+      },
+      "settle": 1
+    },
+    {
+      "expect": {
+        "text": "workspace/"
+      }
+    },
+    {
+      "expect": {
+        "text": "notes.md"
+      }
+    }
+  ]
+}

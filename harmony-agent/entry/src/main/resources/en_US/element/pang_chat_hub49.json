@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "theme_all_conversations",
+      "value": "All chats"
+    },
+    {
+      "name": "pang_chat_home_prompt",
+      "value": "Ask anything, or let me look something up…"
+    }
+  ]
+}

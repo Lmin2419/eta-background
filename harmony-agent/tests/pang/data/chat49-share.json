@@ -1,0 +1,115 @@
+{
+  "name": "chat49-share",
+  "page": "pages/PangLocalLibraryPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-library-search"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-library-fixture-export-flow"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-library-fixture-export-flow"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Synthetic selected answer B",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-markdown-export-fixture-receipt",
+        "text": "Test-only Markdown destination calls: 0; no filesystem"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Selected source B",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-close"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "eta-conversation-more"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "chat-share-document",
+        "text": "分享对话"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "share"
+    },
+    {
+      "tap": {
+        "id": "chat-share-document"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-markdown-export-fixture-receipt",
+        "text": "Test-only Markdown share B, no filesystem or destination"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Synthetic selected answer B",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "screenshot": "selected"
+    }
+  ]
+}

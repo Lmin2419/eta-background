@@ -12,7 +12,7 @@ function special(error: JsonObject): AgentModelFailure | null {
 }
 /** Classification only: no automatic retry. Server message text is never exposed to UI/diagnostics. */
 export class AgentModelFailure extends Error {
-  constructor(readonly code: string, readonly retryable: boolean, message: string) { super(message); }
+  constructor(readonly code: string, readonly retryable: boolean, message: string,readonly retryAfterMs?:number) { super(message); }
   static incompleteStream(message: string): AgentModelFailure { return new AgentModelFailure('STREAM_INCOMPLETE', true, message); }
   static stream(error: JsonObject): AgentModelFailure {
     const known = special(error); if (known) return known;

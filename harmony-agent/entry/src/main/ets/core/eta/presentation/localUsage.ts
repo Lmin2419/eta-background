@@ -60,6 +60,7 @@ export function localUsageSummary(document:ConversationDocument,now:number,entri
   }
   for(const conversation of document.conversations){
     for(const turn of conversation.turns){
+      if(turn.copiedTurn||turn.waitingNetwork)continue;
       if(!counted.has(turn.id))include(turn.startedAt,turn.modelLabel,detailedUsage(turn));
     }
   }

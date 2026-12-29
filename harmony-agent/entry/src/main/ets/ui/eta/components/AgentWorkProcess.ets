@@ -8,6 +8,12 @@ import { PendingReplyIndicator } from '../../pang/chat/PendingReplyIndicator';
 import { PlanStatus, PlanStep, planForWork, planDone } from '../../../core/pang/chat/planTool';
 import { browserReceiptAction } from '../../../core/eta/browser/browserStrip';
 import { BrowserReceiptStrip } from '../../pang/chat/BrowserReceiptStrip';
+import { settingText } from '../../pang/shell/SettingText';
+import { FoundationController } from '../../../core/foundation/controller';
+import { activeSubagents,browserAction,exitCodeBadge } from '../../../core/pang/chat/agentToolActivity';
+import { TaskEvidence } from '../../../core/pang/tasks/taskEvidence';
+import { WorkspaceActivity } from '../../../core/pang/chat/fileActivity';
+import { FileActivityPreview } from '../../pang/chat/FileActivityPreview';
 import { AgentChatMessageUi, ThinkingMessageUi, ToolActivityMessageUi } from '../../../core/eta/model/conversation';
 import { AgentWorkStep, WorkToolGroup, AgentWorkSummary, toWorkSteps, workSummary, outcomeLine } from '../../../core/eta/agentWorkSteps';
 import { MarkdownRenderStore } from '../../../core/eta/markdown/markdownRendering';
@@ -79,45 +85,108 @@ class ToolCallSlot {
 }
 @Component
 struct ToolActivityRow {
-  @Prop tool:ToolActivityMessageUi={kind:'tool',id:'',toolName:'',status:'Unknown',argumentsSummary:'',command:null,resultSummary:null,imageCount:0};
+  @Prop chat:string='';
+  private browser():boolean{return browserAction(this.tool.toolName)&&!!this.controller&&!!this.chat;}
+  private openBrowser():void{
+    const owner=this.controller;
+    if(!owner?.canConfirmTool(this.chat)||owner.browserAvailable(this.chat))return;
+    owner.toggleBrowser();
+  }
+  controller?:FoundationController;
+  evidence?:TaskEvidence;
+  @State private activity:WorkspaceActivity|undefined=undefined;
+  private release?:()=>void;
+  private serial:number=0;
+  private owner:string='';
+  aboutToAppear():void{this.syncActivity();}
+  private syncActivity():void{
+    const ref=this.tool.workspace,next=ref?JSON.stringify([ref.owner,ref.turn,ref.step]):'';
+    if(this.owner===next)return;
+    this.serial++;this.owner=next;this.release?.();this.release=undefined;this.activity=undefined;
+    if(ref)this.release=this.evidence?.observe(()=>{void this.loadActivity();});
+  }
+  aboutToDisappear():void{this.serial++;this.owner='';this.release?.();this.release=undefined;this.activity=undefined;}
+  private async loadActivity():Promise<void>{
+    const n=++this.serial,ref=this.tool.workspace;
+    if(!ref||!this.evidence)return;
+    try{const item=await this.evidence.activity(ref);if(this.serial===n)this.activity=item;}
+    catch(_){if(this.serial===n)this.activity=undefined;}
+  }
+  @Prop @Watch('syncActivity') tool:ToolActivityMessageUi={kind:'tool',id:'',toolName:'',status:'Unknown',argumentsSummary:'',command:null,resultSummary:null,imageCount:0};
   @State private expanded:boolean=false;
   private browserReceipt():boolean{return this.tool.status==='Success'&&!!browserReceiptAction(this.tool.toolName);}
-  private details():boolean {return this.browserReceipt()||!!this.tool.command||!!this.tool.resultSummary&&this.tool.resultSummary.trim()!==outcomeLine(this.tool);}
-  build(){Column(){Row(){Column(){Text(this.tool.argumentsSummary||workToolLabel(this.tool.toolName)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'));if(outcomeLine(this.tool)){Text(outcomeLine(this.tool)||'').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}else if(localTimeStatus(this.tool)){Text(localTimeStatus(this.tool)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}}.layoutWeight(1).alignItems(HorizontalAlign.Start)
+  private details():boolean {return this.browserReceipt()||this.browser()||!!this.tool.command||!!this.tool.resultSummary&&this.tool.resultSummary.trim()!==outcomeLine(this.tool);}
+  build(){
+    if(this.activity){FileActivityPreview({entry:this.activity})}
+    else{Column(){Row(){Column(){Text(this.tool.argumentsSummary||workToolLabel(this.tool.toolName)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'));if(outcomeLine(this.tool)){Text(outcomeLine(this.tool)||'').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}else if(localTimeStatus(this.tool)){Text(localTimeStatus(this.tool)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}}.layoutWeight(1).alignItems(HorizontalAlign.Start)
+    if(exitCodeBadge(this.tool)!==undefined){
+      Text($r('app.string.terminal_exit_code_badge',exitCodeBadge(this.tool)??0)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_error'))
+    }
     if(this.details()){Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.eta_message_chevron'))}
   }.width('100%').constraintSize({minHeight:S.Dp48}).padding({top:S.Dp6,bottom:S.Dp6,right:S.Dp8}).accessibilityGroup(true)
       .id(this.browserReceipt()?'browser-step-'+this.tool.toolName:'')
-      .accessibilityDescription(this.details()?
-        this.getUIContext().getHostContext()?.resourceManager.getStringSync((this.expanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand')).id)||'':'')
+      .accessibilityDescription(this.details()?settingText(this.getUIContext(),this.expanded?'tool_details_collapse':'tool_details_expand'):'')
       .onClick(this.details()?()=>{this.expanded=!this.expanded;}:undefined)
     if(this.expanded){Column({space:S.Dp8}){
       if(this.browserReceipt()){BrowserReceiptStrip({ownerId:this.tool.id})}
-      if(this.tool.command){Column(){Row(){Text(this.tool.argumentsSummary||$r('app.string.shell_command')).fontSize(F.Footnote2).layoutWeight(1);MarkdownCopyButton({text:this.tool.command})};Scroll(){Text(this.tool.command).fontFamily(EtaFontFamilies.Normal).fontSize(F.Footnote2).copyOption(CopyOptions.LocalDevice)}.scrollable(ScrollDirection.Horizontal)}.padding(S.Dp12).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}if(this.tool.resultSummary){Text(this.tool.resultSummary).fontColor($r('app.color.miuix_on_surface_variant_summary')).fontSize(F.Footnote2).maxLines(S.Dp12).textOverflow({overflow:TextOverflow.Ellipsis}).copyOption(CopyOptions.LocalDevice).width('100%').padding({left:S.Dp12,right:S.Dp12,top:S.Dp10,bottom:S.Dp10}).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}}.width('100%').alignItems(HorizontalAlign.Start).padding({top:S.Dp2,bottom:S.Dp8,right:S.Dp4})}
+      if(this.browser()){
+        Button($r('app.string.ui_open_current_browser_58358e')).constraintSize({minHeight:44}).fontSize(F.Body2)
+          .id('tool-open-browser').onClick(()=>this.openBrowser())
+      }
+      if(this.tool.command){Column(){Row(){Text(this.tool.argumentsSummary||$r('app.string.shell_command')).fontSize(F.Footnote2).layoutWeight(1);MarkdownCopyButton({command:true,text:this.tool.command})};Scroll(){Text(this.tool.command).fontFamily(EtaFontFamilies.Normal).fontSize(F.Footnote2).copyOption(CopyOptions.LocalDevice)}.scrollable(ScrollDirection.Horizontal)}.padding(S.Dp12).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}if(this.tool.resultSummary){Text(this.tool.resultSummary).fontColor($r('app.color.miuix_on_surface_variant_summary')).fontSize(F.Footnote2).maxLines(S.Dp12).textOverflow({overflow:TextOverflow.Ellipsis}).copyOption(CopyOptions.LocalDevice).width('100%').padding({left:S.Dp12,right:S.Dp12,top:S.Dp10,bottom:S.Dp10}).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}}.width('100%').alignItems(HorizontalAlign.Start).padding({top:S.Dp2,bottom:S.Dp8,right:S.Dp4})}
   }.width('100%')}
+  }
 }
 @Component
 struct ToolGroupRow {
+  subagents?:Subagents;
+  @Prop chat:string='';
+  store?:MarkdownRenderStore;
+  controller?:FoundationController;
+  evidence?:TaskEvidence;
   @Prop @Watch('syncCalls') group:WorkToolGroup={kind:'group',key:'',toolName:'',calls:[],running:false,failedCount:0};
-  @State private expanded:boolean=false;
+  @State private manual:boolean|undefined=undefined;
+  private subagent():boolean{return this.group.toolName==='subagent';}
+  private isExpanded():boolean{return this.manual??(this.subagent()&&this.group.running);}
   @State private calls:ToolCallSlot[]=[];
   aboutToAppear():void {this.syncCalls();}
   private syncCalls():void {this.calls=syncSlots<ToolActivityMessageUi,ToolCallSlot>(this.calls,this.group.calls,(tool:ToolActivityMessageUi)=>tool.id,(tool:ToolActivityMessageUi)=>new ToolCallSlot(tool));}
-  private count():string{return this.getUIContext().getHostContext()?.resourceManager.getIntPluralStringValueSync($r('app.plural.tool_group_calls').id,this.group.calls.length,this.group.calls.length)||'';}
-  build(){Column(){Row(){Column(){Row(){Text(workToolLabel(this.group.toolName)).fontSize(F.Body2);Text(' · '+this.count()).fontSize(F.Body2)}
-    if(this.group.running){Text(this.group.calls[this.group.calls.length-1]?.argumentsSummary||'').fontSize(F.Footnote2).maxLines(1)}
+  build(){Column(){Row(){Column(){
+    if(this.subagent()){
+      Text(this.group.running?$r('app.string.subagent_group_running',this.group.calls.length):
+        $r('app.string.subagent_group_completed',this.group.calls.length)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'))
+        .id('child-group-title')
+    }else{
+      Row(){Text(workToolLabel(this.group.toolName)).fontSize(F.Body2);Text($r('app.plural.tool_group_calls',this.group.calls.length,this.group.calls.length)).fontSize(F.Body2)}
+    }
+    if(this.subagent()&&this.group.running){
+      Text($r('app.string.subagent_group_active_count',activeSubagents(this.group.calls))).fontSize(F.Footnote2)
+        .fontColor($r('app.color.miuix_on_surface_variant_summary')).id('child-group-count')
+    }else if(this.group.running){Text(this.group.calls[this.group.calls.length-1]?.argumentsSummary||'').fontSize(F.Footnote2).maxLines(1)}
     else if(this.group.failedCount>0){Text($r('app.plural.work_summary_failed',this.group.failedCount,this.group.failedCount)).fontSize(F.Footnote2).fontColor($r('app.color.miuix_error'))}
   }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-    Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.eta_message_chevron'))
+    Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.isExpanded()?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.eta_message_chevron'))
   }.width('100%').constraintSize({minHeight:S.Dp48}).padding({top:S.Dp6,bottom:S.Dp6}).accessibilityGroup(true)
-      .accessibilityDescription(this.expanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand'))
-      .onClick(()=>{this.expanded=!this.expanded;})
-    if(this.expanded){Column(){ForEach(this.calls,(slot:ToolCallSlot)=>{ToolCallView({slot})},(slot:ToolCallSlot)=>slot.value.id)}.padding({bottom:S.Dp4})}
+      .accessibilityDescription(this.isExpanded()?$r('app.string.tool_details_collapse'):$r('app.string.tool_details_expand'))
+      .id(this.subagent()?'child-group-details':'group-details-'+this.group.key)
+      .onClick(()=>{this.manual=!this.isExpanded();})
+    if(this.isExpanded()){Column(){ForEach(this.calls,(slot:ToolCallSlot)=>{ToolCallView({subagents:this.subagents,chat:this.chat,store:this.store,controller:this.controller,evidence:this.evidence,slot})},(slot:ToolCallSlot)=>slot.value.id)}.padding({bottom:S.Dp4})}
   }.width('100%')}
 }
 @Component
 struct ToolCallView {
+  subagents?:Subagents;
+  @Prop chat:string='';
+  store?:MarkdownRenderStore;
+  controller?:FoundationController;
+  evidence?:TaskEvidence;
   @ObjectLink slot:ToolCallSlot;
-  build(){Row(){Row(){}.width(S.Dp5).height(S.Dp5).borderRadius(S.Dp5/2).backgroundColor(this.slot.value.status==='Failed'?$r('app.color.miuix_error'):$r('app.color.miuix_primary')).margin({top:S.Dp13,right:S.Dp8});ToolActivityRow({tool:this.slot.value}).layoutWeight(1)}.alignItems(VerticalAlign.Top)}
+  build(){Row(){Row(){}.width(S.Dp5).height(S.Dp5).borderRadius(S.Dp5/2).backgroundColor(this.slot.value.status==='Failed'?$r('app.color.miuix_error'):$r('app.color.miuix_primary')).margin({top:S.Dp13,right:S.Dp8});
+    if(this.slot.value.toolName==='subagent'&&this.subagents){
+      SubagentActivityRow({tool:this.slot.value,service:this.subagents,chat:this.chat,store:this.store}).layoutWeight(1)
+    }else{
+      ToolActivityRow({chat:this.chat,controller:this.controller,evidence:this.evidence,tool:this.slot.value}).layoutWeight(1)
+    }}.alignItems(VerticalAlign.Top)}
 }
 @Component
 struct PlanChecklist {
@@ -158,6 +227,8 @@ struct PlanChecklist {
 }
 @Component
 struct WorkStepView {
+  controller?:FoundationController;
+  evidence?:TaskEvidence;
   subagents:Subagents|undefined=undefined;
   @Prop chat:string='';
   @ObjectLink slot:WorkStepSlot;
@@ -165,12 +236,12 @@ struct WorkStepView {
   private failed():boolean {const step=this.slot.value;return step.kind==='group'?step.failedCount>0:step.message.kind==='tool'&&step.message.status==='Failed';}
   @Builder private content(){
     if(planForWork(this.slot.value).length){PlanChecklist({items:planForWork(this.slot.value)})}
-    else if(this.slot.value.kind==='group'){ToolGroupRow({group:this.slot.value})}
+    else if(this.slot.value.kind==='group'){ToolGroupRow({subagents:this.subagents,chat:this.chat,store:this.store,controller:this.controller,evidence:this.evidence,group:this.slot.value})}
     else if(this.slot.value.message.kind==='thinking'){ThinkingRow({message:this.slot.value.message as ThinkingMessageUi,store:this.store})}
     else if(this.slot.value.message.kind==='tool'&&this.slot.value.message.toolName==='subagent'&&this.subagents){
       SubagentActivityRow({tool:this.slot.value.message as ToolActivityMessageUi,service:this.subagents,chat:this.chat,store:this.store})
     }
-    else if(this.slot.value.message.kind==='tool'){ToolActivityRow({tool:this.slot.value.message as ToolActivityMessageUi})}
+    else if(this.slot.value.message.kind==='tool'){ToolActivityRow({chat:this.chat,controller:this.controller,evidence:this.evidence,tool:this.slot.value.message as ToolActivityMessageUi})}
     else if(this.slot.value.message.kind==='toolSummary'){Text(this.slot.value.message.tools.join(' · ')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
   }
   build(){
@@ -191,11 +262,14 @@ struct WorkStepView {
 }
 @Component
 export struct AgentWorkProcess {
+  controller?:FoundationController;
+  evidence?:TaskEvidence;
   subagents:Subagents|undefined=undefined;
   @Prop chat:string='';
   @Prop @Watch('syncSteps') messages:AgentChatMessageUi[]=[];
   @State private steps:WorkStepSlot[]=[];
   @Consume('pangFoldFinished') private foldFinished:boolean=true;
+  @Prop foldedTurn:boolean|undefined=undefined;
   @Prop active:boolean=false;
   @Prop identity:string='';
   onUserExpansion:(key:string,expanded:boolean)=>void=()=>{};
@@ -228,15 +302,16 @@ export struct AgentWorkProcess {
     const summary=workSummary(this.messages);
     this.recordedSummary={thinkingCount:recordedThinkingCount(this.messages),toolCount:summary.toolCount,failedCount:summary.failedCount};
   }
-  // 进行中保持原来的折叠策略，已结束使用设置值。每条回复上的手动选择优先。
   private expandByDefault():boolean {return !this.active&&!this.foldFinished;}
   private expanded():boolean {
+    if(this.foldedTurn!==undefined)return this.foldedTurn;
     return this.expansionRevision>=0&&(this.store?.get(this.identity).thinkingExpanded(this.expandByDefault())??
       this.localExpanded??this.expandByDefault());
   }
   private toggle():void{
     // Notify before layout grows. Replaying saved steps must not pause a stream.
     this.onUserExpansion(this.identity,!this.expanded());
+    if(this.foldedTurn!==undefined)return;
     if(this.store)this.store.get(this.identity).toggleWork(this.expandByDefault());else this.localExpanded=!this.expanded();
     this.expansionRevision++;
   }
@@ -252,30 +327,36 @@ export struct AgentWorkProcess {
   @Builder private completedSummary(){
     Text(){
       Span($r('app.string.eta_turn_process'))
+      if(this.recordedSummary.failedCount>0){
+        Span(' · ')
+        Span($r('app.plural.work_summary_failed',this.recordedSummary.failedCount,this.recordedSummary.failedCount))
+          .fontColor($r('app.color.pang_danger'))
+      }
       if(this.recordedSummary.thinkingCount>0){
         Span(' · ')
         Span($r('app.plural.work_summary_thinking',this.recordedSummary.thinkingCount,this.recordedSummary.thinkingCount))
       }
       if(this.recordedSummary.toolCount>0){
         Span(' · ')
-        Span($r('app.plural.work_summary_tools',this.recordedSummary.toolCount,this.recordedSummary.toolCount))
+        // A single process exposes calls immediately. Only a compound turn
+        // summarizes multiple expandable work sections as steps.
+        Span(this.foldedTurn===undefined?
+          $r('app.plural.work_summary_tools',this.recordedSummary.toolCount,this.recordedSummary.toolCount):
+          $r('app.plural.work_summary_steps',this.recordedSummary.toolCount,this.recordedSummary.toolCount))
       }
       if(this.seconds>0){
         Span(' · ')
         Span(this.seconds>=60?$r('app.string.eta_turn_duration_min_sec',Math.floor(this.seconds/60),this.seconds%60):
           $r('app.string.eta_turn_duration_sec',this.seconds))
       }
-      if(this.recordedSummary.failedCount>0){
-        Span(' · ')
-        Span($r('app.plural.work_summary_failed',this.recordedSummary.failedCount,this.recordedSummary.failedCount))
-      }
-    }.fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
+    }.fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary')).flexShrink(1)
+      .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
   }
   build(){Column(){
     if(pendingReplyId(this.active,this.messages)){
       PendingReplyIndicator({identity:pendingReplyId(this.active,this.messages)})
     }else{
-    Row(){Stack(){Image(this.headerIcon()).width(S.Dp15).height(S.Dp15).fillColor(this.headerTint()).margin({right:S.Dp0})}.width(C.WorkGutterWidth).margin({right:C.WorkGutterGap})
+    Row(){Stack(){Image(this.headerIcon()).width(S.Dp15).height(S.Dp15).fillColor(this.headerTint()).margin({right:S.Dp0})}.width(S.Dp24).margin({right:C.WorkGutterGap})
       if(this.runningName){
         Text(){
           Span(this.runningName.includes('search')?$r('app.string.completion_searching'):$r('app.string.completion_working'))
@@ -283,10 +364,10 @@ export struct AgentWorkProcess {
           Span(this.runningArgs||workToolLabel(this.runningName))
         }.fontSize(F.Footnote1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
       }else if(this.active){Text($r('app.string.completion_thinking')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)}else{this.completedSummary()}
-      Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded()?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.miuix_on_surface_variant_summary'))
-    }.width('100%').constraintSize({minHeight:S.Dp48}).padding({right:S.Dp8}).id('pang-work-process-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.work_collapse'):$r('app.string.work_expand'))
-    if(this.expanded()){Column(){ForEach(this.steps,(slot:WorkStepSlot)=>{WorkStepView({slot,store:this.store,chat:this.chat,subagents:this.subagents})},(slot:WorkStepSlot)=>slot.value.key)}.padding({bottom:S.Dp6})}
+      Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).margin({left:S.Dp4}).rotate({angle:this.expanded()?-90:90}).fillColor($r('app.color.miuix_on_surface_variant_summary'))
+    }.width('100%').constraintSize({minHeight:this.active?S.Dp48:30}).padding({right:S.Dp8}).id('pang-work-process-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.work_collapse'):$r('app.string.work_expand'))
+    if(this.foldedTurn===undefined&&this.expanded()){Column(){ForEach(this.steps,(slot:WorkStepSlot)=>{WorkStepView({controller:this.controller,subagents:this.subagents,chat:this.chat,evidence:this.evidence,slot,store:this.store})},(slot:WorkStepSlot)=>slot.value.key)}.padding({bottom:S.Dp6})}
     }
   }.width('100%').padding({left:pendingReplyId(this.active,this.messages)?0:S.Dp16,
-    right:pendingReplyId(this.active,this.messages)?0:S.Dp16,top:S.Dp2,bottom:S.Dp2})}
+    right:pendingReplyId(this.active,this.messages)?0:S.Dp16,top:S.Dp4,bottom:S.Dp8})}
 }

@@ -47,6 +47,7 @@ export function resolveDocumentCitation(conversation:Conversation|undefined,mess
   const index=turns.findIndex(turn=>turn.id+'-assistant'===message);
   if(index<0||turns[index].reply!==content||turns[index].status==='running')return null;
   for(let i=index;i>=0;i--){
+    if(turns[i].waitingNetwork)continue;
     for(const key of turns[i].attachments||[]){
       if(!validAttachment(key)||isChatImage(key)||attachmentAlias(key)!==citation.alias)continue;
       if((citation.query.sheet||citation.query.range)&&!['csv','tsv','xlsx'].includes(attachmentExt(key)))return null;

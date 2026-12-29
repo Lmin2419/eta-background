@@ -11,6 +11,7 @@ import {DeskQueued,DESK_HANDOFF_MS,desktopQueue} from './desktopQueue';
 import {DeskDraft,DeskHistory,DeskSchedule,checkDraft,readSchedule,readHistory} from './desktopSchedules';
 import {DeskUsage,DeskDirectory,DeskLedger,DeskPreview,directory,emptyUsage,usageProjection,readLedger,
   workspaceType,workspacePath,workspacePreview} from './desktopInspect';
+import { desktopCompletion, HomeCompletion } from '../shell/homeCompletion';
 import { ChildSession, childSessions, DisplayTool, describeTool, hiddenTrigger, Trace, traceFrame, TurnData, completedTurns } from './desktopSession';
 import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession } from './desktopReminders';
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
@@ -61,7 +62,7 @@ export interface DeskState extends DeskModelState {
   schedules:DeskSchedule[];scheduleReady:boolean;scheduleFailed:boolean;workPaths:string[];requestError:string;
   usage:DeskUsage;controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
   sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
-  queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;questions:DesktopQuestion[];approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
+  queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;questions:DesktopQuestion[];approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;imageRef?:string;
 }
 export function emptyDesk():DeskState{
   return {prefs:linkPrefs(),cards:[],hasChildren:false,workflowLinks:[],subagentsRunning:0,commands:[],compact:false,catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
@@ -328,7 +329,7 @@ export class DesktopClient {
   stop():void{
     ++this.generation;clearTimeout(this.handoff);this.state.queuePending=false;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
-    this.listing++;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
+    this.listing++;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;this.state.imageRef=undefined;this.state.image='';
     if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
     this.roster=[];this.state.failure=undefined;this.state.searchFailure=undefined;this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
@@ -561,7 +562,7 @@ export class DesktopClient {
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
     const child=this.children.get(id);if(id&&!child)this.children.clear();
-    this.state={...old,cards:[],questions:old.questions.filter(q=>!!q.questionId),child,hasChildren:false,workflowLinks:[],subagentsRunning:0,commands:[],compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
+    this.state={...old,cards:[],imageRef:undefined,questions:old.questions.filter(q=>!!q.questionId),child,hasChildren:false,workflowLinks:[],subagentsRunning:0,commands:[],compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
       queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
@@ -626,7 +627,7 @@ export class DesktopClient {
       const images:DesktopImage[]=[];
       for(const ref of point.images){
         if(!active())return null;
-        const data=await this.call('attachments.image',{ref:JSON.parse(ref)});
+        const data=await this.call('attachments.image',{ref:JSON.parse(ref)},true);
         if(!active())return null;
         const image=desktopImage('data:'+(str(data?.mediaType)||'image/jpeg')+';base64,'+str(data?.data));
         if(!image)return branch;
@@ -884,7 +885,7 @@ export class DesktopClient {
         const images:DesktopImage[]=[];
         for(const ref of prompt.images){
           if(!ready())return 'failed';
-          const data=await this.call('attachments.image',{ref:JSON.parse(ref)});
+          const data=await this.call('attachments.image',{ref:JSON.parse(ref)},true);
           const image=desktopImage('data:'+(str(data?.mediaType)||'image/jpeg')+';base64,'+str(data?.data));
           if(!image){if(active()&&!s.error)s.error='request';return 'failed';}
           images.push(image);
@@ -1012,17 +1013,18 @@ export class DesktopClient {
     this.state.approvals=this.state.approvals.filter(a=>a.id!==id);this.emit();
   }
   async image(ref:string):Promise<void>{
+    if(ref&&!this.state.items.some(i=>i.images.includes(ref)))return;
     const active=++this.preview;
-    if(!ref){this.state.image='';this.state.imagePending=false;this.emit();return;}
-    if(!this.state.items.some(i=>i.images.includes(ref)))return;
+    this.state.image='';this.state.imageRef=ref||undefined;
+    if(!ref){this.state.imagePending=false;this.emit();return;}
     const selected=this.selected;
     this.state.imagePending=true;this.emit();
-    const data=await this.call('attachments.image',{ref:JSON.parse(ref)});
+    const data=await this.call('attachments.image',{ref:JSON.parse(ref)},true);
     if(active!==this.preview||selected!==this.selected)return;
     this.state.imagePending=false;
     const url='data:'+(str(data?.mediaType)||'image/jpeg')+';base64,'+str(data?.data);
     if(desktopImage(url))this.state.image=url;
-    else this.state.error='request';
+    // Keep the failed reference for viewer retry. Other desktop errors are unrelated.
     this.emit();
   }
   private async itemData(op:string,feature:string,kind:string,at:number,index?:number):Promise<Frame|null>{

@@ -1,0 +1,228 @@
+{
+  "name": "chat49-grouped-agents",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 2150,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Tools"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-ui_misc_route_subagents"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-ui_misc_route_subagents"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "subagent-enable"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "false"
+        },
+        "within": {
+          "id": "subagent-enable"
+        }
+      }
+    },
+    {
+      "screenshot": "SubagentsOff"
+    },
+    {
+      "tap": {
+        "id": "subagent-enable"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "subagent-state",
+        "text": "已启用"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "true"
+        },
+        "within": {
+          "id": "subagent-enable"
+        }
+      }
+    },
+    {
+      "screenshot": "Subagents"
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "back": true,
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-settings-open"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "settle": 1.6,
+      "expectChange": false
+    },
+    {
+      "type": "parallel49",
+      "delay": 0.14
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "parallel49"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "contains": "已核对两份报告。"
+      },
+      "timeout": 36
+    },
+    {
+      "waitFor": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "child-group-title",
+        "text": "并行运行了 2 个子智能体"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "summary"
+    },
+    {
+      "tap": {
+        "id": "child-group-details"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "child-title",
+        "text": "天气助手"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "child-title",
+        "text": "行程助手"
+      }
+    },
+    {
+      "screenshot": "reports"
+    },
+    {
+      "tap": {
+        "id": "child-group-details"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "child-title",
+        "text": "天气助手"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "child-title",
+        "text": "行程助手"
+      }
+    }
+  ]
+}

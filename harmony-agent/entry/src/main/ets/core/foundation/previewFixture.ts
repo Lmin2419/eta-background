@@ -4,6 +4,8 @@ import { UsageLedger } from '../pang/model/usageLedger';
 import { previewChild } from './previewChild';
 import { combineChatTools } from './chatTools';
 import { planTools } from '../pang/chat/planTool';
+import { TaskEvidence } from '../pang/tasks/taskEvidence';
+import { WorkspaceTools,WORKSPACE_TOOLS } from '../workspace';
 import { previewPaneDate } from './previewPaneDate';
 import { CommunityCatalogRepository } from '../eta/communityCatalog';
 import { LocalMcp } from '../pang/tools/localMcp';
@@ -121,6 +123,7 @@ export interface PreviewServices {
   skillEncode?:(text:string)=>Uint8Array;
   pickSkill?:()=>Promise<import('../pang/tools/userSkills').ImportedSkill|null>;
   beforeLoad?:()=>void;
+  beforeStream?:()=>void;
   profileSecrets?:SecretStorage;
   observeChatRequest?:(prompt:string)=>void;
   beforeChatWrite?:(document:string)=>void;
@@ -149,19 +152,43 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     model:services.settingsGallery?'GPT-6.1 Sol':'示例模型',models:services.settingsGallery?['GPT-6.1 Sol']:['示例模型','示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
   const profiles = new ProfileRepository(profileData, services.profileSecrets??{ put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
+  const document=Array.from({length:14},(_,i)=>'Preview row '+(i+1)).join('\n');
+  const workspace=new WorkspaceTools({
+    list:async()=>[{name:'Notes.md',size:document.length,modifiedAt:1}],
+    read:async name=>{if(name!=='Notes.md')throw Error('missing');return document;},
+    write:async()=>{throw Error('read only');},remove:async()=>{throw Error('read only');}
+  });
+  let evidenceId=0;
+  const copies=new Map<string,string>();
+  const evidence=new TaskEvidence(memory(),{
+    select:async()=>undefined,write:async(id,content)=>{copies.set(id,String(content));},
+    discard:async id=>{copies.delete(id);},read:async id=>copies.get(id)||'',
+    photo:async()=>'',open:async()=> 'unavailable'
+  },()=> '00000000-0000-4000-8000-'+String(++evidenceId).padStart(12,'0'));
   const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), MAX_ACTIVE_CHAT_RUNS), drafts = new DraftRepository(draftData);
   const transport = (): HttpTransport => {
     let cancelled = false;
     return { cancel: () => { cancelled = true; }, post: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] }),
       get: async () => JSON.stringify({ data: ['示例模型', '示例推理模型', '新增模型 A', '新增模型 B', '新增模型 C'].map(id => ({ id })) }),
       stream: async (_url, _headers, _body, chunk) => {
-        if((_body.includes('child49')||_body.includes('天气助手')||_body.includes('child-search-49')||_body.includes('child-preview-49'))&&
+        services.beforeStream?.();
+        if((_body.includes('child49')||_body.includes('parallel49')||_body.includes('parallel-1')||_body.includes('行程助手')||_body.includes('天气助手')||_body.includes('child-search-49')||_body.includes('child-preview-49'))&&
           await previewChild(_body,chunk,()=>cancelled))return;
         const messages=array(object(JSON.parse(_body))?.messages);
         const last=object(messages[messages.length-1]);
         if(last?.role==='user'){
           const payload=typeof last.content==='string'?last.content:object(array(last.content)[0])?.text;
           const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
+          if(payload==='review-fixture-49'){
+            const call={index:0,id:'review-49',type:'function',function:{name:'file_read',arguments:JSON.stringify({name:'Missing.md'})}};
+            chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
+            return;
+          }
+          if(payload==='file-fixture-49'){
+            const call={index:0,id:'file-49',type:'function',function:{name:'file_read',arguments:JSON.stringify({name:'Notes.md'})}};
+            chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
+            return;
+          }
           if(payload==='plan-fixture-49'||payload==='notice-fixture-49'){
             const steps=[{text:'Map',status:'done'},{text:'Draft',status:'doing'},{text:'Record',status:'skipped'},{text:'Review',status:'todo'}];
             const call={index:0,id:'plan-49',type:'function',function:{name:'update_plan',arguments:JSON.stringify({steps})}};
@@ -333,7 +360,11 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       name:'Nova',creator:'Field Notes',description:'Your guide through the night sky.',first_mes:'Welcome aboard.',
       personality:'{{unknown}}',scenario:'<p>At the observatory</p>',extensions:{scripts:['unsupported'],regex:true},
       alternate_greetings:['Look up!'],tags:['Astronomy']}}),
-    chatTools:(id:string)=>combineChatTools([planTools(),{definitions:[...(controller.browserAvailable(id)&&!toolSettings.disabledTools().includes('browser_use')?BROWSER_TOOLS:[]),...WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search'))],device:{
+    evidence,
+    chatTools:(owner:string)=>combineChatTools([planTools(),evidence.attach({
+      definitions:WORKSPACE_TOOLS.filter(item=>(item.function as {name:string}).name==='file_read'&&!toolSettings.disabledTools().includes('file_read')),
+      device:workspace},owner,()=>controller.runtime.activity(owner)?.id||'',()=>[],()=>controller.log('ui','task.evidence.store')),
+    {definitions:[...(controller.browserAvailable(owner)&&!toolSettings.disabledTools().includes('browser_use')?BROWSER_TOOLS:[]),...WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search'))],device:{
       invalidate(){},
       execute:async(_name,_args,control)=>{
         if(_name==='browser_input'||_name==='browser_read'){

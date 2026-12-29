@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "hig_share_chat_failed",
+      "value": "Couldn’t share this conversation. Try again."
+    },
+    {
+      "name": "hig_share_conversation",
+      "value": "Share Conversation"
+    }
+  ]
+}

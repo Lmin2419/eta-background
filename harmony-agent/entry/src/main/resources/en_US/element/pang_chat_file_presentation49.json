@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "file_activity_title_append",
+      "value": "Append %1$s"
+    },
+    {
+      "name": "file_activity_title_edit",
+      "value": "Edit %1$s"
+    },
+    {
+      "name": "file_activity_title_glob",
+      "value": "Find %1$s"
+    },
+    {
+      "name": "file_activity_title_grep",
+      "value": "Search \"%1$s\""
+    },
+    {
+      "name": "file_activity_title_list",
+      "value": "List %1$s"
+    },
+    {
+      "name": "file_activity_title_read",
+      "value": "Read %1$s"
+    },
+    {
+      "name": "file_activity_title_stat",
+      "value": "Inspect %1$s"
+    },
+    {
+      "name": "file_activity_title_write",
+      "value": "Write %1$s"
+    },
+    {
+      "name": "trace_file_dir_empty",
+      "value": "Directory is empty"
+    },
+    {
+      "name": "trace_file_no_files",
+      "value": "No matching files found"
+    }
+  ]
+}

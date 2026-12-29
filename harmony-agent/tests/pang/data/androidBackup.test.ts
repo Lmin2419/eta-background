@@ -927,3 +927,38 @@ test('restore refuses child runs, unknown status, failed draft flush and concurr
     await repo.select(repo.selectedId);
   }finally{release();h.db.close();}
 });
+
+test('older savings labels and linked roleplay answer revisions survive model, row and backup ID remapping',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-candidates-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const source=sample(),h=harness();t.after(()=>h.db.close());
+  const reply='long_reply_'+('x'.repeat(180));
+  const revision={original:'original',candidates:['original','answer'],selected:1};
+  const bindings={links:{[reply]:{transcriptMessageId:'transcript'}},revisions:{[reply]:revision}};
+  const roleplayJson=JSON.stringify({characterId:'r',characterName:'Guide',cardSnapshotJson:'{}'});
+  const input={...source,conversations:[{...source.conversations[0],roleplayJson,revisionsJson:JSON.stringify(bindings)}],
+    messages:source.messages.map(message=>message.type==='assistant'?{...message,id:reply,savingsModelName:'Legacy',savingsDefaultModelId:'m'}:message)};
+  const reader=(data:unknown)=>readAndroidBackup(streamFixture(new TextEncoder().encode(JSON.stringify(data)),dir).input,'');
+  const plan=await reader(input);
+  assert.ok(!plan.skipped?.length,JSON.stringify(plan.skipped));
+  const first=plan.chats.conversations[0].turns[0];
+  assert.equal(first.savingsModelName,'Legacy');assert.equal(first.savingsDefaultModelId,'p:demo');
+  assert.deepEqual(first.replyCandidates,revision);
+  await installAndroidBackup(plan,h.secrets,rows=>swapBackupRows(h.sql,rows));
+  const exported=await writeAndroidBackup(plan.chats,plan.profiles,plan.memory,plan.roles!,h.secrets);
+  const output=JSON.parse(exported),visible=output.messages.find((m:{type:string})=>m.type==='assistant');
+  assert.equal(visible.savingsDefaultModelId,output.providers[0].models[0].id);
+  assert.deepEqual(JSON.parse(output.conversations[0].revisionsJson).revisions[visible.id],revision);
+  assert.ok(JSON.parse(output.contextCheckpoints[0].historyJson).some((m:{messageId:string})=>m.messageId===visible.id));
+  const reopened=prepareAndroidBackup(exported,()=>randomBytes(12).toString('hex'));
+  assert.deepEqual(reopened.chats.conversations[0].turns[0].replyCandidates,revision);
+  assert.equal(reopened.chats.conversations[0].turns[0].savingsDefaultModelId,'p:demo');
+  const restored=await reader(output);
+  assert.deepEqual(restored.chats.conversations[0].turns[0].replyCandidates,revision);
+  const bad={...input,conversations:[{...input.conversations[0],revisionsJson:JSON.stringify({...bindings,revisions:{[reply]:{...revision,selected:8}}})}]};
+  const invalid=await reader(bad);
+  assert.deepEqual(invalid.skipped?.map(issue=>issue.kind),['revision']);
+  assert.equal(invalid.chats.conversations[0].turns[0].replyCandidates,undefined);
+  assert.equal(invalid.chats.conversations[0].turns[0].reply,'answer');
+  assert.throws(()=>prepareAndroidBackup(JSON.stringify(bad),()=>randomBytes(8).toString('hex')));
+});

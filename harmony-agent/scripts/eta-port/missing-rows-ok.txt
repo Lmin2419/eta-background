@@ -27,6 +27,7 @@ shared_folders_error_path_invalid Android Linux 挂载错误。系统选择器�
 shared_folders_error_limit 鸿蒙普通应用不能执行 Linux 挂载，不存在共享挂载数量限制。
 shared_folders_error_save 鸿蒙没有 Android 的 SharedFolderMounts。项目目录保存失败使用 project_save_failed。
 backup_restore_device_summary 换了说法。鸿蒙使用 pang49_backup_restore_device_summary 提醒检查本机通知和麦克风授权。Android 无障碍、悬浮窗、Root 与后台引擎部署在这里没有对应入口。
+
 # screens/settings/ThemePresetPreference.kt @ bc970716
 appearance_preset_classic 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
 appearance_preset_celadon 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
@@ -225,6 +226,68 @@ capability_usage_access_required 安卓 UsageStatsManager 属于跨应用使用�
 capability_location_access_required 现有工具没有读取定位的入口。定时任务 Wi-Fi 条件另在用户选择后按鸿蒙接口申请权限。
 capability_coloros_required ColorOS 系统命令仅适用于安卓厂商设备。
 capability_root_partial 安卓工具通过 Root 扩展的路径在鸿蒙不适用，保留应用沙箱可用工具。
+
+# ChatHubTab.kt 与 PangHome.kt 共用宽屏输入提示。窄屏仍沿用 layout_home_short_prompt。
+hub_compose_hint 鸿蒙用 pang_chat_home_prompt 提示提问、查资料；45 号排除代操作手机，不向用户承诺该能力。
+
+# ScheduledTaskEditorScreen.kt
+scheduled_trigger_notification 鸿蒙读取其他应用通知需 ohos.permission.SUBSCRIBE_NOTIFICATION（system_basic），普通应用不能订阅通知事件。
+scheduled_notification_app_pick 鸿蒙读取其他应用通知需 ohos.permission.SUBSCRIBE_NOTIFICATION（system_basic），普通应用不能订阅通知事件。
+scheduled_notification_app 鸿蒙读取其他应用通知需 ohos.permission.SUBSCRIBE_NOTIFICATION（system_basic），普通应用不能订阅通知事件。
+scheduled_notification_access_missing 鸿蒙读取其他应用通知需 ohos.permission.SUBSCRIBE_NOTIFICATION（system_basic），普通应用不能订阅通知事件。
+scheduled_notification_access_summary 鸿蒙读取其他应用通知需 ohos.permission.SUBSCRIBE_NOTIFICATION（system_basic），普通应用不能订阅通知事件。
+scheduled_ed_cap_device_read_summary 手机操作组不在此次范围，普通应用也不能以无障碍服务权限在定时任务中代操作。
+scheduled_ed_cap_device_action 手机操作组不在此次范围，普通应用也不能以无障碍服务权限在定时任务中代操作。
+scheduled_ed_cap_device_action_summary 手机操作组不在此次范围，普通应用也不能以无障碍服务权限在定时任务中代操作。
+scheduled_ed_cap_gui 手机操作组不在此次范围，普通应用也不能以无障碍服务权限在定时任务中代操作。
+scheduled_ed_cap_gui_summary 手机操作组不在此次范围，普通应用也不能以无障碍服务权限在定时任务中代操作。
+scheduled_ed_background_screen 安卓 Root 虚拟屏及手机操作组；鸿蒙普通应用不能在后台虚拟屏上操作其他应用。
+scheduled_ed_background_screen_on_summary 安卓 Root 虚拟屏及手机操作组；鸿蒙普通应用不能在后台虚拟屏上操作其他应用。
+scheduled_ed_background_screen_off_summary 安卓 Root 虚拟屏及手机操作组；鸿蒙普通应用不能在后台虚拟屏上操作其他应用。
+scheduled_wifi_unreadable 改用 pang_schedule_wifi_error。API 26 wifiManager.getLinkedInfo 只需 GET_WIFI_INFO，不能要求用户打开定位。
+scheduled_wifi_background_title 改用 pang_schedule_wifi_foreground。鸿蒙普通应用只在前台订阅 wifiConnectionChange，无安卓始终允许定位。
+scheduled_wifi_background_summary 改用 pang_schedule_wifi_foreground。鸿蒙普通应用只在前台订阅 wifiConnectionChange，无安卓始终允许定位。
+scheduled_ed_show_progress_summary 改用 pang_schedule_progress_foreground。鸿蒙在前台运行，关闭后仍按结果策略通知，不能声称可以在后台执行。
+
+# ScheduledTaskDetailScreen.kt
+scheduled_cap_device_read_title 手机操作组未移植，普通应用不能代操作第三方界面或使用后台虚拟屏。
+scheduled_cap_device_action_title 手机操作组未移植，普通应用不能代操作第三方界面或使用后台虚拟屏。
+scheduled_cap_short_gui_background 手机操作组未移植，普通应用不能代操作第三方界面或使用后台虚拟屏。
+scheduled_cap_short_gui_foreground 手机操作组未移植，普通应用不能代操作第三方界面或使用后台虚拟屏。
+scheduled_toast_manual_started 改为 pang_task_manual_started。应用退到后台会停止模型请求，不能声称后台试跑。
+scheduled_status_running_background 改为 pang_task_running_here，鸿蒙任务只在前台运行。
+scheduled_action_run_now_summary 改为 pang_schedule_run_summary。鸿蒙前台试跑，离开应用会停止，不能声称在后台运行。
+backup_restore_device_summary 换了说法。鸿蒙使用 pang49_backup_restore_device_summary 提醒检查本机通知和麦克风授权。Android 无障碍、悬浮窗、Root 与后台引擎部署在这里没有对应入口。
+local_crashes_system 换了说法。鸿蒙点击异常详情用 pang49_crash_origin 指明由鸿蒙系统记录，只有启动时取得退出分类时用 pang49_health_detail，不声称来自 Android。
+layout_background_diagnostics_summary 换了说法。鸿蒙导出页用 pang49_health_export 说明实际字段，应用运行任务数、启动耗时和异常记录。Android 的虚拟屏幕恢复不在鸿蒙提供。
+
+# ScheduledTasksScreen.kt
+scheduled_health_battery_title 安卓 ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS 在鸿蒙不存在，普通应用不能请求无限制后台耗电。
+layout_scheduled_ed_health_battery_summary 安卓 ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS 在鸿蒙不存在，普通应用不能请求无限制后台耗电。
+scheduled_health_battery_action 安卓 ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS 在鸿蒙不存在，普通应用不能请求无限制后台耗电。
+scheduled_health_exact_alarm_title 安卓 ACTION_REQUEST_SCHEDULE_EXACT_ALARM 在鸿蒙不存在；此处按系统 ReminderAgent 的通知授权处理。
+layout_scheduled_ed_health_exact_alarm_summary 安卓 ACTION_REQUEST_SCHEDULE_EXACT_ALARM 在鸿蒙不存在；此处按系统 ReminderAgent 的通知授权处理。
+scheduled_ed_health_exact_alarm_action 安卓 ACTION_REQUEST_SCHEDULE_EXACT_ALARM 在鸿蒙不存在；此处按系统 ReminderAgent 的通知授权处理。
+
+# HomeEmptyState.kt 只保留原生可执行的示例和常用任务。
+eta_setup_remaining 安卓 root、AccessibilityService 和 SYSTEM_ALERT_WINDOW 控制前置条件，按 45 号不做手机控制。
+eta_setup_complete 打开安卓手机控制授权配置，鸿蒙普通通知仍在通知设置页独立授权。
+eta_example_coffee 指令依赖自动操作第三方点单应用，45 号排除手机控制。
+eta_prompt_coffee 需要后台屏打开第三方点单应用，原生鸿蒙不接管其他应用。
+eta_example_notifications 总结所有应用未读通知需 ohos.permission.SUBSCRIBE_NOTIFICATION，普通应用无此系统权限。
+eta_prompt_notifications 无系统级 ohos.permission.SUBSCRIBE_NOTIFICATION，不能读取其他应用的未读通知。
+eta_example_battery 安卓示例要求操作系统设置应用，45 号排除手机控制。
+eta_prompt_battery 指令需代操作系统设置查看电池健康，原生鸿蒙不接管设置应用。
+
+# FileActivityPresentation.kt 的唯一引用来自安卓 Linux 文件类型识别。
+trace_file_kind_symlink 原生鸿蒙工作区没有 Android TerminalRuntime 的 Linux 环境，WorkspaceStore.list 只列应用沙箱中的普通文件，不能选符号链接。
+trace_file_kind_other 原生鸿蒙 WorkspaceStore.list 以 stat.isFile() 筛选，不能把设备节点或管道交给普通文本文件工具。
+
+# 49 · DirectoryBrowserDialog.kt：系统文件夹选择器对用户选择的目录授予读权限，见 ProjectDirectories.choose。
+shared_folders_picker_no_subfolders 应用无普通权限枚举未选目录，空目录提示由 DocumentViewPicker.FOLDER 显示。
+directory_browser_select DocumentViewPicker.FOLDER 的系统确认按钮负责选择与授权，应用内按钮是 project_working_dir_browse_local。
+directory_browser_linux_not_ready 普通应用不能安装 Android TerminalRuntime 的 Linux rootfs，无该错误状态。
+directory_browser_root_required 普通应用不能申请 Root 授权，系统选择器拒绝时显示 shared_folders_browse_unavailable。
 # DesktopLinkSettingsSections.kt
 desktop_link_switch_summary 改用 pang_desktop_sync_help。鸿蒙连接由系统管理，常驻后台需要专用后台任务许可，普通应用不能承诺。
 desktop_link_notification_title 改用 pang_desktop_link_style。Harmony NotificationRequest.isOngoing 不受支持，连接状态只能发可移除通知。
@@ -273,3 +336,16 @@ overlay_settings_harmony 仅 Android APK 在 HarmonyContainer.active 时显示�
 overlay_settings_choose_app 安卓 ACTION_MANAGE_OVERLAY_PERMISSION 的应用列表仅用于用户授权。系统浮窗在鸿蒙 SDK 26 由 SYSTEM_FLOAT_WINDOW（system_basic、system_grant）控制，当前普通签名未获预授权。
 overlay_settings_app_details 鸿蒙应用信息页不能为普通 HAP 添加本包未声明的 system_grant 系统权限，不误导用户在此页授权。
 overlay_settings_unavailable 本包未获系统浮窗预授权，requestPermissionOnSetting 只处理 user_grant。手动跳到设置亦无法给本包开通系统浮窗，故不显示跳转失败提示。
+
+# AgentChatFileAttachments.kt、AgentAppState.kt 路径校验与授权
+ui_supports_files_and_folders_under_internal_storage_or_520786 换为 pang_attachment_selected_only。鸿蒙沙箱不能读取任意路径，应用内 /workspace 或系统选择器明确授权才可以读取，文件夹仅传所选层级清单。
+state_ui_root_is_not_available_and_the_path_cannot_be_ver_fc4c81 AgentFileReferenceGateway 的 RootUnavailable 依赖安卓 Root 权限，普通鸿蒙应用不申请或调用该接口，授权失败按 capability_import_denied 处理。
+state_ui_file_path_reference_requires_opening_the_termina_deca4c 安卓 AgentFileReferencePolicy 对原路径依赖 Linux 终端。鸿蒙只发授权副本，资料用本对话的 read_file 继续读，应用不提供终端开关。
+ui_available_capacity_743337 components/ChatMessageItem.kt 的 RunTraceRow 只接收 RunTraceMessageUi，Android 全仓没有构造此消息，AgentAppRoot.kt:1303 的 ExpandRunTrace 也明确为 Unit。现有工具步骤仍由 AgentWorkProcess 展示，设置里的工具管理可用。
+
+# 49 · AgentAppState.kt，项目目录授权与操作手机边界
+project_error_android_path 鸿蒙用 project_directory_required、project_folder_grant_lost。普通应用凭 DocumentViewPicker.FOLDER 授权访问所选目录，不收 Android 原始绝对路径。
+project_error_linux_path ArkTS 普通应用没有 Android TerminalRuntime 的 Linux rootfs，无法验证该根目录内的绝对路径。
+project_error_workspace_path Android 仅在创建 TerminalRuntime 工作区子目录时验证该名称。鸿蒙 DocumentViewPicker.FOLDER 选已有目录，工作区文件名另由 WorkspaceTools 校验。
+run_waiting_for_gui AgentAppState.kt 中 GuiControlStatus.Waiting 只等待手机控制权，按 49 号排除的手机操作组。
+run_gui_user_paused AgentAppState.kt 中 GuiControlStatus.UserPaused 只标识手机操作的用户接管，按 49 号排除的手机操作组。

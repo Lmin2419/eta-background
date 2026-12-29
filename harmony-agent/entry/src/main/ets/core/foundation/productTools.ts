@@ -31,7 +31,7 @@ export function productTools(http:HttpTransport,system:SystemPort,files:Workspac
   return combineChatTools([{definitions:local.definitions.filter(enabled),device:{
     invalidate:()=>local.device.invalidate(),
     async execute(name,args,control){
-      const label = mutations.get(name);
+      const label = name==='file_write'&&args.append===true?'追加工作区文件内容':mutations.get(name);
       if(label){
         await control.checkpoint();
         if(!system.foreground() || !await approve(label,args) || !system.foreground())

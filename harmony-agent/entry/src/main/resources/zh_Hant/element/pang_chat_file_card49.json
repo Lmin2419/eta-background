@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "file_activity_copy_content",
+      "value": "複製內容"
+    },
+    {
+      "name": "file_activity_kind_file",
+      "value": "檔案"
+    },
+    {
+      "name": "file_activity_meta_env",
+      "value": "環境"
+    },
+    {
+      "name": "file_activity_meta_kind",
+      "value": "類型"
+    },
+    {
+      "name": "file_activity_meta_path",
+      "value": "路徑"
+    },
+    {
+      "name": "file_activity_meta_size",
+      "value": "大小"
+    },
+    {
+      "name": "file_activity_open_all_items",
+      "value": "檢視全部項目"
+    },
+    {
+      "name": "file_activity_open_all_matches",
+      "value": "檢視全部符合"
+    },
+    {
+      "name": "file_activity_open_full_content",
+      "value": "檢視完整內容"
+    },
+    {
+      "name": "file_activity_open_full_diff",
+      "value": "檢視完整 Diff"
+    },
+    {
+      "name": "file_activity_truncated_notice",
+      "value": "內容較長，僅保留頭尾摘要片段"
+    },
+    {
+      "name": "file_activity_wrap_off",
+      "value": "橫向捲動"
+    },
+    {
+      "name": "file_activity_wrap_on",
+      "value": "自動換行"
+    },
+    {
+      "name": "trace_file_kind_dir",
+      "value": "目錄"
+    },
+    {
+      "name": "trace_res_truncated",
+      "value": "已截斷"
+    }
+  ]
+}

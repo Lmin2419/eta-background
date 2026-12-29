@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "eta_decrease_value",
+      "value": "減少%1$s"
+    },
+    {
+      "name": "eta_increase_value",
+      "value": "增加%1$s"
+    }
+  ]
+}

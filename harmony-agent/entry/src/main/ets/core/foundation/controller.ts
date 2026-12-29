@@ -49,7 +49,7 @@ import { foundationChatMessages } from '../eta/foundationChatMessages';
 import { EtaMessageDefaults } from '../eta/tokens';
 import { chatToolSteps } from '../pang/chat/chatToolSteps';
 import { failedNoticeRetryAllowed, failedNoticeRetryEligible, ordinaryFailedRetryHistory, ordinaryFailedRetryNoticeIds } from '../pang/chat/failedNoticeRetry';
-import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
+import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, noticeMessage, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
 import { ConversationRepository, ConversationSummary, Conversation, ChatTurn, TurnStatus, statusLabel } from '../conversations';
 import { ImportTextPreview } from '../import/conversationPreview';
 import { BackupPort, BackupPlan } from '../pang/data/androidBackup';
@@ -75,10 +75,17 @@ import type { DeleteSelectedResult } from '../pang/data/selectedMessageDeletion'
 import type { LocalMessageSelectionContext } from '../pang/data/localMessageSelection';
 import type { ExplicitLongImageSelection } from '../pang/data/selectedLongImageText';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
+import { chatFallback, ChatFeedback, historyPreview, revisionWasCompacted } from '../pang/chat/appState';
+import { NetworkAvailability,requiresNetwork,waitingMarker } from '../pang/chat/network';
+import { branchPoint,canRecheck } from '../pang/chat/replyActions';
 import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
 
 export interface MessageRow {
+  waitingNetwork?:boolean;reviewFailures?:number;retryRounds?:number[];
+  candidateCount?:number;selectedCandidate?:number;roleReply?:boolean;rewriteInterrupted?:boolean;
+  savingsModelName?:string;savingsDefaultModelId?:string;
+  recheck?:boolean;
   deletedUser?:boolean;deletedAssistant?:boolean;
   supplements?:import('../conversations').ChatSupplement[];
   attachments?:string[];
@@ -100,11 +107,11 @@ function turnElapsedMs(turn:ChatTurn):number|null {
 }
 export interface ModelChoice { key: string; profileId: string; provider: string; model: string }
 export interface PaneMutation {id:string;kind:'rename'|'delete';title:string;input:string;active:boolean;}
-export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate' }
+export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate'; modelKey?:string }
 type CompactionProblem='stopped'|'failed';
-interface ManualCompaction {id:string;turnId:string;cancelled:boolean;problem?:CompactionProblem}
+interface ManualCompaction {id:string;turnId:string;cancelled:boolean;interrupted?:boolean;problem?:CompactionProblem}
 export interface ChatView {
-  earlierTurns?:number;find?:ChatFindView;
+  earlierTurns?:number;find?:ChatFindView;explicitBlank?:boolean;
   portrait?:string; characterName?:string; projectId?:string; projectName?:string;
   canCompact?:boolean;
   compaction?:CompactionPhase;
@@ -160,6 +167,8 @@ export interface FoundationDependencies {
   appUpdates?:import('../pang/shell/appUpdate').AppUpdateSource;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
+  network?:NetworkAvailability;
+  chatText?:(name:string)=>string;
   attachments?:AttachmentShelf;
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
   load(): Promise<void>; transport(): HttpTransport; titleTransport?():HttpTransport; uuid(): string;
@@ -175,7 +184,7 @@ export interface FoundationDependencies {
   mcp?:McpServerRepository;mcpTransport?:()=>McpTransport;
   approveMemory?:(id:string,label:string,args:Record<string,unknown>)=>Promise<boolean>;
   memory?:AgentMemoryRepository;localRoles?:PangLocalRoleRepository;runtimePreferences?:RuntimePreferencesRepository;communityCatalog?:CommunityCatalogRepository;language?:()=>string; setLanguage?:(language:string)=>void; appearance?:AppearanceSettingsRepository;
-  paneDate?:()=>PaneDateContext; exportLabels?:()=>ExportLabels; exportName?:(title:string)=>string; exportMarkdown?:(fileName:string,markdown:string)=>Promise<boolean>; noticeSearch?:(query:string)=>import('../eta/model/conversation').SystemNoticeCode[];
+  paneDate?:()=>PaneDateContext; exportLabels?:()=>ExportLabels; exportName?:(title:string)=>string; shareMarkdown?:(fileName:string,markdown:string)=>Promise<void>; exportMarkdown?:(fileName:string,markdown:string)=>Promise<boolean>; noticeSearch?:(query:string)=>import('../eta/model/conversation').SystemNoticeCode[];
   elapsed?:()=>number; diagnostics?: DiagnosticLog; environment?: () => Promise<DiagnosticEnvironment>;
   /** Foreground lifecycle may let only an already-issued text request finish. */
   continueCurrentTextInBackground?: boolean;
@@ -317,12 +326,29 @@ export class FoundationController {
     return name==='McpServers'||name==='McpServerDetail';
   }
   changed(): void { this.voice.sync(this.speechScope());const isMcp=this.mcpPage()||this.navigation.screen==='mcp'||this.navigation.screen==='mcpDetail';if(this.mcpRouteActive&&!isMcp){this.mcpRouteActive=false;this.mcp?.close();}this.mcpRouteActive=isMcp;for (const listener of this.listeners) listener(); }
+  readonly feedback=new ChatFeedback();
+  private label(name:string,fallback:string):string{
+    try{return this.ports.chatText?.(name)||fallback;}catch(_){return fallback;}
+  }
+  private notifyFallback(id:string):void{
+    const current=this.ports.chats.modelBinding(id);
+    if(!current?.profileId||!current.preferredModel)return;
+    const replacement=this.selection(id,current);
+    if(replacement&&replacement.key!==current.profileId+':'+current.preferredModel){
+      const owner=this.ports.profiles.document.profiles.find(p=>p.id===replacement.profileId);
+      const label=owner?.metadata?.find(m=>m.id===replacement.model)?.name||replacement.model;
+      this.feedback.show('conversation_model_unavailable',label);
+    }
+  }
   private selection(id=this.ports.chats.selectedId,conversation=this.ports.chats.modelBinding(id)): ModelChoice | undefined {
     const profileId = conversation?.profileId || this.ports.profiles.document.selectedId;
     const profile = this.ports.profiles.document.profiles.find(p => p.id === profileId);
-    if (!profile) return undefined;
-    const model = conversation?.preferredModel || profile.model;
-    return { key: profile.id + ':' + model, profileId: profile.id, provider: profile.name, model };
+    const model=conversation?.preferredModel||profile?.model;
+    if(profile&&model&&profile.isEnabled!==false&&profile.metadata?.find(m=>m.id===model)?.enabled!==false&&
+      modelCatalog(profile.models,profile.model).includes(model)){
+      return {key:profile.id+':'+model,profileId:profile.id,provider:profile.name,model};
+    }
+    return chatFallback(this.ports.profiles.document);
   }
   private browserChat='';
   browserAvailable(id:string):boolean{
@@ -364,23 +390,31 @@ export class FoundationController {
     // Only project the timeline window that the list has actually requested.
     const earlierTurns=this.edits.has(id)?0:Math.max(0,(selected?.turns.length||0)-this.renderedHistory.count);
     const presented=selected&&earlierTurns?{...selected,turns:selected.turns.slice(earlierTurns)}:selected;
-    const rows: MessageRow[] = (presented?.turns || []).map((turn: ChatTurn): MessageRow => ({
+    const latestReply=presented?.turns.slice().reverse().find(t=>!t.deletedAssistant&&!t.rewriteTarget&&!!t.reply.trim());
+    const rows: MessageRow[] = (presented?.turns || []).filter(turn=>!turn.rewriteTarget).map((turn: ChatTurn): MessageRow => ({
+      ...(turn.reviewFailures?{reviewFailures:turn.reviewFailures}:{}),
+      ...(turn.retryRounds?{retryRounds:turn.retryRounds}:{}),
+      ...(turn.waitingNetwork?{waitingNetwork:true}:{}),
+      ...(selected?.story?{roleReply:true,candidateCount:turn.replyCandidates?.candidates.length,selectedCandidate:turn.replyCandidates?.selected,
+        rewriteInterrupted:turn.rewriteInterrupted}:{}),
+      ...(turn.savingsModelName?{savingsModelName:turn.savingsModelName,savingsDefaultModelId:turn.savingsDefaultModelId}:{}),
+      ...(turn===latestReply&&turn.steps.length&&canRecheck(presented,turn.id+'-assistant')?{recheck:true}:{}),
       id: turn.id, ...(turn.deletedUser?{deletedUser:true}:{}),...(turn.deletedAssistant?{deletedAssistant:true}:{}),request: turn.request, supplements:turn.supplements?.map(s=>({...s})), attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
       reasoningSeconds:turn.reasoningSeconds,reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
       notice: activity?.id === turn.id && activity.active && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
       usage:turnUsage(turn),performance:turnPerformance(turn),elapsedMs:turnElapsedMs(turn),decodeMs:turn.metrics?.decodeMs??turn.usage?.decodeMs,decodeTokens:turn.metrics?.decodeTokens??turn.usage?.decodeTokens
     }));
-    if (activity?.active && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
+    if (activity?.active && !activity.rewriteTarget && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
     if(!this.projectedSteps||this.projectedSteps.revision!==current.revision||this.projectedSteps.id!==id||this.projectedSteps.start!==earlierTurns){
       this.projectedSteps={revision:current.revision,id,start:earlierTurns,value:chatToolSteps(presented,selected)};
     }
     let messages = foundationChatMessages(rows,this.messageCache.get(id),this.projectedSteps.value);
-    const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
+    const projected=activity?.rewriteTarget?[]:this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
       if(m.completion)return m;
       const live=byId.get(m.id);
       // A completed step can reach the journal before its matching UI event.
-      if(m.kind==='tool'&&live?.kind==='tool'&&m.status!==live.status)return m;
+      if(m.kind==='tool'&&live?.kind==='tool'&&(m.status!==live.status||m.workspace))return m;
       // The live text projection does not carry the durable turn journal counters.
       return m.kind==='assistant'&&live?.kind==='assistant'?{...live,usage:m.usage||live.usage,performance:m.performance,elapsedMs:m.elapsedMs,decodeMs:m.decodeMs,decodeTokens:m.decodeTokens}:live||m;
     });}
@@ -400,6 +434,7 @@ export class FoundationController {
         return generated?.length?{...message,generated}:message;
       });
     }
+    if(activity?.active&&activity.retry)messages.push({...noticeMessage(activity.retry.id,'ModelRetry'),retrySeconds:activity.retry.seconds});
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
     for(const key of this.messageCache.keys()) if(key!==id)this.messageCache.delete(key);
@@ -421,14 +456,17 @@ export class FoundationController {
       !messageEdit&&!messageSelection.active&&!this.queueStates.get(id)?.length&&!this.queuedHandoffs.has(id);
     const switched=this.switchedModel?.chat===id&&this.switchedModel.key===choice?.key;
     const queuedModel=!!switched&&!!activity?.active&&this.switchedModel?.run===activity.id;
-    const summaries=this.ready?this.searchedConversations():[];
+    const summaries=this.ready?this.searchedConversations().map(c=>{
+      if(!this.runtime.active(c.id))return c;
+      return {...c,preview:historyPreview(this.runtime.activity(c.id),c.preview,(name,fallback)=>this.label(name,fallback))};
+    }):[];
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
       ask:this.ask.snapshot(),runningCount:this.runtime.activeCount(),browserOpen:this.browserAvailable(id),browserToolsEnabled:this.ports.toolSettings?.browserEnabled,voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       paneSelected:this.paneSelection.slice(),paneArchived:this.paneArchived,conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
-      chat: { earlierTurns,find:this.findInChat?.snapshot(),projectId:selected?.projectId,
+      chat: { earlierTurns,explicitBlank:id===this.explicitBlankId,find:this.findInChat?.snapshot(),projectId:selected?.projectId,
         projectName:selected?.projectId?this.ports.chats.projectFor(selected.projectId)?.name:undefined,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
         compactionProblem:this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction.problem:undefined,
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
@@ -719,11 +757,38 @@ export class FoundationController {
       this.paneMutation=null;
     });
   }
+  canShareConversation():boolean{return !!(this.ports.shareMarkdown&&this.ports.exportLabels);}
+  async shareConversation(id:string):Promise<boolean>{
+    const port=this.ports.shareMarkdown,labels=this.ports.exportLabels;
+    if(!port||!labels||!id||this.busy||id!==this.ports.chats.selectedId)return false;
+    try{await this.persistBeforeExport(id);}catch(_){
+      this.error=this.label('conversation_persistence_failed','无法保存对话，请重试');this.changed();return false;
+    }
+    const c=this.ports.chats.get(id);
+    if(!c||id!==this.ports.chats.selectedId)return false;
+    try{
+      // Take a coherent snapshot before awaiting the chooser. UI dismissal is not delivery.
+      const markdown=ConversationMarkdownExporter.export(c.title,this.etaState(id).messages,labels());
+      const name=this.ports.exportName?.(c.title)||ConversationMarkdownExporter.defaultFileName(c.title,'conversation');
+      await port(name,markdown);
+      return true;
+    }catch(_){return false;} // Never log receiver details, local paths or message content.
+  }
+  private async persistBeforeExport(id:string):Promise<void>{
+    try{
+      await this.runtime.checkpointConversation(id);
+      await this.ports.chats.pendingWrites();
+    }catch(_){
+      this.log('storage','chat.export.persist','');
+      throw Error(this.label('conversation_persistence_failed','无法保存对话，请重试'));
+    }
+  }
   canExportConversation():boolean{return Boolean(this.ports.exportMarkdown&&this.ports.exportLabels);}
   async exportConversation(id:string):Promise<'saved'|'cancelled'|'failed'|'unavailable'>{
     if(!this.canExportConversation())return 'unavailable';
     let saved=false;
     const ok=await this.action(async()=>{
+      await this.persistBeforeExport(id);
       const c=this.ports.chats.get(id);if(!c)throw new Error('会话不存在');
       if(!this.ports.exportMarkdown||!this.ports.exportLabels)throw new Error('导出服务尚未初始化');
       // Snapshot before the picker; later selection or streaming cannot export a different conversation.
@@ -893,6 +958,10 @@ export class FoundationController {
     if(this.browserAvailable(this.ports.chats.selectedId)){this.toggleBrowser();return true;}
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
     if(this.navigation.sheet==='none'&&this.navigation.linePages.size>0){
+      if(this.navigation.linePages.snapshot()[this.navigation.linePages.size-1]?.name==='DesktopChat'){
+        const client=this.ports.desktop,desktop=client?.snapshot();
+        if(client&&(desktop?.imageRef||desktop?.image||desktop?.imagePending)){void client.image('');return true;}
+      }
       if(this.topModelPage()?.name==='ModelProviderNew'){
         if(this.editor.state.selectionMode){this.editor.endModelSelection();return true;}
         this.editor.close();
@@ -965,6 +1034,12 @@ export class FoundationController {
   attachmentThumbnail(key:string):string{
     const id=this.ports.chats.selectedId;
     return isChatImage(key)&&this.attachmentSet(id).has(key)?this.ports.attachments?.thumbnail(id,key)||'':'';
+  }
+  async attachmentBytes(key:string):Promise<number>{
+    const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
+    if(!shelf?.bytes||!validAttachment(key)||!this.attachmentSet(id).has(key))return -1;
+    const bytes=await shelf.bytes(id,key).catch(()=>-1);
+    return this.ports.chats.selectedId===id&&this.attachmentSet(id).has(key)?bytes:-1;
   }
   async previewAttachment(key:string,offset=0,query?:DocumentQuery):Promise<AttachmentPage>{
     const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
@@ -1139,17 +1214,18 @@ export class FoundationController {
       }
     });
   }
-  async pickAttachment(kind:AttachmentKind):Promise<boolean>{
+  async pickAttachment(kind:AttachmentKind|'folder'|'path',request=''):Promise<boolean>{
     return this.action(async()=>{
       const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
       if(!shelf||!id||this.edits.has(id)||this.localSelection.active())throw Error('当前无法添加附件');
-      const selected=kind==='file'?this.ports.chats.get(id):undefined;
+      const selected=kind==='camera'||kind==='image'?undefined:this.ports.chats.get(id);
       const directory=selected?.projectId?this.ports.chats.projectFor(selected.projectId)?.directory:undefined;
-      const keys=await shelf.select(id,kind,directory);
+      const keys=kind==='folder'||kind==='path'?await shelf.selectPath?.(id,kind==='folder'?null:request,directory):await shelf.select(id,kind,directory);
+      if(!keys)throw Error('附件选择不可用');
       if(!keys.length)return;
       const old=this.pendingKeys(id);
       try{
-        if(id!==this.ports.chats.selectedId||this.navigation.screen!=='chat')throw Error('会话已变更');
+        if(id!==this.ports.chats.selectedId||this.navigation.screen!=='chat')throw Error(shelf.notice?.('state_ui_conversation_switched_selected_path_not_added_5bf91e')||'会话已变更');
         const next=old.concat(keys);checkAttachmentKeys(next);
         this.ports.drafts.setAttachments(id,next);
         if(!this.ports.chats.get(id)?.turns.length)await this.ports.chats.select(id);
@@ -1357,6 +1433,7 @@ export class FoundationController {
   async selectConversation(id: string): Promise<void> {
     await this.action(async () => {
       await this.ports.chats.select(id);
+      this.notifyFallback(id);
       // Selection, draft and model are projected from this committed identity, never a delayed page field.
       if(this.navigation.localPanel)this.search='';this.inputVersion++; this.navigation.push('chat');
     });
@@ -1367,7 +1444,7 @@ export class FoundationController {
     await this.action(async () => {
       navigated = await this.navigation.eta.notificationConversation(id, async (target) => {
         if (!this.ports.chats.get(target)) return false;
-        await this.ports.chats.select(target); this.inputVersion++; return true;
+        await this.ports.chats.select(target);this.notifyFallback(target); this.inputVersion++; return true;
       });
       if (navigated) { if(this.navigation.localPanel)this.search='';this.navigation.clearLocalPanel(); this.navigation.sheet = 'none'; this.editor.close(); }
     });
@@ -1378,17 +1455,27 @@ export class FoundationController {
     const roles=this.ports.localRoles,pages=this.navigation.linePages.snapshot();
     if(!this.localPanelAllowed()||!roles||!pages.length||!pages[pages.length-1].name.startsWith('Character'))return false;
     return this.action(async()=>{
-      const choice=this.selection(),story=await roles.story(role,usePersona);
-      await this.ports.chats.create(choice?.profileId||'','chat',story,choice?.model||'',storyGreeting(story,greetingIndex));
+      const choice=this.selection();
+      const story=await roles.story(role,usePersona).catch(()=>{
+        this.log('storage','chat.character.prepare','');
+        throw Error(this.label('ui_misc_character_prepare_failed','无法读取或保存角色设定，请重试。'));
+      });
+      try{await this.ports.chats.create(choice?.profileId||'','chat',story,choice?.model||'',storyGreeting(story,greetingIndex));}
+      catch(_){
+        this.log('storage','chat.character.save','');
+        throw Error(this.label('ui_misc_character_save_failed','无法保存角色会话设定'));
+      }
       this.navigation.clearLocalPanel();this.search='';this.inputVersion++;this.navigation.push('chat');
     });
   }
+  private explicitBlankId='';
   async newConversation(): Promise<void> {
     await this.action(async () => {
       const choice = this.selection();
       const existing=this.ports.chats.get(this.ports.chats.selectedId);
-      if(existing?.turns.length===0&&!existing.story&&!existing.projectId&&!this.ports.drafts.message(existing.id).text&&!this.pendingKeys(existing.id).length){if(this.navigation.localPanel)this.search='';this.navigation.push('chat');this.changed();return;}
+      if(existing?.turns.length===0&&!existing.story&&!existing.projectId&&!this.ports.drafts.message(existing.id).text&&!this.pendingKeys(existing.id).length){this.explicitBlankId=existing.id;if(this.navigation.localPanel)this.search='';this.navigation.push('chat');this.changed();return;}
       const conversation = await this.ports.chats.create(choice?.profileId || '', 'chat');
+      this.explicitBlankId=conversation;
       if (choice) await this.ports.chats.preferences(conversation, choice.profileId, 'chat', choice.model);
       if(this.navigation.localPanel)this.search='';this.inputVersion++; this.navigation.push('chat');
     });
@@ -1481,7 +1568,12 @@ export class FoundationController {
       if(current?.profileId!==choice.profileId||current?.preferredModel!==choice.model){
         // Running transport already captured its settings. Commit just the next turn's preference.
         await this.ports.chats.applyLocalModelPreset(id,choice.profileId,choice.model,null,stillCurrent,active);
-        this.switchedModel={chat:id,key:choice.key,run};
+        const reverted=activity?.profileId===choice.profileId&&activity.model===choice.model;
+        this.switchedModel=reverted?undefined:{chat:id,key:choice.key,run};
+        if(active&&!reverted){
+          const provider=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
+          this.feedback.show('eta_model_queued_next_turn',provider?.metadata?.find(m=>m.id===choice.model)?.name||choice.model);
+        }
       }
       this.navigation.sheet='none';this.pickerSession.cancel();
     });
@@ -1571,7 +1663,7 @@ export class FoundationController {
     const c=this.ports.chats.get(id),state=emptyChatState();
     state.input=this.ports.drafts.message(id).text;state.isStreaming=this.runtime.active(id);
     state.queuedMessages=this.queueStates.get(id)||[];state.messageEdit=this.edits.get(id)||null;
-    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
+    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,...(t.reviewFailures?{reviewFailures:t.reviewFailures}:{}),...(t.retryRounds?{retryRounds:t.retryRounds}:{}),...(t.waitingNetwork?{waitingNetwork:true}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
     state.messages=foundationChatMessages(rows);
     for(const turn of c?.turns||[]){if(!turn.deletedUser)state.history.push(conversationMessage('user',turn.request));if(turn.reply&&!turn.deletedAssistant)state.history.push(conversationMessage('assistant',turn.reply));}
     state.journal=state.history;return state;
@@ -1598,29 +1690,44 @@ export class FoundationController {
     const head=state.queuedMessages[0];
     if(head?.attachments?.length){
       this.queueState(id,Queue.clearInterruptFlags(state));
+      if(head.attachments.some(isChatImage))this.feedback.show('chat_queue_steer_images_deferred');
       return;
     }
     this.queueState(id,state);
     if(!this.runtime.acceptsSupplement(id))this.runtime.stop(id,undefined,false);
   }
-  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[],voiceTurn?:VoiceTurn):Promise<void>{
+  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[],voiceTurn?:VoiceTurn,retryModelKey?:string,rewrite=false):Promise<void>{
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
-    const choice=this.selection(id);if(!choice)throw new Error('先在“模型服务”添加服务，再选择聊天模型');
+    // Resolve only enabled models, after any destructive history prompt.
+    // Prepare attachments against that exact model before updating the chat.
+    const retryModel=retryModelKey?this.regenerationModel(retryModelKey):undefined;
+    if(retryModelKey&&!retryModel)throw Error('模型已移除或未启用，请重新选择');
+    const choice:ModelChoice|undefined=retryModel?{key:retryModel.id,profileId:retryModel.providerId,
+      provider:retryModel.providerName,model:retryModel.modelId}:this.selection(id);
+    if(!choice)throw Error(this.label('state_ui_please_configure_the_model_provider_and_model_fi_a36e15','请先配置模型提供商和模型'));
     const profile=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
     const vision=profile?.metadata?.find(m=>m.id===choice.model)?.vision!==false;
     if(keys.length&&!this.ports.attachments)throw Error('附件不可用');
     const prior:string[]=[];
     for(const turn of this.ports.chats.get(id)?.turns||[]){
+      if(turn.waitingNetwork)continue;
       if(reviseFromTurnId&&turn.id===reviseFromTurnId)break;
       for(const key of turn.attachments||[])if(validAttachment(key)&&!isChatImage(key))prior.push(key);
     }
     const input=(keys.length||prior.length)&&this.ports.attachments?await prepareAttachments(this.ports.attachments,id,keys,vision,profile?.protocol==='anthropic',prior):undefined;
     const before=reviseFromTurnId?this.attachmentSet(id):undefined;
-    await this.ports.chats.preferences(id,choice.profileId,'chat',choice.model);
+    if(retryModel&&this.selection(id)?.key!==retryModel.id){
+      const available=():boolean=>this.ports.chats.selectedId===id&&!!this.regenerationModel(retryModel.id);
+      await this.ports.chats.applyLocalModelPreset(id,choice.profileId,choice.model,null,available);
+      if(!available()||this.selection(id)?.key!==retryModel.id)throw Error('模型切换失败，请稍后重试');
+    }else{
+      await this.ports.chats.preferences(id,choice.profileId,'chat',choice.model);
+    }
     // Stop/background may occur while the durable model preference write is pending.
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     if(voiceTurn&&(this.voice.waiting()!==voiceTurn||id!==this.voiceOwner()))return;
-    const run=this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id);
+    if(!this.isForeground)throw Error(this.label('capability_background_failed','无法开始后台任务，请回到 PANG 后重试'));
+    const run=this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id,rewrite);
     if(voiceTurn)voiceTurn.run=run;
     await this.runtime.admitted(id);
     if(before)await this.discardUnused(id,before);
@@ -1670,6 +1777,8 @@ export class FoundationController {
       await this.submit(conversation,instruction);
       if(this.ports.drafts.message(conversation).text===instruction)this.ports.drafts.setMessage(conversation,'');
       this.inputVersion++;await this.flush();started=true;
+      // A failed shortcut-order write must never make a started task look retryable.
+      try{await this.ports.savedTasks?.markRun(id,revision);}catch(_){this.log('ui','recent order unavailable');}
     });
     return started;
   }
@@ -1702,7 +1811,12 @@ export class FoundationController {
       }else{
         const edit=this.edits.get(id),target=edit?this.revisionTarget(id,edit.targetMessageId,'regenerate'):null;
         if(edit&&!target)throw new Error('要编辑的消息不存在');
-        await this.submit(id,text,target?.turnId||'',undefined,keys,voiceTurn);
+        const chat=this.ports.chats.get(id),waiting=target&&chat?.turns.some(turn=>turn.id===target.turnId&&turn.waitingNetwork);
+        if(!voiceTurn&&!chat?.story&&(!edit||waiting)&&this.networkMissing(id)){
+          const previous=this.attachmentSet(id);
+          await this.ports.chats.waitForNetwork(id,text.trim()?text:attachmentLabel(keys[0]),keys,target?.turnId);
+          this.runtime.forget(id);this.editAttachments.delete(id);await this.discardUnused(id,previous);
+        }else await this.submit(id,text,target?.turnId||'',undefined,keys,voiceTurn);
         if(voiceTurn&&!voiceTurn.run)return;
         this.edits.delete(id);this.editAttachments.delete(id);
       }
@@ -1736,6 +1850,8 @@ export class FoundationController {
         // Only a user's explicit cancel is a stop. A timeout, malformed
         // summary or failed durable write remains visible as a failure.
         attempt.problem=attempt.cancelled?'stopped':'failed';
+        if(attempt.interrupted)this.feedback.show('ui_misc_compaction_interrupted');
+        else if(attempt.cancelled)this.feedback.show('ui_misc_compaction_stopped');
         if(!attempt.cancelled)this.log('chat','上下文压缩未完成，原始上下文已保留。');
       }
     });
@@ -1801,6 +1917,8 @@ export class FoundationController {
     // preceding prompt when resolving an edit or regeneration boundary.
     const stored=this.ports.chats.get(id);
     if(stored?.turns.some(t=>t.deletedUser&&(messageId===t.id+'-assistant'||messageId===t.id+'-user')))return null;
+    const pending=stored?.turns.find(t=>t.waitingNetwork&&t.id+'-user'===messageId);
+    if(pending)return {conversationId:id,messageId,turnId:pending.id,laterTurns:0,kind};
     const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary)return null;
     const turn=stored?.turns.find(t=>t.id+'-user'===boundary.userMessage.id);if(!turn)return null;
     return {conversationId:id,messageId,turnId:turn.id,laterTurns:boundary.laterTurnCount,kind};
@@ -1820,7 +1938,18 @@ export class FoundationController {
       this.ports.drafts.setMessage(id,original);this.inputVersion++;this.changed();
       return;
     }
-    const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary||boundary.userMessage.id!==messageId)return;
+    const waiting=chat?.turns.find(t=>t.waitingNetwork&&t.id+'-user'===messageId);
+    if(waiting){
+      this.editAttachments.set(id,waiting.attachments?.slice()||[]);
+      this.edits.set(id,{targetMessageId:messageId,previousInput:this.ports.drafts.message(id).text,previousImages:[],previousFileReferences:[],hasLaterTurns:false,preserveFollowingMessages:false});
+      this.ports.drafts.setMessage(id,waiting.request);this.inputVersion++;this.changed();return;
+    }
+    const boundary=Revision.boundary(this.etaState(id),messageId);
+    if(!boundary||boundary.userMessage.id!==messageId){
+      if(!boundary&&this.snapshot().chat.earlierTurns)this.feedback.show('conversation_load_turn_start');
+      return;
+    }
+    if(boundary.contextWasCompacted||revisionWasCompacted(chat,messageId))this.feedback.show('state_ui_the_earlier_context_has_been_compressed_and_will_cf6c86');
     this.editAttachments.set(id,this.ports.chats.get(id)?.turns.find(t=>t.id+'-user'===boundary.userMessage.id)?.attachments?.filter(validAttachment)||[]);
     this.edits.set(id,{targetMessageId:boundary.userMessage.id,previousInput:this.ports.drafts.message(id).text,previousImages:[],previousFileReferences:[],hasLaterTurns:boundary.laterTurnCount>0,preserveFollowingMessages:false});
     this.ports.drafts.setMessage(id,boundary.userMessage.content);this.inputVersion++;this.changed();
@@ -1849,11 +1978,99 @@ export class FoundationController {
     if(durable.length!==1||live.length>1)return false;
     return failedNoticeRetryEligible(expectedConversationId,selectedId,allowed,noticeId,row,live[0]??durable[0]);
   }
-  async requestMessageMutation(messageId:string,kind:'delete'|'regenerate'):Promise<void>{
+  private actionAvailable(owner:string):boolean{
+    return !!owner&&owner===this.ports.chats.selectedId&&!this.runtime.active(owner)&&!this.localSelection.active()&&
+      !this.edits.has(owner)&&!this.mutation&&!this.paneMutation&&!this.queuedHandoffs.has(owner)&&this.compactions?.phase(this.ports.chats.get(owner))!=='manual';
+  }
+  async chooseCandidate(owner:string,message:string,expected:string,index:number):Promise<void>{
+    if(!this.actionAvailable(owner)||!message.endsWith('-assistant'))return;
+    await this.action(()=>this.ports.chats.chooseStoryReply(owner,message.slice(0,-10),expected,index));
+  }
+  private networkMissing(owner:string):boolean{
+    if(!this.ports.network)return false;
+    const choice=this.selection(owner),profile=this.ports.profiles.document.profiles.find(p=>p.id===choice?.profileId);
+    return !!profile&&requiresNetwork(profile.baseUrl)&&!this.ports.network.online();
+  }
+  async confirmWaiting(owner:string,marker:string):Promise<void>{
+    if(!this.actionAvailable(owner)||this.networkMissing(owner))return;
+    const chat=this.ports.chats.get(owner);
+    if(!chat||chat.story)return;
+    const row=chat.turns.find(turn=>turn.waitingNetwork&&waitingMarker(turn.id)===marker);
+    if(!row)return;
+    const shown=this.snapshot().chat.messages,at=shown.findIndex(m=>m.id===marker&&m.kind==='notice'&&m.code==='Marker');
+    if(at<=0||shown[at-1].id!==row.id+'-user'||shown[at-1].kind!=='user')return;
+    await this.action(async()=>{
+      if(this.networkMissing(owner)||!this.actionAvailable(owner))return;
+      await this.submit(owner,row.request,row.id,undefined,row.attachments||[]);
+    });
+  }
+  canReviewInterrupted(owner:string,message:string):boolean{
+    if(this.busy||!this.actionAvailable(owner)||this.ports.drafts.message(owner).attachments?.length)return false;
+    const chat=this.ports.chats.get(owner),turn=chat?.turns[chat.turns.length-1];
+    if(!chat||chat.story||chat.id.startsWith('archive-')||!turn||turn.id+'-notice'!==message||turn.mode!=='chat')return false;
+    return !turn.waitingNetwork&&turn.status==='interrupted'||turn.status==='failed'&&(!!turn.reply.trim()||!!turn.steps.length);
+  }
+  async reviewInterrupted(owner:string,message:string,prompt:string):Promise<void>{
+    if(!prompt.trim()||!this.canReviewInterrupted(owner,message)||this.networkMissing(owner))return;
+    // This is a fresh explicit question. Do not replay a tool plan, rewrite
+    // old turns, clear draft text or feed persisted tool arguments to a model.
+    await this.action(async()=>{await this.submit(owner,prompt);});
+  }
+  async recheckAnswer(owner:string,message:string,prompt:string):Promise<void>{
+    if(!prompt.trim()||!this.actionAvailable(owner)||!canRecheck(this.ports.chats.get(owner),message))return;
+    await this.action(async()=>{
+      if(this.actionAvailable(owner)&&canRecheck(this.ports.chats.get(owner),message))await this.submit(owner,prompt);
+    });
+  }
+  async branchAnswer(owner:string,message:string,baseTitle:string):Promise<'saved'|'failed'|'unavailable'>{
+    const source=this.ports.chats.get(owner);
+    if(this.busy||!this.actionAvailable(owner)||!source||branchPoint(source,message)<0)return 'unavailable';
+    const revision=this.ports.chats.contentRevision,id=this.ports.uuid(),shelf=this.ports.attachments;
+    const copied:string[]=[];
+    let unavailable=false;
+    const ok=await this.action(async()=>{
+      try{
+        await this.ports.drafts.flush();
+        await this.ports.chats.branchFrom(owner,message,id,baseTitle,revision,async keys=>{
+          if(!shelf?.fork)throw Error('branch-unavailable');
+          for(const key of keys){
+            if(!validAttachment(key))throw Error('branch-unavailable');
+            await shelf.fork(owner,id,key);copied.push(key);
+          }
+        });
+      }catch(error){
+        unavailable=error instanceof Error&&error.message==='branch-unavailable';
+        if(shelf)for(const key of copied)await shelf.remove(id,key).catch(()=>{this.log('storage','branch.rollback');});
+        throw Error(unavailable?'无法从此处分支：仅支持上下文完整且工具调用已结束的轮次。':'创建分支失败，原对话已保留，请重试。');
+      }
+      this.inputVersion++;this.navigation.push('chat');
+    });
+    return ok?'saved':unavailable?'unavailable':'failed';
+  }
+  regenerationPicker():AgentModelPickerUiState{
+    const choice=this.selection();
+    const result=projectModelPicker(foundationPickerProviders(this.ports.profiles.document.profiles),choice?.profileId??null,choice?.key??null);
+    result.isChanging=!!this.pickerSession.pendingId;
+    return result;
+  }
+  private regenerationModel(key:string):AgentModelOptionUi|undefined{
+    const picker=this.regenerationPicker();
+    if(!picker.isChanging)for(const group of picker.providerGroups){
+      const option=group.models.find(model=>model.id===key);
+      if(option)return option;
+    }
+    return undefined;
+  }
+  async requestMessageMutation(messageId:string,kind:'delete'|'regenerate',modelKey?:string):Promise<void>{
     if(this.localSelection.active()||this.mutation||this.paneMutation)return;
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
-    this.mutation=this.revisionTarget(id,messageId,kind);this.changed();
-    if(this.mutation?.kind==='regenerate'&&this.mutation.laterTurns===0)await this.confirmMessageMutation();
+    if(modelKey&&(kind!=='regenerate'||!this.regenerationModel(modelKey)))return;
+    this.mutation=this.revisionTarget(id,messageId,kind);
+    if(!this.mutation&&this.snapshot().chat.earlierTurns)this.feedback.show('conversation_load_turn_start');
+    if(this.mutation&&modelKey)this.mutation.modelKey=modelKey;
+    this.changed();
+    if(this.mutation?.kind==='regenerate'&&(this.mutation.laterTurns===0||
+      (messageId.endsWith('-assistant')&&!!this.ports.chats.get(id)?.story)))await this.confirmMessageMutation();
   }
   dismissMessageMutation():void{this.mutation=null;this.changed();}
   async confirmMessageMutation():Promise<void>{
@@ -1863,11 +2080,18 @@ export class FoundationController {
       if(target.conversationId!==this.ports.chats.selectedId||this.runtime.active(target.conversationId))throw new Error('会话状态已改变，请重新选择消息');
       const fresh=this.revisionTarget(target.conversationId,target.messageId,target.kind);
       if(!fresh||fresh.turnId!==target.turnId||fresh.laterTurns!==target.laterTurns)throw new Error('消息状态已改变，请重新选择');
+      const waiting=this.ports.chats.get(target.conversationId)?.turns.some(t=>t.id===target.turnId&&t.waitingNetwork);
+      if(waiting&&target.kind==='regenerate')return;
       if(target.kind==='regenerate'){
         const turn=this.ports.chats.get(target.conversationId)?.turns.find(t=>t.id===target.turnId);if(!turn)throw new Error('消息不存在');
-        await this.submit(target.conversationId,turn.request,target.turnId,undefined,turn.attachments?.filter(validAttachment));
+        if(revisionWasCompacted(this.ports.chats.get(target.conversationId),target.turnId+'-user')){
+          this.feedback.show('state_ui_the_earlier_context_has_been_compressed_and_will_cf6c86');
+        }
+        await this.submit(target.conversationId,turn.request,target.turnId,undefined,
+          turn.attachments?.filter(validAttachment),undefined,target.modelKey,
+          target.messageId===turn.id+'-assistant'&&!!this.ports.chats.get(target.conversationId)?.story);
       }else{
-        const revised=Revision.deleteFromTurn(this.etaState(target.conversationId),target.messageId);if(!revised)throw new Error('消息不存在');
+        const revised=Revision.deleteFromTurn(this.etaState(target.conversationId),target.messageId);if(!waiting&&!revised)throw new Error('消息不存在');
         const keys=this.attachmentSet(target.conversationId);
         await this.ports.chats.truncateFrom(target.conversationId,target.turnId);await this.forgetAttachments(target.conversationId,keys);this.runtime.forget(target.conversationId);
         if(!this.ports.chats.selectedId)await this.ports.chats.create(this.ports.profiles.document.selectedId,'chat');this.inputVersion++;
@@ -1937,7 +2161,14 @@ export class FoundationController {
       const expected=this.promptOnForeground;this.promptOnForeground='';
       if(expected===this.voiceOwner())this.voice.prompt(expected,this.voiceView().preferences.engine);
     }
-    if(!value){this.titles?.cancel();this.compactions?.cancel();}
+    if(!value){
+      this.titles?.cancel();
+      if(this.manualCompaction&&!this.manualCompaction.cancelled&&
+        this.compactions?.phase(this.ports.chats.get(this.manualCompaction.id))==='manual'){
+        this.manualCompaction.interrupted=true;
+      }
+      this.compactions?.cancel();
+    }
     this.ports.scheduled?.foreground(value);
     if(value&&this.navigation.linePages.snapshot().some(page=>page.name==='EvidenceStorage'))void this.ports.storageCleanup?.refresh();
     if(!value&&this.localSelection.clear())this.changed();

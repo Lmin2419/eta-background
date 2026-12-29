@@ -1,0 +1,136 @@
+{
+  "name": "chat49-workbench",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 16
+    },
+    {
+      "expectMissing": {
+        "id": "home-example-phones"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "workbench49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "workbench49"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "eta-send"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 28
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-new",
+        "enabled": true
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-new"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "home-recent"
+      },
+      "timeout": 16
+    },
+    {
+      "expect": {
+        "text": "workbench49",
+        "within": {
+          "id": "home-recent"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "home-example-phones"
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "workbench"
+    },
+    {
+      "tap": {
+        "id": "home-example-phones"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "搜索并比较两款手机"
+      },
+      "timeout": 16
+    },
+    {
+      "expectMissing": {
+        "id": "home-example-phones"
+      }
+    },
+    {
+      "screenshot": "example-draft"
+    },
+    {
+      "tap": {
+        "text": "workbench49",
+        "within": {
+          "id": "home-recent"
+        }
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "reopened"
+    }
+  ]
+}

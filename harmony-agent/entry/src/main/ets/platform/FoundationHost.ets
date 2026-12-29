@@ -3,6 +3,7 @@ import { RuntimeHealth } from './RuntimeHealth';
 import { DesktopNotices } from './DesktopNotices';
 import { UsageLedger } from '../core/pang/model/usageLedger';
 import { compactUsageCount } from '../core/pang/model/usagePresentation';
+import { ChatNetwork } from './pang/ChatNetwork';
 import { chatBrowserActions } from '../core/pang/tools/chatBrowserActions';
 import { chatSkills } from '../core/pang/tools/chatSkills';
 import { UserSkills } from '../core/pang/tools/userSkills';
@@ -44,6 +45,7 @@ import { ExportLabels } from '../core/eta/conversationMarkdownExporter';
 import { SystemNoticeCode } from '../core/eta/model/conversation';
 import { EtaAppearance } from './EtaAppearance';
 import { HarmonyBackup } from './HarmonyBackup';
+import { shareConversationDocument } from './ShareDevice';
 import { EtaConversations } from './EtaConversations';
 import { bundleManager, common, Want } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
@@ -151,6 +153,7 @@ export class FoundationHost {
         prompt.showToast({message:$r('app.string.usage_alert_toast',amount),duration:3500});
       },(stage:string)=>this.controller?.log('chat',stage)),
       claimStartupCrash:()=>RuntimeHealth.claimStartupCrash(),
+      network:new ChatNetwork(),
       approveMemory:approveFor,
       reminders,
       cloudSpeech,voice:new HarmonyVoiceDevice(context,cloudVoice),
@@ -193,6 +196,7 @@ export class FoundationHost {
         },approve,visible,async():Promise<string>=>{
           const turns=chats.get(id)?.turns||[];
           for(let i=turns.length-1;i>=0;i--){
+            if(turns[i].waitingNetwork)continue;
             const photos=(turns[i].attachments||[]).filter((key:string)=>isChatImage(key));
             if(photos.length)return (await attachments.read(id,photos[photos.length-1],0,0,4*1024*1024)).image||'';
           }
@@ -224,9 +228,11 @@ export class FoundationHost {
       language:():string=>i18n.System.getAppPreferredLanguage(),
       setLanguage:(language:string):void=>{i18n.System.setAppPreferredLanguage(language);if(language!=='default')context.getApplicationContext().setLanguage(language);},
       exportName:(title:string):string=>etaConversations.fileName(title),
+      chatText:(name:string):string=>context.resourceManager.getStringByNameSync(name),
       paneDate:():PaneDateContext=>etaConversations.dateContext(),exportLabels:():ExportLabels=>etaConversations.labels(),
       noticeSearch:(query:string):SystemNoticeCode[]=>etaConversations.noticeSearch(query),
       backup:new HarmonyBackup(context,db),
+      shareMarkdown:(name:string,markdown:string):Promise<void>=>shareConversationDocument(context,name,markdown),
       exportMarkdown:(name:string,markdown:string):Promise<boolean>=>etaConversations.exportMarkdown(name,markdown),
       projectDirectory:new ProjectDirectories(context,diagnostics),
       chats, profiles, drafts, uuid, diagnostics,runtimePreferences:this.runtimePreferences,appearance:this.appearance.repository,

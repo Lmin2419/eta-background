@@ -12,8 +12,26 @@ export function modelNetworkFailure(code:number):Error {
   return new Error('模型请求失败'+(Number.isInteger(code)?'（错误码 '+code+'）':'')+'，请检查网络、证书和接口地址；不自动跟随重定向');
 }
 
+/** RetryAfter37 accepts delta-seconds and RFC 1123 dates, never body text. */
+export function retryAfterMs(headers:unknown,now=Date.now()):number|undefined{
+  const values=object(headers);
+  if(!values)return;
+  const keys=Object.keys(values).filter(k=>k.toLowerCase()==='retry-after');
+  if(keys.length!==1)return;
+  const header=values[keys[0]];
+  if(typeof header!=='string')return;
+  const value=header.trim();
+  if(/^[0-9]+$/.test(value)){
+    const delay=Number(value)*1000;
+    return Number.isSafeInteger(delay)?delay:undefined;
+  }
+  if(!/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [0-9]{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} (GMT|[+-][0-9]{4})$/i.test(value))return;
+  const date=Date.parse(value);
+  return Number.isFinite(date)?Math.max(0,date-now):undefined;
+}
+
 /** An explicit billing code is stronger than HTTP 429. Free text never becomes evidence of billing. */
-export function modelHttpFailure(status:number,body:string):AgentModelFailure {
+export function modelHttpFailure(status:number,body:string,delay?:number):AgentModelFailure {
   let billing=false;
   if(body.length<=65536){
     try{
@@ -27,7 +45,8 @@ export function modelHttpFailure(status:number,body:string):AgentModelFailure {
   if(status>=500&&status<600&&!failure.retryable&&failure.code==='HTTP_'+status){
     return new AgentModelFailure('MODEL_OUTAGE',false,'服务商暂时不可用，请稍后重试。');
   }
-  return failure;
+  return failure.retryable&&delay!==undefined?
+    new AgentModelFailure(failure.code,true,failure.message,delay):failure;
 }
 
 /** NetworkKit may deliver a whole error document before returning requestInStream's HTTP status.
@@ -35,6 +54,8 @@ export function modelHttpFailure(status:number,body:string):AgentModelFailure {
  * SSE stays live. On failure the buffered body is used only to classify it, never displayed. */
 export class ModelHttpStream {
   private statusCode=0;
+  private retryAfter?:number;
+  headers(value:unknown):void{this.retryAfter=retryAfterMs(value);}
   private pending='';
   private stream=false;
   private ended=false;
@@ -62,7 +83,7 @@ export class ModelHttpStream {
   }
   private finish():boolean {
     if(!this.statusCode||!this.ended)return false;
-    if(this.statusCode<200||this.statusCode>=300)throw modelHttpFailure(this.statusCode,this.pending);
+    if(this.statusCode<200||this.statusCode>=300)throw modelHttpFailure(this.statusCode,this.pending,this.retryAfter);
     if(!this.stream&&this.pending)this.deliver(this.pending);
     this.pending='';
     return true;

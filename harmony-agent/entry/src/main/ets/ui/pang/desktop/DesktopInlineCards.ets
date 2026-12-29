@@ -1,5 +1,6 @@
 // Ported from DesktopInlineCards.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { StatusRing } from '../../eta/components/StatusRing';
 import { DeskCommand } from '../../../core/pang/desktop/desktopInline';
 import { DeskApproval } from '../../../core/pang/desktop/desktopClient';
 import { sessionElapsed } from './DesktopUsageDetails';
@@ -43,7 +44,7 @@ export struct DesktopRunStrip {
   aboutToDisappear():void{clearInterval(this.timer);}
   build(){
     Row({space:8}){
-      LoadingProgress().width(14).height(14).color($r('app.color.pang_on_accent_soft'))
+      StatusRing({diameter:14,announce:false})
       Text(){
         if(this.waiting){
           Span($r('app.plural.desktop_subagents_working',this.waiting,this.waiting))
@@ -73,10 +74,7 @@ export struct DesktopApprovalCard {
   build(){
     Column({space:10}){
       Row({space:8}){
-        Stack(){
-          Circle().width(16).height(16).fill($r('app.color.pang_attention'))
-          Text('!').fontSize(12).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_on_accent'))
-        }.width(16).height(16).accessibilityLevel('no')
+        StatusRing({status:'Attention'})
         Text($r('app.string.desktop_approval_title',this.card.tool)).fontSize(T.Subhead)
           .fontColor($r('app.color.pang_text_primary')).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
       }.width('100%')

@@ -172,7 +172,7 @@ export struct MarkdownTextView {
           .fontColor(this.spanColor(span))
           .decoration({type:span.strike?TextDecorationType.LineThrough:this.isLink(span)?TextDecorationType.Underline:TextDecorationType.None})
           .textBackgroundStyle({color:span.code&&span.visible?$r('app.color.eta_markdown_inline_code'):$r('app.color.eta_transparent'),radius:S.Dp2})
-          .onClick(()=>{this.link(span);})
+          .onClick(this.isLink(span)?()=>{this.link(span);}:undefined)
         }
       },(span:CitationSpan)=>span.key)
     }.fontSize(this.fontSizeValue).lineHeight(this.lineHeightValue).textAlign(this.textAlignment)

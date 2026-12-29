@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/CommunityCatalogScreens.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { EtaListSkeleton } from '../../components/EtaSkeleton';
 import { TypedText } from '../../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
 import { intl,i18n } from '@kit.LocalizationKit';
@@ -117,7 +118,7 @@ export struct CommunityCatalogScreen {
     ListItem(){ProviderSection({title:$r('app.string.eta_catalog_status'),content:() => { this.status(); }})}
     ListItem(){EtaPreferenceGroupTitle({title:$r('app.string.catalog_i18n_importable_providers',this.visibleCount)})}
     if(!this.state.catalog.info&&this.state.catalog.loading){
-      ListItem(){LoadingProgress().width(S.Dp28).height(S.Dp28).margin(S.Dp40)}
+      ListItem(){EtaListSkeleton().padding({left:16,right:16})}
     }else if(!this.visibleCount){
       ListItem(){
         ListEmptyState({title:this.state.catalog.info?$r('app.string.eta_catalog_empty'):$r('app.string.catalog_i18n_empty_no_catalog'),
@@ -193,7 +194,7 @@ export struct CommunityCatalogProviderScreen {
     if(!this.state.catalog.selection){
       ListItem(){
         if(this.state.catalog.loading){
-          LoadingProgress().width(S.Dp28).height(S.Dp28).margin(S.Dp40)
+          EtaListSkeleton().padding({left:16,right:16})
         }else{
           ListEmptyState({title:$r('app.string.catalog_i18n_provider_not_found'),
             summary:$r('app.string.catalog_i18n_provider_not_found_summary'),hasAction:true,action:()=>{this.goBack();}})

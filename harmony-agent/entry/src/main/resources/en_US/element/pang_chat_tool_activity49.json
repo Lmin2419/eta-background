@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "subagent_group_active_count",
+      "value": "%1$d active"
+    },
+    {
+      "name": "subagent_group_completed",
+      "value": "Ran %1$d subagents"
+    },
+    {
+      "name": "subagent_group_running",
+      "value": "Running %1$d subagents in parallel"
+    },
+    {
+      "name": "terminal_exit_code_badge",
+      "value": "Exit %1$d"
+    }
+  ]
+}

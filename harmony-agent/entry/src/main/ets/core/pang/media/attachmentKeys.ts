@@ -8,7 +8,7 @@ const keyPattern=/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 export function attachmentKey(uuid:string,label:string,photo=false):string {
   const safe=label.split(/[\\/]/).pop()?.replace(/[\u0000-\u001f\u007f-\u009f]/g,'').trim()||'file.bin';
   const original=safe.match(/\.([a-zA-Z0-9]{1,12})$/)?.[1].toLowerCase()||'bin';
-  const ext=photo&&!imageExts.includes(original)?'jpg':original;
+  const ext=photo&&!imageExts.includes(original)?'jpg':original==='folder49'?'bin':original;
   const prefix=uuid+'.'+ext+'~';
   const key=prefix+safe.slice(0,Math.min(90,128-prefix.length)).replace(/[\ud800-\udbff]$/,'');
   if(!validAttachment(key))throw Error('附件标识无效');

@@ -52,3 +52,22 @@ test('tool outputs retain metadata, full text, file changes and diff use the cor
   assert.equal(peer.all('changes.diff')[0].index,0);
   assert.equal(peer.all('changes.diff')[0].seq,2);
 });
+
+test('an unavailable desktop image can retry the same reference without displaying stale bytes',async t=>{
+  const peer=new DeskPeer();t.after(()=>peer.client.stop());
+  peer.snapshot.items=[{seq:1,k:'user',imageRefs:[{attachmentId:'first'},{attachmentId:'second'}]}];
+  let fail=false;
+  peer.reply=r=>r.op==='attachments.image'?{mediaType:'image/png',data:fail?'invalid!':'YQ=='}:undefined;
+  const client=await peer.open(['image-preview']);
+  const [a,b]=client.snapshot().items[0].images;
+  await client.image(a);assert.equal(client.snapshot().image,'data:image/png;base64,YQ==');
+  fail=true;await client.image(b);
+  assert.equal(client.snapshot().image,'');assert.equal(client.snapshot().imageRef,b);
+  assert.equal(client.snapshot().imagePending,false);
+  fail=false;await client.image(client.snapshot().imageRef!);
+  assert.equal(client.snapshot().image,'data:image/png;base64,YQ==');
+  assert.equal(client.snapshot().error,'');
+  await client.image('');assert.equal(client.snapshot().imageRef,undefined);
+  assert.equal(client.snapshot().image,'');
+  assert.deepEqual(peer.all('attachments.image').map(r=>r.ref),[{attachmentId:'first'},{attachmentId:'second'},{attachmentId:'second'}]);
+});

@@ -1,5 +1,6 @@
 // Ported from ui/app/hub/ChatHubTab.kt (RunningStrip) @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { StatusRing } from '../../eta/components/StatusRing';
 import { HomeRun } from '../../../core/pang/shell/homeRunning';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 
@@ -17,7 +18,7 @@ export struct HomeRunningStrip {
   build(){
     Button({type:ButtonType.Normal}){
       Row(){
-        LoadingProgress().width(18).height(18).color($r('app.color.pang_accent')).margin({right:10})
+        StatusRing({diameter:18,announce:false}).margin({right:10})
         Column(){
           Text($r('app.string.hub_running_title',this.item.task.title)).fontSize(T.RowTitle)
             .fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})

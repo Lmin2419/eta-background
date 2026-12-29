@@ -1,0 +1,185 @@
+{
+  "name": "chat49-regenerate-model",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 2100,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "answer99"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "answer99"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true,
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "longPress": {
+        "contains": "这是预览数据。",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-answer-select-text",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-answer-models",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-answer-models"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "换模型重答"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-示例推理模型"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "regenerate-menu"
+    },
+    {
+      "tap": {
+        "id": "chat-regenerate-option-示例推理模型"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "示例推理模型"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true,
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "screenshot": "regenerated"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "text": "answer99",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "answer99",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "示例推理模型"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true,
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    }
+  ]
+}
