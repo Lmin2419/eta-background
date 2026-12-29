@@ -143,7 +143,8 @@ export class FoundationChatRuntime {
         // A failed local memory read must not block the message or offer a write against an unknown version.
         const memory=await this.memory?.(conversationId,snapshot.contextWindow??null,enabled,conversation.story?.characterId||'').catch(()=>undefined);
         const local=memory?.tools?combineChatTools(provided?[provided,memory.tools]:[memory.tools]):provided;
-        const character=conversation.story?storyGuidance(conversation.story,await this.plotMemory(conversation.story.characterId).catch(()=>'')):'';
+        const character=conversation.story?storyGuidance(conversation.story,await this.plotMemory(conversation.story.characterId).catch(()=>''),
+          context.messages,text,snapshot.contextWindow??undefined):'';
         if(stopped)throw new Error('CANCELLED');
         const guidance=[project,character,memory?.guidance,this.skills()].filter(Boolean).join('\n\n');
         if(guidance&&snapshot.systemPrompt?.trim())snapshot.systemPrompt=snapshot.systemPrompt.trim()+'\n\n'+guidance;

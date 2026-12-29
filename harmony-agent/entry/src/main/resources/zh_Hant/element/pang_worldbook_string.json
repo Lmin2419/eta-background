@@ -1,0 +1,180 @@
+{
+  "string": [
+    {
+      "name": "character_worldbook_section",
+      "value": "世界書"
+    },
+    {
+      "name": "character_worldbook_embedded",
+      "value": "內嵌世界書"
+    },
+    {
+      "name": "character_worldbook_collapse",
+      "value": "收合"
+    },
+    {
+      "name": "character_worldbook_expand_edit",
+      "value": "展開編輯"
+    },
+    {
+      "name": "character_worldbook_summary_format",
+      "value": "%1$s · %2$s"
+    },
+    {
+      "name": "character_worldbook_name_label",
+      "value": "世界書名稱"
+    },
+    {
+      "name": "character_worldbook_scan_depth_label",
+      "value": "掃描最近訊息數（留空使用預設值）"
+    },
+    {
+      "name": "character_worldbook_token_budget_label",
+      "value": "Token 預算（留空自動分配）"
+    },
+    {
+      "name": "character_worldbook_recursive_title",
+      "value": "遞迴比對"
+    },
+    {
+      "name": "character_worldbook_recursive_summary",
+      "value": "使用已比對條目的內容繼續尋找相關條目"
+    },
+    {
+      "name": "character_worldbook_entries_section",
+      "value": "條目"
+    },
+    {
+      "name": "character_worldbook_entry_default_title",
+      "value": "條目 %1$d"
+    },
+    {
+      "name": "character_worldbook_entry_disabled",
+      "value": "已停用"
+    },
+    {
+      "name": "character_worldbook_entry_skipped",
+      "value": "已略過：%1$s"
+    },
+    {
+      "name": "character_worldbook_entry_always_in_context",
+      "value": "始終參與上下文"
+    },
+    {
+      "name": "character_worldbook_entry_no_keys",
+      "value": "尚未設定觸發關鍵詞"
+    },
+    {
+      "name": "character_worldbook_add_entry",
+      "value": "新增條目"
+    },
+    {
+      "name": "character_worldbook_entry_unsupported_notice",
+      "value": "此條目暫不參與比對：%1$s"
+    },
+    {
+      "name": "character_worldbook_field_content",
+      "value": "內容"
+    },
+    {
+      "name": "character_worldbook_entry_title_label",
+      "value": "條目標題"
+    },
+    {
+      "name": "character_worldbook_group_trigger",
+      "value": "觸發"
+    },
+    {
+      "name": "character_worldbook_primary_keys_label",
+      "value": "主關鍵詞（每行一個）"
+    },
+    {
+      "name": "character_worldbook_secondary_keys_label",
+      "value": "次級關鍵詞（每行一個）"
+    },
+    {
+      "name": "character_worldbook_selective_title",
+      "value": "同時比對次級關鍵詞"
+    },
+    {
+      "name": "character_worldbook_group_insertion",
+      "value": "插入"
+    },
+    {
+      "name": "character_worldbook_constant_title",
+      "value": "常駐上下文"
+    },
+    {
+      "name": "character_worldbook_before_char_title",
+      "value": "放在角色設定之前"
+    },
+    {
+      "name": "character_worldbook_before_char_summary",
+      "value": "關閉時放在角色設定之後"
+    },
+    {
+      "name": "character_worldbook_insertion_order_label",
+      "value": "插入順序"
+    },
+    {
+      "name": "character_worldbook_remove_entry",
+      "value": "移除條目"
+    },
+    {
+      "name": "character_list_separator_semicolon",
+      "value": "；"
+    },
+    {
+      "name": "character_list_separator_comma",
+      "value": "、"
+    },
+    {
+      "name": "world_reason_regex",
+      "value": "正規表示式關鍵字"
+    },
+    {
+      "name": "world_reason_decorator",
+      "value": "世界書裝飾器"
+    },
+    {
+      "name": "world_reason_position",
+      "value": "特殊插入位置"
+    },
+    {
+      "name": "world_reason_selective",
+      "value": "進階次級比對"
+    },
+    {
+      "name": "world_reason_probability",
+      "value": "機率觸發"
+    },
+    {
+      "name": "world_reason_group",
+      "value": "條目分組"
+    },
+    {
+      "name": "world_reason_timing",
+      "value": "時序觸發"
+    },
+    {
+      "name": "world_reason_extended",
+      "value": "擴充比對條件"
+    },
+    {
+      "name": "world_reason_trigger",
+      "value": "指定生成類型"
+    },
+    {
+      "name": "world_reason_script",
+      "value": "指令碼自動化"
+    },
+    {
+      "name": "world_reason_limit",
+      "value": "角色卡超過 16 MiB 限制"
+    },
+    {
+      "name": "world_reason_number",
+      "value": "請輸入不超過 2147483647 的非負整數"
+    }
+  ]
+}
