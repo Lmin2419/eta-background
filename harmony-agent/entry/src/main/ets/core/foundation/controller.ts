@@ -5,6 +5,7 @@ import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../spe
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
 import { AskSession49, AskState, AskEdit, AskInput, Asked } from '../pang/shell/askSession49';
+import { assistantChoice49 } from '../pang/shell/assistantOverlay49';
 import { answerQuestion, quotedText, shareQuestion } from '../pang/shell/askActivity49';
 import { normalizeSharedContent,ShareRecord } from '../pang/shell/incomingShare';
 import { voiceReply } from '../speech/voiceConversation';
@@ -831,10 +832,14 @@ export class FoundationController {
   /** Receive grants in launch order. Native sharing never starts a model request. */
   readonly ask=new AskSession49({
     changed:()=>this.changed(),
-    complete:request=>answerQuestion(request,this.ports.profiles,this.selection(),()=>this.ports.transport(),()=>this.ports.uuid()),
+    complete:request=>answerQuestion(request,this.ports.profiles,this.selection(),()=>this.ports.transport(),()=>this.ports.uuid(),this.ports.runtimePreferences?.snapshot()),
     open:(input,question,turns)=>this.openAsked(input,question,turns),
     replace:(edit,body)=>this.replaceAsked(edit,body)
   });
+  openAssistant49():boolean{
+    if(!this.ready||this.busy||this.ask.snapshot())return false;
+    this.ask.present({assistant:true,selection:''});return true;
+  }
   async askShared(rows:ShareRecord[],self:string):Promise<void>{
     if(!await this.launcherReady())return;
     this.promptOnForeground='';
@@ -870,7 +875,9 @@ export class FoundationController {
       return this.receiveShare(rows,input.self||'');
     }
     return this.action(async()=>{
-      const previous=this.ports.chats.selectedId,choice=this.selection();
+      const previous=this.ports.chats.selectedId,doc=this.ports.profiles.document;
+      const target=input.assistant?assistantChoice49(doc.profiles,doc.selectedId,this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences()).target:undefined;
+      const choice=target?{profileId:target.profile.id,model:target.model}:this.selection();
       if(!this.ports.chats.get(previous)?.turns.length)this.ports.drafts.rememberText(previous);
       await this.ports.drafts.flush();
       await this.ports.chats.openAskedConversation(input.selection,turns,choice?.profileId||'',choice?.model||'');

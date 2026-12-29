@@ -4,14 +4,14 @@ import { RunControl } from '../../types';
 import { IncomingShare } from './incomingShare';
 
 export interface AskEdit { chat:string; original:string; start:number; end:number }
-export interface AskInput { selection:string; share?:IncomingShare; self?:string; unreadable?:boolean; edit?:AskEdit }
+export interface AskInput { assistant?:boolean; selection:string; share?:IncomingShare; self?:string; unreadable?:boolean; edit?:AskEdit }
 export interface Asked { command:string; body:string }
 export interface AskReply extends Asked { busy:boolean; failed:boolean; replace:boolean }
 export interface AskState {
-  serial:number; selection:string; files:number; unreadable:boolean; reply?:AskReply; opening:boolean; openError:boolean;
+  assistant?:boolean; serial:number; selection:string; files:number; unreadable:boolean; reply?:AskReply; opening:boolean; openError:boolean;
 }
 export interface AskRequest {
-  prompt:string; policy:string; control:RunControl; delta:(value:string)=>void;
+  assistant?:boolean; prompt:string; policy:string; control:RunControl; delta:(value:string)=>void;
 }
 export interface AskPorts {
   complete:(request:AskRequest)=>Promise<string>;
@@ -49,7 +49,7 @@ export class AskSession49 {
   snapshot():AskState|undefined{
     const input=this.input;
     if(!input)return;
-    return {serial:this.serial,selection:input.selection,files:input.share?.files.length??0,unreadable:!!input.unreadable,
+    return {...(input.assistant?{assistant:true}:{}),serial:this.serial,selection:input.selection,files:input.share?.files.length??0,unreadable:!!input.unreadable,
       reply:this.reply?{...this.reply}:undefined,opening:this.opening,openError:this.openError};
   }
   close():boolean{
@@ -63,14 +63,15 @@ export class AskSession49 {
   async submit(command:string,rewrite:boolean,policy:string):Promise<void>{
     const input=this.input, prior=this.reply;
     command=command.trim();
-    if(!input||input.unreadable||!input.selection||input.share?.files.length||!command||this.run||this.opening)return;
+    if(!input||input.unreadable||(!input.selection&&!input.assistant)||input.share?.files.length||!command||this.run||this.opening)return;
     if(prior&&complete(prior))this.earlier.push({command:prior.command,body:prior.body});
     const control=this.run=new RunControl();
     const reply=this.reply={command,body:'',busy:true,failed:false,replace:false} as AskReply;
     this.openError=false;this.ports.changed();
     try{
       if(!policy.trim())throw Error('Missing quotation policy');
-      const answer=await this.ports.complete({prompt:askPrompt(command,input.selection,this.earlier),policy,control,delta:value=>{
+      const answer=await this.ports.complete({
+        assistant:input.assistant,prompt:input.assistant&&!this.earlier.length?command:askPrompt(command,input.selection,this.earlier),policy,control,delta:value=>{
         if(this.run!==control||control.cancelled||reply.body.length>=answerLimit)return;
         reply.body+=value.slice(0,answerLimit-reply.body.length);
         this.ports.changed();

@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "assistant_overlay_settings_title",
+      "value": "浮窗助理"
+    },
+    {
+      "name": "assistant_overlay_settings_group",
+      "value": "模型與思考"
+    },
+    {
+      "name": "assistant_overlay_settings_model",
+      "value": "浮窗助手模型"
+    },
+    {
+      "name": "assistant_overlay_settings_follow_primary",
+      "value": "跟隨主模型"
+    },
+    {
+      "name": "assistant_overlay_settings_follow_primary_with_name",
+      "value": "跟隨主模型 (%1$s)"
+    },
+    {
+      "name": "assistant_overlay_settings_follow_primary_hint",
+      "value": "預設繼承主對話目前使用的模型"
+    },
+    {
+      "name": "assistant_overlay_settings_reasoning_follow_default",
+      "value": "跟隨預設"
+    },
+    {
+      "name": "assistant_overlay_settings_note",
+      "value": "單獨設定 PANG 應用程式內助理的模型和思考等級。簡單指令可選回應更快的模型並降低或關閉思考，主對話仍保留原模型。"
+    },
+    {
+      "name": "assistant_test_open",
+      "value": "測試喚起 PANG"
+    }
+  ]
+}

@@ -343,7 +343,7 @@ export class ConversationRepository {
         const turnId=this.id();
         if(!turnId||used.has(turnId))throw Error('ASK_DUPLICATE');
         used.add(turnId);
-        return {id:turnId,request:turn.command+(i?'':'\n\n'+selection),reply:turn.body,status:'completed',
+        return {id:turnId,request:turn.command+(i||!selection?'':'\n\n'+selection),reply:turn.body,status:'completed',
           mode:'chat',modelLabel:model,startedAt:at+i,endedAt:at+i,steps:[],notice:''};
       });
       next.conversations.push({id,title,createdAt:at,updatedAt:at+rows.length-1,profileId,mode:'chat',preferredModel:model,turns:rows});

@@ -1,0 +1,121 @@
+{
+  "name": "shell49-assistant-gallery",
+  "page": "pages/PangSettingsGallery49",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.2
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Assistant"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Assistant"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-assistant_overlay_settings_title"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-assistant_overlay_settings_title"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "assistant-model"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "within": {
+          "id": "assistant-model"
+        },
+        "text": "跟随主模型 (GPT-6.1 Sol)"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "assistant-effort-value",
+        "text": "跟随默认"
+      }
+    },
+    {
+      "screenshot": "AssistantOverlaySettings"
+    },
+    {
+      "tap": {
+        "id": "assistant-effort"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "assistant-effort-high"
+      }
+    },
+    {
+      "tap": {
+        "id": "assistant-effort-high"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "assistant-effort-value",
+        "text": "高"
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "assistant-test"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-assistant_overlay_settings_title"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "assistant-effort-value",
+        "text": "高"
+      }
+    },
+    {
+      "screenshot": "AssistantEffortSaved"
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  }
+}
