@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "character_draft_default_name",
+      "value": "New character"
+    },
+    {
+      "name": "character_error_change_avatar",
+      "value": "Failed to change avatar. Try another image"
+    },
+    {
+      "name": "character_error_delete",
+      "value": "Failed to delete character. Please try again"
+    },
+    {
+      "name": "character_error_invalid_worldbook",
+      "value": "Invalid worldbook settings. Check scan depth, token budget, and entry position"
+    },
+    {
+      "name": "character_error_load_detail",
+      "value": "Failed to load character. Go back to the library and try again"
+    },
+    {
+      "name": "character_error_load_editor",
+      "value": "Failed to load character. Please try again"
+    },
+    {
+      "name": "character_error_name_required",
+      "value": "Please enter a character name"
+    },
+    {
+      "name": "character_error_save",
+      "value": "Failed to save character. Please try again"
+    }
+  ]
+}
