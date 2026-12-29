@@ -8,6 +8,7 @@ import {CloudSpeechStore} from '../speech/cloudSpeech';
 import {VoicePreferencesRepository} from '../speech/voicePreferences';
 import { UserSkills } from '../pang/tools/userSkills';
 import { ActiveSkills } from '../pang/tools/activeSkills';
+import { PANG_SOURCE_URL } from '../pang/shell/appUpdate';
 import { ToolSettingsStore } from '../pang/tools/toolSettings';
 import { RuntimePreferencesRepository } from '../eta/runtimePreferences';
 import { McpTransport } from '../eta/mcp/mcpHttpClient';
@@ -234,6 +235,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       write:async(name,text)=>{workspaceData.set(name,text);},
       remove:async name=>{workspaceData.delete(name);}
     },{importFiles:async()=>[],exportFile:async()=>false}),
+    // A closed Previewer fixture only. No metadata or installer is fetched.
+    appUpdates:{installedCode:()=>90040,releases:async()=>JSON.stringify([{tag_name:'etax-2031010101-cafe42',
+      html_url:PANG_SOURCE_URL+'/releases/tag/etax-2031010101-cafe42',assets:[{name:'pang.hap',state:'uploaded'}]}])},
     toolSettings,
     mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
     mcpTransport:services.mcpTransport||(()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}})),
