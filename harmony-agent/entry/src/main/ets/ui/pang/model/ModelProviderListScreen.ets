@@ -20,9 +20,7 @@ import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { renderKey } from '../../../core/eta/renderKey';
 import { providerVisibleRowKey, providerVisibleListKey } from '../../../core/pang/model/providerListDisplay';
 
-// The provider editor covers this Navigation destination. Defer row updates until
-// it is visible again instead of rebuilding the list for every address keystroke.
-@Component({freezeWhenInactive:true})
+@Component
 export struct ModelProviderListScreen {
   @Provide('pangSettingsRows49') private useSettingsStyle:boolean=true;
   @Prop state: ShellState=emptyShellState();
