@@ -126,6 +126,7 @@ export interface PangSettingsAvailability {
   /** 各条线已经能打开的页面，对应的行自动出现。 */
   readonly linePages?: boolean;
   readonly runtimePreferences?:boolean;
+  readonly runIndicators?:boolean;
   readonly defaultEffort?:boolean;
   readonly completionReview?:boolean;
   readonly browserTools?:boolean;
@@ -137,7 +138,8 @@ export interface PangSettingsAvailability {
 export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
   const rows=['ui_model_provider_e8c7f5','ui_about_version_title'];
   if(value.memory)rows.push('ui_memory_b55ff5');
-  if(value.appearance)rows.push('appearance_title','appearance_turn_stats','run_indicators_title');
+  if(value.appearance)rows.push('appearance_title','appearance_turn_stats');
+  if(value.appearance&&value.runIndicators)rows.push('run_indicators_title');
   if(value.runtimePreferences&&value.defaultEffort)rows.push('settings_default_reasoning_effort');
   if(value.appearance&&value.completionReview)rows.push('completion_review_setting');
   if(value.browserTools)rows.push('ui_enable_web_browsing_tools_8b6b03');
