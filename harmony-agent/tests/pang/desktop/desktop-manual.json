@@ -42,6 +42,22 @@
     {"back":true,"settle":1},
     {"waitFor":{"id":"desktop-setup"}},
     {"back":true,"settle":1},
-    {"waitFor":{"id":"eta-composer"}}
+    {"waitFor":{"id":"eta-composer"}},
+    {"restart":true,"only":"device"},
+    {"waitFor":{"id":"eta-composer"},"timeout":20},
+    {"tap":{"id":"pang-hub-tab-desktop"},"settle":1},
+    {"waitFor":{"id":"desktop-setup"}},
+    {"tap":{"id":"desktop-settings"},"settle":1},
+    {"waitFor":{"id":"desktop-code"}},
+    {"expectMissing":{"id":"desktop-pair-message","text":"请填写类似 https://desk.example.com 的地址"}},
+    {"tap":{"id":"desktop-manual"},"settle":1},
+    {"waitFor":{"id":"desktop-address"}},
+    {"expectMissing":{"id":"desktop-address","text":"invalid"}},
+    {"expect":{"id":"desktop-pair","enabled":false}},
+    {"screenshot":"DesktopManualReopened"},
+    {"back":true,"settle":1},
+    {"waitFor":{"id":"desktop-setup"}},
+    {"back":true,"settle":1},
+    {"waitFor":{"id":"eta-composer"},"timeout":20}
   ]
 }
