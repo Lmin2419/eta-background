@@ -1,11 +1,14 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/library/LibraryScreen.kt
 // and data/library/LibraryPreview.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ColorMetrics } from '@kit.ArkUI';
+import { galleryType } from '../../../core/pang/data/galleryType';
 import { LocalPreview,LocalChart,ChartMark } from '../../../core/eta/presentation/localArtifactCatalog';
 import { PangShapes as R,PangTypography as T } from '../../../core/eta/pangTokens';
 
 @Component
 export struct LibraryTile {
+  @Prop galleryScale:number=1;
   @Prop kind:string='';
   @Prop photo:string='';
   @Prop filePresent:boolean=false;
@@ -33,8 +36,7 @@ export struct LibraryTile {
       Math.abs(value.value)>Math.abs(this.marks[best].value)?i:best,0);
   }
   private color(resource:Resource):string{
-    const color=this.getUIContext().getHostContext()?.resourceManager.getColorSync(resource.id)||0;
-    return '#'+(color&0xffffff).toString(16).padStart(6,'0');
+    return ColorMetrics.resourceColor(resource).color;
   }
   private draw():void{
     const points=this.marks,c=this.context,w=c.width,h=c.height;
@@ -81,21 +83,21 @@ export struct LibraryTile {
         .accessibilityText($r('app.string.library39_image')).id('library-image-preview')
     }else if(this.marks.length){
       if(this.chartKind==='number'){
-        Text(String(this.marks[0].value)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).maxLines(2)
+        Text(String(this.marks[0].value)).fontSize(galleryType(T.Headline,this.galleryScale)).fontColor($r('app.color.pang_text_primary')).maxLines(2)
       }else{
-        Column({space:4}){
+        Column({space:2}){
           Text(this.marks[this.focus].label+' · '+String(this.marks[this.focus].value)).width('100%').maxLines(2)
-            .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_primary'))
+            .fontSize(galleryType(T.Footnote,this.galleryScale)).lineHeight(galleryType(T.FootnoteLineHeight-1,this.galleryScale)).fontColor($r('app.color.pang_text_primary'))
           Canvas(this.context).width('100%').layoutWeight(1).onReady(()=>this.draw())
         }.width('100%').height('100%')
       }
     }else if(this.rows.length){
-      Column({space:4}){
+      Column({space:this.galleryScale>1?5:4}){
         ForEach(this.rows,(row:string[],i:number)=>{
           if(i>0){Divider().strokeWidth(1).color($r('app.color.pang_outline'))}
           Row({space:4}){
             ForEach(row,(cell:string)=>{
-              Text(cell).layoutWeight(1).fontSize(T.Caption).lineHeight(T.CaptionLineHeight).maxLines(1)
+              Text(cell).layoutWeight(1).fontSize(galleryType(T.Caption,this.galleryScale)).lineHeight(galleryType(T.CaptionLineHeight,this.galleryScale)).maxLines(1)
                 .textOverflow({overflow:TextOverflow.Ellipsis})
                 .fontColor(i===0?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
             },(cell:string,j:number)=>String(j)+cell)
@@ -105,13 +107,13 @@ export struct LibraryTile {
     }else{
       Text(this.kind==='file'?this.filePresent?$r('app.string.library39_file'):$r('app.string.library39_missing'):
         this.kind==='image'?$r('app.string.library39_missing'):$r('app.string.library39_original'))
-        .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+        .fontSize(galleryType(T.Footnote,this.galleryScale)).fontColor($r('app.color.pang_text_secondary'))
     }
   }
   build(){
     Stack(){this.sample()}
       .width('100%').constraintSize({minHeight:64}).aspectRatio(this.compact()?undefined:1.25)
       .backgroundColor(this.dark?$r('app.color.pang_surface_raised'):$r('app.color.pang_surface_sunken'))
-      .borderRadius(R.Md).border({width:1,color:$r('app.color.pang_outline')}).padding(11).clip(true)
+      .borderRadius(R.Md).border({width:1,color:$r('app.color.pang_outline')}).padding(this.galleryScale>1?9:11).clip(true)
   }
 }
