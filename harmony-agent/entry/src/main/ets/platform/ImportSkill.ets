@@ -1,18 +1,22 @@
-import { util } from '@kit.ArkTS';
+// Ported from agent/skill/SkillTransferSource.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { skillImage,skillImageLink } from '../core/eta/skills/skillSource';
+import { readQrImage } from './OfflineQrReader';
+import { skillUtf8 } from '../core/eta/skills/skillUtf8';
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs,picker } from '@kit.CoreFileKit';
 import { SKILL_LIMITS } from '../core/eta/skills/skillTypes';
-import { readSkill,ImportedSkill } from '../core/pang/tools/userSkills';
+import { readSkill,ImportedSkill,reviewSkillLink } from '../core/pang/tools/userSkills';
 import { DocumentCodec } from './pang/media/ChatAttachmentStore';
 
 export class SkillCodec extends DocumentCodec {
-  decode(bytes:Uint8Array):string{return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(bytes);}
+  decode(bytes:Uint8Array):string{return skillUtf8(bytes);}
 }
 
 export async function importSkill(context:common.UIAbilityContext):Promise<ImportedSkill|null>{
   const options=new picker.DocumentSelectOptions();
   options.maxSelectNumber=1;
-  options.fileSuffixFilters=['ZIP|.zip'];
+  options.fileSuffixFilters=['ZIP, PNG, JPEG|.zip,.png,.jpg,.jpeg'];
   let bytes:Uint8Array;
   try{
     const selected=await new picker.DocumentViewPicker(context).select(options);
@@ -34,6 +38,10 @@ export async function importSkill(context:common.UIAbilityContext):Promise<Impor
     // The picker and file manager can include the selected URI in exceptions.
     // A failed close must not leave a pending confirmation in settings.
     throw Error('SKILL_FILE_UNAVAILABLE');
+  }
+  if(skillImage(bytes)){
+    const link=await skillImageLink(bytes,readQrImage);
+    return reviewSkillLink(link,new SkillCodec());
   }
   return readSkill(bytes,new SkillCodec(),true);
 }

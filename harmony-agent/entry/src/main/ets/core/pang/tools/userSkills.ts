@@ -1,4 +1,5 @@
 // Reviewed Skill documents and text references only. No file extraction or script execution.
+import {keepSkillZip,restoreSkillZip} from '../../eta/skills/skillArchive';
 import { readSkillLink, skillLink } from '../../eta/skills/skillTransfer';
 import { visitZipMembers } from '../../eta/skills/skillZip';
 import { validSkillId,SKILL_LIMITS } from '../../eta/skills/skillTypes';
@@ -9,13 +10,14 @@ import { utf8Size } from '../../eta/searchSuggestionsBudget';
 import { ProfileStorage } from '../../profiles';
 
 export interface SkillReference {path:string;content:string;}
-export interface ImportedSkill {id:string;name:string;description:string;instructions:string;active:boolean;loadedReferences?:string[];references?:SkillReference[];transferLink?:string;assetPaths?:string[];}
+export interface ImportedSkill {id:string;name:string;description:string;instructions:string;active:boolean;loadedReferences?:string[];references?:SkillReference[];transferLink?:string;archiveParts?:string[];assetPaths?:string[];}
 export interface SkillInput {decode(bytes:Uint8Array):string;inflateRaw(bytes:Uint8Array,size:number):Promise<Uint8Array>;}
 function validReferenceText(text:string):boolean{
   return typeof text==='string'&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text)&&utf8Size(text)<=SKILL_LIMITS.maxSkillFileBytes;
 }
 function clone(item:ImportedSkill):ImportedSkill{
   const copy={...item};
+  if(item.archiveParts)copy.archiveParts=item.archiveParts.slice();
   if(item.assetPaths)copy.assetPaths=item.assetPaths.slice();
   if(item.loadedReferences)copy.loadedReferences=item.loadedReferences.slice();
   if(item.references)copy.references=item.references.map(ref=>({...ref}));
@@ -23,7 +25,11 @@ function clone(item:ImportedSkill):ImportedSkill{
 }
 function validReferences(item:ImportedSkill):boolean{
   if(item.transferLink!==undefined&&!readSkillLink(item.transferLink))return false;
-  if(item.assetPaths!==undefined&&(!item.transferLink||!Array.isArray(item.assetPaths)||
+  if(item.archiveParts!==undefined){
+    if(item.transferLink!==undefined)return false;
+    try{if(restoreSkillZip(item.archiveParts).length===0)return false;}catch(_){return false;}
+  }
+  if(item.assetPaths!==undefined&&(!(item.transferLink||item.archiveParts)||!Array.isArray(item.assetPaths)||
     !item.assetPaths.every(path=>typeof path==='string'&&path.startsWith('assets/')&&path===skillResourcePath(path))))return false;
   if(item.loadedReferences!==undefined&&(!Array.isArray(item.loadedReferences)||item.loadedReferences.length>512||
     !item.loadedReferences.every(path=>typeof path==='string'&&path.startsWith('references/')&&path===skillResourcePath(path))))return false;
@@ -85,8 +91,8 @@ export async function readSelectedSkills(bytes:Uint8Array,codec:SkillInput,roots
       const link=skillLink(bytes);
       const assets=paths.filter(path=>path.startsWith(base+'assets/')).map(path=>path.slice(base.length));
       const listed=new Set([base+'SKILL.md',...reviewed.map(ref=>base+ref.path),...assets.map(path=>base+path)]);
-      if(link&&paths.every(path=>listed.has(path))){
-        item.transferLink=link;
+      if(paths.every(path=>listed.has(path))){
+        if(link)item.transferLink=link;else item.archiveParts=keepSkillZip(bytes);
         if(assets.length)item.assetPaths=assets;
       }
     }
@@ -95,12 +101,25 @@ export async function readSelectedSkills(bytes:Uint8Array,codec:SkillInput,roots
   if(new Set(items.map(item=>item.id)).size!==items.length)throw Error('DUPLICATE_SKILL_ID');
   return items;
 }
+// Re-open what will actually be sent and compare every reviewed field.
+// A renamed/changed document or a ZIP with unreviewed files must fail closed.
+export async function skillShareZip(item:ImportedSkill,codec:SkillInput):Promise<Uint8Array>{
+  const bytes=item.archiveParts?restoreSkillZip(item.archiveParts):readSkillLink(item.transferLink??'');
+  if(!bytes)throw Error('INVALID_ARCHIVE');
+  const checked=await readSkill(bytes,codec,true);
+  if(!(checked.transferLink||checked.archiveParts)||checked.id!==item.id||checked.name!==item.name||
+    checked.instructions!==item.instructions||checked.description!==item.description||
+    checked.transferLink!==item.transferLink||JSON.stringify(checked.references)!==JSON.stringify(item.references)||
+    JSON.stringify(checked.loadedReferences)!==JSON.stringify(item.loadedReferences)||
+    JSON.stringify(checked.assetPaths)!==JSON.stringify(item.assetPaths))throw Error('SKILL_CHANGED');
+  return bytes;
+}
 export class UserSkills {
   private current:ImportedSkill[]=[];
   private busy=false;
   private generation=0;
   get version():number{return this.generation;}
-  constructor(private storage:ProfileStorage,readonly pick:()=>Promise<ImportedSkill|null>){}
+  constructor(private storage:ProfileStorage,readonly pick:()=>Promise<ImportedSkill|null>,readonly record:(stage:string)=>void=()=>{}){}
   async load():Promise<void>{
     const raw=await this.storage.read();if(!raw)return;
     const items=JSON.parse(raw) as ImportedSkill[];

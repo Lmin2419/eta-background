@@ -130,7 +130,7 @@ export class FoundationHost {
     };
     const cloudSpeech=new CloudSpeechStore(new DatabaseDocumentStorage(db,'speech_account'),new AssetSecretStorage(),uuid,profiles,loadAccountVoices);
     const cloudVoice=new CloudVoiceDevice(context,cloudSpeech,new DatabaseDocumentStorage(db,'speech_oss_cleanup'),uuid,diagnostics);
-    const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context));
+    const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context),stage=>diagnostics.record('app',stage,'Skill'));
     const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'));
     const dependencies: FoundationDependencies = {
       usageLedger:new UsageLedger((key:string)=>new DatabaseDocumentStorage(db,key),async(total:number)=>{

@@ -157,12 +157,20 @@
       "value": "The server catalog exceeded the 2,048-tool per-server limit; remaining tools were not imported."
     },
     {
+      "name": "skill_package_install",
+      "value": "Install skill"
+    },
+    {
       "name": "skill_package_preview",
       "value": "Review skill package"
     },
     {
       "name": "skill_transfer_failed",
       "value": "Could not export this skill."
+    },
+    {
+      "name": "skill_transfer_invalid",
+      "value": "Choose a skill ZIP, a skill QR image or a valid skill link."
     },
     {
       "name": "skill_transfer_link",
@@ -173,8 +181,16 @@
       "value": "Paste a skill link"
     },
     {
+      "name": "skill_transfer_qr",
+      "value": "Share QR code"
+    },
+    {
       "name": "skill_transfer_share",
       "value": "Share skill"
+    },
+    {
+      "name": "skill_transfer_zip",
+      "value": "Save ZIP file"
     },
     {
       "name": "subagent_default_model",

@@ -94,5 +94,9 @@
   {
     "file": "tools48-capabilities.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools49-skill-share.json",
+    "page": "pages/FoundationPreview"
   }
 ]

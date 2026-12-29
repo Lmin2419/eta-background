@@ -108,6 +108,7 @@ export interface PreviewServices {
   localMemory?:import('../eta/memory/agentMemoryRepository').AgentMemoryRepository;
   settingsGallery?:boolean;
   voice?:import('../speech/voiceSession').VoiceDevice;
+  pickSkill?:()=>Promise<import('../pang/tools/userSkills').ImportedSkill|null>;
   beforeLoad?:()=>void;
   profileSecrets?:SecretStorage;
   observeChatRequest?:(prompt:string)=>void;
@@ -265,7 +266,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture',Date.now,()=>toolSettings.disabledTools()),
     subagents:new Subagents(memory()),
     activeSkills:new ActiveSkills(memory()),
-    userSkills:new UserSkills(memory(),async()=>null),
+    userSkills:new UserSkills(memory(),services.pickSkill??(async()=>null)),
     savedTasks:new SavedTasks(memory(),()=> 'saved-'+ ++counter),
     images:previewImageStudio(),storageCleanup:previewCleanup(),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples,
