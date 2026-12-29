@@ -93,7 +93,7 @@ export struct AskCard49 {
   }
   @Builder private actions(){
     Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.End,space:{main:LengthMetrics.vp(4),cross:LengthMetrics.vp(4)}}){
-      if(this.canAsk()||this.replace()){
+      if((!this.view.assistant||this.complete())&&(this.canAsk()||this.replace())){
         Button(this.openLabel()).id('ask-continue').fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
           .backgroundColor($r('app.color.eta_transparent')).enabled(this.active()).onClick(()=>this.prepare())
       }
@@ -135,7 +135,7 @@ export struct AskCard49 {
           .fontColor($r('app.color.pang_text_primary')).fontSize(T.Body).enterKeyType(EnterKeyType.Send)
           .enableAutoFill(false).enabled(this.active()).id('ask-question')
           .onChange((value:string)=>{this.question=questionText(value);}).onSubmit(()=>this.ask(this.question))
-        if(!this.view.files&&!this.view.reply){
+        if(!this.view.assistant&&!this.view.files&&!this.view.reply){
           Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(4),cross:LengthMetrics.vp(4)}}){
             this.quick($r('app.string.ask_explain'),0)
             this.quick($r('app.string.ask_translate'),1)

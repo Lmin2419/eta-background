@@ -157,5 +157,13 @@ export struct PangShellWorkspace {
         AskCard49({view:this.state.ask,controller:this.controller,preview:this.preview,language:this.state.language})
       }
     }.width('100%').height('100%')
+      .onAreaChange((_previous:Area,current:Area)=>{
+        // Previewer does not create a WindowStage. Native input uses the
+        // unoccluded window size, independent of keyboard animation.
+        const h=Number(current.height);
+        if(this.preview&&Number.isFinite(h)&&h>0&&AppStorage.get<number>('pangWindowHeight49')!==h){
+          AppStorage.setOrCreate('pangWindowHeight49',h);
+        }
+      })
   }
 }

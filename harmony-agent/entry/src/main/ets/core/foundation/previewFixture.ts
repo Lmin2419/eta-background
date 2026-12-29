@@ -145,6 +145,8 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     chatData.write=async(document:string)=>{beforeChatWrite(document);await write(document);};
   }
   const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview',
+    metadata:services.settingsGallery?[{id:'GPT-6.1 Sol',name:'GPT-6.1 Sol',source:'catalog',reasoning:true,
+      reasoningCapabilities:{defaultEnabled:true,mandatory:false,supportedEfforts:['low','medium','high']}}]:undefined,
     name:services.settingsGallery?'OpenAI':'示例模型服务',baseUrl:'https://preview.example/v1',
     model:services.settingsGallery?'GPT-6.1 Sol':'示例模型',models:services.settingsGallery?['GPT-6.1 Sol']:['示例模型','示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
   const profiles = new ProfileRepository(profileData, services.profileSecrets??{ put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);

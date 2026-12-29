@@ -1,0 +1,77 @@
+{
+  "name": "shell49-compact-window",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 640,
+    "height": 960,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww end"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww end"
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "CompactEditing",
+      "only": "device"
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-send",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "CompactEditor"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww end"
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "CompactRestored"
+    }
+  ]
+}

@@ -16,10 +16,13 @@ import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F } fro
 import { AgentModelPicker } from '../../pang/model/AgentModelPicker';
 import { ModelBrandMark } from './ModelBrandMark';
 import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
+import { chatInputLines49 } from '../../../core/pang/shell/compactWindow49';
 import { SelectedTextAttachmentButton } from '../../pang/media/SelectedTextAttachmentButton';
 
 @Component
 export struct AgentChatInputBar {
+  @StorageProp('pangWindowHeight49') private windowHeight:number=0;
+  @Prop keyboardVisible:boolean=false;
   @Prop @Watch('syncInput') state: ShellState = emptyShellState();
   controller: FoundationController | undefined = undefined;
   @State private text: string = '';
@@ -296,7 +299,7 @@ export struct AgentChatInputBar {
         })
         .id('eta-composer').fontSize(F.Body1).lineHeight(C.InputLineHeight).fontColor($r('app.color.miuix_on_surface'))
         .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
-        .minLines(1).maxLines(C.InputMaxLines).constraintSize({minHeight:S.Dp48})
+        .minLines(1).maxLines(chatInputLines49(this.windowHeight,this.keyboardVisible)).constraintSize({minHeight:S.Dp48})
         .padding({left:this.home()?S.Dp14:S.Dp8,right:this.home()?S.Dp14:S.Dp8,top:this.home()?S.Dp12:S.Dp6,bottom:this.home()?S.Dp12:S.Dp6}).backgroundColor($r('app.color.eta_transparent'))
         .onTextSelectionChange((start:number,end:number)=>{this.selectionStart=start;this.selectionEnd=end;})
         .onChange((value:string)=>{this.text=value;this.controller?.draft(value);})
