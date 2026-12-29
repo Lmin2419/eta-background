@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "eta_model_changed",
+      "value": "已切换到 %1$s"
+    },
+    {
+      "name": "eta_model_locked",
+      "value": "当前回复结束后可切换模型"
+    },
+    {
+      "name": "eta_model_next_turn",
+      "value": "下一轮"
+    }
+  ]
+}

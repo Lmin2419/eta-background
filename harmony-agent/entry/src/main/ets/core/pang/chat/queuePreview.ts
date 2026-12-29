@@ -1,3 +1,5 @@
+import type { QueuedMessageUi } from '../../eta/model/conversation';
+import { isChatImage } from '../media/attachmentKeys';
 // Ported from SecretMask.kt and AgentChatQueueStrip.kt
 // @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -67,4 +69,14 @@ export function maskPangQueuePreview(content:string):string {
   for(const span of spans){result+=content.slice(at,span.start)+span.masked;at=span.end;}
   result+=content.slice(at);
   return result.replace(/\s+/g,' ').trim();
+}
+
+export interface QueuedPreview {text:string;images:number;files:number}
+export function queuedPreview(item:QueuedMessageUi):QueuedPreview{
+  const text=maskPangQueuePreview(item.content);
+  // In an imported draft the two attachment lists are already split. Local
+  // drafts store only opaque shelf IDs, which are never displayed here.
+  if(!item.attachments?.length)return {text,images:item.pendingImages.length,files:item.pendingFileReferences.length};
+  const images=item.attachments.filter(isChatImage).length;
+  return {text,images,files:item.attachments.length-images};
 }

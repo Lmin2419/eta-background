@@ -4,7 +4,7 @@
 import { ConversationDateFormat, ConversationTimeLabels } from './conversationTimeLabels';
 import { AgentChatMessageUi, AgentChatUiState, SystemNoticeCode } from './model/conversation';
 import { EtaMessageDefaults } from './tokens';
-export interface ConversationSummaryUi {id:string;title:string;preview:string;updatedAtMillis:number;timeLabel:string;isActiveRun:boolean;runStatus:string|null;isPinned:boolean;isArchived?:boolean;}
+export interface ConversationSummaryUi {projectId?:string;id:string;title:string;preview:string;updatedAtMillis:number;timeLabel:string;isActiveRun:boolean;runStatus:string|null;isPinned:boolean;isArchived?:boolean;}
 export interface ConversationDrawerGroup {id:string;section:'Pinned'|'Today'|'Dated'|'Archived';label:string;items:ConversationSummaryUi[];}
 export interface PaneDateContext {now:number;locale:string;timeZone:string;use24HourClock:boolean;yesterdayLabel:string;recentLabel:string;formatter:ConversationDateFormat;}
 export function groupForDrawer(conversations:ConversationSummaryUi[],context:PaneDateContext):ConversationDrawerGroup[]{

@@ -1,3 +1,4 @@
+import { durableChatRows, separateTrash } from '../../pang/chat/conversationManagement';
 // PANG adapter for ConversationDao.kt and AgentConversationStore.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ChatTurn, Conversation, ConversationDocument, parseConversationDocument, parseConversationValue } from '../../conversations';
@@ -244,8 +245,8 @@ export class RuntimeConversations {
   }
 
   private async writeChanges(dao: MigrationDao, before: ConversationDocument, after: ConversationDocument): Promise<void> {
-    const prior = new Map(before.conversations.map(c => [c.id,c]));
-    for (const c of after.conversations) {
+    const prior = new Map(durableChatRows(before).map(c => [c.id,c]));
+    for (const c of durableChatRows(after)) {
       const old = prior.get(c.id);
       prior.delete(c.id);
       if (old === c) continue;
@@ -411,6 +412,7 @@ export class RuntimeConversations {
     const selectedId = await dao.selectedId() || '';
     const projects = JSON.parse(await readMigrationRecord(dao,PROJECTS) || 'null');
     if (expected) verify(selectedId===expected.selectedId && valueEqual(projects ?? undefined,expected.projects));
+    const expectedRows=expected?durableChatRows(expected):[];
     const byId = new Map<string,Conversation>();
     const checking = new Map<string,{source: Conversation; index: number}>();
     for (let offset = 0;; offset += MESSAGE_PAGE_SIZE) {
@@ -429,7 +431,7 @@ export class RuntimeConversations {
           if (cp) c.modelCheckpoint = cp;
         }
         if (expected) {
-          const source = expected.conversations[byId.size];
+          const source = expectedRows[byId.size];
           verify(!!source && valueEqual({...source,turns:[]},c));
           checking.set(c.id,{source,index:0});
         }
@@ -437,8 +439,9 @@ export class RuntimeConversations {
       }
       if (page.length < MESSAGE_PAGE_SIZE) break;
     }
-    if (expected) verify(expected.conversations.length === byId.size);
-    verify(selectedId ? byId.has(selectedId) : byId.size === 0);
+    if (expected) verify(expectedRows.length === byId.size);
+    const rows=separateTrash([...byId.values()]);
+    verify(selectedId ? rows.conversations.some(c=>c.id===selectedId) : rows.conversations.length===0);
     const drain = (id:string,keepLast:boolean):void => {
       const c = byId.get(id)!, cursor = checking.get(id)!;
       const ready = c.turns.splice(0,Math.max(0,c.turns.length-(keepLast?1:0)));
@@ -468,7 +471,7 @@ export class RuntimeConversations {
       }
       return expected;
     }
-    return {version:1,selectedId,conversations:[...byId.values()],...(projects ? {projects} : {})};
+    return {version:1,selectedId,...rows,...(projects ? {projects} : {})};
   }
 
   private async indexPage(cursor?:MessageRow):Promise<MessageRow[]>{

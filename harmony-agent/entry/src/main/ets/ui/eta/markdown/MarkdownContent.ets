@@ -11,7 +11,7 @@ import { copyEtaText } from '../../../platform/EtaTextActions';
 import { InlineMathSourceRange } from '../../../core/eta/markdown/markdownModel';
 import { MarkdownTextView } from './MarkdownText';
 import { BoundedMathBlock } from './BoundedMathBlock';
-import { codePreviewEnd, ordinaryCodePreview } from '../../../core/pang/chat/codePreview';
+import { codePreviewEnd, ordinaryCodePreview, codeReadingPosition } from '../../../core/pang/chat/codePreview';
 import { PangShapes, PangTypography } from '../../../core/eta/pangTokens';
 import { webArtifact } from '../../../core/pang/media/webArtifact';
 import { WebArtifactCard } from '../../pang/media/WebArtifactCard';
@@ -135,6 +135,17 @@ struct MarkdownTableView {
 struct MarkdownBlockView {
   @ObjectLink slot:MarkdownBlockSlot;
   @State private codeExpanded:boolean=false;
+  @State private horizontalPosition:number=-1;
+  private codeScroller:Scroller=new Scroller();
+  private lineWidth:number=0;
+  private viewportWidth:number=0;
+  private updatePosition():void{
+    const position=codeReadingPosition(this.codeScroller.currentOffset().xOffset,this.lineWidth,this.viewportWidth);
+    if(position!==this.horizontalPosition)this.horizontalPosition=position;
+  }
+  private positionDescription():Resource{
+    return this.horizontalPosition<0?$r('app.string.markdown_code_block'):$r('app.string.code_reading_position',String(this.horizontalPosition)+'%');
+  }
   @Prop tone:MarkdownTone='Answer';
   @Prop muted:boolean=false;
   @Prop depth:number=0;
@@ -161,12 +172,16 @@ struct MarkdownBlockView {
         PangCodeCopyButton({text:this.text().text,started:!revealAnimating(this.reveal)||this.startedKeys.includes(this.slot.value.offset)})
       }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp16,right:S.Dp4})
       Divider().strokeWidth(S.Dp0_5).color($r('app.color.pang_outline'))
-      Scroll(){
+      Scroll(this.codeScroller){
         MarkdownTextView({value:this.ordinaryCodeText(),fontSizeValue:this.tone==='Answer'?F.Fp13:F.Fp12,
           lineHeightValue:this.tone==='Answer'?F.Fp20:F.Fp18,code:true,muted:this.tone==='Thinking',
           blockKey:this.slot.value.offset,reveal:this.reveal})
+          .onSizeChange((_old,area)=>{this.lineWidth=Number(area.width);this.updatePosition();})
       }.width('100%').align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto)
         .padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12})
+        .onSizeChange((_old,area)=>{this.viewportWidth=Number(area.width)-S.Dp16*2;this.updatePosition();})
+        .onDidScroll(()=>this.updatePosition())
+        .accessibilityDescription(this.positionDescription())
       if(this.foldableCode()){
         Button({type:ButtonType.Normal}){
           Text(this.codeExpanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand'))

@@ -1,0 +1,76 @@
+{
+  "string": [
+    {
+      "name": "conversation_select_multiple",
+      "value": "多選"
+    },
+    {
+      "name": "eta_archive",
+      "value": "封存"
+    },
+    {
+      "name": "eta_archive_done",
+      "value": "已封存 %1$d 個對話"
+    },
+    {
+      "name": "eta_archived_skipped",
+      "value": "已封存 %1$d 個，%2$d 個正在執行工作未封存"
+    },
+    {
+      "name": "eta_delete_count_title",
+      "value": "刪除 %1$d 個對話？"
+    },
+    {
+      "name": "eta_deselect_all",
+      "value": "取消全選"
+    },
+    {
+      "name": "eta_more",
+      "value": "更多"
+    },
+    {
+      "name": "eta_move_to_group",
+      "value": "移到分組"
+    },
+    {
+      "name": "eta_pin",
+      "value": "置頂"
+    },
+    {
+      "name": "eta_remove_from_group",
+      "value": "移出分組"
+    },
+    {
+      "name": "eta_select_all",
+      "value": "全選"
+    },
+    {
+      "name": "eta_selection_count",
+      "value": "已選 %1$d 個"
+    },
+    {
+      "name": "eta_single_only",
+      "value": "僅單選時可用"
+    },
+    {
+      "name": "eta_unarchive",
+      "value": "取消封存"
+    },
+    {
+      "name": "eta_unarchived_count",
+      "value": "已取消封存 %1$d 個對話"
+    },
+    {
+      "name": "eta_undo",
+      "value": "復原"
+    },
+    {
+      "name": "eta_unpin",
+      "value": "取消置頂"
+    },
+    {
+      "name": "hig_trash_retention",
+      "value": "刪除的對話會保留 30 天。"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "eta_delete_count_body",
+      "value": "将删除 %1$d 个对话及其消息，此操作无法撤销。"
+    },
+    {
+      "name": "eta_earlier",
+      "value": "更早"
+    },
+    {
+      "name": "eta_group_collapsed",
+      "value": "已折叠"
+    },
+    {
+      "name": "eta_group_count",
+      "value": "%1$s · %2$d"
+    },
+    {
+      "name": "eta_group_expanded",
+      "value": "已展开"
+    },
+    {
+      "name": "eta_last_week",
+      "value": "7 天内"
+    },
+    {
+      "name": "eta_yesterday",
+      "value": "昨天"
+    },
+    {
+      "name": "hig_recently_deleted",
+      "value": "最近删除"
+    },
+    {
+      "name": "hig_restore",
+      "value": "恢复"
+    },
+    {
+      "name": "hig_trash_delete_all",
+      "value": "全部删除"
+    },
+    {
+      "name": "hig_trash_empty",
+      "value": "没有已删除的对话"
+    }
+  ]
+}

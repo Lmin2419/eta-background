@@ -1,8 +1,13 @@
 // Ported from ChatHubTab.kt:143 and ConversationPanePanel.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { FoundationController } from '../../../core/foundation/controller';
+import { PaneGroupHeader } from './ConversationGroupDialogs';
+import { TrashRow } from '../../../core/pang/chat/conversationManagement';
+import { PaneDeleteDialog } from './ConversationSelectionControls';
+import { EtaTextButton } from '../../eta/components/EtaControls';
 import { TypedText } from '../../../core/eta/typedText';
 import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
-import { PangConversationPaneProjection, PangConversationPaneSection, projectPangConversationPane, historyPage } from '../../../core/pang/chat/conversationPane';
+import { PangConversationPaneProjection, PangConversationPaneSection, historySections, historyPage } from '../../../core/pang/chat/conversationPane';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
 import { EtaComponentSizes as E, MiuixFontSizes as F } from '../../../core/eta/tokens';
@@ -15,6 +20,74 @@ function EmptyPangHistoryRow(_item:ConversationSummaryUi) {}
  * builder, preserving its native menu, selection, and confirmation host. */
 @Component
 export struct PangConversationHistory {
+  controller:FoundationController|undefined=undefined;
+  @State private showingTrash:boolean=false;
+  @State private deleted:TrashRow[]=[];
+  @State private changingTrash:boolean=false;
+  @State private trashFailure:boolean=false;
+  private purgeDialog?:CustomDialogController;
+  aboutToDisappear():void{this.purgeDialog?.close();}
+  private showTrash():void{
+    this.trashFailure=false;
+    this.deleted=this.controller?.trashRows()||[];
+    this.showingTrash=true;
+  }
+  private async updateDeleted(rows:TrashRow[],restore:boolean):Promise<boolean>{
+    if(!this.controller||this.changingTrash)return false;
+    this.changingTrash=true;
+    const ok=restore?await this.controller.restoreTrash(rows):await this.controller.purgeTrash(rows);
+    this.changingTrash=false;this.trashFailure=!ok;
+    this.deleted=this.controller.trashRows();
+    return ok;
+  }
+  private purge(rows:TrashRow[]):void{
+    if(this.changingTrash||this.purgeDialog||!rows.length)return;
+    const targets=rows.slice();
+    this.purgeDialog=new CustomDialogController({builder:PaneDeleteDialog({count:targets.length,permanent:true,
+      confirm:():Promise<boolean>=>this.updateDeleted(targets,false)}),customStyle:true,onDidDisappear:()=>{this.purgeDialog=undefined;}});
+    this.purgeDialog.open();
+  }
+  @Builder private trash(){
+    Column({space:E.Dp8}){
+      Row({space:E.Dp8}){
+        if(this.deleted.length){
+          EtaTextButton({controlId:'pane-trash-purge-all',destructive:true,text:$r('app.string.hig_trash_delete_all'),
+            onAction:()=>this.purge(this.deleted)})
+        }
+        Text($r('app.string.hig_recently_deleted')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+          .layoutWeight(1).textAlign(TextAlign.Center)
+        EtaTextButton({controlId:'pane-trash-close',text:$r('app.string.action_done'),onAction:()=>{this.showingTrash=false;}})
+      }.width('100%').constraintSize({minHeight:E.Dp48})
+      Text($r('app.string.hig_trash_retention')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
+      if(this.trashFailure){Text($r('app.string.conversation_delete_save_failed')).fontColor($r('app.color.miuix_error'))}
+      if(!this.deleted.length){
+        Text($r('app.string.hig_trash_empty')).id('pane-trash-empty').fontColor($r('app.color.pang_text_secondary'))
+          .fontSize(T.Body).padding(E.Dp24)
+      }else{
+        Scroll(){
+          Column(){
+            ForEach(this.deleted,(row:TrashRow)=>{
+              Row({space:E.Dp8}){
+                Text(row.title||$r('app.string.conversation_export_default_name')).fontSize(T.Body)
+                  .fontColor($r('app.color.pang_text_primary')).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
+                EtaTextButton({text:$r('app.string.hig_restore'),onAction:()=>{void this.updateDeleted([row],true);}})
+                Button({type:ButtonType.Normal}){
+                  Image($r('app.media.ic_rounded_delete')).width(E.Dp24).height(E.Dp24).fillColor($r('app.color.miuix_error'))
+                }.accessibilityText($r('app.string.action_delete')).backgroundColor($r('app.color.eta_transparent'))
+                  .width(E.Dp44).height(E.Dp44).onClick(()=>this.purge([row]))
+              }.width('100%').constraintSize({minHeight:E.Dp44}).id('pane-trash-row-'+row.id)
+            },(row:TrashRow)=>row.id)
+          }.width('100%')
+        }.width('100%').flexShrink(1).scrollBar(BarState.Auto)
+      }
+    }.width('100%').id('pane-trash-sheet').padding(E.Dp16).enabled(!this.changingTrash)
+  }
+  @Builder private ageHeader(section:PangConversationPaneSection){
+    Text(section.age==='today'?$r('app.string.conversation_section_today'):section.age==='yesterday'?$r('app.string.eta_yesterday'):
+      section.age==='lastWeek'?$r('app.string.eta_last_week'):$r('app.string.eta_earlier'))
+      .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
+      .padding({left:S.Md,top:S.Md,bottom:S.Sm}).backgroundColor($r('app.color.pang_canvas'))
+  }
   @Prop @Watch('refresh') groups:ConversationDrawerGroup[]=[];
   @Prop @Watch('refresh') searchQuery:string='';
   private typedSearch:TypedText=new TypedText();
@@ -32,7 +105,8 @@ export struct PangConversationHistory {
   private refresh():void {
     const scope=(this.archived?'a':'h')+this.searchQuery;
     if(scope!==this.scope){this.scope=scope;this.pages=1;}
-    const source=projectPangConversationPane(this.groups,this.searchQuery,this.archived);
+    const source=historySections(this.groups,this.searchQuery,this.archived,
+      this.controller?.ports.chats.projectChoices()||[],this.controller?.ports.paneDate?.());
     this.pane=historyPage(source,this.pages);
     let total=0,shown=0;
     for(const section of source.sections)total+=section.items.length;
@@ -101,11 +175,18 @@ export struct PangConversationHistory {
           ListItem(){this.empty()}
         }
         ForEach(this.pane.sections,(section:PangConversationPaneSection)=>{
-          if(section.header!==null){ListItem(){this.sectionHeader(section.header)}}
+          if(section.project){ListItem(){PaneGroupHeader({owner:this.controller,group:section.project,count:section.count||0})}}
+          else if(section.age){ListItem(){this.ageHeader(section)}}
+          else if(section.header!==null){ListItem(){this.sectionHeader(section.header)}}
           ForEach(section.items,(item:ConversationSummaryUi)=>{
             ListItem(){this.rowContent(item)}
           },(item:ConversationSummaryUi)=>renderKey(item.id,item))
         },(section:PangConversationPaneSection)=>renderKey(section.key,section))
+        if(this.controller&&!this.archived&&!this.searchQuery.trim()&&!this.hasMore){
+          ListItem(){
+            EtaArrowPreference({controlId:'pane-recently-deleted',title:$r('app.string.hig_recently_deleted'),onAction:()=>this.showTrash()})
+          }
+        }
         if(this.pane.showArchiveEntry){
           ListItem(){
             EtaArrowPreference({controlId:'pang-history-archive-entry',title:$r('app.string.eta_archived_count',this.pane.archiveCount),onAction:()=>{
@@ -116,5 +197,7 @@ export struct PangConversationHistory {
       }.id('pang-history-list').width('100%').layoutWeight(1).onReachEnd(()=>this.nextPage())
         .padding({left:S.Lg,right:S.Lg,top:S.Sm,bottom:S.Sm}).scrollBar(BarState.Auto)
     }.id('pang-history-page').width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
+      .bindSheet(this.showingTrash,this.trash,{height:SheetSize.FIT_CONTENT,detents:[SheetSize.FIT_CONTENT,SheetSize.LARGE],
+        showClose:false,dragBar:true,onDisappear:()=>{this.showingTrash=false;}})
   }
 }

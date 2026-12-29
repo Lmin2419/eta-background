@@ -1,0 +1,76 @@
+{
+  "string": [
+    {
+      "name": "conversation_select_multiple",
+      "value": "Select multiple"
+    },
+    {
+      "name": "eta_archive",
+      "value": "Archive"
+    },
+    {
+      "name": "eta_archive_done",
+      "value": "Archived %1$d conversations"
+    },
+    {
+      "name": "eta_archived_skipped",
+      "value": "Archived %1$d; skipped %2$d with active tasks"
+    },
+    {
+      "name": "eta_delete_count_title",
+      "value": "Delete %1$d conversations?"
+    },
+    {
+      "name": "eta_deselect_all",
+      "value": "Deselect all"
+    },
+    {
+      "name": "eta_more",
+      "value": "More"
+    },
+    {
+      "name": "eta_move_to_group",
+      "value": "Move to group"
+    },
+    {
+      "name": "eta_pin",
+      "value": "Pin"
+    },
+    {
+      "name": "eta_remove_from_group",
+      "value": "Remove from group"
+    },
+    {
+      "name": "eta_select_all",
+      "value": "Select all"
+    },
+    {
+      "name": "eta_selection_count",
+      "value": "%1$d selected"
+    },
+    {
+      "name": "eta_single_only",
+      "value": "Available with one conversation selected"
+    },
+    {
+      "name": "eta_unarchive",
+      "value": "Unarchive"
+    },
+    {
+      "name": "eta_unarchived_count",
+      "value": "Unarchived %1$d conversations"
+    },
+    {
+      "name": "eta_undo",
+      "value": "Undo"
+    },
+    {
+      "name": "eta_unpin",
+      "value": "Unpin"
+    },
+    {
+      "name": "hig_trash_retention",
+      "value": "Chats can be restored for 30 days."
+    }
+  ]
+}

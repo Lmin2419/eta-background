@@ -15,3 +15,10 @@ export function codePreviewEnd(source:string):number {
 export function ordinaryCodePreview(source:string,expanded:boolean):string {
   return expanded?source:source.slice(0,codePreviewEnd(source));
 }
+
+/** Horizontal position within a wide code line. Screen-space text bounds cannot
+ * express it when both ends of a long line are clipped by the viewport. */
+export function codeReadingPosition(offset:number,content:number,viewport:number):number{
+  if(!Number.isFinite(offset)||!Number.isFinite(content)||!Number.isFinite(viewport)||viewport<=0||content<=viewport)return -1;
+  return Math.max(0,Math.min(100,Math.round(Math.abs(offset)*100/(content-viewport))));
+}

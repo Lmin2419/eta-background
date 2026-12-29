@@ -3,7 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { projectUri } from '../../pang/library/projectDirectory';
 import type { ConversationDocument } from '../../conversations';
-export interface LocalProject { directory?:string; instructions?:string; id: string; name: string; createdAt: number; updatedAt: number }
+export interface LocalProject { directory?:string; collapsed?:boolean; instructions?:string; id: string; name: string; createdAt: number; updatedAt: number }
 export interface LocalProjectSummary { id: string; name: string; updatedAt: number; conversationCount: number }
 export interface LocalProjectConversation { id: string; title: string; projectId: string | null; running: boolean }
 export interface LocalProjectDeletionTarget {
@@ -43,6 +43,16 @@ export function projectOrderAfterMove(target:LocalProjectOrderTarget,direction:L
   const neighbour=order[destination];order[destination]=order[index];order[index]=neighbour;return order;
 }
 
+/** AgentAppState.groupNameError counts Unicode code points, including supplementary ideographs. */
+export type GroupNameError='empty'|'long'|'duplicate'|'invalid'|'';
+export function groupNameError(projects:readonly LocalProject[],name:string,id?:string):GroupNameError{
+  const clean=name.trim();
+  if(!clean)return 'empty';
+  if(Array.from(clean).length>20)return 'long';
+  if(projects.some(group=>group.id!==id&&group.name.toLowerCase()===clean.toLowerCase()))return 'duplicate';
+  try{validLocalProjectName(clean);}catch{return 'invalid';}
+  return '';
+}
 export function validLocalProjectName(name: string): string {
   const trimmed = name.trim();
   if (!trimmed || trimmed.length > 80 || /[\u0000-\u001f\u007f]/.test(trimmed)) throw Error('项目名称须为 1 至 80 个字符');
@@ -58,7 +68,8 @@ export function parseLocalProjects(value: unknown): LocalProject[] | undefined {
   for (const candidate of value) {
     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) throw Error('项目记录无效，已保留原文件');
     const item = candidate as Record<string,unknown>;
-    if (Object.keys(item).some(key => !['id','name','createdAt','updatedAt','instructions','directory'].includes(key)) ||
+    if (Object.keys(item).some(key => !['id','name','createdAt','updatedAt','instructions','collapsed','directory'].includes(key)) ||
+        item.collapsed!==undefined&&typeof item.collapsed!=='boolean'||
         typeof item.id !== 'string' || !item.id || item.id.length > 128 || ids.has(item.id) ||
         typeof item.name !== 'string' || validLocalProjectName(item.name) !== item.name ||
         typeof item.createdAt !== 'number' || !Number.isFinite(item.createdAt) || item.createdAt < 0 ||
@@ -66,7 +77,7 @@ export function parseLocalProjects(value: unknown): LocalProject[] | undefined {
       throw Error('项目记录无效，已保留原文件');
     ids.add(item.id);
     const instructions=validProjectInstructions(item.instructions),directory=projectUri(item.directory);
-    result.push({id:item.id,name:item.name,createdAt:item.createdAt,updatedAt:item.updatedAt,...(directory?{directory}:{}),...(instructions?{instructions}:{})});
+    result.push({...(item.collapsed?{collapsed:true}:{}),id:item.id,name:item.name,createdAt:item.createdAt,updatedAt:item.updatedAt,...(directory?{directory}:{}),...(instructions?{instructions}:{})});
   }
   return result;
 }

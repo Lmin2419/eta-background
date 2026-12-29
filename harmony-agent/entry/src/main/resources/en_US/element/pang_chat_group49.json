@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "eta_group_name",
+      "value": "Group name"
+    },
+    {
+      "name": "eta_group_name_duplicate",
+      "value": "A group with this name already exists"
+    },
+    {
+      "name": "eta_group_name_empty",
+      "value": "Enter a group name"
+    },
+    {
+      "name": "eta_group_name_long",
+      "value": "Use at most 20 characters"
+    },
+    {
+      "name": "eta_new_group",
+      "value": "New group"
+    },
+    {
+      "name": "eta_rename_group",
+      "value": "Rename group"
+    }
+  ]
+}

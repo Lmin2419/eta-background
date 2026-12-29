@@ -1,0 +1,336 @@
+{
+  "name": "chat49-selection",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "alpha49"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "alpha49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-new"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "beta49"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "alpha49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "beta49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "sidebar-two-local-chats"
+    },
+    {
+      "longPress": {
+        "text": "alpha49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "id": "pane-select-multiple"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-select-multiple"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pane-selection-count",
+        "text": "已选 1 个"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-selection-all"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pane-selection-count",
+        "text": "已选 2 个"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "both-selected"
+    },
+    {
+      "tap": {
+        "id": "pane-selection-more"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "text": "仅单选时可用"
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pane-selection-count",
+        "text": "已选 2 个"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-selection-delete"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "text": "删除 2 个对话？"
+      }
+    },
+    {
+      "tap": {
+        "text": "取消"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pane-selection-count",
+        "text": "已选 2 个"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-selection-archive"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pane-undo-archive"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-undo-archive"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "alpha49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "beta49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "restored-archive"
+    },
+    {
+      "longPress": {
+        "text": "alpha49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "id": "pane-select-multiple"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-select-multiple"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pane-selection-count",
+        "text": "已选 1 个"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-selection-all"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pane-selection-count",
+        "text": "已选 2 个"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-selection-all"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "alpha49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "beta49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    }
+  ]
+}
