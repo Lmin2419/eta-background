@@ -31,6 +31,7 @@ export interface AttachmentPage {
   scanned?:boolean;
 }
 export interface AttachmentShelf {
+  fork?(source:string,destination:string,key:string):Promise<void>;
   selectPath?(owner:string,request:string|null,directory?:string):Promise<string[]>;
   bytes?(owner:string,key:string):Promise<number>;
   notice?(key:string):string;

@@ -154,3 +154,4 @@ desktop_link_sound_summary 改用 pang_desktop_link_alert。鸿蒙通知响铃�
 ui_supports_files_and_folders_under_internal_storage_or_520786 换为 pang_attachment_selected_only。鸿蒙沙箱不能读取任意路径，应用内 /workspace 或系统选择器明确授权才可以读取，文件夹仅传所选层级清单。
 state_ui_root_is_not_available_and_the_path_cannot_be_ver_fc4c81 AgentFileReferenceGateway 的 RootUnavailable 依赖安卓 Root 权限，普通鸿蒙应用不申请或调用该接口，授权失败按 capability_import_denied 处理。
 state_ui_file_path_reference_requires_opening_the_termina_deca4c 安卓 AgentFileReferencePolicy 对原路径依赖 Linux 终端。鸿蒙只发授权副本，资料用本对话的 read_file 继续读，应用不提供终端开关。
+ui_available_capacity_743337 components/ChatMessageItem.kt 的 RunTraceRow 只接收 RunTraceMessageUi，Android 全仓没有构造此消息，AgentAppRoot.kt:1303 的 ExpandRunTrace 也明确为 Unit。现有工具步骤仍由 AgentWorkProcess 展示，设置里的工具管理可用。

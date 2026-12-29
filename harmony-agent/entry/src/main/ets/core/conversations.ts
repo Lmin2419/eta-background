@@ -10,6 +10,8 @@ import { AgentContextSnapshot, SystemNoticeCode } from './eta/model/conversation
 import { projectUri } from './pang/library/projectDirectory';
 import { LocalProject, groupNameError, LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, localProjectDeletionTarget, sameLocalProjectDeletionTarget, localProjectOrderTarget, sameLocalProjectOrderTarget, projectOrderAfterMove, parseLocalProjects, validLocalProjectName, validProjectInstructions } from './eta/presentation/localProjects';
 import { localConversationTitle } from './eta/presentation/localConversationTitle';
+import { addRevision, applyStoryReply, branchPoint, readRevision } from './pang/chat/replyActions';
+import type { RoleplayReplyRevision } from './eta/model/runtimeProjection';
 import { CharacterStory, parseStory } from './pang/library/story';
 import { DataGate } from './dataGate';
 import { ImportTextPreview } from './import/conversationPreview';
@@ -33,6 +35,10 @@ export interface ChatTurn {
   // flags distinguish intentional absence from an incomplete/empty response.
   deletedUser?:boolean;deletedAssistant?:boolean;
   supplements?:ChatSupplement[];
+  replyCandidates?:RoleplayReplyRevision;questionCandidates?:RoleplayReplyRevision;
+  rewriteTarget?:string;rewriteInterrupted?:boolean;
+  savingsModelName?:string;savingsDefaultModelId?:string;
+  copiedTurn?:boolean;
   id: string; request: string; reply: string; status: TurnStatus; mode: ConversationMode;
   modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;reasoningSeconds?:number;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;metrics?:TurnMetrics;contextUsageSource?:ContextUsageSource;
 }
@@ -143,7 +149,16 @@ export function parseConversationValue(value:unknown):ConversationDocument {
           t.deletedAssistant&&(t.reply!==''||!t.request||t.reasoning||t.usage||t.metrics||t.contextUsageSource))throw Error('消息缺失标记与内容不符');
       }
       if(t.reasoningSeconds!==undefined&&(!t.reasoning||typeof t.reasoningSeconds!=='number'||!Number.isSafeInteger(t.reasoningSeconds)||t.reasoningSeconds<0))throw Error('思考用时无效');
-      turns.push({...(typeof t.reasoningSeconds==='number'?{reasoningSeconds:t.reasoningSeconds}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
+      if(t.rewriteTarget!==undefined&&(!c.story||t.status!=='running'||!turns.some(x=>x.id===t.rewriteTarget&&!x.deletedAssistant&&!!x.reply)))throw Error('角色改写目标无效');
+      if((t.replyCandidates!==undefined||t.questionCandidates!==undefined)&&!c.story)throw Error('角色消息标识无效');
+      turns.push({...(t.replyCandidates!==undefined?{replyCandidates:readRevision(t.replyCandidates,string(t.reply))}:{}),
+        ...(t.questionCandidates!==undefined?{questionCandidates:readRevision(t.questionCandidates,string(t.request))}:{}),
+        ...(t.rewriteTarget!==undefined?{rewriteTarget:string(t.rewriteTarget,128)}:{}),
+        ...(t.rewriteInterrupted===true?{rewriteInterrupted:true}:{}),
+        ...(t.savingsModelName!==undefined?{savingsModelName:string(t.savingsModelName)}:{}),
+        ...(t.savingsDefaultModelId!==undefined?{savingsDefaultModelId:string(t.savingsDefaultModelId)}:{}),
+        ...(t.copiedTurn===true?{copiedTurn:true}:{}),
+        ...(typeof t.reasoningSeconds==='number'?{reasoningSeconds:t.reasoningSeconds}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
         mode:mode(t.mode),modelLabel:string(t.modelLabel),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),...usageRow(t.usage,t.metrics),contextNote:t.contextNote===undefined?'':string(t.contextNote),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
     }
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
@@ -181,7 +196,8 @@ export function conversationContext(conversation:Conversation,contextWindow:numb
 }
 
 function copyTurn(t:ChatTurn):ChatTurn{
-  return {...t,steps:t.steps.map(s=>({...s})),...(t.attachments?{attachments:t.attachments.slice()}:{}),
+  return {...t,...(t.replyCandidates?{replyCandidates:{...t.replyCandidates,candidates:t.replyCandidates.candidates.slice()}}:{}),
+    ...(t.questionCandidates?{questionCandidates:{...t.questionCandidates,candidates:t.questionCandidates.candidates.slice()}}:{}),steps:t.steps.map(s=>({...s})),...(t.attachments?{attachments:t.attachments.slice()}:{}),
     ...(t.supplements?{supplements:t.supplements.map(item=>({...item}))}:{}),...(t.usage?{usage:{...t.usage}}:{}),...(t.metrics?{metrics:{...t.metrics}}:{}),
     ...(t.contextUsageSource?{contextUsageSource:{...t.contextUsageSource}}:{})};
 }
@@ -337,6 +353,13 @@ export class ConversationRepository {
         {...c,turns:c.turns.map(t=>t.status==='running'?copyTurn(t):t)}:c)};
       let interrupted=0;
       for (const c of next.conversations) for (const t of c.turns) if (t.status==='running') {
+        if(t.rewriteTarget){
+          const index=c.turns.findIndex(old=>old.id===t.rewriteTarget);
+          if(index<0)throw Error('角色改写目标无效');
+          c.turns[index]={...copyTurn(c.turns[index]),rewriteInterrupted:true};
+          c.turns=c.turns.filter(item=>item!==t);
+          c.updatedAt=this.now();interrupted++;continue;
+        }
         t.status='interrupted';t.endedAt=this.now();t.notice='上次运行已中断，未自动恢复操作。继续前请先确认手机当前状态。';
         for (const s of t.steps) if (s.status==='running') {s.status='interrupted';s.endedAt=this.now();}
         c.updatedAt=this.now();interrupted++;
@@ -658,10 +681,56 @@ export class ConversationRepository {
       if(next.selectedId!==id||!chat.story||chat.mode!=='chat'||!text.trim()||!turn||
         (assistant?turn.deletedAssistant||turn.reply!==expected:
           !messageId.endsWith('-user')||turn.deletedUser||turn.request!==expected))throw Error('要编辑的消息不存在');
-      if(assistant)turn.reply=text;
-      else turn.request=text;
+      if(assistant)applyStoryReply(turn,text);
+      else{
+        turn.questionCandidates=addRevision(turn.questionCandidates,turn.request,text);
+        turn.request=text;
+      }
       delete chat.modelCheckpoint;
       chat.updatedAt=this.now();
+      await this.commit(next);
+    });
+  }
+  async chooseStoryReply(id:string,turnId:string,expected:string,index:number):Promise<void>{
+    return this.queue(async()=>{
+      this.requireLoaded();
+      const next=this.edit(id,turnId),chat=this.find(next,id),turn=chat.turns.find(t=>t.id===turnId);
+      this.idle(chat);
+      if(next.selectedId!==id||!chat.story||!turn?.replyCandidates||turn.deletedAssistant||turn.reply!==expected||
+        !Number.isSafeInteger(index)||index<0||index>=turn.replyCandidates.candidates.length)throw Error('角色消息候选无效');
+      turn.replyCandidates.selected=index;
+      turn.reply=turn.replyCandidates.candidates[index];
+      delete turn.rewriteInterrupted;
+      delete chat.modelCheckpoint;
+      chat.updatedAt=this.now();
+      await this.commit(next);
+    });
+  }
+  async branchFrom(sourceId:string,target:string,branchId:string,baseTitle:string,expectedRevision:number,
+    copyFiles:(keys:string[])=>Promise<void>):Promise<void>{
+    return this.queue(async()=>{
+      this.requireLoaded();
+      const next=this.edit(),source=this.find(next,sourceId),end=branchPoint(source,target);
+      if(next.selectedId!==sourceId||expectedRevision!==this.contentRevision||end<0||!branchId||!baseTitle.trim()||
+        next.conversations.some(c=>c.id===branchId)||next.recentlyDeleted?.some(c=>c.id===branchId))throw Error('branch-unavailable');
+      const titles=new Set(next.conversations.map(c=>c.title));
+      let title=baseTitle,count=2;
+      while(titles.has(title))title=baseTitle+' '+String(count++);
+      const turns=source.turns.slice(0,end+1).map(turn=>{
+        const copy=copyTurn(turn);
+        copy.id=this.id();copy.copiedTurn=true;
+        copy.steps=copy.steps.map(step=>({...step,id:this.id()}));
+        if(copy.supplements)copy.supplements=copy.supplements.map(item=>({...item,id:this.id()}));
+        delete copy.revisionOf;
+        return copy;
+      });
+      const now=this.now(),cp=source.modelCheckpoint;
+      const branch:Conversation={...source,id:branchId,turns,title,manualTitle:true,createdAt:now,updatedAt:now};
+      if(cp)branch.modelCheckpoint={...cp,sourceTurnIds:cp.sourceTurnIds.map((_,i)=>turns[i].id)};
+      delete branch.pinned;delete branch.pinnedAt;delete branch.archived;delete branch.archivedAt;
+      const keys=Array.from(new Set(turns.flatMap(t=>t.attachments||[])));
+      if(keys.length)await copyFiles(keys);
+      next.conversations.push(branch);next.selectedId=branchId;
       await this.commit(next);
     });
   }
@@ -693,7 +762,7 @@ export class ConversationRepository {
       if(effort===null)delete c.reasoningOverride;else{if(!REASONING_EFFORTS.includes(effort)||!profileId||!model)throw Error('思考档位无效');c.profileId=profileId;c.preferredModel=model;c.reasoningOverride=effort;}
       await this.commit(next);});
   }
-  async begin(id:string,request:string,modelLabel:string,profileId:string,requestedMode:ConversationMode,runId='',reviseFromTurnId='',attachments:string[]=[],contextWindow?:number|null):Promise<{turnId:string;context:ConversationContext}> {
+  async begin(id:string,request:string,modelLabel:string,profileId:string,requestedMode:ConversationMode,runId='',reviseFromTurnId='',attachments:string[]=[],contextWindow?:number|null,rewrite=false):Promise<{turnId:string;context:ConversationContext}> {
     return this.queue(async()=>{
       this.requireLoaded();if(!request.trim())throw new Error('消息不能为空');
       if(!this.storage.writeChanges&&request.length>CHAT_LIMITS.request)throw new Error('旧版文本存储单条消息最多 8000 字符');
@@ -701,14 +770,21 @@ export class ConversationRepository {
       const next=this.edit(id),c=this.find(next,id);this.idle(c);
       if(runId && c.turns.some(t=>t.id===runId))throw new Error('运行已经接纳，拒绝重复执行');
       // Revision and admission are one durable write. A failed write leaves the old history intact.
-      if(reviseFromTurnId){const index=c.turns.findIndex(t=>t.id===reviseFromTurnId);if(index<0)throw new Error('要修订的轮次不存在');
+      let projection=c;
+      if(rewrite){
+        const index=c.turns.findIndex(t=>t.id===reviseFromTurnId),target=c.turns[index];
+        if(!c.story||!target||target.deletedUser||target.deletedAssistant||!target.reply||target.request!==request.trim())throw Error('角色改写目标无效');
+        // Keep the journal untouched until the replacement is complete. No
+        // later replies, stale compacted prefix or original answer go on wire.
+        projection={...c,turns:c.turns.slice(0,index),modelCheckpoint:undefined};
+      }else if(reviseFromTurnId){const index=c.turns.findIndex(t=>t.id===reviseFromTurnId);if(index<0)throw new Error('要修订的轮次不存在');
         // 改写第一句话：标题如果是自动来的，马上换成新的这句，之后再重新起。
         const old=c.turns[index].request;
         if(index===0&&old!==request.trim()&&!c.manualTitle&&!c.story&&(c.title===localConversationTitle(old)||this.generatedTitles.has(id))){c.title=localConversationTitle(request);this.generatedTitles.delete(id);}
         c.turns=c.turns.slice(0,index);}
-      const context=conversationContext(c,contextWindow===undefined&&this.storage.writeChanges?null:contextWindow),turnId=runId||this.id(),now=this.now();
+      const context=conversationContext(projection,contextWindow===undefined&&this.storage.writeChanges?null:contextWindow),turnId=runId||this.id(),now=this.now();
       if(c.turns.some(t=>t.id===turnId))throw new Error('运行已经接纳，拒绝重复执行');
-      c.turns.push({id:turnId,request:request.trim(),reply:'',status:'running',mode:requestedMode,modelLabel,startedAt:now,steps:[],notice:'',...(attachments.length?{attachments:attachments.slice()}:{}),...(reviseFromTurnId?{revisionOf:reviseFromTurnId}:{})});
+      c.turns.push({id:turnId,request:request.trim(),reply:'',status:'running',mode:requestedMode,modelLabel,startedAt:now,steps:[],notice:'',...(attachments.length?{attachments:attachments.slice()}:{}),...(rewrite?{rewriteTarget:reviseFromTurnId}:reviseFromTurnId?{revisionOf:reviseFromTurnId}:{})});
       if(!reviseFromTurnId && c.turns.length===1 && !c.manualTitle && c.title==='新会话') c.title=localConversationTitle(request);
       if(c.profileId!==profileId||c.preferredModel!==modelLabel)delete c.reasoningOverride;c.profileId=profileId;c.mode=requestedMode;c.updatedAt=now;if(!runId)next.selectedId=id;
       await this.commit(next);return {turnId,context};
@@ -798,6 +874,18 @@ export class ConversationRepository {
     return this.queue(async()=>{
       this.requireLoaded();const next=this.edit(id,turnId),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
       if(!t || t.status!=='running') throw new Error('运行记录已经结束，拒绝迟到回复');
+      if(t.rewriteTarget){
+        const index=c.turns.findIndex(turn=>turn.id===t.rewriteTarget);
+        if(index<0||c.turns[c.turns.length-1]!==t)throw Error('角色改写目标无效');
+        const target=copyTurn(c.turns[index]);
+        if(status==='completed'&&reply.trim()){
+          applyStoryReply(target,reply);
+          delete c.modelCheckpoint;
+        }else target.rewriteInterrupted=true;
+        c.turns[index]=target;c.turns.pop();
+        c.updatedAt=this.now();await this.commit(next);
+        return;
+      }
       t.status=status;t.reply=reply;t.notice=notice;t.endedAt=this.now();
       for(const s of t.steps) if(s.status==='running') {s.status='interrupted';s.endedAt=this.now();}
       c.updatedAt=this.now();await this.commit(next);

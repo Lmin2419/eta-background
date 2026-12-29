@@ -18,7 +18,10 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
     for(const step of toolSteps?.get(row.id)||[])add({...step});
     const completion=completionFor(row,toolSteps?.get(row.id));
     const card=completion?{completion}:{};
-    if(!row.deletedAssistant&&row.reply)add({...(completion?.outcome==='success'||!row.notice?card:{}),...agentMessage(row.id+'-assistant',row.reply,row.active),...(row.deletedUser?{unpaired:true}:{}),usage:row.usage||null,...(row.elapsedMs!=null?{elapsedMs:row.elapsedMs,performance:row.performance,decodeMs:row.decodeMs,decodeTokens:row.decodeTokens}:{})});
+    if(!row.deletedAssistant&&row.reply)add({...(completion?.outcome==='success'||!row.notice?card:{}),...agentMessage(row.id+'-assistant',row.reply,row.active),
+      ...(row.roleReply?{characterEditable:true,candidateCount:row.candidateCount||1,selectedCandidate:row.selectedCandidate||0,rewriteInterrupted:row.rewriteInterrupted}:{}),
+      ...(row.recheck?{recheck:true}:{}),
+      ...(row.savingsModelName?{savingsModelName:row.savingsModelName,savingsDefaultModelId:row.savingsDefaultModelId}:{}),...(row.deletedUser?{unpaired:true}:{}),usage:row.usage||null,...(row.elapsedMs!=null?{elapsedMs:row.elapsedMs,performance:row.performance,decodeMs:row.decodeMs,decodeTokens:row.decodeTokens}:{})});
     if(row.notice)add({...(completion?.outcome==='success'?{}:card),...noticeMessage(row.id+'-notice',row.resultStatus==='stopped'?'Stopped':row.resultStatus==='interrupted'?'Interrupted':'RuntimeFailed',row.notice)});
     else if(!row.active&&!row.reply&&!row.deletedAssistant)add({...noticeMessage(row.id+'-notice','EmptyResult'),...card});
   }

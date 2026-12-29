@@ -61,10 +61,14 @@ import type { DeleteSelectedResult } from '../pang/data/selectedMessageDeletion'
 import type { LocalMessageSelectionContext } from '../pang/data/localMessageSelection';
 import type { ExplicitLongImageSelection } from '../pang/data/selectedLongImageText';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
+import { branchPoint,canRecheck } from '../pang/chat/replyActions';
 import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
 
 export interface MessageRow {
+  candidateCount?:number;selectedCandidate?:number;roleReply?:boolean;rewriteInterrupted?:boolean;
+  savingsModelName?:string;savingsDefaultModelId?:string;
+  recheck?:boolean;
   deletedUser?:boolean;deletedAssistant?:boolean;
   supplements?:import('../conversations').ChatSupplement[];
   attachments?:string[];
@@ -317,19 +321,24 @@ export class FoundationController {
     // Only project the timeline window that the list has actually requested.
     const earlierTurns=this.edits.has(id)?0:Math.max(0,(selected?.turns.length||0)-this.renderedHistory.count);
     const presented=selected&&earlierTurns?{...selected,turns:selected.turns.slice(earlierTurns)}:selected;
-    const rows: MessageRow[] = (presented?.turns || []).map((turn: ChatTurn): MessageRow => ({
+    const latestReply=presented?.turns.slice().reverse().find(t=>!t.deletedAssistant&&!t.rewriteTarget&&!!t.reply.trim());
+    const rows: MessageRow[] = (presented?.turns || []).filter(turn=>!turn.rewriteTarget).map((turn: ChatTurn): MessageRow => ({
+      ...(selected?.story?{roleReply:true,candidateCount:turn.replyCandidates?.candidates.length,selectedCandidate:turn.replyCandidates?.selected,
+        rewriteInterrupted:turn.rewriteInterrupted}:{}),
+      ...(turn.savingsModelName?{savingsModelName:turn.savingsModelName,savingsDefaultModelId:turn.savingsDefaultModelId}:{}),
+      ...(turn===latestReply&&turn.steps.length&&canRecheck(presented,turn.id+'-assistant')?{recheck:true}:{}),
       id: turn.id, ...(turn.deletedUser?{deletedUser:true}:{}),...(turn.deletedAssistant?{deletedAssistant:true}:{}),request: turn.request, supplements:turn.supplements?.map(s=>({...s})), attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
       reasoningSeconds:turn.reasoningSeconds,reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
       notice: activity?.id === turn.id && activity.active && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
       usage:turnUsage(turn),performance:turnPerformance(turn),elapsedMs:turnElapsedMs(turn),decodeMs:turn.metrics?.decodeMs??turn.usage?.decodeMs,decodeTokens:turn.metrics?.decodeTokens??turn.usage?.decodeTokens
     }));
-    if (activity?.active && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
+    if (activity?.active && !activity.rewriteTarget && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
     if(!this.projectedSteps||this.projectedSteps.revision!==current.revision||this.projectedSteps.id!==id||this.projectedSteps.start!==earlierTurns){
       this.projectedSteps={revision:current.revision,id,start:earlierTurns,value:chatToolSteps(presented,selected)};
     }
     let messages = foundationChatMessages(rows,this.messageCache.get(id),this.projectedSteps.value);
-    const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
+    const projected=activity?.rewriteTarget?[]:this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
       if(m.completion)return m;
       const live=byId.get(m.id);
       // A completed step can reach the journal before its matching UI event.
@@ -1350,7 +1359,7 @@ export class FoundationController {
     this.queueState(id,state);
     if(!this.runtime.acceptsSupplement(id))this.runtime.stop(id,undefined,false);
   }
-  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[],voiceTurn?:VoiceTurn,retryModelKey?:string):Promise<void>{
+  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[],voiceTurn?:VoiceTurn,retryModelKey?:string,rewrite=false):Promise<void>{
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     // Resolve only enabled models, after any destructive history prompt.
     // Prepare attachments against that exact model before updating the chat.
@@ -1379,7 +1388,7 @@ export class FoundationController {
     // Stop/background may occur while the durable model preference write is pending.
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     if(voiceTurn&&(this.voice.waiting()!==voiceTurn||id!==this.voiceOwner()))return;
-    const run=this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id);
+    const run=this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id,rewrite);
     if(voiceTurn)voiceTurn.run=run;
     await this.runtime.admitted(id);
     if(before)await this.discardUnused(id,before);
@@ -1600,6 +1609,45 @@ export class FoundationController {
     if(durable.length!==1||live.length>1)return false;
     return failedNoticeRetryEligible(expectedConversationId,selectedId,allowed,noticeId,row,live[0]??durable[0]);
   }
+  private actionAvailable(owner:string):boolean{
+    return !!owner&&owner===this.ports.chats.selectedId&&!this.runtime.active(owner)&&!this.localSelection.active()&&
+      !this.edits.has(owner)&&!this.mutation&&!this.paneMutation&&!this.queuedHandoffs.has(owner)&&this.compactions?.phase(this.ports.chats.get(owner))!=='manual';
+  }
+  async chooseCandidate(owner:string,message:string,expected:string,index:number):Promise<void>{
+    if(!this.actionAvailable(owner)||!message.endsWith('-assistant'))return;
+    await this.action(()=>this.ports.chats.chooseStoryReply(owner,message.slice(0,-10),expected,index));
+  }
+  async recheckAnswer(owner:string,message:string,prompt:string):Promise<void>{
+    if(!prompt.trim()||!this.actionAvailable(owner)||!canRecheck(this.ports.chats.get(owner),message))return;
+    await this.action(async()=>{
+      if(this.actionAvailable(owner)&&canRecheck(this.ports.chats.get(owner),message))await this.submit(owner,prompt);
+    });
+  }
+  async branchAnswer(owner:string,message:string,baseTitle:string):Promise<'saved'|'failed'|'unavailable'>{
+    const source=this.ports.chats.get(owner);
+    if(this.busy||!this.actionAvailable(owner)||!source||branchPoint(source,message)<0)return 'unavailable';
+    const revision=this.ports.chats.contentRevision,id=this.ports.uuid(),shelf=this.ports.attachments;
+    const copied:string[]=[];
+    let unavailable=false;
+    const ok=await this.action(async()=>{
+      try{
+        await this.ports.drafts.flush();
+        await this.ports.chats.branchFrom(owner,message,id,baseTitle,revision,async keys=>{
+          if(!shelf?.fork)throw Error('branch-unavailable');
+          for(const key of keys){
+            if(!validAttachment(key))throw Error('branch-unavailable');
+            await shelf.fork(owner,id,key);copied.push(key);
+          }
+        });
+      }catch(error){
+        unavailable=error instanceof Error&&error.message==='branch-unavailable';
+        if(shelf)for(const key of copied)await shelf.remove(id,key).catch(()=>{this.log('storage','branch.rollback');});
+        throw Error(unavailable?'无法从此处分支：仅支持上下文完整且工具调用已结束的轮次。':'创建分支失败，原对话已保留，请重试。');
+      }
+      this.inputVersion++;this.navigation.push('chat');
+    });
+    return ok?'saved':unavailable?'unavailable':'failed';
+  }
   regenerationPicker():AgentModelPickerUiState{
     const choice=this.selection();
     const result=projectModelPicker(foundationPickerProviders(this.ports.profiles.document.profiles),choice?.profileId??null,choice?.key??null);
@@ -1621,7 +1669,8 @@ export class FoundationController {
     this.mutation=this.revisionTarget(id,messageId,kind);
     if(this.mutation&&modelKey)this.mutation.modelKey=modelKey;
     this.changed();
-    if(this.mutation?.kind==='regenerate'&&this.mutation.laterTurns===0)await this.confirmMessageMutation();
+    if(this.mutation?.kind==='regenerate'&&(this.mutation.laterTurns===0||
+      (messageId.endsWith('-assistant')&&!!this.ports.chats.get(id)?.story)))await this.confirmMessageMutation();
   }
   dismissMessageMutation():void{this.mutation=null;this.changed();}
   async confirmMessageMutation():Promise<void>{
@@ -1634,7 +1683,8 @@ export class FoundationController {
       if(target.kind==='regenerate'){
         const turn=this.ports.chats.get(target.conversationId)?.turns.find(t=>t.id===target.turnId);if(!turn)throw new Error('消息不存在');
         await this.submit(target.conversationId,turn.request,target.turnId,undefined,
-          turn.attachments?.filter(validAttachment),undefined,target.modelKey);
+          turn.attachments?.filter(validAttachment),undefined,target.modelKey,
+          target.messageId===turn.id+'-assistant'&&!!this.ports.chats.get(target.conversationId)?.story);
       }else{
         const revised=Revision.deleteFromTurn(this.etaState(target.conversationId),target.messageId);if(!revised)throw new Error('消息不存在');
         const keys=this.attachmentSet(target.conversationId);

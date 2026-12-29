@@ -120,6 +120,15 @@ export class ChatAttachmentStore implements AttachmentShelf {
   private path(owner:string,key:string):string{return this.root(owner)+'/'+attachmentAlias(key);}
   thumbnail(owner:string,key:string):string{return fileUri.getUriFromPath(this.path(owner,key));}
   notice(key:string):string{return this.context.resourceManager.getStringByNameSync(key);}
+  async fork(source:string,destination:string,key:string):Promise<void>{
+    if(source===destination)throw Error('Invalid fork');
+    await this.bytes(source,key);
+    const path=this.path(destination,key),directory=this.root(destination);
+    if(!await fs.access(directory))await fs.mkdir(directory,true);
+    if(await fs.access(path))throw Error('Existing attachment');
+    try{await copySelection(this.thumbnail(source,key),path);}
+    catch(error){await this.remove(destination,key);throw error as Error;}
+  }
   async bytes(owner:string,key:string):Promise<number>{
     const info=await fs.lstat(this.path(owner,key));
     if(!info.isFile()||info.isSymbolicLink())throw new AttachmentUnavailableError('Missing file');

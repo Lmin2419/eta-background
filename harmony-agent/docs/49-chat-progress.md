@@ -147,3 +147,7 @@
 - `components/RegenerateWithModel.kt` 回复菜单按服务商列出已启用的模型，8 个以内定位到当前回答，超过 8 个共享分组搜索和选中状态。
 - 确认旧回复时重新校验轮次、会话和模型，取消不更改模型与草稿。附件先按新模型能力准备，只更新这个会话的模型，下轮与重开继续用，服务商默认值不变。
 - `missing-rows.py` 此文件归零。26 项测试、类型与 SDK 检查、原生 `99-pang-home-answer-menu`、`chat49-regenerate-model` 通过。原生 MenuItemGroup 标题只有绘制无检查树节点，已改为可访问的标题和选中提示，保留原断言。
+
+- `components/ChatMessageItem.kt` 消息操作菜单、从完整回答分支、保留草稿、已授权附件独立复制、用工具后未解决的最新回答手动复核。角色回复编辑或重写只增加候选，切换不删后续，重写中断和迟到回调都保留原文。
+- Android 备份往返角色候选、消息标识和旧省钱回复的模型归属，可用原默认模型重答。AgentAppState.kt:2699 已下线新省钱路由。RunTraceRow 的消息 Android 没有构造且 ExpandRunTrace 为空，记录在 missing-rows-ok.txt。
+- `missing-rows.py` 本文件归零。34 项聊天测试、38 项 Android 备份测试、类型和 SDK 通过，含 SQLite 回滚、重开、改写中断。原生从首页走 `chat49-branch` 29 步、`99-pang-home-answer-menu` 与换模型重答均通过。角色候选的真机手势尚未实测。

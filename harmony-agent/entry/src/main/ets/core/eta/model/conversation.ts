@@ -27,6 +27,7 @@ export interface AgentMessageUi extends MessageBase {
   elapsedMs?:number|null; decodeMs?:number; decodeTokens?:number;
   usage: TokenUsageUi | null; characterEditable: boolean; candidateCount: number;
   selectedCandidate: number; searchSuggestionsHtml: string[];
+  savingsModelName?:string;savingsDefaultModelId?:string;recheck?:boolean;rewriteInterrupted?:boolean;
 }
 export interface ThinkingMessageUi extends MessageBase { kind: 'thinking'; content: string; isStreaming: boolean; elapsedSeconds: number | null; collapsed: boolean; }
 export interface ToolActivityMessageUi extends MessageBase { workspace?:import('../../pang/chat/fileActivity').ActivityRef; kind: 'tool'; toolName: string; status: ToolActivityStatusUi; argumentsSummary: string; command: string | null; resultSummary: string | null; imageCount: number; }

@@ -13,6 +13,7 @@ import { parseMetadata, safeHeaders } from '../../modelMetadata';
 import type { ImportTextPreview } from '../../import/conversationPreview';
 import { restoreInventory, BackupInventory } from '../../import/backupInventory';
 import { parseBoundedLocalJson, exceedsLocalJsonByteLimit } from '../../import/boundedLocalJson';
+import { BackupRevisionIndex,exportStoryRevisions } from './storyRevisions';
 import { BackupRecordIds } from './backupRecordIds';
 import { MAX_BACKUP_BYTES } from './backupEncryption';
 import { ChildSettings, childDefaults, efforts } from '../tools/subagents';
@@ -131,7 +132,8 @@ export function androidPinDate(c:JsonObject,schema:number):number|undefined{
   return schema>=6&&c.archived_at==null&&c.pinned_at!=null?time(c.pinned_at,0):undefined;
 }
 
-export function appendBackupMessages(messages:JsonObject[],created:number,result:ChatTurn[]=[]):ChatTurn[]{
+export function appendBackupMessages(messages:JsonObject[],created:number,result:ChatTurn[]=[],
+  models?:ReadonlyMap<string,{id:string;model:string}>,revisions?:BackupRevisionIndex):ChatTurn[]{
   for(const message of messages){
     const type=text(message.type).toLowerCase(),content=text(message.content);
     let turn=result[result.length-1];
@@ -147,9 +149,17 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
       if(singleQuestion)turn.deletedAssistant=true;
       result.push(turn);
     }
+    revisions?.add(text(message.id),turn,type,content);
     if(type==='user')turn.request=content;
     else if(type==='assistant'){
       turn.reply+=(turn.reply?'\n':'')+content;
+      // The router was retired upstream. Only historical answers can have
+      // these fields, and only a known enabled profile is actionable in UI.
+      const savings=text(message.savingsModelName),fallback=models?.get(text(message.savingsDefaultModelId));
+      if(savings){
+        turn.savingsModelName=savings;
+        if(fallback)turn.savingsDefaultModelId=fallback.id+':'+fallback.model;
+      }
       turn.usage=usageOf({input:message.inputTokens,output:message.outputTokens})||turn.usage;
     }else if(type==='thinking'||type==='reasoning'){
       turn.reasoning=(turn.reasoning||'')+content;
@@ -244,10 +254,13 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
     const story=text(c.roleplayJson).trim()?parseStory({...row(JSON.parse(text(c.roleplayJson))),avatarKey:undefined}):undefined;
     const projectId=inventory.schema>=6?text(c.group_id)||undefined:undefined;
     const pinnedAt=androidPinDate(c,inventory.schema);
+    const revisions=story&&c.revisionsJson?new BackupRevisionIndex(id=>local.messageId(id)):undefined;
+    const turns=appendBackupMessages(perChat.get(id)||[],createdAt,[],models,revisions);
+    if(revisions)revisions.apply(text(c.revisionsJson));
     return {id,title:text(c.title),createdAt,updatedAt:time(c.updatedAt,createdAt),mode:'chat',pinned:pinnedAt!==undefined,
       archived:c.archived_at!=null,...(pinnedAt!==undefined?{pinnedAt}:{}),
       ...(c.archived_at!=null?{archivedAt:time(c.archived_at,createdAt)}:{}),story,projectId,profileId:model?.id||profiles.selectedId,preferredModel:model?.model,
-      turns:appendBackupMessages(perChat.get(id)||[],createdAt)};
+      turns};
   });
   if(!conversations.length)conversations.push({id:uuid(),title:'',createdAt:now,updatedAt:now,profileId:profiles.selectedId,mode:'chat',turns:[]});
   const selectedId=text(object(doc.conversationState)?.selectedConversationId)||conversations[0].id;
@@ -352,10 +365,19 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
   const header={conversationGroups,subagentSettings,selectedProviderId:selected?.id,selectedModelId:selected?modelIds.get(JSON.stringify([selected.id,selected.model])):null,
     memoryMd:memory,conversationState:chats.selectedId?{selectedConversationId:chats.selectedId}:null,catalogRevision:profiles.officialCatalogRevision||0};
   await out.write('],'+JSON.stringify(header).slice(1,-1)+',"conversations":[');
-  let count=0;
+  let count=0,nextMessage=0;
+  const roleOffsets=new Map<string,number>();
+  const legacyModels=new Map<string,string>();
+  for(const profile of profiles.profiles)for(const name of profile.models||[]){
+    const id=modelIds.get(JSON.stringify([profile.id,name]));
+    if(id)legacyModels.set(profile.id+':'+name,id);
+  }
   for(const c of chats.conversations){
+    const body=exportStoryRevisions(c,nextMessage);
+    if(body.json)roleOffsets.set(c.id,nextMessage);
+    nextMessage=body.next;
     const model=c.preferredModel||profiles.profiles.find(p=>p.id===c.profileId)?.model;
-    await out.write((count++?',':'')+JSON.stringify({id:c.id,title:c.title,roleplayJson:c.story?JSON.stringify({...c.story,avatarKey:undefined}):'',thinkingEnabled:true,createdAt:c.createdAt,updatedAt:c.updatedAt,
+    await out.write((count++?',':'')+JSON.stringify({id:c.id,title:c.title,revisionsJson:body.json,roleplayJson:c.story?JSON.stringify({...c.story,avatarKey:undefined}):'',thinkingEnabled:true,createdAt:c.createdAt,updatedAt:c.updatedAt,
       modelId:modelIds.get(JSON.stringify([c.profileId,model]))||null,group_id:c.projectId,archived_at:c.archived?c.archivedAt??c.updatedAt:null,
       pinned_at:c.pinned?c.pinnedAt??c.updatedAt:null}));
   }
@@ -377,7 +399,8 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
         await append('tool','',{toolName:step.tool,toolStatus:step.status,argumentsSummary:split?step.detail?.slice(0,split):undefined,
           resultSummary:split?step.detail?.slice(split+1):step.detail});
       }
-      if(t.reply&&!t.deletedAssistant)await append('assistant',t.reply,{inputTokens:t.usage?.input,outputTokens:t.usage?.output},!!t.deletedUser);
+      if(t.reply&&!t.deletedAssistant)await append('assistant',t.reply,{inputTokens:t.usage?.input,outputTokens:t.usage?.output,
+        savingsModelName:t.savingsModelName,savingsDefaultModelId:legacyModels.get(t.savingsDefaultModelId||'')},!!t.deletedUser);
       if(t.notice)await append('system',t.notice);
     }
   }
@@ -385,6 +408,15 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
   count=0;
   for(const c of chats.conversations){
     const checkpoint=c.modelCheckpoint;
+    const offset=roleOffsets.get(c.id);
+    if(offset!==undefined&&!checkpoint){
+      const messages=exportStoryRevisions(c,offset).history;
+      if(messages?.length){
+        const historyJson=encodeTranscript(messages);
+        await out.write((count++?',':'')+JSON.stringify({conversationId:c.id,historyJson,journalJson:historyJson}));
+      }
+      continue;
+    }
     if(!checkpoint||checkpoint.sourceTurnIds.length!==c.turns.length||checkpoint.sourceTurnIds.some((id,i)=>id!==c.turns[i].id))continue;
     const snapshot=decodeContextSnapshot(checkpoint.snapshot);
     if(snapshot)await out.write((count++?',':'')+JSON.stringify({conversationId:c.id,historyJson:encodeTranscript(snapshot.messages),

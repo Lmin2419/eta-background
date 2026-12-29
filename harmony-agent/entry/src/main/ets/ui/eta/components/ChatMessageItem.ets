@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatMessageItem.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { AgentModelOptionUi,AgentModelPickerUiState,AgentModelProviderGroupUi,filterModelGroups,modelCount } from '../../../core/eta/modelPicker';
+import { settingText } from '../../pang/shell/SettingText';
 import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
 import { capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { TaskCompletionCard } from '../../pang/tasks/TaskCompletionCard';
@@ -74,11 +75,12 @@ export struct ChatMessageItem {
   @State private replySegments:TurnSegment[]=[];
   @State private selectingText:boolean=false;
   private exportDialog:CustomDialogController|undefined=undefined;
+  @State private answerMenu:boolean=false;
   @State private modelMenu:boolean=false;
   @State private modelSheet:boolean=false;
   @State private modelQuery:string='';
   @State private regenModels:AgentModelPickerUiState={providerGroups:[],selectedModel:null,isChanging:false};
-  private menuChoice:'models'|'select'|'edit'|'delete'|'fragment'|'export'|'regenerate'|'read'|''='';
+  private menuChoice:'branch'|'models'|'select'|'edit'|'delete'|'fragment'|'export'|'regenerate'|'read'|''='';
   private menuSelectionToken:number=0;
   private menuSelectionConversation:string='';
   private menuSelectionMessage:string='';
@@ -204,6 +206,7 @@ export struct ChatMessageItem {
     }else if(this.message.kind==='assistant'&&!this.message.isStreaming&&this.message.content===this.menuText){
       if(choice==='edit')this.controller?.editMessage(this.message.id);
       else if(choice==='export')this.exportAnswerConversation();
+      else if(choice==='branch'&&this.actionsEnabled)this.branchAnswer();
       else if(choice==='models'&&this.actionsEnabled&&!this.message.unpaired)this.showRegenModels();
       else if(choice==='read'&&this.controller?.canReadReply()&&this.selection.conversationId===this.menuSelectionConversation){
         this.controller.readReply(this.menuSelectionConversation,this.menuSelectionMessage,this.menuText);
@@ -225,6 +228,17 @@ export struct ChatMessageItem {
     if(this.selection.active&&receipt.active&&receipt.selectable)this.controller?.toggleMessageSelection(receipt.pageToken,receipt.conversationId,receipt.session,this.message.id);
   }
   @Builder private replySelection(){TurnSelectionContent({segments:this.replySegments})}
+  private branchAnswer():void{
+    const id=this.menuSelectionConversation,controller=this.controller;
+    const title=controller?.ports.chats.get(id)?.title;
+    if(!controller||!title)return;
+    const ui=this.getUIContext();
+    const base=settingText(ui,'conversation_branch_title').split('%1$s').join(title);
+    void controller.branchAnswer(id,this.menuSelectionMessage,base).then(status=>{
+      if(status!=='saved')ui.getPromptAction().showToast({message:status==='unavailable'?
+        $r('app.string.conversation_branch_unavailable'):$r('app.string.conversation_branch_failed')});
+    });
+  }
   private showRegenModels():void{
     const models=this.controller?.regenerationPicker();
     if(!models||models.isChanging||!modelCount(models))return;
@@ -278,8 +292,8 @@ export struct ChatMessageItem {
     if(!this.selection.active){
       MenuItem({content:$r('app.string.eta_select_text'),startIcon:$r('app.media.ic_outlined_short_text')})
         .id('pang-answer-select-text').enabled(this.content().length>0).onClick(()=>{this.menuChoice='fragment';})
-      if(this.controller?.ports.chats.get(this.selection.conversationId)?.story){
-        MenuItem({content:$r('app.string.ui_edit_a7f814'),startIcon:$r('app.media.ic_rounded_edit')})
+      if((this.message as AgentMessageUi).characterEditable){
+        MenuItem({content:$r('app.string.chat_edit_character_reply'),startIcon:$r('app.media.ic_rounded_edit')})
           .id('pang-story-edit-reply').enabled(this.actionsEnabled&&!(this.message as AgentMessageUi).isStreaming)
           .onClick(()=>{this.menuChoice='edit';})
       }
@@ -291,7 +305,7 @@ export struct ChatMessageItem {
           .onClick(()=>{this.menuChoice='read';})
       }
       if(!(this.message as AgentMessageUi).unpaired){
-        MenuItem({content:$r('app.string.action_regenerate'),startIcon:$r('app.media.pang_native_reply_refresh')})
+        MenuItem({content:$r('app.string.ui_regenerate_reply_84a7d9'),startIcon:$r('app.media.pang_native_reply_refresh')})
           .id('pang-answer-regenerate').enabled(this.actionsEnabled&&!(this.message as AgentMessageUi).isStreaming)
           .onClick(()=>{this.menuChoice='regenerate';})
         if(this.controller?.regenerationPicker().providerGroups.length){
@@ -304,6 +318,9 @@ export struct ChatMessageItem {
     if(this.selection.selectable&&!this.selection.active){MenuItem({content:$r('app.string.message_selection_menu'),startIcon:$r('app.media.ic_rounded_checklist')})
       .id('pang-message-select-menu').onClick(()=>{this.menuChoice='select';})}
     if(!this.selection.active){
+      MenuItem({content:$r('app.string.conversation_branch'),startIcon:$r('app.media.ic_rounded_swap_vert')})
+        .id('pang-answer-branch').enabled(this.actionsEnabled&&!(this.message as AgentMessageUi).isStreaming)
+        .onClick(()=>{this.menuChoice='branch';})
       MenuItem({content:$r('app.string.action_export'),startIcon:$r('app.media.ic_rounded_download')})
         .id('pang-answer-export').enabled(!(this.message as AgentMessageUi).isStreaming)
         .onClick(()=>{this.menuChoice='export';})
@@ -341,7 +358,49 @@ export struct ChatMessageItem {
     MenuItem({content:$r('app.string.ui_edit_a7f814'),startIcon:$r('app.media.ic_rounded_edit')}).enabled(this.actionsEnabled).onClick(()=>{this.menuChoice='edit';})
     MenuItem({content:$r('app.string.ui_delete_3755f5'),startIcon:$r('app.media.ic_rounded_delete')}).contentFontColor($r('app.color.pang_danger')).enabled(this.actionsEnabled).onClick(()=>{this.menuChoice='delete';})
   }}
-  @Builder private actions(){Row({space:S.Dp2}){
+  private ownerId():string{return this.selection.conversationId||this.controller?.ports.chats.selectedId||'';}
+  @Builder private candidateButton(message:AgentMessageUi,previous:boolean){
+    Button({type:ButtonType.Normal}){
+      Image(previous?$r('app.media.ic_rounded_chevron_left'):$r('app.media.ic_rounded_chevron_right'))
+        .width(16).height(16).fillColor($r('app.color.miuix_on_surface_variant_summary'))
+    }.width(48).height(48).padding(0).backgroundColor(Color.Transparent)
+      .enabled(this.actionsEnabled&&(previous?message.selectedCandidate>0:message.selectedCandidate<message.candidateCount-1))
+      .accessibilityText(previous?$r('app.string.chat_previous_candidate'):$r('app.string.chat_next_candidate'))
+      .onClick(()=>{void this.controller?.chooseCandidate(this.ownerId(),message.id,message.content,message.selectedCandidate+(previous?-1:1));})
+  }
+  @Builder private candidates(message:AgentMessageUi){
+    Row(){
+      this.candidateButton(message,true)
+      Text(String(message.selectedCandidate+1)+'/'+String(message.candidateCount)).fontSize(12).textAlign(TextAlign.Center)
+        .fontColor($r('app.color.miuix_on_surface_variant_summary')).constraintSize({minWidth:28})
+      this.candidateButton(message,false)
+    }.padding({left:2,right:2}).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(48).id('chat-reply-candidates')
+  }
+  private savedModel(key:string):boolean{
+    return !!this.controller?.regenerationPicker().providerGroups.some(group=>group.models.some(m=>m.id===key));
+  }
+  @Builder private replyNotes(message:AgentMessageUi){
+    if(message.rewriteInterrupted){
+      Text($r('app.string.ui_misc_rewrite_interrupted')).fontSize(13).fontColor($r('app.color.pang_text_secondary'))
+    }
+    if(message.savingsModelName){
+      Text($r('app.string.savings_answer_model',message.savingsModelName)).fontSize(13).fontColor($r('app.color.pang_text_secondary'))
+      if(message.savingsDefaultModelId&&this.savedModel(message.savingsDefaultModelId)){
+        Button($r('app.string.savings_retry_default')).padding({top:8,bottom:8}).fontSize(13).fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor(Color.Transparent).enabled(this.actionsEnabled)
+          .onClick(()=>{void this.controller?.requestMessageMutation(message.id,'regenerate',message.savingsDefaultModelId);})
+      }
+    }
+  }
+  @Builder private actions(){Flex({wrap:FlexWrap.Wrap,alignItems:ItemAlign.Center}){
+    if(this.message.kind==='assistant'&&this.message.characterEditable&&this.message.candidateCount>1){
+      this.candidates(this.message as AgentMessageUi)
+    }
+    Button({type:ButtonType.Normal}){Image(this.copied?$r('app.media.pang_native_reply_check'):$r('app.media.pang_native_reply_content_copy')).width(S.Dp16).height(S.Dp16).fillColor(this.copied?$r('app.color.miuix_primary'):$r('app.color.eta_message_action'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).onClick(()=>this.copy()).accessibilityText(this.copied?$r('app.string.copy_copied'):$r('app.string.ui_copy_4edd1d'))
+    if(!(this.message as AgentMessageUi).unpaired){
+      Button({type:ButtonType.Normal}){Image($r('app.media.pang_native_reply_refresh')).width(S.Dp16).height(S.Dp16).fillColor(this.actionsEnabled?$r('app.color.eta_message_action'):$r('app.color.miuix_disabled_on_surface'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(this.actionsEnabled).accessibilityText($r('app.string.action_regenerate')).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'regenerate');})
+      Button({type:ButtonType.Normal}){Image($r('app.media.pang_native_reply_delete')).width(S.Dp16).height(S.Dp16).fillColor(this.actionsEnabled?$r('app.color.eta_message_action'):$r('app.color.miuix_disabled_on_surface'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(this.actionsEnabled).accessibilityText($r('app.string.action_delete')).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'delete');})
+    }
     if(this.controller?.canReadReply()&&this.selection.conversationId){
       Button({type:ButtonType.Normal}){
         Image($r('app.media.ic_rounded_volume_up')).width(S.Dp16).height(S.Dp16).fillColor($r('app.color.eta_message_action'))
@@ -349,12 +408,21 @@ export struct ChatMessageItem {
         .id('pang-read-reply').accessibilityText($r('app.string.speech_read_aloud'))
         .onClick(()=>{if(this.revealed)this.controller?.readReply(this.selection.conversationId,this.message.id,this.content());})
     }
-    Button({type:ButtonType.Normal}){Image(this.copied?$r('app.media.pang_native_reply_check'):$r('app.media.pang_native_reply_content_copy')).width(S.Dp16).height(S.Dp16).fillColor(this.copied?$r('app.color.miuix_primary'):$r('app.color.eta_message_action'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).onClick(()=>this.copy()).accessibilityText(this.copied?$r('app.string.copy_copied'):$r('app.string.ui_copy_4edd1d'))
-    if(!(this.message as AgentMessageUi).unpaired){
-      Button({type:ButtonType.Normal}){Image($r('app.media.pang_native_reply_refresh')).width(S.Dp16).height(S.Dp16).fillColor(this.actionsEnabled?$r('app.color.eta_message_action'):$r('app.color.miuix_disabled_on_surface'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(this.actionsEnabled).accessibilityText($r('app.string.action_regenerate')).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'regenerate');})
-      Button({type:ButtonType.Normal}){Image($r('app.media.pang_native_reply_delete')).width(S.Dp16).height(S.Dp16).fillColor(this.actionsEnabled?$r('app.color.eta_message_action'):$r('app.color.miuix_disabled_on_surface'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(this.actionsEnabled).accessibilityText($r('app.string.action_delete')).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'delete');})
+    Button({type:ButtonType.Normal}){
+      Image($r('app.media.ic_rounded_more_horiz')).width(16).height(16).fillColor($r('app.color.eta_message_action'))
+    }.width(48).height(48).padding(0).backgroundColor(Color.Transparent).enabled(this.actionsEnabled)
+      .id('pang-answer-actions').accessibilityText($r('app.string.eta_message_actions'))
+      .onClick(()=>{this.captureSelectionMenu();this.answerMenu=true;})
+      .bindMenu(this.answerMenu,this.selectionMenu,{backgroundColor:$r('app.color.pang_surface_raised'),backgroundBlurStyle:BlurStyle.NONE,
+        onDisappear:()=>{this.answerMenu=false;this.finishMenu();}})
+    if(this.message.kind==='assistant'&&this.message.recheck){
+      Button($r('app.string.eta_recheck_retry')).constraintSize({minHeight:32}).fontSize(13).padding({left:10,right:10})
+        .backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary'))
+        .enabled(this.actionsEnabled).margin({left:6}).onClick(()=>{
+          void this.controller?.recheckAnswer(this.ownerId(),this.message.id,settingText(this.getUIContext(),'eta_recheck_prompt'));
+        })
     }
-  }.margin({top:S.Dp4}).offset({x:-S.Dp16}).visibility(this.selection.active?Visibility.Hidden:Visibility.Visible)}
+  }.width('100%').margin({top:S.Dp4}).offset({x:-S.Dp16}).visibility(this.selection.active?Visibility.Hidden:Visibility.Visible)}
   private topGap():number {
     if(!this.replyPage?.start)return S.Dp8;
     const context=this.getUIContext();
@@ -397,6 +465,7 @@ export struct ChatMessageItem {
           onDismiss:()=>{this.citation=undefined;}})
       }
       if(!this.replyPage?.prefix&&this.revealed&&!(this.message as AgentMessageUi).isStreaming){
+        this.replyNotes(this.message as AgentMessageUi)
         if(this.showTurnStats&&this.message.kind==='assistant'&&!this.message.isStreaming&&this.message.performance){
           TurnStatsLine({stats:this.message.performance,interactive:!this.selection.active&&this.actionsEnabled})
         }else if(this.timing()){
@@ -406,6 +475,8 @@ export struct ChatMessageItem {
           Text(this.usageLine()).id('pang-message-usage').fontSize(PangTypography.Micro).fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})
         }
         this.actions()
+      }else if(!this.replyPage?.prefix){
+        Row().width('100%').height(52).hitTestBehavior(HitTestMode.None)
       }
     }else if(this.message.kind==='notice'){
       if(this.message.code!=='RuntimeFailed'||!this.content()){

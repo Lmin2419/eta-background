@@ -35,6 +35,7 @@ export class BackupRecordIds {
   private projects=new LocalIds('restored_project_');
   private messages=new LocalIds('restored_message_');
   private providers=new LocalIds('restored_provider_');
+  messageId(raw:string):string{return this.messages.local(raw) as string;}
   translate(key:string,row:JsonObject):void{
     switch(key){
       case 'providers':{

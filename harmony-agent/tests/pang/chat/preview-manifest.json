@@ -246,5 +246,9 @@
   {
     "file": "chat49-regenerate-model.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-branch.json",
+    "page": "pages/FoundationPreview"
   }
 ]

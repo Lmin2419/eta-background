@@ -13,6 +13,7 @@ import { contextSnapshot } from '../../eta/model/conversation';
 import { decodeTranscript } from '../../eta/storage/conversationCodec';
 import { notebook, parseStory } from '../library/story';
 import { attachmentKey } from '../media/attachmentKeys';
+import { BackupRevisionIndex } from './storyRevisions';
 import { BackupIssue, BackupMedia, BackupPlan, SkipKind, androidPinDate, appendBackupMessages, backupCharacter, backupProfiles, backupProvider, backupSubagents } from './androidBackup';
 import { MAX_AVATAR_BYTES } from './backupImage';
 import { BackupRecordIds } from './backupRecordIds';
@@ -234,7 +235,7 @@ class Stage {
     if(await this.input.files.stage(avatar?'role_'+owner:owner,key,data,avatar))return key;
     return;
   }
-  private async restoreMessages(chat:Conversation):Promise<void>{
+  private async restoreMessages(chat:Conversation,revisions?:BackupRevisionIndex):Promise<void>{
     const records=this.messages.get(chat.id)||[];
     for(const record of records.sort((a,b)=>a.order-b.order)){
       const msg=await this.read(record);
@@ -249,7 +250,7 @@ class Stage {
         }
         if(type==='tool'||type==='tool_call'){str(msg.toolName);str(msg.toolStatus);str(msg.resultSummary);}
         if(type==='system_notice'&&msg.resultSummary)msg.content=str(msg.resultSummary);
-        appendBackupMessages([msg],chat.createdAt,chat.turns);
+        appendBackupMessages([msg],chat.createdAt,chat.turns,this.models,revisions);
       }catch(_){this.skip('message',record.idx);continue;}
       this.messageCount++;
       if(msg.imagesJson&&msg.imagesJson!=='[]'){
@@ -296,8 +297,14 @@ class Stage {
         }
         catch(_){this.skip('role',item.idx);}
       }
-      if(c.revisionsJson&&c.revisionsJson!=='{}')this.skip('revision',item.idx);
-      await this.restoreMessages(chat);
+      const revisions=c.revisionsJson&&c.revisionsJson!=='{}'?new BackupRevisionIndex(id=>this.local.messageId(id)):undefined;
+      await this.restoreMessages(chat,revisions);
+      if(revisions){
+        try{
+          if(!chat.story)invalid();
+          revisions.apply(str(c.revisionsJson));
+        }catch(_){this.skip('revision',item.idx);}
+      }
       const slot=this.checkpoints.get(chat.id),cp=slot?await this.read(slot):c;
       this.checkpoints.delete(chat.id);
       if(cp.historyJson&&cp.historyJson!=='[]'){

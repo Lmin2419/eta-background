@@ -44,6 +44,7 @@ export function localUsageSummary(document:ConversationDocument,now:number):Loca
   const models=new Map<string|null,Accumulator>();
   for(const conversation of document.conversations){
     for(const turn of conversation.turns){
+      if(turn.copiedTurn)continue;
       const date=new Date(turn.startedAt);if(!Number.isFinite(date.getTime())||turn.startedAt>now)continue;
       const daily=buckets.get(dayKey(date));if(!daily)continue;
       add(daily,turn.usage);
