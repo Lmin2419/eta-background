@@ -685,6 +685,10 @@
       "value": "正在停止"
     },
     {
+      "name": "desktop_jobs_back",
+      "value": "返回"
+    },
+    {
       "name": "desktop_jobs_empty",
       "value": "沒有背景任務"
     },

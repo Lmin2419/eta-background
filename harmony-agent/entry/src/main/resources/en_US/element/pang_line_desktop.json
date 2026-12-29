@@ -685,6 +685,10 @@
       "value": "Stopping"
     },
     {
+      "name": "desktop_jobs_back",
+      "value": "Back"
+    },
+    {
       "name": "desktop_jobs_empty",
       "value": "No background jobs"
     },

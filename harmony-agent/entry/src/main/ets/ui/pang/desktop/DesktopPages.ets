@@ -23,6 +23,7 @@ import { DesktopChildren } from './DesktopChildren';
 import { ChildSession, DisplayTool, sessionMarkdown } from '../../../core/pang/desktop/desktopSession';
 import { reminds } from '../../../core/pang/desktop/desktopReminders';
 import { ConversationMarkdownExporter } from '../../../core/eta/conversationMarkdownExporter';
+import { DesktopModeStrip } from './DesktopModeStrip';
 import { DesktopControls } from './DesktopControls';
 import { DesktopSessionMenu } from './DesktopSessionMenu';
 import { conversationTimeLabel } from '../../../core/eta/conversationDrawer';
@@ -66,6 +67,8 @@ export struct DesktopPages {
   @State private unavailable:boolean=false;
   @State private projected:DesktopReferenceProjection=projectDesktopReference([],[],'',[]);
   @State private showControls:boolean=false;
+  @State private modeOpen:boolean=false;
+  @State private modePanel:string='';
   @State private openingChildren:boolean=false;
   @State private busySession:boolean=false;
   @State private presetList:AgentPreset[]=[];
@@ -113,7 +116,10 @@ export struct DesktopPages {
       if(!next.online||!next.features.includes('file-references'))this.showReferences=false;
       if(!next.online){this.showAttachments=false;this.showRewind=false;}
       if(this.desk.address&&this.desk.address!==next.address){this.uploads=[];this.photos=[];}
+      const loadJobs=this.name==='DesktopChat'&&next.online&&next.loaded&&!next.child&&next.features.includes('jobs')&&
+        (changedConnection||!this.desk.loaded||!this.desk.features.includes('jobs'));
       this.desk=next;
+      if(loadJobs)void this.client()?.jobs();
       if(this.name==='DesktopSessions'){
         if(changedConnection&&this.query.trim())this.search(this.query);
         else this.refresh();
@@ -765,6 +771,11 @@ export struct DesktopPages {
     return !!this.modelSession()&&(this.desk.catalog.groups.length>0||!!this.client()?.supportsNotices||!!this.controller?.canExportConversation()||
       this.desk.features.includes('fork')||this.desk.compact)||this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
   }
+  @Builder private modeSheet(){
+    DesktopControls({panel:this.modePanel,close:()=>{this.modeOpen=false;},online:this.desk.online,viewport:this.viewport,
+      client:this.client(),sessionId:this.argument,controls:this.desk.controls,features:this.desk.features,
+      ready:this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.busySession,error:!!this.desk.error})
+  }
   @Builder private controlsPanel(){
     DesktopControls({online:this.desk.online,viewport:this.viewport,client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
       ready:this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.busySession,error:!!this.desk.error,
@@ -846,6 +857,8 @@ export struct DesktopPages {
             .bindSheet($$this.showControls,this.controlsPanel,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.desktop_session_settings')}})
         }else{Blank().width(S.MinTouchTarget)}
       }.width('100%').padding(S.Sm)
+        .bindSheet($$this.modeOpen,this.modeSheet,{height:SheetSize.FIT_CONTENT,showClose:false,
+          backgroundColor:Color.Transparent})
       if(!this.desk.prefs.enabled&&this.desk.address){
         Column({space:S.Xs}){
           Text($r('app.string.desktop_link_disabled')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
@@ -926,6 +939,12 @@ export struct DesktopPages {
               else this.showControls=true;
             }})
         }.width('100%').padding({left:16,right:16,bottom:6})
+      }
+      if(!this.desk.child){
+        DesktopModeStrip({controls:this.desk.controls,supportsJobs:this.desk.features.includes('jobs'),open:(panel:string)=>{
+          if(panel==='plan'){this.showControls=true;}
+          else{this.modePanel=panel;this.modeOpen=true;}
+        }})
       }
       Column(){
         Row({space:S.Sm}){

@@ -63,3 +63,21 @@ export function projectControls(previous:DeskControls,frame:DeskFrame):DeskContr
   }
   return state;
 }
+
+export function activeJob(job:DeskJob):boolean{return job.status==='running'||job.status==='stopping';}
+export function jobResult(job:DeskJob):'running'|'failed'|'done'|'paused'{
+  if(activeJob(job))return 'running';
+  if(job.status==='failed'||(job.status==='completed'&&!!job.exit))return 'failed';
+  return job.status==='completed'?'done':'paused';
+}
+
+// DesktopSessionControls.kt OUTPUT_KEEP is the size of the on-screen log tail,
+// not a server history or transport limit. Keep an explicit warning after a gap.
+const outputKeep=96*1024;
+export interface JobTranscript {text:string;gap:boolean}
+export function appendJobLog(previous:JobTranscript,page:DeskJobOutput):JobTranscript{
+  const joined=previous.text+page.text;
+  let start=Math.max(0,joined.length-outputKeep);
+  if(start>0&&joined.charCodeAt(start)>=0xdc00&&joined.charCodeAt(start)<=0xdfff)start++;
+  return {text:joined.slice(start),gap:previous.gap||page.gap||start>0};
+}

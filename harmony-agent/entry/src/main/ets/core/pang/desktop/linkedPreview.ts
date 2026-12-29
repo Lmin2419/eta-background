@@ -57,6 +57,13 @@ class LinkedPreview extends DesktopClient {
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
     this.terminalLogs=tools;
     if(tools){
+      // DesktopScreensRenderTest.controlGoal/controlJobs. These are labels and
+      // in-memory statuses only, never run commands in a screenshot fixture.
+      this.settings.set('s6',projectControls(emptyControls(),{permission:{currentValue:'workspace-write'},
+        plan:{active:true,pending:false},goal:{objective:'把登录流程的单测补齐并全部跑通',phase:'paused',rounds:4,maxRounds:10},
+        jobs:[{id:'bash-1',kind:'bash',label:'npm run dev -- --port 5173',status:'running',progress:'watching for changes'},
+          {id:'bash-2',kind:'bash',label:'npm test',status:'completed',exitCode:1},
+          {id:'wf-1',kind:'workflow',label:'release-check',status:'killed'}]}));
       const rows=mergeDesktopMessages([],toolExample);
       this.threads.set('s2',rows);
       this.suggestions=rows.map(r=>r.card).filter((c):c is DeskCard=>!!c);
@@ -101,7 +108,7 @@ class LinkedPreview extends DesktopClient {
   }
   override snapshot():DeskState{
     const state=this.view;
-    const extra=this.example&&state.sessionId==='s1'?['fork','commands','file-references']:state.sessionId==='s6'?['permissions','goal']:state.sessionId==='s4'?['jobs','team']:[];
+    const extra=this.example&&state.sessionId==='s1'?['fork','commands','file-references']:state.sessionId==='s6'?(this.terminalLogs?['permissions','goal','jobs']:['permissions','goal']):state.sessionId==='s4'?['jobs','team']:[];
     return {...state,cards:state.sessionId==='s2'?this.suggestions:[],features:state.features.concat(extra),rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)||state.questions.some(q=>q.sessionId===row.id)})),
       questions:state.questions.filter(q=>q.sessionId===state.sessionId),approvals:state.approvals.filter(a=>a.sessionId===state.sessionId),items:this.threads.get(state.sessionId)||[]};
   }
@@ -425,7 +432,19 @@ class LinkedPreview extends DesktopClient {
       else this.sampleControls({jobs:[{id:'report',label:'Weekly report',status:'completed',exitCode:0}]});
     }
   }
-  override async jobOutput(id:string):Promise<DeskJobOutput|null>{
+  override async killJob(id:string):Promise<void>{
+    if(!this.view.online||this.view.sessionId!=='s6'||!this.terminalLogs)return;
+    this.view.controls={...this.view.controls,jobs:this.view.controls.jobs.map(j=>
+      j.id===id&&j.status==='running'?{...j,status:'killed',progress:''}:j)};
+    this.sampleControls({});
+  }
+  override async jobOutput(id:string,from?:number):Promise<DeskJobOutput|null>{
+    if(this.view.online&&this.view.sessionId==='s6'&&this.terminalLogs){
+      const job=this.view.controls.jobs.find(j=>j.id===id);
+      if(!job)return null;
+      const text=job.progress;
+      return {text:text.slice(from||0),next:text.length,running:job.status==='running',gap:false};
+    }
     if(!this.view.online||this.view.sessionId!=='s4')return null;
     if(this.terminalLogs&&id==='term'){
       if(this.firstLogRead){this.firstLogRead=false;return null;}
