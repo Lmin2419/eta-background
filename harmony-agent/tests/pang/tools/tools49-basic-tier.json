@@ -1,0 +1,220 @@
+{
+  "name": "tools49-basic-tier",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Tools"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-mcp_host_title"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-mcp_host_title"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-mcp-port",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "local-published-tools",
+        "contains": "time_now"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "local-mcp-basic"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-published-tools",
+        "contains": "没有兼容工具"
+      },
+      "timeout": 12
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-mcp_host_title"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-mcp_host_title"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-published-tools",
+        "contains": "没有兼容工具"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "local-mcp-basic"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-tier-confirm"
+      },
+      "timeout": 12
+    },
+    {
+      "expect": {
+        "text": "开放「基础信息（只读）」？"
+      }
+    },
+    {
+      "expect": {
+        "text": "将可以使用：时间、设备与网络状态"
+      }
+    },
+    {
+      "screenshot": "TierConfirm"
+    },
+    {
+      "tap": {
+        "id": "local-choice-cancel"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-published-tools",
+        "contains": "没有兼容工具"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "local-mcp-basic"
+      },
+      "settle": 1
+    },
+    {
+      "tap": {
+        "id": "local-tier-confirm"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-published-tools",
+        "contains": "time_now"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "local-mcp-enable"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-mcp-running"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "local-mcp-client"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-client-command"
+      },
+      "timeout": 12
+    },
+    {
+      "waitFor": {
+        "id": "local-client-json"
+      },
+      "timeout": 12
+    },
+    {
+      "waitFor": {
+        "id": "local-client-token"
+      },
+      "timeout": 12
+    },
+    {
+      "waitFor": {
+        "id": "local-client-rotate"
+      },
+      "timeout": 12
+    },
+    {
+      "screenshot": "Client"
+    },
+    {
+      "tap": {
+        "id": "local-choice-cancel"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-mcp-running"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "local-mcp-enable"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "local-mcp-port"
+      },
+      "timeout": 12
+    }
+  ]
+}

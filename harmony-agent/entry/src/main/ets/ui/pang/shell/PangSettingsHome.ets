@@ -332,7 +332,7 @@ export struct PangSettingsHome {
     }else if(key==='ui_about_github_star_title'){
       EtaArrowPreference({title:$r('app.string.ui_about_github_star_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_code'))},onAction:()=>this.openLocalEntry('ui_about_github_star_title')})
     }else if(linePageForSettingRow(key)!==null){
-      EtaArrowPreference({controlId:'pang-settings-row-'+key,title:this.rowTitle(key),summary:key==='data_backup_title'?$r('app.string.pang_import_title'):'',hasLeading:true,startAction:()=>{this.glyph(this.lineIcon(key))},onAction:()=>this.openLinePage(key)})
+      EtaArrowPreference({controlId:'pang-settings-row-'+key,title:this.rowTitle(key),summary:key==='mcp_host_title'?$r('app.string.mcp_host_entry_summary'):key==='data_backup_title'?$r('app.string.pang_import_title'):'',hasLeading:true,startAction:()=>{this.glyph(this.lineIcon(key))},onAction:()=>this.openLinePage(key)})
     }else if(key==='ui_about_version_title'){
       EtaArrowPreference({title:$r('app.string.ui_about_version_title'),summary:this.state.appVersion,hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_info'))},onAction:():void=>{this.about.open();}})
     }

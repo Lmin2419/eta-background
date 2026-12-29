@@ -76,3 +76,30 @@ test('real localhost stream handles fragmented legacy initialize and authenticat
   const reopened=f.create();await reopened.load();
   try{assert.equal(reopened.calls().length,1);}finally{await reopened.foreground(false);}
 });
+
+test('read-only tier is enforced at dispatch, survives reopening and never persists client configuration',async()=>{
+  let serve!:(raw:string)=>Promise<string>;
+  const f=fixture({bind:async(_port,fn)=>{serve=fn;return {close:async()=>{}};}});
+  const host=f.create();
+  await host.load();await host.configure(true,8790);
+  const auth=readAuth(host);
+  assert.ok(host.clientConfig('command').includes(auth));
+  assert.ok(host.clientConfig('token')===auth.slice(7));
+  const meta={'io.modelcontextprotocol/protocolVersion':'2026-07-28'};
+  const listing=()=>serve(request({method:'tools/list',params:{_meta:meta}},auth,'',8790,
+    'Mcp-Method: tools/list\r\nMCP-Protocol-Version: 2026-07-28\r\n'));
+  assert.match(await listing(),/time_now/);
+  await host.setBasic(false);assert.equal(host.toolNames().length,0);
+  assert.match(await listing(),/"tools":\[\]/);
+  const call={method:'tools/call',params:{name:'time_now',arguments:{},_meta:meta}};
+  const headers='Mcp-Method: tools/call\r\nMCP-Protocol-Version: 2026-07-28\r\nMcp-Name: time_now\r\n';
+  assert.match(await serve(request(call,auth,'',8790,headers)),/Unknown tool/);
+  assert.ok(!f.data().includes(auth.slice(7)));
+  await host.foreground(false);
+  for(const kind of ['token','json','command'] as const)assert.throws(()=>host.clientConfig(kind));
+  const reopened=f.create();await reopened.load();
+  assert.equal(reopened.basicEnabled(),false);
+  await reopened.setBasic(true);
+  assert.match(await listing(),/time_now/);
+  assert.doesNotMatch(await serve(request(call,auth,'',8790,headers)),/Unknown tool/);
+});
