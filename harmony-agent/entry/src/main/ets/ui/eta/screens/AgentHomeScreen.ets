@@ -146,7 +146,7 @@ export struct AgentHomeScreen {
         // builder returns nothing. Mount only the actual notification button.
         Stack({alignContent:Alignment.Bottom}) {
           if(!this.state.ready){AgentConversationLoading({failed:this.state.initialLoadFailed,onRetry:()=>{void this.controller?.initialize();}})}
-          else if(this.state.chat.rows.length===0&&!this.state.chat.active){Blank().height('100%')}
+          else if(this.state.chat.rows.length===0&&!this.state.chat.active){Column(){}.width('100%').height('100%')}
           else {AgentChatBody({chat:this.state.chat,controller:this.controller,mutationPending:!!(this.state.mutation||this.state.paneMutation),failedRetryAllowed:this.failedRetryAllowed(),showTurnStats:this.state.appearance.showTurnStats})
             .height(this.selectionHeight>0?this.selectionHeight:'100%').constraintSize({maxHeight:'100%'})}
           if(this.notice){this.noticeCapsule()}
