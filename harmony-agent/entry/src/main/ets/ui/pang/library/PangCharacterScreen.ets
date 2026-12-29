@@ -5,6 +5,8 @@ import { CharacterGreetings,greetingLabel } from './CharacterGreetings';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { CharacterDraft,CharacterField,editCharacter,writeCharacter } from '../../../core/pang/library/characterDraft';
+import { defaultCharacter } from '../../../core/pang/library/defaultCharacter';
+import { EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
 import { CharacterImportActions } from './CharacterImportDialog';
 import { CharacterEditorFields,CharacterFieldPage } from './CharacterEditorFields';
 import { BookDraft, editBook, writeBook } from '../../../core/pang/library/worldbook';
@@ -30,6 +32,19 @@ export struct PangCharacterScreen {
  @State private profile:HeroCard=describeRole();
  @State private greetingIndex:number=0;
  @State private readingGreeting:number=-1;
+ @State private importSelection:number=0;
+ private async restoreDefault():Promise<void>{
+   const repository=this.repository,version=this.generation;
+   if(!repository||this.busy||!this.available)return;
+   this.busy=true;this.notice=null;
+   try{
+     const saved=await repository.save(defaultCharacter(),null);
+     if(version===this.generation){this.records=saved.records;this.query='';}
+   }catch(_){
+     this.controller?.log('storage','character.default.restore');
+     if(version===this.generation)this.notice=$r('app.string.character_error_restore_default');
+   }finally{if(version===this.generation)this.busy=false;}
+ }
  @State private persona:StoryPersona=notebook(undefined).persona;
  private refreshHero():void{
    const role=this.selected;
@@ -159,8 +174,18 @@ export struct PangCharacterScreen {
  private generation:number=0;
  aboutToAppear():void{this.generation++;this.releaseBack=this.registerBack(()=>this.consumeBack());this.refreshScale();void this.load();}
  aboutToDisappear():void{if(this.editing&&!this.savingPortrait)this.replacePortrait('');this.releaseBack();this.releaseBack=()=>{};this.generation++;this.records=[];this.selected=null;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.reading=false;this.confirmingDelete=false;this.available=false;this.notice=null;this.busy=false;this.query='';}
- private refreshScale():void{try{const context=this.getUIContext().getHostContext() as common.UIAbilityContext;const scale=context.config.fontSizeScale;if(scale!==undefined&&Number.isFinite(scale)&&scale>0&&scale!==this.fontScale)this.fontScale=scale;}catch(_){} }
- private async load():Promise<void>{if(this.busy)return;const repository=this.repository,token=this.generation;this.busy=true;this.notice=null;this.available=false;try{if(!repository)throw Error('not available');const records=await repository.list();const notes=await repository.notes();if(token!==this.generation)return;this.persona=notes.persona;this.records=records;this.available=true;
+ private refreshScale():void{
+   try{
+     const ui=this.getUIContext(),scale=ui.px2vp(ui.fp2px(16))/16;
+     if(Number.isFinite(scale)&&scale>0&&scale!==this.fontScale)this.fontScale=scale;
+   }catch(_){}
+ }
+ @State private focusedSearch:boolean=false;
+ private resetSearch():void{
+   this.query='';this.focusedSearch=false;
+   this.getUIContext().getFocusController().clearFocus();
+ }
+ private async load():Promise<void>{if(this.busy)return;const repository=this.repository,token=this.generation;this.busy=true;this.notice=null;this.available=false;try{if(!repository)throw Error('not available');if(this.route==='Characters')await repository.ensureDefaultCharacter();const records=await repository.list();const notes=await repository.notes();if(token!==this.generation)return;this.persona=notes.persona;this.records=records;this.available=true;
  if(this.route==='CharacterEditor'||this.route==='CharacterDetail'){
    const current=this.selected?.id||this.roleId;
    this.selected=current?records.find(r=>r.id===current)||null:null;
@@ -230,9 +255,9 @@ export struct PangCharacterScreen {
  private cardWidth():number{return this.measuredWidth>0?(this.measuredWidth-(this.columns()-1)*12)/this.columns():160;}
  @Builder private topActions(){if(!this.editing&&!this.selected&&this.route!=='CharacterEditor'){
    Row(){
-     Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))}.width(44).height(44).backgroundColor($r('app.color.pang_surface')).accessibilityText($r('app.string.character_action_create')).id('character-create-top').enabled(this.available&&!this.busy).onClick(()=>{this.startEdit(null);})
+     Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_add')).width(22).height(22).id(this.available&&!this.records.length?'character-create-empty':'character-create-icon').fillColor($r('app.color.pang_text_primary'))}.width(44).height(44).backgroundColor($r('app.color.pang_surface')).accessibilityText($r('app.string.character_action_create')).id('character-create-top').enabled(this.available&&!this.busy).onClick(()=>{this.startEdit(null);})
      if(this.controller?.ports.pickCharacterFile){
-       CharacterImportActions({controller:this.controller,isEnabled:this.available&&!this.busy,
+       CharacterImportActions({controller:this.controller,selection:this.importSelection,isEnabled:this.available&&!this.busy,
          names:this.records.map((row:LocalRole)=>row.name),
          onError:(message:Resource)=>{this.notice=message;},
          onImported:(record:LocalRole,rows:LocalRole[])=>{
@@ -252,7 +277,11 @@ export struct PangCharacterScreen {
    // The portrait action and favorite action are sibling hit targets: star taps
    // must never open the record. The center retains the existing card action ID.
    Stack({alignContent:Alignment.Center}){
-     Text(characterMonogram(record.name)).fontSize(characterMonogramFont(this.cardWidth(),this.fontScale)).fontWeight(FontWeight.Medium).fontColor(this.dark?$r('app.color.pang_text_primary'):Color.White).maxLines(1)
+     // Android's large display glyphs use nonlinear scaling. Keep the
+     // monogram graphic separate from the fully scalable caption below.
+     Text(characterMonogram(record.name)).fontSize(characterMonogramFont(this.cardWidth(),this.fontScale))
+       .maxFontScale(1.05).translate({y:5}).fontWeight(FontWeight.Medium)
+       .fontColor(this.dark?$r('app.color.pang_text_primary'):Color.White).maxLines(1)
      if(record.avatarKey){Image(this.thumbnail(record.id,record.avatarKey)).width('100%').height('100%').objectFit(ImageFit.Cover).id('character-portrait-'+record.id)}
      Column(){Blank().layoutWeight(1);Text(record.name).fontSize(T.Body).fontWeight(FontWeight.Medium).fontColor(Color.White).width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})}.width('100%').height('100%').alignItems(HorizontalAlign.Start).padding(12)
    }.width('100%').height('100%').accessibilityText(record.name).id('character-card-'+record.id).enabled(!this.busy).onClick(()=>{this.choose(record);})
@@ -260,23 +289,95 @@ export struct PangCharacterScreen {
      Row(){Image(record.favorite===true?$r('app.media.ic_rounded_star'):$r('app.media.ic_rounded_star_outline')).width(16).height(16).fillColor(record.favorite===true?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary'))}.width(28).height(28).justifyContent(FlexAlign.Center).borderRadius(14).backgroundColor($r('app.color.pang_surface_raised'))
    }.width(48).height(48).padding(0).margin({top:6,right:6}).backgroundColor(Color.Transparent).enabled(!this.busy).accessibilityText(record.favorite===true?$r('app.string.character_action_unfavorite'):$r('app.string.character_action_favorite')).id('character-grid-favorite-'+record.id).onClick(()=>{void this.toggleFavorite(record);})
   }.layoutWeight(1).aspectRatio(2/3).borderRadius(20).backgroundColor(characterMonogramColor(record.name,this.dark)).clip(true)}
- @Builder private addTile(){Column({space:12}){
-   Row(){Image($r('app.media.pang_symbol_add')).width(24).height(24).fillColor($r('app.color.pang_text_primary'))}.width(48).height(48).justifyContent(FlexAlign.Center).borderRadius(24).backgroundColor($r('app.color.pang_surface_sunken'))
-   Text($r('app.string.character_action_new')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
-  }.layoutWeight(1).aspectRatio(2/3).justifyContent(FlexAlign.Center).backgroundColor($r('app.color.pang_surface')).borderRadius(20).border({width:0.5,color:$r('app.color.pang_surface_sunken')}).enabled(!this.busy).id('character-add-tile').onClick(()=>{this.startEdit(null);})}
+ @Builder private addTile(){
+   Column(){
+     Column({space:S.Md}){
+       Row(){Image($r('app.media.pang_symbol_add')).width(24).height(24).fillColor($r('app.color.pang_text_primary'))}
+         .width(48).height(48).justifyContent(FlexAlign.Center).borderRadius(24).backgroundColor($r('app.color.pang_surface_sunken'))
+       Text($r('app.string.character_action_new')).fontSize(T.Subhead).fontWeight(FontWeight.Medium)
+         .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+     }.layoutWeight(1).width('100%').justifyContent(FlexAlign.Center)
+       .enabled(!this.busy).id('character-add-tile').onClick(()=>{this.startEdit(null);})
+     if(this.controller?.ports.pickCharacterFile){
+       Divider().strokeWidth(0.5).color($r('app.color.pang_control_fill'))
+       Row({space:6}){
+         Image($r('app.media.ic_rounded_file_upload')).width(16).height(16).fillColor($r('app.color.pang_text_secondary'))
+         Text($r('app.string.character_action_import_card')).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+           .fontColor($r('app.color.pang_text_secondary')).flexShrink(1)
+       }.width('100%').padding({top:14,bottom:14}).justifyContent(FlexAlign.Center)
+         .id('character-import-tile').enabled(!this.busy).onClick(()=>{this.importSelection++;})
+     }
+   }.layoutWeight(1).aspectRatio(2/3).backgroundColor($r('app.color.pang_surface')).borderRadius(20)
+     .border({width:0.5,color:$r('app.color.pang_surface_sunken')})
+ }
  @Builder private grid(){Column({space:12}){
     ForEach(characterTileRows(this.records,this.query,this.columns()),(row:CharacterTileRow)=>{Row({space:12}){ForEach(row.tiles,(tile:CharacterTile)=>{if(tile.kind==='create'){this.addTile()}else if(tile.record){this.portrait(tile.record)}else{Blank().layoutWeight(1)}},(tile:CharacterTile)=>tile.key)}.width('100%')},(row:CharacterTileRow)=>row.key+':'+this.columns().toString())
-  }.width('100%').onAreaChange((_old,area)=>{const width=Number(area.width);if(width!==this.measuredWidth)this.measuredWidth=width;this.refreshScale()})}
- @Builder private empty(){Column({space:12}){Image($r('app.media.pang_paw')).width(56).height(56).objectFit(ImageFit.Contain);Text(this.records.length?$r('app.string.character_library_no_results_title'):$r('app.string.character_library_empty_title')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'));if(this.records.length){Button($r('app.string.eta_clear_search')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).id('character-clear-search').onClick(()=>{this.query='';})}else{Button($r('app.string.character_action_create')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(!this.busy).id('character-create-empty').onClick(()=>{this.startEdit(null);})}}.width('100%').padding(32)}
+  }.width('100%').onAreaChange((_old,area)=>{const width=Number(area.width);if(Number.isFinite(width)&&width>0&&width!==this.measuredWidth)this.measuredWidth=width;this.refreshScale()})}
+ @Builder private empty(){
+   Column({space:S.Md}){
+     Image(this.records.length?$r('app.media.ic_rounded_search_off'):$r('app.media.ic_rounded_theater_comedy'))
+       .width(56).height(56).fillColor($r('app.color.pang_text_secondary'))
+     Text(this.records.length?$r('app.string.character_library_no_results_title'):$r('app.string.character_library_empty_title'))
+       .fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+     if(this.records.length){
+       EtaTextButton({controlId:'character-clear-search',text:$r('app.string.eta_clear_search'),onAction:()=>{this.query='';}})
+     }else{
+       EtaTextButton({controlId:'character-restore',text:$r('app.string.character_action_restore_default'),
+         isEnabled:!this.busy,onAction:()=>{void this.restoreDefault();}})
+     }
+   }.width('100%').padding(32)
+ }
+ @Builder private identityIcon(){
+   EtaPreferenceIcon({icon:$r('app.media.ic_rounded_face'),color:$r('app.color.pang_character_persona_icon')})
+ }
+ @Builder private loadingLibrary(){
+   Row({space:S.Md}){
+     ForEach([0,1,2,3].slice(0,this.columns()),(_index:number)=>{
+       Row(){}.layoutWeight(1).aspectRatio(2/3).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(20)
+     },(index:number)=>String(index))
+   }.width('100%').accessibilityText($r('app.string.list_loading')).id('character-loading')
+ }
  @Builder private library(){
-   Row({space:8}){Image($r('app.media.pang_symbol_search')).width(20).height(20).fillColor($r('app.color.pang_text_secondary')).accessibilityLevel('no').id('character-search-icon')
-     TextInput({placeholder:$r('app.string.hub_settings_search'),text:this.query}).fontSize(T.Body).backgroundColor(Color.Transparent).padding({left:0,right:8}).layoutWeight(1).constraintSize({minHeight:44}).id('character-search').onChange((v:string)=>{this.query=v;})
-   }.width('100%').padding({left:16,right:8}).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Xl)
-   if(this.controller){
-     this.profileRow($r('app.string.character_persona_title'),()=>{this.controller?.openLinePage('CharacterPersona');})
+   Row({space:8}){
+     Row({space:8}){
+       Image($r('app.media.pang_symbol_search')).width(20).height(20).fillColor($r('app.color.pang_text_tertiary'))
+         .accessibilityLevel('no').id('character-search-icon')
+       TextInput({placeholder:$r('app.string.character_library_search_hint'),text:this.query})
+         .fontSize(T.Subhead).placeholderFont({size:T.Subhead}).placeholderColor($r('app.color.pang_text_tertiary'))
+         .backgroundColor(Color.Transparent).padding(0).layoutWeight(1)
+         .height(Math.max(44,20+T.SubheadLineHeight*this.fontScale)).id('character-search')
+         .enterKeyType(EnterKeyType.Search).onChange((v:string)=>{this.query=v;})
+         .onFocus(()=>{this.focusedSearch=true;}).onBlur(()=>{this.focusedSearch=false;})
+       if(this.query){
+         Button({type:ButtonType.Circle}){
+           Image($r('app.media.ic_rounded_close')).width(20).height(20).fillColor($r('app.color.pang_text_tertiary'))
+         }.padding(0).backgroundColor(Color.Transparent).width(44).height(44).id('character-search-clear')
+          .accessibilityText($r('app.string.eta_clear_search')).onClick(()=>{this.query='';})
+       }
+     }.layoutWeight(1).padding({left:14,right:4}).backgroundColor($r('app.color.pang_character_search')).borderRadius(R.Xl)
+     if(this.focusedSearch){
+       EtaTextButton({controlId:'character-search-cancel',ghost:true,text:$r('app.string.action_cancel'),onAction:()=>this.resetSearch()})
+     }
+   }.width('100%')
+   if(this.available){
+     if(filteredLocalCharacters(this.records,this.query).length===0){this.empty()}else{this.grid()}
+   }else if(this.busy){
+     this.loadingLibrary()
+   }else{
+     Text($r('app.string.character_error_load_library')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))
+     EtaTextButton({text:$r('app.string.pang_role_retry'),controlId:'character-load-again',onAction:()=>{void this.load();}})
    }
-   if(this.available){if(filteredLocalCharacters(this.records,this.query).length===0){this.empty()}else{this.grid()}}
-   else if(this.busy){LoadingProgress().width(24).height(24).color($r('app.color.pang_text_secondary'))}else{Text($r('app.string.pang_role_unavailable')).fontSize(T.Body);Button($r('app.string.pang_role_retry')).constraintSize({minWidth:48,minHeight:48}).backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary')).onClick(()=>{void this.load();})}
+   if(this.controller){
+     Column(){
+       Text($r('app.string.character_library_section_mine')).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+         .padding({top:S.Xs,bottom:6,left:S.Lg,right:S.Lg}).fontColor($r('app.color.pang_text_secondary')).width('100%')
+       Column(){
+         EtaArrowPreference({controlId:'character-persona-entry',title:$r('app.string.character_persona_title'),
+           summary:$r('app.string.character_persona_entry_summary'),hasLeading:true,startAction:()=>{this.identityIcon();},
+           onAction:()=>{this.controller?.openLinePage('CharacterPersona');}})
+       }.width('100%').padding({top:1,bottom:3}).id('character-persona-group').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
+     }.width('100%')
+   }
  }
  @Builder private profileRow(label:Resource,action:()=>void,destructive:boolean=false){Row(){Text(label).fontSize(T.Body).fontColor(destructive?$r('app.color.pang_danger'):$r('app.color.pang_text_primary')).layoutWeight(1);if(!destructive){Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))}}.width('100%').constraintSize({minHeight:48}).padding({left:16,right:16,top:8,bottom:8}).enabled(!this.busy).onClick(action)}
  // Do not pass the selected record as a positional @Builder argument:

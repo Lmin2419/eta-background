@@ -42,6 +42,8 @@ export struct CharacterImportActions {
   controller:FoundationController|undefined=undefined;
   @Prop isEnabled:boolean=true;
   @Prop names:string[]=[];
+  @Prop @Watch('chooseTile') selection:number=0;
+  private chooseTile():void{if(this.isEnabled&&this.selection>0)void this.choose();}
   onImported:(row:LocalRole,records:LocalRole[])=>void=()=>{};
   onError:(message:Resource)=>void=()=>{};
   private encoding:NativeCardEncoding=new NativeCardEncoding();
@@ -176,19 +178,31 @@ export struct CharacterImportActions {
       }
     }.width('100%').padding({left:G.Xl,right:G.Xl,top:G.Xl,bottom:G.Xl}).id('card-import-sheet')
   }
+  @State private menuOpen:boolean=false;
+  @Builder private choices(){
+    Column(){
+      Row({space:12}){
+        Image($r('app.media.ic_rounded_file_upload')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
+        Text($r('app.string.character_action_import_card')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+      }.padding({left:16,right:16}).constraintSize({minHeight:48}).id('character-import-file')
+        .onClick(()=>{this.menuOpen=false;void this.choose();})
+      Row({space:12}){
+        Image($r('app.media.pang_link_import')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
+        Text($r('app.string.role_link_import')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+      }.padding({left:16,right:16}).constraintSize({minHeight:48}).id('character-import-link')
+        .onClick(()=>{this.menuOpen=false;this.present();})
+    }.alignItems(HorizontalAlign.Start)
+  }
   build(){
     Row(){
       if(this.waiting){LoadingProgress().width(24).height(24).id('card-import-progress')}
       Button({type:ButtonType.Circle}){
-        Image($r('app.media.ic_rounded_file_upload')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
-      }.width(44).height(44).padding(0).backgroundColor(Color.Transparent).id('character-import-file')
-        .enabled(this.isEnabled&&!this.waiting&&!this.saving).accessibilityText($r('app.string.character_action_import_card'))
-        .onClick(()=>{void this.choose();})
-      Button({type:ButtonType.Circle}){
-        Image($r('app.media.pang_link_import')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
-      }.width(44).height(44).padding(0).backgroundColor(Color.Transparent).id('character-import-link')
-        .enabled(this.isEnabled&&!this.waiting&&!this.saving).accessibilityText($r('app.string.role_link_import'))
-        .onClick(()=>this.present())
+        Image($r('app.media.pang_symbol_more_horiz')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
+      }.width(44).height(44).padding(0).backgroundColor($r('app.color.pang_surface')).id('character-import-more')
+        .enabled(this.isEnabled&&!this.waiting&&!this.saving).accessibilityText($r('app.string.action_more'))
+        .onClick(()=>{this.menuOpen=true;})
+        .bindMenu(this.menuOpen,this.choices,{backgroundColor:$r('app.color.pang_surface'),
+          onDisappear:()=>{this.menuOpen=false;}})
         .bindSheet($$this.visible,this.sheet,{height:SheetSize.FIT_CONTENT,showClose:false,
           backgroundColor:$r('app.color.pang_surface'),onDisappear:()=>this.release(),
           onWillDismiss:(action:DismissSheetAction)=>{

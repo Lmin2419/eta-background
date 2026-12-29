@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "character_action_restore_default",
+      "value": "恢复默认角色"
+    },
+    {
+      "name": "character_error_load_library",
+      "value": "角色库读取失败，请重试"
+    },
+    {
+      "name": "character_error_restore_default",
+      "value": "默认角色恢复失败，请重试"
+    },
+    {
+      "name": "character_library_search_hint",
+      "value": "搜索名称或标签"
+    },
+    {
+      "name": "character_library_section_mine",
+      "value": "我的"
+    },
+    {
+      "name": "list_loading",
+      "value": "正在加载…"
+    }
+  ]
+}

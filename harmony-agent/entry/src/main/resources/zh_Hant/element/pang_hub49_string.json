@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "character_action_restore_default",
+      "value": "還原預設角色"
+    },
+    {
+      "name": "character_error_load_library",
+      "value": "角色庫讀取失敗，請重試"
+    },
+    {
+      "name": "character_error_restore_default",
+      "value": "預設角色還原失敗，請重試"
+    },
+    {
+      "name": "character_library_search_hint",
+      "value": "搜尋名稱或標籤"
+    },
+    {
+      "name": "character_library_section_mine",
+      "value": "我的"
+    },
+    {
+      "name": "list_loading",
+      "value": "正在載入…"
+    }
+  ]
+}

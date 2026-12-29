@@ -1,0 +1,57 @@
+{
+  "name": "library49-grid-light",
+  "page": "pages/PangCharacterGridPreview",
+  "screen": {
+    "width": 1680,
+    "height": 2000,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "text": "常安"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "青川"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "风禾"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "南山"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "林舟"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "character-import-tile"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "character-persona-entry"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "GridLight"
+    }
+  ]
+}
