@@ -77,6 +77,22 @@
       "value": "Common tasks"
     },
     {
+      "name": "completion_copy_unavailable",
+      "value": "Task completed. The saved copy of %1$s could not be opened. Check the original file."
+    },
+    {
+      "name": "completion_copy_unreadable",
+      "value": "The saved copy of %1$s could not be opened. Check the original file."
+    },
+    {
+      "name": "completion_hide_details",
+      "value": "Hide details"
+    },
+    {
+      "name": "completion_show_details",
+      "value": "Details"
+    },
+    {
       "name": "desktop_entry",
       "value": "Computer"
     },
@@ -127,6 +143,10 @@
     {
       "name": "route_scheduled_tasks",
       "value": "Scheduled Tasks"
+    },
+    {
+      "name": "run_performance_tokens",
+      "value": "%1$s · %2$d tokens"
     },
     {
       "name": "schedule_trigger_kind",
@@ -769,6 +789,26 @@
       "value": "Could not measure this category. Tap to retry."
     },
     {
+      "name": "task_card_completed",
+      "value": "Task completed"
+    },
+    {
+      "name": "task_card_failed",
+      "value": "Task failed"
+    },
+    {
+      "name": "task_card_failure_details",
+      "value": "Failure details"
+    },
+    {
+      "name": "task_card_no_evidence",
+      "value": "No evidence attached"
+    },
+    {
+      "name": "task_evidence_add_picture",
+      "value": "Attach a screenshot"
+    },
+    {
       "name": "task_evidence_clear_confirm",
       "value": "Remove local screenshots and file evidence from completion cards? Original documents will stay on your device."
     },
@@ -777,8 +817,40 @@
       "value": "Task evidence"
     },
     {
+      "name": "task_evidence_generated_image",
+      "value": "Generated image %1$d"
+    },
+    {
+      "name": "task_evidence_open_document",
+      "value": "Open file with another app"
+    },
+    {
+      "name": "task_evidence_original",
+      "value": "Open original · %1$s"
+    },
+    {
+      "name": "task_evidence_screenshot",
+      "value": "View screenshot"
+    },
+    {
+      "name": "task_evidence_screenshot_unreadable",
+      "value": "This screenshot could not be read."
+    },
+    {
+      "name": "task_evidence_select_named_original",
+      "value": "To open %1$s, select its original file in the system file picker."
+    },
+    {
       "name": "task_evidence_storage",
       "value": "Storage Cleanup"
+    },
+    {
+      "name": "task_evidence_unavailable",
+      "value": "Could not open or update this attachment."
+    },
+    {
+      "name": "task_evidence_unavailable_named",
+      "value": "Could not open %1$s. Check that the file is still available."
     },
     {
       "name": "task_evidence_usage",
@@ -807,6 +879,30 @@
     {
       "name": "task_parameters_too_long",
       "value": "The completed instruction is too long. Shorten the values before running."
+    },
+    {
+      "name": "turn_no_prompt",
+      "value": "Couldn't find the request for this answer"
+    },
+    {
+      "name": "turn_remember",
+      "value": "Remember how"
+    },
+    {
+      "name": "turn_remember_prompt",
+      "value": "Write down how you just did this — the key steps and what to watch out for — into memory with memory_write, so you can follow it next time something similar comes up."
+    },
+    {
+      "name": "turn_repeat_daily",
+      "value": "Do this every day"
+    },
+    {
+      "name": "turn_save_common",
+      "value": "Save as a common task"
+    },
+    {
+      "name": "turn_saved_common",
+      "value": "Saved to common tasks"
     }
   ]
 }

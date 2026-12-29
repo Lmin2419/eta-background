@@ -55,6 +55,8 @@ import { ImageStudio } from '../core/pang/media/imageGen';
 import { isChatImage } from '../core/pang/media/attachmentKeys';
 import { PersonalReminders, reminderTools } from '../core/pang/tasks/personalReminders';
 import { ScheduledReminder } from './ScheduledReminder';
+import { TaskEvidence } from '../core/pang/tasks/taskEvidence';
+import { TaskEvidenceDevice } from './TaskEvidenceDevice';
 import { SavedTasks } from '../core/pang/tasks/savedTasks';
 import { storageCleanup } from './TaskStorageDevice';
 import { ScheduledEnvironment } from './ScheduledEnvironment';
@@ -105,6 +107,7 @@ export class FoundationHost {
       new ChatNoticeDriver(()=>context),()=>this.controller?.changed());
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
     const attachments=new ChatAttachmentStore(context);
+    const evidence=new TaskEvidence(new DatabaseDocumentStorage(db,'task_evidence'),new TaskEvidenceDevice(context),uuid);
     const images=new ImageStudio(new DatabaseDocumentStorage(db,'pang_image_studio'),new AssetSecretStorage(),new ImageStudioPort(context),uuid);
     const alarms=new ScheduledReminder(context);
     const reminders=new PersonalReminders(alarms);
@@ -135,7 +138,7 @@ export class FoundationHost {
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
       userSkills,activeSkills,
       savedTasks:new SavedTasks(new DatabaseDocumentStorage(db,'task_templates'),uuid),
-      storageCleanup:storageCleanup(context,images,diagnostics),
+      evidence,storageCleanup:storageCleanup(context,images,diagnostics,evidence),
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
         textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport(),{
           preferences:()=>this.runtimePreferences.snapshot(),
@@ -187,7 +190,9 @@ export class FoundationHost {
             script:(code:string):Promise<string>=>host.script(code)
           });
         }
-        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime(),render);
+        const tools=productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime(),render);
+        return evidence.attach(tools,id,()=>this.controller.runtime.activity(id)?.id||'',()=>images.snapshot().gallery,
+          ()=>this.controller.log('ui','task.evidence.store'));
       },
       mcp,mcpTransport:()=>new HarmonyMcpTransport(),
       memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),

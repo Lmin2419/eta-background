@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "task_card_time",
+      "value": "耗時 %1$s 秒"
+    },
+    {
+      "name": "completion_more",
+      "value": "還有 %1$d 件"
+    },
+    {
+      "name": "completion_more_one",
+      "value": "還有 1 件"
+    },
+    {
+      "name": "pang_completion_calls",
+      "value": "工具呼叫 %1$d 次，失敗 %2$d 次"
+    },
+    {
+      "name": "pang_completion_time_unknown",
+      "value": "耗時未知"
+    },
+    {
+      "name": "pang_completion_failed",
+      "value": "未能送出，請稍後再試。"
+    }
+  ]
+}

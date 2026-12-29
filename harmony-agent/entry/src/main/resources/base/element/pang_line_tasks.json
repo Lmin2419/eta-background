@@ -77,6 +77,22 @@
       "value": "常用任务"
     },
     {
+      "name": "completion_copy_unavailable",
+      "value": "任务已完成。「%1$s」的副本无法打开，请查看原文件。"
+    },
+    {
+      "name": "completion_copy_unreadable",
+      "value": "「%1$s」的副本无法打开，请查看原文件。"
+    },
+    {
+      "name": "completion_hide_details",
+      "value": "收起详情"
+    },
+    {
+      "name": "completion_show_details",
+      "value": "详情"
+    },
+    {
       "name": "desktop_entry",
       "value": "电脑"
     },
@@ -127,6 +143,10 @@
     {
       "name": "route_scheduled_tasks",
       "value": "定时任务"
+    },
+    {
+      "name": "run_performance_tokens",
+      "value": "%1$s · %2$d 个 token"
     },
     {
       "name": "schedule_trigger_kind",
@@ -769,6 +789,26 @@
       "value": "读取失败，点此重试"
     },
     {
+      "name": "task_card_completed",
+      "value": "任务已完成"
+    },
+    {
+      "name": "task_card_failed",
+      "value": "任务失败"
+    },
+    {
+      "name": "task_card_failure_details",
+      "value": "查看失败详情"
+    },
+    {
+      "name": "task_card_no_evidence",
+      "value": "没有附带证据"
+    },
+    {
+      "name": "task_evidence_add_picture",
+      "value": "添加截图"
+    },
+    {
       "name": "task_evidence_clear_confirm",
       "value": "清除完成卡片中的本地截图和文件证据？原文件会保留在设备上。"
     },
@@ -777,8 +817,40 @@
       "value": "任务证据"
     },
     {
+      "name": "task_evidence_generated_image",
+      "value": "生成的图片 %1$d"
+    },
+    {
+      "name": "task_evidence_open_document",
+      "value": "用其他应用打开文件"
+    },
+    {
+      "name": "task_evidence_original",
+      "value": "打开原文件 · %1$s"
+    },
+    {
+      "name": "task_evidence_screenshot",
+      "value": "查看截图"
+    },
+    {
+      "name": "task_evidence_screenshot_unreadable",
+      "value": "这张截图无法读取。"
+    },
+    {
+      "name": "task_evidence_select_named_original",
+      "value": "要打开「%1$s」，请在系统文件选择器中选择这份原件。"
+    },
+    {
       "name": "task_evidence_storage",
       "value": "空间清理"
+    },
+    {
+      "name": "task_evidence_unavailable",
+      "value": "无法打开或更新这份附件。"
+    },
+    {
+      "name": "task_evidence_unavailable_named",
+      "value": "无法打开「%1$s」。请检查文件是否仍在原处。"
     },
     {
       "name": "task_evidence_usage",
@@ -807,6 +879,30 @@
     {
       "name": "task_parameters_too_long",
       "value": "填入后的指令过长，请缩短后再运行。"
+    },
+    {
+      "name": "turn_no_prompt",
+      "value": "没找到这条回答对应的那句话"
+    },
+    {
+      "name": "turn_remember",
+      "value": "记住这个办法"
+    },
+    {
+      "name": "turn_remember_prompt",
+      "value": "把刚才这件事的做法（关键步骤和要注意的地方）用 memory_write 记进记忆，以后遇到类似的事照着做。"
+    },
+    {
+      "name": "turn_repeat_daily",
+      "value": "每天再做"
+    },
+    {
+      "name": "turn_save_common",
+      "value": "存为常用"
+    },
+    {
+      "name": "turn_saved_common",
+      "value": "已存为常用任务"
     }
   ]
 }
