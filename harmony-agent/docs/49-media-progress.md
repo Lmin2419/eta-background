@@ -29,3 +29,4 @@
 | LibraryScreen.kt、LibraryPreview.kt | 1 → 0 | 5431e1103 及本行所在提交 | media49-catalog-in-app、27-pang-gallery-local、59-pang41-existing-gallery-grid | 从正式首页测试空库、无匹配、刷新、版本切换、回原会话和重开。批次取消、来源失效和大数据共 33 个相关用例通过。按安卓同名三行表格与图表渲染，校正浅深色、月日、窄屏两行筛选及缩略图位置。真实数据仍按安卓预览四行。SDK 预览 3 个首页场景 151 步通过；5 种尺寸和颜色另测。 |
 | SpeechRecognitionScreen.kt、SystemSpeechProbe.kt | 二轮复查 | 本行所在提交 | media49-probe-in-app、platformMicrophone50 | 系统与云端入口都在用户发起时才询问麦克风。空结果、拒绝、调用报错和取消页面后返回的授权分别处理，录音失败不向用户抛原始系统消息。原生接口替身 8 项加相关测试共 31 项通过，补设备重开检查。 |
 | SpeechAccountVoices.kt、SpeechAccountVoiceSheet.kt | 二轮复查 | 本行所在提交 | media49-account-voices-in-app、platformVoiceCatalog50 | 空音色、访问被拒、取消、创建请求失败及异常状态码等 10 项通过。确认安卓本身每次最多取 500 条、5 页、20 秒超时。未发送真实服务请求。 |
+| GeneratedImageMessageCard.kt、ImageGenGalleryScreen.kt、AgentChatFileAttachments.kt | 二轮复查 | 本行所在提交 | media49-generated-in-app、media49-gallery-in-app、platformPhotos50 | 读不到或长度为零的图片不打开系统保存框，不分享。取消、授权拒绝、重复目标及写入不完整分别处理，仅计算成功副本。相册与文件平台接口替身 14 项通过。真机路径和重开验收见 50-media-device.md。 |

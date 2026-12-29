@@ -9,8 +9,9 @@ import { privatePhotoPath } from '../../../core/pang/chat/chatImage';
 async function generatedFile(context:common.UIAbilityContext,uri:string):Promise<string>{
   if(!uri.startsWith('file://'))throw Error('Expected local image');
   const path=new fileUri.FileUri(uri).path;
-  if(!privatePhotoPath(path,context.filesDir)||!path.startsWith(context.filesDir+'/generated-images/')||
-    !(await fs.lstat(path)).isFile())throw Error('Missing generated image');
+  if(!privatePhotoPath(path,context.filesDir)||!path.startsWith(context.filesDir+'/generated-images/'))throw Error('Missing generated image');
+  const info=await fs.lstat(path);
+  if(!info.isFile()||!Number.isSafeInteger(info.size)||info.size<=0)throw Error('Missing generated image');
   return path;
 }
 export async function shareGenerated(context:common.UIAbilityContext,uri:string):Promise<void>{
@@ -25,7 +26,7 @@ async function copyAsset(path:string,target:string):Promise<void>{
     try{
       await fs.copyFile(from.fd,to.fd);await fs.fsync(to.fd);
       const size=(await fs.stat(from.fd)).size;
-      if(!size||size!==(await fs.stat(to.fd)).size)throw Error('Incomplete photo');
+      if(!Number.isSafeInteger(size)||size<=0||size!==(await fs.stat(to.fd)).size)throw Error('Incomplete photo');
     }finally{await fs.close(to);}
   }finally{await fs.close(from);}
 }
@@ -47,7 +48,7 @@ export async function saveGenerated(context:common.UIAbilityContext,uris:string[
   try{
     const targets=await library.showAssetsCreationDialog(files.map((path:string)=>fileUri.getUriFromPath(path)),options);
     if(!targets.length)return -1;
-    if(targets.length!==files.length)throw Error('Unexpected photo destinations');
+    if(targets.length!==files.length||targets.some((target:string)=>!target)||new Set(targets).size!==files.length)throw Error('Unexpected photo destinations');
     let saved=0;
     for(let index=0;index<files.length;index++){
       try{await copyAsset(files[index],targets[index]);saved++;}catch(_){}
