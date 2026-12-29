@@ -6,6 +6,9 @@ import { ProjectHubCard,ProjectHubChat,ProjectHubManagementChat,projectHubCards,
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 @Component
 export struct PangProjectsHubTab {
+  takeProjectEditor:()=>string=()=>'';
+  returnToChat:()=>void=()=>{};
+  private fromChat:boolean=false;
   readSnapshot:()=>ConversationDocument|null=()=>null;
   folders:ProjectDirectory|undefined=undefined;
   onCreate:(name:string,guidance:string,uri:string)=>Promise<boolean>=async (_name:string)=>false;
@@ -64,8 +67,15 @@ export struct PangProjectsHubTab {
 
   @State private name:string='';
   private generation:number=0;
-  aboutToAppear():void{this.generation++;this.busy=false;this.refresh();}
-  aboutToDisappear():void{this.folder('');this.generation++;this.cards=[];this.chats=[];this.expanded=[];this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.guidance='';this.deleteTarget=null;this.orderTarget=null;}
+  aboutToAppear():void{
+    this.generation++;this.busy=false;this.refresh();
+    const requested=this.takeProjectEditor(),target=this.cards.find(card=>card.id===requested);
+    if(target){this.fromChat=true;this.showMenu(target);void this.editFolder();}
+  }
+  private finishSheet():void{
+    if(this.fromChat){this.fromChat=false;this.returnToChat();}
+  }
+  aboutToDisappear():void{this.fromChat=false;this.folder('');this.generation++;this.cards=[];this.chats=[];this.expanded=[];this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.guidance='';this.deleteTarget=null;this.orderTarget=null;}
   private refresh():void{
     const d=this.readSnapshot();this.available=d!==null;this.cards=d?projectHubCards(d):[];this.chats=d?projectHubManagementChats(d):[];
     this.expanded=this.expanded.filter(id=>this.cards.some(c=>c.id===id));
@@ -230,5 +240,5 @@ export struct PangProjectsHubTab {
     }.width('100%').alignItems(HorizontalAlign.Start).padding(16)}.width('100%')}
   build(){Scroll(){Column({space:12}){this.titleRow();if(!this.available){Text($r('app.string.pang_project_unavailable')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))}else if(this.cards.length===0){this.empty()}else{ForEach(this.cards,(card:ProjectHubCard)=>{this.card(card)},(card:ProjectHubCard)=>JSON.stringify(card))}
     if(this.failed&&!this.sheetVisible){Text($r('app.string.project_save_failed')).fontSize(T.Footnote).fontColor($r('app.color.pang_danger'))}
-    }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:8,bottom:24})}.width('100%').height('100%').align(Alignment.Top).backgroundColor($r('app.color.pang_grouped_canvas')).bindSheet($$this.sheetVisible,this.sheetContent,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.pang_grouped_canvas')})}
+    }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:8,bottom:24})}.width('100%').height('100%').align(Alignment.Top).backgroundColor($r('app.color.pang_grouped_canvas')).bindSheet($$this.sheetVisible,this.sheetContent,{height:SheetSize.FIT_CONTENT,showClose:false,onDisappear:()=>this.finishSheet(),backgroundColor:$r('app.color.pang_grouped_canvas')})}
 }

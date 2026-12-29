@@ -187,6 +187,7 @@ export struct AgentChatInputBar {
       }
       if(this.state.chat.attachments?.length){ChatAttachmentStrip({controller:this.controller,refs:this.state.chat.attachments||[],draft:true})}
       TextArea({text:this.text,placeholder:this.state.chat.active?$r('app.string.chat_eta_working'):
+        this.state.chat.projectName?$r('app.string.project_hub_input_placeholder',this.state.chat.projectName):
         this.home()&&this.compactPrompt?$r('app.string.layout_home_short_prompt'):$r('app.string.chat_input_hint')})
         .id('eta-composer').fontSize(F.Body1).lineHeight(C.InputLineHeight).fontColor($r('app.color.miuix_on_surface'))
         .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))

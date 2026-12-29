@@ -11,6 +11,7 @@ import { failedNoticeRetryAllowed } from '../../../core/pang/chat/failedNoticeRe
 import { AgentChatInputBar } from '../components/AgentChatInputBar';
 import { AgentChatBody } from '../components/AgentChatBody';
 import { AgentConversationLoading } from '../components/AgentConversationLoading';
+import { ProjectEmptyChatState } from '../../pang/library/ProjectEmptyChatState';
 import { ChatMessageSelectionBar } from '../../pang/data/ChatMessageSelectionBar';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 @Component
@@ -59,7 +60,9 @@ export struct AgentHomeScreen {
     return this.state.ready&&!this.state.chat.active&&this.state.chat.rows.length===0&&!this.keyboardVisible;
   }
   @Builder private empty() {
-    if (!this.keyboardVisible) {
+    if(!this.keyboardVisible&&this.state.chat.projectId&&this.state.chat.projectName&&!this.state.chat.characterName){
+      ProjectEmptyChatState({controller:this.controller,projectId:this.state.chat.projectId,projectName:this.state.chat.projectName})
+    }else if (!this.keyboardVisible) {
       Column({space:S.Dp12}) {
         if(this.state.chat.portrait){
           Image(this.state.chat.portrait).width(88).height(88).objectFit(ImageFit.Cover).borderRadius(44)

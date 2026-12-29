@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "project_hub_input_placeholder",
+      "value": "Message in %1$s"
+    },
+    {
+      "name": "project_hub_open_files",
+      "value": "Files"
+    }
+  ]
+}
