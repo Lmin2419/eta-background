@@ -11,6 +11,7 @@ import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaCard } from '../../eta/components/EtaCard';
 import { DesktopReferenceRow } from '../../../core/pang/desktop/desktopReference';
 import { DesktopConfirmDialog } from '../desktop/DesktopConfirmDialog';
+import { savedTaskLimit } from '../../../core/pang/tasks/savedTasks';
 import { SavedTaskList } from './SavedTaskList';
 import { CompletedTaskList } from './CompletedTaskList';
 import { CompletedLocalChatRecord } from '../../../core/pang/tasks/completedChatRecords';
@@ -78,6 +79,9 @@ export struct TasksScreen {
   savedTarget:string='';
   @State private remote:DesktopReferenceRow[]=[];
   @State private createRequest:number=0;
+  @State private hasSavedRows:boolean=false;
+  @State private canAddSaved:boolean=false;
+  private releaseSaved?:()=>void;
   private unsubscribe?:()=>void;
   @State private tab: 'running'|'completed'|'saved' = 'running';
   private confirmation?:CustomDialogController;
@@ -92,13 +96,19 @@ export struct TasksScreen {
   aboutToAppear(): void {
     if(this.showSaved||this.savedTarget)this.tab='saved';
     this.generation++;this.notice='';this.sawActivity=this.view.availability==='active';
+    const saved=this.controller?.ports.savedTasks;
+    if(saved)this.releaseSaved=saved.observe(()=>{
+      const current=saved.snapshot();
+      this.hasSavedRows=!!current.items.length;
+      this.canAddSaved=current.loaded&&!current.failed&&!current.busy&&current.items.length<savedTaskLimit;
+    });
     const desktop=this.controller?.ports.desktop;
     if(desktop)this.unsubscribe=desktop.observe(()=>{
       const state=desktop.snapshot();
       this.remote=state.online?state.rows.filter(row=>row.busy&&!row.subagent&&!row.archived):[];
     });
   }
-  aboutToDisappear(): void { this.generation++;this.confirmation?.close();this.unsubscribe?.(); }
+  aboutToDisappear(): void { this.generation++;this.confirmation?.close();this.unsubscribe?.();this.releaseSaved?.(); }
 
   private async open(row: LocalTaskRow): Promise<void> {
     const controller = this.controller;
@@ -233,10 +243,10 @@ export struct TasksScreen {
   }
 
   @Builder private scheduledAction(){
-    if(this.tab==='saved'){
+    if(this.tab==='saved'&&this.hasSavedRows){
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_add')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.pang_text_primary'))
-      }.width(S.Dp48).height(S.Dp48).padding(0).id('saved-toolbar-add')
+      }.width(S.Dp48).height(S.Dp48).padding(0).id('saved-toolbar-add').enabled(this.canAddSaved)
         .accessibilityText($r('app.string.common_tasks_create')).backgroundColor(Color.Transparent)
         .onClick(()=>{this.createRequest++;})
     }

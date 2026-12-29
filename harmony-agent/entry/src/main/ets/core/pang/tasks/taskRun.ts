@@ -8,6 +8,7 @@ import { RuntimePreferences } from '../../eta/runtimePreferences';
 import { modelRoute } from '../../eta/catalogRouting';
 import { Message, RunControl, ToolResult } from '../../types';
 import { ChatTools, chatToolNames } from '../../foundation/chatTools';
+import type { WifiUnavailable } from './wifiSchedule';
 import type { ScheduledTask } from './scheduledTasks';
 
 export interface RunReport {
@@ -27,7 +28,7 @@ export interface ScheduleHost {
   labels?:Record<string,string>;
   charging?:()=>boolean;
   wifi?:()=>Promise<string>;
-  listen?:(connected:(ssid:string)=>void,failed:()=>void)=>()=>void;
+  listen?:(connected:(ssid:string)=>void,failed:(reason?:WifiUnavailable)=>void)=>()=>void;
   firstVisit?:()=>boolean;
   notificationsEnabled?:()=>boolean;
   openNotifications?:()=>Promise<void>;

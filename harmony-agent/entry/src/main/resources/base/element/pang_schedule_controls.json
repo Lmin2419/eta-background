@@ -46,7 +46,7 @@
     },
     {
       "name": "pang_schedule_wifi_foreground",
-      "value": "仅在 PANG 处于前台时监听新连接。回到前台不会补跑已有连接。"
+      "value": "点「填入当前 Wi-Fi」会读取网络名称，也可手动输入。启用后仅在 PANG 前台读取新连接的名称，匹配时触发任务。"
     },
     {
       "name": "pang_schedule_progress_foreground",
@@ -75,6 +75,18 @@
     {
       "name": "pang_task_running_here",
       "value": "正在运行，离开应用会停止"
+    },
+    {
+      "name": "pang_schedule_wifi_denied",
+      "value": "系统未允许读取 Wi-Fi 名称。可手动填入名称，恢复访问后才能自动触发。"
+    },
+    {
+      "name": "pang_schedule_wifi_unsupported",
+      "value": "此设备不支持读取 Wi-Fi 名称，请改用其他触发方式。"
+    },
+    {
+      "name": "pang_schedule_wifi_failed",
+      "value": "读取 Wi-Fi 名称失败，请重试或手动填写。"
     }
   ]
 }
