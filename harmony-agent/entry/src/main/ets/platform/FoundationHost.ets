@@ -14,6 +14,7 @@ import { Subagents } from '../core/pang/tools/subagents';
 import {VoicePreferencesRepository} from '../core/speech/voicePreferences';
 import { ActiveSkills } from '../core/pang/tools/activeSkills';
 import { ChatCardPublisher } from '../widget/ChatCardBridge';
+import { loadAccountVoices } from './VoiceCatalogDevice';
 import { CloudSpeechStore } from '../core/speech/cloudSpeech';
 import { CloudVoiceDevice } from './CloudVoiceDevice';
 import { HarmonyVoiceDevice } from './VoiceDevice';
@@ -117,7 +118,7 @@ export class FoundationHost {
         return result.index===1 && visible();
       } catch (_) {return false;}
     };
-    const cloudSpeech=new CloudSpeechStore(new DatabaseDocumentStorage(db,'speech_account'),new AssetSecretStorage(),uuid,profiles);
+    const cloudSpeech=new CloudSpeechStore(new DatabaseDocumentStorage(db,'speech_account'),new AssetSecretStorage(),uuid,profiles,loadAccountVoices);
     const cloudVoice=new CloudVoiceDevice(context,cloudSpeech,new DatabaseDocumentStorage(db,'speech_oss_cleanup'),uuid,diagnostics);
     const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context));
     const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'));
