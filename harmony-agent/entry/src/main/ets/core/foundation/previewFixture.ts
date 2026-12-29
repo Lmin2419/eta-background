@@ -52,6 +52,7 @@ export function previewReplyChunks(body:string):string[] {
     if(command==='code-48')return ["```text\n", "copy the entire source\n", "line 48\n```"];
     if(command==='math-48')return ["$$n \\ge 10$$\n\n", "Inline $x^2$ and $y_1$."];
     if(command==='link-48')return ["[Inspect reference](https://example.invalid/guide?q=48#part)"];
+    if(command==='switch-49')return ['Switch fixture.',' First response complete.'];
     if(command==='stop-48')return ["```text\nstored source 48\n```", "\n\nUnexpected late answer."];
     if(command==='lost-48')return ["```text\nstored source 48\n```"];
     if(command==='thinking-fixture-41')return ['Synthetic final answer.'];
@@ -175,6 +176,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
           chunk('data: '+JSON.stringify({choices:[{delta:{reasoning_content:'Recorded thought 48.'},finish_reason:null}]})+'\n\n');
         }
         for (const text of previewReplyChunks(_body)) {
+          if(prompt==='switch-49'&&text===' First response complete.'){
+            for(let i=0;i<80&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
+          }
           // Keep the second delta pending while the user stops generation.
           if(prompt==='stop-48'&&text.startsWith('\n\n')){
             for(let i=0;i<40&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));

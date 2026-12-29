@@ -93,7 +93,7 @@ export interface ChatView {
   attachments?:string[];
   queuedMessages:QueuedMessageUi[]; messageEdit:MessageEditUiState|null; messageSelection:ChatMessageSelectionView;
   id: string; title: string; input: string; inputVersion: number; rows: MessageRow[]; messages: AgentChatMessageUi[]; failedRetryNoticeIds:string[];
-  model: string; provider: string; profileId: string; active: boolean; nextTurnPreset?:boolean; phase: string; error: string;
+  model: string; provider: string; profileId: string; active: boolean; nextTurnPreset?:boolean; nextTurnModel?:boolean; queuedModel?:boolean; changedModel?:string; phase: string; error: string;
   followBottom: boolean; scroll: number;
 }
 export interface DiagnosticView { facts: DiagnosticFact[]; lines: string[]; total: number }
@@ -168,6 +168,7 @@ export class FoundationController {
   private error = '';
   private search = '';
   private providerSearch = '';
+  private switchedModel?:{chat:string;key:string;run?:string};
   private pickerSession = new ModelPickerSession();
   private modelQuery = '';
   private inputVersion = 0;
@@ -339,6 +340,10 @@ export class FoundationController {
     // for the next request. No fallback to stale history or another provider/model window.
     const checkpoint=selected?.modelCheckpoint;
     const contextTokens=latest?.status==='completed'&&!activity?.active&&!messageEdit&&source&&source.profileId===choice?.profileId&&latest.modelLabel===choice?.model&&source.contextWindow===contextWindow&&checkpoint?.sourceTurnIds[checkpoint.sourceTurnIds.length-1]!==latest.id&&latest.usage&&Number.isSafeInteger(latest.usage.input)&&latest.usage.input>=0?latest.usage.input:null;
+    const switchable=!!activity?.active&&latest?.status==='running'&&latest.id===activity.id&&
+      !messageEdit&&!messageSelection.active&&!this.queueStates.get(id)?.length&&!this.queuedHandoffs.has(id);
+    const switched=this.switchedModel?.chat===id&&this.switchedModel.key===choice?.key;
+    const queuedModel=!!switched&&!!activity?.active&&this.switchedModel?.run===activity.id;
     const summaries=this.ready?this.searchedConversations():[];
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
@@ -351,8 +356,8 @@ export class FoundationController {
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
         attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:current.ordinary?ordinaryFailedRetryNoticeIds(presented,id,rows,messages):[], model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
         active: Boolean(activity?.active),
-        nextTurnPreset:!!this.ports.modelPresets?.hasSaved()&&!!activity?.active&&latest?.status==='running'&&latest.id===activity.id&&
-          !messageEdit&&!messageSelection.active&&!this.queueStates.get(id)?.length&&!this.queuedHandoffs.has(id), phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
+        nextTurnModel:switchable,queuedModel,changedModel:switched&&!queuedModel?picker.selectedModel?.displayName:'',
+        nextTurnPreset:!!this.ports.modelPresets?.hasSaved()&&switchable, phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
       editor: this.editor.snapshot(), choices, modelQuery: this.modelQuery,
       appVersion: this.environment.appVersion+(this.environment.versionCode?' ('+this.environment.versionCode+')':''), diagnostics: this.diagnosticView()
     };
@@ -1035,18 +1040,48 @@ export class FoundationController {
       this.inputVersion++;
     });
   }
-  chooseModel(): void {
+  chooseModel():void{this.openModelPicker(false);}
+  /** The title picker can defer a new model until the currently running reply ends. */
+  openTitleModelPicker():void{this.openModelPicker(true);}
+  private openModelPicker(fromHeading:boolean): void {
     if(this.localSelection.active()||!this.ready||this.busy)return;
     const state=this.snapshot();
-    if(state.chat.active&&!state.chat.nextTurnPreset||modelCount(state.picker)===0)return;
+    if(state.chat.compaction==='manual'||state.chat.compaction==='background'||
+      state.chat.active&&!(fromHeading?state.chat.nextTurnModel:state.chat.nextTurnPreset)||modelCount(state.picker)===0)return;
     this.pickerSession.open();this.modelQuery='';this.navigation.sheet='models';this.changed();
   }
   filterPickerProvider(id: string | null): void { this.pickerSession.provider=id; this.changed(); }
   confirmPickerModel(model: AgentModelOptionUi): void {
-    if(this.navigation.sheet!=='models'||this.runtime.active(this.ports.chats.selectedId))return;
+    if(this.navigation.sheet!=='models'||this.busy)return;
+    const id=this.ports.chats.selectedId,activity=this.runtime.activity(id),run=activity?.active?activity.id:undefined;
+    if(run&&!this.snapshot().chat.nextTurnModel)return;
     if(this.pickerSession.choose(model.id,()=>{
-      if(this.navigation.sheet==='models'&&!this.runtime.active(this.ports.chats.selectedId)) void this.useModel({key:model.id,profileId:model.providerId,provider:model.providerName,model:model.modelId});
+      if(this.navigation.sheet!=='models'||this.ports.chats.selectedId!==id)return;
+      const choice:ModelChoice={key:model.id,profileId:model.providerId,provider:model.providerName,model:model.modelId};
+      if(!run){void this.useModel(choice);return;}
+      void this.deferModel(id,run,choice);
     }))this.changed();
+  }
+  private async deferModel(id:string,run:string,choice:ModelChoice):Promise<void>{
+    const saved=await this.action(async()=>{
+      const current=this.ports.chats.get(id),activity=this.runtime.activity(id);
+      const active=activity?.active?run:undefined;
+      const stillCurrent=()=>{
+        const c=this.ports.chats.get(id),last=c?.turns[c.turns.length-1];
+        if(last?.id!==run||!this.canApplyLocalPreset(id,active,choice.key)||this.pickerSession.pendingId!==choice.key)return false;
+        const profile=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
+        return !!profile&&profile.isEnabled!==false&&profile.metadata?.find(m=>m.id===choice.model)?.enabled!==false&&
+          modelCatalog(profile.models,profile.model).includes(choice.model);
+      };
+      if(!stillCurrent())throw Error('模型不可用，请重新选择');
+      if(current?.profileId!==choice.profileId||current?.preferredModel!==choice.model){
+        // Running transport already captured its settings. Commit just the next turn's preference.
+        await this.ports.chats.applyLocalModelPreset(id,choice.profileId,choice.model,null,stillCurrent,active);
+        this.switchedModel={chat:id,key:choice.key,run};
+      }
+      this.navigation.sheet='none';this.pickerSession.cancel();
+    });
+    if(!saved){this.pickerSession.cancel();this.changed();}
   }
   /** Commit only a confirmed full-list drag order; partial filtered rows are not a permutation. */
   async reorderProviders(ids:readonly string[],expectedIds?:readonly string[]):Promise<boolean>{
@@ -1059,7 +1094,9 @@ export class FoundationController {
       const profile=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
       if(!profile||profile.isEnabled===false||profile.metadata?.find(m=>m.id===choice.model)?.enabled===false||!modelCatalog(profile.models,profile.model).includes(choice.model))throw Error('模型已移除或未启用，请重新选择');
       if (this.runtime.active(id)) throw new Error('生成结束后再切换当前会话模型');
+      const previous=this.snapshot().picker.selectedModel?.id;
       await this.ports.chats.preferences(id, choice.profileId, 'chat', choice.model);
+      if(previous!==choice.key)this.switchedModel={chat:id,key:choice.key};
       this.navigation.sheet = 'none'; this.pickerSession.cancel();
     });
     if(!saved) {this.pickerSession.cancel();this.changed();}
@@ -1070,14 +1107,14 @@ export class FoundationController {
     // Rendering may reuse its existing snapshot. Mutation below always rebuilds the full picker.
     return availablePresetModel(profiles,renderedPicker||projectModelPicker(foundationPickerProviders(profiles),null,null),target);
   }
-  private canApplyLocalPreset(id:string,activeRun?:string):boolean{
+  private canApplyLocalPreset(id:string,activeRun?:string,pendingModel?:string):boolean{
     const c=this.ports.chats.get(id),activity=this.runtime.activity(id),latest=c?.turns[c.turns.length-1];
     if(activeRun){
       if(!activity?.active||activity.id!==activeRun||latest?.id!==activeRun||latest.status!=='running')return false;
     }else if(activity?.active)return false;
     return this.ready&&this.isForeground&&this.navigation.screen==='chat'&&this.navigation.sheet==='models'&&
       !!c&&c.mode==='chat'&&this.ports.chats.selectedId===id&&!this.localSelection.active()&&
-      !this.pickerSession.pendingId&&!this.edits.has(id)&&!(this.queueStates.get(id)?.length)&&!this.queuedHandoffs.has(id)&&!this.mutation&&!this.paneMutation;
+      (!this.pickerSession.pendingId||this.pickerSession.pendingId===pendingModel)&&!this.edits.has(id)&&!(this.queueStates.get(id)?.length)&&!this.queuedHandoffs.has(id)&&!this.mutation&&!this.paneMutation;
   }
   /** A tap only commits local preferences. Never send, queue, reconfigure profiles, or change the default. */
   async applyLocalModelPreset(id:string,expected:ModelPreset):Promise<boolean>{

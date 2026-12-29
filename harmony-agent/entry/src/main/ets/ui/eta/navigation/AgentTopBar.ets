@@ -21,6 +21,11 @@ export struct AgentTopBar {
   @Prop portrait:string='';
   @Prop conversationTitle: string = '';
   @Prop conversationModel: string = '';
+  @Prop queuedModel:boolean=false;
+  @Prop @Watch('notifyModelChange') changedModel:string='';
+  private notifyModelChange():void{
+    if(this.changedModel)this.getUIContext().getPromptAction().showToast({message:$r('app.string.eta_model_changed',this.changedModel)});
+  }
   @Prop canChooseModel: boolean = false;
   onChooseModel: () => void = () => {};
   @Prop canCompact:boolean=false;
@@ -156,18 +161,28 @@ export struct AgentTopBar {
       Text(this.conversationTitle).id('pang-chat-title').fontSize(F.Headline).fontWeight(600)
         .maxFontScale(1.3).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).width('100%')
-      Text(this.conversationModel).id('pang-chat-subtitle').fontSize(F.Caption)
+      Row({space:S.Dp4}){
+      Text(this.conversationModel||$r('app.string.model_not_selected')).id('pang-chat-subtitle').flexShrink(1).fontSize(F.Caption)
         .maxFontScale(1.3).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).ellipsisMode(EllipsisMode.CENTER)
-        .fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center).width('100%')
+        .fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+      if(this.queuedModel){
+        Text($r('app.string.eta_model_next_turn')).id('pang-chat-model-next-turn').fontSize(F.Caption)
+          .maxFontScale(1.3).maxLines(1).fontColor($r('app.color.pang_text_secondary'))
+      }
+      }.width('100%').justifyContent(FlexAlign.Center)
     }.width('100%').height('100%').padding({left:S.Dp4,right:S.Dp4}).justifyContent(FlexAlign.Center)
-      .id('pang-chat-title-model').enabled(this.isEnabled&&this.canChooseModel)
+      .id('pang-chat-title-model').enabled(this.isEnabled)
       .accessibilityRole(AccessibilityRoleType.BUTTON).accessibilityText(this.conversationTitle)
       .accessibilityDescription($r('app.string.model_switch_current',this.conversationModel))
-      .onClick(()=>{if(this.isEnabled&&this.canChooseModel&&!this.menuOpen)this.onChooseModel();})
+      .onClick(()=>{
+        if(!this.isEnabled||this.menuOpen)return;
+        if(this.canChooseModel)this.onChooseModel();
+        else this.getUIContext().getPromptAction().showToast({message:this.conversationModel?$r('app.string.eta_model_locked'):$r('app.string.model_not_selected')});
+      })
   }
   @Builder private bar() {
     AdaptiveTopAppBar({ title: this.diagnostics ? $r('app.string.background_diagnostics_title') : (this.route===AppRouteName.Home&&this.conversationTitle?this.conversationTitle:etaRouteTitle(this.route)),
-      hasCompactTitle:this.conversationTitle.length>0&&this.conversationModel.length>0,compactTitle:()=>{this.conversationHeading();},
+      hasCompactTitle:this.conversationTitle.length>0,compactTitle:()=>{this.conversationHeading();},
       wide: this.isWide, compact: this.route === AppRouteName.Home && !this.diagnostics, navigationIcon: () => { this.navigationIcon(); }, actions: () => { this.actions(); } })
   }
   build(){
