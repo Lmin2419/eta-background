@@ -16,3 +16,4 @@
 | notifications/PrivateNotification.kt | 1 → 0 | 473ff7191 | 三项通知内容隔离测试通过，覆盖 API 20–26、锁定状态未知、用户明确选择，公开通知不带任务名称或摘要。 | 系统不支持 Android 的双层通知。API 23 起未锁屏时用 notificationFlags.lockScreenEnabled 禁止私密正文在后续锁屏显示。旧版和锁定时只出现定时任务入口及解锁提示，真实通知栏需设备复核。 |
 | notifications/TaskLockScreenSettings.kt | 2 → 0 | ffc9eaae5 | 23 项通知和运行测试通过。task49-lock 从首页到设置改值、返回重开、复原的 17 步通过。覆盖关掉详情时多条通知刷新失败、读库、写入失败、撤销、清除后不重发。 | 默认关闭，不因更改此项申请通知权限。开启后仅对普通对话展示标题和固定阶段，定时通知仍独立脱敏。遵循系统通知设置，需真机复核锁屏样式。 |
 | SettingsScreen.kt 后台执行、通知和常亮 | 13 → 0（6 条手机操作排除） | 6f5a9131a / 2daf82612 | 从设置的手机任务入口切换常亮、打开系统通知设置、切换任务横幅并保留通知卡。38 项单测、SDK 类型和界面结构检查通过。搜索「后台执行」找到四行设置。 | 默认为前台和对话，所有任务档也覆盖定时任务，仅在 PANG 窗口可见时保持常亮。跟随系统息屏，不唤醒手机。完成、停止、失败保留原卡，横幅遵循选择、屏幕状态和当前会话。需真机核实系统能否展示。 |
+| components/BackgroundReadiness.kt | 3 → 0（3 条排除） | 同提交 | 逐个核对 Android 引用。readinessItems 仅供 PermissionHealthCard 和 Stage5 测试。正式 AppRoot 和 PermissionHealthScreen 仅调用引擎诊断等手机操作逻辑。 | 无障碍代操作、悬浮层、Root 与 ADB 引擎不接。真实通知权限和任务通知开关已在原权限页和设置读取，回到窗口自动刷新。 |
