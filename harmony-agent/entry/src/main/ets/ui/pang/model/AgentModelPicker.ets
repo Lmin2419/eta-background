@@ -83,7 +83,7 @@ export struct AgentModelPicker {
       this.controller?.reasoningChoices(this.state.chat.id).override===preset.effort;
   }
   private presetEnabled(preset:ModelPreset):boolean{
-    return !!this.controller&&!this.state.busy&&!this.saving&&!this.state.pickerPending&&!this.state.chat.active&&!this.state.chat.messageEdit&&
+    return !!this.controller&&!this.state.busy&&!this.saving&&!this.state.pickerPending&&(!this.state.chat.active||!!this.state.chat.nextTurnPreset)&&!this.state.chat.messageEdit&&
       this.state.chat.queuedMessages.length===0&&this.presetOption(preset)!==null;
   }
   private presetKey(preset:ModelPreset,index:number):string{

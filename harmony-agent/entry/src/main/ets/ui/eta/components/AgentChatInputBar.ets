@@ -142,7 +142,7 @@ export struct AgentChatInputBar {
       }
     }.constraintSize({minWidth:S.Dp48,maxWidth:'100%',minHeight:S.Dp48})
       .padding({left:label?S.Dp10:S.Dp0,right:label?S.Dp10:S.Dp0}).backgroundColor($r('app.color.eta_transparent'))
-      .enabled(!this.state.chat.active&&!this.state.busy&&modelCount(this.state.picker)>0)
+      .enabled((!this.state.chat.active||!!this.state.chat.nextTurnPreset)&&!this.state.busy&&modelCount(this.state.picker)>0)
       .id(productChatModelId(this.state)).accessibilityText($r('app.string.model_switch_current',this.state.chat.model))
       .onClick(()=>{hideKeyboard(this.getUIContext());this.controller?.chooseModel();})
   }
@@ -228,7 +228,7 @@ export struct AgentChatInputBar {
     }.width('100%').padding({left:S.Dp6,right:S.Dp6,top:S.Dp4,bottom:S.Dp4})
       .backgroundColor($r('app.color.pang_surface')).border({width:S.Dp0_5,color:$r('app.color.pang_outline_strong')}).borderRadius(PangComposerShapes.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
-      .bindSheet(this.state.sheet==='models'&&!this.state.chat.active,this.sheetModels,{height:SheetSize.FIT_CONTENT,detents:[SheetSize.FIT_CONTENT,SheetSize.LARGE],showClose:false,
+      .bindSheet(this.state.sheet==='models'&&(!this.state.chat.active||!!this.state.chat.nextTurnPreset),this.sheetModels,{height:SheetSize.FIT_CONTENT,detents:[SheetSize.FIT_CONTENT,SheetSize.LARGE],showClose:false,
         title:()=>this.pickerHeading(),backgroundColor:$r('app.color.miuix_surface'),
         onWillDismiss:(action:DismissSheetAction)=>this.dismissPicker(action)})
   }

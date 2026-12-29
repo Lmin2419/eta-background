@@ -105,3 +105,49 @@ test('selection change during stored read, active durable row, and inherited eff
   assert.equal(c.snapshot().chat.model,f.model);assert.equal(c.snapshot().chat.profileId,'alpha');
   assert.equal(f.transportAttempts(),0);assert.equal(f.secretAttempts(),0);
 });
+
+test('a preset chosen while streaming applies only to future requests and survives reopening',async()=>{
+  const provider={id:'local',name:'Local',model:'first',models:['first','second'],baseUrl:'https://local.invalid/v1',
+    allowInsecureHttp:false,screenshots:false,protocol:'chat_completions',streaming:true};
+  const profileStorage=new Storage(JSON.stringify({selectedId:'local',profiles:[provider]}));
+  const chatStorage=new Storage(),presetStorage=new Storage(),requests:string[]=[];
+  let seq=0,release!:()=>void,announce!:()=>void;
+  const pending=new Promise<void>(done=>{release=done;}),started=new Promise<void>(done=>{announce=done;});
+  const open=async()=>{
+    const uuid=()=>String(++seq);
+    const profiles=new ProfileRepository(profileStorage,{async get(){return '';},async put(){},async remove(){}},uuid);
+    const chats=new ConversationRepository(chatStorage,uuid),drafts=new DraftRepository(new Storage());
+    const modelPresets=new ModelPresetRepository(presetStorage,uuid);
+    const c=new FoundationController({profiles,chats,drafts,modelPresets,uuid,
+      load:async()=>{await profiles.load();await chats.load();await drafts.load();},
+      transport:()=>({cancel(){},async post(){throw Error('stream expected');},
+        async stream(_url,_headers,body,onChunk){
+          requests.push(JSON.parse(body).model);
+          if(requests.length===1){announce();await pending;}
+          onChunk('data: '+JSON.stringify({choices:[{delta:{content:'reply'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');
+        }})});
+    await c.initialize();
+    return {c,chats,modelPresets};
+  };
+  const {c,chats,modelPresets}=await open(),id=c.snapshot().chat.id;
+  const [preset]=await modelPresets.add('next',{profileId:'local',modelId:'second',effort:null},()=>true);
+  c.draft('reply one');await c.send();
+  try{
+    await Promise.race([started,c.runtime.idle().then(()=>{throw Error('stream was not started');})]);
+    assert.equal(c.snapshot().chat.nextTurnPreset,true);
+    c.chooseModel();
+    assert.equal(c.snapshot().sheet,'models');
+    assert.equal(await c.applyLocalModelPreset(id,preset),true);
+    assert.deepEqual(requests,['first']);
+    assert.equal(chats.get(id)?.turns[0].status,'running');
+    assert.equal(chats.get(id)?.turns[0].modelLabel,'first');
+    assert.equal(chats.get(id)?.preferredModel,'second');
+  }finally{release();await c.runtime.idle();}
+  assert.equal(chats.get(id)?.turns[0].status,'completed');
+  await c.flush();
+  const reopened=await open();
+  assert.equal(reopened.c.snapshot().chat.model,'second');
+  reopened.c.draft('reply two');await reopened.c.send();await reopened.c.runtime.idle();
+  assert.deepEqual(requests,['first','second']);
+  assert.deepEqual(reopened.chats.get(id)?.turns.map(t=>t.modelLabel),['first','second']);
+});

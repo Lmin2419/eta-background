@@ -52,6 +52,23 @@ export struct PresetNameDialog{
     EtaDialogContent({title:this.title,content:()=>{this.content();}}).margin(S.Dp24)
   }
 }
+@CustomDialog
+struct DeleteModelPresetDialog {
+  controller?:CustomDialogController;
+  @Prop name:string='';
+  onDelete:()=>void=()=>{};
+  @Builder private actions(){
+    Row({space:S.Dp8}){
+      EtaTextButton({controlId:'model-preset-cancel-delete',text:$r('app.string.action_cancel'),fill:true,
+        onAction:()=>{this.controller?.close();}}).layoutWeight(1)
+      EtaTextButton({controlId:'model-preset-confirm-delete',text:$r('app.string.ui_delete_3755f5'),fill:true,
+        primary:true,destructive:true,onAction:()=>{this.controller?.close();this.onDelete();}}).layoutWeight(1)
+    }.width('100%')
+  }
+  build(){
+    EtaDialogContent({title:$r('app.string.ui_delete_3755f5'),summary:this.name,content:()=>{this.actions();}}).margin(S.Dp24)
+  }
+}
 @Component
 struct PresetRow{
   @Prop preset:ModelPreset={id:'',name:'',profileId:'',modelId:'',effort:null};
@@ -84,10 +101,34 @@ struct PresetRow{
     Image($r('app.media.ic_miuix_basic_arrow_right')).width(S.Dp8).height(S.Dp14)
       .fillColor($r('app.color.eta_preference_arrow')).matchTextDirection(true).accessibilityLevel('no')
   }
+  @Prop rowIndex:number=0;
+  @State private slide:number=0;
+  private dragStart:number=0;
+  private closeOrShowMenu():void{
+    if(this.slide!==0)this.slide=0;
+    else this.menuVisible=true;
+  }
   build(){
-    EtaPreferenceRow({controlId:'model-preset-row-'+this.preset.id,isEnabled:this.rowEnabled,hasCustomTitle:true,hasActions:true,
-      titleAction:()=>{this.rowTitle();},endActions:()=>{this.arrow();},
-      onAction:()=>{this.menuVisible=true;}}).bindMenu(this.menuVisible,this.menu,{onDisappear:()=>{this.menuVisible=false;}})
+    Stack({alignContent:Alignment.End}){
+      if(this.slide<0){
+        Row(){
+          EtaTextButton({controlId:'model-preset-swipe-delete-'+this.rowIndex,text:$r('app.string.ui_delete_3755f5'),
+            isEnabled:this.rowEnabled,onAction:()=>{this.slide=0;this.onRemove();}})
+        }.width(96).justifyContent(FlexAlign.Center)
+      }
+      Column(){
+        EtaPreferenceRow({controlId:'model-preset-row-'+this.preset.id,isEnabled:this.rowEnabled,hasCustomTitle:true,hasActions:true,
+          titleAction:()=>{this.rowTitle();},endActions:()=>{this.arrow();},
+          onAction:()=>this.closeOrShowMenu()}).bindMenu(this.menuVisible,this.menu,{onDisappear:()=>{this.menuVisible=false;}})
+      }.width('100%').translate({x:this.slide})
+        .gesture(PanGesture({direction:PanDirection.Horizontal})
+          .onActionStart(()=>{this.dragStart=this.slide;})
+          .onActionUpdate((event:GestureEvent)=>{
+            if(this.rowEnabled&&!this.menuVisible)this.slide=Math.max(-96,Math.min(0,this.dragStart+event.offsetX));
+          })
+          .onActionCancel(()=>{this.slide=0;})
+          .onActionEnd(()=>{this.slide=this.slide<=-48?-96:0;}))
+    }.width('100%').clip(true).id('model-preset-gesture-'+this.rowIndex)
   }
 }
 @Component
@@ -179,11 +220,9 @@ export struct ModelPresetsScreen{
   private remove(expected:ModelPreset):void{
     if(!this.repository||this.busy||!this.loaded)return;
     const token=this.generation;
-    this.getUIContext().showAlertDialog({
-      title:$r('app.string.ui_delete_3755f5'),message:expected.name,
-      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.ui_delete_3755f5'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.removeConfirmed(expected,token);}}
-    });
+    this.dialog=new CustomDialogController({builder:DeleteModelPresetDialog({name:expected.name,
+      onDelete:()=>{void this.removeConfirmed(expected,token);}}),customStyle:true});
+    this.dialog.open();
   }
   private async removeConfirmed(expected:ModelPreset,token:number):Promise<void>{
     const repository=this.repository;
@@ -194,23 +233,26 @@ export struct ModelPresetsScreen{
     finally{if(token===this.generation)this.busy=false;}
   }
   @Builder private empty(){
-    Column({space:S.Dp24}){
-      Image($r('app.media.pang_paw')).width(S.Dp56).height(S.Dp56).objectFit(ImageFit.Contain).accessibilityLevel('no')
+    Column(){
+      Image($r('app.media.pang_preset_working')).width(S.Dp56).height(S.Dp56).objectFit(ImageFit.Contain).accessibilityLevel('no')
       Text(this.capture()?$r('app.string.layout_default_preset'):$r('app.string.layout_choose_model'))
         .fontSize(F.Headline1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).textAlign(TextAlign.Center)
+        .margin({top:S.Dp16,bottom:S.Dp20})
       if(this.capture()){
         EtaTextButton({controlId:'model-preset-create',text:$r('app.string.model_presets_save_title'),isEnabled:!this.busy,
           onAction:()=>this.openName(null)})
-      }else{
+      }else if(this.controller){
         EtaTextButton({text:$r('app.string.ui_model_provider_e8c7f5'),isEnabled:!this.busy,
           onAction:()=>this.controller?.navigate('providers')})
+      }else{
+        EtaTextButton({text:$r('app.string.action_back'),isEnabled:!this.busy,onAction:()=>this.onBack()})
       }
-    }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp40,bottom:S.Dp40})
+    }.width('100%').padding({left:S.Dp24,right:S.Dp24,top:S.Dp32,bottom:S.Dp32})
   }
   @Builder private renderPresetRows(rows:ModelPreset[]){
     ForEach(rows,(preset:ModelPreset,index:number)=>{
       if(index>0){EtaPreferenceDivider({hasLeading:false})}
-      PresetRow({preset,modelLabel:this.modelLabel(preset),effortLabel:this.effortLabel(preset.effort),rowEnabled:!this.busy,
+      PresetRow({preset,rowIndex:index,modelLabel:this.modelLabel(preset),effortLabel:this.effortLabel(preset.effort),rowEnabled:!this.busy,
         onRename:()=>this.openName(preset),onRemove:()=>this.remove(preset)})
     },(preset:ModelPreset)=>preset.id+':'+preset.name+':'+String(preset.effort))
   }
@@ -229,7 +271,12 @@ export struct ModelPresetsScreen{
       }
       if(this.loaded){
         if(this.rows.length===0){this.empty()}
-        else{this.list()}
+        else{
+          this.list()
+          Text($r('app.string.model_presets_hint')).id('model-presets-hint').width('100%')
+            .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+            .padding({left:S.Dp32,right:S.Dp32,top:S.Dp6,bottom:S.Dp12})
+        }
       }
     }.width('100%')
   }
