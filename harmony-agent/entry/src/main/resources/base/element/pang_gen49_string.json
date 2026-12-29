@@ -1,6 +1,42 @@
 {
   "string": [
     {
+      "name": "imagegen_action_saving",
+      "value": "保存中…"
+    },
+    {
+      "name": "imagegen_aspect_ratio_16_9",
+      "value": "16:9 横屏"
+    },
+    {
+      "name": "imagegen_aspect_ratio_1_1",
+      "value": "1:1 正方形"
+    },
+    {
+      "name": "imagegen_aspect_ratio_2_3",
+      "value": "2:3 海报竖图"
+    },
+    {
+      "name": "imagegen_aspect_ratio_3_2",
+      "value": "3:2 相机横图"
+    },
+    {
+      "name": "imagegen_aspect_ratio_3_4",
+      "value": "3:4 竖图"
+    },
+    {
+      "name": "imagegen_aspect_ratio_4_3",
+      "value": "4:3 横图"
+    },
+    {
+      "name": "imagegen_aspect_ratio_9_16",
+      "value": "9:16 竖屏"
+    },
+    {
+      "name": "imagegen_aspect_ratio_auto",
+      "value": "自动"
+    },
+    {
       "name": "imagegen_backend_doubao",
       "value": "豆包（火山方舟 Seedream）"
     },
@@ -53,6 +89,34 @@
       "value": "凭据来源"
     },
     {
+      "name": "imagegen_default_aspect_ratio",
+      "value": "默认画面比例"
+    },
+    {
+      "name": "imagegen_default_quality_tier",
+      "value": "默认画质档位"
+    },
+    {
+      "name": "imagegen_default_resolution",
+      "value": "默认清晰度"
+    },
+    {
+      "name": "imagegen_deprecation_gpt_image_1",
+      "value": "OpenAI 官方已下线 gpt-image-1，请改用 gpt-image-2.6-flare / gpt-image-2.5-flare 或 gpt-image-1.5"
+    },
+    {
+      "name": "imagegen_doubao_watermark_summary",
+      "value": "默认关闭，开启后在图片右下角显示火山方舟水印"
+    },
+    {
+      "name": "imagegen_doubao_watermark_title",
+      "value": "添加 AI 生成水印"
+    },
+    {
+      "name": "imagegen_enable_summary",
+      "value": "开启后任何对话模型都能自动调用生图与改图工具，生成的图片直接显示在聊天流中"
+    },
+    {
       "name": "imagegen_error_decrypt_failed",
       "value": "历史独立 API Key 解密失败，如需独立配置请重新输入并保存"
     },
@@ -77,6 +141,54 @@
       "value": "请先填写 API Key 或关联已配置 Key 的服务商后再试画"
     },
     {
+      "name": "imagegen_field_base_url_optional",
+      "value": "接口地址（留空使用官方默认）"
+    },
+    {
+      "name": "imagegen_field_doubao_base_url",
+      "value": "火山方舟 Base URL"
+    },
+    {
+      "name": "imagegen_field_model_or_endpoint_id",
+      "value": "模型 ID 或 Endpoint ID"
+    },
+    {
+      "name": "imagegen_field_openai_base_url",
+      "value": "接口 Base URL（OpenAI 或兼容中转）"
+    },
+    {
+      "name": "imagegen_field_qwen_base_url",
+      "value": "专属业务空间域名（可选，留空走所选地域官方域名）"
+    },
+    {
+      "name": "imagegen_field_siliconflow_base_url",
+      "value": "硅基流动 Base URL"
+    },
+    {
+      "name": "imagegen_field_vertex_location_default",
+      "value": "Vertex Location（默认 global）"
+    },
+    {
+      "name": "imagegen_field_vertex_project",
+      "value": "Vertex Project（Express 模式留空）"
+    },
+    {
+      "name": "imagegen_gallery_summary_empty",
+      "value": "暂无本地图片"
+    },
+    {
+      "name": "imagegen_gallery_summary_one",
+      "value": "%1$d 张 · %2$s"
+    },
+    {
+      "name": "imagegen_gallery_summary_other",
+      "value": "%1$d 张 · %2$s"
+    },
+    {
+      "name": "imagegen_gemini_platform",
+      "value": "接入平台"
+    },
+    {
       "name": "imagegen_link_auto_match",
       "value": "自动匹配已有服务商"
     },
@@ -93,8 +205,80 @@
       "value": "当前完整复用「%1$s」的 API Key 与连接地址（%2$s）。如需指定其他地址或地域，请将「凭据来源」切换为「独立填写 API Key」。"
     },
     {
+      "name": "imagegen_loading",
+      "value": "加载中…"
+    },
+    {
+      "name": "imagegen_model_presets",
+      "value": "常用模型预设"
+    },
+    {
+      "name": "imagegen_official_default",
+      "value": "官方默认"
+    },
+    {
+      "name": "imagegen_preset_custom_model",
+      "value": "自定义模型 ID"
+    },
+    {
+      "name": "imagegen_preset_label_kolors",
+      "value": "可图 Kolors"
+    },
+    {
       "name": "imagegen_provider_channel",
       "value": "服务商渠道"
+    },
+    {
+      "name": "imagegen_quality_high",
+      "value": "高清画质（High）"
+    },
+    {
+      "name": "imagegen_quality_standard_auto",
+      "value": "标准画质（自动）"
+    },
+    {
+      "name": "imagegen_qwen_prompt_extend_summary",
+      "value": "开启后由千问模型自动补充画面细节（推荐开启）"
+    },
+    {
+      "name": "imagegen_qwen_prompt_extend_title",
+      "value": "提示词智能润色"
+    },
+    {
+      "name": "imagegen_qwen_region",
+      "value": "百炼地域"
+    },
+    {
+      "name": "imagegen_qwen_region_beijing",
+      "value": "华北2（北京）"
+    },
+    {
+      "name": "imagegen_qwen_region_singapore",
+      "value": "新加坡（国际站）"
+    },
+    {
+      "name": "imagegen_qwen_watermark_title",
+      "value": "添加 Qwen-Image 水印"
+    },
+    {
+      "name": "imagegen_resolution_1k",
+      "value": "1K 标准"
+    },
+    {
+      "name": "imagegen_resolution_2k",
+      "value": "2K 高清"
+    },
+    {
+      "name": "imagegen_resolution_4k",
+      "value": "4K 超清"
+    },
+    {
+      "name": "imagegen_resolution_fixed_by_model",
+      "value": "%1$s（当前模型固定）"
+    },
+    {
+      "name": "imagegen_section_connection",
+      "value": "连接与模型参数"
     },
     {
       "name": "imagegen_status_saved",
@@ -109,12 +293,24 @@
       "value": "试画成功（%1$d×%2$d）"
     },
     {
+      "name": "imagegen_test_preview_desc",
+      "value": "试画预览"
+    },
+    {
+      "name": "imagegen_test_preview_title",
+      "value": "试画成功，点击查看大图"
+    },
+    {
       "name": "imagegen_test_saved_prompt",
       "value": "连通性测试 · 戴蓝色围巾的橘猫"
     },
     {
       "name": "imagegen_toggle_api_key_visibility",
       "value": "切换 API Key 可见性"
+    },
+    {
+      "name": "pang_imagegen_xai_base_url",
+      "value": "xAI Base URL"
     }
   ]
 }

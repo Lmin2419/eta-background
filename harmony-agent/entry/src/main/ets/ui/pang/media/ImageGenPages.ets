@@ -2,12 +2,17 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { RunControl } from '../../../core/types';
 import { Backend, IMAGE_CREDENTIAL_ERROR } from '../../../core/pang/media/imageGen';
-import { ImageLink, STANDALONE, effectiveSize, imageRoot } from '../../../core/pang/media/imageOptions';
+import { ImageSettingField } from './ImageSettingField';
+import { EtaArrowPreference,EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
+import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
+import { ImageLink, ImageModel, STANDALONE, effectiveSize, imageRoot, imageModels, formatImageBytes, supportedSizes,
+  qualityTier,deprecatedImage } from '../../../core/pang/media/imageOptions';
 import { settingText } from '../shell/SettingText';
 import { EtaDropdownItem, EtaOverlayDropdownPreference } from '../../eta/components/EtaDropdownPreference';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { FoundationController } from '../../../core/foundation/controller';
-import { ImageDraft, ImageEntry, StudioState, STUDIO_FAILURES, IMAGE_PRESETS, RATIOS, RESOLUTIONS, emptyStudio, preset } from '../../../core/pang/media/imageGen';
+import { ImageDraft, ImageEntry, StudioState, STUDIO_FAILURES, IMAGE_PRESETS, RATIOS, emptyStudio, preset } from '../../../core/pang/media/imageGen';
 import { PangShapes as R, PangTypography as T, PangSpacing as P } from '../../../core/eta/pangTokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 
@@ -27,7 +32,17 @@ export struct ImageGenPages{
   @State private selected:string='';
   @State private hint:ResourceStr='';
   @State private error:ResourceStr='';
-  @State private dirty:boolean=false;
+  @State private noticeInView:boolean=false;
+  private noticeEpoch:number=0;
+  private noticeVisibility(visible:boolean):void{
+    // A disappearing notice can report its last visibility synchronously
+    // during a builder update. Commit only the newest event after render.
+    const epoch=++this.noticeEpoch;
+    setTimeout(()=>{
+      if(epoch===this.noticeEpoch&&!this.disposed)this.noticeInView=visible;
+    },0);
+  }
+  @State private missingKey:boolean=false;
   @State private clearKey:boolean=false;
   @State private zoom:string='';
   private unsubscribe?:()=>void;
@@ -67,7 +82,7 @@ export struct ImageGenPages{
     this.disposed=true;this.revision++;this.unsubscribe?.();this.releaseBack?.();
     this.trial?.stop();this.draft.key='';this.drafts.clear();
   }
-  private changed():void{this.error='';this.hint='';this.revision++;this.dirty=true;}
+  private changed():void{this.error='';this.hint='';this.revision++;this.missingKey=false;}
   private providerIndex():number{return IMAGE_PRESETS.findIndex(p=>p.backend===this.draft.backend);}
   private rememberDraft():void{
     this.draft.clearKey=this.clearKey;
@@ -148,14 +163,15 @@ export struct ImageGenPages{
   }
   private async save():Promise<void>{
     const service=this.controller?.ports.images;if(!service||this.data.busy||this.saving)return;
-    this.error='';this.hint='';this.saving=true;this.rememberDraft();
+    this.missingKey=false;this.error='';this.hint='';this.saving=true;this.rememberDraft();
     try{
       await service.saveAll(this.draft.backend,Array.from(this.drafts.values()));
       if(this.disposed)return;
-      this.draft=service.snapshot().settings;this.drafts.clear();this.dirty=false;this.clearKey=false;this.revealed=false;
+      this.draft=service.snapshot().settings;this.drafts.clear();this.missingKey=false;this.clearKey=false;this.revealed=false;
       this.hint=this.draft.enabled?$r('app.string.imagegen_status_saved_enabled'):$r('app.string.imagegen_status_saved');
     }catch(error){
       const cause=(error as Error).message;
+      this.missingKey=cause===STUDIO_FAILURES.missing;
       this.error=cause===STUDIO_FAILURES.model?$r('app.string.imagegen_error_model_id_empty'):
         cause===STUDIO_FAILURES.missing?$r('app.string.imagegen_error_enable_requires_api_key'):
           cause===STUDIO_FAILURES.save?$r('app.string.imagegen_error_save_failed'):this.failure(cause);
@@ -163,7 +179,7 @@ export struct ImageGenPages{
   }
   private async generate():Promise<void>{
     const service=this.controller?.ports.images;if(!service||this.testing||this.disposed)return;
-    this.error='';this.hint='';this.selected='';this.testing=true;
+    this.missingKey=false;this.error='';this.hint='';this.selected='';this.testing=true;
     const trial=new RunControl();this.trial=trial;
     try{
       this.draft.clearKey=this.clearKey;
@@ -180,6 +196,7 @@ export struct ImageGenPages{
   }
   private confirmTest():void{
     if(this.data.busy||this.testing)return;
+    this.missingKey=false;this.hint='';this.error='';
     const link=this.link();
     if(!link&&!this.draft.key.trim()&&(!this.draft.hasKey||this.clearKey)){
       this.error=$r('app.string.imagegen_error_test_requires_api_key');return;
@@ -217,9 +234,6 @@ export struct ImageGenPages{
       primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
       secondaryButton:{value:$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.remove(ids);}}});
   }
-  @Builder private label(value:ResourceStr){
-    Text(value).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary')).fontWeight(FontWeight.Medium).width('100%')
-  }
   @Builder private actions(){
     if(this.name==='ImageGenGallery'){
       if(this.data.gallery.length){
@@ -227,74 +241,223 @@ export struct ImageGenPages{
           .enabled(!this.data.busy).onClick(()=>this.confirmRemove(this.data.gallery.map((v:ImageEntry)=>v.id)))
       }
     }else{
+      Button({type:ButtonType.Circle}){
+        Image($r('app.media.ic_rounded_image')).width(P.Xxl).height(P.Xxl).fillColor($r('app.color.pang_text_primary'))
+      }.width(P.MinTouchTarget).height(P.MinTouchTarget).backgroundColor(Color.Transparent).padding(0)
+        .id('image-gallery').accessibilityText($r('app.string.image_gen_gallery_title')).enabled(this.data.loaded&&!this.data.busy)
+        .onClick(()=>this.controller?.openLinePage('ImageGenGallery'))
       Button($r('app.string.action_save')).constraintSize({minHeight:P.MinTouchTarget,minWidth:P.MinTouchTarget}).fontColor($r('app.color.miuix_primary')).backgroundColor(Color.Transparent)
         .id('image-config-save').enabled(!this.data.busy&&this.data.loaded).onClick(()=>{void this.save();})
     }
   }
-  @Builder private revealAction(){
-    Button({type:ButtonType.Circle}){
-      Image(this.revealed?$r('app.media.ic_rounded_visibility_off'):$r('app.media.ic_rounded_visibility'))
-        .width(P.Xl).height(P.Xl).fillColor($r('app.color.pang_text_secondary'))
-    }.width(P.MinTouchTarget).height(P.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
-      .id('image-key-reveal').accessibilityText($r('app.string.imagegen_toggle_api_key_visibility')).onClick(()=>{void this.reveal();})
+  private setModel(model:string):void{
+    this.draft.model=model;this.draft.resolution=effectiveSize(this.draft);this.changed();
+  }
+  private models():EtaDropdownItem[]{
+    const options=imageModels[this.draft.backend].map((preset:ImageModel,i:number):EtaDropdownItem=>
+      new EtaDropdownItem(String(i),preset.id==='Kwai-Kolors/Kolors'?$r('app.string.imagegen_preset_label_kolors'):preset.label));
+    options.push(new EtaDropdownItem('custom',$r('app.string.imagegen_preset_custom_model')));
+    return options;
+  }
+  private presetIndex():number{
+    const list=imageModels[this.draft.backend],index=list.findIndex((option:ImageModel)=>option.id===this.draft.model.trim());
+    return index<0?list.length:index;
+  }
+  private ratioOptions():EtaDropdownItem[]{
+    return [new EtaDropdownItem('auto',$r('app.string.imagegen_aspect_ratio_auto')),
+      new EtaDropdownItem('1_1',$r('app.string.imagegen_aspect_ratio_1_1')),new EtaDropdownItem('16_9',$r('app.string.imagegen_aspect_ratio_16_9')),
+      new EtaDropdownItem('9_16',$r('app.string.imagegen_aspect_ratio_9_16')),new EtaDropdownItem('4_3',$r('app.string.imagegen_aspect_ratio_4_3')),
+      new EtaDropdownItem('3_4',$r('app.string.imagegen_aspect_ratio_3_4')),new EtaDropdownItem('3_2',$r('app.string.imagegen_aspect_ratio_3_2')),
+      new EtaDropdownItem('2_3',$r('app.string.imagegen_aspect_ratio_2_3'))];
+  }
+  private sizeLabel(value:string):Resource{
+    if(qualityTier(this.draft))return value==='1K'?$r('app.string.imagegen_quality_standard_auto'):$r('app.string.imagegen_quality_high');
+    return value==='1K'?$r('app.string.imagegen_resolution_1k'):value==='2K'?$r('app.string.imagegen_resolution_2k'):$r('app.string.imagegen_resolution_4k');
+  }
+  private sizes():EtaDropdownItem[]{
+    return supportedSizes(this.draft).map((value:string):EtaDropdownItem=>new EtaDropdownItem(value,this.sizeLabel(value)));
+  }
+  private urlTitle():Resource{
+    switch(this.draft.backend){
+      case 'gemini':return $r('app.string.imagegen_field_base_url_optional');
+      case 'openai_compatible':return $r('app.string.imagegen_field_openai_base_url');
+      case 'doubao':return $r('app.string.imagegen_field_doubao_base_url');
+      case 'qwen':return $r('app.string.imagegen_field_qwen_base_url');
+      case 'siliconflow':return $r('app.string.imagegen_field_siliconflow_base_url');
+      case 'xai':return $r('app.string.pang_imagegen_xai_base_url');
+    }
+  }
+  private gallerySummary():Resource{
+    const count=this.data.gallery.length;
+    if(!count)return $r('app.string.imagegen_gallery_summary_empty');
+    const bytes=formatImageBytes(this.data.gallery.reduce((sum:number,item:ImageEntry):number=>sum+(item.bytes||0),0));
+    return count===1?$r('app.string.imagegen_gallery_summary_one',count,bytes):$r('app.string.imagegen_gallery_summary_other',count,bytes);
+  }
+  @Builder private imageIcon(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_image'),color:$r('app.color.eta_preference_orange')})
+  }
+  @Builder private galleryIcon(){
+    EtaPreferenceIcon({icon:$r('app.media.pang_symbol_image'),color:$r('app.color.eta_preference_green')})
+  }
+  @Builder private enable(){
+    EtaSwitchPreference({title:$r('app.string.imagegen_enable_title'),summary:$r('app.string.imagegen_enable_summary'),
+      controlId:'image-enable',checked:this.draft.enabled,hasLeading:true,startAction:()=>{this.imageIcon();},
+      onCheckedChange:(value:boolean)=>{this.draft.enabled=value;this.changed();}}).padding({top:P.Xxs,bottom:P.Xxs})
+  }
+  @Builder private service(){
+    Column(){
+      EtaOverlayDropdownPreference({controlId:'image-provider',title:$r('app.string.imagegen_provider_channel'),
+        items:this.channels(),singleLineValue:true,selectedIndex:this.providerIndex(),onSelectedIndexChange:(i:number)=>this.setBackend(i)})
+      EtaPreferenceDivider({hasLeading:false})
+      EtaOverlayDropdownPreference({controlId:'image-link',title:$r('app.string.imagegen_credential_source'),singleLineValue:true,
+        items:this.credentialSources(),selectedIndex:this.credentialIndex(),onSelectedIndexChange:(i:number)=>this.selectCredential(i)})
+      EtaPreferenceDivider({hasLeading:false})
+      EtaOverlayDropdownPreference({controlId:'image-presets',title:$r('app.string.imagegen_model_presets'),singleLineValue:true,
+        items:this.models(),selectedIndex:this.presetIndex(),onSelectedIndexChange:(i:number)=>{
+          const preset=imageModels[this.draft.backend][i];this.setModel(preset?preset.id:'');
+        }})
+      if(this.link()){
+        EtaPreferenceDivider({hasLeading:false})
+        Text($r('app.string.imagegen_linked_provider_footer_with_url',this.link()?.name||'',
+          this.link()?.baseUrl||$r('app.string.imagegen_official_default'))).width('100%')
+          .fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).padding(P.Lg).id('image-linked-info')
+      }
+      if(deprecatedImage(this.draft,this.link()?.baseUrl||this.draft.baseUrl)){
+        EtaPreferenceDivider({hasLeading:false})
+        Text($r('app.string.imagegen_deprecation_gpt_image_1')).width('100%')
+          .fontSize(T.Subhead).fontColor($r('app.color.eta_status_warning')).padding(P.Lg).id('image-retired-note')
+      }
+    }.width('100%')
+  }
+  @Builder private connection(){
+    Column(){
+      Column({space:P.Md}){
+        ImageSettingField({controlId:'image-model',source:this.draft.backend,value:this.draft.model,
+          label:this.draft.backend==='doubao'?$r('app.string.imagegen_field_model_or_endpoint_id'):$r('app.string.imagegen_field_model_id'),
+          change:(v:string)=>this.setModel(v)})
+        if(!this.link()){
+          ImageSettingField({controlId:'image-base',source:this.draft.backend,label:this.urlTitle(),value:this.draft.baseUrl,
+            change:(v:string)=>this.address(v)})
+          if(this.draft.backend==='gemini'&&this.draft.geminiVertex){
+            ImageSettingField({controlId:'image-project',label:$r('app.string.imagegen_field_vertex_project'),value:this.draft.vertexProject||'',
+              change:(v:string)=>{this.draft.vertexProject=v;this.resetKey();}})
+            ImageSettingField({controlId:'image-location',label:$r('app.string.imagegen_field_vertex_location_default'),value:this.draft.vertexLocation||'',
+              change:(v:string)=>{this.draft.vertexLocation=v;this.resetKey();}})
+          }
+          ImageSettingField({controlId:'image-key',source:this.draft.backend,label:$r('app.string.imagegen_field_api_key_local'),
+            value:this.draft.key,secret:true,hidden:!this.revealed,saved:this.draft.hasKey&&!this.clearKey,
+            change:(v:string)=>this.apiKey(v),reveal:()=>{void this.reveal();}})
+        }
+      }.width('100%').padding(P.Lg)
+      if(!this.link()&&this.draft.hasKey){
+        EtaPreferenceDivider({hasLeading:false})
+        EtaSwitchPreference({title:$r('app.string.port_key_remove'),controlId:'image-key-remove',checked:this.clearKey,
+          onCheckedChange:(value:boolean)=>{this.clearKey=value;this.draft.key='';this.draft.clearKey=value;this.revealed=false;this.changed();}})
+      }
+      if(!this.link()&&this.draft.backend==='gemini'){
+        EtaPreferenceDivider({hasLeading:false})
+        EtaOverlayDropdownPreference({controlId:'image-platform',title:$r('app.string.imagegen_gemini_platform'),
+          items:[new EtaDropdownItem('studio','Google AI Studio'),new EtaDropdownItem('vertex','Google Cloud Vertex AI')],
+          selectedIndex:this.draft.geminiVertex?1:0,onSelectedIndexChange:(i:number)=>{
+            if(!!this.draft.geminiVertex===(i===1))return;
+            this.draft.geminiVertex=i===1;
+            if(this.draft.baseUrl===IMAGE_PRESETS[0].baseUrl)this.draft.baseUrl='';
+            this.resetKey();
+          }})
+      }
+      if(!this.link()&&this.draft.backend==='qwen'){
+        EtaPreferenceDivider({hasLeading:false})
+        EtaOverlayDropdownPreference({controlId:'image-region',title:$r('app.string.imagegen_qwen_region'),
+          items:[new EtaDropdownItem('beijing',$r('app.string.imagegen_qwen_region_beijing')),
+            new EtaDropdownItem('singapore',$r('app.string.imagegen_qwen_region_singapore'))],
+          selectedIndex:this.draft.singapore?1:0,onSelectedIndexChange:(i:number)=>{
+            if(!!this.draft.singapore===(i===1))return;
+            this.draft.singapore=i===1;
+            if(this.draft.baseUrl===IMAGE_PRESETS[4].baseUrl)this.draft.baseUrl='';
+            this.resetKey();
+          }})
+      }
+    }.width('100%')
+  }
+  @Builder private defaults(){
+    Column(){
+      EtaOverlayDropdownPreference({controlId:'image-ratio',title:$r('app.string.imagegen_default_aspect_ratio'),
+        items:this.ratioOptions(),selectedIndex:RATIOS.indexOf(this.draft.ratio),
+        onSelectedIndexChange:(i:number)=>{this.draft.ratio=RATIOS[i];this.changed();}})
+      EtaPreferenceDivider({hasLeading:false})
+      if(supportedSizes(this.draft).length>1){
+        EtaOverlayDropdownPreference({controlId:'image-resolution',title:qualityTier(this.draft)?
+          $r('app.string.imagegen_default_quality_tier'):$r('app.string.imagegen_default_resolution'),
+          items:this.sizes(),selectedIndex:supportedSizes(this.draft).indexOf(effectiveSize(this.draft)),
+          onSelectedIndexChange:(i:number)=>{this.draft.resolution=supportedSizes(this.draft)[i];this.changed();}})
+      }else{
+        EtaPreferenceRow({controlId:'image-resolution-fixed',title:$r('app.string.imagegen_default_resolution'),
+          summary:$r('app.string.imagegen_resolution_fixed_by_model',this.sizeLabel(effectiveSize(this.draft)))})
+      }
+      if(this.draft.backend==='doubao'){
+        EtaPreferenceDivider({hasLeading:false})
+        EtaSwitchPreference({controlId:'image-watermark',title:$r('app.string.imagegen_doubao_watermark_title'),
+          summary:$r('app.string.imagegen_doubao_watermark_summary'),checked:!!this.draft.watermark,
+          onCheckedChange:(v:boolean)=>{this.draft.watermark=v;this.changed();}})
+      }
+      if(this.draft.backend==='qwen'){
+        EtaPreferenceDivider({hasLeading:false})
+        EtaSwitchPreference({controlId:'image-extend',title:$r('app.string.imagegen_qwen_prompt_extend_title'),
+          summary:$r('app.string.imagegen_qwen_prompt_extend_summary'),checked:this.draft.promptExtend!==false,
+          onCheckedChange:(v:boolean)=>{this.draft.promptExtend=v;this.changed();}})
+        EtaPreferenceDivider({hasLeading:false})
+        EtaSwitchPreference({controlId:'image-watermark',title:$r('app.string.imagegen_qwen_watermark_title'),
+          checked:!!this.draft.watermark,onCheckedChange:(v:boolean)=>{this.draft.watermark=v;this.changed();}})
+      }
+    }.width('100%')
+  }
+  @Builder private notice(){
+    Column(){
+      Text(this.error||(this.data.error?this.failure(this.data.error):this.hint)).fontSize(T.Subhead).width('100%')
+        .fontColor(this.error||this.data.error?$r('app.color.eta_status_error'):$r('app.color.eta_status_success')).id('image-feedback')
+      if(this.missingKey){
+        Text(this.failure(STUDIO_FAILURES.missing)).fontColor($r('app.color.pang_text_secondary')).fontSize(T.Footnote).width('100%')
+      }
+    }.width('100%').padding({left:14,right:14,top:10,bottom:10}).borderRadius(R.Md)
+      .backgroundColor(this.error||this.data.error?$r('app.color.pang_danger_soft'):$r('app.color.pang_success_soft'))
+      .margin({left:P.Lg,right:P.Lg})
+  }
+  @Builder private galleryLink(){
+    EtaArrowPreference({controlId:'image-gallery-summary',title:$r('app.string.image_gen_gallery_title'),summary:this.gallerySummary(),
+      hasLeading:true,startAction:()=>{this.galleryIcon();},onAction:()=>this.controller?.openLinePage('ImageGenGallery')})
   }
   @Builder private settings(){
-    Column({space:14}){
-      Row(){
-        Text($r('app.string.imagegen_enable_title')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-        Toggle({type:ToggleType.Switch,isOn:this.draft.enabled}).enabled(!this.data.busy&&this.data.loaded).id('image-enable').constraintSize({minHeight:P.MinTouchTarget,minWidth:P.MinTouchTarget}).accessibilityText($r('app.string.imagegen_enable_title')).onChange((v:boolean)=>{this.draft.enabled=v;this.changed();})
-      }.width('100%')
-      Text($r('app.string.port_image_help')).fontSize(T.Footnote)
-        .fontColor($r('app.color.pang_text_secondary')).width('100%')
-      Button($r('app.string.image_gen_gallery_title')).constraintSize({minHeight:P.MinTouchTarget,minWidth:P.MinTouchTarget}).width('100%').fontColor($r('app.color.miuix_primary'))
-        .backgroundColor($r('app.color.pang_surface_sunken')).id('image-gallery').enabled(this.data.loaded&&!this.data.busy).onClick(()=>this.controller?.openLinePage('ImageGenGallery'))
-    }.padding(16).width('100%').backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
-    Column({space:10}){
-      this.label($r('app.string.imagegen_section_service'))
-      EtaOverlayDropdownPreference({controlId:'image-provider',title:$r('app.string.imagegen_provider_channel'),
-        items:this.channels(),selectedIndex:this.providerIndex(),onSelectedIndexChange:(i:number)=>this.setBackend(i)})
-      EtaOverlayDropdownPreference({controlId:'image-link',title:$r('app.string.imagegen_credential_source'),
-        items:this.credentialSources(),selectedIndex:this.credentialIndex(),onSelectedIndexChange:(i:number)=>this.selectCredential(i)})
-      this.label($r('app.string.imagegen_field_model_id'))
-      TextInput({text:this.draft.model}).id('image-model').accessibilityText($r('app.string.imagegen_field_model_id')).onChange((v:string)=>{this.draft.model=v;this.changed();})
-      if(this.link()){
-        Text($r('app.string.imagegen_linked_provider_footer_with_url',this.link()?.name||'',this.link()?.baseUrl||'')).width('100%')
-      }else{
-      this.label($r('app.string.eta_provider_base_url'))
-      TextInput({text:this.draft.baseUrl}).id('image-base').accessibilityText($r('app.string.eta_provider_base_url')).onChange((v:string)=>this.address(v))
-      this.label($r('app.string.imagegen_field_api_key_local'))
-      Row(){
-      TextInput({text:this.draft.key,placeholder:this.draft.hasKey&&!this.clearKey?$r('app.string.port_key_saved'):'API Key'})
-        .type(this.revealed?InputType.Normal:InputType.Password).enableAutoFill(false).showPasswordIcon(false).layoutWeight(1).id('image-key').accessibilityText($r('app.string.imagegen_field_api_key_local')).onChange((v:string)=>this.apiKey(v))
-      this.revealAction()
-      }.width('100%')
-      if(this.draft.hasKey){
-        Row(){
-          Text($r('app.string.port_key_remove')).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-          Toggle({type:ToggleType.Switch,isOn:this.clearKey}).constraintSize({minHeight:P.MinTouchTarget,minWidth:P.MinTouchTarget}).accessibilityText($r('app.string.port_key_remove')).onChange((v:boolean)=>{this.clearKey=v;this.draft.key='';this.draft.clearKey=v;this.changed();})
-        }.width('100%')
-      }
-      }
-    }.padding(16).width('100%').backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md).enabled(this.data.loaded&&!this.data.busy)
-    Column({space:12}){
-      this.label($r('app.string.imagegen_section_defaults'))
-      Row({space:10}){
-        Select(RATIOS.map((v:string):SelectOption=>{return {value:v};})).layoutWeight(1).selected(RATIOS.indexOf(this.draft.ratio))
-          .id('image-ratio').accessibilityText($r('app.string.pang_image_ratio',this.draft.ratio)).value(this.draft.ratio).onSelect((i:number)=>{this.draft.ratio=RATIOS[i];this.changed();})
-        Select(RESOLUTIONS.map((v:string):SelectOption=>{return {value:v};})).layoutWeight(1).selected(RESOLUTIONS.indexOf(this.draft.resolution))
-          .id('image-resolution').accessibilityText($r('app.string.pang_image_resolution',this.draft.resolution)).value(this.draft.resolution).onSelect((i:number)=>{this.draft.resolution=RESOLUTIONS[i];this.changed();})
-      }.width('100%')
-      Text($r('app.string.port_image_sizes')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
-      if(this.testing){
-        EtaTextButton({text:$r('app.string.action_cancel'),fill:true,onAction:()=>this.trial?.stop()})
-      }else{
-        EtaTextButton({text:$r('app.string.imagegen_action_test'),controlId:'image-test',fill:true,primary:true,
-          isEnabled:this.data.loaded&&!this.data.busy,onAction:()=>this.confirmTest()})
-      }
-      if(this.selected&&this.data.gallery.some((v:ImageEntry)=>v.uri===this.selected)){
-        Image(this.selected).accessibilityText(this.data.gallery.find((v:ImageEntry)=>v.uri===this.selected)?.prompt||'').width('100%').height(240).objectFit(ImageFit.Contain).onClick(()=>{this.zoom=this.selected;})
-      }
-    }.padding(16).width('100%').backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
+    Column(){
+      EtaPreferenceGroup({content:()=>{this.enable();}})
+      EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_service')})
+      EtaPreferenceGroup({content:()=>{this.service();}})
+      EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_connection')})
+      EtaPreferenceGroup({content:()=>{this.connection();}})
+      EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_defaults')})
+      EtaPreferenceGroup({content:()=>{this.defaults();}})
+    }.width('100%').enabled(!this.data.busy)
+    Row({space:P.Md}){
+      EtaTextButton({text:this.testing?$r('app.string.imagegen_action_testing'):$r('app.string.imagegen_action_test'),
+        controlId:'image-test',fill:true,primary:true,isEnabled:!this.data.busy,onAction:()=>this.confirmTest()}).layoutWeight(1)
+      EtaTextButton({text:this.saving?$r('app.string.imagegen_action_saving'):$r('app.string.imagegen_action_save_config'),
+        controlId:'image-save',fill:true,primary:true,isEnabled:!this.data.busy,onAction:()=>{void this.save();}}).layoutWeight(1)
+    }.width('100%').padding({left:P.Lg,right:P.Lg,top:P.Xs,bottom:P.Xs})
+    if(this.testing){
+      EtaTextButton({text:$r('app.string.action_cancel'),controlId:'image-trial-cancel',onAction:()=>this.trial?.stop()})
+    }
+    if(this.error||this.hint||this.data.error){
+      Column(){this.notice()}.width('100%').padding({top:6,bottom:6})
+        .onVisibleAreaChange([0.9],(visible:boolean)=>{this.noticeVisibility(visible);})
+    }
+    if(this.selected&&this.data.gallery.some((v:ImageEntry)=>v.uri===this.selected)){
+      Row({space:P.Md}){
+        Image(this.selected).accessibilityText($r('app.string.imagegen_test_preview_desc')).width(64).height(64)
+          .objectFit(ImageFit.Cover).borderRadius(R.Sm)
+        Text($r('app.string.imagegen_test_preview_title')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+      }.padding(P.Sm).width('100%').backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Lg)
+        .id('image-test-preview').onClick(()=>{this.zoom=this.selected;})
+    }
+    Column(){EtaPreferenceGroup({content:()=>{this.galleryLink();}})}.width('100%').enabled(!this.data.busy).padding({top:P.Lg})
   }
   private openGenerationSettings():void{
     const stack=this.controller?.navigation.linePages.snapshot()||[];
@@ -330,26 +493,24 @@ export struct ImageGenPages{
     }.width('100%').padding(14).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
   }
   @Builder private body(){
-    Column(){
-      if(this.error||this.data.error||this.hint){
-        Text(this.error||(this.data.error?this.failure(this.data.error):this.hint)).fontSize(T.Subhead).padding(10)
-          .fontColor(this.error||this.data.error?$r('app.color.miuix_error'):$r('app.color.pang_text_secondary'))
-      }
-      if(this.error&&!this.data.error&&this.draft.enabled&&!this.draft.hasKey&&!this.draft.key.trim()&&!this.link()){
-        Text(this.failure(STUDIO_FAILURES.missing)).fontColor($r('app.color.miuix_error')).fontSize(T.Footnote)
-      }
-      List({space:12}){
-        if(this.name==='ImageGenGallery'){
-          if(!this.data.gallery.length){ListItem(){this.emptyGallery()}}
-          ForEach(this.data.gallery,(item:ImageEntry)=>{ListItem(){this.entry(item)}},(item:ImageEntry)=>item.id)
-        }else{ListItem(){Column({space:12}){this.settings()}.width('100%')}}
-      }.width('100%').layoutWeight(1).padding(16)
-    }.width('100%').height('100%')
+    if(!this.data.loaded){
+      Text(this.data.error?this.failure(this.data.error):$r('app.string.imagegen_loading')).fontSize(T.Subhead)
+        .fontColor($r('app.color.pang_text_secondary')).padding(P.Xxl).width('100%')
+    }else if(this.name==='ImageGenGallery'){
+      if(this.error||this.hint||this.data.error){this.notice()}
+      if(!this.data.gallery.length){this.emptyGallery()}
+      ForEach(this.data.gallery,(item:ImageEntry)=>{this.entry(item)},(item:ImageEntry)=>item.id)
+    }else{
+      this.settings()
+    }
   }
   build(){
-    Stack(){
+    Stack({alignContent:Alignment.Bottom}){
       MiuixScaffoldPage({title:this.name==='ImageGenGallery'?$r('app.string.image_gen_gallery_title'):$r('app.string.image_gen_settings_title'),
-        pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();}})
+        chevronBack:true,tightTitle:true,tightTitleBottom:6,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();}})
+      if(this.data.loaded&&this.name!=='ImageGenGallery'&&!this.noticeInView&&(this.error||this.data.error||this.hint)){
+        Column(){this.notice()}.width('100%').padding({bottom:P.Lg}).hitTestBehavior(HitTestMode.None)
+      }
       if(this.zoom){Image(this.zoom).width('100%').height('100%').backgroundColor(Color.Black).objectFit(ImageFit.Contain)
         .accessibilityText($r('app.string.port_image_close')).onClick(()=>{this.zoom='';})}
     }.width('100%').height('100%')

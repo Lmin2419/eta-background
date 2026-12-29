@@ -58,5 +58,9 @@
   {
     "file": "media49-bound-in-app.json",
     "page": "pages/PangBoundSpeechPreview"
+  },
+  {
+    "file": "media49-image-options-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
