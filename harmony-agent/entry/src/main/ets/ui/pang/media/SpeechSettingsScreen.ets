@@ -775,6 +775,8 @@ export struct SpeechSettingsScreen {
         // not move when a field is missing or a write has to be retried.
         Text(this.feedback===0?' ':this.saveFeedback()).id('speech-save-feedback')
           .width('100%').fontSize(F.Body2).textAlign(TextAlign.Center)
+          // Keep room for a two-line localized diagnostic without shifting the save target.
+          .constraintSize({minHeight:this.route==='SpeechRecognition'&&this.engine==='system'?S.Dp48:S.Dp0})
           .fontColor(this.feedback<0?$r('app.color.miuix_error'):$r('app.color.miuix_on_surface_variant_summary'))
           .padding({bottom:S.Dp12})
       }
