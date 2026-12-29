@@ -1,30 +1,34 @@
 // ui/screens/permissions/PermissionHealthScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { permissionStatus,SettingsAccessPort } from '../core/pang/shell/permissionStatus';
 import { window } from '@kit.ArkUI';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { common, abilityAccessCtrl, bundleManager } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
 
 export class SettingsPermissions {
+  notificationKnown:boolean=false;
+  microphoneKnown:boolean=false;
   notifications:boolean=false;
   microphone:boolean=false;
   missing:number=-1;
 }
 
 // Read-only. A prompt is reserved for an explicit action on the permission page.
-export function readSettingsPermissions():SettingsPermissions{
+export function readSettingsPermissions(access?:SettingsAccessPort):SettingsPermissions{
   const result=new SettingsPermissions();
-  let unknown=false;
-  try{
-    result.notifications=notificationManager.isNotificationEnabledSync()===true;
-  }catch(_){unknown=true;}
-  try{
+  const status=permissionStatus(()=>access?access.notifications():notificationManager.isNotificationEnabledSync(),()=>{
+    if(access)return access.microphone();
     const own=bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION);
+    if(!Number.isSafeInteger(own.appInfo.accessTokenId)||own.appInfo.accessTokenId<=0)throw Error('missing application information');
     const atm=abilityAccessCtrl.createAtManager();
-    result.microphone=atm.checkAccessTokenSync(own.appInfo.accessTokenId,'ohos.permission.MICROPHONE')===
-      abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
-  }catch(_){unknown=true;}
-  if(!unknown)result.missing=(result.notifications?0:1)+(result.microphone?0:1);
+    return atm.checkAccessTokenSync(own.appInfo.accessTokenId,'ohos.permission.MICROPHONE');
+  });
+  result.notificationKnown=status.notifications!=='unknown';
+  result.microphoneKnown=status.microphone!=='unknown';
+  result.notifications=status.notifications==='allowed';
+  result.microphone=status.microphone==='allowed';
+  result.missing=status.missing;
   return result;
 }
 

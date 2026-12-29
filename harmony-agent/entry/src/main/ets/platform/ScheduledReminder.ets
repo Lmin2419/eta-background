@@ -3,6 +3,7 @@ import { notificationManager } from '@kit.NotificationKit';
 import { bundleManager, common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { PersonalReminder,PersonalReminderPort,ReminderError } from '../core/pang/tasks/personalReminders';
+import { notificationAccess,notificationFailure,permissionNotice } from '../core/pang/tasks/taskNotificationAccess';
 import { AlarmPort } from '../core/pang/tasks/scheduledTasks';
 
 /** Agent reminders are system-owned. The app never claims they start background inference. */
@@ -26,10 +27,15 @@ export class ScheduledReminder implements AlarmPort,PersonalReminderPort{
     return out;
   }
   private async submit(when:number,title:string,userAction:boolean,personal:boolean):Promise<number>{
+    if(!Number.isFinite(when)||when<=Date.now())throw new ReminderError('past','提醒时间已过，请重新选择');
+    let granted=false;
     try{
-      if(userAction&&!await notificationManager.isNotificationEnabled())await notificationManager.requestEnableNotification(this.context);
-      if(!await notificationManager.isNotificationEnabled())throw Error('disabled');
-    }catch(_){throw new ReminderError('disabled','请先在系统设置中允许 PANG 发送通知');}
+      granted=await notificationAccess(userAction,()=>notificationManager.isNotificationEnabled(),
+        ()=>notificationManager.requestEnableNotification(this.context));
+    }catch(error){
+      if(notificationFailure(error)!==permissionNotice)throw new ReminderError('service','NOTIFICATION_SERVICE');
+    }
+    if(!granted)throw new ReminderError('disabled',permissionNotice);
     if(when<=Date.now())throw new ReminderError('past','提醒时间已过，请重新选择');
     const d=new Date(when);
     const req:reminderAgentManager.ReminderRequestCalendar={
@@ -40,8 +46,11 @@ export class ScheduledReminder implements AlarmPort,PersonalReminderPort{
       notificationId:100000000+Math.floor(Math.random()*800000000),
       wantAgent:{pkgName:bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).name,abilityName:'EntryAbility'}
     };
-    try{return await reminderAgentManager.publishReminder(req);}
-    catch(_){throw new ReminderError('rejected','系统未接受提醒，请检查权限和提醒数量');}
+    try{
+      const id=await reminderAgentManager.publishReminder(req);
+      if(!Number.isSafeInteger(id)||id<0)throw Error('invalid reminder');
+      return id;
+    }catch(_){throw new ReminderError('rejected','系统未接受提醒，请检查权限和提醒数量');}
   }
   async cancel(id:number):Promise<void>{await reminderAgentManager.cancelReminder(id);}
 }

@@ -46,7 +46,7 @@
     },
     {
       "name": "pang_schedule_wifi_foreground",
-      "value": "點「填入目前 Wi-Fi」會讀取網路名稱，也可手動輸入。啟用後僅在 PANG 前景讀取新連線的名稱，符合時觸發任務。"
+      "value": "點上方按鈕讀取網路名稱，也可以手動填寫。僅在前景檢查新連線，符合時執行。"
     },
     {
       "name": "pang_schedule_progress_foreground",
@@ -87,6 +87,26 @@
     {
       "name": "pang_schedule_wifi_failed",
       "value": "讀取 Wi-Fi 名稱失敗，請重試或手動填寫。"
+    },
+    {
+      "name": "pang_schedule_charge_unknown",
+      "value": "無法確認裝置是否正在充電，已略過這次執行。"
+    },
+    {
+      "name": "pang_schedule_notification_service",
+      "value": "系統通知服務暫時無法使用，請稍後再試。"
+    },
+    {
+      "name": "pang_schedule_notification_check",
+      "value": "無法取得通知權限狀態，重新開啟定時任務可再試。"
+    },
+    {
+      "name": "pang_task_mic_declined",
+      "value": "尚未允許。如需語音輸入，可再點一下開啟系統授權設定。"
+    },
+    {
+      "name": "pang_schedule_wifi_purpose",
+      "value": "網路名稱的用途"
     }
   ]
 }

@@ -11,7 +11,7 @@ export interface PersonalReminderPort {
   create(when:number,title:string):Promise<number>;
   cancel(id:number):Promise<void>;
 }
-export type ReminderFailure='title'|'time'|'past'|'disabled'|'rejected';
+export type ReminderFailure='title'|'time'|'past'|'disabled'|'rejected'|'service';
 export class ReminderError extends Error {
   constructor(readonly reason:ReminderFailure,message:string){super(message);}
 }
@@ -34,7 +34,9 @@ export class PersonalReminders{
   }
   async create(title:string,when:string):Promise<PersonalReminder>{
     const entry=this.prepare(title,when);
-    return {...entry,id:await this.port.create(entry.when,entry.title)};
+    const id=await this.port.create(entry.when,entry.title);
+    if(!Number.isSafeInteger(id)||id<0)throw new ReminderError('rejected','系统未接受提醒，请检查权限和提醒数量');
+    return {...entry,id};
   }
   async cancel(row:PersonalReminder):Promise<void>{
     const current=(await this.list()).find(r=>r.id===row.id);

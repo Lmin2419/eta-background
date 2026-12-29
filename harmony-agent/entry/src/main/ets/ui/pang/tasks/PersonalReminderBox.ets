@@ -38,6 +38,7 @@ export struct PersonalReminderBox{
         case 'title':return $r('app.string.pang_reminder_invalid_title');
         case 'time':return $r('app.string.pang_reminder_invalid_time');
         case 'past':return $r('app.string.pang_reminder_past');
+        case 'service':return $r('app.string.pang_schedule_notification_service');
         case 'disabled':return $r('app.string.pang_reminder_disabled');
       }
     }

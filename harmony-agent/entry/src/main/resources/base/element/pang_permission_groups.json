@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "permission_group_granted",
+      "value": "已开好 · %1$d"
+    },
+    {
+      "name": "permission_group_missing",
+      "value": "还没开 · %1$d"
+    }
+  ]
+}

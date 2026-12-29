@@ -46,7 +46,7 @@
     },
     {
       "name": "pang_schedule_wifi_foreground",
-      "value": "Fill from Wi-Fi reads the connected network name. You can also enter it manually. An enabled task checks new connections only while PANG is open in the foreground and runs on a match."
+      "value": "Tap above to read the Wi-Fi name or type it. Matching new connections run this task only while PANG is in the foreground."
     },
     {
       "name": "pang_schedule_progress_foreground",
@@ -87,6 +87,26 @@
     {
       "name": "pang_schedule_wifi_failed",
       "value": "Could not read the Wi-Fi name. Retry or enter it manually."
+    },
+    {
+      "name": "pang_schedule_charge_unknown",
+      "value": "Could not check charging status. This run was skipped."
+    },
+    {
+      "name": "pang_schedule_notification_service",
+      "value": "The notification service is unavailable. Try again later."
+    },
+    {
+      "name": "pang_schedule_notification_check",
+      "value": "Could not check notification access. Reopen Scheduled Tasks to retry."
+    },
+    {
+      "name": "pang_task_mic_declined",
+      "value": "Not allowed. Tap again to open system settings for voice input."
+    },
+    {
+      "name": "pang_schedule_wifi_purpose",
+      "value": "How network names are used"
     }
   ]
 }

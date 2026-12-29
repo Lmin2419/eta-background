@@ -5,6 +5,7 @@ import type { TaskRecord } from './scheduledTasks';
 // never used as diagnostic keys, even if they happen to match verbatim.
 export type ScheduleNotice =
   | 'ssid' | 'cooldown' | 'wifi' | 'wifi_denied' | 'wifi_unsupported' | 'wifi_failed' | 'archive' | 'charging'
+  | 'charge_unknown' | 'notification_service' | 'notification_check'
   | 'availability'
   | 'removed'
   | 'name_prompt'
@@ -39,6 +40,8 @@ export type ScheduleNotice =
   | 'run_error';
 export function scheduleNotice(message:string):ScheduleNotice{
   switch(message){
+    case 'NOTIFICATION_SERVICE':return 'notification_service';
+    case 'NOTIFICATION_CHECK':return 'notification_check';
     case 'WIFI_DENIED':return 'wifi_denied';
     case 'WIFI_UNSUPPORTED':return 'wifi_unsupported';
     case 'WIFI_FAILED':return 'wifi_failed';
@@ -83,7 +86,7 @@ export function scheduleNotice(message:string):ScheduleNotice{
 export function historyNotice(record:TaskRecord):ScheduleNotice|null{
   switch(record.status){
     case 'failed':return record.summary==='运行超时'?'run_timeout':'run_error';
-    case 'skipped':return record.summary==='未在充电，已跳过本次运行'?'charging':'run_skipped';
+    case 'skipped':return record.summary==='CHARGE_UNKNOWN'?'charge_unknown':record.summary==='未在充电，已跳过本次运行'?'charging':'run_skipped';
     case 'stopped':return record.summary==='上次运行被中断，未重复执行'?'run_interrupted':'run_stopped';
     default:return null;
   }

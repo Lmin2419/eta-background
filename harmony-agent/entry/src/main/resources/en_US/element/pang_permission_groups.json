@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "permission_group_granted",
+      "value": "Turned on · %1$d"
+    },
+    {
+      "name": "permission_group_missing",
+      "value": "Needs turning on · %1$d"
+    }
+  ]
+}

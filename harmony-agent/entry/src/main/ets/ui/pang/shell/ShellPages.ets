@@ -5,12 +5,14 @@ import { FoundationController, ShellState, emptyShellState } from '../../../core
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaPreferenceGroup } from '../../eta/components/EtaPreferenceStyle';
 import { onboardingModelReady } from '../../../core/pang/shell/onboarding49';
-import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
+import { EtaArrowPreference,EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { readSettingsPermissions,openTaskNotificationSettings,watchSettingsReturn } from '../../../platform/SettingsPermissions';
+import { microphoneAction } from '../../../core/pang/shell/permissionStatus';
 import { abilityAccessCtrl } from '@kit.AbilityKit';
 import { common } from '@kit.AbilityKit';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 
 @Component
@@ -26,26 +28,43 @@ export struct ShellPages {
   @State private noticeFailed:boolean=false;
   @State private noticeBusy:boolean=false;
   @State private microphone:boolean=false;
+  @State private grantedOpen:boolean=false;
+  @State private notificationKnown:boolean=false;
+  @State private micKnown:boolean=false;
+  @State private micDeclined:boolean=false;
   @State private readFailed:boolean=false;
+  private mounted:boolean=false;
   @State private micFailed:boolean=false;
   private async requestMic():Promise<void>{
     if(this.pending||this.microphone)return;
     this.pending=true;this.micFailed=false;
     try{
       const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
-      const result=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(context,['ohos.permission.MICROPHONE']);
-      this.micFailed=result.authResults[0]!==0;
-    }catch(_){this.micFailed=true;this.controller?.log('app','settings.microphone','Request failed');}
-    finally{this.pending=false;this.refresh();}
+      const access=this.controller?.ports.settingsAccess;
+      const result=await microphoneAction(this.micDeclined,
+        async():Promise<number[]> => {
+          if(access)return access.requestMicrophone();
+          const reply=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(context,['ohos.permission.MICROPHONE']);
+          if(reply.permissions.length!==1||reply.permissions[0]!=='ohos.permission.MICROPHONE')return [];
+          return reply.authResults;
+        },
+        async():Promise<number[]> => access?access.openMicrophone():await abilityAccessCtrl.createAtManager().requestPermissionOnSetting(context,['ohos.permission.MICROPHONE']));
+      if(!this.mounted)return;
+      if(result!=='unknown')this.micDeclined=result==='denied';
+      this.micFailed=result==='unknown';
+    }catch(_){
+      if(this.mounted)this.micFailed=true;
+      this.controller?.log('app','settings.microphone','Request failed');
+    }finally{if(this.mounted){this.pending=false;this.refresh();}}
   }
   private unwatch?:()=>void;
   aboutToAppear():void{
-    this.refresh();
+    this.mounted=true;this.refresh();
     if(this.name==='Permissions'){
       this.unwatch=watchSettingsReturn(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.refresh());
     }
   }
-  aboutToDisappear():void{this.unwatch?.();}
+  aboutToDisappear():void{this.mounted=false;this.unwatch?.();}
   private refresh():void{
     // A denied permission leaves enabled=false. The error must be observed
     // independently of the switch value, including after the page reopens.
@@ -53,9 +72,13 @@ export struct ShellPages {
     this.sending=notices?.enabled===true;
     this.noticeFailed=notices?.failed===true;
     this.noticeBusy=notices?.busy===true;
-    const access=readSettingsPermissions();
+    const access=readSettingsPermissions(this.controller?.ports.settingsAccess);
+    this.notificationKnown=access.notificationKnown;
+    this.micKnown=access.microphoneKnown;
     this.allowed=access.notifications;
     this.microphone=access.microphone;
+    if(!this.microphone&&!this.allowed)this.grantedOpen=false;
+    if(this.microphone){this.micDeclined=false;this.micFailed=false;}
     this.readFailed=access.missing<0;
   }
   private async changeNotices(on:boolean):Promise<void>{
@@ -64,34 +87,73 @@ export struct ShellPages {
     this.pending=true;this.failed=false;
     try{await notices.toggle();}
     catch(_){this.failed=true;}
-    finally{this.pending=false;this.refresh();}
+    finally{if(this.mounted){this.pending=false;this.refresh();}}
   }
   private async manage():Promise<void>{
     if(this.pending)return;
     this.failed=false;this.pending=true;
     try{
       const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
-      await openTaskNotificationSettings(context);
+      const access=this.controller?.ports.settingsAccess;
+      if(access)await access.openNotifications();
+      else await openTaskNotificationSettings(context);
     }catch(_){this.failed=true;this.controller?.log('app','settings.notifications.open','');}
-    finally{this.pending=false;this.refresh();}
+    finally{if(this.mounted){this.pending=false;this.refresh();}}
+  }
+  private granted():number{return Number(this.allowed)+Number(this.microphone);}
+  @Builder private coverage(){
+    if(!this.readFailed){
+      Text(this.granted()===2?$r('app.string.eta_permissions_ready'):$r('app.string.permission_group_missing',2-this.granted()))
+        .fontColor($r('app.color.pang_text_primary')).fontWeight(FontWeight.Bold).fontSize(T.Title2)
+        .lineHeight(T.Title2LineHeight+'fp').width('100%').id('permission-coverage').padding({bottom:12})
+      Row({space:2}){
+        if(this.granted()>0){
+          Row().layoutWeight(this.granted()).height(8).borderRadius(4).backgroundColor($r('app.color.pang_text_primary'))
+        }
+        if(this.granted()<2){
+          Row().layoutWeight(2-this.granted()).height(8).borderRadius(4).backgroundColor($r('app.color.pang_outline'))
+        }
+      }.width('100%').margin({bottom:16}).accessibilityLevel('no')
+    }
+  }
+  @Builder private notificationPermission(){
+      EtaArrowPreference({title:$r('app.string.background_notifications_title'),controlId:'permission-notifications',
+        summary:!this.notificationKnown?$r('app.string.pang49_unknown_permission'):this.allowed?$r('app.string.background_notifications_enabled'):$r('app.string.background_notifications_disabled'),
+        isEnabled:!this.pending,onAction:()=>{void this.manage();}})
+  }
+  @Builder private microphonePermission(){
+      EtaArrowPreference({controlId:'permission-microphone',title:$r('app.string.pang49_microphone'),
+        summary:this.micDeclined?$r('app.string.pang_task_mic_declined'):!this.micKnown?$r('app.string.pang49_unknown_permission'):
+          this.microphone?$r('app.string.pang49_allowed'):$r('app.string.pang49_denied'),
+        isEnabled:!this.pending&&!this.microphone,onAction:()=>{void this.requestMic();}})
+  }
+  @Builder private disclosure(){
+    Image($r('app.media.ic_rounded_expand_more')).width(20).height(20)
+      .rotate({angle:this.grantedOpen?180:0}).fillColor($r('app.color.pang_text_secondary')).accessibilityLevel('no')
   }
   @Builder private permissions(){
     Column(){
-      EtaArrowPreference({title:$r('app.string.background_notifications_title'),controlId:'permission-notifications',
-        summary:this.allowed?$r('app.string.background_notifications_enabled'):$r('app.string.background_notifications_disabled'),
-        isEnabled:!this.pending,onAction:()=>{void this.manage();}})
+      if(!this.allowed){this.notificationPermission()}
+      if(!this.microphone){this.microphonePermission()}
+      if(this.granted()>0){
+        EtaPreferenceRow({controlId:'permission-granted',title:$r('app.string.permission_group_granted',this.granted()),
+          hasActions:true,endActions:()=>{this.disclosure()},onAction:()=>{this.grantedOpen=!this.grantedOpen;}})
+        if(this.grantedOpen){
+          if(this.allowed){this.notificationPermission()}
+          if(this.microphone){this.microphonePermission()}
+        }
+      }
       if(this.controller?.ports.chatNotifications){
         EtaSwitchPreference({title:$r('app.string.pang_local_notice_title'),checked:this.sending,
           controlId:'permission-chat-notifications',isEnabled:!this.pending&&!this.noticeBusy,
           summary:this.sending?$r('app.string.pang_chat_notice_preference_on'):$r('app.string.pang_chat_notice_preference_off'),
           onCheckedChange:(on:boolean)=>{void this.changeNotices(on);}})
       }
-      EtaArrowPreference({controlId:'permission-microphone',title:$r('app.string.pang49_microphone'),
-        summary:this.microphone?$r('app.string.pang49_allowed'):$r('app.string.pang49_denied'),
-        isEnabled:!this.pending&&!this.microphone,onAction:()=>{void this.requestMic();}})
       if(this.readFailed||this.micFailed){
         Text(this.micFailed?$r('app.string.pang49_permission_manage_failed'):$r('app.string.pang49_unknown_permission'))
-          .fontColor($r('app.color.miuix_error')).padding(S.Dp12)
+          .fontColor($r('app.color.miuix_error')).padding(S.Dp12).id('permission-status-message')
+        EtaTextButton({text:$r('app.string.action_retry'),controlId:'permission-status-retry',
+          onAction:()=>{this.micFailed=false;this.refresh();}})
       }
       if(this.failed||this.noticeFailed){
         Text($r('app.string.pang_local_notice_failed')).fontColor($r('app.color.miuix_error')).padding(S.Dp12)
@@ -147,6 +209,7 @@ export struct ShellPages {
   @Builder private body(){
     Column(){
       if(this.name==='Permissions'){
+        this.coverage()
         EtaPreferenceGroup({content:()=>{this.permissions();}})
       }else{
         this.setup()
