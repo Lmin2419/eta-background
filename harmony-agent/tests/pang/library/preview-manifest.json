@@ -74,5 +74,9 @@
   {
     "file": "library49-character-editor-in-app.json",
     "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "library49-character-hero-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
   }
 ]

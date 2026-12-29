@@ -4,7 +4,8 @@ import { editCharacter } from './characterDraft';
 import { isChatImage } from '../media/attachmentKeys';
 import { Message } from '../../types';
 import { editBook, resolveBook, entryTokens, dialogueLines } from './worldbook';
-import { personaMessage, expandRoleplayText, projectRoleplayMessages } from '../../eta/context/roleplayRequestProjection';
+import { expandCharacterMacros } from '../../eta/storage/characterMacroExpansion';
+import { characterMacroValues, personaMessage, expandRoleplayText, projectRoleplayMessages } from '../../eta/context/roleplayRequestProjection';
 import { JsonObject, object, string } from '../../eta/protocol/providerTypes';
 import { utf8Size } from '../../eta/searchSuggestionsBudget';
 
@@ -60,7 +61,7 @@ function profile(story:CharacterStory){
 export function storyGreeting(story:CharacterStory,index=0):string{
   const draft=editCharacter(story.cardSnapshotJson);
   const raw=(index>0?draft.alternatives[index-1]:undefined)??draft.fields.first_mes;
-  return expandRoleplayText(profile(story),raw);
+  return expandCharacterMacros(raw,characterMacroValues(profile(story)));
 }
 export function storyProjection(story?:CharacterStory):((messages:Message[])=>Message[])|undefined{
   if(!story)return undefined;
