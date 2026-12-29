@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "eta_background_tasks_count",
+      "value": "%1$d 個背景任務"
+    }
+  ]
+}

@@ -87,3 +87,7 @@
 - 核对 `PhoneSystemPicker.kt`、`BackgroundReadiness.kt`、`PermissionHealthCard.kt` 的全部安卓引用。前者只为安卓卓易通环境切换，后两者只判断安卓手机控制能力。
 - 三处逐键写明排除理由。另一个引用引擎名的位置 `PermissionHealthScreen.kt` 也只在非鸿蒙环境显示。普通鸿蒙系统通知授权保持原入口。
 - 每个文件重跑 `missing-rows.py`，分别 4、3、5 条按排除归零。未新增手机操作界面或假就绪状态。
+
+- `components/ConversationLiveTasks.kt` 三种暂停、交还及接管按钮只针对安卓目标应用或后台屏，按 45 号逐条列出。另一个任务计数引用来自 `HomeBackgroundTasks.kt`，普通任务仍需要。
+- 多任务运行条的读屏提示现报告真实任务总数。视觉仍保留首个任务的标题、实时内容、步号与其余任务数量，点按去任务页。
+- `missing-rows.py` 4 → 0，含三项排除，任务状态和完成提示 3 项定向测试通过。
