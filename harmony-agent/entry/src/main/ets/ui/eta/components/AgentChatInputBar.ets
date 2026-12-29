@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt, AgentChatFileAttachments.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { homeTextLength,homeSpacing } from '../../../core/pang/shell/homeType50';
 import { realtime } from '../../../core/speech/realtimeAsr';
 import { chatInputLines49 } from '../../../core/pang/shell/compactWindow49';
 import { conversationLength, conversationSize } from '../../pang/chat/ConversationSize';
@@ -28,6 +29,7 @@ import { SelectedTextAttachmentButton } from '../../pang/media/SelectedTextAttac
 export struct AgentChatInputBar {
   @StorageProp('pangWindowHeight49') private windowHeight:number=0;
   @Prop keyboardVisible:boolean=false;
+  @Prop homeFontScale:number=1;
   @Prop @Watch('syncInput') state: ShellState = emptyShellState();
   controller: FoundationController | undefined = undefined;
   @State private text: string = '';
@@ -291,6 +293,12 @@ export struct AgentChatInputBar {
       ))
   }
   @State private compactPrompt:boolean=true;
+  private largeSpacing():number{
+    return homeSpacing(this.homeFontScale);
+  }
+  private homeType(base:number,style:number):string{
+    return homeTextLength(base,style,this.homeFontScale);
+  }
   private home():boolean{
     return this.state.chat.rows.length===0&&!this.state.chat.active&&!this.state.chat.messageEdit;
   }
@@ -307,7 +315,7 @@ export struct AgentChatInputBar {
         Text(){
           Span(this.state.picker.selectedModel?.displayName.trim()||this.state.chat.model)
           if(this.homeThinking()){Span(' · ');Span($r('app.string.hub_effort_on'))}
-        }.fontSize(F.Footnote1).fontColor($r('app.color.pang_text_secondary'))
+        }.fontSize(this.homeType(F.Footnote1,F.Footnote1)).letterSpacing((-0.6*this.largeSpacing())+'vp').fontColor($r('app.color.pang_text_secondary'))
           .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).id('pang-home-model-label')
       }else{
         ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})
@@ -432,12 +440,12 @@ export struct AgentChatInputBar {
             if(this.showingCommands&&this.commands.length&&!this.commandComposing){this.chooseCommand(this.commands[this.currentCommand]);return;}
             if(key===EnterKeyType.Send&&this.home()&&!this.state.busy&&this.canSend())this.send();
           })
-          .id('eta-composer').layoutWeight(1).fontSize(this.home()?F.Body1:conversationSize(this.getUIContext(),PangTypography.Body))
-          .lineHeight(this.home()?C.InputLineHeight:conversationSize(this.getUIContext(),PangTypography.BodyLineHeight)).fontColor($r('app.color.miuix_on_surface'))
-          .placeholderFont({size:this.home()?F.Body1:conversationSize(this.getUIContext(),PangTypography.Body)})
+          .id('eta-composer').layoutWeight(1).fontSize(this.home()?this.homeType(F.Body1,F.Body1):conversationSize(this.getUIContext(),PangTypography.Body))
+          .lineHeight(this.home()?this.homeType(C.InputLineHeight,F.Body1):conversationSize(this.getUIContext(),PangTypography.BodyLineHeight)).fontColor($r('app.color.miuix_on_surface'))
+          .placeholderFont({size:this.home()?this.homeType(F.Body1,F.Body1):conversationSize(this.getUIContext(),PangTypography.Body)})
           .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
           .minLines(1).maxLines(chatInputLines49(this.windowHeight,this.keyboardVisible)).constraintSize({minHeight:S.Dp48})
-          .padding({left:this.home()?S.Dp14:S.Dp4,right:this.home()?S.Dp14:S.Dp4,top:this.home()?S.Dp12:this.textInset(),bottom:this.home()?S.Dp12:this.textInset()}).backgroundColor($r('app.color.eta_transparent'))
+          .padding({left:this.home()?S.Dp14:S.Dp4,right:this.home()?S.Dp14:S.Dp4,top:this.home()?S.Dp12-3*this.largeSpacing():this.textInset(),bottom:this.home()?S.Dp12+3*this.largeSpacing():this.textInset()}).backgroundColor($r('app.color.eta_transparent'))
           .onTextSelectionChange((start:number,end:number)=>{this.selectionStart=start;this.selectionEnd=end;this.changeCommands();})
           .onChange((value:string,preview?:PreviewText)=>{
             this.commandComposing=!!preview?.value;
