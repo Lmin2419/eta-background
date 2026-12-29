@@ -174,5 +174,9 @@
   {
     "file": "chat49-title-picker.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-turn-stats.json",
+    "page": "pages/FoundationPreview"
   }
 ]

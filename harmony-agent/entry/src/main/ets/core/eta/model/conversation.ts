@@ -23,6 +23,7 @@ export interface UserMessageUi extends MessageBase { attachments?:string[]; kind
 export interface AgentMessageUi extends MessageBase {
   unpaired?:boolean;
   kind: 'assistant'; content: string; isStreaming: boolean; renderMarkdown: boolean;
+  performance?:import('../../pang/chat/chatStats').TurnPerformance;
   elapsedMs?:number|null; decodeMs?:number; decodeTokens?:number;
   usage: TokenUsageUi | null; characterEditable: boolean; candidateCount: number;
   selectedCandidate: number; searchSuggestionsHtml: string[];
@@ -62,7 +63,8 @@ export interface AgentChatUiState {
 }
 export function emptyChatState(): AgentChatUiState { return { roleplay: null, roleplayMessages: emptyRoleplayMessages(), roleplayOriginalContents: new Map(), messages: [], history: [], journal: [], input: '', isStreaming: false, isCompacting: false, thinkingEnabled: false, pendingImages: [], pendingFileReferences: [], queuedMessages: [], inputSyncVersion: 0, appliedRuntimeRunIds: [], messageEdit: null, modelId: null, isConversationLoaded: true, messageStartIndex: 0, hasEarlierMessages: false }; }
 export type AgentChatHomeUiState = AgentChatUiState;
-export interface CompactionStats {tokensBefore?:number;summaryTokens?:number;llmMs?:number}
+export interface CompactionCosts {count:number;total:number;prompt:number;cached:number;archiveId:string}
+export interface CompactionStats {costs?:CompactionCosts;tokensBefore?:number;summaryTokens?:number;llmMs?:number}
 export interface AgentContextSnapshot { compactionStats?:CompactionStats; retainedBlock?:string; operationId: string; messages: ConversationMessage[]; consumedUserTurns: number; coveredUserTurns: number; consumedSupplementCount: number; consumedTranscriptMessages: number | null; }
 export function contextSnapshot(operationId: string, messages: ConversationMessage[]): AgentContextSnapshot { return { operationId, messages, consumedUserTurns: 0, coveredUserTurns: 0, consumedSupplementCount: 0, consumedTranscriptMessages: null }; }
 export interface AssistantBlockDelta { round: number; kind: 'TEXT' | 'THINKING' | 'TOOL_CALL'; index: number; deltaChars: number; delta: string; }

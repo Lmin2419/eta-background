@@ -202,7 +202,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     get:async(alias:string)=>speechEntries.get(alias)||'',
     remove:async(alias:string)=>{speechEntries.delete(alias);}
   },()=>String(++nextSpeechEntry));
-  controller = new FoundationController({ cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
+  controller = new FoundationController({ elapsed:Date.now,cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
     voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     // The home journey must have the same route as the app, with predictable
     // offline refresh and no credentials or HTTP in the preview environment.

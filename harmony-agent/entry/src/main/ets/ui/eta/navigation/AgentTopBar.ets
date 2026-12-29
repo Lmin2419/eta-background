@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { FoundationController } from '../../../core/foundation/controller';
 import { AppRouteName } from '../../../core/eta/routes';
 import { AgentContextUsageUi } from '../../../core/eta/modelPicker';
 import { pangContextRing } from '../../../core/pang/chat/contextRing';
@@ -21,6 +22,9 @@ export struct AgentTopBar {
   @Prop canCompact:boolean=false;
   onBrowser:(()=>void)|undefined=undefined;
   onCompact:()=>void=()=>{};
+  controller:FoundationController|undefined=undefined;
+  @Prop statsConversationId:string='';
+  @Prop backgroundCompacting:boolean=false;
   @Prop contextUsage:AgentContextUsageUi={contextTokens:null,contextWindow:null};
   @Prop route: AppRouteName = AppRouteName.Home;
   @Prop isWide: boolean = false;
@@ -110,7 +114,8 @@ export struct AgentTopBar {
         Image(this.portrait).width(32).height(32).objectFit(ImageFit.Cover).borderRadius(16).id('pang-bound-avatar')
       }
       if(this.conversationTitle.length>0&&pangContextRing(this.contextUsage)){
-        AgentContextUsageButton({usage:this.contextUsage,canCompact:this.canCompact,onCompact:this.onCompact})
+        AgentContextUsageButton({usage:this.contextUsage,controller:this.controller,conversationId:this.statsConversationId,
+          backgroundCompacting:this.backgroundCompacting,canCompact:this.canCompact,onCompact:this.onCompact})
       }
       if(this.conversationTitle.length===0&&this.localSearch){
         Button({type:ButtonType.Normal}){

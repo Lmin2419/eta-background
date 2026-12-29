@@ -71,10 +71,13 @@ export class ChatCompactions {
       const base=modelEndpoint(settings).replace(/\/chat\/completions$/,'');
       const started=Date.now();
       const secrets=[settings.apiKey,...Object.values(settings.extraHeaders||{})];
-      let output:number|undefined,retainedBlock='';
+      const previous=summaryDetails(source);
+      let output:number|undefined,retainedBlock='',prompt=0,cached=0;
       const candidate=await compactFoundationHistory(settings,base,io,history,control,operationId,keep,usage=>{
         if(usage.outputTokens&&usage.outputTokens>0)output=usage.outputTokens;
-      },{previous:summaryDetails(source).lines,store:(lines,budget)=>{
+        if(usage.inputTokens&&usage.inputTokens>0)prompt=usage.inputTokens;
+        if(usage.cachedTokens&&usage.cachedTokens>0)cached=usage.cachedTokens;
+      },{previous:previous.lines,store:(lines,budget)=>{
         retainedBlock=fitRetained(lines.filter(line=>redactSecrets(line,secrets)===line),budget);
       }});
       const elapsed=Date.now()-started;
@@ -82,6 +85,12 @@ export class ChatCompactions {
       const snapshot=contextSnapshot(operationId,messages);
       if(retainedBlock&&keep>0)snapshot.retainedBlock=retainedBlock;
       snapshot.compactionStats={tokensBefore:last.usage?.total,summaryTokens:output,llmMs:elapsed>0?elapsed:undefined};
+      const recorded=previous.costs;
+      if(prompt||output){
+        const count=(recorded?.count||0)+1;
+        snapshot.compactionStats.costs={count,archiveId:'fold-'+count,prompt,cached:Math.min(prompt,cached),
+          total:(recorded?.total||0)+prompt+(output||0)};
+      }else if(recorded)snapshot.compactionStats.costs=recorded;
       snapshot.consumedUserTurns=history.reduce((n,m)=>n+(m.role==='user'?1:0)+(m._eta_compacted_users||0),0);
       snapshot.coveredUserTurns=messages.reduce((n,m)=>n+m.compactedUserTurns,0);
       if(!messages.some(m=>m.contextSummary))throw Error('未能整理摘要');

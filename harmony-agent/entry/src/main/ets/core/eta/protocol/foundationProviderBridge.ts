@@ -61,6 +61,7 @@ export async function compactFoundationHistory(settings:ModelSettings,baseUrl:st
 export async function completeFoundationProvider(settings: ModelSettings, baseUrl: string, transport: HttpTransport, tools: JsonObject[], messages: Message[], control: RunControl, onText?: (text: string) => void, onReasoning?: (text: string) => void): Promise<ModelReply> {
   const anthropic=settings.protocol==='anthropic',gemini=settings.protocol==='gemini';
   const complete=providerFor(settings,transport,control);
+  const started=settings.elapsedClock?.();
   const text = new Map<number, string>(), reasoning = new Map<number, string>(); let usage: ProviderUsage | undefined;
   let lastText = '', lastReasoning = '';
   let firstDelta:number|undefined;
@@ -92,7 +93,16 @@ export async function completeFoundationProvider(settings: ModelSettings, baseUr
   const decodeMs=firstDelta===undefined||end===undefined?0:end-firstDelta;
   const measured=validCounter(output)&&output>0&&Number.isSafeInteger(decodeMs)&&decodeMs>0&&
     (settings.streaming!==false||anthropic||gemini||settings.protocol==='responses')?{decodeMs,decodeTokens:output}:{};
-  const durableUsage=validCounter(input)&&validCounter(output)&&validCounter(total)?{input,output,total,...measured}:undefined;
+  const elapsed=started===undefined||end===undefined?0:end-started;
+  const ttft=started===undefined||firstDelta===undefined?0:firstDelta-started;
+  const streaming=settings.streaming!==false||anthropic||gemini||settings.protocol==='responses';
+  const durableUsage=validCounter(input)&&validCounter(output)&&validCounter(total)?{input,output,total,...measured,
+    ...(elapsed>0&&Number.isSafeInteger(elapsed)?{llmMs:elapsed,stepCount:1}:{}),
+    ...(streaming&&ttft>0&&Number.isSafeInteger(ttft)?{ttftMs:ttft,ttftSteps:1}:{}),
+    ...(validCounter(usage?.cachedTokens)?{cachedTokens:usage!.cachedTokens!}:{}),
+    ...(anthropic&&validCounter(usage?.contextTokens)&&usage!.contextTokens!>input?{promptTokens:usage!.contextTokens!,
+      cacheWriteTokens:Math.max(0,usage!.contextTokens!-input-(usage?.cachedTokens||0))}:{}),
+    ...(validCounter(usage?.reasoningTokens)?{reasoningTokens:usage!.reasoningTokens!}:{})}:undefined;
   return { message: { role: 'assistant', content: finalText, ...(Array.isArray(result.tool_calls) ? { tool_calls: result.tool_calls as ToolCall[] } : {}), ...(parts ? { providerProtocol: gemini?'gemini':anthropic?'anthropic':'responses', providerParts: parts as JsonObject[],...(gemini?{providerSuggestions:pendingGeminiSuggestions(result) as string[]}:{}) } : {}) },
     finishReason: foundationFinishReason(string(result.finish_reason)), reasoning: finalReasoning,
     ...(durableUsage ? { usage: durableUsage } : {}) };

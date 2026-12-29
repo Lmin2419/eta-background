@@ -22,6 +22,12 @@ export function decodeContextSnapshot(raw?: string | null): AgentContextSnapshot
   if(stats){
     const tokensBefore=positiveStat(stats.tokensBefore),summaryTokens=positiveStat(stats.summaryTokens),llmMs=positiveStat(stats.llmMs);
     if(tokensBefore||summaryTokens||llmMs)snapshot.compactionStats={tokensBefore,summaryTokens,llmMs};
+    const costs=stats.costs;
+    if(costs&&snapshot.compactionStats&&positiveStat(costs.count)&&positiveStat(costs.total)&&
+        Number.isSafeInteger(costs.prompt)&&costs.prompt>=0&&Number.isSafeInteger(costs.cached)&&costs.cached>=0&&
+        costs.cached<=costs.prompt&&costs.prompt<=costs.total&&typeof costs.archiveId==='string'&&/^fold-\d+$/.test(costs.archiveId)){
+      snapshot.compactionStats.costs={count:costs.count,total:costs.total,prompt:costs.prompt,cached:costs.cached,archiveId:costs.archiveId};
+    }
   }
   return snapshot;
 }
