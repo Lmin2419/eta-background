@@ -16,6 +16,8 @@ export interface Endpoint {
   path:string;title:string;link:string;snippet:string;
 }
 export interface ToolSettings {
+  /** Independent group switch (AGENT_BROWSER_TOOLS). Absence means enabled for old documents. */
+  browserToolsEnabled?:boolean;
   disabled:string[];search:Endpoint;fetch:Endpoint;deepKey:string;deepUrl:string;
 }
 function endpoint(search:boolean):Endpoint{
@@ -88,6 +90,7 @@ function usesDeep(settings:ToolSettings):boolean{
   return settings.search.backend==='deepseek'||settings.fetch.backend==='deepseek';
 }
 function validate(settings:ToolSettings,linked:boolean):void{
+  if(settings.browserToolsEnabled!==undefined&&typeof settings.browserToolsEnabled!=='boolean')throw Error('INVALID_TOOL');
   if(!Array.isArray(settings.disabled)||!settings.disabled.every(n=>typeof n==='string'))throw Error('INVALID_TOOL');
   if(usesDeep(settings)){
     if(!settings.deepKey.trim()&&!linked)throw Error('deepKey');
@@ -146,7 +149,7 @@ export class ToolSettingsStore {
   async hasProvider(base:string):Promise<boolean>{return !!await this.linked(base);}
   async resolvedRuntime():Promise<ToolSettings>{
     const config=this.runtime();
-    if(this.loadFailed||this.credentialsLost||!usesDeep(config)||config.deepKey.trim())return config;
+    if(!this.browserEnabled||!usesDeep(config)||config.deepKey.trim())return config;
     const provider=await this.linked(config.deepUrl);
     if(provider){config.deepKey=provider.key;config.deepUrl=provider.base;}
     else{
@@ -155,13 +158,38 @@ export class ToolSettingsStore {
     }
     return config;
   }
-  get webEnabled():boolean{
-    return !this.loadFailed&&!this.credentialsLost&&(!this.current.disabled.includes('web_search')||!this.current.disabled.includes('web_fetch'));
+  get browserEnabled():boolean{
+    return !this.loadFailed&&!this.credentialsLost&&this.current.browserToolsEnabled!==false;
   }
-  disabledTools():string[]{return this.loadFailed?unavailableTools():[...this.current.disabled];}
-  snapshot():ToolSettings{const value=copy(this.current);value.disabled=this.disabledTools();return value;}
+  get webEnabled():boolean{
+    return this.browserEnabled&&(!this.current.disabled.includes('web_search')||!this.current.disabled.includes('web_fetch'));
+  }
+  disabledTools():string[]{
+    if(this.loadFailed)return unavailableTools();
+    if(this.current.browserToolsEnabled!==false)return [...this.current.disabled];
+    return [...new Set([...this.current.disabled,'web_search','web_fetch','browser_use'])];
+  }
+  // Forms always edit the user's individual choices, including while the whole group is switched off.
+  snapshot():ToolSettings{
+    const value=copy(this.current);
+    if(this.loadFailed)value.disabled=unavailableTools();
+    return value;
+  }
+  setBrowserEnabled(enabled:boolean):Promise<void>{
+    const write=this.tail.then(async()=>{
+      if(this.loadFailed||this.credentialsLost)throw Error('NOT_LOADED');
+      const settings=copy(this.current);
+      settings.browserToolsEnabled=enabled;
+      // A group toggle must not resolve, rotate or overwrite the endpoint credentials.
+      settings.deepKey=settings.search.key=settings.fetch.key=settings.search.headers=settings.fetch.headers='';
+      await this.storage.write(JSON.stringify({alias:this.alias,settings}));
+      this.current.browserToolsEnabled=enabled;
+    });
+    this.tail=write.catch(()=>{});return write;
+  }
   runtime():ToolSettings{
     const copy=this.snapshot();
+    copy.disabled=this.disabledTools();
     if(this.credentialsLost)copy.disabled=[...new Set([...copy.disabled,'web_search','web_fetch'])];
     return copy;
   }
@@ -192,6 +220,8 @@ export class ToolSettingsStore {
     const next=copy(value);
     const write=this.tail.then(async()=>{
       if(this.loadFailed)throw Error('NOT_LOADED');
+      // An editor opened during a pending switch write can still hold the prior group value.
+      if(this.current.browserToolsEnabled!==undefined)next.browserToolsEnabled=this.current.browserToolsEnabled;
       const linked=usesDeep(next)&&!next.deepKey.trim()&&await this.hasProvider(next.deepUrl);
       validate(next,linked);
       const settings=copy(next),previous=this.alias;

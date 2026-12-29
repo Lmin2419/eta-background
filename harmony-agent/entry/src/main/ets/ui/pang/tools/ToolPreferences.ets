@@ -370,7 +370,7 @@ export struct ToolPreferences {
     }
   }
   build(){
-    MiuixScaffoldPage({title:this.web?$r('app.string.web_tools_settings_title'):$r('app.string.ui_tool_ability_9f0f80'),
+    MiuixScaffoldPage({tightTitle:true,tightTitleBottom:7,title:this.web?$r('app.string.web_tools_settings_title'):$r('app.string.ui_tool_ability_9f0f80'),
       content:()=>{this.content();},overlayContent:()=>{this.result();},onBack:()=>{this.controller?.back();}})
   }
 }

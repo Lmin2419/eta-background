@@ -126,6 +126,7 @@ export interface PangSettingsAvailability {
   readonly runtimePreferences?:boolean;
   readonly defaultEffort?:boolean;
   readonly completionReview?:boolean;
+  readonly browserTools?:boolean;
   readonly taskScreen?:boolean;
   readonly taskVisibility?:boolean;
   readonly storageCleanup?:boolean;
@@ -137,6 +138,7 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.appearance)rows.push('appearance_title','appearance_turn_stats');
   if(value.runtimePreferences&&value.defaultEffort)rows.push('settings_default_reasoning_effort');
   if(value.appearance&&value.completionReview)rows.push('completion_review_setting');
+  if(value.browserTools)rows.push('ui_enable_web_browsing_tools_8b6b03');
   if(value.taskScreen)rows.push('settings_keep_screen_on');
   if(value.taskVisibility){
     rows.push('background_notifications_title');

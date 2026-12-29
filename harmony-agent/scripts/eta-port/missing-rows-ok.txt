@@ -94,3 +94,6 @@ eta_engine_not_ready 安卓生产入口未调用此卡片。手机代操作引�
 
 # WebToolsSettingsScreen.kt
 web_tools_enhancement_note 改为 pang_web_enhancement_access。鸿蒙调用已授权的对话内浏览器，普通应用没有安卓 Debian 和 Scrapling 安装入口。
+
+# AgentToolsScreen.kt
+capability_enhancements_summary 安卓跳转 Root 授权与 Xposed 框架状态，仅对应手机操作增强。鸿蒙普通应用不读取或安装框架。

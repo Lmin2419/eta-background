@@ -4,6 +4,8 @@ import { projectToolSections, ToolAvailability, ToolEntry, ToolGroup, ToolGroupI
 import { EtaComponentSizes as S, EtaControlDefaults as C, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaPreferenceDivider, EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
 import { EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
+import { settingText } from '../shell/SettingText';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 
@@ -71,15 +73,35 @@ export struct ToolCapabilityList {
   @Prop disabled:string[]=[];
   @Prop lost:boolean=false;
   @State private showAll:boolean=false;
+  @State private stacked:boolean=false;
+  @State private dragging:number=-1;
+  private trackWidth:number=0;
+  private fitTabs(width:number):void{
+    if(width<=0)return;
+    this.trackWidth=width;
+    const ui=this.getUIContext();
+    const labels=['capability_current_device','capability_all'];
+    let widest=0;
+    for(const key of labels){
+      const size=ui.getMeasureUtils().measureTextSize({textContent:settingText(ui,key),fontSize:T.Subhead+'fp',fontWeight:FontWeight.Medium});
+      widest=Math.max(widest,ui.px2vp(Number(size.width)));
+    }
+    this.stacked=(widest+16)*2>width-6;
+  }
+  private follow(event:GestureEvent):void{
+    if(this.stacked||!event.fingerList.length||this.trackWidth<=0)return;
+    this.dragging=event.fingerList[0].localX>=this.trackWidth/2?1:0;
+  }
+  private selected(all:boolean):boolean{return this.dragging<0?this.showAll===all:this.dragging===Number(all);}
   change:(name:string,enabled:boolean)=>void=()=>{};
   // EtaColors.segmentSelection composites textPrimary at 13.5% over surfaceRaised in dark mode.
   @Builder private tab(all:boolean){
     Text(all?$r('app.string.capability_all'):$r('app.string.capability_current_device'))
-      .id(all?'tools-all':'tools-device').textAlign(TextAlign.Center).fontSize(F.Body2)
-      .fontColor(all===this.showAll?$r('app.color.miuix_on_background'):$r('app.color.miuix_on_surface_variant_summary'))
-      .backgroundColor(all===this.showAll?$r('app.color.pang_tools_segment_selection'):$r('app.color.eta_transparent'))
-      .borderRadius(S.Dp24).layoutWeight(1).constraintSize({minHeight:S.Dp48})
-      .padding({top:S.Dp6,bottom:S.Dp6,left:S.Dp4,right:S.Dp4})
+      .id(all?'tools-all':'tools-device').textAlign(TextAlign.Center).fontSize(T.Subhead).fontWeight(FontWeight.Medium)
+      .fontColor(this.selected(all)?$r('app.color.miuix_on_background'):$r('app.color.miuix_on_surface_variant_summary'))
+      .backgroundColor(this.selected(all)?$r('app.color.pang_tools_segment_selection'):$r('app.color.eta_transparent'))
+      .borderRadius(S.Dp24).width(this.stacked?'100%':'50%').constraintSize({minHeight:S.Dp38})
+      .padding({top:S.Dp5,bottom:S.Dp5,left:S.Dp8,right:S.Dp8})
       .accessibilityRole(AccessibilityRoleType.BUTTON).accessibilitySelected(all===this.showAll)
       .onClick(()=>{this.showAll=all;})
   }
@@ -96,11 +118,17 @@ export struct ToolCapabilityList {
   build(){
     Column(){
       Column(){
-        Row(){
+        Flex({direction:this.stacked?FlexDirection.Column:FlexDirection.Row}){
           this.tab(false)
           this.tab(true)
         }.width('100%').padding(S.Dp3).borderRadius(S.Dp28)
           .backgroundColor($r('app.color.pang_control_fill'))
+          .onAreaChange((_old,area)=>{this.fitTabs(Number(area.width));})
+          .gesture(PanGesture({direction:PanDirection.Horizontal,distance:4})
+            .onActionStart((e:GestureEvent)=>{this.follow(e);})
+            .onActionUpdate((e:GestureEvent)=>{this.follow(e);})
+            .onActionEnd(()=>{if(this.dragging>=0)this.showAll=this.dragging===1;this.dragging=-1;})
+            .onActionCancel(()=>{this.dragging=-1;}))
       }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12})
       ForEach(projectToolSections(this.device,this.showAll),(section:ToolSection)=>{
         Column(){

@@ -47,12 +47,29 @@ export struct PangSettingsHome {
   @State private menuOpen:boolean=false;
   @State private modelQuery:string='';
   @State private saveFailed:boolean=false;
+  @State private browserSaving:boolean=false;
+  @State private browserFailed:boolean=false;
+  @State private browserNext:boolean=false;
   @State private contentWidth:number=360;
   @State private contentHeight:number=0;
   @Consume('pangViewportVp') private windowWidth:number=0;
   @Consume('pangSettingsGallery') private gallery:boolean=false;
   @Consume('pangSettingsPreview') private simulated:boolean=false;
   @State private missing:number=-1;
+  @Builder private browserGlyph(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_language'),color:$r('app.color.pang_web_tools_teal')})
+  }
+  private browserActive():boolean{
+    return this.browserSaving?this.browserNext:!!this.state.browserToolsEnabled;
+  }
+  private async setBrowserActive(enabled:boolean):Promise<void>{
+    const repo=this.controller?.ports.toolSettings;
+    if(!repo||this.browserSaving)return;
+    this.browserNext=enabled;this.browserSaving=true;this.browserFailed=false;
+    try{await repo.setBrowserEnabled(enabled);}
+    catch(_){this.browserFailed=true;this.controller?.log('app','tools.group.save','');}
+    finally{this.browserSaving=false;this.controller?.changed();}
+  }
   @Builder private taskNotificationsActiveIcon(){
     EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications_active'),color:$r('app.color.eta_preference_blue')})
   }
@@ -81,6 +98,7 @@ export struct PangSettingsHome {
       completionReview:!!this.controller?.ports.appearance,
       defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
       workspace:!!this.controller?.ports.workspace,
+      browserTools:!!this.controller?.ports.toolSettings,
       taskScreen:!!this.controller?.ports.taskScreen,
       taskVisibility:this.controller?.ports.chatNotifications?.canChooseVisibility,
       storageCleanup:!!this.controller?.ports.storageCleanup,
@@ -221,7 +239,7 @@ export struct PangSettingsHome {
     if(key==='Models')return this.providerName();
     if(key==='Conversation')return $r('app.string.settings_startup_conversation_resume');
     if(key==='Tools'&&this.controller?.ports.toolSettings){
-      return this.controller.ports.toolSettings.webEnabled?$r('app.string.layout_web_on'):$r('app.string.layout_web_off');
+      return this.state.browserToolsEnabled?$r('app.string.layout_web_on'):$r('app.string.layout_web_off');
     }
     if(key==='Computer')return this.controller?.ports.desktop?.online?$r('app.string.desktop_link_connected'):$r('app.string.layout_pc_disconnected');
     if(key==='PhoneTasks')return this.gallery?$r('app.string.layout_phone_on'):$r('app.string.layout_phone_off');
@@ -357,6 +375,14 @@ export struct PangSettingsHome {
         checked:this.state.appearance.completionReviewEnabled,isEnabled:this.state.ready&&!this.state.busy,
         hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_checklist'))},
         onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({completionReviewEnabled:enabled});}})
+    }else if(key==='ui_enable_web_browsing_tools_8b6b03'){
+      EtaSwitchPreference({controlId:this.browserActive()?'web-master-on':'web-master-off',
+        title:$r('app.string.ui_enable_web_browsing_tools_8b6b03'),
+        summary:this.browserFailed?$r('app.string.settings_write_failed'):
+          (this.controller?.ports.toolSettings?.loadFailed||this.controller?.ports.toolSettings?.credentialsLost?$r('app.string.web_tools_load_failed'):''),
+        checked:this.browserActive(),isEnabled:this.state.ready&&!this.state.busy&&!this.browserSaving&&
+          !this.controller?.ports.toolSettings?.loadFailed&&!this.controller?.ports.toolSettings?.credentialsLost,
+        hasLeading:true,startAction:()=>{this.browserGlyph();},onCheckedChange:(enabled:boolean)=>{void this.setBrowserActive(enabled);}})
     }else if(key==='settings_keep_screen_on'){
       TaskScreenPreference({screen:this.controller?.ports.taskScreen})
     }else if(key==='background_notifications_title'){
