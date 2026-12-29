@@ -1,4 +1,6 @@
 [
+  {"file":"desktop-inline-cards.json","page":"pages/PangDesktopSchedulesReferencePreview"},
+  {"file":"desktop-preset-dialog.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop-failure-hint.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop-question-sheet.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop-manual-setup.json","page":"pages/FoundationPreview"},

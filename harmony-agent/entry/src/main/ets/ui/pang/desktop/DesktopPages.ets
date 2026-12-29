@@ -20,6 +20,10 @@ import { DesktopSessionMenu } from './DesktopSessionMenu';
 import { conversationTimeLabel } from '../../../core/eta/conversationDrawer';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
+import { AgentPreset,presetAction } from '../../../core/pang/desktop/desktopFailure';
+import { DesktopPresetDialog } from './DesktopPresetDialog';
+import { commandSuggestions, failedPrompt, runningSince } from '../../../core/pang/desktop/desktopInline';
+import { DesktopApprovalCard, DesktopCommandSuggestions, DesktopRunStrip } from './DesktopInlineCards';
 import { DesktopFailureDetails } from './DesktopFailureDetails';
 import { DesktopAskCard } from './DesktopQuestionSheet';
 import { DesktopQuestion,questionKey } from '../../../core/pang/desktop/desktopQuestions';
@@ -47,6 +51,10 @@ export struct DesktopPages {
   @State private showControls:boolean=false;
   @State private openingChildren:boolean=false;
   @State private busySession:boolean=false;
+  @State private presetList:AgentPreset[]=[];
+  @State private showPresets:boolean=false;
+  @State private preparingSession:boolean=false;
+  private targetWorkspace:string='';
   @State private viewport:number=0;
   @State private menuSession:string='';
   @State private showSessionMenu:boolean=false;
@@ -81,6 +89,7 @@ export struct DesktopPages {
         this.desk.items[this.desk.items.length-1]?.seq!==next.items[next.items.length-1]?.seq);
       const changedConnection=this.desk.online!==next.online||this.desk.address!==next.address;
       if(this.desk.address!==next.address)this.showSessionMenu=false;
+      if(changedConnection)this.showPresets=false;
       this.desk=next;
       if(this.name==='DesktopSessions'){
         if(changedConnection&&this.query.trim())this.search(this.query);
@@ -130,9 +139,34 @@ export struct DesktopPages {
     this.forgetDialog.open();
   }
   private open(id:string):void{if(id)this.controller?.openLinePage('DesktopChat',id);}
+  private isVisible():boolean{return this.unsubscribe!==undefined;}
   private async createConversation(workspaceId:string=''):Promise<void>{
-    const id=await this.client()?.create(workspaceId);
-    if(id&&this.unsubscribe&&this.controller?.snapshot().linePages.slice(-1)[0]?.name==='DesktopSessions')this.open(id);
+    if(!this.unsubscribe||this.preparingSession||this.desk.pending||this.showPresets)return;
+    this.preparingSession=true;
+    const presets=await this.client()?.agentPresets();
+    this.preparingSession=false;
+    if(!presets||!this.unsubscribe||!this.desk.online)return;
+    this.targetWorkspace=workspaceId;
+    const action=presetAction(presets);
+    if(action==='repair'){this.notifyUser($r('app.string.desk37_preset'));return;}
+    if(action==='ask'){
+      this.presetList=presets.filter(p=>p.broken===null).sort((a,b)=>Number(b.isDefault)-Number(a.isDefault));
+      this.showPresets=true;return;
+    }
+    await this.createWith('');
+  }
+  private async createWith(preset:string):Promise<void>{
+    if(this.preparingSession||!this.desk.online||!this.unsubscribe)return;
+    this.preparingSession=true;
+    const id=await this.client()?.create(this.targetWorkspace,preset);
+    this.preparingSession=false;
+    this.showPresets=false;
+    if(id&&this.isVisible()&&this.controller?.snapshot().linePages.slice(-1)[0]?.name==='DesktopSessions')this.open(id);
+    else if(!id&&this.isVisible()&&!this.desk.error)this.notifyUser($r('app.string.desk37_preset'));
+  }
+  @Builder private presetsPanel(){
+    DesktopPresetDialog({options:this.presetList,pending:this.preparingSession,close:()=>{this.showPresets=false;},
+      choose:(id:string)=>{void this.createWith(id);}})
   }
   private async send():Promise<void>{
     const text=this.draft;
@@ -208,7 +242,7 @@ export struct DesktopPages {
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
       }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface'))
-        .enabled(!this.desk.pending).id('desktop-create').accessibilityText($r('app.string.desktop_new_session'))
+        .enabled(!this.desk.pending&&!this.preparingSession).id('desktop-create').accessibilityText($r('app.string.desktop_new_session'))
         .onClick(()=>{void this.createConversation();})
     }
     Button(){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
@@ -464,7 +498,10 @@ export struct DesktopPages {
           fork:(at:number)=>{void this.fork(at);}})
       }
       if(item.failure){
-        DesktopFailureDetails({failure:item.failure,turn:true,canChoose:!!this.desk.catalog.groups.length,choose:()=>{this.showControls=true;}})
+        DesktopFailureDetails({failure:item.failure,turn:true,canChoose:!!this.desk.catalog.groups.length,
+          retryable:!this.desk.running&&!this.desk.child&&!this.desk.queue.length&&!!failedPrompt(this.desk.items,item.seq),
+          busy:!this.desk.online||!this.desk.loaded||this.desk.pending,retry:()=>{void this.retryTurn(item.seq);},
+          choose:()=>{this.showControls=true;}})
       }else if(item.text&&item.command!=='command'&&item.text!==item.heading){
         Text(item.text).fontSize(T.Body).lineHeight(T.BodyLineHeight).fontColor($r('app.color.pang_text_primary'))
           .copyOption(CopyOptions.InApp).padding(S.Md).borderRadius(R.Md)
@@ -485,16 +522,16 @@ export struct DesktopPages {
       },(ref:string)=>renderKey(item.seq,ref))
     }.width('100%').alignItems(item.kind==='user'?HorizontalAlign.End:HorizontalAlign.Start)
   }
+  private async retryTurn(at:number):Promise<void>{
+    const id=this.desk.sessionId;
+    if(await this.client()?.retryTurn(at)==='resent'&&id===this.desk.sessionId){
+      this.notifyUser($r('app.string.desktop_retry_resent'));
+    }
+  }
   @Builder private approval(card:DeskApproval){
-    Column({space:S.Sm}){
-      Text($r('app.string.desktop_approval_title',card.tool)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-      if(card.reason){Text(card.reason).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))}
-      Row({space:S.Md}){
-        Button($r('app.string.desktop_approval_reject')).constraintSize({minHeight:48}).layoutWeight(1).backgroundColor($r('app.color.pang_surface_sunken'))
-          .fontColor($r('app.color.pang_text_primary')).onClick(()=>{void this.client()?.answer(card.id,false);})
-        Button($r('app.string.desktop_approval_allow')).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:48}).layoutWeight(1).onClick(()=>{void this.client()?.answer(card.id,true);})
-      }.width('100%').enabled(this.desk.online&&!this.desk.pending)
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
+    DesktopApprovalCard({card,blocked:!this.desk.online||this.desk.pending,answer:(allow:boolean)=>{
+      void this.client()?.answer(card.id,allow);
+    }})
   }
   private notifyUser(message:Resource):void{
     if(!this.unsubscribe)return;
@@ -693,6 +730,20 @@ export struct DesktopPages {
         Text($r('app.string.desktop_subagent_readonly')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
           .width('100%').padding(S.Lg).textAlign(TextAlign.Center).id('desktop-child-readonly')
       }else{
+      if(!this.photos.length&&commandSuggestions(this.desk.commands,this.draft).length){
+        DesktopCommandSuggestions({commands:commandSuggestions(this.desk.commands,this.draft),pick:(name:string)=>{
+          this.draft='/'+name+' ';
+        }})
+      }
+      if(this.desk.running||this.desk.subagentsRunning>0){
+        Column(){
+          DesktopRunStrip({since:runningSince(this.desk.items),waiting:this.desk.running?0:this.desk.subagentsRunning,
+            blocked:!this.desk.online||this.desk.pending,stop:()=>{void this.client()?.cancel();},details:()=>{
+              if(!this.desk.running&&this.desk.subagentsRunning)this.openingChildren=true;
+              else this.showControls=true;
+            }})
+        }.width('100%').padding({left:16,right:16,bottom:6})
+      }
       Column(){
         Row({space:S.Sm}){
           if(!this.desk.child){
@@ -707,12 +758,8 @@ export struct DesktopPages {
             .constraintSize({minHeight:S.MinTouchTarget}).fontColor($r('app.color.pang_text_primary'))
             .placeholderColor($r('app.color.pang_text_secondary')).padding({left:0,right:0,top:S.Md,bottom:S.Md})
             .onChange((text:string)=>{this.draft=text;}).id('desktop-composer')
-          if(this.desk.running&&!this.draft.trim()&&!this.photos.length){
-            Button($r('app.string.action_stop')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.online&&!this.desk.pending).onClick(()=>{void this.client()?.cancel();})
-          }else{
             Button($r('app.string.chat_send')).id('desktop-send').backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.attaching&&(!!this.draft.trim()||this.photos.length>0))
               .onClick(()=>{void this.send();})
-          }
         }.width('100%').padding(S.Xs).borderRadius(R.Xl).backgroundColor($r('app.color.pang_surface'))
           .border({width:1,color:$r('app.color.pang_outline')})
       }.width('100%').constraintSize({maxWidth:S.ConversationMaxWidth}).padding(S.Md)
@@ -738,6 +785,7 @@ export struct DesktopPages {
       if(this.name==='DesktopSessions'){
         MiuixScaffoldPage({title:$r('app.string.desktop_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           actions:()=>{this.actions()},content:()=>{this.sessions()}})
+          .bindSheet($$this.showPresets,this.presetsPanel,{height:SheetSize.FIT_CONTENT,showClose:false})
       }else if(this.name==='DesktopSchedules'){
         MiuixScaffoldPage({title:$r('app.string.desktop_schedule_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           actions:()=>{this.scheduleActions()},content:()=>{this.schedulesPage()}})

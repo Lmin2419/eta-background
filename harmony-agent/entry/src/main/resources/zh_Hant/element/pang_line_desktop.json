@@ -181,6 +181,10 @@
       "value": "%1$s · 執行中"
     },
     {
+      "name": "desktop_commands_title",
+      "value": "電腦上的指令"
+    },
+    {
       "name": "desktop_context_breakdown_missing",
       "value": "下一次回覆後就能看到明細。"
     },
@@ -485,6 +489,14 @@
       "value": "沒有背景任務"
     },
     {
+      "name": "desktop_jobs_finished",
+      "value": "%1$d 個已結束"
+    },
+    {
+      "name": "desktop_jobs_running",
+      "value": "%1$d 個執行中"
+    },
+    {
       "name": "desktop_jobs_title",
       "value": "背景任務"
     },
@@ -633,6 +645,18 @@
       "value": "貼上並連線"
     },
     {
+      "name": "desktop_permission_auto",
+      "value": "自動"
+    },
+    {
+      "name": "desktop_permission_auto_summary",
+      "value": "由電腦判斷什麼時候問你"
+    },
+    {
+      "name": "desktop_permission_custom",
+      "value": "自訂"
+    },
+    {
       "name": "desktop_permission_dialog_summary",
       "value": "電腦上的 Agent 能做什麼、做之前要不要先問你。"
     },
@@ -653,12 +677,32 @@
       "value": "切換到完全存取？"
     },
     {
+      "name": "desktop_permission_full_summary",
+      "value": "不受沙箱限制，也不再詢問"
+    },
+    {
+      "name": "desktop_permission_read_only",
+      "value": "唯讀"
+    },
+    {
+      "name": "desktop_permission_read_only_summary",
+      "value": "只看檔案，修改與執行命令前先問你"
+    },
+    {
       "name": "desktop_permission_title",
       "value": "權限"
     },
     {
       "name": "desktop_permission_unavailable",
       "value": "這台電腦沒有可切換的權限預設。"
+    },
+    {
+      "name": "desktop_permission_workspace",
+      "value": "可改工作區"
+    },
+    {
+      "name": "desktop_permission_workspace_summary",
+      "value": "可以修改工作區內的檔案，超出範圍先問你"
     },
     {
       "name": "desktop_pin",
@@ -703,6 +747,54 @@
     {
       "name": "desktop_plugin_update_hint",
       "value": "請把電腦上的 dsh-bridge 插件更新到 %1$s 或更高版本：在倉庫目錄執行 git pull，然後重啟 DSH。"
+    },
+    {
+      "name": "desktop_preset_cordis",
+      "value": "創造模式"
+    },
+    {
+      "name": "desktop_preset_cordis_summary",
+      "value": "用對話自訂 DSH：讓 Agent 撰寫外掛、新增功能"
+    },
+    {
+      "name": "desktop_preset_create",
+      "value": "新建"
+    },
+    {
+      "name": "desktop_preset_default",
+      "value": "%1$s（預設）"
+    },
+    {
+      "name": "desktop_preset_minimal",
+      "value": "極簡模式"
+    },
+    {
+      "name": "desktop_preset_minimal_summary",
+      "value": "只有終端和看圖，用來測試基本表現"
+    },
+    {
+      "name": "desktop_preset_ptc",
+      "value": "PTC 模式"
+    },
+    {
+      "name": "desktop_preset_ptc_summary",
+      "value": "包含標準模式的全部能力，更適合批次呼叫工具再整理結果"
+    },
+    {
+      "name": "desktop_preset_standard",
+      "value": "標準模式"
+    },
+    {
+      "name": "desktop_preset_standard_summary",
+      "value": "處理程式碼、檔案和資料，適合大多數任務"
+    },
+    {
+      "name": "desktop_preset_summary",
+      "value": "選這次會話用的 Agent 預設。送出第一則訊息後就不能再換。"
+    },
+    {
+      "name": "desktop_preset_title",
+      "value": "新會話"
     },
     {
       "name": "desktop_preview_too_large",
@@ -777,12 +869,24 @@
       "value": "重試"
     },
     {
+      "name": "desktop_retry_action",
+      "value": "重試"
+    },
+    {
+      "name": "desktop_retry_resent",
+      "value": "電腦上的 DSH 不能原地重試，已重新傳送上一則訊息。"
+    },
+    {
       "name": "desktop_retry_title",
       "value": "上一輪出錯了"
     },
     {
       "name": "desktop_running",
       "value": "執行中"
+    },
+    {
+      "name": "desktop_running_for",
+      "value": "執行中 · %1$s"
     },
     {
       "name": "desktop_runtime_desktop",

@@ -11,7 +11,7 @@ import { desktopReferenceRows,desktopReferenceWorkspaces,DesktopReferenceRow } f
 import { DeskDirectory, DeskLedger, DeskPreview, directory, emptyUsage, readLedger, usageProjection,
   workspacePreview } from './desktopInspect';
 import { DeskDraft, DeskHistory, DeskSchedule, checkDraft, readHistory, readSchedule } from './desktopSchedules';
-import {desktopFailure} from './desktopFailure';
+import {AgentPreset,desktopFailure} from './desktopFailure';
 import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,validAnswers,questionKey} from './desktopQuestions';
 import { DeskControls, DeskFrame, DeskJobOutput, emptyControls, object, projectControls } from './desktopControls';
 import { DeskQueued,desktopQueue } from './desktopQueue';
@@ -94,7 +94,7 @@ class LinkedPreview extends DesktopClient {
     const row=this.view.rows.find(entry=>entry.id===id);
     this.view={...this.view,sessionId:id,title:row?.title||'',loaded:!!row,running:!!row?.busy,queue:this.inbox.get(id)||[]};
     const parent=this.example&&id==='s1';
-    this.view.hasChildren=parent;this.view.compact=parent;
+    this.view.commands=parent?[{name:'compact',description:'压缩上下文',hint:''}]:[];this.view.hasChildren=parent;this.view.compact=parent;
     this.view.child=this.example&&id==='c9'?this.childExamples()[0]:undefined;
     if(this.view.child){this.view.title=this.view.child.title;this.view.loaded=true;}
     this.view.catalog=id==='s1'?readCatalog({
@@ -254,7 +254,15 @@ class LinkedPreview extends DesktopClient {
     this.view.rows=this.view.rows.map(row=>row.id===session?{...row,busy:false}:row);
     this.append('notice',allow?'已允许本次操作。':'已拒绝本次操作。');
   }
-  override async create(workspaceId=''):Promise<string>{
+  override async agentPresets():Promise<AgentPreset[]>{
+    // DesktopScreensRenderTest.kt / presetDialogLight
+    return this.example?[
+      {id:'standard',name:'standard',description:'',isDefault:true,broken:null},
+      {id:'ptc',name:'ptc',description:'',isDefault:false,broken:null},
+      {id:'lab',name:'Lab',description:'',isDefault:false,broken:'missing plugin'}]:[];
+  }
+  override async create(workspaceId='',agentPreset=''):Promise<string>{
+    if(agentPreset&&!(await this.agentPresets()).some(p=>p.id===agentPreset&&p.broken===null))return '';
     if(!this.view.online||workspaceId&&!this.view.workspaces.some(w=>w.id===workspaceId))return '';
     const id='new'+(++this.sequence);
     this.view.rows=[...this.view.rows,{id,title:'',workspaceId:workspaceId||null,updatedAt:Date.now(),
@@ -268,9 +276,19 @@ class LinkedPreview extends DesktopClient {
     this.inbox.set(this.view.sessionId,this.view.queue);
     this.publish();
   }
+  override async retryTurn(at:number):Promise<'retry'|'resent'|'failed'>{
+    const rows=this.snapshot().items;
+    if(!this.view.online||this.view.running||!rows.some(i=>i.seq===at&&!!i.failure))return 'failed';
+    this.view.running=true;this.append('turn_start','');return 'retry';
+  }
+  override async cancel():Promise<void>{
+    if(!this.view.running)return;
+    this.view.running=false;this.append('turn_end','已停止');
+  }
   override async send(text:string):Promise<boolean>{
     const id=this.view.sessionId,value=text.trim();
     if(!this.view.online||!this.view.loaded||!id||!value)return false;
+    if(this.view.compact&&value==='/compact')return this.compactSession();
     if(this.view.running){
       const label=String(++this.sequence);
       this.projectQueue([...this.view.queue,{id:'q'+label,rpcId:'r'+label,text:value,steering:false,echo:false,leaving:0}]);
