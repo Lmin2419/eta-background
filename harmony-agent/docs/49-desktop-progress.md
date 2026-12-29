@@ -12,3 +12,4 @@
 | DesktopQuestionSheet.kt | 11 → 0 | e1f42a4a2 | desktop49-question-sheet 37 步，80 个电脑测试通过。实插件 dsh-bridge 回环实测单选、多选、附言、跨会话保护及重复提交。按安卓测试内容对照 411vp 截图，首个选项 y=333，安卓 y=332，其他选项、计划输入和底部按钮 y 均一致。 | 已按截图收紧标题间距，系统底部面板圆角与安卓不同。超时后补答按插件 continued 投影实现，待真实 DSH 前台复核。 |
 | DesktopFailureHint.kt | 12 → 0 | fd15b82f8 | desktop49-failure-hint 15 步与 4 项分类、限流误判、诊断遮盖、损坏默认预设测试通过。 | 用户点开详情后才能复制过滤后的诊断。安卓独立错误卡的重试入口随 DesktopInlineCards 接入，预设选择随 DesktopSessionControls 接入。 |
 | DesktopSessionControls.kt | 20 → 0 | de02d5d1d | 真插件列出、拒绝失效预设、按指定预设创建，19 步选择及取消，63 步原权限与目标、59 步发送队列和 48 步看板预览通过。 | 逐项对 desktop-preset-dialog-light 的标题 656、两行 764/836，修正顶栏、抓手和行侧距。云端跟进编译与原场景。 |
+| DesktopInlineCards.kt | 2 → 0 | 8d6a6ff1f | 真插件命令列表和执行、3 项单测、29 步斜杠命令/失败重试/停止与原错误详情 15 步通过。 | 限制只对齐安卓六个可见候选，保留全目录。仅宿主明确 unsupported 或 unknown-op 时依照原样重发，离线、换会话、已有新输入不重发。 |

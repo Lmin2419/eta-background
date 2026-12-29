@@ -73,7 +73,10 @@ export struct DesktopApprovalCard {
   build(){
     Column({space:10}){
       Row({space:8}){
-        Circle().width(16).height(16).fill(Color.Transparent).stroke($r('app.color.pang_attention')).strokeWidth(2)
+        Stack(){
+          Circle().width(16).height(16).fill($r('app.color.pang_attention'))
+          Text('!').fontSize(12).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_on_accent'))
+        }.width(16).height(16).accessibilityLevel('no')
         Text($r('app.string.desktop_approval_title',this.card.tool)).fontSize(T.Subhead)
           .fontColor($r('app.color.pang_text_primary')).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
       }.width('100%')
@@ -87,6 +90,6 @@ export struct DesktopApprovalCard {
         Button($r('app.string.desktop_approval_allow')).constraintSize({minHeight:S.MinTouchTarget}).layoutWeight(1)
           .backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).onClick(()=>this.answer(true))
       }.width('100%').enabled(!this.blocked)
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(14).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface_raised'))
+    }.width('100%').alignItems(HorizontalAlign.Start).padding({left:10,right:10,top:14,bottom:14}).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface_raised'))
   }
 }
