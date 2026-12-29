@@ -1,0 +1,13 @@
+{
+  "plural": [
+    {
+      "name": "character_detail_compatibility_summary",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%1$d 项内容按兼容范围处理"
+        }
+      ]
+    }
+  ]
+}
