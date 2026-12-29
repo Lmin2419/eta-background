@@ -1,5 +1,6 @@
 import { scheduleSamples } from './scheduleSamples';
 import { UsageLedger } from '../pang/model/usageLedger';
+import { previewChild } from './previewChild';
 import { previewPaneDate } from './previewPaneDate';
 import { CommunityCatalogRepository } from '../eta/communityCatalog';
 import { LocalMcp } from '../pang/tools/localMcp';
@@ -138,6 +139,8 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     return { cancel: () => { cancelled = true; }, post: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] }),
       get: async () => JSON.stringify({ data: ['示例模型', '示例推理模型', '新增模型 A', '新增模型 B', '新增模型 C'].map(id => ({ id })) }),
       stream: async (_url, _headers, _body, chunk) => {
+        if((_body.includes('child49')||_body.includes('天气助手')||_body.includes('child-search-49')||_body.includes('child-preview-49'))&&
+          await previewChild(_body,chunk,()=>cancelled))return;
         const messages=array(object(JSON.parse(_body))?.messages);
         const last=object(messages[messages.length-1]);
         if(last?.role==='user'){

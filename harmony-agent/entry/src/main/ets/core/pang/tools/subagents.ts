@@ -1,5 +1,7 @@
 // Ported from agent/subagent/AgentSubagentToolCatalog.kt, SubagentExecutor.kt and
 // data/model/SubagentSettings.kt @ bc97071. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ChildActivity,ChildStep,ChildActivityFeed,loadActivity,viewChild,clipText,appendStep } from './childActivity';
+import { toolSummary,toolOutcome } from '../../toolSummary';
 import { TokenUsage,usageOf,sumUsage } from '../../usage';
 import { ChatTools,chatToolNames,combineChatTools } from '../../foundation/chatTools';
 import { ModelProfile,ProfileRepository,ProfileStorage,modelCatalog } from '../../profiles';
@@ -13,7 +15,7 @@ export const childDefaults=():ChildSettings=>({enabled:false,profile:'',model:''
 export const efforts=['','low','medium','high'];
 export interface ChildUsageTotals {count:number;input:number;cached:number;output:number}
 interface ChildSession {usage?:TokenUsage;chat:string;name:string;readonly:boolean;history:Message[];}
-interface Document {settings:ChildSettings;sessions:ChildSession[];}
+interface Document {settings:ChildSettings;sessions:ChildSession[];activities?:ChildActivity[];}
 // SubagentSessionStore.boundHistoryWithNotice. Android's 16 scopes / 24 agents
 // are RAM cache eviction values. Persistent sessions are not deleted on eviction.
 export function childHistory(history:Message[]):Message[]{
@@ -43,13 +45,15 @@ const write=['file_write','file_edit','file_delete','calendar_draft'];
 export function emptyChildDocument():Document{return {settings:childDefaults(),sessions:[]};}
 export class Subagents {
   acceptRestore(settings?:ChildSettings):void{
+    this.activity.clear();
     this.state=emptyChildDocument();
     if(settings&&validSettings(settings))this.state.settings={...settings,enabled:false};
   }
   private state:Document=emptyChildDocument();
   private queue:Promise<void>=Promise.resolve();
   private running=new Set<string>();
-  constructor(private storage:ProfileStorage){}
+  readonly activity=new ChildActivityFeed(()=>this.state.activities||[],()=>this.state.settings.maxConcurrent);
+  constructor(private storage:ProfileStorage,private onError:(step:string)=>void=()=>{}){}
   snapshot():ChildSettings{return {...this.state.settings};}
   usageForChat(chat:string):ChildUsageTotals{
     const totals:ChildUsageTotals={count:0,input:0,cached:0,output:0};
@@ -76,26 +80,30 @@ export class Subagents {
       typeof s.readonly==='boolean'&&Array.isArray(s.history)&&s.history.every((m:Message)=>['assistant','user'].includes(m.role)&&typeof m.content==='string'&&!m.tool_calls)))
       throw Error('INVALID_SUBAGENTS');
     for(const session of doc.sessions)session.usage=usageOf(session.usage);
+    if(doc.activities!==undefined)doc.activities=doc.activities.map(loadActivity);
     this.state=doc;
   }
   async save(s:ChildSettings):Promise<void>{
     if(!validSettings(s))throw Error('INVALID_SETTINGS');
-    const settings={...s};await this.update(doc=>({...doc,settings}));
+    const settings={...s};await this.update(doc=>({...doc,settings}));this.activity.drain();
   }
   async forget(chat:string):Promise<void>{
-    await this.update(doc=>({...doc,sessions:doc.sessions.filter(s=>s.chat!==chat)}));
+    this.activity.clear(chat);
+    await this.update(doc=>({...doc,sessions:doc.sessions.filter(s=>s.chat!==chat),activities:doc.activities?.filter(a=>a.chat!==chat)}));
   }
-  connect(chat:string,parent:ModelProfile,profiles:ProfileRepository,transport:()=>HttpTransport,history:()=>Message[],local?:ChatTools):ChatTools|undefined{
+  connect(chat:string,parent:ModelProfile,profiles:ProfileRepository,transport:()=>HttpTransport,history:()=>Message[],
+    local?:ChatTools,messageId:()=>string=()=>'',parentSecrets:string[]=[]):ChatTools|undefined{
     if(!this.state.settings.enabled)return local;
     const clients=new Set<OpenAIClient>();
     const children:ChatTools={definitions:[declaration],device:{
       invalidate:()=>clients.forEach(c=>c.cancel()),
-      execute:async(_name,args,control)=>this.run(chat,parent,profiles,transport,history,local,args,control,clients)
+      execute:async(_name,args,control)=>this.run(chat,parent,profiles,transport,history,local,args,control,clients,messageId(),parentSecrets)
     }};
     return combineChatTools(local?[local,children]:[children]);
   }
   private async run(chat:string,parent:ModelProfile,profiles:ProfileRepository,transport:()=>HttpTransport,history:()=>Message[],
-    local:ChatTools|undefined,args:Record<string,unknown>,control:RunControl,clients:Set<OpenAIClient>):Promise<ToolResult>{
+    local:ChatTools|undefined,args:Record<string,unknown>,control:RunControl,clients:Set<OpenAIClient>,
+    messageId:string,parentSecrets:string[]):Promise<ToolResult>{
     const cfg=this.snapshot();
     if(!cfg.enabled)return error('DISABLED');
     if(typeof args.description!=='string'||!args.description.trim()||
@@ -109,57 +117,135 @@ export class Subagents {
     const name=String(args.resume||args.name||('agent-'+i)),key=chat+':'+name;
     const previous=sessions.find(s=>s.name===name);
     if(!!args.resume!==!!previous)return error(previous?'DUPLICATE_SUBAGENT':'UNKNOWN_SUBAGENT');
-    if(this.running.has(key)||this.running.size>=cfg.maxConcurrent)return error('SUBAGENT_BUSY');
+    if(this.running.has(key))return error('SUBAGENT_BUSY');
     const inherit=args.fork===true||!cfg.profile;
     const profile=profiles.document.profiles.find(p=>p.id===(inherit?parent.id:cfg.profile));
     const model=inherit?parent.model:cfg.model;
-    if(!profile||profile.isEnabled===false||!modelCatalog(profile.models,profile.model).includes(model)||
-      profile.metadata?.some(m=>m.id===model&&m.enabled===false))return error('CHILD_MODEL_UNAVAILABLE');
     this.running.add(key);
+    const readonly=previous?.readonly===true||args.readonly===true;
+    const child=new RunControl();
+    const detach=control.onStop(()=>child.stop());
+    const activity:ChildActivity={chat,id:messageId,name,model,description:'',prompt:'',status:'queued',error:'',
+      readonly,forked:!!args.fork,resumed:!!previous,started:Date.now(),output:'',steps:[],count:0,omitted:0};
+    const publish=()=>{if(messageId)this.activity.publish(activity);};
+    const mark=(code:string):ToolResult=>{
+      activity.error=code;
+      activity.status=child.cancelled?'cancelled':'failed';
+      return error(code);
+    };
+    const checkpoint=async()=>{child.check();await control.checkpoint();child.check();};
+    const persist=async(session?:ChildSession,finished=true):Promise<void>=>{
+      if(finished)activity.ended=Date.now();
+      if(!session&&!messageId)return;
+      const final=viewChild(activity,true);
+      await this.update(doc=>{
+        if(messageId&&!this.activity.owns(activity))throw Error('CANCELLED');
+        const next={...doc};
+        if(session)next.sessions=[...doc.sessions.filter(s=>s.chat!==chat||s.name!==name),session];
+        if(messageId)next.activities=[...(doc.activities||[]).filter(a=>a.chat!==chat||a.id!==messageId),final];
+        return next;
+      });
+    };
     let client:OpenAIClient|undefined;
+    let release=()=>{};
+    let acquired=false;
+    let saved=false;
+    let closing=false;
+    if(messageId)this.activity.begin(activity,child);
     try{
-      const readonly=previous?.readonly===true||args.readonly===true;
+      if(!profile||profile.isEnabled===false||!modelCatalog(profile.models,profile.model).includes(model)||
+        profile.metadata?.some(m=>m.id===model&&m.enabled===false))return mark('CHILD_MODEL_UNAVAILABLE');
       const allowed=readonly?read:read.concat(write);
       const defs=profile.metadata?.some(m=>m.id===model&&m.toolCall===false)?[]:
         local?.definitions.filter(d=>allowed.includes(chatToolNames([d])[0]))||[];
       const names=chatToolNames(defs);
       const apiKey=await profiles.key(profile);
-      const scrub=(t:string):string=>redactSecrets(t,[apiKey,...Object.values(profile.extraHeaders||{})]);
-      await control.checkpoint();
+      const scrub=(t:string):string=>redactSecrets(t,[apiKey,...Object.values(profile.extraHeaders||{}),...parentSecrets]);
+      activity.description=clipText(scrub(args.description.trim()),120);
+      activity.prompt=clipText(scrub(args.prompt.trim()),4000);
+      publish();
+      acquired=await this.activity.acquire(child);
+      await checkpoint();
+      activity.status='running';publish();
+      if(messageId)await persist(undefined,false);
+      await checkpoint();
       client=new OpenAIClient({...modelRoute(profile,model),model,apiKey,screenshots:false,sessionId:chat+'-child-'+name,
         reasoningEffort:cfg.effort||profile.reasoningEffort},transport(),defs);
       clients.add(client);
-      const user:Message={role:'user',content:scrub((previous?'':'['+args.description.trim().slice(0,120).replace(/[\uD800-\uDBFF]$/,'')+']\n')+args.prompt.trim())};
+      release=child.onStop(()=>client?.cancel());
+      const user:Message={role:'user',content:scrub((previous?'':'['+activity.description+']\n')+args.prompt.trim())};
       const seed=previous?.history||(args.fork?history():[]);
       const messages:Message[]=[...seed,user];
       let usage=previous?.usage;
       for(let step=0;step<cfg.maxSteps;step++){
-        await control.checkpoint();
-        const reply=await client.complete(messages,control);
-        control.check();
-        if(reply.usage)usage=sumUsage(usage,reply.usage);
+        await checkpoint();
+        let reasoning:ChildStep|undefined;
+        const think=(text:string):void=>{
+          if(!text.trim()||closing||child.cancelled)return;
+          if(!reasoning){
+            reasoning={id:'thinking-'+step,kind:'thinking',tool:'',title:'',detail:'',status:'running'};
+            appendStep(activity,reasoning);
+          }
+          reasoning.detail=clipText(scrub(text),2000,true);publish();
+        };
+        const reply=await client.complete(messages,child,text=>{
+          if(closing||child.cancelled)return;
+          activity.output=clipText(scrub(text),12000,true);publish();
+        },think);
+        child.check();
+        if(reply.reasoning)think(reply.reasoning);
+        if(reasoning)reasoning.status='completed';
+        if(reply.usage){
+          usage=sumUsage(usage,reply.usage);
+          activity.usage=sumUsage(activity.usage,reply.usage);
+        }
         const answer=reply.message;
         if(!answer.tool_calls?.length){
-          if(typeof answer.content!=='string'||!answer.content.trim())return error('EMPTY_SUBAGENT_RESULT');
+          if(reply.finishReason!=='stop'||typeof answer.content!=='string'||!answer.content.trim())return mark('EMPTY_SUBAGENT_RESULT');
           const result=scrub(answer.content);
+          activity.output=clipText(result,64000);activity.status='completed';
           const session:ChildSession={chat,name,readonly,usage,history:childHistory([...seed,user,{role:'assistant',content:result}])};
-          await this.update(doc=>({...doc,sessions:[...doc.sessions.filter(s=>s.chat!==chat||s.name!==name),session]}));
+          await persist(session);
+          saved=true;
           return {ok:true,message:result,data:{subagent_id:name,steps:step+1}};
         }
+        if(reply.finishReason!=='tool_calls')return mark('CHILD_BAD_ARGUMENTS');
         messages.push(answer);
         for(const call of answer.tool_calls){
-          await control.checkpoint();
-          if(!local||!names.includes(call.function.name))return error('CHILD_TOOL_DENIED');
+          await checkpoint();
+          const toolName=call.function.name;
+          if(!local||!names.includes(toolName))return mark('CHILD_TOOL_DENIED');
           const params=JSON.parse(call.function.arguments) as Record<string,unknown>;
-          if(typeof params!=='object'||!params||Array.isArray(params))return error('CHILD_BAD_ARGUMENTS');
-          const output=await local.device.execute(call.function.name,params,control);
+          if(typeof params!=='object'||!params||Array.isArray(params))return mark('CHILD_BAD_ARGUMENTS');
+          const stepInfo:ChildStep={id:'tool-'+activity.count,kind:'tool',tool:toolName,
+            title:clipText(scrub(toolSummary(toolName,call.function.arguments)),120),detail:'',status:'running'};
+          appendStep(activity,stepInfo);publish();
+          const output=await local.device.execute(toolName,params,child);
+          child.check();
+          stepInfo.detail=clipText(scrub(toolOutcome(toolName,output)),2000);
+          stepInfo.status=output.ok?'completed':'failed';publish();
+          if(messageId)await persist(undefined,false);
           messages.push({role:'tool',tool_call_id:call.id,content:scrub(JSON.stringify(output))});
         }
       }
-      return error('CHILD_STEP_LIMIT');
+      return mark('CHILD_STEP_LIMIT');
     }catch(e){
-      control.check();if(e instanceof UnknownToolOutcomeError)throw e;
-      return error('SUBAGENT_FAILED');
-    }finally{this.running.delete(key);if(client)clients.delete(client);}
+      const result=mark(child.cancelled?'SUBAGENT_CANCELLED':'SUBAGENT_FAILED');
+      control.check();
+      if(e instanceof UnknownToolOutcomeError)throw e;
+      return result;
+    }finally{
+      closing=true;
+      detach();release();
+      if(client)clients.delete(client);
+      if(!saved){
+        activity.status=child.cancelled?'cancelled':'failed';
+        for(const step of activity.steps)if(step.status==='running')step.status=activity.status;
+        try{await persist();}catch(_){this.onError('activity.save');}
+      }
+      if(messageId)this.activity.finish(activity);
+      this.running.delete(key);
+      if(acquired)this.activity.release();
+    }
   }
 }

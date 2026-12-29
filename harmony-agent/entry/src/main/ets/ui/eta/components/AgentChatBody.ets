@@ -77,7 +77,7 @@ struct TimelineEntryView {
   @Prop actionsEnabled:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
-  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%')}
+  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({subagents:this.controller?.ports.subagents,chat:this.controller?.ports.chats.selectedId||'',identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%')}
 }
 @Component
 export struct AgentChatBody {

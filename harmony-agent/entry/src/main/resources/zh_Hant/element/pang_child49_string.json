@@ -1,0 +1,128 @@
+{
+  "string": [
+    {
+      "name": "subagent_action_stop",
+      "value": "停止"
+    },
+    {
+      "name": "subagent_completed_with_tools",
+      "value": "完成 · %1$d 次工具呼叫"
+    },
+    {
+      "name": "subagent_i18n_action_summarizing",
+      "value": "正在整理彙報…"
+    },
+    {
+      "name": "subagent_i18n_step_thinking",
+      "value": "思考"
+    },
+    {
+      "name": "subagent_mode_fork",
+      "value": "派生"
+    },
+    {
+      "name": "subagent_mode_fork_readonly",
+      "value": "派生·唯讀"
+    },
+    {
+      "name": "subagent_mode_general",
+      "value": "子任務"
+    },
+    {
+      "name": "subagent_mode_readonly",
+      "value": "唯讀"
+    },
+    {
+      "name": "subagent_omitted_steps",
+      "value": "已摺疊更早的 %1$d 個步驟"
+    },
+    {
+      "name": "subagent_output_streaming_label",
+      "value": "即時輸出"
+    },
+    {
+      "name": "subagent_output_summary_label",
+      "value": "彙報摘要"
+    },
+    {
+      "name": "subagent_prompt_label",
+      "value": "任務指令"
+    },
+    {
+      "name": "subagent_prompt_resumed_label",
+      "value": "任務指令（續接）"
+    },
+    {
+      "name": "subagent_status_completed",
+      "value": "完成"
+    },
+    {
+      "name": "subagent_status_incomplete",
+      "value": "執行未完成"
+    },
+    {
+      "name": "subagent_status_queued",
+      "value": "排隊等待執行…"
+    },
+    {
+      "name": "subagent_status_running",
+      "value": "正在執行…"
+    },
+    {
+      "name": "subagent_status_stopped",
+      "value": "已停止"
+    },
+    {
+      "name": "subagent_step_fallback",
+      "value": "步驟"
+    },
+    {
+      "name": "subagent_steps_executed",
+      "value": "已執行 %1$d 步"
+    },
+    {
+      "name": "subagent_stopped_with_tools",
+      "value": "已停止 · %1$d 次工具呼叫"
+    },
+    {
+      "name": "subagent_usage_cached",
+      "value": "快取 %1$s"
+    },
+    {
+      "name": "subagent_usage_input",
+      "value": "輸入 %1$s"
+    },
+    {
+      "name": "subagent_usage_output",
+      "value": "輸出 %1$s"
+    },
+    {
+      "name": "subagent_view_details",
+      "value": "檢視分身詳情"
+    },
+    {
+      "name": "pang_child_tool_denied",
+      "value": "分身無法使用這個工具，請檢查唯讀模式和工具開關。"
+    },
+    {
+      "name": "pang_child_model_unavailable",
+      "value": "分身所選的模型無法使用，請檢查模型設定。"
+    },
+    {
+      "name": "pang_child_bad_arguments",
+      "value": "模型傳回的工具參數無效。"
+    },
+    {
+      "name": "pang_empty_subagent_result",
+      "value": "分身沒有傳回可用的回覆。"
+    },
+    {
+      "name": "pang_child_step_limit",
+      "value": "分身已達到工具呼叫次數上限。"
+    },
+    {
+      "name": "pang_subagent_failed",
+      "value": "分身執行失敗，請重試。"
+    }
+  ]
+}

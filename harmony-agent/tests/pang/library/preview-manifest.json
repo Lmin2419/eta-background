@@ -66,5 +66,9 @@
   {
     "file": "library49-project-empty-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "library49-subagent-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

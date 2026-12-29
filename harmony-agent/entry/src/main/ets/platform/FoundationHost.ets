@@ -141,7 +141,7 @@ export class FoundationHost {
       desktop:createDesktopClient(new DesktopNotices(context,new DatabaseDocumentStorage(db,'desktop_link_options'),diagnostics)),
       localMcp:new LocalMcp(new DatabaseDocumentStorage(db,'mcp_local'),new AssetSecretStorage(),uuid,
         new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status(),Date.now,()=>toolSettings.disabledTools()),
-      subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
+      subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions'),(step:string)=>diagnostics.record('storage','subagent.'+step)),
       userSkills,activeSkills,
       storageCleanup:storageCleanup(context,images,diagnostics),
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
