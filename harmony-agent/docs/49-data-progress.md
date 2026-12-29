@@ -8,4 +8,5 @@
 | screens/usage/UsageScreen.kt | 7→0 | 753dc1d79 | data49-usage、data49-usage-gallery、model48-usage-history | 首页设提醒、取消、重开和关闭，写失败保留旧值，重试成功。按运行编号记账，删聊天不抹去已记用量。安卓英文 7 天样例 39 项位置和高度误差 ≤2dp。系统真机跨日提醒待验 |
 | components/EtaRenderDiagnostics.kt | 2→0 | aa2b7f244 | data49-render | 30 步含无信号重试、复制报告、返回重开、关掉后注销。API 20 只量 ArkUI 帧回调到 willDraw 的用时，报告明确不含 GPU，采样源只计实际模糊顶栏。Linux 观察器无帧，预览入口用固定回调测 60Hz、3 帧、超时 1、均值 12.0ms。正式回调与剪贴板待真机验 |
 | app/AgentAppState.kt:392–434（只计备份与追加） | 3→0 | 342c229c8 | data49-external-chat 75 步、data48-backup-in-app 91 步，含失败重试、导入和重开。58 个定向单测通过 | 鸿蒙对话和分身运行状态由本进程持有。整库替换和追加期间拒绝旧文档的新写入，提交或失败后解锁。其余 AgentAppState 由各功能线跟进。 |
-| artifact/ChartPreview.kt、ChartPlot.kt | 2→0 | 本行所在提交 | data49-chart 43 步，原 59-pang41-existing-gallery-grid 72 步，18 个定向单测 | 成品库用原负值、正值、零值示例。按安卓绘图算法实现分桶、坐标、点选和表格。聊天成品卡复用入口随 ArtifactCard.kt 继续做，环图与折线目前仅单测几何。 |
+| artifact/ChartPreview.kt、ChartPlot.kt | 2→0 | 5192a45cd | data49-chart 43 步，原 59-pang41-existing-gallery-grid 72 步，18 个定向单测 | 成品库用原负值、正值、零值示例。按安卓绘图算法实现分桶、坐标、点选和表格。聊天成品卡复用入口随 ArtifactCard.kt 继续做，环图与折线目前仅单测几何。 |
+| artifact/ArtifactCard.kt、ArtifactHistory.kt | 2→0 | 本行所在提交 | data49-revisions 48 步，47-pang-web-artifact 和 47-pang-svg-artifact 各 17 步，data49-chart 43 步，25 项定向单测 | 连发两次后切版 57→24→57，打开旧版、表格、查看旧源码，切出对话再打开仍是两版。多文件、不同标题、未完成回复不归组。单测含边界和错误。导出及图表截图对齐另接。 |

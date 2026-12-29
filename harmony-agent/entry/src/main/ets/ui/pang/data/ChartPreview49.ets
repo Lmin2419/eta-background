@@ -81,21 +81,21 @@ export struct ChartPreview49 {
     }.width('100%').height(this.plotHeight()).clip(true).id(this.tag+'-plot')
       .onAreaChange((_:Area,a:Area)=>this.layoutPlot(Number(a.width))).onClick((event:ClickEvent)=>this.choose(event))
   }
-  @Builder private datum(point:ChartMark,i:number){
+  @Builder private datum(row:number){
     Row({space:8}){
       if(!this.table&&this.isShare()){
-        Circle().width(10).height(10).fill(this.colorAt(i)).opacity(this.alphaAt(i))
+        Circle().width(10).height(10).fill(this.colorAt(row<0?this.selected:row)).opacity(this.alphaAt(row<0?this.selected:row))
       }
       Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.SpaceBetween,alignItems:ItemAlign.Center}){
-        Text(this.table?String(i+1)+'. '+point.label:point.label).fontSize(15).fontColor($r('app.color.pang_text_primary'))
-          .constraintSize({maxWidth:'100%'}).margin({right:8}).id(this.tag+'-label-'+String(i))
+        Text(this.table?String(row+1)+'. '+this.points[row].label:this.points[row<0?this.selected:row].label).fontSize(15).fontColor($r('app.color.pang_text_primary'))
+          .constraintSize({maxWidth:'100%'}).margin({right:8}).id(this.tag+'-label-'+String(row<0?this.selected:row))
         Scroll(){
-          Text(String(point.value)).fontSize(17).fontColor($r('app.color.pang_text_primary')).maxLines(1)
-            .id(this.tag+'-value-'+String(i))
+          Text(String(this.points[row<0?this.selected:row].value)).fontSize(17).fontColor($r('app.color.pang_text_primary')).maxLines(1)
+            .id(this.tag+'-value-'+String(row<0?this.selected:row))
         }.scrollable(ScrollDirection.Horizontal).constraintSize({maxWidth:'100%'})
       }.layoutWeight(1)
     }.width('100%').constraintSize({minHeight:this.table?0:44}).padding({top:6,bottom:6})
-      .onClick(()=>{if(!this.table&&this.isShare())this.selected=i;})
+      .onClick(()=>{if(!this.table&&this.isShare())this.selected=row;})
   }
   build(){
     Column({space:8}){
@@ -115,11 +115,11 @@ export struct ChartPreview49 {
               Column(){
                 ForEach(this.points,(p:ChartMark,i:number)=>{
                   if(i>0){Divider().color($r('app.color.pang_outline'))}
-                  this.datum(p,i)
+                  this.datum(i)
                 },(p:ChartMark,i:number)=>String(i)+JSON.stringify(p))
               }.width('100%').id(this.tag+'-rows')
             }else{
-              Column(){this.datum(this.points[this.selected],this.selected)}
+              Column(){this.datum(-1)}
                 .width('100%').backgroundColor($r('app.color.pang_control_fill')).borderRadius(8).padding({left:12,right:12})
             }
           }
