@@ -1,3 +1,4 @@
+import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
 // Test fixture for PangDesktopLinkedPreview only. No device, socket, credentials,
 // files or network. Protocol behavior is exercised separately against dsh-bridge.
 import { DeskModelSelection, readCatalog, validModelChoice } from './desktopModels';
@@ -85,7 +86,7 @@ class LinkedPreview extends DesktopClient {
   }
   override snapshot():DeskState{
     const state=this.view;
-    const extra=this.example&&state.sessionId==='s1'?['fork','commands']:state.sessionId==='s6'?['permissions','goal']:state.sessionId==='s4'?['jobs','team']:[];
+    const extra=this.example&&state.sessionId==='s1'?['fork','commands','file-references']:state.sessionId==='s6'?['permissions','goal']:state.sessionId==='s4'?['jobs','team']:[];
     return {...state,features:state.features.concat(extra),rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)||state.questions.some(q=>q.sessionId===row.id)})),
       questions:state.questions.filter(q=>q.sessionId===state.sessionId),approvals:state.approvals.filter(a=>a.sessionId===state.sessionId),items:this.threads.get(state.sessionId)||[]};
   }
@@ -306,6 +307,11 @@ class LinkedPreview extends DesktopClient {
     if(!this.view.online||!this.view.loaded||!rows.some(row=>row.id===id&&!row.steering))return false;
     this.projectQueue(steer?rows.map(row=>row.id===id?{...row,steering:true}:row):rows.filter(row=>row.id!==id));
     return true;
+  }
+  override async completeFiles(id:string,query:string):Promise<DeskFileCandidate[]|null>{
+    if(!this.example||!this.view.online||id!=='s1'||id!==this.view.sessionId)return null;
+    const entries=[{path:'docs',kind:'directory'},{path:'docs/my notes.md',kind:'file'},{path:'README.md',kind:'file'}];
+    return fileCandidates(entries.filter(e=>query?e.path.includes(query):!e.path.includes('/')));
   }
   override async files(path:string,search=''):Promise<DeskDirectory|null>{
     if(!this.view.loaded||!this.view.online)return null;

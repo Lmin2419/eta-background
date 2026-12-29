@@ -361,6 +361,30 @@
       "value": "Killed by %1$s"
     },
     {
+      "name": "desktop_file_browse",
+      "value": "Computer files"
+    },
+    {
+      "name": "desktop_file_empty",
+      "value": "No matching paths"
+    },
+    {
+      "name": "desktop_file_open_folder",
+      "value": "Open folder"
+    },
+    {
+      "name": "desktop_file_query",
+      "value": "Search workspace paths"
+    },
+    {
+      "name": "desktop_file_retry",
+      "value": "Try again"
+    },
+    {
+      "name": "desktop_file_searching",
+      "value": "Searching…"
+    },
+    {
       "name": "desktop_files_back",
       "value": "Back to files"
     },

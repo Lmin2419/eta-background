@@ -361,6 +361,30 @@
       "value": "被 %1$s 終止"
     },
     {
+      "name": "desktop_file_browse",
+      "value": "電腦上的檔案"
+    },
+    {
+      "name": "desktop_file_empty",
+      "value": "沒有符合的路徑"
+    },
+    {
+      "name": "desktop_file_open_folder",
+      "value": "開啟目錄"
+    },
+    {
+      "name": "desktop_file_query",
+      "value": "搜尋工作區路徑"
+    },
+    {
+      "name": "desktop_file_retry",
+      "value": "重試"
+    },
+    {
+      "name": "desktop_file_searching",
+      "value": "正在搜尋…"
+    },
+    {
       "name": "desktop_files_back",
       "value": "返回檔案列表"
     },

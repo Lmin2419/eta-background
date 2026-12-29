@@ -361,6 +361,30 @@
       "value": "被 %1$s 终止"
     },
     {
+      "name": "desktop_file_browse",
+      "value": "电脑上的文件"
+    },
+    {
+      "name": "desktop_file_empty",
+      "value": "没有匹配的路径"
+    },
+    {
+      "name": "desktop_file_open_folder",
+      "value": "打开目录"
+    },
+    {
+      "name": "desktop_file_query",
+      "value": "搜索工作区路径"
+    },
+    {
+      "name": "desktop_file_retry",
+      "value": "重试"
+    },
+    {
+      "name": "desktop_file_searching",
+      "value": "正在搜索…"
+    },
+    {
       "name": "desktop_files_back",
       "value": "返回文件列表"
     },

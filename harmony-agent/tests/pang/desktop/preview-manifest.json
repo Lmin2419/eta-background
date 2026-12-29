@@ -1,4 +1,5 @@
 [
+  {"file":"desktop-file-reference.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop-connection-status.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop-inline-cards.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop-preset-dialog.json","page":"pages/PangDesktopSchedulesReferencePreview"},

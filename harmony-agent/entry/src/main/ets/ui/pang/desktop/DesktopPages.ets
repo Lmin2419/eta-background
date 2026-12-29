@@ -11,6 +11,8 @@ import { scheduleDateText } from './DesktopScheduleText';
 import { DesktopNotificationPreferences, DesktopDiagnostics } from './DesktopLinkSettings';
 import { DesktopSchedules } from './DesktopSchedules';
 import { DesktopTurn, desktopToolLabel, desktopTrigger } from './DesktopMarkers';
+import { DesktopFileReferenceDialog } from './DesktopFileReferenceDialog';
+import { appendMention,DeskFileCandidate } from '../../../core/pang/desktop/desktopFileReference';
 import { DesktopChildren } from './DesktopChildren';
 import { ChildSession, DisplayTool, sessionMarkdown } from '../../../core/pang/desktop/desktopSession';
 import { reminds } from '../../../core/pang/desktop/desktopReminders';
@@ -45,7 +47,9 @@ export struct DesktopPages {
   @State private desk:DeskState=emptyDesk();
   @State private tip:boolean=true;
   @State private query:string='';
-  @State private draft:string='';
+  @State private showReferences:boolean=false;
+  @State @Watch('updateDraft') private draft:string='';
+  private updateDraft():void{if(this.name==='DesktopChat')this.client()?.setDraft(this.argument,this.draft);}
   @State private unavailable:boolean=false;
   @State private projected:DesktopReferenceProjection=projectDesktopReference([],[],'',[]);
   @State private showControls:boolean=false;
@@ -78,7 +82,10 @@ export struct DesktopPages {
   private unsubscribe:(()=>void)|undefined;
   private client():DesktopClient|undefined{return this.controller?.ports.desktop;}
   aboutToAppear():void{
-    if(this.name==='DesktopChat')this.client()?.select(this.argument);
+    if(this.name==='DesktopChat'){
+      this.client()?.select(this.argument);
+      this.draft=this.client()?.draft(this.argument)||'';
+    }
     this.unsubscribe=this.client()?.observe(()=>{
       const next=this.client()?.snapshot();
       if(!next)return;
@@ -90,6 +97,7 @@ export struct DesktopPages {
       const changedConnection=this.desk.online!==next.online||this.desk.address!==next.address;
       if(this.desk.address!==next.address)this.showSessionMenu=false;
       if(changedConnection)this.showPresets=false;
+      if(!next.online||!next.features.includes('file-references'))this.showReferences=false;
       this.desk=next;
       if(this.name==='DesktopSessions'){
         if(changedConnection&&this.query.trim())this.search(this.query);
@@ -163,6 +171,13 @@ export struct DesktopPages {
     this.showPresets=false;
     if(id&&this.isVisible()&&this.controller?.snapshot().linePages.slice(-1)[0]?.name==='DesktopSessions')this.open(id);
     else if(!id&&this.isVisible()&&!this.desk.error)this.notifyUser($r('app.string.desk37_preset'));
+  }
+  @Builder private referencePanel(){
+    DesktopFileReferenceDialog({client:this.client(),sessionId:this.argument,select:(file:DeskFileCandidate)=>{
+      if(this.client()?.snapshot().sessionId!==this.argument)return;
+      this.draft=appendMention(this.draft,file);
+      this.showReferences=false;
+    }})
   }
   @Builder private presetsPanel(){
     DesktopPresetDialog({options:this.presetList,pending:this.preparingSession,close:()=>{this.showPresets=false;},
@@ -773,6 +788,15 @@ export struct DesktopPages {
           }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
             .enabled(!this.attaching&&!this.desk.pending).id('desktop-attach').accessibilityText($r('app.string.desktop_image'))
             .onClick(()=>{void this.attach();})
+          if(this.desk.online&&this.desk.features.includes('file-references')){
+            Button({type:ButtonType.Circle}){
+              Image($r('app.media.pang_native_folder')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
+            }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
+              .id('desktop-reference').accessibilityText($r('app.string.desktop_file_browse'))
+              .enabled(this.desk.loaded&&!this.desk.pending).onClick(()=>{this.showReferences=true;})
+              .bindSheet($$this.showReferences,this.referencePanel,{height:SheetSize.FIT_CONTENT,
+                title:{title:$r('app.string.desktop_file_browse')}})
+          }
           }
           TextArea({text:this.draft,placeholder:this.desk.running?$r('app.string.desktop_working_hint'):$r('app.string.desktop_idle_hint')})
             .layoutWeight(1).fontSize(T.Body).maxLines(5).backgroundColor(Color.Transparent)

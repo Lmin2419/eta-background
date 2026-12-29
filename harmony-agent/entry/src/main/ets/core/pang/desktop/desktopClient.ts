@@ -14,6 +14,7 @@ import { ChildSession, childSessions, DisplayTool, describeTool, hiddenTrigger, 
 import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession } from './desktopReminders';
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 import {DeskCommand,commandLine,failedPrompt,readCommands} from './desktopInline';
+import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
 type Frame=DeskFrame;
 import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,addQuestion,validAnswers,questionKey} from './desktopQuestions';
 import {AgentPreset,DesktopFailure,desktopFailure,presetAction,safeDiagnostic} from './desktopFailure';
@@ -160,6 +161,7 @@ export class DesktopClient {
   private followed='';
   private lastSearch='';
   private roster:AgentPreset[]=[];
+  private drafts=new Map<string,string>();
   private calls=new Map<string,Pending>();
   private cursor=-1;
   private olderBefore=-1;
@@ -262,7 +264,7 @@ export class DesktopClient {
     try{
       if(code)await this.ports.save(code.trim());else await this.ports.clear();
       if(this.ports.notices)await this.reminders.save(()=>linkPrefs());
-      this.stop();this.children.clear();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
+      this.stop();this.children.clear();this.drafts.clear();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
       this.loaded=true;this.failures=0;this.turns.clear();this.manual.clear();this.readingOnOpen=false;
       if(code)this.start(code);
       return true;
@@ -667,6 +669,17 @@ export class DesktopClient {
     const data=await this.query('ledger','stats.turns',{beforeSeq});
     return data?readLedger(data):null;
   }
+  // DesktopBridge.drafts is process-local. Forget and pairing clear all previous host drafts.
+  draft(id:string):string{return this.drafts.get(id)||'';}
+  setDraft(id:string,text:string):void{
+    if(!id||this.snapshot().sessionId!==id)return;
+    if(text)this.drafts.set(id,text);else this.drafts.delete(id);
+  }
+  async completeFiles(id:string,query:string):Promise<DeskFileCandidate[]|null>{
+    if(this.state.sessionId!==id||this.state.child)return null;
+    const data=await this.query('file-references','files.complete',{query:query.trim()});
+    return data&&Array.isArray(data.items)?fileCandidates(data.items):null;
+  }
   async files(path:string,search=''):Promise<DeskDirectory|null>{
     if(!workspacePath(path))return null;
     const query=search.trim();
@@ -965,6 +978,7 @@ export class DesktopClient {
       this.applyReading(list(frame.items),frame.baseline===true);
     }
     if(frame.t==='session'||frame.t==='session-removed'||frame.t==='workspaces')void this.refresh();
+    if(frame.t==='session-removed')this.drafts.delete(id);
     if(frame.t==='session-removed'&&current){s.loaded=false;s.error='request';}
     const r=s.rows.find(candidate=>candidate.id===id);
     if(r&&frame.t==='session-flags'){r.archived=frame.archived===true;r.pinned=frame.pinned===true;}

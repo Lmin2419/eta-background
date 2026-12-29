@@ -439,3 +439,9 @@ desktop_error_unavailable
 desk39_diagnose
 desktop_error_offline
 desk39_timeout
+desktop_file_browse
+desktop_file_query
+desktop_file_searching
+desktop_file_empty
+desktop_file_retry
+desktop_file_open_folder
