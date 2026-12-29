@@ -445,3 +445,4 @@ desktop_file_searching
 desktop_file_empty
 desktop_file_retry
 desktop_file_open_folder
+desktop_files_unreadable

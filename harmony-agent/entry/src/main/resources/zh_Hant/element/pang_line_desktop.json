@@ -437,6 +437,10 @@
       "value": "只顯示前 1000 項。"
     },
     {
+      "name": "desktop_files_unreadable",
+      "value": "手機打不開這個檔案。"
+    },
+    {
       "name": "desktop_files_up",
       "value": "上一層"
     },

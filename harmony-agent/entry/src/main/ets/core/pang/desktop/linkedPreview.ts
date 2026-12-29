@@ -316,7 +316,7 @@ class LinkedPreview extends DesktopClient {
   override async files(path:string,search=''):Promise<DeskDirectory|null>{
     if(!this.view.loaded||!this.view.online)return null;
     if(this.view.sessionId!=='s2')return directory({entries:[]},path,false);
-    const files=[{path:'notes/Cache.md',type:'file',size:23},{path:'README.md',type:'file',size:0}];
+    const files=[{path:'notes/Broken.pdf',type:'file',size:6},{path:'notes/Cache.md',type:'file',size:23},{path:'README.md',type:'file',size:0}];
     if(search.trim()){
       const matches=files.filter(file=>file.path.toLowerCase().includes(search.trim().toLowerCase()));
       return directory({matches},path,true);
@@ -327,10 +327,11 @@ class LinkedPreview extends DesktopClient {
     // A file disappeared between listing and selection. The user can
     // return to the directory and still open the remaining file.
     return path==='notes'?directory({entries:[{name:'Cache.md',type:'file',size:23},
-      {name:'Missing.md',type:'file',size:45}]},path,false):null;
+      {name:'Missing.md',type:'file',size:45},{name:'Broken.pdf',type:'file',size:6}]},path,false):null;
   }
   override async previewFile(path:string,offset=1):Promise<DeskPreview|null>{
     if(!this.view.online||this.view.sessionId!=='s2')return null;
+    if(path==='notes/Broken.pdf')return workspacePreview({data:'YnJva2Vu'},'pdf',1);
     if(path==='README.md')return workspacePreview({text:'',eof:true},'',1);
     if(path!=='notes/Cache.md'||(offset!==1&&offset!==2))return null;
     return workspacePreview({text:offset===1?'build cache':'cache ready',offset,lines:1,eof:offset===2},'',offset);

@@ -73,7 +73,7 @@ export struct DesktopInspect {
   }
   private async pdfPage(page:number):Promise<void>{
     const dir=this.getUIContext().getHostContext()?.cacheDir;
-    if(!dir){this.failed='request';return;}
+    if(!dir){this.failed='unreadable';return;}
     const version=this.generation;
     const path=dir+'/'+util.generateRandomUUID()+'.pdf';
     this.busy=true;
@@ -92,7 +92,7 @@ export struct DesktopInspect {
       if(version!==this.generation)return;
       if(!result.image)throw Error('PDF');
       this.image=result.image;this.count=result.count||1;this.page=page;
-    }catch(_){if(version===this.generation)this.failed='request';}
+    }catch(_){if(version===this.generation){this.image='';this.failed='unreadable';}}
     finally{
       if(version===this.generation)this.busy=false;
       await fs.unlink(path).catch(()=>{});
@@ -187,13 +187,20 @@ export struct DesktopInspect {
     },(file:DeskFile)=>renderKey(file.path,file))
     if(this.clipped){this.note({message:this.searched?$r('app.string.desktop_files_more_matches'):$r('app.string.desktop_files_truncated')})}
   }
+  @Builder private previewImage(source:string,version:number){
+    Image(source).objectFit(ImageFit.Contain).width('100%').aspectRatio(0.8)
+      .onError(()=>{
+        if(this.generation!==version||this.image!==source)return;
+        this.image='';this.failed='unreadable';
+      })
+  }
   @Builder private preview(){
     Button($r('app.string.desktop_files_back'))
       .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
       .onClick(()=>this.clear())
     this.note({message:this.selected})
     if(this.image){
-      Image(this.image).objectFit(ImageFit.Contain).width('100%').aspectRatio(0.8)
+      this.previewImage(this.image,this.generation)
       if(this.count){
         Row({space:S.Sm}){
           Button('‹')
@@ -245,7 +252,7 @@ export struct DesktopInspect {
       if(this.mode==='ledger'){this.turnRows()}
       if(this.busy){this.note({message:$r('app.string.desktop_loading')})}
       if(this.failed){
-        this.note({message:this.failed==='binary'?$r('app.string.desktop_files_binary'):this.failed==='too-large'?
+        this.note({message:this.failed==='unreadable'?$r('app.string.desktop_files_unreadable'):this.failed==='binary'?$r('app.string.desktop_files_binary'):this.failed==='too-large'?
           $r('app.string.desktop_preview_too_large'):$r('app.string.desktop_err_request_failed')})
       }
     }.alignItems(HorizontalAlign.Start).width('100%')

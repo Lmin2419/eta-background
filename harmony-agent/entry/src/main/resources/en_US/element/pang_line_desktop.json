@@ -437,6 +437,10 @@
       "value": "Only the first 1000 items are shown."
     },
     {
+      "name": "desktop_files_unreadable",
+      "value": "This file couldn't be opened on the phone."
+    },
+    {
       "name": "desktop_files_up",
       "value": "Up one folder"
     },
