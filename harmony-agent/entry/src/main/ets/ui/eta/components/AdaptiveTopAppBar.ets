@@ -10,6 +10,7 @@ import { EmptyEtaSlot } from './EtaCard';
 export struct AdaptiveTopAppBar {
   @Prop title: ResourceStr = '';
   @Prop settingsInsets: boolean = false;
+  @Prop capLargeHeading:boolean=false;
   @Prop toolbarTitleSize:number=0;
   @Prop wide: boolean = false;
   @Prop compact: boolean = false;
@@ -24,6 +25,10 @@ export struct AdaptiveTopAppBar {
   @BuilderParam actions: () => void = EmptyEtaSlot;
   @BuilderParam bottomContent: () => void = EmptyEtaSlot;
   @State private expansion: number = F.LargeTitleLineHeight + T.LargeTitleTopPadding + T.LargeTitleBottomPadding;
+  private headingLength(base:number):string{
+    const ui=this.getUIContext();
+    return Math.min(ui.px2vp(ui.fp2px(base)),base*1.28)+'vp';
+  }
   private toolbarHeight():number{return this.settingsInsets?52:T.CollapsedHeight;}
   private fraction(): number { return titleCollapse(this.scrollOffset, this.expansion, this.wide || this.compact); }
   private scaleFactor(): number { return 1 - 0.14 * this.fraction(); }
@@ -52,7 +57,8 @@ export struct AdaptiveTopAppBar {
             .constraintSize({ minWidth: T.CollapsedHeight, maxWidth: '45%' }).justifyContent(FlexAlign.End)
         }.width('100%').height(this.toolbarHeight())
         if (!this.wide && !this.compact) {
-          Text(this.title).fontSize(F.LargeTitle).lineHeight(F.LargeTitleLineHeight + 'fp').fontWeight(600)
+          Text(this.title).fontSize(this.capLargeHeading?this.headingLength(F.LargeTitle):F.LargeTitle)
+            .lineHeight(this.capLargeHeading?this.headingLength(F.LargeTitleLineHeight):F.LargeTitleLineHeight+'fp').fontWeight(600)
             .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
             .fontColor($r('app.color.pang_text_primary')).width('100%')
             .padding({ left: this.largeTitleHorizontalPadding, right: this.largeTitleHorizontalPadding,

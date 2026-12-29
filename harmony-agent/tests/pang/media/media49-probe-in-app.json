@@ -149,6 +149,36 @@
       "only": "preview"
     },
     {
+      "screenshot": "ShortOverflowBottom",
+      "only": "preview"
+    },
+    {
+      "swipe": {
+        "direction": "down",
+        "distance": 0.44
+      },
+      "settle": 1.2,
+      "only": "preview"
+    },
+    {
+      "expect": {
+        "id": "speech-recognition-enabled"
+      },
+      "only": "preview"
+    },
+    {
+      "screenshot": "ShortOverflowTop",
+      "only": "preview"
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.44
+      },
+      "settle": 1.2,
+      "only": "preview"
+    },
+    {
       "scrollTo": {
         "id": "speech-save"
       },
