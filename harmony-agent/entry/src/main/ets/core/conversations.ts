@@ -299,9 +299,27 @@ export class ConversationRepository {
     }
     return rows;
   }
+  // AgentAppState.withStoredConversations @ bc970716. Enter before awaiting
+  // anything. An edit targeting the old document must never run after a restore.
+  private maintenance=false;
+  private pendingWrites=0;
+  async withStoredConversations<T>(work:()=>Promise<T>):Promise<T>{
+    if(!this.loaded)throw Error('BACKUP_RUNTIME');
+    if(this.maintenance||this.pendingWrites)throw Error('BACKUP_PERSISTENCE');
+    if(this.hasRunningTurn())throw Error('BACKUP_ACTIVE');
+    this.maintenance=true;
+    let release:(()=>void)|undefined;
+    try{
+      release=this.gate?.maintain();
+      return await work();
+    }finally{release?.();this.maintenance=false;}
+  }
   private queue<T>(fn:()=>Promise<T>):Promise<T> {
+    if(this.maintenance)return Promise.reject(Error('BACKUP_PERSISTENCE'));
     const release=this.gate?.enter();
-    const result=this.tail.then(fn);this.tail=result.then(()=>{},()=>{});return result.finally(()=>release?.());
+    this.pendingWrites++;
+    const result=this.tail.then(fn);this.tail=result.then(()=>{},()=>{});
+    return result.finally(()=>{this.pendingWrites--;release?.();});
   }
   private async commit(next:ConversationDocument,previousDurable:ConversationDocument=this.durable):Promise<void> {
     // Import preserves even previously persisted empty records, while the normal
@@ -420,11 +438,11 @@ export class ConversationRepository {
   }
   /** Explicitly confirmed local text import. One normal serialized durable
    * commit, no task admission, no credentials or model binding, no auto-send. */
-  async appendImportedText(preview:ImportTextPreview,confirmed:boolean,onProgress?:(done:number)=>void):Promise<number>{
+  async appendImportedText(preview:ImportTextPreview,confirmed:boolean,onProgress?:(done:number)=>void,beforeWrite?:()=>Promise<void>):Promise<number>{
     if(confirmed!==true)throw new Error('请先确认本地导入');
-    return this.queue(async()=>{
-      this.requireLoaded();
-      if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止正在运行的任务');
+    if(!beforeWrite&&this.hasRunningTurn())throw new Error('请先停止正在运行的任务');
+    return this.withStoredConversations(async()=>{
+      if(beforeWrite)await beforeWrite();
       const plan=planLocalTextImport(preview,this.textImportLimits);
 
       const next=this.edit(),used=new Set<string>();

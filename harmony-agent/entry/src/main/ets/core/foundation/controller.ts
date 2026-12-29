@@ -44,6 +44,7 @@ import { chatToolSteps } from '../pang/chat/chatToolSteps';
 import { failedNoticeRetryAllowed, failedNoticeRetryEligible, ordinaryFailedRetryHistory, ordinaryFailedRetryNoticeIds } from '../pang/chat/failedNoticeRetry';
 import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
 import { ConversationRepository, ConversationSummary, Conversation, ChatTurn, TurnStatus, statusLabel } from '../conversations';
+import { ImportTextPreview } from '../import/conversationPreview';
 import { BackupPort, BackupPlan } from '../pang/data/androidBackup';
 import { DraftRepository } from '../drafts';
 import { ProfileRepository, ModelProfile, modelCatalog } from '../profiles';
@@ -1137,31 +1138,63 @@ export class FoundationController {
     },false,this.voiceView().preferences.engine);
   }
   draft(text: string): void {
-    if (!this.ready||this.localSelection.active()) return;
+    if (this.restoring||!this.ready||this.localSelection.active()) return;
     this.voice.stop();
     this.ports.drafts.setMessage(this.ports.chats.selectedId, text);
     clearTimeout(this.draftTimer); this.draftTimer = setTimeout(() => { void this.flush(); }, 500);
     // Typing stays local to the composer. Streaming and the message list are not rebuilt per keystroke.
   }
-  viewport(id: string, scroll: number, followBottom: boolean): void { if (id) this.ports.drafts.setViewport(id, scroll, followBottom); }
+  viewport(id: string, scroll: number, followBottom: boolean): void { if (id&&!this.restoring) this.ports.drafts.setViewport(id, scroll, followBottom); }
   private restoring=false;
-  async applyAndroidBackup(plan:BackupPlan):Promise<void>{
-    const stack=this.navigation.linePages.snapshot();
-    if(!this.ready||this.busy||!this.ports.backup||this.runtime.active()||this.queuedHandoffs.size||
-       stack[stack.length-1]?.name!=='DataBackup')throw Error('BACKUP_BUSY');
-    this.busy=true;this.restoring=true;clearTimeout(this.draftTimer);this.changed();
+  // AgentAppState.withStoredConversations @ bc970716. On HarmonyOS the
+  // authoritative runtime and child sessions are owned by this process.
+  private checkStoredRuns():void{
+    let active:boolean;
     try{
-      await this.ports.drafts.flush();
-      if(this.runtime.active()||this.ports.chats.hasRunningTurn())throw Error('BACKUP_BUSY');
-      await this.ports.backup.apply(plan);
-      this.ports.subagents?.acceptRestore(plan.subagents);
-      for(const id of this.ports.chats.conversationIds())this.runtime.forget(id);
-      this.edits.clear();this.editAttachments.clear();this.recoveredQueue.clear();this.queueStates.clear();this.messageCache.clear();this.localSelection.clear();
-      this.ports.drafts.acceptCleared();
-      this.ports.profiles.clearSessionKeys();this.ports.profiles.document=plan.profiles;
-      this.inputVersion++;this.search='';this.modelQuery='';this.providerSearch='';
-      this.ports.chats.acceptDocument(plan.chats);
-    }finally{this.restoring=false;this.busy=false;this.changed();}
+      active=this.runtime.active()||this.queuedHandoffs.size>0||this.ports.chats.hasRunningTurn()||
+        this.ports.subagents?.hasActiveRuns()===true;
+    }catch(_){this.log('storage','backup.runtime','Runtime query failed');throw Error('BACKUP_RUNTIME');}
+    if(active)throw Error('BACKUP_ACTIVE');
+  }
+  private async prepareStoredWrite():Promise<void>{
+    this.checkStoredRuns();
+    try{await this.ports.drafts.flush();}
+    catch(_){this.log('storage','backup.flush','Persistence failed');throw Error('BACKUP_PERSISTENCE');}
+    this.checkStoredRuns();
+  }
+  private beginStoredWrite():void{
+    const stack=this.navigation.linePages.snapshot();
+    if(!this.ready||stack[stack.length-1]?.name!=='DataBackup')throw Error('BACKUP_BUSY');
+    this.checkStoredRuns();
+    if(this.busy||this.restoring)throw Error('BACKUP_PERSISTENCE');
+    this.busy=true;this.restoring=true;clearTimeout(this.draftTimer);this.changed();
+  }
+  private endStoredWrite():void{
+    this.restoring=false;this.busy=false;this.changed();
+  }
+  async appendExternalChats(preview:ImportTextPreview,progress:(done:number)=>void):Promise<number>{
+    this.beginStoredWrite();
+    try{
+      return await this.ports.chats.appendImportedText(preview,true,progress,()=>this.prepareStoredWrite());
+    }finally{this.endStoredWrite();}
+  }
+  async applyAndroidBackup(plan:BackupPlan):Promise<void>{
+    const port=this.ports.backup;
+    if(!port)throw Error('BACKUP_BUSY');
+    this.beginStoredWrite();
+    try{
+      await this.ports.chats.withStoredConversations(async()=>{
+        await this.prepareStoredWrite();
+        await port.apply(plan);
+        this.ports.subagents?.acceptRestore(plan.subagents);
+        for(const id of this.ports.chats.conversationIds())this.runtime.forget(id);
+        this.edits.clear();this.editAttachments.clear();this.recoveredQueue.clear();this.queueStates.clear();this.messageCache.clear();this.localSelection.clear();
+        this.ports.drafts.acceptCleared();
+        this.ports.profiles.clearSessionKeys();this.ports.profiles.document=plan.profiles;
+        this.inputVersion++;this.search='';this.modelQuery='';this.providerSearch='';
+        this.ports.chats.acceptDocument(plan.chats);
+      });
+    }finally{this.endStoredWrite();}
   }
   async flush(): Promise<void> {
     if(this.restoring)return;

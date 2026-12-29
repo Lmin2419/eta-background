@@ -893,3 +893,37 @@ test('an unavailable system service fails closed without a misleading password e
   await assert.rejects(decryptBackup(file,password+'!',crypto),e=>backupFailure(e)==='unlock');
   assert.deepEqual(await decryptBackup(file,password,crypto),bytes);
 });
+
+test('restore refuses child runs, unknown status, failed draft flush and concurrent writes without admitting a stale edit',async()=>{
+  const c=previewController(true);await c.initialize();
+  c.navigate('settings');c.openSettingsCategory('About');assert.equal(c.openLinePage('DataBackup'),true);
+  const h=harness(),repo=c.ports.chats,children=c.ports.subagents!,drafts=c.ports.drafts;
+  const before=repo.snapshot(),selected=repo.selectedId,flush=drafts.flush.bind(drafts),running=children.hasActiveRuns.bind(children);
+  let release=()=>{},notify=()=>{},count=0;
+  const entered=new Promise<void>(done=>{notify=done;});
+  const stalled=new Promise<void>(done=>{release=done;});
+  try{
+    c.ports.backup={choose:async()=>null,save:async()=>false,apply:async()=>{count++;notify();await stalled;}};
+    children.hasActiveRuns=()=>true;
+    await assert.rejects(c.applyAndroidBackup(h.plan()),/BACKUP_ACTIVE/);
+    children.hasActiveRuns=()=>{throw Error('unavailable');};
+    await assert.rejects(c.applyAndroidBackup(h.plan()),/BACKUP_RUNTIME/);
+    children.hasActiveRuns=running;
+    drafts.flush=async()=>{throw Error('not durable');};
+    await assert.rejects(c.applyAndroidBackup(h.plan()),/BACKUP_PERSISTENCE/);
+    drafts.flush=async()=>{await flush();children.hasActiveRuns=()=>true;};
+    await assert.rejects(c.applyAndroidBackup(h.plan()),/BACKUP_ACTIVE/);
+    children.hasActiveRuns=running;drafts.flush=flush;
+    const saving=repo.select(selected);
+    await assert.rejects(c.applyAndroidBackup(h.plan()),/BACKUP_PERSISTENCE/);
+    await saving;
+    assert.equal(count,0);assert.deepEqual(repo.snapshot(),before);
+    const pending=c.applyAndroidBackup(h.plan());
+    await entered;
+    await assert.rejects(repo.select(selected),/BACKUP_PERSISTENCE/);
+    await assert.rejects(c.applyAndroidBackup(h.plan()),/BACKUP_PERSISTENCE/);
+    assert.deepEqual(repo.snapshot(),before);release();await pending;
+    assert.equal(count,1);assert.equal(c.snapshot().busy,false);
+    await repo.select(repo.selectedId);
+  }finally{release();h.db.close();}
+});

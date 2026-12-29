@@ -113,6 +113,18 @@
       "value": "Me"
     },
     {
+      "name": "ui_misc_backup_runtime_unavailable",
+      "value": "Could not verify Agent Runtime status. Please try again later"
+    },
+    {
+      "name": "ui_misc_backup_stop_active_runs",
+      "value": "Stop running agent tasks first"
+    },
+    {
+      "name": "ui_misc_backup_wait_persistence",
+      "value": "Wait for conversations to finish saving"
+    },
+    {
       "name": "ui_misc_share",
       "value": "Share"
     },

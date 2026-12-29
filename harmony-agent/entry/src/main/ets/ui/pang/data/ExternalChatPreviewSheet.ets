@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { i18n } from '@kit.LocalizationKit';
 import { common } from '@kit.AbilityKit';
+import { backupFailure } from '../../../core/pang/data/backupFailure';
 import { FoundationController } from '../../../core/foundation/controller';
 import { ETA_TEXT_IMPORT } from '../../../core/conversations';
 import { ImportTextPreview, ImportTextConversation } from '../../../core/import/conversationPreview';
@@ -98,16 +99,19 @@ export struct ExternalChatPreviewSheet {
     this.phase='writing';this.done=0;
     try{
       const chosen=selectLocalTextImport(this.preview,Array.from(this.selected),ETA_TEXT_IMPORT);
-      const count=await this.controller.ports.chats.appendImportedText(chosen,true,(done:number)=>{
+      const count=await this.controller.appendExternalChats(chosen,(done:number)=>{
         if(this.current(ticket))this.done=done;
       });
       if(!this.current(ticket))return;
       this.release();
       this.onReceipt(count,chosen.conversations.length-count);
-    }catch(_){
+    }catch(error){
       if(!this.current(ticket))return;
       this.controller?.log('app','external.append','Write failed');
-      this.problem=$r('app.string.external_chat_import_failed');
+      const reason=backupFailure(error);
+      this.problem=reason==='active'?$r('app.string.ui_misc_backup_stop_active_runs'):
+        reason==='persistence'?$r('app.string.ui_misc_backup_wait_persistence'):
+          reason==='runtime'?$r('app.string.ui_misc_backup_runtime_unavailable'):$r('app.string.external_chat_import_failed');
       this.phase='failed';
     }
   }
