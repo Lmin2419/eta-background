@@ -605,6 +605,82 @@
       "value": "填入目前的 Wi-Fi"
     },
     {
+      "name": "storage_apply",
+      "value": "確認清理"
+    },
+    {
+      "name": "storage_cache_confirm",
+      "value": "清除超過六小時的圖片傳輸副本？"
+    },
+    {
+      "name": "storage_cache_detail",
+      "value": "即時截圖只在記憶體中。這裡統計超過六小時的圖片傳輸副本。"
+    },
+    {
+      "name": "storage_calculating",
+      "value": "正在統計…"
+    },
+    {
+      "name": "storage_clear_category",
+      "value": "清除%1$s？"
+    },
+    {
+      "name": "storage_clear_failed",
+      "value": "清理尚未完成，請查看剩餘用量。"
+    },
+    {
+      "name": "storage_clearing",
+      "value": "正在清理…"
+    },
+    {
+      "name": "storage_crashes",
+      "value": "當機記錄"
+    },
+    {
+      "name": "storage_crashes_confirm",
+      "value": "清除本機記錄的當機和應用程式無回應報告？"
+    },
+    {
+      "name": "storage_generated",
+      "value": "生成的圖片"
+    },
+    {
+      "name": "storage_generated_confirm",
+      "value": "清除應用程式內的生成原圖？對話卡片可能無法再顯示這些圖片，已存入相簿的副本會保留。"
+    },
+    {
+      "name": "storage_image_cache",
+      "value": "暫存圖片"
+    },
+    {
+      "name": "storage_logs",
+      "value": "執行記錄"
+    },
+    {
+      "name": "storage_logs_confirm",
+      "value": "清除本機的執行摘要與引擎執行記錄？"
+    },
+    {
+      "name": "storage_read_failed",
+      "value": "讀取失敗，點此重試"
+    },
+    {
+      "name": "task_evidence_clear_confirm",
+      "value": "清除完成卡片中的本機截圖和檔案證據？原始檔案會保留在裝置上。"
+    },
+    {
+      "name": "task_evidence_files",
+      "value": "任務證據"
+    },
+    {
+      "name": "task_evidence_storage",
+      "value": "空間清理"
+    },
+    {
+      "name": "task_evidence_usage",
+      "value": "%1$d 項 · %2$s"
+    },
+    {
       "name": "task_notice_failed",
       "value": "未完成"
     },

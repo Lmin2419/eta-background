@@ -198,3 +198,18 @@ test('every image settings and gallery failure has a label in all locales, not a
     }
   }
 });
+
+test('storage cleanup holds generation lock and preserves presets and originals if index commit fails',async()=>{
+ const f=fixture(),studio=f.open();await studio.load();await studio.save(openai);
+ const [item]=await studio.generate({prompt:'kept'},'owner','initial');
+ const remove=async()=>{
+   await assert.rejects(studio.generate({prompt:'other'},'owner','blocked'));
+   return async()=>{await f.port.remove(item.id);};
+ };
+ f.docs.fail=true;await assert.rejects(studio.clearGenerated(remove));
+ assert.equal(f.byId.has(item.id),true);assert.equal(studio.snapshot().gallery.length,1);
+ f.docs.fail=false;await studio.clearGenerated(remove);
+ const after=f.open();await after.load();
+ assert.equal(f.byId.has(item.id),false);assert.deepEqual(after.snapshot().gallery,[]);
+ assert.equal(after.snapshot().settings.enabled,true);assert.equal(after.snapshot().settings.hasKey,true);
+});

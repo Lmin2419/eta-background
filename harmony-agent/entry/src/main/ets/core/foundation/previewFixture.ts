@@ -19,6 +19,7 @@ import { DraftRepository } from '../drafts';
 import { ProfileRepository,SecretStorage } from '../profiles';
 import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearanceSettings';
 import { ScheduledTasks, textTaskRunner } from '../pang/tasks/scheduledTasks';
+import { previewCleanup } from '../pang/tasks/storagePreview';
 import { previewImageStudio } from '../pang/media/imagePreview';
 import { FoundationController } from './controller';
 import { ModelPresetRepository } from '../pang/model/modelPresets';
@@ -211,7 +212,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     subagents:new Subagents(memory()),
     activeSkills:new ActiveSkills(memory()),
     userSkills:new UserSkills(memory(),async()=>null),
-    images:previewImageStudio(),
+    images:previewImageStudio(),storageCleanup:previewCleanup(),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples,
       notificationsEnabled:()=>scheduleNotifications,openNotifications:async()=>{scheduleNotifications=true;}}),
     workspace:new WorkspaceFiles({

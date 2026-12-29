@@ -122,6 +122,7 @@ export interface PangSettingsAvailability {
   readonly runtimePreferences?:boolean;
   readonly defaultEffort?:boolean;
   readonly completionReview?:boolean;
+  readonly storageCleanup?:boolean;
   readonly workspace?:boolean;
 }
 export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
@@ -137,7 +138,7 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.localRoles&&(!value.linePages||!linePageForSettingRow('eta_characters')))rows.push('pang_role_title');
   if(value.harmonyEntries)rows.push('phone_ops_title','pang_probe_title','background_diagnostics_title');
   if(value.sourceLink)rows.push('ui_about_github_star_title');
-  if(value.linePages)rows.push(...linePageSettingRows().filter(row=>(row!=='capability_workspace'||value.workspace===true)&&(row!=='eta_characters'||value.localRoles===true)&&((row!=='compaction_settings_title'&&row!=='conversation_title_settings_title')||value.runtimePreferences===true)));
+  if(value.linePages)rows.push(...linePageSettingRows().filter(row=>(row!=='task_evidence_storage'||value.storageCleanup===true)&&(row!=='capability_workspace'||value.workspace===true)&&(row!=='eta_characters'||value.localRoles===true)&&((row!=='compaction_settings_title'&&row!=='conversation_title_settings_title')||value.runtimePreferences===true)));
   return rows;
 }
 
