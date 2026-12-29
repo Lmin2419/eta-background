@@ -70,7 +70,7 @@ export struct ShellPages {
     try{
       const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
       await openTaskNotificationSettings(context);
-    }catch(_){this.failed=true;}
+    }catch(_){this.failed=true;this.controller?.log('app','settings.notifications.open','');}
     finally{this.pending=false;this.refresh();}
   }
   @Builder private permissions(){

@@ -357,7 +357,7 @@ export struct PangSettingsHome {
     }else if(key==='settings_keep_screen_on'){
       TaskScreenPreference({screen:this.controller?.ports.taskScreen})
     }else if(key==='background_notifications_title'){
-      SystemNotificationPreference()
+      SystemNotificationPreference({report:(stage:string)=>{this.controller?.log('app',stage,'');}})
     }else if(key==='appearance_task_completion_alerts'){
       EtaSwitchPreference({controlId:this.state.appearance.taskCompletionAlertsEnabled?'task-alert-on':'task-alert-off',
         title:$r('app.string.appearance_task_completion_alerts'),summary:$r('app.string.appearance_task_completion_alerts_summary'),

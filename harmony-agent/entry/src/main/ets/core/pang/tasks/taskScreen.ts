@@ -25,12 +25,13 @@ export class TaskScreen {
   private applied=false;
   private pending=Promise.resolve();
   private listeners=new Set<()=>void>();
-  constructor(private storage:ProfileStorage,private apply:(enabled:boolean)=>Promise<void>){}
+  constructor(private storage:ProfileStorage,private apply:(enabled:boolean)=>Promise<void>,
+    private log:(stage:string)=>void=()=>{}){}
   observe(fn:()=>void):()=>void{this.listeners.add(fn);fn();return ()=>{this.listeners.delete(fn);};}
   private changed():void{for(const listener of this.listeners)listener();}
   async load():Promise<void>{
     try{this.mode=keepScreenMode(await this.storage.read());}
-    catch(_){this.mode='off';this.failed=true;}
+    catch(_){this.log('screen.mode.load');this.mode='off';this.failed=true;}
     this.sync();this.changed();
   }
   async choose(mode:KeepScreenMode):Promise<void>{
@@ -39,7 +40,7 @@ export class TaskScreen {
     try{
       await this.storage.write(mode);
       this.mode=mode;this.sync(true);await this.pending;
-    }catch(_){this.failed=true;}
+    }catch(_){this.log('screen.mode.save');this.failed=true;}
     finally{this.busy=false;this.changed();}
   }
   foreground(visible:boolean):void{this.visible=visible;this.sync(true);}
@@ -56,9 +57,9 @@ export class TaskScreen {
       if(this.desired!==next||this.applied===next)return;
       try{await this.apply(next);this.applied=next;}
       catch(_){
-        this.failed=true;this.changed();
+        this.log(next?'screen.window.hold':'screen.window.release');this.failed=true;this.changed();
         if(!next){
-          try{await this.apply(false);this.applied=false;}catch(_){/* Retry on the next lifecycle transition. */}
+          try{await this.apply(false);this.applied=false;}catch(_){this.log('screen.window.retry');}
         }
       }
     });

@@ -104,11 +104,12 @@ export class FoundationHost {
     const etaConversations=new EtaConversations(context);
     const mcp = createEtaMcpRepository(db,systemMcpAuthorization(context));
     const files = new WorkspaceStore(context.filesDir);
+    const taskLog=(stage:string):void=>diagnostics.record('app',stage,'');
     const taskScreen=new TaskScreen(new DatabaseDocumentStorage(db,'task_keep_screen_mode'),
-      (enabled:boolean)=>this.appearance.keepScreenOn(enabled));
+      (enabled:boolean)=>this.appearance.keepScreenOn(enabled),taskLog);
     const chatNotifications=new ChatNotifications(this.ledger,new DatabaseDocumentStorage(db,'chat_notice_enabled'),
       new ChatNoticeDriver(()=>context,(id:string)=>chats.get(id)?.title||'',(id:string)=>this.controller?.mayAlertChat(id)===true),()=>this.controller?.changed(),
-      new DatabaseDocumentStorage(db,'task_visibility'));
+      new DatabaseDocumentStorage(db,'task_visibility'),taskLog);
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
     const attachments=new ChatAttachmentStore(context);
     const evidence=new TaskEvidence(new DatabaseDocumentStorage(db,'task_evidence'),new TaskEvidenceDevice(context),uuid);

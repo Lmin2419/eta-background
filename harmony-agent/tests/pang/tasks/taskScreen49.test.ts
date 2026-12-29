@@ -66,3 +66,12 @@ test('the Android background section name finds all four registered preferences'
  assert.deepEqual(matches[0].sections[0].rows,['settings_keep_screen_on','background_notifications_title',
    'appearance_task_completion_alerts','task37_show_locked']);
 });
+
+test('failure diagnostics identify only the screen operation and never include platform error text',async()=>{
+ const logged:string[]=[];
+ const screen=new TaskScreen({read:async()=>{throw Error('private data');},write:async()=>{throw Error('private data');}},
+   async()=>{},stage=>logged.push(stage));
+ await screen.load();assert.equal(screen.mode,'off');assert.equal(screen.failed,true);
+ await screen.choose('all');assert.equal(screen.mode,'off');
+ assert.deepEqual(logged,['screen.mode.load','screen.mode.save']);
+});

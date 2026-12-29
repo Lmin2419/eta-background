@@ -51,6 +51,7 @@ export struct TaskScreenPreference {
 
 @Component
 export struct SystemNotificationPreference {
+  report:(stage:string)=>void=()=>{};
   @State private pending:boolean=false;
   @State private allowed:boolean=false;
   @State private unknown:boolean=false;
@@ -63,13 +64,13 @@ export struct SystemNotificationPreference {
   aboutToDisappear():void{this.unwatch?.();}
   private read():void{
     try{this.allowed=notificationManager.isNotificationEnabledSync();this.unknown=false;}
-    catch(_){this.unknown=true;}
+    catch(_){this.unknown=true;this.report('settings.notifications.read');}
   }
   private async manage():Promise<void>{
     if(this.pending)return;
     this.pending=true;this.failed=false;
     try{await openTaskNotificationSettings(this.getUIContext().getHostContext() as common.UIAbilityContext);}
-    catch(_){this.failed=true;}
+    catch(_){this.failed=true;this.report('settings.notifications.open');}
     finally{this.pending=false;this.read();}
   }
   build(){
