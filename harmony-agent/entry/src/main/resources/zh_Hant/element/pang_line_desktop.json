@@ -525,6 +525,10 @@
       "value": "刪除這個任務？"
     },
     {
+      "name": "desktop_schedule_deleted",
+      "value": "已刪除"
+    },
+    {
       "name": "desktop_schedule_edit",
       "value": "修改"
     },
@@ -621,12 +625,20 @@
       "value": "上次 %1$s"
     },
     {
+      "name": "desktop_schedule_last_label",
+      "value": "上次執行"
+    },
+    {
       "name": "desktop_schedule_new",
       "value": "新建任務"
     },
     {
       "name": "desktop_schedule_next",
       "value": "下次 %1$s"
+    },
+    {
+      "name": "desktop_schedule_next_label",
+      "value": "下次執行"
     },
     {
       "name": "desktop_schedule_no_sessions",
@@ -721,8 +733,20 @@
       "value": "立即執行"
     },
     {
+      "name": "desktop_schedule_run_started",
+      "value": "已發給電腦"
+    },
+    {
       "name": "desktop_schedule_running",
       "value": "正在執行"
+    },
+    {
+      "name": "desktop_schedule_saved",
+      "value": "已保存"
+    },
+    {
+      "name": "desktop_schedule_status",
+      "value": "狀態"
     },
     {
       "name": "desktop_schedule_target_new",
@@ -919,6 +943,14 @@
     {
       "name": "desktop_working_hint",
       "value": "電腦正在執行…"
+    },
+    {
+      "name": "scheduled_editor_section_content",
+      "value": "任務內容"
+    },
+    {
+      "name": "scheduled_editor_trigger_time",
+      "value": "觸發時間"
     },
     {
       "name": "speech_list_separator",

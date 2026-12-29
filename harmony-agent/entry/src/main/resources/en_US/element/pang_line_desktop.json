@@ -525,6 +525,10 @@
       "value": "Delete this task?"
     },
     {
+      "name": "desktop_schedule_deleted",
+      "value": "Deleted"
+    },
+    {
       "name": "desktop_schedule_edit",
       "value": "Edit"
     },
@@ -621,12 +625,20 @@
       "value": "Last %1$s"
     },
     {
+      "name": "desktop_schedule_last_label",
+      "value": "Last run"
+    },
+    {
       "name": "desktop_schedule_new",
       "value": "New task"
     },
     {
       "name": "desktop_schedule_next",
       "value": "Next %1$s"
+    },
+    {
+      "name": "desktop_schedule_next_label",
+      "value": "Next run"
     },
     {
       "name": "desktop_schedule_no_sessions",
@@ -721,8 +733,20 @@
       "value": "Run now"
     },
     {
+      "name": "desktop_schedule_run_started",
+      "value": "Sent to the computer"
+    },
+    {
       "name": "desktop_schedule_running",
       "value": "Running now"
+    },
+    {
+      "name": "desktop_schedule_saved",
+      "value": "Saved"
+    },
+    {
+      "name": "desktop_schedule_status",
+      "value": "Status"
     },
     {
       "name": "desktop_schedule_target_new",
@@ -919,6 +943,14 @@
     {
       "name": "desktop_working_hint",
       "value": "The computer is working…"
+    },
+    {
+      "name": "scheduled_editor_section_content",
+      "value": "Task content"
+    },
+    {
+      "name": "scheduled_editor_trigger_time",
+      "value": "Trigger time"
     },
     {
       "name": "speech_list_separator",

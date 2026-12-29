@@ -18,6 +18,7 @@ export struct DesktopControls {
   client:DesktopClient|undefined=undefined;
   @Prop modelState:DeskModelState={catalog:readCatalog(),model:null};
   @Prop sessionId:string='';
+  @Prop viewport:number=0;
   @Prop controls:DeskControls=emptyControls();
   @Prop features:string[]=[];
   @Prop usage:DeskUsage=emptyUsage();
@@ -231,6 +232,6 @@ export struct DesktopControls {
         if(this.features.includes('team')){this.teamSection()}
         DesktopUsageDetails({usage:this.usage})
       }.width('100%').padding(S.Lg).alignItems(HorizontalAlign.Start)
-    }.width('100%').height('100%').align(Alignment.Top).backgroundColor($r('app.color.pang_canvas'))
+    }.width('100%').constraintSize({maxHeight:this.viewport>0?this.viewport*0.8:undefined}).align(Alignment.Top).backgroundColor($r('app.color.pang_canvas'))
   }
 }

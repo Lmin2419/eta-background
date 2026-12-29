@@ -115,6 +115,6 @@ export struct DesktopSessionMenu {
           Text($r('app.string.desktop_err_request_failed')).fontSize(T.Footnote).fontColor($r('app.color.miuix_error'))
         }
       }.width('100%').padding(S.Lg)
-    }.width('100%').height('100%').align(Alignment.Top).backgroundColor($r('app.color.pang_canvas'))
+    }.width('100%').align(Alignment.Top).backgroundColor($r('app.color.pang_canvas'))
   }
 }
