@@ -131,3 +131,8 @@ eta_ready_all_line 原生鸿蒙无安卓 vdrive 等控制条件，不能声称�
 eta_ready_pending_line 原生鸿蒙无安卓 vdrive 等控制条件，无法计算安卓后台控制缺项。
 eta_ready_accessibility_full 安卓手机控制需要 AccessibilityService，原生鸿蒙不提供该安卓服务。
 eta_engine_not_ready 安卓 vdrive 控制引擎状态，45 号排除操作手机。
+
+# ConversationLiveTasks.kt 只接 AgentExecutionService 的 targetPackage 或 TaskPreviewRegistry 后台屏。
+eta_task_paused_user 接管安卓应用后台屏时 AgentExecutionService 暂停；45 号排除手机控制。
+eta_task_return 将安卓后台屏交回自动操作引擎；原生鸿蒙没有 TaskPreviewRegistry 手机后台屏。
+eta_task_handle 介入安卓 targetPackage 的操作任务；原生鸿蒙不接管其他应用的屏幕。
