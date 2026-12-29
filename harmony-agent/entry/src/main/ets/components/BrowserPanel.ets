@@ -4,6 +4,7 @@ import { webview } from '@kit.ArkWeb';
 import { clearBrowserData,userBrowserTarget,browserDisplayHost } from '../core/eta/browser/browserStage';
 import { preferences } from '@kit.ArkData';
 import { BrowserNavigation,BrowserPageConfirmation } from '../core/eta/browser/browserPanelState';
+import { BrowserDockTimeline,DockMode } from '../core/eta/browser/chatBrowserDock';
 import { BrowserHost } from '../platform/BrowserHost';
 import { browserAddress,browserNavigationAllowed,isExternalAppScheme } from '../core/pang/tools/chatBrowser';
 import { BrowserSites } from '../core/pang/tools/browserSites';
@@ -55,21 +56,59 @@ struct BrowserDataConfirmation {
 @Component
 export struct BrowserPanel {
   chatId:string='';
-  @Prop fullScreen:boolean=false;
+  @Prop @Watch('syncDock') fullScreen:boolean=false;
+  @Prop @Watch('syncDock') wide:boolean=false;
+  @Prop @Watch('syncDock') running:boolean=false;
+  @Prop @Watch('syncDock') reply:boolean=false;
+  @Prop @Watch('syncDock') keyboard:boolean=false;
+  @Prop @Watch('syncDock') hasAttachments:boolean=false;
+  @Prop @Watch('expand') requestOpen:number=0;
+  onDockMode:(mode:DockMode)=>void=(_mode:DockMode):void=>{};
+  @State private mode:DockMode='expanded';
+  @State private browsing:boolean=false;
+  private dock:BrowserDockTimeline=new BrowserDockTimeline();
+  private dockTimeout:number=-1;
+  private idle:boolean=false;
+  private inline():boolean{return !this.wide&&!this.fullScreen;}
+  private collapse():void{
+    this.dock.choose('collapsed');this.syncDock();
+  }
+  private expand():void{
+    this.dock.choose('expanded');this.syncDock();
+  }
+  private syncDock():void{
+    if(!this.mounted)return;
+    clearTimeout(this.dockTimeout);
+    const now=Date.now();
+    this.dock.update(this.running,this.reply,now);
+    this.browsing=this.dock.agentActive;
+    const next=this.inline()?this.dock.mode(now,this.manual,!!this.pageDialog,
+      this.keyboard&&!this.focused,this.hasAttachments&&!this.focused):'expanded';
+    if(next!==this.mode){this.mode=next;this.onDockMode(next);}
+    this.host.setPaused(this.manual||next==='hidden');
+    if(next==='hidden'&&this.dock.shouldRelease(now)){this.onClose();return;}
+    const asleep=next==='hidden'&&this.dock.shouldPause(now);
+    if(asleep!==this.idle){
+      this.idle=asleep;
+      try{if(this.idle)this.host.controller.onInactive();else this.host.controller.onActive();}catch(_){}
+    }
+    const delay=this.dock.next(now);
+    if(delay>0)this.dockTimeout=setTimeout(()=>this.syncDock(),delay);
+  }
   onFull:(active:boolean)=>void=()=>{};
   @State private manual:boolean=false;
   @State private agentUsed:boolean=false;
   @State private menuOpen:boolean=false;
   @State private committed:string='';
   @State private clearing:boolean=false;
-  @State private focused:boolean=false;
+  @State @Watch('syncDock') private focused:boolean=false;
   private clearDialog?:CustomDialogController;
   private mounted:boolean=false;
   private setManual(value:boolean):void{
     this.manual=value;this.host.setPaused(value);
   }
   private showStage(full:boolean):void{
-    this.menuOpen=false;this.setManual(full);this.onFull(full);
+    this.menuOpen=false;this.setManual(full);this.onFull(full);this.expand();
   }
   private async externalPage():Promise<void>{
     const current=this.committed;
@@ -126,7 +165,7 @@ export struct BrowserPanel {
   private pageDialog?:CustomDialogController;
   private cancelPageDialog():void{
     const dialog=this.pageDialog;
-    this.pageDialog=undefined;
+    this.pageDialog=undefined;this.syncDock();
     try{this.confirmation.dismiss();}catch(_){this.failed=true;}
     try{dialog?.close();}catch(_){this.failed=true;}
   }
@@ -140,14 +179,14 @@ export struct BrowserPanel {
       if(!request)return true;
       const answer=(accepted:boolean):void=>{
         if(this.confirmation.pending!==request)return;
-        this.pageDialog=undefined;
+        this.pageDialog=undefined;this.syncDock();
         try{this.confirmation.resolveFromUser(request,accepted);}catch(_){this.failed=true;}
       };
       this.pageDialog=new CustomDialogController({
         builder:BrowserConfirmationDialog({origin:request.origin,message:request.message,answer:answer}),
         cancel:()=>answer(false),onDidDisappear:()=>answer(false),customStyle:true,closeAnimation:{duration:0}
       });
-      this.pageDialog.open();
+      this.pageDialog.open();this.syncDock();
     }catch(_){
       this.cancelPageDialog();
       this.failed=true;
@@ -174,7 +213,11 @@ export struct BrowserPanel {
   aboutToAppear():void{
     this.mounted=true;
     this.host.activate(this.chatId,()=>this.cancelPageDialog());
-    this.host.onAgentUse=()=>{if(this.mounted)this.agentUsed=true;};
+    this.host.onAgentUse=()=>{
+      if(!this.mounted)return;
+      this.agentUsed=true;this.dock.onAgent();this.syncDock();
+    };
+    this.syncDock();
     try{
       const store=preferences.getPreferencesSync(this.getUIContext().getHostContext() as common.UIAbilityContext,{name:'pang_browser'});
       this.sites=new BrowserSites(this.chatId,{
@@ -186,7 +229,7 @@ export struct BrowserPanel {
     }catch(_){this.displaySites([]);this.shortcutsUnavailable=true;}
   }
   aboutToDisappear():void{
-    this.mounted=false;this.clearDialog?.close();this.host.onAgentUse=undefined;
+    this.mounted=false;clearTimeout(this.dockTimeout);this.clearDialog?.close();this.host.onAgentUse=undefined;
     this.host.release(this.chatId);
     this.sites=undefined;
   }
@@ -233,7 +276,7 @@ export struct BrowserPanel {
       this.committed=browserAddress(url);
       if(!this.focused)this.url=this.committed;
       if(this.sites){
-        try{this.displaySites(this.sites.visit(this.url));this.shortcutsUnavailable=false;}
+        try{this.displaySites(this.sites.visit(this.committed));this.shortcutsUnavailable=false;}
         catch(_){this.shortcutsUnavailable=true;}
       }
     }catch(_){this.failed=true;}
@@ -258,11 +301,54 @@ export struct BrowserPanel {
     }.width(48).height(48).padding(0).id(key).accessibilityText(title).onClick(action)
       .backgroundColor($r('app.color.eta_transparent'))
   }
-  build(){
+  private status():ResourceStr{
+    if(this.manual)return $r('app.string.browser_stage_user_controlling');
+    if(this.loading)return $r('app.string.tool_browser_loading',this.progress);
+    if(this.browsing)return $r('app.string.browser_stage_running');
+    return browserDisplayHost(this.committed)||$r('app.string.tool_browser_use');
+  }
+  @Builder private indicator(){
+    Stack(){
+      Row(){}.width(6).height(6).borderRadius(3)
+        .backgroundColor(this.browsing||this.loading?$r('app.color.pang_accent'):$r('app.color.pang_success'))
+      if(this.browsing||this.loading){
+        LoadingProgress().width(12).height(12).color($r('app.color.pang_accent'))
+      }
+    }.width(12).height(12)
+  }
+  @Builder private capsule(){
+    Button({type:ButtonType.Capsule}){
+      Row({space:8}){
+        Image($r('app.media.ic_rounded_language')).width(26).height(26).fillColor($r('app.color.pang_text_secondary'))
+        this.indicator()
+        Text(this.status()).fontSize(12).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).constraintSize({maxWidth:160})
+        Image($r('app.media.ic_rounded_chevron_right')).width(14).height(14).fillColor($r('app.color.pang_text_secondary'))
+      }.constraintSize({minWidth:168,maxWidth:264}).height(44).padding({left:9,right:12})
+    }.height(44).padding(0).backgroundColor($r('app.color.pang_surface_sunken'))
+      .id('browser-dock-expand').accessibilityText($r('app.string.browser_stage_expand')).onClick(()=>this.expand())
+      .gesture(PanGesture({direction:PanDirection.Vertical}).onActionEnd((e:GestureEvent)=>{if(e.offsetY< -32)this.expand();}))
+  }
+  @Builder private dockControls(){
+    Row({space:6}){
+      this.indicator()
+      Text(this.status()).fontSize(12).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+        .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1).id('browser-dock-status')
+      Button($r('app.string.browser_stage_takeover')).fontSize(13)
+        .backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary'))
+        .id('browser-dock-takeover').onClick(()=>this.showStage(true))
+      Button({type:ButtonType.Circle}){
+        Image($r('app.media.ic_rounded_chevron_right')).width(14).height(14).rotate({angle:90}).fillColor($r('app.color.pang_text_secondary'))
+      }.width(44).height(44).padding(0).backgroundColor(Color.Transparent).id('browser-dock-collapse')
+        .accessibilityText($r('app.string.browser_stage_collapse')).onClick(()=>this.collapse())
+    }.height(44).width('100%').padding({left:6})
+      .gesture(PanGesture({direction:PanDirection.Vertical}).onActionEnd((e:GestureEvent)=>{if(e.offsetY>32)this.collapse();}))
+  }
+  @Builder private page(){
     Column(){
       if(this.fullScreen){
         Row({space:8}){
-          Text($r('app.string.browser_stage_companion_title')).fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+          Text(this.manual?this.status():$r('app.string.browser_stage_companion_title')).fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
           Button(this.agentUsed?$r('app.string.browser_stage_resume_ai'):$r('app.string.action_back'))
             .constraintSize({minHeight:44}).backgroundColor($r('app.color.pang_primary_button'))
             .fontColor($r('app.color.pang_on_primary_button')).id('browser-stage-exit').onClick(()=>this.showStage(false))
@@ -366,6 +452,17 @@ export struct BrowserPanel {
             .backgroundColor($r('app.color.pang_canvas')).hitTestBehavior(HitTestMode.None)
         }
       }.layoutWeight(1).width('100%')
+      if(this.inline()){this.dockControls()}
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
+      .visibility(this.mode==='expanded'?Visibility.Visible:Visibility.None)
+  }
+  build(){
+    Stack(){
+      this.page()
+      if(this.mode==='capsule'){this.capsule()}
+    }.width('100%').height('100%').padding(this.inline()?6:0)
+      .backgroundColor(this.inline()&&this.mode==='expanded'?$r('app.color.pang_surface_raised'):$r('app.color.eta_transparent'))
+      .borderRadius(this.inline()?24:0).clip(true)
+      .margin({left:0,right:0})
   }
 }

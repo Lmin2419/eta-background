@@ -74,5 +74,9 @@
   {
     "file": "media49-browser-stage-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-browser-dock-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

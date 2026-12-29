@@ -1,0 +1,149 @@
+{
+  "name": "media49-browser-dock-in-app",
+  "page": "pages/FoundationPreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-chat-browser"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-dock-collapse",
+        "a11y": "收起为微缩胶囊"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Expanded"
+    },
+    {
+      "tap": {
+        "id": "browser-open"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-error"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "browser-dock-collapse"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-dock-expand",
+        "a11y": "展开浏览器舞台"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "browser-address"
+      }
+    },
+    {
+      "screenshot": "Capsule"
+    },
+    {
+      "tap": {
+        "id": "browser-dock-expand"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-error"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-dock-status"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Restored"
+    },
+    {
+      "tap": {
+        "id": "browser-dock-takeover"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-stage-exit"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "screenshot": "Takeover"
+    },
+    {
+      "tap": {
+        "id": "browser-stage-exit"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-dock-collapse"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "browser-close"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "browser-address"
+      }
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320
+  }
+}
