@@ -50,7 +50,7 @@ export struct MiuixScaffoldPage {
   @State private widthVp: number = S.Dp0;
   @State private barHeight: number = S.Dp0;
   @State private scrollOffset: number = S.Dp0;
-  @Builder private back() { MiuixBackButton({ onAction: this.onBack }) }
+  @Builder private back() { MiuixBackButton({ chevron:this.headlineAfterTitle,onAction: this.onBack }).translate({y:this.headlineAfterTitle?-2:0}) }
   @Builder private topBar() {
     Column() {
       Blank().height(this.topInset)
