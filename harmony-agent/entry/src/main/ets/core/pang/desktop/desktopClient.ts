@@ -15,10 +15,11 @@ import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watch
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 type Frame=DeskFrame;
 import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,addQuestion,validAnswers,questionKey} from './desktopQuestions';
+import {DesktopFailure,desktopFailure} from './desktopFailure';
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
   seq:number;kind:string;text:string;detail:string;images:string[];
-  trace?:Trace;trigger?:string;heading?:string;tools?:DisplayTool[];turn?:TurnData;hidden?:boolean;
+  failure?:DesktopFailure;trace?:Trace;trigger?:string;heading?:string;tools?:DisplayTool[];turn?:TurnData;hidden?:boolean;
   command?:string;noticeId?:string;status?:string;operation?:string;files?:string[];
   tool:string;metadata:string;truncated:boolean;failed:boolean;omitted:number;exit?:number;signal:string;
 }
@@ -46,6 +47,7 @@ function metadata(meta:Frame):string{
 export interface DeskState extends DeskModelState {
   server?:DesktopServer;rowsLoaded?:boolean;
   prefs:DesktopLinkPrefs;child?:ChildSession;hasChildren:boolean;compact:boolean;
+  failure?:DesktopFailure;searchFailure?:DesktopFailure;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
   schedules:DeskSchedule[];scheduleReady:boolean;scheduleFailed:boolean;workPaths:string[];requestError:string;
   usage:DeskUsage;controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
@@ -61,7 +63,7 @@ export interface DesktopPorts {
   read():Promise<string>;save(value:string):Promise<void>;clear():Promise<void>;
   tls():DesktopTls;codec:DesktopCodec;uuid():string;
 }
-interface Pending {quiet:boolean;done:(data:Frame|null)=>void;timer:ReturnType<typeof setTimeout>}
+interface Pending {op:string;quiet:boolean;done:(data:Frame|null)=>void;timer:ReturnType<typeof setTimeout>}
 
 function row(f:Frame):DesktopReferenceRow{
   return {id:str(f.id),title:str(f.title),workspaceId:str(f.workspaceId)||null,updatedAt:seq(f.updatedAt),
@@ -73,6 +75,7 @@ function approval(f:Frame):DeskApproval{
 }
 function message(f:Frame):DeskMessage{
   const text:string[]=[],detail:string[]=[],tools:string[]=[];
+  const failure=f.k==='turn_end'&&f.reason==='error'?desktopFailure(str(f.code),str(f.message)):undefined;
   if(f.k==='assistant'){
     for(const b of list(f.blocks)){
       if(b.type==='text')text.push(str(b.text));
@@ -87,7 +90,7 @@ function message(f:Frame):DeskMessage{
     const error=object(f.error);
     detail.push(str(f.text),str(error.reason)||str(error.code));
   }
-  else if(f.k==='turn_end'&&f.reason==='error')text.push(str(f.message));
+  else if(failure)text.push(failure.detail);
   else if(['user','trigger','notice'].includes(str(f.k)))text.push(str(f.text));
   if(Array.isArray(f.files))text.push(...f.files.map(str));
   const meta=object(f.meta),trace=['turn_start','step_start','tool_call','tool_result','assistant','turn_end'].includes(str(f.k))?traceFrame(f):undefined;
@@ -95,7 +98,7 @@ function message(f:Frame):DeskMessage{
   const trigger=f.k==='trigger'?str(f.kind)||'other':undefined;
   const display=f.k==='assistant'?list(f.blocks).filter(b=>b.type==='tool').map(describeTool):undefined;
   const command=f.k==='notice'&&['command','command_done'].includes(str(f.code))?str(f.code):undefined;
-  return {trace,hidden,trigger,tools:display,operation:str(meta.operation),files:list(meta.diffs).map(file=>str(file.path)).filter(Boolean),
+  return {failure,trace,hidden,trigger,tools:display,operation:str(meta.operation),files:list(meta.diffs).map(file=>str(file.path)).filter(Boolean),
     command,noticeId:str(f.id),status:str(f.kind),heading:str(f.summary)||str(f.name)||str(f.sender),
     seq:seq(f.seq),kind:str(f.k),text:text.join('\n').trim(),detail:detail.join('\n').trim(),
     tool:tools.join(' · '),metadata:metadata(object(f.meta)),truncated:f.truncated===true,failed:f.isError===true,
@@ -117,7 +120,7 @@ export function mergeDesktopMessages(existing:DeskMessage[],frames:Frame[]):Desk
     if(row.noticeId&&row.command==='command')lines.set(row.noticeId,row);
   }
   return all.map(row=>{
-    if(row.kind==='turn_end')return {...row,turn:turns.get(row.seq),hidden:!turns.has(row.seq)&&!row.text};
+    if(row.kind==='turn_end')return {...row,turn:turns.get(row.seq),hidden:!turns.has(row.seq)&&!row.text&&!row.failure};
     if(row.kind==='assistant'&&row.tools?.length){
       const tools=row.tools.map(tool=>{
         const result=results.get(tool.id);
@@ -153,6 +156,7 @@ export class DesktopClient {
   private turns=new Map<string,number>();
   private manual=new Set<string>();
   private followed='';
+  private lastSearch='';
   private calls=new Map<string,Pending>();
   private cursor=-1;
   private olderBefore=-1;
@@ -269,7 +273,7 @@ export class DesktopClient {
     this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
     if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
-    this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
+    this.state.failure=undefined;this.state.searchFailure=undefined;this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
     for(const call of this.calls.values()){clearTimeout(call.timer);call.done(null);}
     this.calls.clear();
   }
@@ -335,11 +339,12 @@ export class DesktopClient {
     const link=this.link;
     if(!link||(!this.state.online&&op!=='hello'))return Promise.resolve(null);
     const id=this.ports.uuid();
+    if(op==='sessions.search'){this.lastSearch=id;this.state.searchFailure=undefined;}
     return new Promise(resolve=>{
       const limit=op==='commands.run'?300000:op==='sessions.fork'?60000:['hello','ping'].includes(op)?10000:op==='workspace.bytes'?120000:['attachments.image','team.set','workspace.read'].includes(op)||op.startsWith('schedule.')?60000:
         op==='sessions.prompt'&&fields.images?120000:20000;
       const timer=setTimeout(()=>this.drop('timeout'),limit);
-      this.calls.set(id,{done:resolve,timer,quiet});
+      this.calls.set(id,{op,done:resolve,timer,quiet});
       try{
         if(!link.send(JSON.stringify({id,op,...fields}))){
           clearTimeout(timer);this.calls.delete(id);this.state.error='large';resolve(null);this.emit();
@@ -561,12 +566,16 @@ export class DesktopClient {
     if(!response)return '';
     const id=str(response.sessionId);
     if(id)void this.refresh();
+    else{
+      this.state.error='request';this.state.requestError='session-create/no-id';
+      this.state.failure=desktopFailure(this.state.requestError,'');this.emit();
+    }
     return id;
   }
   private async mutate(op:string,fields:Frame):Promise<Frame|null>{
     const s=this.state;
     if(s.pending||!s.online)return null;
-    s.pending=true;s.error='';s.requestError='';this.emit();
+    s.pending=true;s.error='';s.requestError='';s.failure=undefined;this.emit();
     const version=this.generation;
     const data=await this.call(op,fields);
     if(this.state!==s||this.generation!==version)return null;
@@ -779,7 +788,7 @@ export class DesktopClient {
     if(!current||JSON.stringify(current)!==JSON.stringify(target))return 'closed';
     if(!this.can('questions')||s.pending||!validAnswers(current,answers))return 'error';
     const reply=answers.map(a=>({id:a.id,selected:a.selected.slice(),custom:a.custom?.trim()||undefined}));
-    s.pending=true;s.error='';s.requestError='';this.emit();
+    s.pending=true;s.error='';s.requestError='';s.failure=undefined;this.emit();
     const response=current.questionId?
       await this.call('question.answer',{questionId:current.questionId,answers:reply}):
       await this.call('question.reply',{sessionId:current.sessionId,callId:current.callId,answers:reply});
@@ -841,7 +850,12 @@ export class DesktopClient {
       const key=str(frame.id),call=this.calls.get(key);
       if(!call)return;
       clearTimeout(call.timer);this.calls.delete(key);
-      if(!frame.ok&&!call.quiet){s.error='request';s.requestError=str(object(frame.error).code);}
+      if(!frame.ok){
+        const error=object(frame.error),code=str(error.code),failure=desktopFailure(code,str(error.message));
+        if(!call.quiet){
+          s.error='request';s.requestError=code;s.failure=failure;
+        }else if(call.op==='sessions.search'&&this.lastSearch===key)s.searchFailure=failure;
+      }
       call.done(frame.ok?object(frame.data):null);this.emit();return;
     }
     if(frame.t==='tunnel'&&s.server){s.server={...s.server,tunnel:desktopTunnel(frame)};this.emit();return;}

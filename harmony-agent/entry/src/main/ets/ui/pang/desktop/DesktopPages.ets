@@ -20,6 +20,7 @@ import { DesktopSessionMenu } from './DesktopSessionMenu';
 import { conversationTimeLabel } from '../../../core/eta/conversationDrawer';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
+import { DesktopFailureDetails } from './DesktopFailureDetails';
 import { DesktopAskCard } from './DesktopQuestionSheet';
 import { DesktopQuestion,questionKey } from '../../../core/pang/desktop/desktopQuestions';
 import { DesktopPairingCard } from './DesktopPairingCard';
@@ -215,6 +216,10 @@ export struct DesktopPages {
       .accessibilityText($r('app.string.desktop_settings_title')).id('desktop-settings').onClick(()=>this.configure())
   }
   @Builder private status(){
+    if(this.desk.error==='request'&&this.desk.failure&&(this.desk.failure.hint||this.desk.failure.detail)){
+      DesktopFailureDetails({failure:this.desk.failure,canChoose:this.name==='DesktopChat'&&!!this.desk.catalog.groups.length,
+        choose:()=>{this.showControls=true;}})
+    }
     Row({space:S.Sm}){
       Row().width(8).height(8).borderRadius(4).backgroundColor(this.desk.online?$r('app.color.pang_accent'):$r('app.color.pang_text_tertiary'))
       Text(this.statusLabel()).layoutWeight(1).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-status')
@@ -338,6 +343,7 @@ export struct DesktopPages {
   @Builder private grouped(){
     if(this.projected.searching){
       if(this.searchState.failed){
+        if(this.desk.searchFailure){DesktopFailureDetails({failure:this.desk.searchFailure})}
         Row({space:S.Sm}){
           Text($r('app.string.desktop_err_request_failed')).fontSize(T.Footnote).fontColor($r('app.color.miuix_error')).layoutWeight(1)
           Button($r('app.string.action_retry')).id('desktop-search-retry').constraintSize({minHeight:S.MinTouchTarget})
@@ -457,7 +463,9 @@ export struct DesktopPages {
         DesktopTurn({turn:item.turn,sequence:item.seq,canFork:!this.desk.child&&this.desk.features.includes('fork')&&this.desk.online&&!this.busySession,
           fork:(at:number)=>{void this.fork(at);}})
       }
-      if(item.text&&item.command!=='command'&&item.text!==item.heading){
+      if(item.failure){
+        DesktopFailureDetails({failure:item.failure,turn:true,canChoose:!!this.desk.catalog.groups.length,choose:()=>{this.showControls=true;}})
+      }else if(item.text&&item.command!=='command'&&item.text!==item.heading){
         Text(item.text).fontSize(T.Body).lineHeight(T.BodyLineHeight).fontColor($r('app.color.pang_text_primary'))
           .copyOption(CopyOptions.InApp).padding(S.Md).borderRadius(R.Md)
           .backgroundColor(item.kind==='user'?$r('app.color.pang_surface_sunken'):$r('app.color.pang_canvas'))

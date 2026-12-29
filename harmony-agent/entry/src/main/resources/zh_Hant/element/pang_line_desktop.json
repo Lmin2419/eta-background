@@ -1,6 +1,62 @@
 {
   "string": [
     {
+      "name": "desk37_choose",
+      "value": "選擇模型"
+    },
+    {
+      "name": "desk37_copy",
+      "value": "複製詳情"
+    },
+    {
+      "name": "desk37_details",
+      "value": "電腦傳回的詳情"
+    },
+    {
+      "name": "desk37_model",
+      "value": "此模型無法使用。請在本對話另選模型，或檢查電腦 DSH 的服務商設定。"
+    },
+    {
+      "name": "desk37_need_key",
+      "value": "此模型需要金鑰。可在電腦 DSH 的模型服務商設定中填寫，或選擇帳號可用的模型。"
+    },
+    {
+      "name": "desk37_preset",
+      "value": "工作模式無法使用。請檢查電腦 DSH 的 Agent 預設或選擇其他工作模式。"
+    },
+    {
+      "name": "desk37_search",
+      "value": "電腦上沒有開啟對話搜尋，仍可按標題尋找。"
+    },
+    {
+      "name": "desk37_workspace",
+      "value": "找不到工作區目錄。請在電腦上重新開啟工作區，然後重新整理清單。"
+    },
+    {
+      "name": "desk39_duplicate_host",
+      "value": "電腦連線已被占用。請檢查是否有另一個 DSH 程序正在執行。"
+    },
+    {
+      "name": "desk39_host_ready",
+      "value": "電腦服務尚未就緒。請檢查 DSH 外掛，等候啟動完成。"
+    },
+    {
+      "name": "desk39_login",
+      "value": "請先在電腦上登入 DSH，再試一次。"
+    },
+    {
+      "name": "desk39_missing_session",
+      "value": "電腦沒有傳回新對話。請先重新整理清單，再嘗試新增。"
+    },
+    {
+      "name": "desk39_rate_limit",
+      "value": "電腦端模型服務達到限流，稍後再試，或檢查電腦上的 DSH 模型服務。"
+    },
+    {
+      "name": "desk39_workspace_moved_unconfirmed",
+      "value": "這個工作區的資料夾可能搬過家了，對話可能已經建立。請先在電腦上找到該對話，不要重複新增。"
+    },
+    {
       "name": "desktop_action_branch_latest",
       "value": "分支工作階段"
     },
@@ -719,6 +775,10 @@
     {
       "name": "desktop_retry",
       "value": "重試"
+    },
+    {
+      "name": "desktop_retry_title",
+      "value": "上一輪出錯了"
     },
     {
       "name": "desktop_running",

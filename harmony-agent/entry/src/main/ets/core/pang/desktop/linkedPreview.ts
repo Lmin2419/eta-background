@@ -11,6 +11,7 @@ import { desktopReferenceRows,desktopReferenceWorkspaces,DesktopReferenceRow } f
 import { DeskDirectory, DeskLedger, DeskPreview, directory, emptyUsage, readLedger, usageProjection,
   workspacePreview } from './desktopInspect';
 import { DeskDraft, DeskHistory, DeskSchedule, checkDraft, readHistory, readSchedule } from './desktopSchedules';
+import {desktopFailure} from './desktopFailure';
 import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,validAnswers,questionKey} from './desktopQuestions';
 import { DeskControls, DeskFrame, DeskJobOutput, emptyControls, object, projectControls } from './desktopControls';
 import { DeskQueued,desktopQueue } from './desktopQueue';
@@ -60,6 +61,8 @@ class LinkedPreview extends DesktopClient {
         questions:[{id:'name',question:'这份文件怎么命名？'}]}]});
       this.view.rows=this.view.rows.map(row=>row.id==='s1'?{...row,busy:false}:row);
       this.threads.set('s1',mergeDesktopMessages([],list(chatExample.items)));
+      this.threads.set('s2',[itemMessage(1,'user','帮我检查构建记录。'),
+        {...itemMessage(2,'turn_end','rate limited: try again later'),failure:desktopFailure('','rate limited: try again later')}]);
       this.threads.set('c9',[itemMessage(1,'assistant','检查注册页 已完成')]);
       // DesktopScreensRenderTest.kt / deskSchedules. Use the local date so
       // the fixture preserves the screenshot's relative day across time zones.
