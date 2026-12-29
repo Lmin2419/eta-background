@@ -78,5 +78,9 @@
   {
     "file": "data49-external-chat.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data49-diagnostics.json",
+    "page": "pages/FoundationPreview"
   }
 ]
