@@ -138,5 +138,9 @@
   {
     "file": "model49-detail-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model49-gallery.json",
+    "page": "pages/PangModelGallery49"
   }
 ]
