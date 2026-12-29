@@ -21,6 +21,10 @@
       "value": "This model needs an API key. Add one in DSH Providers on the computer or select an account model."
     },
     {
+      "name": "desk37_plugin",
+      "value": "Update dsh-bridge on the computer to use this feature. Quit DSH, run the desktop plugin installer, then reopen DSH."
+    },
+    {
       "name": "desk37_preset",
       "value": "Check the agent preset in DSH on the computer or choose another preset."
     },
@@ -61,8 +65,16 @@
       "value": "The computer has not replied. Refresh the list before trying again."
     },
     {
+      "name": "desk39_workspace_moved",
+      "value": "This workspace folder has moved. Add it again on the computer to group new conversations together."
+    },
+    {
       "name": "desk39_workspace_moved_unconfirmed",
       "value": "This workspace folder may have moved and the conversation may already exist. Find it on the computer before creating another."
+    },
+    {
+      "name": "desk39_workspace_moved_unsent",
+      "value": "This workspace folder has moved. The new conversation is open; the previous message was not sent. Add it again on the computer to group new conversations."
     },
     {
       "name": "desktop_action_branch_latest",
@@ -87,6 +99,10 @@
     {
       "name": "desktop_action_export_summary",
       "value": "Save the whole session, including earlier history, as a file"
+    },
+    {
+      "name": "desktop_action_unsupported",
+      "value": "Not available for computer sessions yet"
     },
     {
       "name": "desktop_address",
@@ -131,6 +147,14 @@
     {
       "name": "desktop_attachment",
       "value": "Attachment"
+    },
+    {
+      "name": "desktop_attachments_unsupported",
+      "value": "Desktop sessions accept images only"
+    },
+    {
+      "name": "desktop_branch_files_not_resent",
+      "value": "Attached files weren't sent again. Add them in the new branch if you need them."
     },
     {
       "name": "desktop_branched",
@@ -207,6 +231,10 @@
     {
       "name": "desktop_context_messages",
       "value": "Messages"
+    },
+    {
+      "name": "desktop_context_none",
+      "value": "No data yet"
     },
     {
       "name": "desktop_context_note",
@@ -425,6 +453,10 @@
       "value": "Search file names"
     },
     {
+      "name": "desktop_files_summary",
+      "value": "Browse and preview the workspace"
+    },
+    {
       "name": "desktop_files_title",
       "value": "Files"
     },
@@ -605,6 +637,10 @@
       "value": "Scheduled"
     },
     {
+      "name": "desktop_ledger_summary",
+      "value": "Time and tokens per round"
+    },
+    {
       "name": "desktop_ledger_title",
       "value": "Timing"
     },
@@ -631,6 +667,14 @@
     {
       "name": "desktop_link_connected",
       "value": "Connected to computer"
+    },
+    {
+      "name": "desktop_link_disabled",
+      "value": "Computer sync is off"
+    },
+    {
+      "name": "desktop_link_disabled_summary",
+      "value": "The phone does not connect to the computer until you turn it on"
     },
     {
       "name": "desktop_link_enable",
@@ -841,6 +885,10 @@
       "value": "Update the dsh-bridge plugin on the computer to %1$s or later: run git pull in the repository, then restart DSH."
     },
     {
+      "name": "desktop_plugin_update_needed",
+      "value": "Update the dsh-bridge plugin on the computer to 0.6.0 to use this."
+    },
+    {
       "name": "desktop_preset_cordis",
       "value": "Creator mode"
     },
@@ -919,6 +967,10 @@
     {
       "name": "desktop_question_title",
       "value": "The Agent Is Asking"
+    },
+    {
+      "name": "desktop_reask_unavailable",
+      "value": "This turn wasn't started by your message, so it can't be answered again."
     },
     {
       "name": "desktop_refresh",
