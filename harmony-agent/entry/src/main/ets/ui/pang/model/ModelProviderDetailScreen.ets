@@ -194,12 +194,12 @@ export struct ModelProviderDetailScreen {
     }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp12})
   }
   @Builder private config(){Column(){
-    ProviderSection({titleSize:F.Footnote1,title:$r('app.string.ui_connection_configuration_7d057b'),content:() => { this.connection(); }})
+    ProviderSection({formCaption:true,title:$r('app.string.ui_connection_configuration_7d057b'),content:() => { this.connection(); }})
     ProviderHeadersEditor({state:this.state,controller:this.controller})
-    ProviderSection({titleSize:F.Footnote1,title:$r('app.string.provider_i18n_custom_body'),content:()=>{
+    ProviderSection({formCaption:true,title:$r('app.string.provider_i18n_custom_body'),content:()=>{
       this.requestBody()
     }})
-    ProviderSection({titleSize:F.Footnote1,title:$r('app.string.ui_preferences_and_strategies_2abd3c'),content:() => { this.preferences(); }})
+    ProviderSection({formCaption:true,title:$r('app.string.ui_preferences_and_strategies_2abd3c'),content:() => { this.preferences(); }})
     if(this.state.editor.draft.id){this.savedActions()}else{this.status()}
     Blank().height(S.Dp24)
   }.width('100%')}
@@ -214,12 +214,12 @@ export struct ModelProviderDetailScreen {
         Text($r('app.string.page_configuration_d7d7ce')).fontSize(this.providerText(S.Dp15)).lineHeight(S.Dp20).fontWeight(FontWeight.Medium)
           .fontColor(this.highlighted('config')?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
       }.layoutWeight(1).backgroundColor(this.highlighted('config')?$r('app.color.pang_tools_segment_selection'):$r('app.color.eta_transparent'))
-        .constraintSize({minHeight:S.Dp38}).padding({top:S.Dp6,bottom:S.Dp4}).id('provider-config-tab').onClick(()=>this.controller?.editor.tab('config'))
+        .constraintSize({minHeight:S.Dp38}).padding({top:S.Dp5,bottom:S.Dp5}).id('provider-config-tab').onClick(()=>this.controller?.editor.tab('config'))
       Button({type:ButtonType.Capsule}){
         Text($r('app.string.page_model_98fd0c')).fontSize(this.providerText(S.Dp15)).lineHeight(S.Dp20).fontWeight(FontWeight.Medium)
           .fontColor(this.highlighted('models')?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
       }.layoutWeight(1).backgroundColor(this.highlighted('models')?$r('app.color.pang_tools_segment_selection'):$r('app.color.eta_transparent'))
-        .constraintSize({minHeight:S.Dp38}).padding({top:S.Dp6,bottom:S.Dp4}).id('provider-models-tab').onClick(()=>this.controller?.editor.tab('models'))
+        .constraintSize({minHeight:S.Dp38}).padding({top:S.Dp5,bottom:S.Dp5}).id('provider-models-tab').onClick(()=>this.controller?.editor.tab('models'))
     }.width('100%').borderRadius(S.Dp28).padding(S.Dp3).backgroundColor($r('app.color.pang_control_fill'))
       .id('provider-tabs')
       .onAreaChange((_old:Area,area:Area)=>{this.tabWidth=Number(area.width);})

@@ -15,3 +15,9 @@ export function providerTextFp(base:number, doubled:number, scale:number):number
   if (scale >= 2) return doubled / 2;
   return (base * 1.3 + (doubled - base * 1.3) * (scale - 1.3) / 0.7) / scale;
 }
+
+// The larger caption keeps air above it and below it when the adjoining
+// form fields switch from horizontal to stacked labels. Do not touch phone rows.
+export function providerCaptionInset(scale:number):number {
+  return Number.isFinite(scale) ? 8 * Math.max(0,scale-1.3) / 0.7 : 0;
+}

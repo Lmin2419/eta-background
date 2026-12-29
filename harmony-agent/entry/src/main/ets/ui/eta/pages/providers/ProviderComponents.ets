@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderComponents.kt,
 // ModelProviderDetailScreen.kt @ 3b1794d. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { providerTextFp, providerCaptionInset } from '../../../../core/pang/model/providerSizing';
 import { TypedText } from '../../../../core/eta/typedText';
 import { EtaComponentSizes as S, EtaPageDefaults as P, MiuixFontSizes as F } from '../../../../core/eta/tokens';
 import { EmptyEtaSlot } from '../../components/EtaCard';
@@ -10,9 +11,23 @@ import { TopBarBackdrop } from '../../components/TopBarBackdrop';
 import { modelBrandResource } from '../../components/ModelBrandResources';
 @Component
 export struct ProviderSection {
-  @Prop titleSize:number=F.Subtitle;
+  @Prop formCaption:boolean=false;
   @Prop title:ResourceStr='';@BuilderParam content:()=>void=EmptyEtaSlot;
-  build(){Column(){if(this.title!==''){EtaPreferenceGroupTitle({title:this.title,titleSize:this.titleSize})}EtaPreferenceGroup({content:() => { this.content(); }})}.width('100%')}
+  private fontScale():number{
+    const ui=this.getUIContext();
+    return ui.px2vp(ui.fp2px(F.Footnote1))/F.Footnote1;
+  }
+  private captionInset():number{return this.formCaption?providerCaptionInset(this.fontScale()):0;}
+  private captionSize():number{return this.formCaption?providerTextFp(F.Footnote1,25,this.fontScale()):F.Subtitle;}
+  build(){
+    Column(){
+      if(this.title!==''){
+        EtaPreferenceGroupTitle({title:this.title,titleSize:this.captionSize()})
+          .padding({top:this.captionInset()/4,bottom:this.captionInset()*3/4})
+      }
+      EtaPreferenceGroup({content:() => { this.content(); }})
+    }.width('100%')
+  }
 }
 @Component
 export struct ProviderBrandIcon {

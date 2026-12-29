@@ -34,9 +34,9 @@ export struct ProviderConnectionFields {
     }
     if(this.state.editor.busy)this.reveal=false;
   }
-  private fieldSize():number{
+  private fieldSize(base:number=F.Body1):number{
     const ui=this.getUIContext();
-    return providerTextFp(F.Body1,27,ui.px2vp(ui.fp2px(F.Body1))/F.Body1);
+    return providerTextFp(base,base===F.Footnote1?25:27,ui.px2vp(ui.fp2px(base))/base);
   }
   private options():ProviderWireOption[]{
     return providerWireOptions(this.state.editor.draft.isBuiltIn===true,this.state.editor.draft.protocol||'chat_completions');
@@ -95,7 +95,7 @@ export struct ProviderConnectionFields {
   @Builder private name(){
     Column(){
       if(this.stacked()){
-        Text($r('app.string.ui_name_1be7ae')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
+        Text($r('app.string.ui_name_1be7ae')).fontSize(this.fieldSize(F.Footnote1)).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
       }
       Row({space:this.stacked()?S.Dp0:S.Dp8}){
         if(!this.stacked()){
@@ -121,7 +121,7 @@ export struct ProviderConnectionFields {
           onSelectedIndexChange:(index:number)=>this.choose(index)})
       }
       Column(){
-        Text($r('app.string.eta_provider_base_url')).width('100%').fontSize(F.Footnote1)
+        Text($r('app.string.eta_provider_base_url')).width('100%').fontSize(this.fieldSize(F.Footnote1))
           .fontColor($r('app.color.miuix_on_surface_variant_summary'))
         Row(){
           TextArea({text:this.typedUrl.show(this.state.editor.draft.baseUrl),placeholder:'https://'}).fontSize(this.fieldSize())
@@ -137,7 +137,7 @@ export struct ProviderConnectionFields {
             .margin({bottom:S.Dp8})
         }
         if(this.addressIssue()){
-          Text(this.addressIssue()!).id('provider-address-error').fontSize(F.Footnote1)
+          Text(this.addressIssue()!).id('provider-address-error').fontSize(this.fieldSize(F.Footnote1))
             .fontColor($r('app.color.miuix_error')).width('100%')
         }
         if(!this.state.editor.draft.baseUrl.trim()){
@@ -146,7 +146,7 @@ export struct ProviderConnectionFields {
         }
         Divider().color($r('app.color.eta_preference_divider'))
         if(this.stacked()){
-          Text($r('app.string.eta_provider_api_key')).width('100%').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          Text($r('app.string.eta_provider_api_key')).width('100%').fontSize(this.fieldSize(F.Footnote1)).fontColor($r('app.color.miuix_on_surface_variant_summary'))
             .id(this.state.editor.draft.apiKey?'provider-key-present':'provider-key-empty').margin({top:S.Dp6})
         }
         Row({space:this.stacked()?S.Dp0:S.Dp8}){
@@ -171,7 +171,7 @@ export struct ProviderConnectionFields {
         if(this.state.editor.draft.geminiVertex){
           Divider().color($r('app.color.eta_preference_divider'))
           if(this.stacked()){
-            Text($r('app.string.provider_vertex_project_label')).width('100%').fontSize(F.Footnote1).margin({top:S.Dp6})
+            Text($r('app.string.provider_vertex_project_label')).width('100%').fontSize(this.fieldSize(F.Footnote1)).margin({top:S.Dp6})
               .fontColor($r('app.color.miuix_on_surface_variant_summary'))
           }
           Row({space:this.stacked()?S.Dp0:S.Dp8}){
@@ -186,7 +186,7 @@ export struct ProviderConnectionFields {
           }.width('100%').constraintSize({minHeight:S.Dp48}).margin({bottom:this.stacked()?S.Dp6:S.Dp0})
           Divider().color($r('app.color.eta_preference_divider'))
           if(this.stacked()){
-            Text('Location').width('100%').fontSize(F.Footnote1).margin({top:S.Dp6})
+            Text('Location').width('100%').fontSize(this.fieldSize(F.Footnote1)).margin({top:S.Dp6})
               .fontColor($r('app.color.miuix_on_surface_variant_summary'))
           }
           Row({space:this.stacked()?S.Dp0:S.Dp8}){
