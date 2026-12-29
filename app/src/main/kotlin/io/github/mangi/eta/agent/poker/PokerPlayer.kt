@@ -83,6 +83,8 @@ internal class PokerPlayer(
         var view: View? = null
         var fold: TableBox? = null
         var viewedAt = 0L
+        /** 筹码是 0、手里也没牌，从什么时候开始的。 */
+        var brokeAt = 0L
         while (true) {
             currentCoroutineContext().ensureActive()
             val began = clock()
@@ -105,6 +107,8 @@ internal class PokerPlayer(
             if (table.onTable) seenTableAt = read
             val content = listOf(table.hole, table.board, table.pot, table.toCall, table.stack, table.opponents)
             if (content != seen) { seen = content; movedAt = read }
+            val broke = table.onTable && table.hole.isEmpty() && score.stack == 0
+            if (!broke) brokeAt = 0L else if (brokeAt == 0L) brokeAt = read
             when {
                 table.nextHand != null -> { tap(table.nextHand); pause(LOBBY_MS) }
                 table.myTurn && table.hole.size == 2 -> {
@@ -119,6 +123,13 @@ internal class PokerPlayer(
                         lobbyAt = read + LOADING_MS
                         newGame()
                     }
+                }
+                // 输光了，电脑还会自己接着打好几分钟：离桌，回菜单重开一局。
+                broke && read - brokeAt > BROKE_MS -> if (read >= lobbyAt) {
+                    lobbyAt = read + LOBBY_MS
+                    val sure = view.again
+                    tap(sure ?: PokerControls.door(view.frame))
+                    if (sure != null) newGame()
                 }
                 read >= lobbyAt -> {
                     lobbyAt = read + LOBBY_MS
@@ -202,6 +213,8 @@ internal class PokerPlayer(
         const val GLANCE_MS = 700L
         const val SIZE_MS = 90L
         const val LOBBY_MS = 900L
+        /** 一手打完停 5.5 秒才发下一手；过了这么久还没牌，才算真的出局。 */
+        const val BROKE_MS = 8_000L
         const val LOADING_MS = 3_000L
         const val TAP_WAIT_MS = 1_500L
         const val UNSURE_MS = 1_300L
@@ -221,6 +234,9 @@ internal object PokerControls {
         // 小按钮高 26，下面隔着 7 才是大按钮。
         return TableBox((left * s).toInt(), (top - 33 * s).toInt(), ((left + width) * s).toInt(), (top - 7 * s).toInt())
     }
+
+    /** 左上角的门：离开牌桌，游戏会再问一次，样子和「一局结束」的弹窗一样，右边是离开。 */
+    fun door(frame: TableFrame) = (38 * frame.scale).toInt().let { TableBox(0, 0, it, it) }
 
     fun allIn(frame: TableFrame, table: PokerTable) = row(frame, table, 134f, 52f)
 

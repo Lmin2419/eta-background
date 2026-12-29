@@ -116,6 +116,35 @@ class PokerPlayerTest {
         assertEquals(listOf(2, 1000), scores.last().let { listOf(it.games, it.stack) })
     }
 
+    /** 输光以后电脑还会接着打：不干等，离桌、确认、从菜单重开一局。刚全下、牌还没发完时不能走。 */
+    @Test fun leavesTheTableOnceBrokeAndStartsOver() {
+        val menu = PokerPicture().menu()
+        for (row in 0..5) menu.button(30f, 380f + row * 56, 350f)
+        val asking = PokerPicture().pot(60, 0).finished()
+        val desk = Desk(PokerPicture().hole("9s 9d").pot(900, 0).stack(0))
+        desk.onTap = { x, y ->
+            desk.picture = when {
+                desk.picture === asking -> { assertTrue(x > 412); menu }
+                desk.picture === menu -> PokerPicture().hole("9s 9d").pot(30, 0).stack(5000)
+                else -> { assertTrue(x < 76 && y < 76); asking }
+            }
+        }
+        val scores = mutableListOf<PokerScore>()
+        play(desk, 25_000, scores) { now ->
+            if (now < 14_000) assertTrue(desk.taps.isEmpty())
+            if (now in 6_000..13_000) desk.picture = PokerPicture().pot(30 + now.toInt(), 0)
+        }
+        assertEquals(3, desk.taps.size)
+        assertEquals(listOf(2, 5000), scores.last().let { listOf(it.games, it.stack) })
+    }
+
+    /** 弃牌以后手牌也认不出来，但筹码不是 0：接着等，不能离桌。 */
+    @Test fun staysAtTheTableAfterFolding() {
+        val desk = Desk(PokerPicture().hole("9s 9d").pot(900, 0).stack(500))
+        play(desk, 30_000) { now -> if (now > 2_000) desk.picture = PokerPicture().pot(30 + now.toInt(), 0) }
+        assertTrue(desk.taps.isEmpty())
+    }
+
     @Test fun stopsTheMomentTheGameIsOnline() = stopsWith(PokerTrouble.NETWORK, Desk(PokerPicture().pot(30, 0)).apply { online = true })
 
     @Test fun givesUpWhenNoTableCanBeFound() = stopsWith(PokerTrouble.LOST, Desk(PokerPicture().menu()))
