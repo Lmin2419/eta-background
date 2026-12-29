@@ -1,4 +1,5 @@
 [
+  {"file":"task50-parameters.json","page":"pages/FoundationPreview"},
   {"file":"task49-saved-menu.json","page":"pages/FoundationPreview"},
   {"file":"task49-startup-notice.json","page":"pages/PangStartupNoticePreview"},
   {"file":"task49-settings-rows.json","page":"pages/FoundationPreview"},
