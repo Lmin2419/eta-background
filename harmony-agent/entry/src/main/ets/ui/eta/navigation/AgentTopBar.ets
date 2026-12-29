@@ -1,7 +1,7 @@
-import { ChatFindHeader } from '../../pang/chat/ChatFind';
-import { ChatFindView } from '../../../core/pang/chat/chatFind';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ChatFindHeader } from '../../pang/chat/ChatFind';
+import { ChatFindView } from '../../../core/pang/chat/chatFind';
 import { FoundationController } from '../../../core/foundation/controller';
 import { AppRouteName } from '../../../core/eta/routes';
 import { AgentContextUsageUi } from '../../../core/eta/modelPicker';

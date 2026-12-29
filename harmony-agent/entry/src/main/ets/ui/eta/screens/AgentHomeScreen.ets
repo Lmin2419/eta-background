@@ -1,7 +1,7 @@
-import { ChatFindControls } from '../../pang/chat/ChatFind';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/home/AgentHomeScreen.kt,
 // ui/components/AgentChatBody.kt (EmptyChatState/SuggestionCard) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ChatFindControls } from '../../pang/chat/ChatFind';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { homeGreetingPeriod } from '../../../core/eta/homeGreeting';

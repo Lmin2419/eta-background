@@ -39,3 +39,7 @@
 - `components/HomeConversationTopBar.kt` 标题可在回复中选择下一轮模型，当前请求和历史仍保留原模型。提交成功才提示切换，未选、压缩锁定、下轮生效分别展示。输入框在无预设时依旧遵守 `titleModelPicker.test.ts` 的活动期禁用约束。
 - `chat49-model-next-turn` 从首页走回复、打开标题、选模型、显示下一轮、完成后消除标记、留草稿、重开会话。原场景 90 也通过。新增预览和装机假服务使用同一条延迟回复，不改旧场景时序。
 - `missing-rows.py` 此文件 3 → 0。19 条单测和类型检查通过，独立重建仓库后实测下一条请求使用新模型、首条请求未变化。
+
+- 39d9c8beb 的云检任务 162392987752 发现查找入口的两处新增 import 位于来源声明之前，触发 `componentContracts.test.ts`。
+- 将 `AgentTopBar.ets` 和 `AgentHomeScreen.ets` 的来源和版权声明恢复到首行区块，不改查找逻辑。
+- 原文件 3 条契约测试原样通过，推送复跑云检。
