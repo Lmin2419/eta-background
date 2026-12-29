@@ -137,6 +137,34 @@
       "value": "%1$s of %2$s (%3$d%%)"
     },
     {
+      "name": "desktop_diag_dsh",
+      "value": "DSH %1$s"
+    },
+    {
+      "name": "desktop_diag_dsh_legacy",
+      "value": "DSH (version unknown, older interface)"
+    },
+    {
+      "name": "desktop_diag_node_warning",
+      "value": "The plugin is not running inside the desktop app, so the list may differ from the desktop. Reinstall it with deploy/desktop/install-plugin.ps1."
+    },
+    {
+      "name": "desktop_diag_plugin",
+      "value": "Computer: dsh-bridge %1$s · %2$s"
+    },
+    {
+      "name": "desktop_diag_plugin_outdated",
+      "value": "Update the computer plugin to 0.4.0 or later for live queue, titles and history on this DSH version."
+    },
+    {
+      "name": "desktop_diag_sessions",
+      "value": "%1$d sessions · %2$d archived · %3$d blank drafts hidden"
+    },
+    {
+      "name": "desktop_diag_tunnel",
+      "value": "Tunnel: %1$s"
+    },
+    {
       "name": "desktop_diff_truncated",
       "value": "Too many changes; showing part of them"
     },
@@ -421,8 +449,16 @@
       "value": "Connected to computer"
     },
     {
+      "name": "desktop_link_enable",
+      "value": "Turn on"
+    },
+    {
       "name": "desktop_link_remind_approval",
       "value": "Needs approval"
+    },
+    {
+      "name": "desktop_link_remind_completed",
+      "value": "Task finished"
     },
     {
       "name": "desktop_link_remind_error",
@@ -431,6 +467,18 @@
     {
       "name": "desktop_link_remind_question",
       "value": "Agent asks a question"
+    },
+    {
+      "name": "desktop_link_reminders_title",
+      "value": "Reminders"
+    },
+    {
+      "name": "desktop_link_sound",
+      "value": "Sound and vibration"
+    },
+    {
+      "name": "desktop_link_switch",
+      "value": "Computer sync"
     },
     {
       "name": "desktop_load_older",
@@ -467,6 +515,14 @@
     {
       "name": "desktop_new_session_in",
       "value": "New session in %1$s"
+    },
+    {
+      "name": "desktop_notice_quiet",
+      "value": "Quiet"
+    },
+    {
+      "name": "desktop_notice_standard",
+      "value": "Standard"
     },
     {
       "name": "desktop_offline_hint",
@@ -561,6 +617,26 @@
       "value": "The task finished on the computer."
     },
     {
+      "name": "desktop_remind_scope_all",
+      "value": "All sessions"
+    },
+    {
+      "name": "desktop_remind_scope_summary",
+      "value": "Sessions you sent a message to from the phone count as joined. Use the bell in a session to change it."
+    },
+    {
+      "name": "desktop_remind_scope_watched",
+      "value": "Ones I joined"
+    },
+    {
+      "name": "desktop_remind_what",
+      "value": "Remind me when"
+    },
+    {
+      "name": "desktop_remind_which",
+      "value": "For which sessions"
+    },
+    {
       "name": "desktop_rename",
       "value": "Rename"
     },
@@ -575,6 +651,18 @@
     {
       "name": "desktop_running",
       "value": "Running"
+    },
+    {
+      "name": "desktop_runtime_desktop",
+      "value": "DSH desktop app"
+    },
+    {
+      "name": "desktop_runtime_node",
+      "value": "separate dsh process"
+    },
+    {
+      "name": "desktop_runtime_unknown",
+      "value": "old plugin"
     },
     {
       "name": "desktop_schedule_busy",
@@ -1185,6 +1273,22 @@
       "value": "Webhook"
     },
     {
+      "name": "desktop_tunnel_absent",
+      "value": "not set up on this computer (run setup-frpc)"
+    },
+    {
+      "name": "desktop_tunnel_connected",
+      "value": "connected to the relay server"
+    },
+    {
+      "name": "desktop_tunnel_error",
+      "value": "failed: %1$s"
+    },
+    {
+      "name": "desktop_tunnel_starting",
+      "value": "connecting…"
+    },
+    {
       "name": "desktop_turn",
       "value": "Turn"
     },
@@ -1239,6 +1343,10 @@
     {
       "name": "desktop_working_hint",
       "value": "The computer is working…"
+    },
+    {
+      "name": "run_indicators_title",
+      "value": "Run Indicators"
     },
     {
       "name": "speech_list_separator",

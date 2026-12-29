@@ -124,6 +124,10 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
         write:async b=>{writes++;socket.write(b);},close:()=>socket?.destroy()
       };
     }};
+  let options='';
+  const indications=[];
+  ports.notices={read:async()=>options,write:async raw=>{options=raw;},log:()=>{},request:async()=>true,show:async()=>{},
+    connection:async(online,quiet,refresh)=>{if(!refresh)indications.push([online,quiet]);}};
   let client=new DesktopClient(ports);
   t.after(async()=>{client.stop();peer?.destroy();proxy.close();await shutdown();});
   const code='pxp://'+host+':'+proxy.address().port+'?token='+token+'&pin=';
@@ -227,6 +231,23 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   client=new DesktopClient(ports);
   client.observe(()=>{});
   await until(()=>client.snapshot().rows.length===1);
+  assert.equal(client.snapshot().server.version,'test');
+  assert.equal(client.snapshot().server.runtime,'node');
+  assert.ok(Array.isArray(client.snapshot().server.api));
+  assert.equal(await client.linkOption('quiet',false),'saved');
+  await until(()=>indications.at(-1)?.[1]===false);
+  assert.equal(await client.linkOption('enabled',false),'saved');
+  assert.equal(client.online,false);assert.ok(saved);
+  await until(()=>indications.at(-1)?.[0]===false);
+  const beforeDisabled=writes;
+  client=new DesktopClient(ports);client.restoreSavedLink();
+  await until(()=>!!client.snapshot().address&&!client.snapshot().loading);
+  assert.equal(client.snapshot().prefs.enabled,false);
+  assert.equal(client.snapshot().prefs.quiet,false);
+  assert.equal(client.online,false);assert.equal(writes,beforeDisabled);
+  assert.equal(await client.linkOption('enabled',true),'saved');
+  await until(()=>client.snapshot().online&&client.snapshot().rows.length===1);
+  assert.deepEqual(indications.at(-1),[true,false]);
   client.stop();
   await shutdown();
   await launch('rotated-fixture');

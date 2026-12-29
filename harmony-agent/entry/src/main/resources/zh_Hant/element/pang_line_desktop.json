@@ -137,6 +137,34 @@
       "value": "%1$s / %2$s（%3$d%%）"
     },
     {
+      "name": "desktop_diag_dsh",
+      "value": "DSH %1$s"
+    },
+    {
+      "name": "desktop_diag_dsh_legacy",
+      "value": "DSH（版本未知，舊版介面）"
+    },
+    {
+      "name": "desktop_diag_node_warning",
+      "value": "外掛沒有在桌面版裡執行，會話可能和桌面不一致。請用 deploy/desktop/install-plugin.ps1 重新安裝。"
+    },
+    {
+      "name": "desktop_diag_plugin",
+      "value": "電腦：dsh-bridge %1$s · %2$s"
+    },
+    {
+      "name": "desktop_diag_plugin_outdated",
+      "value": "電腦外掛需要更新到 0.4.0 或更高，這個 DSH 版本上的排隊、標題和歷史才能正常同步。"
+    },
+    {
+      "name": "desktop_diag_sessions",
+      "value": "%1$d 個會話 · %2$d 個已封存 · 已隱藏 %3$d 個空白新對話"
+    },
+    {
+      "name": "desktop_diag_tunnel",
+      "value": "通道：%1$s"
+    },
+    {
       "name": "desktop_diff_truncated",
       "value": "改動太多，只顯示了一部分"
     },
@@ -421,8 +449,16 @@
       "value": "已連接電腦"
     },
     {
+      "name": "desktop_link_enable",
+      "value": "開啟電腦同步"
+    },
+    {
       "name": "desktop_link_remind_approval",
       "value": "需要審批"
+    },
+    {
+      "name": "desktop_link_remind_completed",
+      "value": "任務完成"
     },
     {
       "name": "desktop_link_remind_error",
@@ -431,6 +467,18 @@
     {
       "name": "desktop_link_remind_question",
       "value": "PANG 提問 / 計畫審閱"
+    },
+    {
+      "name": "desktop_link_reminders_title",
+      "value": "提醒"
+    },
+    {
+      "name": "desktop_link_sound",
+      "value": "響鈴和震動"
+    },
+    {
+      "name": "desktop_link_switch",
+      "value": "電腦同步"
     },
     {
       "name": "desktop_load_older",
@@ -467,6 +515,14 @@
     {
       "name": "desktop_new_session_in",
       "value": "在 %1$s 裡新建會話"
+    },
+    {
+      "name": "desktop_notice_quiet",
+      "value": "安靜"
+    },
+    {
+      "name": "desktop_notice_standard",
+      "value": "標準"
     },
     {
       "name": "desktop_offline_hint",
@@ -561,6 +617,26 @@
       "value": "電腦上的任務已完成。"
     },
     {
+      "name": "desktop_remind_scope_all",
+      "value": "全部會話"
+    },
+    {
+      "name": "desktop_remind_scope_summary",
+      "value": "在手機上發過訊息的會話算「參與過」。會話頂欄的鈴鐺可以單獨開關。"
+    },
+    {
+      "name": "desktop_remind_scope_watched",
+      "value": "我參與過的"
+    },
+    {
+      "name": "desktop_remind_what",
+      "value": "提醒哪些事"
+    },
+    {
+      "name": "desktop_remind_which",
+      "value": "提醒哪些會話"
+    },
+    {
       "name": "desktop_rename",
       "value": "重新命名"
     },
@@ -575,6 +651,18 @@
     {
       "name": "desktop_running",
       "value": "執行中"
+    },
+    {
+      "name": "desktop_runtime_desktop",
+      "value": "DSH 桌面版"
+    },
+    {
+      "name": "desktop_runtime_node",
+      "value": "獨立的 dsh 程序"
+    },
+    {
+      "name": "desktop_runtime_unknown",
+      "value": "舊版外掛"
     },
     {
       "name": "desktop_schedule_busy",
@@ -1185,6 +1273,22 @@
       "value": "Webhook"
     },
     {
+      "name": "desktop_tunnel_absent",
+      "value": "這台電腦沒有設定（執行 setup-frpc）"
+    },
+    {
+      "name": "desktop_tunnel_connected",
+      "value": "已連上中轉伺服器"
+    },
+    {
+      "name": "desktop_tunnel_error",
+      "value": "失敗：%1$s"
+    },
+    {
+      "name": "desktop_tunnel_starting",
+      "value": "正在連線…"
+    },
+    {
       "name": "desktop_turn",
       "value": "本輪"
     },
@@ -1239,6 +1343,10 @@
     {
       "name": "desktop_working_hint",
       "value": "電腦正在執行…"
+    },
+    {
+      "name": "run_indicators_title",
+      "value": "執行提示"
     },
     {
       "name": "speech_list_separator",

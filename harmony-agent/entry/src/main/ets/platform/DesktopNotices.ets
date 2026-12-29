@@ -20,6 +20,23 @@ export class DesktopNotices implements DesktopNoticePort {
     if(!await notificationManager.isNotificationEnabled())await notificationManager.requestEnableNotification(this.context);
     return notificationManager.isNotificationEnabled();
   }
+  async connection(online:boolean,quiet:boolean,refresh:boolean):Promise<void>{
+    const id=98299999;
+    if(!online){await notificationManager.cancel(id);return;}
+    if(!await notificationManager.isNotificationEnabled())return;
+    const own=bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
+    const agent=await wantAgent.getWantAgent({wants:[{bundleName:own.name,abilityName:'EntryAbility',
+      uri:'harmonyagent://assistant',parameters:{openDesktopSessions:true}}],
+      operationType:wantAgent.OperationType.START_ABILITY,requestCode:id,wantAgentFlags:[wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]});
+    // Harmony does not support isOngoing. Expire stale connections even when
+    // the process is suspended, and respect a dismissed notification.
+    if(refresh&&!(await notificationManager.getActiveNotifications()).some(row=>row.id===id))return;
+    await notificationManager.publish({id,notificationSlotType:quiet?notificationManager.SlotType.CONTENT_INFORMATION:
+      notificationManager.SlotType.SERVICE_INFORMATION,isAlertOnce:true,updateOnly:refresh,
+      autoDeletedTime:Date.now()+90000,tapDismissed:false,wantAgent:agent,
+      content:{notificationContentType:notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
+        normal:{title:'PANG',text:this.context.resourceManager.getStringSync($r('app.string.desktop_link_connected').id)}}});
+  }
   async show(kind:DesktopNoticeKind,sessionId:string,sound:boolean):Promise<void>{
     if(!await notificationManager.isNotificationEnabled())throw Error('disabled');
     const manager=this.context.resourceManager;

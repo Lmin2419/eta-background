@@ -232,6 +232,7 @@ export class FoundationHost {
       // The diagnostic log never throws; a broken log must not block the chat data.
       recordProductChatStage('LOAD_START');
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
+      this.controller.ports.desktop?.restoreSavedLink();
       await this.runtimePreferences.load();
       await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
       try{await this.controller.ports.localMcp?.load();}catch(_){this.diagnostics.record('app','启动本地 MCP 失败','');}
@@ -282,6 +283,7 @@ export class FoundationHost {
   }
   async route(want: Want): Promise<void> {
     await this.controller.initialize();
+    if(want.parameters?.openDesktopSessions===true){this.controller.openLinePage('DesktopSessions');return;}
     const session=want.parameters?.openDesktopSession;
     if(typeof session==='string'&&session){
       this.controller.openLinePage('DesktopSessions');
