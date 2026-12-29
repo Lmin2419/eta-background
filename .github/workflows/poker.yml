@@ -2,7 +2,7 @@ name: Eta 德州单机适配
 # 只在一次性模拟器里跑，游戏全程断网，只有电脑对手。游戏安装包从官方 SourceForge 下载并核对 SHA-256，不进仓库。
 on:
   push:
-    branches: [claude/deepseek-mobile-sync-j54ub0]
+    branches: ["poker/**"]
     paths: ["etax/poker/**", ".github/workflows/poker.yml"]
   workflow_dispatch:
 permissions:
