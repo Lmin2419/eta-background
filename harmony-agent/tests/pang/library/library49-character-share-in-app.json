@@ -216,6 +216,45 @@
         "id": "character-share-link"
       },
       "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "character-detail-warnings"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "character-warning-macros"
+      },
+      "timeout": 20
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.33
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "character-warning-script"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "CompatibilityDetails"
+    },
+    {
+      "tap": {
+        "id": "character-detail-warnings"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "character-warning-script"
+      }
     }
   ]
 }

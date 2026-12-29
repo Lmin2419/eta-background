@@ -82,3 +82,39 @@ test('a selected QR image only supplies the complete, confirmed skill ZIP, never
   over.set(png);
   await assert.rejects(skillImageLink(over,async()=>link),/INVALID_SKILL_IMAGE/);
 });
+
+import {exportBuiltin} from '../../../entry/src/main/ets/core/pang/tools/builtinExport';
+import {BUILTIN_SKILLS} from '../../../entry/src/main/ets/core/eta/skills/builtinSkills';
+import {visitZipMembers} from '../../../entry/src/main/ets/core/eta/skills/skillZip';
+import {SKILL_LIMITS} from '../../../entry/src/main/ets/core/eta/skills/skillTypes';
+import {ActiveSkills} from '../../../entry/src/main/ets/core/pang/tools/activeSkills';
+test('only original built-in documents can be shared, with exact ZIP payload and no install override',async()=>{
+ const encode=(text:string)=>Buffer.from(text);
+ assert.throws(()=>exportBuiltin('missing',encode));
+ for(const original of BUILTIN_SKILLS){
+   const {item,bytes}=exportBuiltin(original.id,encode);
+   const visited:string[]=[];
+   await visitZipMembers(bytes,skillUtf8,codec49.inflateRaw,SKILL_LIMITS,()=>false,async()=>{},async(path,directory,content)=>{
+     assert.equal(directory,false);
+     const file=original.files.find(f=>original.id+'/'+f.path===path)!;
+     assert.equal(skillUtf8(content),file.content);
+     visited.push(path);
+   });
+   assert.equal(visited.length,original.files.length);
+   assert.equal(item.transferLink,skillLink(bytes)??undefined);
+   await assert.rejects(readSkill(bytes,codec49,true));
+ }
+});
+test('an Android removed_builtin entry can be reinstalled without activating it when persistence fails',async()=>{
+ let raw=JSON.stringify({'skill-creator':{source:'builtin',installState:'removed_builtin',enabled:false}});
+ let fail=false;
+ const memory={read:async()=>raw,write:async(value:string)=>{if(fail)throw Error('full');raw=value;}};
+ const store=new ActiveSkills(memory);
+ await store.load();assert.deepEqual(store.unavailable(),['skill-creator']);
+ await assert.rejects(store.set('skill-creator',true));assert.equal(store.guidance(),'');
+ fail=true;await assert.rejects(store.reinstall('skill-creator'));assert.equal(store.guidance(),'');
+ fail=false;await store.reinstall('skill-creator');
+ const reopened=new ActiveSkills(memory);await reopened.load();assert.deepEqual(reopened.unavailable(),[]);
+ assert.deepEqual(reopened.snapshot(),['skill-creator']);
+ await assert.rejects(reopened.reinstall('skill-creator'));
+});

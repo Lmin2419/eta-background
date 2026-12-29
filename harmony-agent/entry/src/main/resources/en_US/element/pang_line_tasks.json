@@ -105,6 +105,10 @@
       "value": "Running in background"
     },
     {
+      "name": "eta_settings_background",
+      "value": "Background Execution"
+    },
+    {
       "name": "eta_task_stop_confirm",
       "value": "Stop this task?"
     },
@@ -131,6 +135,26 @@
     {
       "name": "hig_schedule_tip",
       "value": "Tap Add to choose what to run and when."
+    },
+    {
+      "name": "hig_unlock_to_view",
+      "value": "Unlock to see details."
+    },
+    {
+      "name": "keep_screen_on_mode_all",
+      "value": "All tasks"
+    },
+    {
+      "name": "keep_screen_on_mode_foreground",
+      "value": "Foreground"
+    },
+    {
+      "name": "keep_screen_on_mode_off",
+      "value": "Off"
+    },
+    {
+      "name": "keep_screen_on_mode_off_summary",
+      "value": "Running tasks never keep the screen awake; it sleeps as the system decides"
     },
     {
       "name": "route_scheduled_task_detail",
@@ -793,6 +817,14 @@
       "value": "Could not measure this category. Tap to retry."
     },
     {
+      "name": "task37_locked_summary",
+      "value": "Allow task names, steps and results when locked. System privacy settings still apply."
+    },
+    {
+      "name": "task37_show_locked",
+      "value": "Show task details on the lock screen"
+    },
+    {
       "name": "task_card_completed",
       "value": "Task completed"
     },
@@ -883,6 +915,14 @@
     {
       "name": "task_parameters_too_long",
       "value": "The completed instruction is too long. Shorten the values before running."
+    },
+    {
+      "name": "task_public_done",
+      "value": "PANG finished a task"
+    },
+    {
+      "name": "task_public_running",
+      "value": "PANG is working on a task"
     },
     {
       "name": "turn_no_prompt",

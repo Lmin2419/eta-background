@@ -16,6 +16,13 @@ export struct DesktopInspect {
   client:DesktopClient|undefined=undefined;
   @Prop usage:DeskUsage=emptyUsage();
   @Prop features:string[]=[];
+  @Prop @Watch('runningChanged') running:boolean=false;
+  selectTab:(part:string)=>void=()=>{};
+  private runningChanged():void{
+    if(!this.running&&this.mode==='ledger'){
+      this.clear();this.turns=[];this.older=-1;void this.ledger();
+    }
+  }
   @State private mode:string='';
   @State private busy:boolean=false;
   @State private failed:string='';
@@ -42,6 +49,7 @@ export struct DesktopInspect {
   }
   private show(mode:string):void{
     this.clear();this.mode=this.mode===mode?'':mode;
+    this.selectTab(this.mode);
     if(this.mode==='browse'){this.query='';void this.browse('');}
     if(this.mode==='ledger'){this.turns=[];void this.ledger();}
   }
@@ -73,7 +81,7 @@ export struct DesktopInspect {
   }
   private async pdfPage(page:number):Promise<void>{
     const dir=this.getUIContext().getHostContext()?.cacheDir;
-    if(!dir){this.failed='request';return;}
+    if(!dir){this.failed='unreadable';return;}
     const version=this.generation;
     const path=dir+'/'+util.generateRandomUUID()+'.pdf';
     this.busy=true;
@@ -92,7 +100,7 @@ export struct DesktopInspect {
       if(version!==this.generation)return;
       if(!result.image)throw Error('PDF');
       this.image=result.image;this.count=result.count||1;this.page=page;
-    }catch(_){if(version===this.generation)this.failed='request';}
+    }catch(_){if(version===this.generation){this.image='';this.failed='unreadable';}}
     finally{
       if(version===this.generation)this.busy=false;
       await fs.unlink(path).catch(()=>{});
@@ -122,6 +130,7 @@ export struct DesktopInspect {
     }.width('100%')
   }
   @Builder private contextPanel(){
+    if(!this.used()&&!this.usage.breakdown){this.note({message:$r('app.string.desktop_context_none')})}
     if(this.usage.window>0){
       this.note({message:$r('app.string.desktop_context_used_of',this.used().toString(),this.usage.window.toString(),Math.floor(this.used()*100/this.usage.window))})
       Progress({value:this.used(),total:this.usage.window,type:ProgressType.Linear}).width('100%')
@@ -140,9 +149,12 @@ export struct DesktopInspect {
     this.note({message:$r('app.string.desktop_context_note')})
   }
   @Builder private turnRows(){
+    this.note({message:$r('app.string.desktop_ledger_summary')})
     this.note({message:$r('app.string.desktop_stats_counts',this.usage.turns,this.usage.steps)})
     this.note({message:$r('app.string.desktop_ledger_total_time',this.duration(this.usage.totalMs))})
-    if(!this.turns.length&&!this.busy){this.note({message:$r('app.string.desktop_ledger_empty')})}
+    if(!this.turns.length&&!this.busy&&!this.failed){
+      this.note({message:this.running?$r('app.string.desktop_ledger_running'):$r('app.string.desktop_ledger_empty')})
+    }
     ForEach(this.turns,(turn:DeskTurn)=>{
       Divider().margin({top:S.Md,bottom:S.Sm})
       this.note({message:$r('app.string.desktop_ledger_turn',turn.turn)})
@@ -150,6 +162,23 @@ export struct DesktopInspect {
       if(turn.prompt){this.note({message:turn.prompt})}
       if(turn.wall<0){this.note({message:$r('app.string.desktop_ledger_unfinished')})}
       else{this.note({message:$r('app.string.desktop_ledger_wall',this.duration(turn.wall))})}
+      if(turn.model>0||turn.tools>0||turn.calls>0||turn.first>=0){
+        Text(){
+          if(turn.model>0){
+            Span($r('app.string.desktop_ledger_model',''))
+            Span(sessionElapsed(turn.model))
+          }
+          if(turn.tools>0||turn.calls>0){
+            if(turn.model>0){Span(' · ')}
+            Span($r('app.plural.desktop_ledger_tools',turn.calls,this.duration(turn.tools),turn.calls))
+          }
+          if(turn.first>=0){
+            if(turn.model>0||turn.tools>0||turn.calls>0){Span(' · ')}
+            Span($r('app.string.desktop_ledger_ttft',''))
+            Span(sessionElapsed(turn.first))
+          }
+        }.width('100%').fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-turn-facts-'+turn.seq)
+      }
       this.value({label:$r('app.string.desktop_stats_llm'),value:this.duration(turn.model)})
       this.value({label:$r('app.string.desktop_stats_tool'),value:this.duration(turn.tools)})
       if(turn.first>=0){this.value({label:$r('app.string.desktop_stats_ttft'),value:this.duration(turn.first)})}
@@ -164,6 +193,7 @@ export struct DesktopInspect {
       .enabled(!this.busy).onClick(()=>{void this.ledger(this.older);})}
   }
   @Builder private directory(){
+    this.note({message:$r('app.string.desktop_files_summary')})
     TextInput({text:this.query,placeholder:$r('app.string.desktop_files_search')})
       .id('desktop-file-query').accessibilityText($r('app.string.desktop_files_search'))
       .constraintSize({minHeight:S.MinTouchTarget})
@@ -187,13 +217,20 @@ export struct DesktopInspect {
     },(file:DeskFile)=>renderKey(file.path,file))
     if(this.clipped){this.note({message:this.searched?$r('app.string.desktop_files_more_matches'):$r('app.string.desktop_files_truncated')})}
   }
+  @Builder private previewImage(source:string,version:number){
+    Image(source).objectFit(ImageFit.Contain).width('100%').aspectRatio(0.8)
+      .onError(()=>{
+        if(this.generation!==version||this.image!==source)return;
+        this.image='';this.failed='unreadable';
+      })
+  }
   @Builder private preview(){
     Button($r('app.string.desktop_files_back'))
       .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
       .onClick(()=>this.clear())
     this.note({message:this.selected})
     if(this.image){
-      Image(this.image).objectFit(ImageFit.Contain).width('100%').aspectRatio(0.8)
+      this.previewImage(this.image,this.generation)
       if(this.count){
         Row({space:S.Sm}){
           Button('‹')
@@ -220,6 +257,18 @@ export struct DesktopInspect {
     }.layoutWeight(1).alignItems(HorizontalAlign.Start).padding({left:S.Md,right:S.Md,top:10,bottom:10})
       .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md).accessibilityGroup(true)
   }
+  private olderPlugin():boolean{
+    const snapshot=this.client?.snapshot();
+    return !!snapshot?.online&&/^v?0\./.test(snapshot.server?.version||'')&&
+      (!this.features.includes('browse')||!this.features.includes('ledger')||!this.features.includes('context-breakdown'));
+  }
+  @Builder private tab(mode:string,title:Resource,a11y:Resource){
+    Text(title).layoutWeight(1).textAlign(TextAlign.Center).fontSize(T.Footnote)
+      .fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+      .backgroundColor(this.mode===mode||!this.mode&&mode==='team'?$r('app.color.pang_surface_raised'):Color.Transparent)
+      .borderRadius(R.Md).accessibilityText(a11y).accessibilitySelected(this.mode===mode||!this.mode&&mode==='team')
+      .id('desktop-'+(mode==='browse'?'files':mode)).onClick(()=>this.show(mode))
+  }
   build(){
     Column({space:S.Sm}){
       Row({space:S.Sm}){
@@ -227,17 +276,16 @@ export struct DesktopInspect {
         this.statistic({id:'tokens',label:$r('app.string.desktop_token'),value:sessionTokens(this.usage)})
         this.statistic({id:'hit',label:$r('app.string.desktop_stats_cache_hit_label'),value:cacheHit(this.usage)})
       }.width('100%').alignItems(VerticalAlign.Top)
-      Flex({wrap:FlexWrap.Wrap}){
-        if(this.features.includes('browse')){Button($r('app.string.desktop_files_title')).id('desktop-files')
-          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
-          .onClick(()=>this.show('browse'))}
-        if(this.features.includes('context-breakdown')){Button($r('app.string.desktop_context_title')).id('desktop-context')
-          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
-          .onClick(()=>this.show('context'))}
-        if(this.features.includes('ledger')){Button($r('app.string.desktop_ledger_title')).id('desktop-ledger')
-          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
-          .onClick(()=>this.show('ledger'))}
+      if(this.features.includes('browse')||this.features.includes('team')||this.features.includes('context-breakdown')||this.features.includes('ledger')){
+        Text($r('app.string.hig_desktop_workbench')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+        Row({space:S.Xs}){
+          if(this.features.includes('team')){this.tab('team',$r('app.string.hig_desk_team'),$r('app.string.desktop_team_title'))}
+          if(this.features.includes('context-breakdown')){this.tab('context',$r('app.string.hig_desk_context'),$r('app.string.desktop_context_title'))}
+          if(this.features.includes('ledger')){this.tab('ledger',$r('app.string.hig_desk_timing'),$r('app.string.desktop_ledger_title'))}
+          if(this.features.includes('browse')){this.tab('browse',$r('app.string.desktop_files_title'),$r('app.string.desktop_files_title'))}
+        }.width('100%').backgroundColor($r('app.color.pang_control_fill')).borderRadius(R.Md).padding(2)
       }
+      if(this.olderPlugin()){this.note({message:$r('app.string.desk37_plugin')})}
       if(this.mode==='browse'){
         if(this.selected){this.preview()}else{this.directory()}
       }
@@ -245,7 +293,7 @@ export struct DesktopInspect {
       if(this.mode==='ledger'){this.turnRows()}
       if(this.busy){this.note({message:$r('app.string.desktop_loading')})}
       if(this.failed){
-        this.note({message:this.failed==='binary'?$r('app.string.desktop_files_binary'):this.failed==='too-large'?
+        this.note({message:this.failed==='unreadable'?$r('app.string.desktop_files_unreadable'):this.failed==='binary'?$r('app.string.desktop_files_binary'):this.failed==='too-large'?
           $r('app.string.desktop_preview_too_large'):$r('app.string.desktop_err_request_failed')})
       }
     }.alignItems(HorizontalAlign.Start).width('100%')

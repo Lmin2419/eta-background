@@ -1,0 +1,22 @@
+{
+  "plural": [
+    {
+      "name": "artifact_writing",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "生成中 · %1$d 字"
+        }
+      ]
+    },
+    {
+      "name": "artifact_title",
+      "value": [
+        {
+          "quantity": "other",
+          "value": " · %1$d 字"
+        }
+      ]
+    }
+  ]
+}

@@ -17,6 +17,7 @@ import {McpServersScreen} from '../screens/McpServersScreen';
 import { PangMemoryScreen } from '../../pang/library/PangMemoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AppearanceSettingsScreen } from '../screens/AppearanceSettingsScreen';
+import { swipedBack } from '../../../core/pang/shell/runIndicators';
 import { runningAtHome } from '../../../core/pang/shell/homeRunning';
 import { CapsuleAction,capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { PangTaskCapsule } from '../../harmony/PangTaskCapsule';
@@ -226,6 +227,18 @@ export struct AgentAppShell {
       onOpenLocalImport:this.localImportEntryAction(),onOpenBackupInventory:this.backupInventoryEntryAction(),
       onOpenLocalDiagnostics:this.localDiagnosticsEntryAction(),onOpenLocalRoles:this.localRolesEntryAction(),onOpenHarmonyEntry:this.harmonyEntryAction()})
   }
+  private destinationBack(name:string):boolean{
+    if((name==='PangGallery'||linePageFromIdentity(name)?.name==='ArtifactLibrary')&&this.galleryFullOwner.back())return true;
+    if(name==='PangLocalRoles'&&this.legacyCharacterBack?.())return true;
+    this.controller?.back();return true;
+  }
+  private finishSwipe(name:string,event:GestureEvent):void{
+    const busy=this.state.busy||this.keyboardVisible||this.sheetVisible||this.state.sheet!=='none'||
+      this.state.chat.messageSelection.previewOpen;
+    if(swipedBack(this.state.appearance.swipeDismissEnabled,busy,this.widthVp,event.offsetX,event.offsetY,event.velocityX)){
+      this.destinationBack(name);
+    }
+  }
   @Builder private destination(name: string) {
     NavDestination() {
       Column() {
@@ -266,7 +279,9 @@ export struct AgentAppShell {
       }.width('100%').height('100%')
     // 底色画在 NavDestination 上，才会一直铺到状态栏和屏幕底边，跟着页面一起滑。
     }.backgroundColor(name==='PangLocalHistory'||name==='PangLocalArchive'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))
-      .hideTitleBar(true).onBackPressed(() => { if((name==='PangGallery'||linePageFromIdentity(name)?.name==='ArtifactLibrary')&&this.galleryFullOwner.back())return true;if(name==='PangLocalRoles'&&this.legacyCharacterBack?.())return true;this.controller?.back(); return true; })
+      .hideTitleBar(true).onBackPressed(()=>this.destinationBack(name))
+      .gesture(PanGesture({direction:PanDirection.Right,distance:16})
+        .onActionEnd((event:GestureEvent)=>this.finishSwipe(name,event)),GestureMask.Normal)
   }
   @Builder private modelSheet() { RemoteModelImportSheet({ state: this.state, controller: this.controller }) }
   private attachGalleryFullOwner(back:()=>boolean,sync:()=>void):GalleryFullAccess|null {

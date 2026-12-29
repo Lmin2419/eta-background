@@ -1,0 +1,112 @@
+{
+  "string": [
+    {
+      "name": "speech_probe_audio",
+      "value": "拿不到麦克风"
+    },
+    {
+      "name": "speech_probe_busy",
+      "value": "正被别的应用占用"
+    },
+    {
+      "name": "speech_probe_copied",
+      "value": "已复制"
+    },
+    {
+      "name": "speech_probe_copy",
+      "value": "复制结果"
+    },
+    {
+      "name": "speech_probe_failed",
+      "value": "连不上"
+    },
+    {
+      "name": "speech_probe_failed_code",
+      "value": "连不上（错误 %1$d）"
+    },
+    {
+      "name": "speech_probe_hint_none",
+      "value": "这些服务都不给 PANG 用。可以用输入法键盘上的话筒，或者在上面换成云端识别（DeepSeek、豆包、通义等）。"
+    },
+    {
+      "name": "speech_probe_hint_on_device",
+      "value": "系统离线识别能用，选「自动」就会用它。"
+    },
+    {
+      "name": "speech_probe_in_use",
+      "value": "正在用"
+    },
+    {
+      "name": "speech_probe_language",
+      "value": "不支持当前语言，或者缺语言包"
+    },
+    {
+      "name": "speech_probe_network",
+      "value": "要联网，但连不上"
+    },
+    {
+      "name": "speech_probe_no_mic",
+      "value": "PANG 没有麦克风权限，所有服务都会拒绝它。"
+    },
+    {
+      "name": "speech_probe_none",
+      "value": "这台手机没有对其他应用开放的识别服务。"
+    },
+    {
+      "name": "speech_probe_ready",
+      "value": "能用"
+    },
+    {
+      "name": "speech_probe_refused",
+      "value": "拒绝了 PANG（多半只给自家应用用）"
+    },
+    {
+      "name": "speech_probe_result_title",
+      "value": "检测结果"
+    },
+    {
+      "name": "speech_probe_running",
+      "value": "正在试第 %1$d 个，共 %2$d 个…"
+    },
+    {
+      "name": "speech_probe_silent",
+      "value": "5 秒没有反应"
+    },
+    {
+      "name": "speech_probe_starting",
+      "value": "正在准备…"
+    },
+    {
+      "name": "speech_probe_summary",
+      "value": "把手机上的识别服务逐个试一遍，看哪个肯给 PANG 用"
+    },
+    {
+      "name": "speech_probe_title",
+      "value": "检测识别服务"
+    },
+    {
+      "name": "speech_system_auto",
+      "value": "自动"
+    },
+    {
+      "name": "speech_system_auto_with",
+      "value": "自动（%1$s）"
+    },
+    {
+      "name": "speech_system_none",
+      "value": "这台手机没有给其他应用用的识别服务，请在上面换成云端识别（DeepSeek、豆包、通义等）。"
+    },
+    {
+      "name": "speech_system_on_device",
+      "value": "系统离线识别"
+    },
+    {
+      "name": "speech_system_only_on_device",
+      "value": "没有别的应用提供识别服务，会用系统的离线识别。"
+    },
+    {
+      "name": "speech_system_service",
+      "value": "识别服务"
+    }
+  ]
+}

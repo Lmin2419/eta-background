@@ -1,0 +1,162 @@
+{
+  "name": "data49-artifact-gallery",
+  "page": "pages/PangArtifactGallery49",
+  "screen": {
+    "width": 760,
+    "height": 1248,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "artifact-web-title",
+        "contains": "周末旅行计划"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "artifact-view-version",
+        "contains": "第 2 版"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "artifact-save"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "artifact-close"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "web"
+    },
+    {
+      "tap": {
+        "id": "artifact-save"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "artifact-export-result",
+        "contains": "导出失败"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "artifact-save"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "artifact-export-result",
+        "contains": "已保存"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "artifact-close"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "example-chart-value-0",
+        "contains": "12"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "example-chart-plot"
+      },
+      "timeout": 15
+    },
+    {
+      "wait": 1
+    },
+    {
+      "screenshot": "BAR"
+    },
+    {
+      "tap": {
+        "id": "example-chart-toggle"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "example-chart-rows"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "example-chart-value-3",
+        "contains": "6"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "TABLE"
+    },
+    {
+      "tap": {
+        "id": "example-chart-toggle"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "example-chart-plot"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "next-chart"
+      },
+      "settle": 1
+    },
+    {
+      "screenshot": "LINE"
+    },
+    {
+      "tap": {
+        "id": "next-chart"
+      },
+      "settle": 1
+    },
+    {
+      "screenshot": "AREA"
+    },
+    {
+      "tap": {
+        "id": "next-chart"
+      },
+      "settle": 1
+    },
+    {
+      "screenshot": "SHARE"
+    },
+    {
+      "tap": {
+        "id": "next-chart"
+      },
+      "settle": 1
+    },
+    {
+      "screenshot": "NUMBER"
+    }
+  ]
+}

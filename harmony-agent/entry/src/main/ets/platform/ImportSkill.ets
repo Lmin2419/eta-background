@@ -18,13 +18,18 @@ export async function importSkill(context:common.UIAbilityContext):Promise<Impor
   options.maxSelectNumber=1;
   options.fileSuffixFilters=['ZIP, PNG, JPEG|.zip,.png,.jpg,.jpeg'];
   let bytes:Uint8Array;
+  let problem='SKILL_FILE_UNAVAILABLE';
   try{
     const selected=await new picker.DocumentViewPicker(context).select(options);
     if(!selected.length)return null;
+    if(selected.length!==1||!selected[0]?.trim()){
+      problem='SKILL_BAD_SELECTION';throw Error(problem);
+    }
     const file=await fs.open(selected[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
     try{
       const size=(await fs.stat(file.fd)).size;
-      if(!Number.isSafeInteger(size)||size<=0||size>SKILL_LIMITS.maxArchiveBytes)throw Error('INVALID_ARCHIVE');
+      if(size>SKILL_LIMITS.maxArchiveBytes){problem='ARCHIVE_TOO_LARGE';throw Error(problem);}
+      if(!Number.isSafeInteger(size)||size<=0){problem='INVALID_ARCHIVE';throw Error(problem);}
       bytes=new Uint8Array(size);
       const chunk=new ArrayBuffer(Math.min(size,256*1024));
       let pos=0;
@@ -37,7 +42,7 @@ export async function importSkill(context:common.UIAbilityContext):Promise<Impor
   }catch(_){
     // The picker and file manager can include the selected URI in exceptions.
     // A failed close must not leave a pending confirmation in settings.
-    throw Error('SKILL_FILE_UNAVAILABLE');
+    throw Error(problem);
   }
   if(skillImage(bytes)){
     const link=await skillImageLink(bytes,readQrImage);

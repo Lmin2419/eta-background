@@ -3466,7 +3466,7 @@
     },
     {
       "name": "skills_import_zip",
-      "value": "從 ZIP 匯入"
+      "value": "從檔案或 QR 碼匯入"
     },
     {
       "name": "skills_installing_package",
@@ -3506,7 +3506,7 @@
     },
     {
       "name": "speech_asr_doubao",
-      "value": "豆包 · 串流識別 2.0"
+      "value": "豆包 · 串流識別"
     },
     {
       "name": "speech_asr_note_file",
@@ -3830,7 +3830,7 @@
     },
     {
       "name": "speech_service_and_model",
-      "value": "服務與模型"
+      "value": "辨識服務"
     },
     {
       "name": "speech_settings_title",

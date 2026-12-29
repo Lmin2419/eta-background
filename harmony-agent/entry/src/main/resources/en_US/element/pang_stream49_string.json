@@ -1,0 +1,88 @@
+{
+  "string": [
+    {
+      "name": "speech_minimax_26_hd",
+      "value": "Speech 2.6 HD · Higher quality"
+    },
+    {
+      "name": "speech_minimax_26_turbo",
+      "value": "Speech 2.6 Turbo · Faster"
+    },
+    {
+      "name": "speech_model_doubao_tts_2",
+      "value": "Doubao Seed TTS 2.0"
+    },
+    {
+      "name": "speech_model_doubao_tts_3",
+      "value": "Doubao Seed TTS 3.0"
+    },
+    {
+      "name": "speech_model_doubao_tts_icl_2",
+      "value": "Doubao Voice Clone 2.0"
+    },
+    {
+      "name": "speech_model_mimo_asr_v25",
+      "value": "MiMo V2.5 ASR"
+    },
+    {
+      "name": "speech_model_mimo_tts_v25",
+      "value": "MiMo V2.5 TTS"
+    },
+    {
+      "name": "speech_model_openai_asr_gpt4o_mini",
+      "value": "GPT-4o Mini Transcribe"
+    },
+    {
+      "name": "speech_model_openai_asr_gpt_transcribe",
+      "value": "GPT Transcribe"
+    },
+    {
+      "name": "speech_model_openai_asr_whisper1",
+      "value": "Whisper 1"
+    },
+    {
+      "name": "speech_model_openai_tts_1",
+      "value": "TTS-1"
+    },
+    {
+      "name": "speech_model_openai_tts_1_hd",
+      "value": "TTS-1 HD"
+    },
+    {
+      "name": "speech_model_openai_tts_gpt4o_mini",
+      "value": "GPT-4o Mini TTS"
+    },
+    {
+      "name": "speech_model_qwen_tts_flash",
+      "value": "Qwen3 TTS Flash"
+    },
+    {
+      "name": "speech_model_qwen_tts_instruct_flash",
+      "value": "Qwen3 TTS Instruct Flash"
+    },
+    {
+      "name": "speech_qwen_stream_model_hint",
+      "value": "Realtime model ID (optional, empty skips WebSocket session)"
+    },
+    {
+      "name": "voice_i18n_audio_playback_failed",
+      "value": "Audio playback failed"
+    },
+    {
+      "name": "voice_i18n_doubao_tts_stream_failed",
+      "value": "Doubao speech synthesis failed. Check the voice and service configuration."
+    },
+    {
+      "name": "voice_i18n_qwen_tts_connection_ended_early",
+      "value": "Qwen speech synthesis connection closed unexpectedly"
+    },
+    {
+      "name": "voice_i18n_qwen_tts_failed",
+      "value": "Qwen speech synthesis failed. Check your configuration."
+    },
+    {
+      "name": "voice_i18n_qwen_tts_stream_failed",
+      "value": "Qwen speech synthesis failed. Check model permissions and configuration."
+    }
+  ]
+}

@@ -10,18 +10,20 @@ import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 export struct DesktopNotificationPreferences {
   client?:DesktopClient;
   openIndicators?:()=>void;
+  passive:boolean=false;
   @State private configured:boolean=false;
   @State private prefs:DesktopLinkPrefs=linkPrefs();
   @State private saving:boolean=false;
   @State private issue:ResourceStr='';
   private unsubscribe?:()=>void;
   aboutToAppear():void{
-    this.unsubscribe=this.client?.observe(()=>{
+    const update=():void=>{
       const state=this.client?.snapshot();
       if(!state)return;
       this.configured=!!state.address;
       if(this.prefs!==state.prefs)this.prefs=state.prefs;
-    });
+    };
+    this.unsubscribe=this.passive?this.client?.observePassive(update):this.client?.observe(update);
   }
   aboutToDisappear():void{this.unsubscribe?.();this.unsubscribe=undefined;}
   private async change(option:LinkOption,on:boolean):Promise<void>{

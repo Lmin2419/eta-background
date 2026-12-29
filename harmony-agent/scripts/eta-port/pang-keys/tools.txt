@@ -65,3 +65,4 @@ skill_transfer_zip
 skill_package_install
 skill_transfer_invalid
 layout_skills_choose_package
+skills_import_zip

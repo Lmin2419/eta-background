@@ -33,6 +33,7 @@ export struct DesktopControls {
   @Prop canExport:boolean=false;
   @Prop canCompact:boolean=false;
   @Prop running:boolean=false;
+  @State private detailTab:string='';
   chooseReminder:(on:boolean)=>void=()=>{};
   onExport:()=>void=()=>{};
   onFork:()=>void=()=>{};
@@ -219,15 +220,27 @@ export struct DesktopControls {
       }
     },(job:DeskJob)=>renderKey(job.id,job))
   }
+  private teamSummary():Resource{
+    if(!this.controls.team)return $r('app.string.desktop_team_off');
+    if(!this.controls.tasks.length)return $r('app.string.desktop_team_on_empty');
+    return $r('app.string.desktop_team_counts',this.controls.tasks.filter(t=>t.status==='completed').length,this.controls.tasks.length);
+  }
   @Builder private teamSection(){
-    this.title($r('app.string.desktop_team_title'))
+    Row({space:S.Sm}){
+      Text($r('app.string.desktop_team_title')).layoutWeight(1).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+      Text(this.teamSummary()).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-team-counts')
+    }.width('100%').padding({top:S.Md})
     this.toggle({label:$r('app.string.desktop_team_enable'),value:this.controls.team,pending:false,action:(enabled:boolean)=>{void this.client?.team(enabled);}})
     this.caption({value:this.controls.team?$r('app.string.desktop_team_enable_summary'):$r('app.string.desktop_team_off_summary')})
     if(this.controls.failure){this.caption({value:this.controls.failure})}
     if(this.controls.team&&!this.controls.tasks.length){this.caption({value:$r('app.string.desktop_team_empty')})}
     ForEach(this.controls.tasks,(task:DeskTask)=>{
       Column({space:S.Sm}){
-        Text(task.label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+        Row({space:S.Sm}){
+          Circle().width(8).height(8).fill(task.status==='completed'?$r('app.color.pang_success'):task.status==='in_progress'?
+            $r('app.color.pang_accent'):task.ready?$r('app.color.pang_attention'):$r('app.color.pang_text_tertiary'))
+          Text(task.label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        }.width('100%')
         this.caption({value:task.status==='completed'?$r('app.string.desktop_team_completed'):
           task.status==='in_progress'?$r('app.string.desktop_team_in_progress'):$r('app.string.desktop_team_pending')})
         if(task.owner){this.caption({value:$r('app.string.desktop_team_owner',task.owner)})}
@@ -261,7 +274,8 @@ export struct DesktopControls {
     Scroll(){
       Column({space:S.Sm}){
         if(this.error){this.caption({value:$r('app.string.desktop_err_request_failed')})}
-        DesktopInspect({client:this.client,usage:this.usage,features:this.features})
+        DesktopInspect({client:this.client,usage:this.usage,features:this.features,running:this.running,
+          selectTab:(part:string)=>{this.detailTab=part;}})
         if(this.sessionId&&this.modelState.catalog.groups.length){
           DesktopModelPicker({client:this.client,ready:this.ready,sessionId:this.sessionId,state:this.modelState})
         }
@@ -273,7 +287,7 @@ export struct DesktopControls {
         }
         if(this.features.includes('goal')){this.goalSection()}
         if(this.features.includes('jobs')){this.jobsSection()}
-        if(this.features.includes('team')){this.teamSection()}
+        if(this.features.includes('team')&&(!this.detailTab||this.detailTab==='team')){this.teamSection()}
         if(this.sessionId&&this.canRemind){EtaPreferenceGroup({content:()=>{this.notifications()}})}
         if(this.sessionId&&(this.features.includes('fork')||this.canCompact||this.canExport)){
           EtaPreferenceGroup({content:()=>{this.actions()}})

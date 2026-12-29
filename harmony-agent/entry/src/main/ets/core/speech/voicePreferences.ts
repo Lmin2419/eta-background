@@ -6,6 +6,7 @@ import { ConversationStorage } from '../conversations';
 
 export interface VoicePreferences {
   recognition:boolean;
+  refineTranscript?:boolean;
   engine:SpeechEngine;
   synthesis:boolean;
   tts?:TtsEngine;
@@ -17,10 +18,11 @@ export function voiceDefaults():VoicePreferences {
   return {engine:'system',recognition:true,synthesis:false,speed:1,autoSpeak:false,continuous:true};
 }
 function validated(value:VoicePreferences):VoicePreferences {
-  if(!value||value.engine!==undefined&&!['system','file','flash','deepseek','mimo','openai'].includes(value.engine)||typeof value.recognition!=='boolean'||typeof value.synthesis!=='boolean'||typeof value.autoSpeak!=='boolean'||
+  if(!value||value.engine!==undefined&&!['system','file','flash','qwenRealtime','doubao','deepseek','mimo','openai'].includes(value.engine)||typeof value.recognition!=='boolean'||typeof value.synthesis!=='boolean'||typeof value.autoSpeak!=='boolean'||
     typeof value.continuous!=='boolean'||!Number.isFinite(value.speed)||value.speed<0.5||value.speed>2)throw Error('speech preferences');
+  if(value.refineTranscript!==undefined&&typeof value.refineTranscript!=='boolean')throw Error('speech preferences');
   if(value.tts!==undefined&&value.tts!=='system'&&!allTtsProviders.includes(value.tts))throw Error('speech preferences');
-  return {...(value.tts&&value.tts!=='system'?{tts:value.tts}:{}),engine:value.engine||'system',recognition:value.recognition,synthesis:value.synthesis,speed:value.speed,autoSpeak:value.autoSpeak,continuous:value.continuous};
+  return {...(value.refineTranscript?{refineTranscript:true}:{}),...(value.tts&&value.tts!=='system'?{tts:value.tts}:{}),engine:value.engine||'system',recognition:value.recognition,synthesis:value.synthesis,speed:value.speed,autoSpeak:value.autoSpeak,continuous:value.continuous};
 }
 export class VoicePreferencesRepository {
   private settings=voiceDefaults();

@@ -3,7 +3,7 @@
 import { preferences } from '@kit.ArkData';
 import { common, bundleManager, wantAgent } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
-import { screenLock } from '@kit.BasicServicesKit';
+import { NOTIFICATION_FLAG_CLOSE,privateNotification } from './PrivateNotification';
 import batteryInfo from '@ohos.batteryInfo';
 import wifiManager from '@ohos.wifiManager';
 import { ConversationRepository } from '../core/conversations';
@@ -66,15 +66,15 @@ export class ScheduledEnvironment implements ScheduleHost{
     const failed=task.history[0]?.status==='failed';
     const status=running?$r('app.string.scheduled_status_running'):failed?
       $r('app.string.scheduled_notification_failed_fallback'):$r('app.string.pang_schedule_result');
-    let locked=true;
-    try{locked=await screenLock.isScreenLocked();}catch(_){this.log('scheduled.notification.lock');}
     const id=running?PROGRESS_ID:98100002+Math.floor(Math.random()*99999);
     const own=bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
     const agent=await wantAgent.getWantAgent({wants:[{bundleName:own.name,abilityName:'EntryAbility',uri:'harmonyagent://assistant',parameters:{openSchedules:true}}],
       operationType:wantAgent.OperationType.START_ABILITY,requestCode:id,wantAgentFlags:[wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]});
-    const text=!locked&&!running&&!failed&&task.history[0]?.summary?task.history[0].summary:manager.getStringSync(status.id);
-    await notificationManager.publish({id,notificationSlotType:running?notificationManager.SlotType.CONTENT_INFORMATION:notificationManager.SlotType.SERVICE_INFORMATION,
+    const text=!running&&!failed&&task.history[0]?.summary?task.history[0].summary:manager.getStringSync(status.id);
+    const face=await privateNotification(this.context,$r('app.string.route_scheduled_tasks'),task.name,text);
+    await notificationManager.publish({id,notificationFlags:face.hideOnLock?{lockScreenEnabled:NOTIFICATION_FLAG_CLOSE}:undefined,
+      notificationSlotType:running?notificationManager.SlotType.CONTENT_INFORMATION:notificationManager.SlotType.SERVICE_INFORMATION,
       content:{notificationContentType:notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
-        normal:{title:locked?'PANG':task.name,text}},tapDismissed:!running,isAlertOnce:running,wantAgent:agent});
+        normal:{title:face.title,text:face.text}},tapDismissed:!running,isAlertOnce:running,wantAgent:agent});
   }
 }

@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "character_delete_confirm_message",
+      "value": "確定刪除此角色資料？「%1$s」的圖片和劇情記憶會一起刪除，已有對話保留。"
+    }
+  ]
+}

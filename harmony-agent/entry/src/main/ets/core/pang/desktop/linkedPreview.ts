@@ -1,3 +1,5 @@
+import {BranchResult,rewindPoint} from './desktopBranches';
+import {workflowExample} from './desktopWorkflowExample';
 import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
 // Test fixture for PangDesktopLinkedPreview only. No device, socket, credentials,
 // files or network. Protocol behavior is exercised separately against dsh-bridge.
@@ -50,6 +52,7 @@ class LinkedPreview extends DesktopClient {
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
     if(exampleSchedules){
       this.example=true;this.view.approvals=[];
+      this.threads.set('s6',mergeDesktopMessages([],workflowExample));
       // DesktopScreensRenderTest.kt / questionSheetLight and planReviewSheetLight
       this.view.features.push('questions');
       this.view.questions=[activeQuestion({id:'q1',sessionId:'s4',callId:'call',questions:[
@@ -95,8 +98,9 @@ class LinkedPreview extends DesktopClient {
     const row=this.view.rows.find(entry=>entry.id===id);
     this.view={...this.view,sessionId:id,title:row?.title||'',loaded:!!row,running:!!row?.busy,queue:this.inbox.get(id)||[]};
     const parent=this.example&&id==='s1';
-    this.view.commands=parent?[{name:'compact',description:'压缩上下文',hint:''}]:[];this.view.hasChildren=parent;this.view.compact=parent;
+    this.view.commands=parent?[{name:'compact',description:'压缩上下文',hint:''}]:[];this.view.workflowLinks=this.example&&id==='s6'?['c8']:[];this.view.hasChildren=parent||this.view.workflowLinks.length>0;this.view.compact=parent;
     this.view.child=this.example&&id==='c9'?this.childExamples()[0]:undefined;
+    if(this.example&&id==='c8')this.view.child=this.childExamples().find(c=>c.id==='c8');
     if(this.view.child){this.view.title=this.view.child.title;this.view.loaded=true;}
     this.view.catalog=id==='s1'?readCatalog({
       default:{provider:'studio',model:'fast'},groups:[{id:'studio',name:'Studio',models:[
@@ -114,6 +118,9 @@ class LinkedPreview extends DesktopClient {
     else this.publish();
   }
   private childExamples():ChildSession[]{
+    if(this.view.sessionId==='s6'||this.view.sessionId==='c8'){
+      return childSessions({children:[{id:'c8',label:'补单测',mode:'read-only',running:true}]});
+    }
     return childSessions({children:chatExample.subagents});
   }
   override get supportsNotices():boolean{return this.example;}
@@ -137,6 +144,16 @@ class LinkedPreview extends DesktopClient {
       {k:'notice',id:'compact',seq:thread.length+2,code:'command_done',kind:'success',text:'已压缩上下文'}
     ]));
     this.publish();return true;
+  }
+  override async branchPrompt(seq:number,edit?:string):Promise<BranchResult|null>{
+    if(!this.example||this.view.sessionId!=='s1')return null;
+    const point=rewindPoint(this.snapshot().items,seq);
+    if(!point)return null;
+    const id=await this.create('w1'),text=edit??point.text;
+    const rows=this.snapshot().items.filter(row=>row.seq<=(point.at??-1));
+    this.threads.set(id,[...rows,itemMessage(rows.length+1,'user',text)]);
+    this.view.rows=this.view.rows.map(row=>row.id===id?{...row,title:this.view.title+' (1)',blank:false}:row);
+    this.publish();return {id,moved:false,sent:true,hadFiles:false};
   }
   override async fork(atSeq?:number):Promise<string>{
     const source=this.view.rows.find(row=>row.id===this.view.sessionId);
@@ -316,7 +333,7 @@ class LinkedPreview extends DesktopClient {
   override async files(path:string,search=''):Promise<DeskDirectory|null>{
     if(!this.view.loaded||!this.view.online)return null;
     if(this.view.sessionId!=='s2')return directory({entries:[]},path,false);
-    const files=[{path:'notes/Cache.md',type:'file',size:23},{path:'README.md',type:'file',size:0}];
+    const files=[{path:'notes/Broken.pdf',type:'file',size:6},{path:'notes/Cache.md',type:'file',size:23},{path:'README.md',type:'file',size:0}];
     if(search.trim()){
       const matches=files.filter(file=>file.path.toLowerCase().includes(search.trim().toLowerCase()));
       return directory({matches},path,true);
@@ -327,10 +344,11 @@ class LinkedPreview extends DesktopClient {
     // A file disappeared between listing and selection. The user can
     // return to the directory and still open the remaining file.
     return path==='notes'?directory({entries:[{name:'Cache.md',type:'file',size:23},
-      {name:'Missing.md',type:'file',size:45}]},path,false):null;
+      {name:'Missing.md',type:'file',size:45},{name:'Broken.pdf',type:'file',size:6}]},path,false):null;
   }
   override async previewFile(path:string,offset=1):Promise<DeskPreview|null>{
     if(!this.view.online||this.view.sessionId!=='s2')return null;
+    if(path==='notes/Broken.pdf')return workspacePreview({data:'YnJva2Vu'},'pdf',1);
     if(path==='README.md')return workspacePreview({text:'',eof:true},'',1);
     if(path!=='notes/Cache.md'||(offset!==1&&offset!==2))return null;
     return workspacePreview({text:offset===1?'build cache':'cache ready',offset,lines:1,eof:offset===2},'',offset);

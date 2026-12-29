@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "mcp_host_tier_enable_title",
+      "value": "Expose “Basic info (read-only)”?"
+    },
+    {
+      "name": "mcp_host_tier_enable_message",
+      "value": "This allows access to: Time, device and network status"
+    },
+    {
+      "name": "mcp_host_enable_action",
+      "value": "Enable"
+    },
+    {
+      "name": "mcp_host_token",
+      "value": "Access token"
+    },
+    {
+      "name": "mcp_host_token_summary",
+      "value": "Copy client config or regenerate"
+    },
+    {
+      "name": "mcp_host_copy_claude_code",
+      "value": "Copy Claude Code command"
+    },
+    {
+      "name": "mcp_host_copy_token",
+      "value": "Copy token only"
+    },
+    {
+      "name": "mcp_tier_basic",
+      "value": "Basic info (read-only)"
+    },
+    {
+      "name": "mcp_tier_basic_summary",
+      "value": "Time, device and network status"
+    },
+    {
+      "name": "mcp_host_entry_summary",
+      "value": "Share selected read-only tools with clients on this device"
+    }
+  ]
+}

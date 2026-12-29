@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "speech_doubao_asr_model_name_hint",
+      "value": "Model name request.model_name (optional, default bigmodel)"
+    },
+    {
+      "name": "speech_model_custom",
+      "value": "Custom model"
+    },
+    {
+      "name": "speech_model_custom_summary",
+      "value": "Enter a newly released or gateway model ID"
+    },
+    {
+      "name": "speech_model_doubao_asr_concurrent",
+      "value": "Streaming 2.0 · Concurrent"
+    },
+    {
+      "name": "speech_model_doubao_asr_duration",
+      "value": "Streaming 2.0 · Duration"
+    },
+    {
+      "name": "speech_model_qwen_asr_file",
+      "value": "Qwen3 ASR Flash Filetrans"
+    },
+    {
+      "name": "speech_model_qwen_asr_flash",
+      "value": "Qwen3 ASR Flash"
+    },
+    {
+      "name": "speech_model_qwen_asr_realtime",
+      "value": "Qwen3 ASR Flash Realtime"
+    },
+    {
+      "name": "voice_i18n_doubao_asr_connection_ended_early",
+      "value": "Doubao recognition connection closed unexpectedly"
+    },
+    {
+      "name": "voice_i18n_doubao_asr_failed_code",
+      "value": "Doubao recognition failed (%1$d)"
+    },
+    {
+      "name": "voice_i18n_doubao_asr_invalid_frame",
+      "value": "Doubao recognition returned an invalid audio protocol frame"
+    },
+    {
+      "name": "voice_i18n_field_doubao_asr_credentials",
+      "value": "Doubao recognition credentials"
+    },
+    {
+      "name": "voice_i18n_qwen_asr_connection_ended_early",
+      "value": "Qwen recognition connection closed unexpectedly"
+    },
+    {
+      "name": "voice_i18n_recorder_init_failed",
+      "value": "Unable to initialize the microphone"
+    },
+    {
+      "name": "voice_i18n_recording_too_long",
+      "value": "Recording exceeds the maximum length"
+    },
+    {
+      "name": "voice_i18n_socket_receive_backpressure",
+      "value": "Speech data could not be processed in time. Please try again."
+    },
+    {
+      "name": "voice_i18n_socket_send_backpressure",
+      "value": "Network upload fell behind. Check your network and try again."
+    }
+  ]
+}

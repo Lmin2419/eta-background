@@ -10,6 +10,15 @@
       ]
     },
     {
+      "name": "desktop_ledger_tools",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "工具 %1$s（%2$d 次）"
+        }
+      ]
+    },
+    {
       "name": "desktop_schedule_every_days",
       "value": [
         {

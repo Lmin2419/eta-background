@@ -1,3 +1,5 @@
+import { SpeechUpdate,realtime } from '../core/speech/realtimeAsr';
+import { RealtimeSpeechDevice } from './RealtimeSpeechDevice';
 import { CloudSpeechPlayer } from './CloudSpeechPlayer';
 // Qwen file/flash speech recording and OSS transport for HarmonyOS.
 // Adapted from agent/voice/FileSpeechRecognition.kt @ bc97071.
@@ -64,6 +66,7 @@ export class CloudVoiceDevice {
   private service:CloudSpeech;
   private context:common.UIAbilityContext;
   private engine:SpeechEngine='system';
+  private socket:RealtimeSpeechDevice|undefined=undefined;
   private network:SpeechNetwork|undefined=undefined;
   private capturer:audio.AudioCapturer|undefined=undefined;
   private timer:number=-1;
@@ -91,12 +94,13 @@ export class CloudVoiceDevice {
   }
   cancel():void{
     this.generation++;
+    this.socket?.close();this.socket=undefined;
     this.network?.cancel();this.network=undefined;
     void this.release();
     this.account=undefined;this.status=()=>{};this.result=()=>{};
     this.pcm.fill(0);this.pcm=new Uint8Array(0);this.used=0;
   }
-  async start(result:(text:string)=>void,status:VoiceStatus,engine:SpeechEngine,preview?:CloudAccount):Promise<void>{
+  async start(result:(text:string)=>void,status:VoiceStatus,engine:SpeechEngine,preview?:CloudAccount,automaticEndpoint?:boolean):Promise<void>{
     this.cancel();const token=this.generation;
     if(!this.available||!this.visible)throw Error('请在前台使用语音输入');
     let account:CloudAccount;
@@ -108,7 +112,30 @@ export class CloudVoiceDevice {
     }
     const permission=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(this.context,['ohos.permission.MICROPHONE']);
     if(token!==this.generation||!this.visible)return;
-    if(permission.authResults.length!==1||permission.authResults[0]!==0)throw Error('未授予麦克风权限');
+    if(permission.authResults.length!==1||permission.authResults[0]!==0)throw Error(this.context.resourceManager.getStringSync($r('app.string.speech_mic_permission').id));
+    if(realtime(engine)){
+      const socket=new RealtimeSpeechDevice(engine,account,automaticEndpoint===true);
+      this.socket=socket;
+      try{
+        await socket.start((update:SpeechUpdate)=>{
+          if(token!==this.generation||!this.visible)return;
+          if(update.text!==undefined)result(update.text);
+          if(token!==this.generation)return;
+          if(update.complete){
+            status('','completed');
+            if(token===this.generation)this.cancel();
+          }else if(update.endpoint&&automaticEndpoint)status('','endpoint');
+        },(code:string)=>{
+          if(token!==this.generation)return;
+          const reason=this.streamFailure(engine,code);
+          this.cancel();status(reason,'failed');
+        });
+        if(token!==this.generation||!this.visible)return;
+      }catch(error){
+        if(token!==this.generation)return;
+        this.cancel();throw Error(this.streamFailure(engine,(error as Error).message));
+      }
+    }
     try{
       const recorder=await audio.createAudioCapturer({streamInfo:{samplingRate:audio.AudioSamplingRate.SAMPLE_RATE_16000,
         channels:audio.AudioChannel.CHANNEL_1,sampleFormat:audio.AudioSampleFormat.SAMPLE_FORMAT_S16LE,
@@ -116,13 +143,14 @@ export class CloudVoiceDevice {
       if(token!==this.generation||!this.visible){await recorder.release();return;}
       this.account=account;this.engine=engine;
       this.status=status;this.result=result;this.capturer=recorder;
-      this.pcm=new Uint8Array(1920000);
+      this.pcm=new Uint8Array(this.socket?0:1920000);
       const limit=():void=>{
         if(token!==this.generation||this.capturer!==recorder)return;
-        this.cancel();status('录音超过长度限制','failed');
+        this.cancel();status(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_recording_too_long').id),'failed');
       };
       recorder.on('readData',(buffer:ArrayBuffer)=>{
         if(token!==this.generation||this.capturer!==recorder)return;
+        if(this.socket){this.socket.push(buffer);return;}
         const data=new Uint8Array(buffer,0,Math.min(this.pcm.length-this.used,buffer.byteLength));
         this.pcm.set(data,this.used);this.used+=data.length;
         if(this.used===this.pcm.length)limit();
@@ -131,10 +159,31 @@ export class CloudVoiceDevice {
       if(token===this.generation)this.timer=setTimeout(limit,60000);
     }catch(_){
       if(token===this.generation)this.cancel();
-      this.diagnostics?.record('app','speech.asr.microphone',engine);throw Error('无法使用麦克风');
+      this.diagnostics?.record('app','speech.asr.microphone',engine);throw Error(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_recorder_init_failed').id));
     }
   }
+  private streamFailure(engine:SpeechEngine,code:string):string{
+    const manager=this.context.resourceManager;
+    if(engine==='doubao'&&/^speech server -?[0-9]{1,10}$/.test(code)){
+      const id=$r('app.string.voice_i18n_doubao_asr_failed_code').id;
+      this.diagnostics?.record('http','speech.asr.websocket',engine+' '+id);
+      return manager.getStringSync(id,Number(code.slice('speech server '.length)));
+    }
+    const label=this.failure(engine,code);
+    this.diagnostics?.record('http','speech.asr.websocket',engine+' '+label.id);
+    return manager.getStringSync(label.id);
+  }
   private failure(engine:SpeechEngine,code:string):Resource{
+    if(code==='speech opening'||code==='speech timeout')return $r('app.string.voice_i18n_service_timeout');
+    if(code==='speech connection')return $r('app.string.voice_i18n_network_unavailable');
+    if(code==='speech receive')return $r('app.string.voice_i18n_socket_receive_backpressure');
+    if(code==='speech send')return $r('app.string.voice_i18n_socket_send_backpressure');
+    if(engine==='qwenRealtime'&&code==='speech ended')return $r('app.string.voice_i18n_qwen_asr_connection_ended_early');
+    if(engine==='doubao'){
+      if(code==='speech ended')return $r('app.string.voice_i18n_doubao_asr_connection_ended_early');
+      if(!code)return $r('app.string.voice_i18n_field_doubao_asr_credentials');
+      return $r('app.string.voice_i18n_doubao_asr_invalid_frame');
+    }
     if(engine==='mimo'){
       if(code==='speech missing')return $r('app.string.voice_i18n_mimo_asr_no_result');
       if(code==='speech incomplete')return $r('app.string.voice_i18n_mimo_asr_incomplete');
@@ -160,6 +209,7 @@ export class CloudVoiceDevice {
     if(!this.capturer||!this.account)return;
     const account=this.account,token=this.generation,engine=this.engine;
     await this.release();if(token!==this.generation)return;
+    if(this.socket){this.status('','processing');await this.socket?.finish();return;}
     const network=new SpeechNetwork();this.network=network;
     const alive=():boolean=>this.visible&&token===this.generation;
     const pcm=this.pcm.slice(0,this.used);this.pcm.fill(0);

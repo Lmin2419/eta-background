@@ -23,6 +23,8 @@ import { SettingsActivity,settingsActivity,defaultModelPresentation } from '../.
 import { common } from '@kit.AbilityKit';
 import { openEtaLink } from '../../../platform/EtaTextActions';
 
+import { TaskScreenPreference,SystemNotificationPreference } from '../tasks/TaskRuntimePreferences';
+import { TaskLockScreenPreference } from '../tasks/TaskLockScreenPreference';
 import { HubBarEditor,barSummary } from './HubBarEditor';
 
 @Component
@@ -52,6 +54,9 @@ export struct PangSettingsHome {
   @Consume('pangSettingsGallery') private gallery:boolean=false;
   @Consume('pangSettingsPreview') private simulated:boolean=false;
   @State private missing:number=-1;
+  @Builder private taskNotificationsActiveIcon(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications_active'),color:$r('app.color.eta_preference_blue')})
+  }
   aboutToAppear():void{this.refreshPermissions();}
   private refreshPermissions():void{
     if(this.gallery){this.missing=11;return;}
@@ -77,6 +82,8 @@ export struct PangSettingsHome {
       completionReview:!!this.controller?.ports.appearance,
       defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
       workspace:!!this.controller?.ports.workspace,
+      taskScreen:!!this.controller?.ports.taskScreen,
+      taskVisibility:this.controller?.ports.chatNotifications?.canChooseVisibility,
       storageCleanup:!!this.controller?.ports.storageCleanup,
       localImport:this.state.ready&&!!this.onOpenLocalImport&&!!this.controller?.ports.chats,
       localBackup:this.state.ready&&!!this.onOpenBackupInventory&&!!this.controller,
@@ -132,6 +139,10 @@ export struct PangSettingsHome {
       case 'settings_sec_web':return $r('app.string.settings_sec_web');
       case 'settings_sec_files':return $r('app.string.settings_sec_files');
       case 'settings_sec_speed':return $r('app.string.settings_sec_speed');
+      case 'settings_keep_screen_on':return $r('app.string.settings_keep_screen_on');
+      case 'background_notifications_title':return $r('app.string.background_notifications_title');
+      case 'appearance_task_completion_alerts':return $r('app.string.appearance_task_completion_alerts');
+      case 'task37_show_locked':return $r('app.string.task37_show_locked');
       case 'settings_sec_running':return $r('app.string.settings_sec_running');
       case 'settings_sec_notify':return $r('app.string.settings_sec_notify');
       case 'settings_sec_overlay':return $r('app.string.settings_sec_overlay');
@@ -352,6 +363,18 @@ export struct PangSettingsHome {
     }else if(key==='settings_haptics_title'){
       HapticSetting49({controller:this.controller,hapticOn:this.state.appearance.hapticsEnabled!==false,
         available:this.state.ready&&!this.state.busy})
+    }else if(key==='settings_keep_screen_on'){
+      TaskScreenPreference({screen:this.controller?.ports.taskScreen})
+    }else if(key==='background_notifications_title'){
+      SystemNotificationPreference({report:(stage:string)=>{this.controller?.log('app',stage,'');}})
+    }else if(key==='appearance_task_completion_alerts'){
+      EtaSwitchPreference({controlId:this.state.appearance.taskCompletionAlertsEnabled?'task-alert-on':'task-alert-off',
+        title:$r('app.string.appearance_task_completion_alerts'),summary:$r('app.string.appearance_task_completion_alerts_summary'),
+        checked:this.state.appearance.taskCompletionAlertsEnabled,isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,
+        startAction:()=>{this.taskNotificationsActiveIcon();},
+        onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({taskCompletionAlertsEnabled:enabled});}})
+    }else if(key==='task37_show_locked'){
+      TaskLockScreenPreference({notices:this.controller?.ports.chatNotifications})
     }else if(key==='settings_language'){
       EtaDropdownPreference({controlId:'pang-settings-language',title:$r('app.string.settings_language'),summary:$r('app.string.eta_language_restart'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_language'))},
         items:[new EtaDropdownItem('default',$r('app.string.settings_language_system')),new EtaDropdownItem('en',$r('app.string.eta_language_english')),new EtaDropdownItem('zh-Hans',$r('app.string.eta_language_hans')),new EtaDropdownItem('zh-Hant',$r('app.string.eta_language_hant'))],selectedIndex:preferredLanguageIndex(this.state.language),onSelectedIndexChange:(index:number)=>{const choice=languageChoiceAt(index);if(choice!==null)void this.controller?.setLanguage(choice);}})
@@ -378,7 +401,7 @@ export struct PangSettingsHome {
     }else if(key==='ui_about_github_star_title'){
       EtaArrowPreference({title:$r('app.string.ui_about_github_star_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_code'))},onAction:()=>this.openLocalEntry('ui_about_github_star_title')})
     }else if(linePageForSettingRow(key)!==null){
-      EtaArrowPreference({controlId:'pang-settings-row-'+key,title:this.rowTitle(key),summary:key==='data_backup_title'?$r('app.string.pang_import_title'):'',hasLeading:true,startAction:()=>{this.glyph(this.lineIcon(key))},onAction:()=>this.openLinePage(key)})
+      EtaArrowPreference({controlId:'pang-settings-row-'+key,title:this.rowTitle(key),summary:key==='mcp_host_title'?$r('app.string.mcp_host_entry_summary'):key==='data_backup_title'?$r('app.string.pang_import_title'):'',hasLeading:true,startAction:()=>{this.glyph(this.lineIcon(key))},onAction:()=>this.openLinePage(key)})
     }else if(key==='ui_about_version_title'){
       EtaArrowPreference({title:$r('app.string.ui_about_version_title'),summary:this.state.appVersion,hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_info'))},onAction:():void=>{this.about.open();}})
     }

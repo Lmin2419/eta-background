@@ -1,0 +1,278 @@
+{
+  "name": "data49-revisions",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "chart-card-49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "contains": "chart-card-49"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "artifact-inline-chart-value-0",
+        "contains": "24"
+      },
+      "timeout": 12
+    },
+    {
+      "wait": 1
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "revise-chart-49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "contains": "revise-chart-49"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "artifact-version",
+        "contains": "第 2 版"
+      },
+      "timeout": 12
+    },
+    {
+      "waitFor": {
+        "id": "artifact-inline-chart-value-0",
+        "contains": "57"
+      },
+      "timeout": 12
+    },
+    {
+      "wait": 1
+    },
+    {
+      "screenshot": "Latest"
+    },
+    {
+      "tap": {
+        "id": "artifact-older"
+      },
+      "settle": 0.7
+    },
+    {
+      "waitFor": {
+        "id": "artifact-version",
+        "contains": "第 1 版"
+      },
+      "timeout": 12
+    },
+    {
+      "waitFor": {
+        "id": "artifact-inline-chart-value-0",
+        "contains": "24"
+      },
+      "timeout": 12
+    },
+    {
+      "screenshot": "Earlier"
+    },
+    {
+      "tap": {
+        "id": "artifact-open"
+      },
+      "settle": 0.7
+    },
+    {
+      "waitFor": {
+        "id": "artifact-view-version",
+        "contains": "第 1 版"
+      },
+      "timeout": 12
+    },
+    {
+      "waitFor": {
+        "id": "artifact-view-chart-value-0",
+        "contains": "24"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "artifact-view-chart-toggle"
+      },
+      "settle": 0.7
+    },
+    {
+      "waitFor": {
+        "id": "artifact-view-chart-rows"
+      },
+      "timeout": 12
+    },
+    {
+      "waitFor": {
+        "id": "artifact-view-chart-value-1",
+        "contains": "33"
+      },
+      "timeout": 12
+    },
+    {
+      "screenshot": "Table"
+    },
+    {
+      "tap": {
+        "id": "artifact-close"
+      },
+      "settle": 0.7
+    },
+    {
+      "waitFor": {
+        "id": "artifact-version",
+        "contains": "第 1 版"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "artifact-source"
+      },
+      "settle": 0.7
+    },
+    {
+      "waitFor": {
+        "id": "artifact-body",
+        "contains": "24"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "artifact-source"
+      },
+      "settle": 0.7
+    },
+    {
+      "tap": {
+        "id": "artifact-newer"
+      },
+      "settle": 0.7
+    },
+    {
+      "waitFor": {
+        "id": "artifact-version",
+        "contains": "第 2 版"
+      },
+      "timeout": 12
+    },
+    {
+      "waitFor": {
+        "id": "artifact-inline-chart-value-0",
+        "contains": "57"
+      },
+      "timeout": 12
+    },
+    {
+      "screenshot": "Restored"
+    },
+    {
+      "swipe": {
+        "on": {
+          "id": "eta-chat-message-list"
+        },
+        "direction": "down",
+        "distance": 0.77,
+        "duration": 0.48
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "artifact-previous"
+      }
+    },
+    {
+      "tap": {
+        "id": "artifact-previous"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "收起代码"
+      }
+    },
+    {
+      "screenshot": "Previous"
+    },
+    {
+      "tap": {
+        "id": "artifact-previous"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "查看旧版源码"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-new"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "artifact-version"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-thread-c1"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "artifact-version",
+        "contains": "第 2 版"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "artifact-inline-chart-value-0",
+        "contains": "57"
+      }
+    }
+  ]
+}

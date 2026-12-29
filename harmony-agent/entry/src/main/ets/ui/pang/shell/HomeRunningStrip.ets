@@ -22,7 +22,11 @@ export struct HomeRunningStrip {
           Text($r('app.string.hub_running_title',this.item.task.title)).fontSize(T.RowTitle)
             .fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
           Text(){
-            Span(this.item.detail||this.phase())
+            if(this.item.step){
+              Span($r('app.string.hub_running_step',this.item.step))
+              if(this.item.detail){Span(' · ')}
+            }
+            if(this.item.detail||!this.item.step){Span(this.item.detail||this.phase())}
             if(this.item.extra>0){Span(' · ');Span($r('app.string.hub_running_more',this.item.extra))}
           }.fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         }.alignItems(HorizontalAlign.Start).layoutWeight(1)
@@ -32,6 +36,7 @@ export struct HomeRunningStrip {
       }.width('100%')
     }.width('100%').constraintSize({minHeight:52,maxWidth:640}).padding({left:14,right:14,top:8,bottom:8})
       .borderRadius(16).backgroundColor($r('app.color.pang_surface_raised')).id('pang-local-task-capsule')
-      .enabled(!this.busy).accessibilityText($r('app.string.pang_tasks_title')).onClick(this.onOpen)
+      .enabled(!this.busy).accessibilityText(this.item.extra>0?
+        $r('app.string.eta_background_tasks_count',this.item.extra+1):$r('app.string.pang_tasks_title')).onClick(this.onOpen)
   }
 }

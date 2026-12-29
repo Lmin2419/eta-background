@@ -54,3 +54,26 @@ test('only the three static shortcuts and the two in-card routes can resolve',()
   assert.match(read(card.src),/postCardAction\(this,\{action:'router',abilityName:'EntryAbility'/);
   assert.match(read(extension.srcEntry),/onAddForm/);
 });
+
+import { projectChatWidget } from '../../../entry/src/main/ets/core/pang/shell/chatWidget';
+import type { Conversation,TurnStatus } from '../../../entry/src/main/ets/core/conversations';
+test('card uses live plan ordinals, never plan text or model data, and restores the latest applicable outcome',()=>{
+  const chat=(id:string,status:TurnStatus,time:number):Conversation=>({
+    id,title:id+'\nprivate title tail',profileId:'private provider',mode:'chat',createdAt:0,updatedAt:time,
+    turns:[{id:'turn',mode:'chat',request:'private prompt',reply:'private reply',notice:'private notice',modelLabel:'private model',
+      startedAt:1,endedAt:time,status,steps:[{id:'p',tool:'update_plan',status:'completed',startedAt:1,
+        detail:'✓First\n▸Secret\n○More',argsLength:'✓First\n▸Secret\n○More'.length}]}]});
+  const open=chat('open','running',1),done=chat('done','completed',2),attention=chat('attention','interrupted',3),
+    failed=chat('failed','failed',4),archived={...chat('archived','completed',5),archived:true};
+  const source=[done,open,attention,archived,failed];
+  const live=projectChatWidget(source,id=>id==='open',true);
+  assert.equal(live.step,2);assert.equal(live.total,3);assert.equal(live.taskTitle,'open');
+  assert.equal(live.finished,undefined);assert.equal(live.active,1);assert.equal(live.task,'open');
+  assert.doesNotMatch(JSON.stringify(live),/private|Secret|First|More|archived/);
+  const finish=projectChatWidget(source,()=>false,true);
+  assert.equal(finish.finished,'failed');assert.equal(finish.step,undefined);assert.equal(finish.task,'failed');
+  assert.equal(projectChatWidget([done,attention],()=>false,true).finished,'attention');
+  assert.equal(projectChatWidget([done],()=>false,true).finished,'success');
+  assert.equal(projectChatWidget([],()=>false,false).needsSetup,true);
+  assert.equal(widgetState([summary('a',1,{title:'x'.repeat(90)})],()=>false).recent[0].title.length,80);
+});

@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatMessageItem.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { Revisions } from '../../../core/pang/data/artifactHistory49';
 import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
 import { capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { TaskCompletionCard } from '../../pang/tasks/TaskCompletionCard';
@@ -47,6 +48,7 @@ export struct ThinkingRow {
 }
 @Component
 export struct ChatMessageItem {
+  @Prop revisions:Revisions|undefined=undefined;
   controller:FoundationController|undefined=undefined;
   @Prop replyPage:ReplyPage|undefined=undefined;
   @Prop message:AgentChatMessageUi=userMessage('','');
@@ -320,9 +322,9 @@ export struct ChatMessageItem {
     }else if(this.message.kind==='assistant'){
       Column(){
         if(this.replyPage?.prefix){
-          MarkdownBlocks({blocks:this.replyPage.prefix,mathLayoutReady:!(this.message as AgentMessageUi).isStreaming})
+          MarkdownBlocks({blocks:this.replyPage.prefix,revisions:this.revisions,mathLayoutReady:!(this.message as AgentMessageUi).isStreaming})
         }else{
-          StreamingMarkdown({content:this.content(),replyTail:true,streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=complete;}})
+          StreamingMarkdown({content:this.content(),replyTail:true,revisions:this.revisions,streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=complete;}})
         }
       }.width('100%')
         .bindSheet(this.selectingText,this.replySelection,{height:SheetSize.LARGE,showClose:false,

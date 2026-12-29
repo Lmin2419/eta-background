@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "artifact_chart",
+      "value": "Chart"
+    },
+    {
+      "name": "artifact_version",
+      "value": "Version %1$d"
+    },
+    {
+      "name": "artifact_previous",
+      "value": "Earlier source"
+    }
+  ]
+}

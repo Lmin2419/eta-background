@@ -43,6 +43,7 @@ export default class EntryAbility extends UIAbility {
     RuntimeHealth.initialized();
     if(StartupGuard.blocked)return;
     const restored = want.parameters?.etaNavigation;
+    StartupGuard.plainLaunch=!want.uri&&!isShareAction(want.action)&&!launcherIntent(want.parameters?.pangLaunch)&&typeof restored!=='string';
     if (!isShareAction(want.action)&&!launcherIntent(want.parameters?.pangLaunch)&&typeof restored === 'string') FoundationHost.get(this.context).controller.restoreNavigation(restored);
     this.receive(want);
   }
@@ -55,7 +56,7 @@ export default class EntryAbility extends UIAbility {
     StartupGuard.end();
     this.startup.destroy();
   }
-  onNewWant(want: Want, _launch: AbilityConstant.LaunchParam): void { this.receive(want); }
+  onNewWant(want: Want, _launch: AbilityConstant.LaunchParam): void { StartupGuard.plainLaunch=false;this.receive(want); }
   onForeground(): void { if(StartupGuard.blocked)return; FoundationHost.get(this.context).controller.foreground(true); TrialPlatform.foreground(true); }
   onBackground(): void {
     if(StartupGuard.blocked)return;

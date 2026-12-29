@@ -16,6 +16,7 @@ import { panelRenderer, RenderPage } from '../core/eta/web/renderedWeb';
 import { BrowserHost } from './BrowserHost';
 import { Subagents } from '../core/pang/tools/subagents';
 import {VoicePreferencesRepository} from '../core/speech/voicePreferences';
+import { utf8Bytes } from './Utf8';
 import { ActiveSkills } from '../core/pang/tools/activeSkills';
 import { ChatCardPublisher } from '../widget/ChatCardBridge';
 import { loadAccountVoices } from './VoiceCatalogDevice';
@@ -70,6 +71,7 @@ import { ScheduledEnvironment } from './ScheduledEnvironment';
 import { ScheduledTasks, ScheduledTask, textTaskRunner } from '../core/pang/tasks/scheduledTasks';
 import { PANG_CATALOG_REVISION } from '../core/eta/officialModelCatalog';
 import { ProfileRepository } from '../core/profiles';
+import { TaskScreen } from '../core/pang/tasks/taskScreen';
 import { ChatNotifications } from '../core/notices/chatNotifications';
 import { ChatNoticeDriver } from './ChatNoticeDriver';
 import { TaskLedger } from '../core/runtime';
@@ -110,8 +112,12 @@ export class FoundationHost {
     const etaConversations=new EtaConversations(context);
     const mcp = createEtaMcpRepository(db,systemMcpAuthorization(context));
     const files = new WorkspaceStore(context.filesDir);
+    const taskLog=(stage:string):void=>diagnostics.record('app',stage,'');
+    const taskScreen=new TaskScreen(new DatabaseDocumentStorage(db,'task_keep_screen_mode'),
+      (enabled:boolean)=>this.appearance.keepScreenOn(enabled),taskLog);
     const chatNotifications=new ChatNotifications(this.ledger,new DatabaseDocumentStorage(db,'chat_notice_enabled'),
-      new ChatNoticeDriver(()=>context),()=>this.controller?.changed());
+      new ChatNoticeDriver(()=>context,(id:string)=>chats.get(id)?.title||'',(id:string)=>this.controller?.mayAlertChat(id)===true),()=>this.controller?.changed(),
+      new DatabaseDocumentStorage(db,'task_visibility'),taskLog);
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
     const attachments=new ChatAttachmentStore(context);
     const evidence=new TaskEvidence(new DatabaseDocumentStorage(db,'task_evidence'),new TaskEvidenceDevice(context),uuid);
@@ -132,8 +138,9 @@ export class FoundationHost {
     };
     const cloudSpeech=new CloudSpeechStore(new DatabaseDocumentStorage(db,'speech_account'),new AssetSecretStorage(),uuid,profiles,loadAccountVoices);
     const cloudVoice=new CloudVoiceDevice(context,cloudSpeech,new DatabaseDocumentStorage(db,'speech_oss_cleanup'),uuid,diagnostics);
-    const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context),stage=>diagnostics.record('app',stage,'Skill'));
-    const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'));
+    const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context),stage=>diagnostics.record('app',stage,'Skill'),
+      new DatabaseDocumentStorage(db,'user_skills_recovery'));
+    const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'),utf8Bytes);
     const dependencies: FoundationDependencies = {
       usageLedger:new UsageLedger((key:string)=>new DatabaseDocumentStorage(db,key),async(total:number)=>{
         const prompt=(await window.getLastWindow(context)).getUIContext().getPromptAction();
@@ -166,7 +173,7 @@ export class FoundationHost {
         exportFile:(name:string)=>files.exportFile(context,name)
       }),
       toolSettings,
-      chatNotifications,
+      taskScreen,chatNotifications,
       attachments,images,pickCharacterFile:()=>chooseCharacterFile(context),
       chatTools:async (id:string):Promise<ChatTools>=>{
         const visible = ():boolean=>this.controller.canConfirmTool(id);
@@ -228,11 +235,16 @@ export class FoundationHost {
       environment: (): Promise<DiagnosticEnvironment> => this.environment()
     };
     this.controller = new FoundationController(dependencies);
+    const refreshScreen=():void=>taskScreen.active(this.controller.runtime.active(),dependencies.scheduled?.running===true);
+    dependencies.scheduled?.observe(refreshScreen);
     const widgets=new ChatCardPublisher(context);
     this.controller.subscribe(()=>{
+      refreshScreen();
       if(this.loaded)widgets.refresh(chats,id=>this.controller.runtime.active(id),
         !!dependencies.voicePreferences?.ready&&!!dependencies.voicePreferences?.snapshot().recognition&&
-          (dependencies.voicePreferences?.snapshot().engine==='system'?!!dependencies.voice?.available:!!dependencies.voice?.cloudAvailable));
+          (dependencies.voicePreferences?.snapshot().engine==='system'?!!dependencies.voice?.available:!!dependencies.voice?.cloudAvailable),
+        profiles.document.profiles.some(profile=>profile.isEnabled!==false&&!!profile.model.trim()&&!!profile.baseUrl.trim()),
+        this.controller.runtime.active());
       if(chatNotifications.enabled)this.controller.runtime.publishProgress(row=>chatNotifications.observe(row));
     });
   }

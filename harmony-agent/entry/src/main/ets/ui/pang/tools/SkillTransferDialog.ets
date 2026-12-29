@@ -8,7 +8,7 @@ import { qrPixelMap, qrPng, shareQrPng } from '../../../platform/OfflineQrImage'
 import { saveBinary } from '../../../platform/DataFiles';
 import { LengthMetrics } from '@kit.ArkUI';
 import { pasteboard } from '@kit.BasicServicesKit';
-import { SKILL_LINK_LENGTH } from '../../../core/eta/skills/skillTransfer';
+import { skillLink, SKILL_LINK_LENGTH } from '../../../core/eta/skills/skillTransfer';
 import { ImportedSkill, reviewSkillLink, skillShareZip } from '../../../core/pang/tools/userSkills';
 import { SkillCodec } from '../../../platform/ImportSkill';
 import { EtaDialogContent } from '../../eta/components/EtaDialogs';
@@ -19,6 +19,7 @@ import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/t
 export struct SkillTransferDialog {
   controller?: CustomDialogController;
   source?: ImportedSkill;
+  packaged?:()=>Uint8Array;
   onReview: (item: ImportedSkill) => void = () => {};
   @State private input: string = '';
   @State private busy: boolean = false;
@@ -49,7 +50,7 @@ export struct SkillTransferDialog {
     this.preparing=true;this.error=false;
     let stage='skill ZIP review';
     try{
-      const bytes=await skillShareZip(this.source,new SkillCodec());
+      const bytes=this.packaged?this.packaged():await skillShareZip(this.source,new SkillCodec());
       if(this.closed)return;
       if(!this.isCurrent())throw Error('SKILL_CHANGED');
       this.archive=bytes;this.ready=true;
@@ -112,11 +113,16 @@ export struct SkillTransferDialog {
         if(!this.isCurrent())throw Error('SKILL_CHANGED');
         // Do not export a stale link if a stored document changed independently.
         const link = this.source.transferLink || '';
-        const preview = await reviewSkillLink(link, new SkillCodec());
-        if (preview.id !== this.source.id || preview.instructions !== this.source.instructions ||
-          preview.description !== this.source.description ||
-          JSON.stringify(preview.references) !== JSON.stringify(this.source.references) ||
-          JSON.stringify(preview.assetPaths) !== JSON.stringify(this.source.assetPaths)) throw Error('SKILL_CHANGED');
+        if(this.packaged){
+          // Packaged skills are read-only and may never enter the user installer.
+          if(skillLink(this.packaged())!==link)throw Error('SKILL_CHANGED');
+        }else{
+          const preview = await reviewSkillLink(link, new SkillCodec());
+          if (preview.id !== this.source.id || preview.instructions !== this.source.instructions ||
+            preview.description !== this.source.description ||
+            JSON.stringify(preview.references) !== JSON.stringify(this.source.references) ||
+            JSON.stringify(preview.assetPaths) !== JSON.stringify(this.source.assetPaths)) throw Error('SKILL_CHANGED');
+        }
         if (this.closed) return;
         const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, link);
         const property = data.getProperty();
