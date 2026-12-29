@@ -1,3 +1,4 @@
+import { realtime } from '../speech/realtimeAsr';
 import { TtsEngine, TtsConnection, validTts } from '../speech/providerTts';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
@@ -867,7 +868,7 @@ export class FoundationController {
   }
   startVoiceConversation():void{
     const id=this.voiceOwner(),settings=this.ports.voicePreferences?.snapshot();
-    if(!id||this.busy||!this.canReadReply()||!settings?.autoSpeak||!settings.continuous||settings.engine!=='system'||!settings.recognition||
+    if(!id||this.busy||!this.canReadReply()||!settings?.autoSpeak||!settings.continuous||settings.engine!=='system'&&!realtime(settings.engine)||!settings.recognition||
        this.runtime.active(id)||this.ports.drafts.message(id).text||this.pendingKeys(id).length||this.queueStates.get(id)?.length)return;
     const version=this.inputVersion;
     void this.voice.listen(id,false,text=>{
@@ -878,7 +879,7 @@ export class FoundationController {
       this.reuse(text);
       if(reply==='confirm')this.rememberDictation(id);
       else void this.sendVoice(true);
-    },true);
+    },true,settings.engine);
   }
   private rememberDictation(id:string):void{
     this.ports.drafts.rememberText(id);

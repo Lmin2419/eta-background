@@ -1,16 +1,17 @@
+import { realtime } from './realtimeAsr';
 import { TtsEngine,TtsConnection } from './providerTts';
 import { SpeechEngine, CloudAccount } from './cloudSpeech';
 import { VOICE_SILENCE_MS } from './voiceConversation';
 // Adapted from ui/components/AgentChatInputBar.kt and ui/voice/SpeechInput.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { VoicePreferences, voiceDefaults } from './voicePreferences';
-export type VoiceEvent='processing'|'started'|'completed'|'failed';
+export type VoiceEvent='endpoint'|'processing'|'started'|'completed'|'failed';
 export type VoiceStatus=(text:string,event?:VoiceEvent)=>void;
 export interface VoiceDevice {
   readonly available:boolean;
   readonly cloudAvailable?:boolean;
   foreground(active:boolean):void;
-  start(result:(text:string)=>void,status:VoiceStatus,engine?:SpeechEngine,preview?:CloudAccount):Promise<void>;
+  start(result:(text:string)=>void,status:VoiceStatus,engine?:SpeechEngine,preview?:CloudAccount,automaticEndpoint?:boolean):Promise<void>;
   finish():Promise<void>;
   cancel():void;
   speak(text:string,status:VoiceStatus,speed:number,engine?:TtsEngine,preview?:TtsConnection):Promise<void>;
@@ -35,6 +36,7 @@ export function emptyVoice():VoiceState {return {continuous:false,preferences:vo
  * including when a permission dialog or an engine creation is still in flight. */
 export class VoiceSession {
   private generation=0;
+  private serverEndpoint=false;
   private silence:ReturnType<typeof setTimeout>|undefined;
   private pending:VoiceTurn|undefined;
   waiting():VoiceTurn|undefined{return this.pending;}
@@ -49,7 +51,7 @@ export class VoiceSession {
     return turn;
   }
   private armSilence(token:number):void{
-    if(!this.state.continuous||this.state.phase!=='listening'||this.generation!==token)return;
+    if(this.serverEndpoint||!this.state.continuous||this.state.phase!=='listening'||this.generation!==token)return;
     clearTimeout(this.silence);
     this.silence=setTimeout(()=>{
       if(this.generation!==token||this.state.phase!=='listening')return;
@@ -134,6 +136,7 @@ export class VoiceSession {
     this.reset();
     this.owner=owner;
     const token=this.generation;
+    this.serverEndpoint=realtime(engine);
     this.state={...emptyVoice(),phase:'opening',hold,continuous};
     this.changed();
     if(token!==this.generation)return;
@@ -155,9 +158,12 @@ export class VoiceSession {
       },(message,event)=>{
         if(token!==this.generation||this.completedText!==null)return;
         if(event==='failed')this.failed(token,message);
+        else if(event==='endpoint'){
+          if(continuous&&!hold&&this.serverEndpoint&&this.state.phase==='listening')void this.finish();
+        }
         else if(event==='processing'){this.state.phase='recognizing';this.changed();}
         else if(event==='completed')commit(this.state.text);
-      },engine,preview);
+      },engine,preview,continuous&&!hold);
       if(token===this.generation&&this.state.phase==='opening'){this.state.phase='listening';this.armSilence(token);this.changed();}
     }catch(e){this.failed(token,e instanceof Error?e.message:'');}
 

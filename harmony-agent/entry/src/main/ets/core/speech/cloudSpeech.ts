@@ -1,3 +1,4 @@
+import { RealtimeEngine,QwenAsrConfig,DoubaoAsrConfig,realtime,qwenEndpoint,readyStream,validRealtimeFields,flashModel,fileModel } from './realtimeAsr';
 import { TtsConnection, TtsConnections, TtsProvider, ttsDefaults, allTtsProviders, ttsProviders, activeTts, validTts } from './providerTts';
 // Adapted from agent/voice/{FileSpeechRecognition,OssSpeechSigner,SpeechOssUpload}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -6,7 +7,7 @@ import { utf8Size } from '../eta/searchSuggestionsBudget';
 import { ProfileRepository, SecretStorage } from '../profiles';
 import { ConversationStorage } from '../conversations';
 
-export type SpeechEngine='system'|'flash'|'file'|AsrProvider;
+export type SpeechEngine='system'|'flash'|'file'|AsrProvider|RealtimeEngine;
 export interface OssConfig {
   region:string;
   endpoint:string;
@@ -21,6 +22,9 @@ export interface CloudAccount {
   oss:OssConfig;
   asr?:AsrConnections;
   tts?:TtsConnections;
+  qwenAsr?:QwenAsrConfig;
+  doubaoAsr?:DoubaoAsrConfig;
+  silenceMs?:number;
 }
 export const emptyCloud=():CloudAccount=>({international:false,key:'',oss:{region:'cn-beijing',
   endpoint:'https://oss-cn-beijing.aliyuncs.com',bucket:'',prefix:'eta-speech/',accessId:'',accessSecret:''}});
@@ -32,8 +36,9 @@ export function validOss(oss:OssConfig):boolean{
     /^[A-Za-z0-9_-]+$/.test(oss.accessId)&&validHeader(oss.accessSecret);
 }
 export function cloudReady(engine:SpeechEngine,account:CloudAccount):boolean{
+  if(realtime(engine))return !!account&&readyStream(engine,account);
   if(isProviderEngine(engine))return !!account?.asr&&validConnection(engine,account.asr[engine]);
-  return engine==='system'||!!account&&typeof account.international==='boolean'&&validHeader(account.key)&&(engine==='flash'||engine==='file'&&validOss(account.oss));
+  return engine==='system'||!!account&&validRealtimeFields(account)&&typeof account.international==='boolean'&&validHeader(account.key)&&(engine==='flash'||engine==='file'&&validOss(account.oss));
 }
 
 // The alias identifies the exact unreadable entry. A second attempt must not
@@ -110,7 +115,7 @@ export class CloudSpeechStore {
     let account:CloudAccount;
     try{account=JSON.parse(await this.readAsset(name)) as CloudAccount;}
     catch(_){throw Error('speech credentials');}
-    if(!account||typeof account.key!=='string'||typeof account.international!=='boolean'||!account.oss)throw Error('speech credentials');
+    if(!account||!validRealtimeFields(account)||typeof account.key!=='string'||typeof account.international!=='boolean'||!account.oss)throw Error('speech credentials');
     if(account.asr&&(!validConnection('mimo',account.asr.mimo,false)||!validConnection('deepseek',account.asr.deepseek,false)||
       !validConnection('openai',account.asr.openai,false)))throw Error('speech credentials');
     // Old vault records lack both additions. Never repair partially missing
@@ -143,10 +148,11 @@ export class CloudSpeechStore {
     return next;
   }
   save(change:Partial<CloudAccount>):Promise<void>{
-    const patch={...change,...(change.tts?{tts:JSON.parse(JSON.stringify(change.tts)) as TtsConnections}:{}),...(change.asr?{asr:JSON.parse(JSON.stringify(change.asr)) as AsrConnections}:{}),...(change.oss?{oss:{...change.oss}}:{})};
+    const patch={...change,...(change.qwenAsr?{qwenAsr:{...change.qwenAsr}}:{}),
+      ...(change.doubaoAsr?{doubaoAsr:{...change.doubaoAsr}}:{}),...(change.tts?{tts:JSON.parse(JSON.stringify(change.tts)) as TtsConnections}:{}),...(change.asr?{asr:JSON.parse(JSON.stringify(change.asr)) as AsrConnections}:{}),...(change.oss?{oss:{...change.oss}}:{})};
     const next=this.tail.then(async()=>{
       const old=await this.alias(),account={...await this.read(),...patch};
-      if((account.key&&!validHeader(account.key))||typeof account.international!=='boolean'||patch.oss&&!validOss(patch.oss))throw Error('speech credentials');
+      if(!validRealtimeFields(account)||(account.key&&!validHeader(account.key))||typeof account.international!=='boolean'||patch.oss&&!validOss(patch.oss))throw Error('speech credentials');
       if(account.asr&&(!validConnection('mimo',account.asr.mimo,false)||!validConnection('deepseek',account.asr.deepseek,false)||
         !validConnection('openai',account.asr.openai,false)))throw Error('speech credentials');
       if(account.tts&&allTtsProviders.some(provider=>!validTts(provider,account.tts![provider],false)))throw Error('speech credentials');
@@ -232,10 +238,10 @@ export class CloudSpeech {
     }finally{this.working=false;}
   }
   async transcribe(engine:SpeechEngine,account:CloudAccount,pcm:Uint8Array,http:SpeechHttp,alive:()=>boolean):Promise<string>{
-    if(this.working||engine==='system'||!cloudReady(engine,account)||!alive())throw Error('speech configuration');
+    if(this.working||engine==='system'||realtime(engine)||!cloudReady(engine,account)||!alive())throw Error('speech configuration');
     this.working=true;
     const check=()=>{if(!alive())throw Error('speech cancelled');};
-    const base=account.international?'https://dashscope-intl.aliyuncs.com':'https://dashscope.aliyuncs.com';
+    const base=qwenEndpoint(account),language=account.qwenAsr?.language.trim()||undefined;
     const auth={Authorization:'Bearer '+account.key};
     try{
       const wav=asWav(pcm);
@@ -247,7 +253,7 @@ export class CloudSpeech {
       }
       if(engine==='flash'){
         const audio={type:'input_audio',input_audio:{data:'data:audio/wav;base64,'+this.crypto.base64(wav)}};
-        const body=JSON.stringify({model:'qwen3-asr-flash',stream:false,messages:[{role:'user',content:[audio]}],asr_options:{enable_itn:true}});
+        const body=JSON.stringify({model:account.qwenAsr?.flashModel.trim()||flashModel,stream:false,messages:[{role:'user',content:[audio]}],asr_options:{enable_itn:true,language}});
         const data=JSON.parse(await http.send('POST',base+'/compatible-mode/v1/chat/completions',{...auth,'Content-Type':'application/json'},body));
         check();return data.choices[0].message.content.trim();
       }
@@ -260,7 +266,7 @@ export class CloudSpeech {
       try{
         check();await http.send('PUT',request.url,request.headers,wav);uploaded=true;check();
         const source=await this.sign(oss,row.name,'GET');check();
-        const body=JSON.stringify({model:'qwen3-asr-flash-filetrans',input:{file_url:source.url},parameters:{channel_id:[0],enable_itn:true}});
+        const body=JSON.stringify({model:account.qwenAsr?.fileModel.trim()||fileModel,input:{file_url:source.url},parameters:{channel_id:[0],enable_itn:true,language}});
         const data=JSON.parse(await http.send('POST',base+'/api/v1/services/audio/asr/transcription',
           {...auth,'Content-Type':'application/json','X-DashScope-Async':'enable'},body));
         const task=data.output?.task_id;

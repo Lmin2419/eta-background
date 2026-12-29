@@ -19,9 +19,9 @@ export class HarmonyVoiceDevice implements VoiceDevice {
     this.context=context;this.cloud=cloud;this.cloudAvailable=cloud.available;
   }
   foreground(active:boolean):void {this.cloud.foreground(active);if(active)SpeechService.foreground();else SpeechService.background();}
-  start(result:(text:string)=>void,status:VoiceStatus,engine:SpeechEngine='system',preview?:CloudAccount):Promise<void>{
+  start(result:(text:string)=>void,status:VoiceStatus,engine:SpeechEngine='system',preview?:CloudAccount,automaticEndpoint?:boolean):Promise<void>{
     this.usingCloud=engine!=='system';
-    return this.usingCloud?this.cloud.start(result,status,engine,preview):this.service.start(this.context,result,status);
+    return this.usingCloud?this.cloud.start(result,status,engine,preview,automaticEndpoint):this.service.start(this.context,result,status);
   }
   speak(text:string,status:VoiceStatus,speed:number,engine:TtsEngine='system',preview?:TtsConnection):Promise<void>{
     this.cloudReading=engine!=='system';
