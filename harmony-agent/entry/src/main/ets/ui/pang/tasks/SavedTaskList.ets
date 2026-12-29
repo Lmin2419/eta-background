@@ -24,6 +24,7 @@ export struct SavedTaskList {
   @State private instruction:string='';
   @State private ask:boolean=false;
   @State private manage:string='';
+  private managedTask?:SavedTask;
   @State private saved:SavedTask|undefined=undefined;
   @State private parameters:boolean=false;
   @State private values:string[]=[];
@@ -148,15 +149,26 @@ export struct SavedTaskList {
       }.width('100%').padding(S.Lg)
     }.width('100%').scrollBar(BarState.Auto)
   }
-  @Builder private actions(row:SavedTask){
+  private openMenu(row:SavedTask):void{
+    this.managedTask=row;
+    this.manage=row.id;
+  }
+  private menuAction(action:'edit'|'copy'|'delete'):void{
+    const row=this.managedTask;
+    this.manage='';
+    if(!row)return;
+    if(action==='delete')this.remove(row);
+    else this.edit(row,action==='copy');
+  }
+  @Builder private actions(){
     Menu(){
       MenuItem({content:$r('app.string.common_tasks_edit'),startIcon:$r('app.media.ic_rounded_edit')})
-        .id('saved-menu-edit').onClick(()=>{this.manage='';this.edit(row);})
+        .id('saved-menu-edit').onClick(()=>this.menuAction('edit'))
       MenuItem({content:$r('app.string.common_tasks_copy'),startIcon:$r('app.media.ic_rounded_content_copy')})
         .enabled(this.view.items.length<savedTaskLimit).id('saved-menu-copy')
-        .onClick(()=>{this.manage='';this.edit(row,true);})
+        .onClick(()=>this.menuAction('copy'))
       MenuItem({content:$r('app.string.common_tasks_delete'),startIcon:$r('app.media.ic_rounded_delete')})
-        .contentFontColor($r('app.color.miuix_error')).id('saved-menu-delete').onClick(()=>{this.manage='';this.remove(row);})
+        .contentFontColor($r('app.color.miuix_error')).id('saved-menu-delete').onClick(()=>this.menuAction('delete'))
     }
   }
   @Builder private task(row:SavedTask){
@@ -168,7 +180,7 @@ export struct SavedTaskList {
           .fontColor($r('app.color.pang_text_secondary'))
       }.layoutWeight(1).constraintSize({minHeight:S.MinTouchTarget}).justifyContent(FlexAlign.Center)
         .accessibilityGroup(true).accessibilityDescription($r('app.string.common_tasks_edit'))
-        .onClick(()=>this.edit(row)).gesture(LongPressGesture().onAction(()=>{this.manage=row.id;}))
+        .onClick(()=>this.edit(row)).gesture(LongPressGesture().onAction(()=>this.openMenu(row)))
       Button({type:ButtonType.Capsule}){
         Text($r('app.string.common_tasks_run')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_primary'))
           .padding({left:12,right:12,top:8,bottom:8})
@@ -177,10 +189,10 @@ export struct SavedTaskList {
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_more_horiz')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
       }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
-        .accessibilityText($r('app.string.common_tasks_manage')).onClick(()=>{this.manage=row.id;})
+        .accessibilityText($r('app.string.common_tasks_manage')).onClick(()=>this.openMenu(row))
     }.width('100%').enabled(!this.view.failed&&!this.view.busy&&!this.running)
       .padding({left:16,right:8,top:8,bottom:8}).borderRadius(R.Md).backgroundColor($r('app.color.miuix_surface_container'))
-      .bindMenu(this.manage===row.id,()=>{this.actions(row);},{onDisappear:()=>{if(this.manage===row.id)this.manage='';}})
+      .bindMenu(this.manage===row.id,this.actions,{onDisappear:()=>{if(this.manage===row.id)this.manage='';}})
   }
   @Builder private empty(){
     Column(){
