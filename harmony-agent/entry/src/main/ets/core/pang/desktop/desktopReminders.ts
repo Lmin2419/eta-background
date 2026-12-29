@@ -1,0 +1,81 @@
+// Ported from DesktopLinkSettings.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import {DeskFrame,num,object,str} from './desktopControls';
+
+export type DesktopNoticeKind='completed'|'approval'|'question'|'error';
+export interface DesktopLinkPrefs {
+  enabled:boolean;quiet:boolean;sound:boolean;completed:boolean;approval:boolean;question:boolean;error:boolean;
+  all:boolean;watched:string[];muted:string[];
+}
+export interface DesktopNoticePort {
+  read():Promise<string>;write(raw:string):Promise<void>;
+  request():Promise<boolean>;
+  show(kind:DesktopNoticeKind,sessionId:string,sound:boolean):Promise<void>;
+  log(stage:string):void;
+}
+export function linkPrefs(raw=''):DesktopLinkPrefs{
+  const value=object(raw?JSON.parse(raw):{});
+  const ids=(items:unknown):string[]=>Array.isArray(items)?Array.from(new Set(items.map(str).filter(Boolean))):[];
+  return {enabled:value.enabled!==false,quiet:value.quiet!==false,sound:value.sound===true,
+    completed:value.completed!==false,approval:value.approval!==false,question:value.question!==false,error:value.error!==false,
+    all:value.all===true,watched:ids(value.watched),muted:ids(value.muted)};
+}
+export function reminds(options:DesktopLinkPrefs,sessionId:string):boolean{
+  return !!sessionId&&!options.muted.includes(sessionId)&&(options.all||options.watched.includes(sessionId));
+}
+export function watchSession(options:DesktopLinkPrefs,id:string,on:boolean):DesktopLinkPrefs{
+  const watched=options.watched.filter(item=>item!==id),muted=options.muted.filter(item=>item!==id);
+  if(id)(on?watched:muted).push(id);
+  return {...options,watched,muted};
+}
+export class DesktopReminders {
+  private queue:Promise<void>=Promise.resolve();
+  private state:DesktopLinkPrefs=linkPrefs();
+  private loaded=false;
+  constructor(private port:DesktopNoticePort|undefined,private changed:(state:DesktopLinkPrefs)=>void){}
+  async load():Promise<void>{
+    if(this.loaded)return;
+    try{
+      this.state=linkPrefs(await this.port?.read());
+      this.loaded=true;this.changed(this.state);
+    }catch(e){this.port?.log('desktop.notifications.load');throw e;}
+  }
+  async save(update:(current:DesktopLinkPrefs)=>DesktopLinkPrefs,request=false):Promise<'saved'|'permission'|'storage'>{
+    let result:'saved'|'permission'|'storage'='storage';
+    const write=async()=>{
+      await this.load();
+      if(request){
+        try{
+          if(!await this.port?.request()){result='permission';this.port?.log('desktop.notifications.disabled');return;}
+        }catch(_){result='permission';this.port?.log('desktop.notifications.request');return;}
+      }
+      const next=update(this.state);
+      if(next===this.state){result='saved';return;}
+      await this.port?.write(JSON.stringify(next));
+      this.state=next;this.changed(next);result='saved';
+    };
+    this.queue=this.queue.then(write).catch(()=>{this.port?.log('desktop.notifications.save');});
+    await this.queue;
+    return result;
+  }
+  get current():DesktopLinkPrefs{return this.state;}
+  async sent(id:string):Promise<void>{
+    if(!id||!this.port)return;
+    await this.save(options=>options.muted.includes(id)||options.watched.includes(id)?options:watchSession(options,id,true));
+  }
+  async event(frame:DeskFrame,visible:string):Promise<void>{
+    const id=str(frame.sessionId);
+    if(!id||id===visible)return;
+    if(frame.t==='turn'){
+      if(frame.reason==='aborted'||frame.reason==='cancelled')return;
+      if(frame.reason==='completed'){
+        if(!num(frame.subagentsRunning))await this.notify('completed',id);
+      }else await this.notify('error',id);
+    }else if(frame.t==='approval'||frame.t==='question')await this.notify(frame.t,id);
+  }
+  async notify(kind:DesktopNoticeKind,id:string):Promise<void>{
+    if(!this.port||!this.state.enabled||!this.state[kind]||!reminds(this.state,id))return;
+    try{await this.port.show(kind,id,this.state.sound);}
+    catch(_){this.port.log('desktop.notifications.publish.'+kind);}
+  }
+}

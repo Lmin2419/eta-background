@@ -32,7 +32,7 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:'+host,
     '-keyout',dir+'/key','-out',dir+'/cert'],{stdio:'ignore'});
   const cert=readFileSync(dir+'/cert'),pin=spki(new X509Certificate(cert));
-  const prompts=[],subscriptions=[],marks=[],queueActions=[];
+  const prompts=[],subscriptions=[],marks=[],queueActions=[],branches=[];
   const inbox={'next-turn':[],'next-step':[]};
   let projectionSeq=10;
   const projectInbox=()=>bridge.onProjectionChanged('s1',[{key:'inbox',val:inbox}],++projectionSeq);
@@ -57,6 +57,7 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   const controller={
     list:async()=>({items:[{sessionId:'s1',updatedAt:10,running:false,blank:false,projections:{kind:'cached',asOfSeq:1,values:{title:'Example'}}}]}),
     create:async()=>({sessionId:'s2'}),
+    fork:async request=>{branches.push(request);return {sessionId:'new-branch'};},
     search:async({query})=>({items:query==='example'?[{sessionId:'s1',snippet:'matched'}]:[]}),
     events:async({beforeSeq})=>({records:beforeSeq===undefined?fixture.events:[tool,result].filter(event=>event.seq<beforeSeq).map(event=>({type:'event',event}))}),
     prompt:async request=>{
@@ -205,6 +206,11 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   assert.deepEqual(client.snapshot().items.map(item=>item.seq),[4,5,6]);
   assert.equal(prompts.length,1);
   assert.equal(await client.create(),'s2');
+  assert.equal(await client.fork(9999),'');
+  assert.equal(await client.fork(),'new-branch');
+  assert.deepEqual(branches,[{sessionId:'s1'}]);
+  assert.deepEqual(await client.childrenOfSession(),[]);
+  assert.equal((await client.transcript()).some(item=>item.text==='Hello!'),true);
   assert.equal(await client.send('switch network'),false);
   await until(()=>subscriptions.length===3&&client.snapshot().loaded);
   assert.equal(peer.remoteAddress,'127.0.0.2');
