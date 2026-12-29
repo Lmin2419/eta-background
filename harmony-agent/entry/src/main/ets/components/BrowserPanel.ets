@@ -54,6 +54,27 @@ struct BrowserDataConfirmation {
   }
 }
 
+// Propagate every history, loading and viewport change to the native button,
+// including its accessibility label. Ordinary builder arguments are snapshots.
+@Component
+struct BrowserBarButton {
+  @Require @Prop symbol:Resource;
+  @Require @Prop label:Resource;
+  @Prop isEnabled:boolean=true;
+  @Prop companion:boolean=false;
+  @Prop highlighted:boolean=false;
+  controlId:string='';
+  action:()=>void=()=>{};
+  private iconSize():number{return this.companion?(this.controlId==='browser-close'?15:16):20;}
+  build(){
+    Button({type:ButtonType.Circle}){
+      Image(this.symbol).width(this.iconSize()).height(this.iconSize())
+        .fillColor(this.highlighted?$r('app.color.pang_accent'):this.companion?$r('app.color.pang_text_secondary'):$r('app.color.pang_text_primary'))
+    }.width(this.companion?44:40).height(this.companion?44:40).padding(0).id(this.controlId)
+      .accessibilityText(this.label).enabled(this.isEnabled).opacity(this.isEnabled?1:0.35)
+      .onClick(()=>this.action()).backgroundColor(Color.Transparent)
+  }
+}
 @Component
 export struct BrowserPanel {
   chatId:string='';
@@ -72,6 +93,12 @@ export struct BrowserPanel {
   private dockTimeout:number=-1;
   private idle:boolean=false;
   private inline():boolean{return !this.wide&&!this.fullScreen;}
+  private companion():boolean{return this.wide&&!this.fullScreen;}
+  private toggleControl():void {
+    if(this.clearing||!this.mounted||!this.companion())return;
+    this.setManual(!this.manual);
+    this.syncDock();
+  }
   private collapse():void{
     this.dock.choose('collapsed');this.syncDock();
   }
@@ -390,20 +417,14 @@ export struct BrowserPanel {
     }.height(44).width('100%').padding({left:6})
       .gesture(PanGesture({direction:PanDirection.Vertical}).onActionEnd((e:GestureEvent)=>{if(e.offsetY>32)this.collapse();}))
   }
-  @Builder private barButton(symbol:Resource,title:Resource,key:string,active:boolean,action:()=>void){
-    Button({type:ButtonType.Circle}){
-      Image(symbol).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
-    }.width(40).height(40).padding(0).id(key).accessibilityText(title).enabled(active).opacity(active?1:0.35)
-      .onClick(action).backgroundColor(Color.Transparent)
-  }
   @Builder private addressBar(){
     Row(){
       if(!this.focused){
-        this.barButton($r('app.media.ic_rounded_chevron_left'),this.canGoBack?$r('app.string.browser_back'):$r('app.string.action_back'),
-          'browser-back',!this.clearing,()=>this.history(true))
+        BrowserBarButton({symbol:$r('app.media.ic_rounded_chevron_left'),label:this.canGoBack?$r('app.string.browser_back'):$r('app.string.action_back'),controlId:'browser-back',
+          isEnabled:!this.clearing,action:()=>this.history(true)})
         if(!this.compactBar){
-          this.barButton($r('app.media.ic_rounded_arrow_forward'),$r('app.string.browser_forward'),'browser-forward',
-            this.canGoForward&&!this.clearing,()=>this.history(false))
+          BrowserBarButton({symbol:$r('app.media.ic_rounded_arrow_forward'),label:$r('app.string.browser_forward'),controlId:'browser-forward',
+          isEnabled:this.canGoForward&&!this.clearing,action:()=>this.history(false)})
         }
       }
       Row(){
@@ -424,9 +445,8 @@ export struct BrowserPanel {
       }.layoutWeight(1).height(44).margin({left:4,right:4}).padding({left:12,right:4}).borderRadius(20)
         .backgroundColor($r('app.color.miuix_surface_container_high'))
       if(!this.focused&&!this.compactBar){
-        this.barButton(this.loading?$r('app.media.ic_rounded_close'):$r('app.media.ic_rounded_refresh'),
-          this.loading?$r('app.string.browser_stop_loading'):$r('app.string.browser_refresh'),
-          'browser-refresh',!this.clearing,()=>this.refreshOrStop())
+        BrowserBarButton({symbol:this.loading?$r('app.media.ic_rounded_close'):$r('app.media.ic_rounded_refresh'),label:this.loading?$r('app.string.browser_stop_loading'):$r('app.string.browser_refresh'),controlId:'browser-refresh',
+          isEnabled:!this.clearing,action:()=>this.refreshOrStop()})
       }
       Button({type:ButtonType.Circle}){
         Image($r('app.media.ic_rounded_more_vert')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
@@ -434,9 +454,54 @@ export struct BrowserPanel {
         .backgroundColor(Color.Transparent).onClick(()=>{this.menuOpen=!this.menuOpen;})
         .bindMenu(this.menuOpen,this.browserOptions,{onDisappear:()=>{this.menuOpen=false;}})
       if(!this.fullScreen){
-        this.barButton($r('app.media.ic_rounded_close'),$r('app.string.browser_close_page'),'browser-close',!this.clearing,this.onClose)
+        BrowserBarButton({symbol:$r('app.media.ic_rounded_close'),label:$r('app.string.browser_close_page'),controlId:'browser-close',
+          isEnabled:!this.clearing,action:this.onClose})
       }
     }.width('100%').height(56).padding({left:8,right:8})
+  }
+  @Builder private companionToolbar(){
+    Row({space:4}){
+      if(!this.focused){
+        BrowserBarButton({symbol:$r('app.media.ic_rounded_chevron_left'),label:$r('app.string.browser_back'),controlId:'browser-back',
+          isEnabled:this.canGoBack&&!this.clearing,action:()=>this.history(true),companion:true})
+        BrowserBarButton({symbol:$r('app.media.ic_rounded_chevron_right'),label:$r('app.string.browser_forward'),controlId:'browser-forward',
+          isEnabled:this.canGoForward&&!this.clearing,action:()=>this.history(false),companion:true})
+      }
+      Row({space:6}){
+        Image(this.committed.startsWith('https://')&&this.url===this.committed?$r('app.media.ic_rounded_lock'):$r('app.media.ic_rounded_language'))
+          .width(13).height(13).fillColor($r('app.color.pang_text_secondary'))
+        TextInput({text:this.typed.show(!this.focused&&this.committed&&this.url===this.committed?browserDisplayHost(this.committed):this.url),
+          placeholder:$r('app.string.browser_stage_companion_title')}).enterKeyType(EnterKeyType.Go)
+          .layoutWeight(1).height(34).padding(0).fontSize(F.Footnote1).backgroundColor(Color.Transparent)
+          .accessibilityText($r('app.string.browser_search_or_address')).id('browser-address')
+          .onChange((value:string)=>{this.url=this.typed.typed(value);this.external=false;this.failed=false;})
+          .onFocus(()=>{this.focused=true;}).onBlur(()=>{this.focused=false;}).onSubmit(()=>this.open(this.url))
+      }.layoutWeight(1).height(34).padding({left:10,right:10}).borderRadius(17)
+        .backgroundColor($r('app.color.miuix_surface_container_high'))
+      if(!this.focused){
+        BrowserBarButton({symbol:this.loading?$r('app.media.ic_rounded_close'):$r('app.media.ic_rounded_refresh'),label:this.loading?$r('app.string.browser_stop_loading'):$r('app.string.browser_refresh'),controlId:'browser-refresh',
+          isEnabled:!this.clearing,action:()=>this.refreshOrStop(),companion:true})
+        BrowserBarButton({symbol:this.desktop?$r('app.media.ic_rounded_computer'):$r('app.media.ic_rounded_smartphone'),label:this.desktop?$r('app.string.browser_stage_mobile_mode'):$r('app.string.browser_stage_desktop_mode'),controlId:'browser-viewport-quick',
+          isEnabled:!this.clearing,action:()=>this.toggleViewport(),companion:true,highlighted:this.desktop})
+      }
+      BrowserBarButton({symbol:$r('app.media.ic_rounded_open_in_full'),label:$r('app.string.browser_stage_fullscreen'),controlId:'browser-fullscreen',
+          isEnabled:!this.clearing,action:()=>this.showStage(true),companion:true})
+      BrowserBarButton({symbol:$r('app.media.ic_rounded_close'),label:$r('app.string.browser_stage_dismiss'),controlId:'browser-close',
+          isEnabled:!this.clearing,action:this.onClose,companion:true})
+    }.height(44).width('100%').id('browser-companion-toolbar')
+  }
+  @Builder private companionFooter(){
+    Row({space:8}){
+      Row(){}.width(7).height(7).borderRadius(4)
+        .backgroundColor(this.browsing||this.loading?$r('app.color.pang_accent'):$r('app.color.pang_success'))
+      Text(this.status()).fontSize(12).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+        .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1).id('browser-companion-status')
+      Button(this.manual?$r('app.string.browser_stage_resume_ai'):$r('app.string.browser_stage_takeover'))
+        .fontSize(13).backgroundColor(this.manual?$r('app.color.pang_primary_button'):$r('app.color.pang_surface_raised'))
+        .fontColor(this.manual?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_primary'))
+        .id('browser-companion-control').onClick(()=>this.toggleControl())
+    }.width('100%').padding({left:12,right:12,top:8,bottom:8}).borderRadius(14)
+      .backgroundColor($r('app.color.miuix_surface_container_high')).margin({top:8})
   }
   @Builder private page(){
     Column(){
@@ -448,7 +513,7 @@ export struct BrowserPanel {
             .fontColor($r('app.color.pang_on_primary_button')).id('browser-stage-exit').onClick(()=>this.showStage(false))
         }.width('100%').padding({left:16,right:12,top:4,bottom:4})
       }
-      this.addressBar()
+      if(this.companion()){this.companionToolbar()}else{this.addressBar()}
       // The status and shortcuts share one row. A new page or an invalid
       // address must not resize the Web viewport or move the composer.
       Stack({alignContent:Alignment.Start}){
@@ -470,6 +535,12 @@ export struct BrowserPanel {
             }.listDirection(Axis.Horizontal).height(48).layoutWeight(1)
             this.icon($r('app.media.ic_rounded_delete_outline'),$r('app.string.pang_browser_clear_sites'),'browser-clear-sites',()=>this.confirmClear())
           }.width('100%')
+        }
+        if(this.companion()){
+          Row(){Blank()
+            BrowserBarButton({symbol:$r('app.media.ic_rounded_arrow_forward'),label:$r('app.string.action_open'),controlId:'browser-open',
+          isEnabled:!this.clearing,action:()=>this.open(this.url)})
+          }.width('100%').hitTestBehavior(HitTestMode.Transparent)
         }
       }.width('100%').constraintSize({minHeight:48}).padding({left:8,right:8})
       Stack(){
@@ -501,7 +572,10 @@ export struct BrowserPanel {
         .onErrorReceive((event)=>this.loadFailed(event?.request))
         .onHttpErrorReceive((event)=>this.loadFailed(event?.request))
         .onPageEnd((event)=>{this.loaded(event?.url||'');})
-        .onTouch(()=>this.host.invalidate())
+        .onTouch((event:TouchEvent)=>{
+          if(event.type===TouchType.Down&&this.companion()&&!this.manual)this.setManual(true);
+          this.host.invalidate();
+        })
         // The SDK 26 Previewer has no onLoadIntercept method. Keep the URL
         // callback on every runtime and enforce one policy for both data shapes.
         .onUrlLoadIntercept((event)=>{
@@ -522,12 +596,13 @@ export struct BrowserPanel {
           }.width('100%').height('100%').padding(16).justifyContent(FlexAlign.Center)
             .backgroundColor($r('app.color.pang_canvas')).hitTestBehavior(HitTestMode.None)
         }
-      }.layoutWeight(1).width('100%').clip(true)
+      }.layoutWeight(1).width('100%').borderRadius(this.companion()?18:0).clip(true)
+        .border({width:this.companion()?0.75:0,color:this.manual?$r('app.color.pang_accent'):$r('app.color.pang_outline')})
         .onAreaChange((_old:Area,area:Area)=>{
           const width=Number(area.width),height=Number(area.height);
           if(width>0&&height>0)this.viewport=desktopViewport(width,height);
         })
-      if(this.inline()){this.dockControls()}
+      if(this.inline()){this.dockControls()}else if(this.companion()){this.companionFooter()}
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
       .visibility(this.mode==='expanded'?Visibility.Visible:Visibility.None)
   }
@@ -535,7 +610,9 @@ export struct BrowserPanel {
     Stack(){
       this.page()
       if(this.mode==='capsule'){this.capsule()}
-    }.width('100%').height('100%').padding(this.inline()?6:0)
+    }.width('100%').height('100%').padding({top:this.companion()?8:this.inline()?6:0,bottom:this.companion()?12:this.inline()?6:0,
+        left:this.companion()?12:this.inline()?6:0,right:this.companion()?12:this.inline()?6:0})
+      .border({width:{left:this.companion()?1:0},color:$r('app.color.pang_outline')})
       .backgroundColor(this.inline()&&this.mode==='expanded'?$r('app.color.pang_surface_raised'):$r('app.color.eta_transparent'))
       .borderRadius(this.inline()?24:0).clip(true)
       .margin({left:0,right:0})
