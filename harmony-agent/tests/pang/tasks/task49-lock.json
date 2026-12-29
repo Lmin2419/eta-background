@@ -1,4 +1,4 @@
-{"name":"task49-lock","page":"pages/PangLaunchHomePreview","screen":{"width":822,"height":1792,"density":320},"steps":[
+{"name":"task49-lock","page":"pages/PangPersonalRemindersPreview","screen":{"width":822,"height":1792,"density":320},"steps":[
   {"waitFor":{"id":"eta-composer"},"timeout":20},
   {"tap":{"a11y":"会话历史"}},
   {"waitFor":{"a11y":"设置"}},
