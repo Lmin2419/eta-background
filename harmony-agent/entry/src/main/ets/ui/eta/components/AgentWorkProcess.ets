@@ -3,6 +3,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { SubagentActivityRow } from '../../pang/library/SubagentActivityRow';
 import { Subagents } from '../../../core/pang/tools/subagents';
+import { pendingReplyId } from '../../../core/pang/chat/pendingReply';
+import { PendingReplyIndicator } from '../../pang/chat/PendingReplyIndicator';
 import { PlanStatus, PlanStep, planForWork, planDone } from '../../../core/pang/chat/planTool';
 import { AgentChatMessageUi, ThinkingMessageUi, ToolActivityMessageUi } from '../../../core/eta/model/conversation';
 import { AgentWorkStep, WorkToolGroup, AgentWorkSummary, toWorkSteps, workSummary, outcomeLine } from '../../../core/eta/agentWorkSteps';
@@ -251,6 +253,9 @@ export struct AgentWorkProcess {
     }.fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
   }
   build(){Column(){
+    if(pendingReplyId(this.active,this.messages)){
+      PendingReplyIndicator({identity:pendingReplyId(this.active,this.messages)})
+    }else{
     Row(){Stack(){Image(this.headerIcon()).width(S.Dp15).height(S.Dp15).fillColor(this.headerTint()).margin({right:S.Dp0})}.width(C.WorkGutterWidth).margin({right:C.WorkGutterGap})
       if(this.runningName){
         Text(){
@@ -262,5 +267,7 @@ export struct AgentWorkProcess {
       Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded()?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.miuix_on_surface_variant_summary'))
     }.width('100%').constraintSize({minHeight:S.Dp48}).padding({right:S.Dp8}).id('pang-work-process-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.work_collapse'):$r('app.string.work_expand'))
     if(this.expanded()){Column(){ForEach(this.steps,(slot:WorkStepSlot)=>{WorkStepView({slot,store:this.store,chat:this.chat,subagents:this.subagents})},(slot:WorkStepSlot)=>slot.value.key)}.padding({bottom:S.Dp6})}
-  }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp2,bottom:S.Dp2})}
+    }
+  }.width('100%').padding({left:pendingReplyId(this.active,this.messages)?0:S.Dp16,
+    right:pendingReplyId(this.active,this.messages)?0:S.Dp16,top:S.Dp2,bottom:S.Dp2})}
 }

@@ -206,6 +206,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
           (object(m)?.content==='notice-fixture-49'||object(array(object(m)?.content)[0])?.text==='notice-fixture-49'))){
           for(let i=0;i<55&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
         }
+        if(prompt==='wait-fixture-49'){
+          for(let i=0;i<30&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
+        }
         if(prompt==='running-strip-49'){
           chunk('data: '+JSON.stringify({choices:[{delta:{content:'Preparing\nCollecting sources'},finish_reason:null}]})+'\n\n');
           for(let i=0;i<240&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
