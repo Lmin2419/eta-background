@@ -437,6 +437,10 @@
       "value": "只显示前 1000 项。"
     },
     {
+      "name": "desktop_files_unreadable",
+      "value": "手机打不开这个文件。"
+    },
+    {
       "name": "desktop_files_up",
       "value": "上一级"
     },

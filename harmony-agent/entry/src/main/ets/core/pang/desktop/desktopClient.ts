@@ -706,7 +706,10 @@ export class DesktopClient {
     if(!path||!workspacePath(path)||!Number.isSafeInteger(offset)||offset<1)return null;
     const type=workspaceType(path);
     const data=type?await this.query('browse','workspace.bytes',{path}):await this.query('browse','workspace.read',{path,offset});
-    return data?workspacePreview(data,type,offset):null;
+    if(!data)return null;
+    const preview=workspacePreview(data,type,offset);
+    if(!preview&&type)this.state.requestError='unreadable';
+    return preview;
   }
   async permissions():Promise<void>{
     const selected=this.selected;
