@@ -15,23 +15,28 @@ export async function readEngineReport(context:common.UIAbilityContext):Promise<
   const file=await fs.open(selected[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW|fs.OpenMode.NONBLOCK);
   try{
     const st=await fs.stat(file.fd);
-    if(!st.isFile()||st.size>maxEngineReportBytes||st.size<=0)return undefined;
+    if(!st.isFile()||!Number.isSafeInteger(st.size)||st.size>maxEngineReportBytes||st.size<=0)return undefined;
     const data=new Uint8Array(st.size);
     let offset=0;
     while(offset<st.size){
       const remaining=new ArrayBuffer(st.size-offset);
       const count=await fs.read(file.fd,remaining,{offset:offset});
-      if(count<=0||count>remaining.byteLength)return undefined;
+      if(!Number.isSafeInteger(count)||count<=0||count>remaining.byteLength)return undefined;
       data.set(new Uint8Array(remaining,0,count),offset);
       offset+=count;
     }
     const after=await fs.stat(file.fd);
-    if(st.size!==after.size||st.mtime!==after.mtime||st.ctime!==after.ctime)return undefined;
+    if(!after.isFile()||st.ino!==after.ino||st.size!==after.size||
+      st.mtime!==after.mtime||st.mtimeNs!==after.mtimeNs||
+      st.ctime!==after.ctime||st.ctimeNs!==after.ctimeNs)return undefined;
     return engineReport(util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(data));
   }finally{await fs.close(file);}
 }
 
 export async function saveHealthFile(context:common.UIAbilityContext,report:string):Promise<boolean>{
+  if(!report.trim())throw Error('empty diagnostic report');
+  const data=utf8Bytes(report);
+  if(!data.length)throw Error('empty encoded report');
   const options=new picker.DocumentSaveOptions();
   options.newFileNames=['pang-diagnostics-'+Date.now().toString()+'.json'];
   const selected=await new picker.DocumentViewPicker(context).save(options);
@@ -41,13 +46,12 @@ export async function saveHealthFile(context:common.UIAbilityContext,report:stri
   try{
     const st=await fs.stat(file.fd);
     if(!st.isFile()||st.size!==0)throw Error('diagnostic destination is not empty');
-    const data=utf8Bytes(report);
     let offset=0;
     try{
       while(offset<data.length){
         const chunk=data.slice(offset);
         const count=await fs.write(file.fd,chunk.buffer,{offset:offset});
-        if(count<=0||count>chunk.length)throw Error('diagnostic write');
+        if(!Number.isSafeInteger(count)||count<=0||count>chunk.length)throw Error('diagnostic write');
         offset+=count;
       }
       await fs.fsync(file.fd);
@@ -62,5 +66,6 @@ export async function saveHealthFile(context:common.UIAbilityContext,report:stri
 
 // The preview entry provides an in-memory document selection, never a path.
 export class EngineDocuments {
+  static save:(context:common.UIAbilityContext,report:string)=>Promise<boolean>=saveHealthFile;
   static select:(context:common.UIAbilityContext)=>Promise<EngineStep[]|undefined|null>=readEngineReport;
 }

@@ -8,7 +8,7 @@ import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../co
 import { HealthHistory,Incident,StartTiming,coldMedian,healthHistory,RuntimeHistory } from '../../core/diagnostic/runtimeHealth';
 import { EngineStep } from '../../core/diagnostic/engineSmokeReport';
 import { RuntimeHealth } from '../../platform/RuntimeHealth';
-import { EngineDocuments,saveHealthFile } from '../../platform/HealthFiles';
+import { EngineDocuments } from '../../platform/HealthFiles';
 import { EtaDialogContent,MiuixDialogActions } from '../eta/components/EtaDialogs';
 import { EtaArrowPreference } from '../eta/components/EtaPreferenceRow';
 
@@ -76,8 +76,8 @@ export struct PangRuntimeHistory {
     try{
       const data=this.history().read();
       const json=JSON.stringify({activeTasks:this.active,startups:data.starts,incidents:data.incidents},null,2);
-      const saved=await saveHealthFile(this.context(),json);
-      if(token===this.generation&&saved)this.notice=$r('app.string.background_diagnostics_saved');
+      const saved=await EngineDocuments.save(this.context(),json);
+      if(token===this.generation)this.notice=saved?$r('app.string.background_diagnostics_saved'):$r('app.string.status_cancelled');
     }catch(_){
       console.warn('Health history: export failed');
       if(token===this.generation)this.notice=$r('app.string.background_diagnostics_failed');
@@ -218,7 +218,12 @@ export struct PangRuntimeHistory {
         Column(){Divider().color($r('app.color.pang_surface_sunken')).width('100%')}.width('100%').padding({left:S.Lg,right:S.Lg})
         this.fileRow(true)
       }.width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface')).id('health-files')
-      if(this.notice){this.foot(this.notice)}
+      if(this.notice){
+        // Consecutive outcomes can both be nonempty. Bind the state directly
+        // so the previous value is not retained by a by-value builder.
+        Text(this.notice).width('100%').fontSize(T.Footnote).lineHeight('18fp').fontColor($r('app.color.pang_text_secondary'))
+          .id('health-file-result')
+      }
       Row(){
         Text($r('app.string.local_crashes_clear')).fontSize(T.Body).lineHeight('22fp')
           .fontColor(this.failed||this.data.incidents.length?$r('app.color.pang_danger'):$r('app.color.pang_text_tertiary'))

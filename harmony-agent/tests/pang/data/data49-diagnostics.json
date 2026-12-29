@@ -81,6 +81,70 @@
     },
     {
       "tap": {
+        "text": "导出运行诊断"
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "已取消"
+      },
+      "only": "preview",
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "诊断文件保存失败"
+      },
+      "only": "preview"
+    },
+    {
+      "expectMissing": {
+        "text": "诊断文件已保存"
+      },
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "text": "导出运行诊断"
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "诊断文件保存失败"
+      },
+      "only": "preview",
+      "timeout": 10
+    },
+    {
+      "dump": "HealthSaveDenied50",
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "text": "导出运行诊断"
+      },
+      "only": "preview",
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "诊断文件已保存"
+      },
+      "only": "preview",
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "诊断文件保存失败"
+      },
+      "only": "preview"
+    },
+    {
+      "tap": {
         "text": "引擎测试报告"
       },
       "only": "preview",
@@ -284,6 +348,24 @@
     },
     {
       "dump": "HealthEmpty49"
+    },
+    {
+      "expectMissing": {
+        "text": "诊断文件已保存"
+      },
+      "only": "preview"
+    },
+    {
+      "expectMissing": {
+        "text": "诊断文件保存失败"
+      },
+      "only": "preview"
+    },
+    {
+      "expectMissing": {
+        "text": "已取消"
+      },
+      "only": "preview"
     }
   ]
 }

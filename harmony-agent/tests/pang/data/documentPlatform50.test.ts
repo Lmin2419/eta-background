@@ -102,3 +102,82 @@ test('a short read resumes at the file offset, incomplete or growing documents a
     assert.equal(log.at(-1),'close');
   }
 });
+
+// EngineSmokeReportPreference.kt asks the system picker only on a user action.
+import * as engine from '../../../entry/src/main/ets/core/diagnostic/engineSmokeReport';
+interface Reports {
+  readEngineReport(context:object):Promise<engine.EngineStep[]|null|undefined>;
+  saveHealthFile(context:object,report:string):Promise<boolean>;
+}
+function healthSetup(){
+  const log:string[]=[],out:number[]=[];
+  const state={uris:['file://docs/report'],denied:false,input:new TextEncoder().encode('STEP 01-install\nPASS 01-install: ok'),
+    interrupted:false,failSync:false,firstSize:0,changed:false};
+  const select=async()=>{log.push('picker');if(state.denied)throw Error('permission');return state.uris;};
+  const open=async(_:string,mode:number)=>{log.push('open');return {fd:mode};};
+  const stat=async(fd:number)=>({size:fd===2?state.firstSize+out.length:state.input.length,isFile:()=>true,
+    mtime:80,mtimeNs:state.changed&&log.includes('read')?2n:1n});
+  const read=async(_:number,b:ArrayBuffer,opt:{offset:number})=>{
+    log.push('read');
+    const part=state.input.subarray(opt.offset,opt.offset+2);
+    new Uint8Array(b).set(part);return part.length;
+  };
+  const write=async(_:number,b:ArrayBuffer,opt:{offset:number})=>{
+    assert.equal(opt.offset,out.length);
+    if(state.interrupted&&out.length>0)return 0;
+    const count=Math.min(2,b.byteLength);
+    out.push(...new Uint8Array(b,0,count));return count;
+  };
+  const ports={
+    '@kit.CoreFileKit':{fileIo:{OpenMode:{READ_ONLY:1,WRITE_ONLY:2},open,read,write,stat,
+      close:async()=>log.push('close'),truncate:async()=>{log.push('truncate');out.length=0;},
+      fsync:async()=>{log.push('sync');if(state.failSync)throw Error('sync');}},
+    picker:{DocumentSelectOptions:class{},DocumentSaveOptions:class{},DocumentViewPicker:class{select=select;save=select;}}},
+    './Utf8':{utf8Bytes:(s:string)=>new TextEncoder().encode(s)},
+    '../core/diagnostic/engineSmokeReport':engine,
+    '@kit.ArkTS':{util:{TextDecoder:{create:()=>({decodeToString:(b:Uint8Array)=>new TextDecoder('utf-8',{fatal:true}).decode(b)})}}}
+  };
+  return {reports:adapter<Reports>('HealthFiles',ports),log,state,out};
+}
+test('diagnostic file export asks on demand, cancellation and denial leave no draft, retry writes all bytes',async()=>{
+  const {reports,log,state,out}=healthSetup();
+  await assert.rejects(reports.saveHealthFile({},'  '));
+  assert.deepEqual(log,[]);
+  state.uris=[];
+  assert.equal(await reports.saveHealthFile({},'{}'),false);
+  state.denied=true;
+  await assert.rejects(reports.saveHealthFile({},'{}'));
+  assert.deepEqual(log,['picker','picker']);
+  state.denied=false;state.uris=['file://docs/report'];
+  const report=JSON.stringify({starts:[],reason:'模拟'});
+  assert.equal(await reports.saveHealthFile({},report),true);
+  assert.equal(new TextDecoder().decode(new Uint8Array(out)),report);
+  assert.deepEqual(log.slice(-2),['sync','close']);
+});
+test('failed diagnostic save rolls back only an initially empty destination and always releases the file',async()=>{
+  for(const fault of ['interrupted','sync','existing']){
+    const {reports,log,state,out}=healthSetup();
+    state.firstSize=fault==='existing'?7:0;
+    state.interrupted=fault==='interrupted';state.failSync=fault==='sync';
+    await assert.rejects(reports.saveHealthFile({},'{"starts":[]}'));
+    assert.equal(out.length,0);
+    assert.equal(log.includes('truncate'),fault!=='existing');
+    assert.equal(log.at(-1),'close');
+  }
+});
+test('engine report reads short chunks, detects an empty or replaced report and permits a new selection after denial',async()=>{
+  const {reports,state,log}=healthSetup();
+  state.uris=[];
+  assert.equal(await reports.readEngineReport({}),null);
+  state.denied=true;
+  await assert.rejects(reports.readEngineReport({}));
+  assert.deepEqual(log,['picker','picker']);
+  state.denied=false;state.uris=['file://docs/report'];
+  const original=state.input;state.input=new Uint8Array();
+  assert.equal(await reports.readEngineReport({}),undefined);
+  state.input=original;state.changed=true;
+  assert.equal(await reports.readEngineReport({}),undefined);
+  state.changed=false;
+  assert.equal((await reports.readEngineReport({}))?.[0],engine.EngineStep.Passed);
+  assert.equal(log.filter(e=>e==='close').length,3);
+});
