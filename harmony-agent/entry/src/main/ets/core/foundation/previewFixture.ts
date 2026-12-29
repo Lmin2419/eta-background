@@ -1,3 +1,4 @@
+import { UsageLedger } from '../pang/model/usageLedger';
 import { previewPaneDate } from './previewPaneDate';
 import { CommunityCatalogRepository } from '../eta/communityCatalog';
 import { LocalMcp } from '../pang/tools/localMcp';
@@ -114,6 +115,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   let counter = 0;
   let roleCounter=0;
   const memory = (initial = '') => { let raw = initial; return { read: async () => raw, write: async (value: string) => { raw = value; } }; };
+  const usageData=new Map<string,string>();
+  const usageLedger=new UsageLedger((name:string)=>({read:async()=>usageData.get(name)??'',
+    write:async(value:string)=>{usageData.set(name,value);}}),async()=>{});
   const chatData=memory(),draftData=memory();
   if(beforeChatWrite){
     const write=chatData.write;
@@ -202,7 +206,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     get:async(alias:string)=>speechEntries.get(alias)||'',
     remove:async(alias:string)=>{speechEntries.delete(alias);}
   },()=>String(++nextSpeechEntry));
-  controller = new FoundationController({ elapsed:Date.now,cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
+  controller = new FoundationController({ usageLedger,elapsed:Date.now,cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
     voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     // The home journey must have the same route as the app, with predictable
     // offline refresh and no credentials or HTTP in the preview environment.

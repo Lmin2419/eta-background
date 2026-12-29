@@ -25,7 +25,7 @@ LINE_PAGES = {
     "shell": ("pages/PangLaunchHomePreview", "pages/PangQueuePreview", "pages/PangQueueDraftPreview", "pages/PangLanguagePreferencePreview", "pages/PangAdaptiveWorkspacePreview"),
     "chat": ("pages/PangContextRingPreview", "pages/PangThinkingPreview", "pages/PangCodeViewportPreview", "pages/PangPartialResponsePreview", "pages/PangMarkdownLinkPreview", "pages/PangMathOperatorPreview", "pages/PangCompactionSettingsInAppPreview", "pages/PangChatRecoveryPreview", "pages/PangSelectionCopyPreview", "pages/PangSelectionFailurePreview", "pages/PangSecureProfilePreview"),
     "model": ("pages/PangModelPickerProductPreview", "pages/PangModelPickerPreview", "pages/PangModelProviderPreview", "pages/PangModelPresetPreview", "pages/PangUsageCommonPreview", "pages/PangUsagePreview", "pages/PangModelCatalogPreview", "pages/PangModelContextPreview"),
-    "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview"),
+    "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview", "pages/PangUsageGallery49"),
     "media": ("pages/PangSelectedPngPreview",),
     "tasks": ("pages/PangPersonalRemindersPreview",),
     "tools": ("pages/PangMcpSavedPreview",),

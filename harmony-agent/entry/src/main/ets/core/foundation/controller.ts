@@ -1,3 +1,4 @@
+import { detailedUsage } from '../usage';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
@@ -109,6 +110,7 @@ export interface ShellState {
   appVersion: string; diagnostics: DiagnosticView;
 }
 export interface FoundationDependencies {
+  usageLedger?:import('../pang/model/usageLedger').UsageLedger;
   selectionLabels?:{user:string;app:string};
   copySelectionText?:(text:string)=>Promise<void>;
   shareSelectionText?:(text:string)=>Promise<void>;
@@ -1211,6 +1213,16 @@ export class FoundationController {
   }
   private async runSettled(id:string,stopped:boolean,saved:boolean):Promise<void>{
     this.completeVoiceReply(id,stopped,saved);
+    // Accounting must never block a response, the queue, or a scheduled run.
+    if(saved&&this.ports.usageLedger){
+      const turnId=this.runtime.activity(id)?.id;
+      const turn=this.ports.chats.get(id)?.turns.find(row=>row.id===turnId);
+      const usage=turn?detailedUsage(turn):undefined;
+      if(turn&&usage){
+        void this.ports.usageLedger.record({id:turn.id,time:turn.endedAt??Date.now(),model:turn.modelLabel,usage})
+          .catch(()=>this.log('chat','usage ledger unavailable'));
+      }
+    }
     if(!saved||!this.isForeground)return;
     if(!stopped)void this.titles?.generate(id);
     const head=this.queueStates.get(id)?.[0];

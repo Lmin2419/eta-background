@@ -30,7 +30,11 @@ export struct ModelPages {
       }else if(this.name==='ModelPresets'){
         ModelPresetsScreen({state:this.state,controller:this.controller,repository:this.controller?.ports.modelPresets,onBack:()=>{this.controller?.back();}})
       }else if(this.name==='Usage'){
-        UsageScreen({readSnapshot:()=>this.usageSnapshot(),onBack:()=>{this.controller?.back();}})
+        UsageScreen({readSnapshot:()=>this.usageSnapshot(),onBack:()=>{this.controller?.back();},
+          readSummary:this.controller?.ports.usageLedger?(document:ConversationDocument,now:number)=>this.controller!.ports.usageLedger!.summary(document,now):undefined,
+          readLimit:this.controller?.ports.usageLedger?()=>this.controller!.ports.usageLedger!.limit():undefined,
+          changeLimit:this.controller?.ports.usageLedger?(tokens:number)=>this.controller!.ports.usageLedger!.setLimit(tokens):undefined,
+          onUpdate:this.controller?.ports.usageLedger?(notify:()=>void)=>this.controller!.ports.usageLedger!.subscribe(notify):undefined})
       }
     }.width('100%').height('100%')
   }

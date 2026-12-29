@@ -82,5 +82,13 @@
   {
     "file": "data49-diagnostics.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data49-usage.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data49-usage-gallery.json",
+    "page": "pages/PangUsageGallery49"
   }
 ]

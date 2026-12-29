@@ -1,6 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/usage/UsageScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-// Retained local conversation data only; no unimplemented limit, cache measurement, ledger or billing.
+import { UsageReminderRow } from './UsageReminderRow';
 import { i18n } from '@kit.LocalizationKit';
 import { ConversationDocument } from '../../../core/conversations';
 import { LocalUsageSummary,LocalUsageTotals,LocalUsageModel,localUsageSummary,formatLocalUsageCount } from '../../../core/eta/presentation/localUsage';
@@ -24,20 +24,45 @@ export struct UsageScreen {
   now:()=>number=()=>Date.now();
   language:()=>string=appUsageLanguage;
   onBack:()=>void=()=>{};
+  readSummary:((document:ConversationDocument,now:number)=>Promise<LocalUsageSummary>)|undefined=undefined;
+  overrideSummary:(()=>LocalUsageSummary)|undefined=undefined;
+  readLimit:(()=>Promise<number>)|undefined=undefined;
+  changeLimit:((value:number)=>Promise<void>)|undefined=undefined;
+  onUpdate:((notify:()=>void)=>()=>void)|undefined=undefined;
+  private unsubscribe:(()=>void)|undefined=undefined;
+  private generation:number=0;
+  @State private loading:boolean=true;
   @State private report:LocalUsageSummary|null=null;
   @State private table:boolean=false;
   @State private selected:number=6;
   @State private widthVp:number=0;
-  aboutToAppear():void{this.refresh();}
-  aboutToDisappear():void{this.report=null;}
-  private refresh():void{
+  aboutToAppear():void{
+    this.unsubscribe=this.onUpdate?.(()=>{void this.refresh();});void this.refresh();
+  }
+  aboutToDisappear():void{
+    this.generation++;this.unsubscribe?.();this.unsubscribe=undefined;this.report=null;
+  }
+  private async refresh():Promise<void>{
+    const token=++this.generation;
     try{
-      const document=this.readSnapshot();
-      const next=document?localUsageSummary(document,this.now()):null;
+      const document=this.readSnapshot(),when=this.now();
+      let next:LocalUsageSummary|null=null;
+      if(this.overrideSummary)next=this.overrideSummary();
+      else if(document)next=this.readSummary?await this.readSummary(document,when):localUsageSummary(document,when);
+      if(token!==this.generation)return;
       if(next&&(!this.report||usageWeekKey(this.report)!==usageWeekKey(next)))this.selected=next.days.length-1;
       this.report=next;
-    }
-    catch(_){this.report=null;}
+    }catch(_){if(token===this.generation)this.report=null;}
+    finally{if(token===this.generation)this.loading=false;}
+  }
+  private cacheRate(totals:LocalUsageTotals):number|null{
+    return totals.cached===undefined||!totals.input?null:Math.round(100*Math.min(totals.input,totals.cached)/totals.input);
+  }
+  private cacheValue(id:string,n:number|null):string{
+    return id==='pang-usage-cache'&&n!==null?String(n)+'%':this.amount(n);
+  }
+  private cacheA11y(id:string,n:number|null):string{
+    return id==='pang-usage-cache'&&n!==null?String(n)+'%':this.exactAmount(n);
   }
   private amount(n:number|null):string{
     return compactUsageCount(n,this.language())??'—';
@@ -58,11 +83,11 @@ export struct UsageScreen {
     if(stacked){
       Row({space:P.Sm}){
         Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1)
-        Text(this.amount(n)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).id(id+'-value').accessibilityText(this.exactAmount(n))
+        Text(this.cacheValue(id,n)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).id(id+'-value').accessibilityText(this.cacheA11y(id,n))
       }.width('100%').id(id)
     }else{
       Column(){
-        Text(this.amount(n)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).id(id+'-value').accessibilityText(this.exactAmount(n)).maxLines(1)
+        Text(this.cacheValue(id,n)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).id(id+'-value').accessibilityText(this.cacheA11y(id,n)).maxLines(1)
           .textOverflow({overflow:TextOverflow.Ellipsis})
         Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).maxLines(1)
           .textOverflow({overflow:TextOverflow.Ellipsis})
@@ -75,26 +100,34 @@ export struct UsageScreen {
   }
   @Builder private today(totals:LocalUsageTotals){
     Column({space:P.Sm}){
+      if(this.cacheRate(totals)!==null){
+        Text($r('app.string.usage_today')).fontSize(T.Caption).lineHeight('16fp').fontColor($r('app.color.pang_text_secondary'))
+        Text($r('app.string.usage_tokens',this.amount(totals.total))).fontSize(28).lineHeight('34fp')
+          .fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).id('pang-usage-today-total').accessibilityText(this.exactAmount(totals.total))
+      }else{
       Text($r('app.string.pang_usage_today')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
       Text(this.amount(totals.total))
         .fontSize(T.Display).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).width('100%').id('pang-usage-today-total').accessibilityText(this.exactAmount(totals.total))
       Text($r('app.string.pang_usage_tokens')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
+      }
       if(this.stacked()){
         Column({space:P.Xs}){
           this.stat('pang-usage-input',$r('app.string.usage_input'),totals.input,true)
           this.stat('pang-usage-output',$r('app.string.usage_output'),totals.output,true)
-          this.stat('pang-usage-cache',$r('app.string.pang_usage_cache'),null,true)
+          this.stat('pang-usage-cache',this.cacheRate(totals)===null?$r('app.string.pang_usage_cache'):$r('app.string.usage_cache_hit'),this.cacheRate(totals),true)
         }.width('100%')
       }else{
         Row({space:P.Sm}){
           this.stat('pang-usage-input',$r('app.string.usage_input'),totals.input,false)
           this.stat('pang-usage-output',$r('app.string.usage_output'),totals.output,false)
-          this.stat('pang-usage-cache',$r('app.string.pang_usage_cache'),null,false)
+          this.stat('pang-usage-cache',this.cacheRate(totals)===null?$r('app.string.pang_usage_cache'):$r('app.string.usage_cache_hit'),this.cacheRate(totals),false)
         }.width('100%')
       }
-      this.counts(totals)
+      if(this.cacheRate(totals)!==null&&!totals.unknownTurns){
+        Text($r('app.string.usage_runs',totals.knownTurns)).fontSize(T.Caption).lineHeight('16fp').fontColor($r('app.color.pang_text_secondary'))
+      }else{this.counts(totals)}
     }.width('100%').alignItems(HorizontalAlign.Start)
-      .padding({left:P.Lg,right:P.Lg,bottom:P.Md}).id('pang-usage-today-card')
+      .padding({left:P.Lg,right:P.Lg,bottom:7}).id('pang-usage-today-card')
       .onAreaChange((_old,area)=>{
         const width=Math.max(0,Number(area.width)-P.Lg*2);
         if(Number.isFinite(width)&&width!==this.widthVp)this.widthVp=width;
@@ -102,12 +135,12 @@ export struct UsageScreen {
   }
   @Builder private toggle(){
     Row({space:P.Xs}){
-      Button($r('app.string.hig_usage_chart')).layoutWeight(1).fontSize(T.Body)
+      Button($r('app.string.hig_usage_chart')).layoutWeight(1).fontSize(T.Body-1)
         .fontColor($r('app.color.pang_text_primary')).backgroundColor(!this.table?$r('app.color.pang_surface'):$r('app.color.eta_transparent'))
-        .constraintSize({minHeight:P.MinTouchTarget}).id('pang-usage-chart-toggle').accessibilitySelected(!this.table).onClick(()=>{this.table=false;})
-      Button($r('app.string.hig_usage_table')).layoutWeight(1).fontSize(T.Body)
+        .height(this.stacked()?undefined:36).responseRegion({x:0,y:'-15%',width:'100%',height:'130%'}).id('pang-usage-chart-toggle').accessibilitySelected(!this.table).onClick(()=>{this.table=false;})
+      Button($r('app.string.hig_usage_table')).layoutWeight(1).fontSize(T.Body-1)
         .fontColor($r('app.color.pang_text_primary')).backgroundColor(this.table?$r('app.color.pang_surface'):$r('app.color.eta_transparent'))
-        .constraintSize({minHeight:P.MinTouchTarget}).id('pang-usage-table-toggle').accessibilitySelected(this.table).onClick(()=>{this.table=true;})
+        .height(this.stacked()?undefined:36).responseRegion({x:0,y:'-15%',width:'100%',height:'130%'}).id('pang-usage-table-toggle').accessibilitySelected(this.table).onClick(()=>{this.table=true;})
     }.width('100%').padding(P.Xs).borderRadius(R.Xl).backgroundColor($r('app.color.pang_surface_sunken'))
   }
   private entries(summary:LocalUsageSummary):UsageChartEntry[]{return usageChartEntries(summary);}
@@ -120,14 +153,15 @@ export struct UsageScreen {
     // Native captured builder arguments otherwise keep previous counters while the selected title updates.
     ForEach(selectedUsageEntries(summary,this.selected),(entry:UsageChartEntry)=>{
       Column({space:P.Sm}){
-        Text($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount)))
+        Text(entry.day.key===summary.days[6].key&&entry.day.totals.cached!==undefined?
+          $r('app.string.usage_today_value',this.amount(entry.amount)):$r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount)))
           .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).id('pang-usage-selected-day').accessibilityText($r('app.string.usage_day_value',this.dayLabel(entry),this.exactAmount(entry.amount)))
-        this.counts(entry.day.totals)
+        if(entry.day.totals.cached===undefined||entry.day.totals.unknownTurns>0){this.counts(entry.day.totals)}
       }.width('100%').alignItems(HorizontalAlign.Start).id('pang-usage-selected-summary')
     },(entry:UsageChartEntry)=>selectedUsageEntryKey(entry))
   }
   @Builder private bar(entry:UsageChartEntry,index:number){
-    Column({space:P.Xs}){
+    Column({space:P.Sm}){
       Column(){
         if(entry.unknown){
           Text('—').fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
@@ -153,10 +187,11 @@ export struct UsageScreen {
       if(this.table){
         ForEach(this.entries(summary),(entry:UsageChartEntry,index:number)=>{
           Column({space:P.Xs}){
-            Text($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount))).fontSize(T.Body)
+            Text(entry.day.key===summary.days[6].key&&entry.day.totals.cached!==undefined?
+          $r('app.string.usage_today_value',this.amount(entry.amount)):$r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount))).fontSize(T.Body)
               .fontColor($r('app.color.pang_text_primary')).width('100%').padding({top:P.Xs,bottom:P.Xs})
               .id('pang-usage-table-value-'+index).accessibilityText($r('app.string.usage_day_value',this.dayLabel(entry),this.exactAmount(entry.amount)))
-            this.counts(entry.day.totals)
+            if(entry.day.totals.cached===undefined||entry.day.totals.unknownTurns>0){this.counts(entry.day.totals)}
           }.width('100%').alignItems(HorizontalAlign.Start).id('pang-usage-table-day-'+index)
         },(entry:UsageChartEntry)=>renderKey(entry.day.key,entry.day.totals))
       }else{
@@ -171,13 +206,24 @@ export struct UsageScreen {
   @Builder private model(item:LocalUsageModel,index:number){
     if(index>0){EtaPreferenceDivider({hasLeading:false})}
     Row({space:P.Sm}){
-      Column({space:P.Xs}){
+      Column({space:1}){
         Text(item.label===null?$r('app.string.pang_usage_unknown_model'):item.label).fontSize(T.RowTitle)
           .fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
-        this.counts(item.totals)
+        if(this.cacheRate(item.totals)!==null){
+          Row({space:P.Xs}){
+            Text($r('app.string.usage_runs',item.totals.knownTurns)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            Text('·').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            Text($r('app.string.usage_cache_hit_value',this.cacheRate(item.totals)??0)).fontSize(T.Footnote)
+              .fontColor($r('app.color.pang_text_secondary')).flexShrink(1)
+          }
+          if(item.totals.unknownTurns>0){
+            Text($r('app.string.pang_usage_unrecorded_turns',item.totals.unknownTurns)).fontSize(T.Footnote)
+              .fontColor($r('app.color.pang_text_secondary'))
+          }
+        }else{this.counts(item.totals)}
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      Text(this.amount(item.totals.total)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).id('pang-usage-model-value-'+index).accessibilityText(this.exactAmount(item.totals.total))
-    }.width('100%').padding({left:P.Lg,right:P.Lg,top:P.Md,bottom:P.Md}).id('pang-usage-model-'+index)
+      Text(this.amount(item.totals.total)).fontSize(T.Headline).padding({bottom:P.Xs}).fontColor($r('app.color.pang_text_primary')).id('pang-usage-model-value-'+index).accessibilityText(this.exactAmount(item.totals.total))
+    }.width('100%').padding({left:P.Lg,right:P.Lg,top:14,bottom:13}).id('pang-usage-model-'+index)
   }
   @Builder private modelRows(models:LocalUsageModel[]){
     ForEach(models,(item:LocalUsageModel,index:number)=>{this.model(item,index)},
@@ -192,7 +238,9 @@ export struct UsageScreen {
   }
   @Builder private body(){
     Column({space:P.Md}){
-      if(this.report===null){
+      if(this.loading){
+        LoadingProgress().width(32).height(32).accessibilityLevel('no')
+      }else if(this.report===null){
         Text($r('app.string.pang_usage_unavailable')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))
       }else if(!hasUsageHistory(this.report)){
         this.empty()
@@ -208,17 +256,27 @@ export struct UsageScreen {
             ForEach([this.report.models],(models:LocalUsageModel[])=>{
               ProviderSection({title:$r('app.string.usage_by_model'),content:()=>{this.modelRows(models);}})
             },(models:LocalUsageModel[])=>renderKey('usage-models',models))
-          }.width('100%').id('pang-usage-models-card')
+          }.width('100%').margin({top:-5,bottom:-15}).id('pang-usage-models-card')
         }
       }
-      Text($r('app.string.pang_usage_scope')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
-        .padding({left:P.Lg,right:P.Lg,bottom:P.Lg})
+      if(this.readLimit&&this.changeLimit){
+        UsageReminderRow({empty:!this.report||!hasUsageHistory(this.report),language:this.language(),
+          readLimit:this.readLimit,changeLimit:this.changeLimit})
+      }
+      if(this.report&&hasUsageHistory(this.report)){
+        Text($r('app.string.layout_usage_note')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+          .width('100%').padding({left:P.Xxxl,right:P.Xxxl,top:8,bottom:P.Sm})
+      }
+      if(!this.report||this.report.today.unknownTurns>0||this.report.today.cached===undefined){
+        Text($r('app.string.pang_usage_scope')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+          .padding({left:P.Lg,right:P.Lg,bottom:P.Lg})
+      }
       Button($r('app.string.pang_usage_refresh')).fontSize(T.Callout).constraintSize({minHeight:P.MinTouchTarget})
         .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_raised'))
-        .id('pang-usage-refresh').onClick(()=>{this.refresh();})
+        .id('pang-usage-refresh').onClick(()=>{void this.refresh();})
     }.width('100%')
   }
   build(){
-    MiuixScaffoldPage({title:$r('app.string.usage_title'),alignContentTop:true,onBack:this.onBack,content:()=>{this.body();}})
+    MiuixScaffoldPage({title:$r('app.string.usage_title'),alignContentTop:true,tightTitle:true,headlineAfterTitle:true,onBack:this.onBack,content:()=>{this.body();}})
   }
 }
