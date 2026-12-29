@@ -8,9 +8,11 @@
     <string name="poker_idle">PANG 會在背景螢幕開啟 PokerTH，和遊戲內建的電腦對手打。打牌時手機照常用。</string>
     <string name="poker_opening">正在開桌…</string>
     <string name="poker_playing">正在打牌</string>
-    <string name="poker_model">誰來出牌</string>
-    <string name="poker_model_note">每次出手都由你的預設模型 %1$s 決定，手機先把勝率算好給它。只傳牌、籌碼和動作的文字，不傳畫面。每次出手是一個小請求，按這個模型計費。</string>
-    <string name="poker_model_none">還沒設預設模型，只能由手機按簡單規則打。先去選一個預設模型。</string>
+    <string name="poker_plan">打法</string>
+    <string name="poker_plan_note">PANG 和模擬對手練了幾千萬手，記下每種局面最賺的打法。在手機上算，不花錢。</string>
+    <string name="poker_model">讓大模型出牌</string>
+    <string name="poker_model_note">預設關。打開後每次出手都問你的預設模型 %1$s，按它計費。只傳牌、籌碼和動作的文字。還沒測出它贏得更多。</string>
+    <string name="poker_model_none">先設一個預設模型。</string>
     <string name="poker_decided">誰定的</string>
     <string name="poker_decided_value">大模型 %1$d 次，手機 %2$d 次。大模型沒及時回話時，手機頂一下。</string>
     <string name="poker_record">這一場</string>
@@ -36,7 +38,7 @@
     <string name="poker_game_download">還沒安裝。點這裡開啟官方下載頁，選檔名帶 arm64-v8a 的。</string>
     <string name="poker_background">背景螢幕</string>
     <string name="poker_background_note">需要 Root 或無線偵錯。點這裡檢查權限。</string>
-    <string name="poker_offline_note">開局前 PANG 會先斷掉這款遊戲的網路，打完再恢復，所以只會和電腦對手打。系統不支援只斷一個應用程式時，先開飛航模式再開始；那樣大模型也連不上，由手機自己打。</string>
+    <string name="poker_offline_note">開局前 PANG 會先斷掉這款遊戲的網路，打完再恢復，所以只會和電腦對手打。系統不支援只斷一個應用程式時，先開飛航模式再開始。</string>
     <string name="poker_trouble_not_installed">還沒安裝 PokerTH。</string>
     <string name="poker_trouble_background">背景螢幕沒打開。檢查權限後再試。</string>
     <string name="poker_trouble_network">沒能斷開這款遊戲的網路，所以沒有繼續打。打開飛航模式、關掉 Wi-Fi 後再開始。</string>

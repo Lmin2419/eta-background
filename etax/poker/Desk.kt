@@ -26,7 +26,8 @@ private fun squeeze(shot: BufferedImage): BufferedImage {
 /** 云端牌局台：用 PANG 里同一份认牌和打牌代码，和 PokerTH 自带的电脑对手打，记下每一步。 */
 fun main(args: Array<String>) {
     val (out, width, height, scale, seconds) = args
-    val style = PokerStyle.valueOf(args[5])
+    // TRAINED 是 App 里用的打法；其余是旧规则的档位，留着对照。
+    val style = PokerStyle.entries.firstOrNull { it.name == args[5] }
     val robot = Robot()
     val area = Rectangle(width.toInt(), height.toInt())
     val began = System.nanoTime()
@@ -66,7 +67,7 @@ fun main(args: Array<String>) {
     val table = File(out, "decisions.tsv").printWriter()
     table.println("ms\tn\thole\tboard\tunsure\tpot\tcall\traiseTo\tstack\topp\tmove\twin\tneeded\traiseBy\tlook\tread\tthink\ttap")
     var count = 0
-    val player = PokerPlayer(screen, { style }, onScore = { now ->
+    val player = PokerPlayer(screen, plan = { spot, random, games -> if (style == null) PokerPolicy.decide(spot, random, games) else PokerBrain.decide(spot, style, random, games) }, onScore = { now ->
         if (now.decisions != score.decisions) now.last?.let { s ->
             if (++count <= 90) save("d%03d".format(count))
             val t = s.table

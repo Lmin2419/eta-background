@@ -36,7 +36,8 @@ class PokerPlayerTest {
     private fun play(desk: Desk, forMs: Long, scores: MutableList<PokerScore> = mutableListOf(),
         ask: suspend (String) -> String? = { null }, change: (Long) -> Unit = {}) {
         var now = 0L
-        val player = PokerPlayer(desk, { PokerStyle.STEADY }, { scores += it }, Random(7), { now }, games = 300, ask = ask, pause = {
+        val player = PokerPlayer(desk, { scores += it }, Random(7), { now }, games = 300,
+            plan = { spot, random, games -> PokerBrain.decide(spot, PokerStyle.STEADY, random, games) }, ask = ask, pause = {
             now += it
             change(now)
             if (now >= forMs) throw TimeUp()

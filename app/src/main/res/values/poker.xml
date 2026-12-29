@@ -8,9 +8,11 @@
     <string name="poker_idle">PANG opens PokerTH on a background screen and plays against its computer opponents. You can keep using the phone.</string>
     <string name="poker_opening">Opening the table…</string>
     <string name="poker_playing">Playing</string>
-    <string name="poker_model">Who decides</string>
-    <string name="poker_model_note">%1$s, your default model, decides every move. The phone works out the win chance first. Only the cards, chips and moves are sent as text, never the screen. Each move is one small request billed to that model.</string>
-    <string name="poker_model_none">No default model is set, so simple rules on the phone will play instead. Choose a default model first.</string>
+    <string name="poker_plan">How it plays</string>
+    <string name="poker_plan_note">PANG practised tens of millions of hands on simulated opponents and kept the most profitable move for each situation. Runs on the phone, free.</string>
+    <string name="poker_model">Let an AI model decide</string>
+    <string name="poker_model_note">Off by default. When on, every move asks your default model %1$s and is billed to it. Only cards, chips and moves are sent as text. It has not been shown to win more.</string>
+    <string name="poker_model_none">Choose a default model first.</string>
     <string name="poker_decided">Decided by</string>
     <string name="poker_decided_value">Model %1$d times, phone %2$d times. The phone steps in when the model does not answer in time.</string>
     <string name="poker_record">This session</string>
@@ -36,7 +38,7 @@
     <string name="poker_game_download">Not installed. Tap to open the official download page and pick the file with arm64-v8a in its name.</string>
     <string name="poker_background">Background screen</string>
     <string name="poker_background_note">Needs root or wireless debugging. Tap to check permissions.</string>
-    <string name="poker_offline_note">PANG cuts this game’s network before opening it and restores it afterwards, so it only ever plays the computer. If your system cannot cut one app off, turn on airplane mode first. The model cannot be reached then, so the phone plays on its own.</string>
+    <string name="poker_offline_note">PANG cuts this game’s network before opening it and restores it afterwards, so it only ever plays the computer. If your system cannot cut one app off, turn on airplane mode first.</string>
     <string name="poker_trouble_not_installed">PokerTH is not installed.</string>
     <string name="poker_trouble_background">The background screen could not open. Check permissions and try again.</string>
     <string name="poker_trouble_network">The game’s network could not be cut, so PANG did not play. Turn on airplane mode, turn off Wi-Fi, then start again.</string>

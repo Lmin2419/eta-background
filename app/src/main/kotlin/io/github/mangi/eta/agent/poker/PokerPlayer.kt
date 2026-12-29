@@ -48,17 +48,18 @@ internal data class PokerScore(
 ) { val averageMs get() = if (decisions == 0) 0 else totalMs / decisions }
 
 /**
- * 盯着牌桌打牌：看一眼、认牌、算胜率、问大模型怎么打、点按钮，没点上就再点一次。
- * [ask] 把牌桌的文字交给大模型，返回 null（没设模型、没网、超时）时这一次由本机按 [style] 顶上。
+ * 盯着牌桌打牌：看一眼、认牌、照 [plan] 定动作、点按钮，没点上就再点一次。
+ * 用户打开「大模型出牌」时，[ask] 把牌桌的文字和 [plan] 的建议交给它定；返回 null（没网、超时）就照 [plan] 打。
  */
 internal class PokerPlayer(
     private val screen: PokerScreen,
-    private val style: () -> PokerStyle,
     private val onScore: (PokerScore) -> Unit = {},
     private val random: Random = Random.Default,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val games: Int = 6_000,
-    private val ask: suspend (String) -> String? = { null },
+    private val plan: (PokerSpot, Random, Int) -> PokerDecision = PokerPolicy::decide,
+    /** 没打开「大模型出牌」时是 null，一次都不问。 */
+    private val ask: (suspend (String) -> String?)? = null,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     /** 一帧画面和从里面认出来的东西；画面没变就一直用这一份，不再认一遍。 */
@@ -201,12 +202,21 @@ internal class PokerPlayer(
         val pot = table.pot ?: (toCall * 2)
         val stack = table.stack ?: score.stack ?: maxOf(toCall * 4, 1_000)
         val least = if (table.raiseTo != null && table.toCall != null && table.raiseTo < stack) table.raiseTo - table.toCall else 0
-        if (least > 0) { steps.addLast(least); if (steps.size > 6) steps.removeFirst() }
+        if (least > 0) {
+            // 翻牌前没人加注、翻牌后没人下注时，最少要加的正好是一个大盲：之前记的（盲注会翻倍）全作废。
+            val exact = if (table.board.isEmpty()) toCall <= least && pot * 2 % least == 0 && pot >= least * 3 / 2 && pot * 2 / least % 2 == 1 else toCall == 0
+            if (exact) steps.clear()
+            steps.addLast(least)
+            if (steps.size > 6) steps.removeFirst()
+        }
         // 公共牌没认全就不主动加码。
         val spot = PokerSpot(table.hole, table.board, table.opponents ?: DEFAULT_OPPONENTS, pot, toCall, stack,
             canRaise = table.raise != null && !table.boardUnsure, bigBlind = steps.minOrNull() ?: 20)
-        val question = PokerAdvisor.question(spot, moves, random, games)
-        val decision = ask(question.text)?.let { PokerAdvisor.decision(question, it) } ?: PokerBrain.decide(spot, style(), random, games)
+        val planned = plan(spot, random, games)
+        val decision = ask?.let { ask ->
+            val question = PokerAdvisor.question(spot, moves, random, games, planned)
+            ask(question.text)?.let { PokerAdvisor.decision(question, it) }
+        } ?: planned
         moves += "${PokerAdvisor.street(spot)} ${decision.move.name.lowercase(Locale.ROOT).replace("_", " ")}"
         return decision
     }

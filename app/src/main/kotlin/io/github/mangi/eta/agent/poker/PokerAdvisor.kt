@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
- * 出牌由大模型决定：这里把牌桌写成一小段字，再把它的回答变成动作。
+ * 用户打开「大模型出牌」时，这里把牌桌写成一小段字，再把它的回答变成动作。
  * 胜率和够本的数在本机算好当事实给它，它不用自己算，回得才快。只有字，没有画面。
  */
 internal object PokerAdvisor {
@@ -20,15 +20,16 @@ internal object PokerAdvisor {
         - With 12bb or less they only go all in or fold.
         - After the flop they bet when their hand is well ahead, call only when the price is right, and fold otherwise. They bluff now and then, about one time in six, when last to act against one or two opponents.
         The win chances and the price are exact; trust them and do not recompute. "Strong hands" means the best 35% of hands.
+        "Trained line" is the best move found by playing millions of hands against these same opponents. Follow it unless you have a clear reason not to.
         With 10bb or less, think only of all in or fold, and go all in with any reasonable hand when nobody has raised.
-        Reply with JSON only: {"move":"fold|check|call|raise|allin","to_pot":0.33|0.5|1}  (to_pot = raise size as a part of the pot)
+        Reply with JSON only: {"move":"fold|check|call|raise|allin","to_pot":0.33|0.5|1}  (to_pot = all the chips you put in when raising, as a part of the pot)
     """.trimIndent()
 
     /** 一次要问的话，和从里面读得出的两个数。 */
     class Question(val spot: PokerSpot, val text: String, val winRate: Double, val needed: Double)
 
     /** [moves] 是这一手自己前面做过什么。 */
-    fun question(spot: PokerSpot, moves: List<String>, random: Random = Random.Default, games: Int = 6_000): Question {
+    fun question(spot: PokerSpot, moves: List<String>, random: Random = Random.Default, games: Int = 6_000, planned: PokerDecision? = null): Question {
         val opponents = spot.opponents.coerceIn(1, 9)
         val call = min(spot.toCall, spot.stack)
         val any = PokerOdds.winRate(spot.hole, spot.board, opponents, 1f, games / 2, random)
@@ -40,7 +41,8 @@ internal object PokerAdvisor {
             "Board ${spot.board.joinToString(" ").ifEmpty { "-" }}. Opponents in hand $opponents. " +
             "Pot ${blinds(spot.pot)}. To call ${blinds(call)}. Stack ${blinds(spot.stack)}. " +
             "Win chance vs any hands ${percent(any)}, vs strong hands ${percent(strong)}, fair share ${percent(1.0 / (opponents + 1))}. " +
-            "Needed to call ${percent(needed)}. My actions so far: ${moves.joinToString(", ").ifEmpty { "none" }}."
+            "Needed to call ${percent(needed)}. My actions so far: ${moves.joinToString(", ").ifEmpty { "none" }}." +
+            (planned?.let { " Trained line: ${it.move.name.lowercase(Locale.ROOT).replace("_", " ")}${if (it.move == PokerMove.RAISE) " ${blinds(it.raiseBy)} in total" else ""}." } ?: "")
         return Question(spot, text, any, needed)
     }
 

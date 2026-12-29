@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.poker
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.ConnectivityManager
+import androidx.core.content.edit
 import com.eta.shadow.Engine
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.core.AndroidAgentLogger
@@ -18,7 +19,9 @@ internal enum class PokerPhase { IDLE, OPENING, PLAYING }
 
 internal data class PokerState(
     val phase: PokerPhase = PokerPhase.IDLE,
-    /** 出牌用的模型名；没设默认模型是 null，由本机顶着打。 */
+    /** 用户打开了「大模型出牌」。默认关：每次出手都要花钱。 */
+    val useModel: Boolean = false,
+    /** 默认模型的名字；没设是 null。 */
     val model: String? = null,
     val score: PokerScore = PokerScore(),
     /** 上次为什么停下；自己点的停止是 null。 */
@@ -32,13 +35,22 @@ internal data class PokerState(
 /** 德州模式全 App 只有一桌。页面看 [state]，真正打牌在 [PokerService] 里。 */
 internal object PokerSession {
     const val GAME = "net.pokerth.PokerTH_QML"
+    private const val PREFS = "eta_poker"
+    private const val KEY_MODEL = "model"
     private val mutable = MutableStateFlow(PokerState())
     val state: StateFlow<PokerState> = mutable.asStateFlow()
 
     /** 看一眼默认模型是哪个。打牌途中不换，免得页面写的和正在用的对不上。 */
-    suspend fun refresh() {
+    suspend fun refresh(context: Context) {
+        val on = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_MODEL, false)
         val name = model()?.model
-        mutable.update { if (it.phase == PokerPhase.IDLE) it.copy(model = name) else it }
+        mutable.update { if (it.phase == PokerPhase.IDLE) it.copy(useModel = on, model = name) else it }
+    }
+
+    /** 打牌途中关掉，下一次出手就不再问；打开也是下一次出手生效。 */
+    fun useModel(context: Context, on: Boolean) {
+        mutable.update { it.copy(useModel = on) }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_MODEL, on) }
     }
 
     private suspend fun model(): AgentModelClient.ModelConfig? = try {
@@ -73,8 +85,8 @@ internal object PokerSession {
             open(context).use { screen ->
                 mutable.update { it.copy(phase = PokerPhase.PLAYING, model = config?.model) }
                 screen.onPicture = { picture -> mutable.update { it.copy(picture = picture) } }
-                PokerPlayer(screen, { PokerStyle.BALANCED }, { score -> mutable.update { it.copy(score = score) } },
-                    ask = { question -> model?.reply(question) }).play()
+                PokerPlayer(screen, { score -> mutable.update { it.copy(score = score) } },
+                    ask = { question -> if (state.value.useModel) model?.reply(question) else null }).play()
             }
         } catch (stopped: PokerStopped) {
             trouble = stopped

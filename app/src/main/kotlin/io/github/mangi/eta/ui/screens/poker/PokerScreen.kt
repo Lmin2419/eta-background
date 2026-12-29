@@ -45,16 +45,17 @@ import io.github.mangi.eta.ui.components.EtaPreferenceDefaults
 import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
+import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.theme.EtaShapes
 
-/** 德州扑克：开始、用哪个模型出牌、这一场的战绩和每一步用时、开局前要准备什么。 */
+/** 德州扑克：开始、打法和要不要用大模型、这一场的战绩和每一步用时、开局前要准备什么。 */
 @Composable
 internal fun PokerRoute(onPermissions: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val state by remember { PokerSession.state }.collectAsStateWithLifecycle()
     var installed by remember { mutableStateOf(PokerSession.installed(context)) }
-    LaunchedEffect(state.phase) { PokerSession.refresh() }
+    LaunchedEffect(state.phase) { PokerSession.refresh(context) }
     // 去下载页装好回来，这里要跟着变。
     LifecycleResumeEffect(Unit) {
         installed = PokerSession.installed(context)
@@ -62,14 +63,14 @@ internal fun PokerRoute(onPermissions: () -> Unit, onBack: () -> Unit) {
     }
     PokerScreen(state, installed,
         onStart = { PokerSession.start(context) }, onStop = PokerSession::stop,
-        onDownload = { openDownload(context) },
+        onModel = { PokerSession.useModel(context, it) }, onDownload = { openDownload(context) },
         onPermissions = onPermissions, onBack = onBack)
 }
 
 @Composable
 internal fun PokerScreen(
     state: PokerState, installed: Boolean,
-    onStart: () -> Unit, onStop: () -> Unit,
+    onStart: () -> Unit, onStop: () -> Unit, onModel: (Boolean) -> Unit,
     onDownload: () -> Unit, onPermissions: () -> Unit, onBack: () -> Unit,
 ) {
     val running = state.phase != PokerPhase.IDLE
@@ -98,7 +99,9 @@ internal fun PokerScreen(
         if (state.score.hands > 0 || state.picture != null) item(key = "record") { PokerRecord(state) }
         item(key = "model") {
             EtaPreferenceGroup(modifier = side.padding(bottom = EtaPreferenceDefaults.GroupSpacing)) {
-                EtaPreference(title = stringResource(R.string.poker_model),
+                EtaPreference(title = stringResource(R.string.poker_plan), summary = stringResource(R.string.poker_plan_note))
+                EtaSwitchPreference(title = stringResource(R.string.poker_model), checked = state.useModel && state.model != null,
+                    onCheckedChange = onModel, enabled = state.model != null,
                     summary = state.model?.let { stringResource(R.string.poker_model_note, it) } ?: stringResource(R.string.poker_model_none))
             }
         }
@@ -151,7 +154,7 @@ private fun PokerNumbers(state: PokerState, modifier: Modifier = Modifier) {
         val now = score.stack
         if (from != null && now != null)
             EtaPreference(title = stringResource(R.string.poker_chips), summary = stringResource(R.string.poker_chips_value, from, now))
-        EtaPreference(title = stringResource(R.string.poker_decided), summary = stringResource(R.string.poker_decided_value, score.byModel, score.decisions - score.byModel))
+        if (score.byModel > 0) EtaPreference(title = stringResource(R.string.poker_decided), summary = stringResource(R.string.poker_decided_value, score.byModel, score.decisions - score.byModel))
         val step = score.last ?: return@Column
         val cards = step.table.hole.joinToString(" ") + if (step.table.board.isEmpty()) "" else " | " + step.table.board.joinToString(" ")
         EtaPreference(title = stringResource(R.string.poker_last), summary = stringResource(R.string.poker_last_value,

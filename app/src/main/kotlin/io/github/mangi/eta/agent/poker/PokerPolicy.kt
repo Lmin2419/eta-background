@@ -5,7 +5,7 @@ import kotlin.random.Random
 
 /**
  * 练出来的打法：在模拟牌桌上和照 PokerTH 电脑引擎写的对手打了几千万手，每种局面记下最赚的动作。
- * 这里只有「现在算哪种局面」和「查表」；表在 [PokerPolicyTable]，怎么练的见 44 号文档。
+ * 这里只有「现在算哪种局面」和「查表」；表在 [POKER_POLICY_TABLE]，怎么练的见 44 号文档。
  */
 internal object PokerPolicy {
     /** 动作编号：0 过牌或弃牌，1 过牌或跟注，2–4 加注（放进底池的 1/3、1/2、整个），5 全下。 */
@@ -23,6 +23,13 @@ internal object PokerPolicy {
     const val STATES = PREFLOP + 3 * 3 * 5 * 4 * 14
 
     private fun slot(value: Double, edges: DoubleArray): Int = edges.count { value > it }
+
+    /** 照练出来的表打；没练够的局面用后备规则。 */
+    fun decide(spot: PokerSpot, random: Random = Random.Default, games: Int = 6_000): PokerDecision {
+        val win = win(spot, games, random)
+        val move = POKER_POLICY_TABLE[state(spot, win)]
+        return if (move == '.') PokerBrain.decide(spot, PokerStyle.BALANCED, random, games) else decision(spot, move - '0', win)
+    }
 
     /** 翻牌后要先知道 [win]：没人下注时对手算中等以上的牌，有人下注时算更好的牌。 */
     fun state(spot: PokerSpot, win: Double): Int {

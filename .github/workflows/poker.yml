@@ -112,12 +112,12 @@ jobs:
       matrix:
         include:
           # 筹码少、人少，几分钟能打完整局，看「再来一局」接不接得上。
-          - { name: short, w: 824, h: 1832, scale: 2, lang: "", speed: 11, style: AGGRESSIVE, players: 3, cash: 1000, blind: 50 }
-          - { name: light, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: AGGRESSIVE, players: 4, cash: 1000, blind: 25, dark: 0 }
+          - { name: short, w: 824, h: 1832, scale: 2, lang: "", speed: 11, style: TRAINED, players: 3, cash: 1000, blind: 50 }
+          - { name: light, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: TRAINED, players: 4, cash: 1000, blind: 25, dark: 0 }
           # 和 balanced 只差游戏速度：拿来比 1 和 11 到底差多少。
           - { name: slow, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 1, style: BALANCED, players: 6, cash: 2000, blind: 10 }
-          - { name: steady, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: STEADY, players: 10, cash: 5000, blind: 10 }
-          - { name: balanced, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: BALANCED, players: 6, cash: 2000, blind: 10 }
+          - { name: steady, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: TRAINED, players: 10, cash: 5000, blind: 10 }
+          - { name: balanced, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: TRAINED, players: 6, cash: 2000, blind: 10 }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -131,5 +131,31 @@ jobs:
         if: always()
         with:
           name: poker-desk-${{ matrix.name }}
+          path: build/poker
+          retention-days: 3
+  # 新旧打法各打很多整局，用游戏默认的 10 人、5000 筹码、盲注每 8 手翻倍，数谁拿第一多。
+  match:
+    if: contains(github.event.head_commit.message, '比赛')
+    concurrency: { group: "poker-match-${{ matrix.style }}-${{ matrix.table }}", cancel-in-progress: true }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    strategy:
+      fail-fast: false
+      matrix:
+        style: [TRAINED, BALANCED]
+        table: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 下载官方 Linux 版并核对
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/game.AppImage" "https://downloads.sourceforge.net/project/pokerth/pokerth/2.1.12/PokerTH-QML-glibc2.43-x86_64-20261130_123519.AppImage"
+          echo "2277c4c25d88d47073d3ed4efa908850b532b2fdc383b1551fd85a99e29e44e1  $RUNNER_TEMP/game.AppImage" | sha256sum -c -
+      - run: GAME="$RUNNER_TEMP/game.AppImage" W=824 H=1832 SCALE=2 LANG_CODE=zh_CN SPEED=11 STYLE=${{ matrix.style }} PLAYERS=10 CASH=5000 BLIND=10 DARK=1 SECONDS_=6600 bash etax/poker/desk.sh
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: poker-match-${{ matrix.style }}-${{ matrix.table }}
           path: build/poker
           retention-days: 3
