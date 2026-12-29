@@ -122,7 +122,7 @@ export struct ArtifactLibraryScreen {
   }
   private showPreview(entry: CatalogEntry): void {
     this.closePreview(); this.failed=false;
-    const result=currentGallerySample(this.snapshotOrNull(),entry);
+    const result=this.sampleOrNull(entry);
     if (result?.kind==='chart') {
       this.previewChart=localChartView(result.chart); this.previewKind='chart';
     } else if (result?.kind==='table') {
@@ -210,6 +210,9 @@ export struct ArtifactLibraryScreen {
   @Builder private imageViewer(){
     ChatImageViewer({source:this.imageSource,label:this.getUIContext().getHostContext()?.resourceManager
       .getStringSync($r('app.string.library39_image').id)||'',onDismiss:()=>{this.detailVisible=false;}})
+  }
+  private sampleOrNull(entry:CatalogEntry):LocalPreview|null{
+    try{return currentGallerySample(this.readSnapshot(),entry);}catch(_){return null;}
   }
   private snapshotOrNull():ConversationDocument|null{
     try{return this.readSnapshot();}catch(_){return null;}
@@ -322,7 +325,7 @@ export struct ArtifactLibraryScreen {
   private thumbnail(entry:CatalogEntry):LocalPreview|null{
     if(entry.reference.kind!=='chart'&&entry.reference.kind!=='table')return null;
     const source=this.controller?.ports.chats.get(entry.reference.conversationId);
-    if(!source)return this.loadTile?this.loadTile(entry):currentGallerySample(this.snapshotOrNull(),entry);
+    if(!source)return this.loadTile?this.loadTile(entry):this.sampleOrNull(entry);
     const latest:ConversationDocument={version:1,selectedId:source.id,conversations:[source]};
     return currentGallerySample(latest,entry);
   }
