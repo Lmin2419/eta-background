@@ -7,7 +7,12 @@ export default class ChatCardAbility extends FormExtensionAbility {
     return cachedCard(this.context,dimension);
   }
   onUpdateForm(formId:string):void{
-    void formProvider.getPublishedRunningFormInfoById(formId).then(info=>
-      formProvider.updateForm(formId,cachedCard(this.context,info.dimension))).catch(()=>{});
+    if(formId)void this.refreshCard(formId);
+  }
+  private async refreshCard(formId:string):Promise<void>{
+    try{
+      const info=await formProvider.getPublishedRunningFormInfoById(formId);
+      if(info)await formProvider.updateForm(formId,cachedCard(this.context,info.dimension));
+    }catch(_){}
   }
 }

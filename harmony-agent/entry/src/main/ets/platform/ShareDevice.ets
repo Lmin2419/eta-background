@@ -13,8 +13,9 @@ import { ImageOutputPort,LongImageBitmap } from '../core/pang/data/longImageOutp
 import { AlbumPort,GallerySource } from '../core/pang/data/gallerySave49';
 
 // Present a system chooser. Only the person using it chooses a destination.
-export function shareSelectionText(context:common.UIAbilityContext,text:string):Promise<void>{
-  return showTextShare(context,text);
+export async function shareSelectionText(context:common.UIAbilityContext,text:string):Promise<void>{
+  if(!text)throw Error('No text to share');
+  await showTextShare(context,text);
 }
 
 const SHARE_EXPIRY=30*60*1000;
@@ -132,25 +133,30 @@ async function clearSharedConversation(folder:string):Promise<void>{
 }
 
 export async function shareConversationDocument(context:common.UIAbilityContext,name:string,markdown:string):Promise<void>{
-  if(!canShareMarkdownName(name)||!markdown)throw Error('Invalid Markdown snapshot');
+  if(!canShareMarkdownName(name)||!markdown||!context.cacheDir)throw Error('Invalid Markdown snapshot');
   const root=context.cacheDir+'/shared_conversations';
   if(!await fs.access(root))await fs.mkdir(root,true);
   const now=Date.now();
   for(const entry of await fs.listFile(root)){
     const folder=root+'/'+entry;
-    if(expiredShareFolder(entry,now)&&(await fs.lstat(folder)).isDirectory())await clearSharedConversation(folder);
+    if(!expiredShareFolder(entry,now))continue;
+    // An older share can disappear while this directory is being enumerated.
+    try{if((await fs.lstat(folder)).isDirectory())await clearSharedConversation(folder);}catch(_){}
   }
   const folder=root+'/'+String(now)+'-'+util.generateRandomUUID(), path=folder+'/'+name;
   await fs.mkdir(folder);
   try{
     const bytes=utf8Bytes(markdown);
+    if(!bytes?.byteLength)throw Error('Empty document');
     const file=await fs.open(path,fs.OpenMode.WRITE_ONLY|fs.OpenMode.CREATE|fs.OpenMode.NOFOLLOW);
     try{
       await writeMarkdownBytes(bytes,(chunk:Uint8Array):Promise<number>=>fs.write(file.fd,chunk.buffer),'Write failed');
       await fs.fsync(file.fd);
       if((await fs.stat(file.fd)).size!==bytes.byteLength)throw Error('Incomplete document');
     }finally{await fs.close(file);}
-    await showMarkdownShare(context,fileUri.getUriFromPath(path));
+    const uri=fileUri.getUriFromPath(path);
+    if(!uri)throw Error('No file URI');
+    await showMarkdownShare(context,uri);
   }catch(_){
     await clearSharedConversation(folder);
     throw Error('Document share unavailable');

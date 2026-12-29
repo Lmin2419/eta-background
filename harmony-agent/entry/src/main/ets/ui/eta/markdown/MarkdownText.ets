@@ -186,7 +186,9 @@ export struct MarkdownTextView {
       .onCopy((selected:string)=>{
         if(this.mathSources.length||this.sources.length){
           const original=formulaSelection(this.spans,this.selectionStart,this.selectionEnd,selected);
-          if(original!==selected)void copyEtaText(original).catch(()=>{});
+          if(original!==selected)void copyEtaText(original).catch(()=>{
+            if(this.onScreen)this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});
+          });
         }
       })
       .bindMenu(this.sourceMenu,this.sourceActions,{placement:Placement.BottomLeft,offset:{x:this.sourceOffset,y:0},

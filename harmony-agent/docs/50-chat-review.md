@@ -17,3 +17,72 @@
 - 正式首页点加号，选文件夹之前说明只读取这一层名称与文件大小，发送后模型能看到清单。取消不创建附件，重开使用本地快照。没有新增权限，首次打开聊天不调用文件夹选择器。
 - 直接执行 ChatAttachmentStore 与 Utf8 代码，模拟首次创建私有目录、空文件夹、取消、拒绝和系统错误。五个原生适配器测试因引入 Utf8 后测试装配少了模块而失败，现接入同一实现，检测条件不变。
 - 原五条、两个新增用例及三个编码检查共十条通过。chat49-paths 增加用途提示断言，等待预览和真机验证。
+
+## components/AgentChatBody.kt
+
+- 消息列表上的上下渐隐条和中间占位挡住了列表点击、长按和滚动。采用联调分支 3619a0f92 的修正，所有装饰层都不参与触摸命中。
+- 从正式首页重跑 chat50-network、chat49-network、85-pang-home-link-confirm、chat49-retry、chat49-paths 和 69-pang-long-reply，六份预览脚本 205 步全部通过。可确认重连、处理链接、手动重试、选择文件夹、滚动并重开长回复、长按多选。
+- 本轮聊天、附件、系统工具和桌面入口定向测试合计 309 条通过。网络与文件夹预览使用模拟端口，真机权限、系统面板和飞行模式仍需验。
+
+## widget/ChatWidget.kt 与 LauncherChatShortcuts.kt
+
+- 桌面点新会话、语音、最近项目或任务会进正式首页处理。最近三项取未归档会话，卡片仅缓存会话名、任务进度和结果。首启未写、读失败或损坏时显示空卡，避免把坏数据当成已配置的麦克风或会话。
+- 修复拒绝更新一张卡时阻断其余卡、相同状态不再更新和系统同步抛错。下一次首页发出变更时，只重试上次失败的卡片发布或快捷方式，不加轮询或权限。已经缓存的卡片重开可读。
+- 内核与实际适配器共八条通过，覆盖空卡、损坏、拒绝、同步和异步失败、重试、过期 ID 和冷启动导航。Linux 预览器不含系统桌面，添加卡片、语音快捷方式与跨进程更新待真机。
+
+## components/ChatMessageItem.kt、ui/markdown/MarkdownContent.kt 与 app/ConversationShare.kt
+
+- 从首页的消息菜单、选中消息栏和会话菜单打开复制、网页确认、文本分享与文档分享。空值不能覆盖系统剪贴板或触发分享，恢复公式原文失败给出提示。继续保留链接打开前的二次来源校验，失败时显示错误弹框。
+- Markdown 分享首次使用时才创建私有目录，写完再交给系统选择。过期目录恰被清除不阻断本次分享。空 URI、拒绝、写入或刷盘异常清除本次临时文件，操作失败不假报完成，不改变原会话。
+- 实际适配器和文字、链接、分享内核共 12 条通过。首页脚本 75、77、85 及会话共享对应失败、取消和重新打开，85 已在本轮通过。模拟系统接口没有访问真实剪贴板、分享面板和浏览器，仍需安装检查。
+
+## 按 49-GAPS 的安卓文件回查动作
+
+下表按源码回调和鸿蒙接线核对，列出负责保存、重开或报错的环节。脚本名供复现，不代表本轮已跑完所有脚本。未注明目录的文件在安卓 ui/components 下。标注其他模块的行需要在联调版检查，不能用聊天子线代替整体验收。
+
+| 安卓文件 | 由首页进入和实际动作 | 重开或出错的检查点 |
+| --- | --- | --- |
+| AgentChatInputBar.kt | 输入、停止、按住打断、追加、撤回、更改模型与推理、附件 | storyComposer49、queueDurability 与 appState49 核对当前草稿、排队和停发。电脑文件选择属于电脑聊天 |
+| ChatStatsPopover.kt | 点用量查看单轮、会话和耗时，再点压缩 | chatStats49 与 homeCompaction 读取持久轮次和检查点。缺失统计不虚构用量 |
+| ChatMessageItem.kt | 长按复制、分支、改写、选候选、删除、复核与重试 | replyActions49、selectedDeletion 检查新分支和旧记录。安卓 RunTraceMessageUi 与 SuggestionChipsMessageUi 仅找到类型声明，实际工作过程与空白建议另见下方 |
+| ConversationPanePanel.kt | 侧栏搜索、选会话、重命名、归组、导出与删除 | conversationManagement49 和 conversationShare49 检查仓库写入与失败回退，关联入口见下方 |
+| FileActivityCard.kt | 消息内展开文件卡、打开完整差异、关闭 | fileActivity49 检查已写入活动记录，不能把未落盘操作当作成功 |
+| FileActivityPresentation.kt | 将工具记录还原为文件增删改视图 | 同上，缺旧内容时保留实际回执 |
+| AgentChatFileAttachments.kt | 加号添加文件、图片、文件夹或路径，移除引用 | chat49-paths、nativeAttachmentStore，见上方。设备面板待验 |
+| HomeEmptyState.kt | 选建议填入草稿、打开工作台 | homeEmptyState49 与 chat49-workbench，填入不发送，未配置时沿用首页提示 |
+| AgentToolActivity.kt | 展开工具调用，查看结果或打开浏览器 | agentToolActivity49、87-pang-home-tool-reopen 取已保存工具步骤，不重跑工具 |
+| ChatImageViewer.kt | 打开原图、缩放、切换控件、关闭 | chatImage49、chat49-photos 检查读取错误和退出。生成图编辑由生成图模块接入 |
+| ConversationGroupDialogs.kt | 新建、改名、移组和删除分组 | conversationManagement49、chat49-groups 复查会话归属及失败保留 |
+| app/hub/ChatHubTab.kt | 侧栏查看全部会话、检索和返回 | chat49-all-conversations 从同一会话仓库读取，搜索不改原记录 |
+| AgentWorkProcess.kt | 展开思考、计划、工具和分身工作，折叠后重开 | turnProcessFold49、plan49、planFailure49 校验失败步骤和原历史 |
+| ContextCompactionSheet.kt | 查看压缩摘要、原话和统计，复制并退出 | homeCompaction、retainedSummary49、96-pang-home-compaction-reopen，旧摘要缺失时不填造原话 |
+| PermissionHealthCard.kt | Android 手机控制权限状态 | 原先排除，未接手机控制或新增授权 |
+| AgentChatModelControls.kt | 打开模型选择及上下文统计 | contextRing、chat49-model-next-turn，未配置与上下文未知分开处理 |
+| ChatFind.kt | 找消息、前后定位和退出 | chatFind49、chat49-find，临时查询不写入会话，零结果可返回 |
+| ConversationLiveTasks.kt | 点正在运行的普通任务 | homeDone49，基于当前运行状态。手机控制部分维持排除 |
+| PhoneSystemPicker.kt | Android 手机控制服务选择 | 原先排除 |
+| BackgroundReadiness.kt | Android 手机控制后台条件 | 原先排除，不声称鸿蒙后台常驻 |
+| ChatCommandPanel.kt | 输入斜线或加号打开命令，选中、关闭或回填 | chatCommand49、chat49-commands，无匹配和关闭保留原输入 |
+| HomeConversationTopBar.kt | 切模型、预设、标题、更多、查找、分享与设置 | titleNextTurn49、chat49-title-picker、chat49-model-next-turn 核对持久配置与仅下一轮覆盖 |
+| AgentChatQueueStrip.kt | 撤回、移除、引导排队消息 | queueDurability 与 appState49，重新打开读保存队列，拒绝时不丢附件 |
+| ConversationSelectionControls.kt | 长按后全选、归档、分组、删除或取消 | conversationManagement49、chat49-selection、chat49-delete-undo 检查删除与撤销 |
+| EtaSheet.kt | 上下拖动、关闭或返回 | 临时状态不写库。关闭回调和列表手势需在不同面板复测 |
+| EtaStepper.kt | 电脑定时任务编辑间隔、加减和直接输入 | 电脑模块校验安卓的 1 至 99999，提交后由插件保存，岛校准排除 |
+| HomeBackgroundTasks.kt | 点运行条或结束提示打开来源 | homeDone49、chat49-done，运行记录与短暂提示分开，旧结果不再次提示 |
+| MessageSourcesSheet.kt | 消息内打开出处列表及原文件 | 资料库模块 messageSources49 与 library49-sources-in-app，需联调版验 |
+| widget/ChatWidget.kt | 桌面任务、最近会话、快捷方式进首页 | chatCardPlatform50 与 chatWidget，见上方，桌面真机待验 |
+| app/ConversationShare.kt | 会话菜单分享文档或导出 | conversationShare49、chatTextPlatform50 与 chat49-share，见上方 |
+| AgentChatBody.kt | 滚动、加载早期消息、长按、点击链接、回到末尾 | chatPaging47、bottomUnread、workScrollPolicy，六份首页脚本结果见上方 |
+| AgentModelPicker.kt | 搜索、选择模型、推理强度和管理服务 | auxiliaryModelPicker49、titleModelPicker。预设的落库与失效由模型模块验证 |
+| EtaPullRefresh.kt | 电脑任务页下拉刷新 | pullRefresh49，越过阈值松手才调用，掉线保留可重试入口 |
+| EtaSkeleton.kt | 加载时占位，完成或失败后移除 | 属于临时状态，首屏缓慢加载的可见跳动仍需逐帧看 |
+| MessageCitation.kt | 点击消息内出处 | 同资料库出处列表，文件不可用时需要联调版复查 |
+| PendingReplyIndicator.kt | 等待、重试、停发与恢复 | pendingReply49 与 retryCountdown49，重开旧记录不自动重新请求 |
+| RegenerateWithModel.kt | 选择另一模型、记住选择、重新生成 | regenerateModel49、chat49-regenerate-model 核对取消和模型不可用时原回复仍在 |
+| StatusRing.kt | 区别运行、待审批和结果 | homeDone49 和电脑审批行读取本次状态，圈本身没有单独持久化或点击动作 |
+
+## components/TurnProcessFold.kt 与 ChatMessageItem.kt 的复核标记
+
+- 云检 162668059469 第 11 步失败。工具失败后预览能点开复核标记，最终回答结束时，工作过程收起把复核也一起藏掉，第二次点击找不到。
+- 新断言先复现了折叠后标记从一条变为零条的失败。复核记录现在使用折叠规则已有的 keepVisible，展开和收起各显示一次。chat49-review 保留原步骤，追加正式首页历史重开和再次展开。
+- 修正后 appState49、turnProcessFold49、chatToolSteps、completionGate 共 20 条通过。预览复跑和真机尚待确认。
