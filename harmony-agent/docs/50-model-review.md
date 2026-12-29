@@ -48,3 +48,9 @@
 | pages/providers/ProviderConfigDraft.kt | 服务商名称和要求字段、请求头、协议特性及保存 | providerDeployment49、providerBody 和 modelStoragePlatform50 核对提交、回退和重开，见上方 |
 | pages/providers/ProviderCustomBodyEditor.kt | 展开、编辑 JSON、显示错误、还原和清空 | providerBody 验证真正生成请求、冷启动和写入失败回滚。model48-custom-body-in-app 的 81 步原生脚本已过，含错误折叠和重开 |
 | screens/settings/ModelPresetsScreen.kt | 模型面板保存预设，设置页改名、确认删除和套用 | modelPresetManagement、modelPresetApply。固定数据库文档串行写入，不存凭据。服务失效不偷偷迁移到同名模型，正式仓库使用不截断列表的读取实现 |
+
+## 短外屏与实际滚动
+
+- b323da9cd 云检 52575040871 的 TypeScript、ArkTS、HAP 和第 1、2、3、5 片预览通过。第 3 片含 model49-vertex-in-app 和 model50-connection-in-app 的 63 步连接设置。独立运行时曾在长地址输入后鼠标事件无响应，打开编辑时阻止底层列表跟着每个键重排，保留原输入和时限。
+- 第 4 片 model41-provider-list-dark-cover 的 600×714 像素、320dpi 短外屏第 31 步未见通用。滚动前工具行底边 712px，滚动后权限行起于 629px，通用仍在下方。750×1140 的可见性场景通过。
+- 同步联调版 c5ea0ebd3 在这两个场景已有的上滑动作。保留原窗口、初始不可见断言、第一次滚动、通用行可见断言和 10 秒时限。真机在第二次上滑后还核对目标行位置。等待重跑。
