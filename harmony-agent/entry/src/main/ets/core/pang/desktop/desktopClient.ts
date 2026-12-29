@@ -15,6 +15,7 @@ import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watch
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 import {DeskCommand,commandLine,failedPrompt,readCommands} from './desktopInline';
 import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
+import { desktopCompletion, HomeCompletion } from '../shell/homeCompletion';
 type Frame=DeskFrame;
 import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,addQuestion,validAnswers,questionKey} from './desktopQuestions';
 import {AgentPreset,DesktopFailure,desktopFailure,presetAction,safeDiagnostic} from './desktopFailure';
@@ -187,6 +188,11 @@ export class DesktopClient {
     const s=this.state;
     return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)||s.questions.some(q=>q.sessionId===x.id)})),
       questions:s.questions.filter(q=>q.sessionId===s.sessionId),approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
+  }
+  // Listen only to new authenticated turn events. A home banner must not create a session or start a connection.
+  private completions=new Set<(notice:HomeCompletion)=>void>();
+  observeCompletions(listener:(notice:HomeCompletion)=>void):()=>void{
+    this.completions.add(listener);return ()=>this.completions.delete(listener);
   }
   // Watching a badge must never start a connection or restore a session.
   observePendingActions(listener:(count:number)=>void):()=>void{
@@ -991,6 +997,10 @@ export class DesktopClient {
     if(frame.t==='session-removed')this.drafts.delete(id);
     if(frame.t==='session-removed'&&current){s.loaded=false;s.error='request';}
     const r=s.rows.find(candidate=>candidate.id===id);
+    if(frame.t==='turn'&&id&&this.completions.size){
+      const notice=desktopCompletion(id,seq(frame.turn),str(frame.reason)||'completed',seq(frame.subagentsRunning),r);
+      if(notice)for(const listener of this.completions){try{listener(notice);}catch(_){}}
+    }
     if(r&&frame.t==='session-flags'){r.archived=frame.archived===true;r.pinned=frame.pinned===true;}
     if(r&&frame.t==='activity')r.updatedAt=seq(frame.updatedAt);
     if(frame.t==='projection'&&typeof frame.title==='string'){if(r)r.title=frame.title;if(current)s.title=frame.title;}

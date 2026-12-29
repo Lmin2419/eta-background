@@ -155,7 +155,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(last?.role==='user'){
           const payload=typeof last.content==='string'?last.content:object(array(last.content)[0])?.text;
           const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
-          if(payload==='plan-fixture-49'){
+          if(payload==='plan-fixture-49'||payload==='notice-fixture-49'){
             const steps=[{text:'Map',status:'done'},{text:'Draft',status:'doing'},{text:'Record',status:'skipped'},{text:'Review',status:'todo'}];
             const call={index:0,id:'plan-49',type:'function',function:{name:'update_plan',arguments:JSON.stringify({steps})}};
             chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
@@ -201,6 +201,10 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         }
         if(prompt==='work-48'||prompt==='stop-48'||prompt==='lost-48'){
           chunk('data: '+JSON.stringify({choices:[{delta:{reasoning_content:'Recorded thought 48.'},finish_reason:null}]})+'\n\n');
+        }
+        if(last?.role==='tool'&&messages.some(m=>object(m)?.role==='user'&&
+          (object(m)?.content==='notice-fixture-49'||object(array(object(m)?.content)[0])?.text==='notice-fixture-49'))){
+          for(let i=0;i<55&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
         }
         if(prompt==='running-strip-49'){
           chunk('data: '+JSON.stringify({choices:[{delta:{content:'Preparing\nCollecting sources'},finish_reason:null}]})+'\n\n');

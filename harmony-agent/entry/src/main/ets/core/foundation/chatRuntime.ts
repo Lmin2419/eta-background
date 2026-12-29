@@ -23,7 +23,9 @@ import { ChatTools, chatToolNames, combineChatTools } from './chatTools';
 import { DiagnosticLog } from '../diagnostics';
 import { implementedProtocol } from '../eta/protocol/foundationProviderBridge';
 
+import type { HomeCompletion } from '../pang/shell/homeCompletion';
 export interface ChatActivity {
+  plan?:import('../pang/chat/planTool').PlanProgress;
   id: string; conversationId: string; text: string; model: string;
   reply: string; reasoning: string; phase: string; error: string; active: boolean;
 }
@@ -104,7 +106,14 @@ export class FoundationChatRuntime {
     }
   }
   activity(id: string): ChatActivity | undefined {
-    const a = this.executions.get(id)?.activity; return a ? { ...a } : undefined;
+    const a=this.executions.get(id)?.activity;
+    if(!a)return;
+    const plan=a.active?this.chats.livePlan(id,a.id):undefined;
+    return plan?{...a,plan}:{...a};
+  }
+  private completions=new Set<(notice:HomeCompletion)=>void>();
+  observeCompletions(listener:(notice:HomeCompletion)=>void):()=>void{
+    this.completions.add(listener);return ()=>this.completions.delete(listener);
   }
   activeCount(): number {return [...this.executions.values()].filter(e=>e.activity.active).length;}
   active(id?: string): boolean {
@@ -207,7 +216,12 @@ export class FoundationChatRuntime {
         projection.finish();activity.active = false;
         if(!admitted)rejectAdmission(new Error(activity.error||'本轮未保存'));
         this.changed();
-        const turn=this.chats.get(conversationId)?.turns.find(t=>t.id===activity.id);
+        const owner=this.chats.get(conversationId),turn=owner?.turns.find(t=>t.id===activity.id);
+        if(owner&&!owner.archived&&turn&&turn.status!=='running'&&turn.status!=='stopped'&&!execution.stoppedByUser){
+          for(const listener of this.completions){
+            try{listener({id:turn.id,title:owner.title,failed:turn.status!=='completed',desktop:false,target:owner.id});}catch(_){}
+          }
+        }
         await this.settled(conversationId,execution.stoppedByUser,Boolean(turn&&turn.status!=='running'));
       }
     });
