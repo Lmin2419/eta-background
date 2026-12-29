@@ -3,6 +3,7 @@
 import { i18n } from '@kit.LocalizationKit';
 import { readSettingsPermissions } from '../../../platform/SettingsPermissions';
 import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
+import { IMAGE_PRESETS } from '../../../core/pang/media/imageGen';
 import { settingText } from './SettingText';
 import { PangSettingsCategoryKey, PangSettingsCategory, PangSettingsSection, availableShellSettingRows, availableSettingsCategories, settingsHomeCards, searchSettings, localSettingEntryCategory, localSettingEntryIntent } from '../../../core/pang/shell/settingsCategories';
 import { PangTypography as T, PangSpacing as G, PangShapes as SH } from '../../../core/eta/pangTokens';
@@ -12,7 +13,7 @@ import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { HapticSetting49 } from './HapticSetting49';
 import { EtaCard } from '../../eta/components/EtaCard';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
-import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
+import { EtaArrowPreference, EtaPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
@@ -31,6 +32,7 @@ import { HubBarEditor,barSummary } from './HubBarEditor';
 
 @Component
 export struct PangSettingsHome {
+  @Provide('pangSettingsRows49') private useSettingsStyle:boolean=true;
   @Prop state:ShellState=emptyShellState();
   @Prop category:PangSettingsCategoryKey|''='';
   @Prop localDataAvailable:boolean=false;
@@ -79,7 +81,20 @@ export struct PangSettingsHome {
   @Builder private taskNotificationsActiveIcon(){
     EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications_active'),color:$r('app.color.eta_preference_blue')})
   }
-  aboutToAppear():void{this.refreshPermissions();}
+  private releaseImages?:()=>void;
+  @State private imageSummary:ResourceStr='';
+  aboutToAppear():void{
+    this.refreshPermissions();
+    const studio=this.controller?.ports.images;
+    if(studio)this.releaseImages=studio.observe(()=>{
+      const value=studio.snapshot().settings;
+      const short=value.backend==='openai_compatible'?'openai':value.backend;
+      const name=settingText(this.getUIContext(),'imagegen_backend_short_'+short)||
+        IMAGE_PRESETS.find(item=>item.backend===value.backend)?.label||value.backend;
+      this.imageSummary=value.enabled?$r('app.string.image_gen_enabled_with_backend',name):$r('app.string.ui_misc_not_enabled');
+    });
+  }
+  aboutToDisappear():void{this.releaseImages?.();this.releaseImages=undefined;}
   private refreshPermissions():void{
     if(this.gallery){this.missing=11;return;}
     if(this.simulated){this.missing=2;return;}
@@ -103,8 +118,10 @@ export struct PangSettingsHome {
     return availableShellSettingRows({memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,haptics:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
       runIndicators:!!this.controller?.ports.appearance,
       completionReview:!!this.controller?.ports.appearance,
-      defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
+      defaultEffort:!!this.controller?.ports.runtimePreferences,
       workspace:!!this.controller?.ports.workspace,
+      startupConversation:!!this.controller?.ports.runtimePreferences,
+      foldFinished:!!this.controller?.ports.appearance,
       browserTools:!!this.controller?.ports.toolSettings,
       taskScreen:!!this.controller?.ports.taskScreen,
       taskVisibility:this.controller?.ports.chatNotifications?.canChooseVisibility,
@@ -178,19 +195,19 @@ export struct PangSettingsHome {
   }
   private lineIcon(key:string):Resource{
     switch(key){
-      case 'model_presets_title':return $r('app.media.ic_rounded_tune');
-      case 'conversation_title_settings_title':return $r('app.media.ic_rounded_edit_note');
-      case 'compaction_settings_title':return $r('app.media.ic_rounded_compress');
+      case 'model_presets_title':return $r('app.media.task49_bookmark');
+      case 'conversation_title_settings_title':return $r('app.media.task49_auto_awesome');
+      case 'compaction_settings_title':return $r('app.media.task49_layers');
       case 'capability_workspace':return $r('app.media.ic_rounded_description');
-      case 'settings_tools_list':return $r('app.media.ic_rounded_build');
-      case 'web_tools_settings_title':return $r('app.media.ic_rounded_travel_explore');
-      case 'image_gen_settings_title':return $r('app.media.ic_rounded_image');
-      case 'route_skills':return $r('app.media.ic_rounded_extension');
-      case 'route_mcp_servers':return $r('app.media.ic_rounded_hub');
+      case 'settings_tools_list':return $r('app.media.task49_dashboard');
+      case 'web_tools_settings_title':return $r('app.media.task49_travel_explore');
+      case 'image_gen_settings_title':return $r('app.media.pang_symbol_image');
+      case 'route_skills':return $r('app.media.task49_school');
+      case 'route_mcp_servers':return $r('app.media.task49_account_tree');
       case 'mcp_host_title':return $r('app.media.ic_rounded_language');
-      case 'ui_misc_route_subagents':return $r('app.media.ic_rounded_account_tree');
-      case 'eta_characters':return $r('app.media.ic_rounded_theater_comedy');
-      case 'route_scheduled_tasks':return $r('app.media.ic_rounded_schedule');
+      case 'ui_misc_route_subagents':return $r('app.media.task49_hub');
+      case 'eta_characters':return $r('app.media.task49_sports_bar');
+      case 'route_scheduled_tasks':return $r('app.media.pang_symbol_schedule');
       case 'speech_settings_title':return $r('app.media.ic_rounded_mic');
       case 'task_evidence_storage':return $r('app.media.ic_rounded_delete');
       case 'data_backup_title':return $r('app.media.ic_rounded_inventory_2');
@@ -198,6 +215,20 @@ export struct PangSettingsHome {
       case 'ui_permission_health_3048bb':return $r('app.media.ic_rounded_verified_user');
       default:return $r('app.media.ic_rounded_extension');
     }
+  }
+  private rowSummary(key:string):ResourceStr{
+    if(key==='data_backup_title')return $r('app.string.pang_import_title');
+    if(key==='model_presets_title')return $r('app.string.layout_model_presets_summary');
+    if(key==='desktop_title')return $r('app.string.layout_desktop_settings_entry_summary');
+    if(key==='image_gen_settings_title')return this.imageSummary;
+    return '';
+  }
+  private providerSummary():ResourceStr{
+    const selected=this.state.selectedProviderId;
+    const profile=this.state.providers.find(item=>item.id===selected)??
+      this.controller?.ports.profiles.document.profiles.find(item=>item.id===selected);
+    if(!profile)return $r('app.string.settings_not_configured');
+    return profile.name+' / '+(this.modelName()||settingText(this.getUIContext(),'settings_model_not_selected'));
   }
   private openLinePage(row:string):void{
     const intent=localSettingEntryIntent(row,this.current(),this.available(),this.state.ready,this.state.busy);
@@ -247,7 +278,8 @@ export struct PangSettingsHome {
   }
   private categoryValue(key:PangSettingsCategoryKey):ResourceStr{
     if(key==='Models')return this.providerName();
-    if(key==='Conversation')return $r('app.string.settings_startup_conversation_resume');
+    if(key==='Conversation')return this.state.runtimePreferences.startupConversationMode==='new_conversation'?
+      $r('app.string.settings_startup_conversation_new'):$r('app.string.settings_startup_conversation_resume');
     if(key==='Tools'&&this.controller?.ports.toolSettings){
       return this.state.browserToolsEnabled?$r('app.string.layout_web_on'):$r('app.string.layout_web_off');
     }
@@ -345,8 +377,14 @@ export struct PangSettingsHome {
   @Builder private glyph(source:Resource){
     EtaPreferenceIcon({icon:source,color:$r('app.color.pang_text_secondary')})
   }
+  @Builder private historyGlyph(){
+    EtaPreferenceIcon({icon:$r('app.media.pang_symbol_history'),color:$r('app.color.eta_preference_blue')})
+  }
+  @Builder private foldGlyph(){
+    EtaPreferenceIcon({icon:$r('app.media.task49_compress'),color:$r('app.color.eta_preference_blue')})
+  }
   @Builder private turnStatsGlyph(){
-    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_query_stats'),color:$r('app.color.eta_preference_blue')})
+    EtaPreferenceIcon({icon:$r('app.media.task49_query_stats'),color:$r('app.color.eta_preference_blue')})
   }
   private effortLabel(value:ReasoningEffort):Resource{
     switch(value){
@@ -363,27 +401,48 @@ export struct PangSettingsHome {
   @Builder private effortRow(choices:ReasoningEffort[]){
     EtaDropdownPreference({controlId:'pang-settings-default-effort',separateValue:this.getUIContext().fp2px(1)>this.getUIContext().vp2px(1)*1.3,
       title:$r('app.string.settings_default_reasoning_effort'),
-      isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_psychology'))},
+      isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{this.glyph($r('app.media.task49_tune'))},
       items:choices.map((e:ReasoningEffort)=>new EtaDropdownItem(e,this.effortLabel(e))),
       selectedIndex:this.state.ready?(this.controller?.defaultEffortChoices().index??-1):-1,
       onSelectedIndexChange:(index:number)=>{if(choices[index])void this.controller?.setDefaultEffort(choices[index]);}})
   }
   @Builder private settingsRow(key:string){
     if(key==='ui_model_provider_e8c7f5'){
-      EtaArrowPreference({controlId:'pang-settings-row-provider',title:$r('app.string.ui_model_provider_e8c7f5'),summary:this.state.chat.provider?this.state.chat.provider+' / '+this.state.chat.model:$r('app.string.settings_not_configured'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_cloud'))},onAction:()=>this.controller?.navigate('providers')})
+      EtaArrowPreference({controlId:'pang-settings-row-provider',title:$r('app.string.ui_model_provider_e8c7f5'),summary:this.providerSummary(),hasLeading:true,startAction:()=>{this.glyph($r('app.media.task49_cloud'))},onAction:()=>this.controller?.navigate('providers')})
     }else if(key==='ui_memory_b55ff5'){
       EtaArrowPreference({title:$r('app.string.ui_memory_b55ff5'),controlId:'pang-settings-row-memory',hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_menu_book'))},onAction:()=>this.controller?.openMemory()})
+    }else if(key==='settings_startup_conversation'){
+      EtaDropdownPreference({controlId:'settings-startup',title:$r('app.string.settings_startup_conversation'),
+        isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{this.historyGlyph();},
+        items:[new EtaDropdownItem('new_conversation',$r('app.string.settings_startup_conversation_new')),
+          new EtaDropdownItem('resume_last',$r('app.string.settings_startup_conversation_resume'))],
+        selectedIndex:this.state.runtimePreferences.startupConversationMode==='new_conversation'?0:1,
+        onSelectedIndexChange:(index:number)=>{
+          if(index===0||index===1)void this.controller?.updateRuntimePreferences({startupConversationMode:index===0?'new_conversation':'resume_last'});
+        }})
     }else if(key==='appearance_turn_stats'){
-      EtaSwitchPreference({title:$r('app.string.appearance_turn_stats'),checked:this.state.appearance.showTurnStats,isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{this.turnStatsGlyph();},onCheckedChange:(visible:boolean)=>{void this.controller?.updateAppearance({showTurnStats:visible});}})
+      EtaSwitchPreference({title:$r('app.string.appearance_turn_stats'),summary:$r('app.string.layout_appearance_turn_stats_summary'),checked:this.state.appearance.showTurnStats,isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{this.turnStatsGlyph();},onCheckedChange:(visible:boolean)=>{void this.controller?.updateAppearance({showTurnStats:visible});}})
+    }else if(key==='appearance_fold_process'){
+      EtaSwitchPreference({controlId:this.state.appearance.foldFinishedProcess!==false?'settings-fold-on':'settings-fold-off',
+        title:$r('app.string.appearance_fold_process'),summary:$r('app.string.layout_appearance_fold_process_summary'),
+        checked:this.state.appearance.foldFinishedProcess!==false,isEnabled:this.state.ready&&!this.state.busy,
+        hasLeading:true,startAction:()=>{this.foldGlyph();},
+        onCheckedChange:(value:boolean)=>{void this.controller?.updateAppearance({foldFinishedProcess:value});}})
     }else if(key==='appearance_title'){
       EtaArrowPreference({controlId:'eta-appearance-open',title:$r('app.string.appearance_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_palette'))},onAction:()=>this.controller?.openAppearance()})
     }else if(key==='settings_default_reasoning_effort'){
-      this.effortRow(this.controller?.defaultEffortChoices().efforts??[])
+      if((this.controller?.defaultEffortChoices().efforts.length??0)>1){
+        this.effortRow(this.controller?.defaultEffortChoices().efforts??[])
+      }else{
+        EtaPreference({title:$r('app.string.settings_default_reasoning_effort'),
+          summary:$r('app.string.conversation_title_settings_reasoning_unsupported'),
+          isEnabled:false,hasLeading:true,startAction:()=>{this.glyph($r('app.media.task49_tune'))}})
+      }
     }else if(key==='completion_review_setting'){
       EtaSwitchPreference({controlId:this.state.appearance.completionReviewEnabled?'pang-review-on':'pang-review-off',
         title:$r('app.string.completion_review_setting'),summary:$r('app.string.completion_review_setting_summary'),
         checked:this.state.appearance.completionReviewEnabled,isEnabled:this.state.ready&&!this.state.busy,
-        hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_checklist'))},
+        hasLeading:true,startAction:()=>{this.glyph($r('app.media.task49_checklist'))},
         onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({completionReviewEnabled:enabled});}})
     }else if(key==='ui_enable_web_browsing_tools_8b6b03'){
       EtaSwitchPreference({controlId:this.browserActive()?'web-master-on':'web-master-off',
@@ -434,7 +493,7 @@ export struct PangSettingsHome {
     }else if(key==='ui_about_github_star_title'){
       EtaArrowPreference({title:$r('app.string.ui_about_github_star_title'),summary:$r('app.string.task49_github_source_hint'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_code'))},onAction:()=>this.openLocalEntry('ui_about_github_star_title')})
     }else if(linePageForSettingRow(key)!==null){
-      EtaArrowPreference({controlId:'pang-settings-row-'+key,title:this.rowTitle(key),summary:key==='data_backup_title'?$r('app.string.pang_import_title'):'',hasLeading:true,startAction:()=>{this.glyph(this.lineIcon(key))},onAction:()=>this.openLinePage(key)})
+      EtaArrowPreference({controlId:'pang-settings-row-'+key,title:this.rowTitle(key),summary:this.rowSummary(key),hasLeading:true,startAction:()=>{this.glyph(this.lineIcon(key))},onAction:()=>this.openLinePage(key)})
     }else if(key==='ui_about_version_title'){
       EtaArrowPreference({title:$r('app.string.ui_about_version_title'),summary:this.state.appVersion,hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_info'))},onAction:():void=>{this.about.open();}})
     }
@@ -656,7 +715,7 @@ export struct PangSettingsHome {
     Column(){
       if(this.current()===''){this.home()}
       else {ForEach(this.categoryRows(this.current()),(category:PangSettingsCategory)=>{this.categorySections(category)},(category:PangSettingsCategory)=>category.key)}
-    }.width('100%').onAreaChange((_old,area)=>{const next=Number(area.width);if(Number.isFinite(next)&&next>0&&next!==this.contentWidth)this.contentWidth=next;})
+    }.width('100%').padding({top:this.current()!==''&&this.windowWidth<600?3.5:0}).onAreaChange((_old,area)=>{const next=Number(area.width);if(Number.isFinite(next)&&next>0&&next!==this.contentWidth)this.contentWidth=next;})
   }
   build(){MiuixScaffoldPage({compactTitle:this.windowWidth>=600,settingsInsets:this.windowWidth<600,title:this.current()===''?$r('app.string.action_settings'):this.categoryLabel(this.current()),largeTitleHorizontalPadding:G.Lg,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.body()},onBack:()=>this.back()})
     .onVisibleAreaChange([0,1],(visible:boolean)=>{if(visible)this.refreshPermissions();})

@@ -173,6 +173,8 @@ export class FoundationController {
   readonly memory:AgentMemoryUiStore|undefined;
   private ready = false;
   private initialLoadStarted = false;
+  private explicitLaunch=false;
+  preserveStartupConversation():void{if(!this.ready)this.explicitLaunch=true;}
   private busy = false;
   private error = '';
   private search = '';
@@ -581,6 +583,19 @@ export class FoundationController {
       if (this.ready && this.ports.drafts.showing(this.ports.chats.selectedId)) void this.flush();
     }
   }
+  private async blankStartupConversation():Promise<void>{
+    if(this.ready||this.explicitLaunch||this.ports.runtimePreferences?.snapshot().startupConversationMode!=='new_conversation')return;
+    const chats=this.ports.chats,drafts=this.ports.drafts,selected=chats.selectedId;
+    const prior=chats.get(selected),draft=drafts.message(selected);
+    if(prior&&!prior.archived&&!prior.story&&!prior.projectId&&!prior.turns.length&&!draft.text&&
+      !draft.attachments?.length&&!drafts.queue(selected).length)return;
+    // Empty conversations normally disappear on deselection. Retain an unsent draft first.
+    if(!prior?.turns.length&&draft.text){
+      drafts.rememberText(selected);
+      await drafts.flush();
+    }
+    if(!this.explicitLaunch)await chats.create(this.ports.profiles.document.selectedId,'chat');
+  }
   async initialize(): Promise<void> {
     await this.action(async () => {
       this.initialLoadStarted=true;
@@ -591,6 +606,7 @@ export class FoundationController {
         const opened=await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
         if(unsent)this.ports.drafts.carry(unsent.id,opened);
       }
+      await this.blankStartupConversation();
       if(!this.ready)for(const chatId of this.ports.chats.conversationIds()){
         const restored=this.ports.drafts.queue(chatId).filter(item=>!this.ports.chats.hasRun(chatId,item.id));
         if(restored.length){
@@ -799,6 +815,7 @@ export class FoundationController {
     return this.ready;
   }
   launchFromDesktop(action:LauncherIntent,id:string):Promise<boolean>{
+    this.preserveStartupConversation();
     const operation=this.incoming.then(async()=>{
       if(!await this.launcherReady())return false;
       const chats=this.ports.chats,previous=chats.selectedId,prior=chats.get(previous);
@@ -838,6 +855,7 @@ export class FoundationController {
   }
   /** Receive grants in launch order. Native sharing never starts a model request. */
   receiveShare(rows:ShareRecord[],selfBundle:string):Promise<boolean>{
+    this.preserveStartupConversation();
     const operation=this.incoming.then(async()=>{
       if(!await this.launcherReady())return false;
       this.promptOnForeground='';
@@ -1065,7 +1083,7 @@ export class FoundationController {
     });
     return navigated;
   }
-  restoreNavigation(encoded: string): void { this.navigation.restore(encoded); this.changed(); }
+  restoreNavigation(encoded: string): void { this.preserveStartupConversation();this.navigation.restore(encoded); this.changed(); }
   async startCharacterChat(role:LocalRole,usePersona:boolean):Promise<boolean>{
     const roles=this.ports.localRoles,pages=this.navigation.linePages.snapshot();
     if(!this.localPanelAllowed()||!roles||!pages.length||!pages[pages.length-1].name.startsWith('Character'))return false;

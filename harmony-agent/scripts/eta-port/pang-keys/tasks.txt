@@ -259,3 +259,6 @@ ui_misc_web_custom_fetch_headers_invalid
 image_gen_configure_action
 tools_shared_requirement
 scheduled_run_no_conversation
+appearance_fold_process
+image_gen_enabled_with_backend
+ui_misc_not_enabled

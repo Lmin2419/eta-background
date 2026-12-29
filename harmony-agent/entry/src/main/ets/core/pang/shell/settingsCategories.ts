@@ -131,6 +131,8 @@ export interface PangSettingsAvailability {
   readonly defaultEffort?:boolean;
   readonly completionReview?:boolean;
   readonly browserTools?:boolean;
+  readonly startupConversation?:boolean;
+  readonly foldFinished?:boolean;
   readonly taskScreen?:boolean;
   readonly taskVisibility?:boolean;
   readonly storageCleanup?:boolean;
@@ -143,6 +145,8 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.appearance&&value.runIndicators)rows.push('run_indicators_title');
   if(value.runtimePreferences&&value.defaultEffort)rows.push('settings_default_reasoning_effort');
   if(value.appearance&&value.completionReview)rows.push('completion_review_setting');
+  if(value.runtimePreferences&&value.startupConversation)rows.push('settings_startup_conversation');
+  if(value.appearance&&value.foldFinished)rows.push('appearance_fold_process');
   if(value.browserTools)rows.push('ui_enable_web_browsing_tools_8b6b03');
   if(value.taskScreen)rows.push('settings_keep_screen_on');
   if(value.taskVisibility){

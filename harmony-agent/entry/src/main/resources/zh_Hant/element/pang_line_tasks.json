@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "appearance_fold_process",
+      "value": "過程收成一行"
+    },
+    {
       "name": "common_tasks_conflict",
       "value": "此任務剛被修改。請關閉編輯視窗，重新開啟最新流程後再儲存。"
     },
@@ -143,6 +147,10 @@
     {
       "name": "image_gen_configure_action",
       "value": "設定生圖"
+    },
+    {
+      "name": "image_gen_enabled_with_backend",
+      "value": "已開啟 · %1$s"
     },
     {
       "name": "keep_screen_on_mode_all",
@@ -959,6 +967,10 @@
     {
       "name": "turn_saved_common",
       "value": "已存為常用任務"
+    },
+    {
+      "name": "ui_misc_not_enabled",
+      "value": "未開啟"
     },
     {
       "name": "ui_misc_web_custom_fetch_headers_invalid",

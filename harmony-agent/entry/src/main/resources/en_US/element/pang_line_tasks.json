@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "appearance_fold_process",
+      "value": "Fold Finished Process"
+    },
+    {
       "name": "common_tasks_conflict",
       "value": "This task changed elsewhere. Close the editor and reopen the latest version before saving."
     },
@@ -143,6 +147,10 @@
     {
       "name": "image_gen_configure_action",
       "value": "Set up image generation"
+    },
+    {
+      "name": "image_gen_enabled_with_backend",
+      "value": "On · %1$s"
     },
     {
       "name": "keep_screen_on_mode_all",
@@ -959,6 +967,10 @@
     {
       "name": "turn_saved_common",
       "value": "Saved to common tasks"
+    },
+    {
+      "name": "ui_misc_not_enabled",
+      "value": "Off"
     },
     {
       "name": "ui_misc_web_custom_fetch_headers_invalid",

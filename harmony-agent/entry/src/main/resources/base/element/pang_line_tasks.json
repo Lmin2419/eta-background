@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "appearance_fold_process",
+      "value": "过程收成一行"
+    },
+    {
       "name": "common_tasks_conflict",
       "value": "此任务刚被修改。请关闭编辑窗口，重新打开最新流程后再保存。"
     },
@@ -143,6 +147,10 @@
     {
       "name": "image_gen_configure_action",
       "value": "配置生图"
+    },
+    {
+      "name": "image_gen_enabled_with_backend",
+      "value": "已开启 · %1$s"
     },
     {
       "name": "keep_screen_on_mode_all",
@@ -959,6 +967,10 @@
     {
       "name": "turn_saved_common",
       "value": "已存为常用任务"
+    },
+    {
+      "name": "ui_misc_not_enabled",
+      "value": "未开启"
     },
     {
       "name": "ui_misc_web_custom_fetch_headers_invalid",

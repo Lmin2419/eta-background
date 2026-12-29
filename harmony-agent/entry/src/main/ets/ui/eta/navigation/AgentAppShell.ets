@@ -51,6 +51,7 @@ const SPECIAL_SCREENS:Record<string,string>={'diagnostics':'HarmonyDiagnostics',
 
 @Component
 export struct AgentAppShell {
+  @Provide('pangFoldFinished') private foldFinished:boolean=true;
   @Prop @Watch('sync') state: ShellState = emptyShellState();
   controller: FoundationController | undefined = undefined;
   @Prop keyboardVisible: boolean = false;
@@ -118,6 +119,7 @@ export struct AgentAppShell {
     else if(!archived&&this.state.localPanel?.kind==='archive')this.controller?.back();
   }
   private sync(): void {
+    this.foldFinished=this.state.appearance.foldFinishedProcess!==false;
     this.galleryFullOwner.sync();
     this.sheetVisible = this.state.sheet === 'catalog';
     const routes = this.state.routes.slice(1);
