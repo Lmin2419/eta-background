@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "render49_retry",
+      "value": "Frame data unavailable. Tap to retry"
+    },
+    {
+      "name": "render49_sampling",
+      "value": "Sampling…"
+    },
+    {
+      "name": "render49_scope",
+      "value": "Last 2 s · ArkUI frame callback to willDraw, excluding GPU time"
+    },
+    {
+      "name": "render49_longest",
+      "value": "Longest"
+    },
+    {
+      "name": "render49_sources",
+      "value": "Sources"
+    }
+  ]
+}

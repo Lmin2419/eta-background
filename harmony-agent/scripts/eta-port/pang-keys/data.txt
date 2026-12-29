@@ -33,3 +33,6 @@ ui_misc_share_failed
 longimage39_page
 longimage39_previous
 longimage39_next
+appearance_render_diagnostics
+eta_render_diag_line
+eta_render_diag_copied

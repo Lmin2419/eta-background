@@ -3,6 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { accentInk, accentSample, chosenAccent, glowColors } from '../../../core/eta/appearanceColors';
 import { WallpaperAccent } from '../../../platform/WallpaperAccent';
+import { RenderDiagnosticsOverlay } from './RenderDiagnosticsOverlay';
 import { window } from '@kit.ArkUI';
 import { WorkspaceMetrics as W, workspacePaneSizes } from '../../../core/pang/shell/workspaceSizing';
 import { PangAdaptiveWorkspace } from './PangAdaptiveWorkspace';
@@ -130,9 +131,14 @@ export struct PangShellWorkspace {
       externalWorkspaceRail:workspacePaneSizes(this.viewport,this.preferredVp,this.workspacePage()!=='none').railVp>0})
   }
   build(){
-    PangAdaptiveWorkspace({showList:this.workspacePage()!=='none',preferredListVp:this.preferredVp,
+    Stack({alignContent:Alignment.Top}){
+      PangAdaptiveWorkspace({showList:this.workspacePage()!=='none',preferredListVp:this.preferredVp,
       initialViewportVp:Number(this.viewport),canResize:this.unobstructed(),onResizeEnd:this.onResizeEnd,
       onMeasureWidth:(width:number)=>{if(this.viewport!==width)this.viewport=width;},
       listContent:()=>{this.list();},railContent:()=>{this.rail();},detailContent:()=>{this.detail();}})
+      if(this.state.appearance.renderDiagnosticsEnabled){
+        RenderDiagnosticsOverlay({controller:this.controller,blurEnabled:this.state.appearance.blurEnabled})
+      }
+    }.width('100%').height('100%')
   }
 }

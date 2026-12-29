@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "appearance_render_diagnostics",
+      "value": "Render Diagnostics"
+    },
+    {
       "name": "artifact_saved",
       "value": "Saved"
     },
@@ -39,6 +43,14 @@
     {
       "name": "backup_restore_complete",
       "value": "Data restored"
+    },
+    {
+      "name": "eta_render_diag_copied",
+      "value": "Diagnostics copied"
+    },
+    {
+      "name": "eta_render_diag_line",
+      "value": "%1$dHz · %2$d frames · %3$d late · avg %4$sms · %5$d sources"
     },
     {
       "name": "longimage39_failed",
