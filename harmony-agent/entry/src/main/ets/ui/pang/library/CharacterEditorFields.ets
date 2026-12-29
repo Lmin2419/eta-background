@@ -1,5 +1,6 @@
 // Adapted from ui/screens/characters/CharacterEditorScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { TypedText } from '../../../core/eta/typedText';
 import { CharacterDraft,CharacterField,characterField,changeGreeting,editCharacter,
   setCharacterField } from '../../../core/pang/library/characterDraft';
 import { firstLine } from '../../../core/pang/library/worldbook';
@@ -24,17 +25,18 @@ function label(field:CharacterField):Resource{
 
 @Component
 export struct CharacterFieldPage {
+  private typed:TypedText=new TypedText();
   @Prop field:CharacterField='first_mes';
   @Prop draft:CharacterDraft=editCharacter();
   @Prop active:boolean=true;
   onDraft:(value:CharacterDraft)=>void=()=>{};
   onBack:()=>void=()=>{};
   @Builder private form(){
-    TextArea({text:characterField(this.draft,this.field),placeholder:label(this.field)})
+    TextArea({text:this.typed.show(characterField(this.draft,this.field)),placeholder:label(this.field)})
       .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface'))
       .constraintSize({minHeight:T.BodyLineHeight*(this.field==='mes_example'?4:2)+S.Xxxl})
       .padding(S.Lg).enabled(this.active).width('100%').id('character-edit-'+this.field)
-      .onChange((value:string)=>this.onDraft(setCharacterField(this.draft,this.field,value)))
+      .onChange((value:string)=>this.onDraft(setCharacterField(this.draft,this.field,this.typed.typed(value))))
   }
   build(){
     MiuixScaffoldPage({title:label(this.field),compactTitle:true,alignContentTop:true,
@@ -62,18 +64,29 @@ export struct CharacterEditorFields {
     CharacterFormField({label:label(field),value:characterField(this.draft,field),active:this.active,largeText:this.largeText,
       controlId:'character-field-'+field,onEdit:(value:string)=>this.onDraft(setCharacterField(this.draft,field,value))})
   }
+  // Each greeting has its own edit history. Removing a row must shift its
+  // history with the text, otherwise the next greeting may inherit a stale edit.
+  private histories:TypedText[]=[];
+  private greetingText(index:number):TypedText{
+    while(this.histories.length<=index)this.histories.push(new TypedText());
+    return this.histories[index];
+  }
+  private removeGreeting(index:number):void{
+    this.histories.splice(index,1);
+    this.onDraft(changeGreeting(this.draft,index));
+  }
   @Builder private alternative(index:number){
     Row(){
-      TextArea({text:this.draft.alternatives[index],placeholder:$r('app.string.character_greeting_numbered',index+2)})
+      TextArea({text:this.greetingText(index).show(this.draft.alternatives[index]),placeholder:$r('app.string.character_greeting_numbered',index+2)})
         .id('character-greeting-'+index).accessibilityText($r('app.string.character_greeting_numbered',index+2))
         .minLines(2).maxLines(14).layoutWeight(1).fontSize(T.Body).padding(S.Sm).margin({top:S.Xs,bottom:S.Xs})
         .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).enabled(this.active)
-        .onChange((value:string)=>this.onDraft(changeGreeting(this.draft,index,value)))
+        .onChange((value:string)=>this.onDraft(changeGreeting(this.draft,index,this.greetingText(index).typed(value))))
       Button({type:ButtonType.Circle}){
         Image($r('app.media.ic_rounded_close')).width(S.Xl).height(S.Xl).fillColor($r('app.color.pang_text_secondary'))
       }.width(D.Dp44).height(D.Dp44).padding(D.Dp0).backgroundColor($r('app.color.eta_transparent'))
         .accessibilityText($r('app.string.character_greeting_remove')).id('character-greeting-remove-'+index)
-        .enabled(this.active).onClick(()=>this.onDraft(changeGreeting(this.draft,index)))
+        .enabled(this.active).onClick(()=>this.removeGreeting(index))
     }.width('100%').padding({left:S.Lg,right:S.Xs})
   }
   @Builder private plus(){
