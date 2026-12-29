@@ -79,3 +79,7 @@
 - `components/PendingReplyIndicator.kt` 回复未返回首条内容时等 300ms 再显示 22dp 爪印和读屏提示。同一轮重入沿用原始时间，收到真实内容立即让出位置。
 - 新增 `chat49-waiting` 从首页发送，检查等待时只有一个提示、没有重复过程标题，再等到回复并确认提示消失。
 - `missing-rows.py` 1 → 0。22 项定向测试、类型检查、原生预览上述场景与 `54-pang-code-viewport` 均通过。
+
+- 核对 `PhoneSystemPicker.kt`、`BackgroundReadiness.kt`、`PermissionHealthCard.kt` 的全部安卓引用。前者只为安卓卓易通环境切换，后两者只判断安卓手机控制能力。
+- 三处逐键写明排除理由。另一个引用引擎名的位置 `PermissionHealthScreen.kt` 也只在非鸿蒙环境显示。普通鸿蒙系统通知授权保持原入口。
+- 每个文件重跑 `missing-rows.py`，分别 4、3、5 条按排除归零。未新增手机操作界面或假就绪状态。

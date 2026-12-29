@@ -57,3 +57,21 @@ board_empty_saved 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 �
 
 # app/hub/FocusHome.kt @ bc970716
 focus_invite 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsDataStore.kt:455 固定读 CLASSIC，ChatHubTab.kt 中 CELADON 只由旧主题测试注入。
+
+# PhoneSystemPicker.kt 原生鸿蒙不运行安卓容器，HarmonyContainer.choose() 只切换安卓兼容路径。
+phone_system_android 原生鸿蒙无安卓运行环境可切换，故无安卓选项。
+phone_system_harmony 安卓在卓易通下使用的兼容选项，原生鸿蒙不经卓易通。
+phone_system_harmony_note 卓易通兼容分支的说明，原生鸿蒙无 HarmonyContainer。
+phone_system_android_note 安卓手机识别后的修正说明，原生鸿蒙无 HarmonyContainer。
+
+# BackgroundReadiness.kt 自动操作手机的前置能力；普通系统通知授权保留。
+eta_ready_accessibility 安卓 AccessibilityService 控制其他应用，45 号排除操作手机。
+eta_ready_overlay 安卓 SYSTEM_ALERT_WINDOW 的任务接管浮窗，45 号排除操作手机。
+eta_ready_engine ShadowTools 诊断安卓 vdrive 引擎。PermissionHealthScreen.kt 也仅 !harmony 时显示此引擎。
+
+# PermissionHealthCard.kt 只汇总 BackgroundReadiness.kt 的安卓手机控制条件。
+eta_ready_checking_line 检测安卓 root、AccessibilityService、悬浮窗和 vdrive 状态；不展示手机操作自检。
+eta_ready_all_line 原生鸿蒙无安卓 vdrive 等控制条件，不能声称这些条件全部就绪。
+eta_ready_pending_line 原生鸿蒙无安卓 vdrive 等控制条件，无法计算安卓后台控制缺项。
+eta_ready_accessibility_full 安卓手机控制需要 AccessibilityService，原生鸿蒙不提供该安卓服务。
+eta_engine_not_ready 安卓 vdrive 控制引擎状态，45 号排除操作手机。
