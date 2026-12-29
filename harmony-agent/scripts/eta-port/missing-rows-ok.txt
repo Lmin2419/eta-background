@@ -158,3 +158,9 @@ onboarding_sample_task 用户排除代操作手机，不能提供自动进入系
 conversation_preview_empty 此处仅比较旧空会话宣传语，以决定是否显示“还差几项设置才能在后台操作 App”。用户排除手机操作，不用该能力引导。空会话以实际轮次判断，通知授权在权限页可见。
 conversation_exported ConversationPanePanel 和 ChatMessageItem 都会在文件选取器返回且写入成功后提示 pang_markdown_export_saved（“Markdown 已保存。”），取消不报成功。
 conversation_export_failed 导出失败出口用 pang_markdown_export_failed，明确指出目标文件可能已存在或不完整。保留该文件风险提示，另区分取消、当前不可用两种状态。
+
+# OverlayPermissionSettings.kt
+overlay_settings_harmony 仅 Android APK 在 HarmonyContainer.active 时显示容器操作提示。原生 HAP 不经过容器，无此入口。
+overlay_settings_choose_app 安卓 ACTION_MANAGE_OVERLAY_PERMISSION 的应用列表仅用于用户授权。系统浮窗在鸿蒙 SDK 26 由 SYSTEM_FLOAT_WINDOW（system_basic、system_grant）控制，当前普通签名未获预授权。
+overlay_settings_app_details 鸿蒙应用信息页不能为普通 HAP 添加本包未声明的 system_grant 系统权限，不误导用户在此页授权。
+overlay_settings_unavailable 本包未获系统浮窗预授权，requestPermissionOnSetting 只处理 user_grant。手动跳到设置亦无法给本包开通系统浮窗，故不显示跳转失败提示。
