@@ -22,20 +22,23 @@ export class FileProfileStorage implements ProfileStorage {
 }
 export class AssetSecretStorage implements SecretStorage {
   private query(alias: string): asset.AssetMap {
+    if(!alias)throw new Error('没有可用的安全存储标识');
     const map: asset.AssetMap = new Map();
     map.set(asset.Tag.ALIAS,utf8Bytes(alias));
     return map;
   }
   async put(alias: string, value: string): Promise<void> {
-    const bytes = utf8Bytes(value);
-    if (bytes.length > 1024) throw new Error(alias.startsWith('model-headers-')?'自定义请求头合计超过安全存储 1024 字节上限，请精简后保存':'安全存储的 API Key 不能超过 1024 字节，可关闭保存密钥');
     const map = this.query(alias);
-    map.set(asset.Tag.SECRET,bytes);
-    map.set(asset.Tag.ACCESSIBILITY,asset.Accessibility.DEVICE_FIRST_UNLOCKED);
-    map.set(asset.Tag.SYNC_TYPE,asset.SyncType.NEVER);
-    try { await asset.add(map); }
-    catch (_) { throw new Error('系统安全存储写入失败，密钥未保存；可关闭保存密钥后重试'); }
-    finally { bytes.fill(0); }
+    const bytes = utf8Bytes(value);
+    try {
+      if (!bytes.length) throw new Error('安全存储内容为空，请重新填写');
+      if (bytes.length > 1024) throw new Error(alias.startsWith('model-headers-')?'自定义请求头合计超过安全存储 1024 字节上限，请精简后保存':'安全存储的 API Key 不能超过 1024 字节，可关闭保存密钥');
+      map.set(asset.Tag.SECRET,bytes);
+      map.set(asset.Tag.ACCESSIBILITY,asset.Accessibility.DEVICE_FIRST_UNLOCKED);
+      map.set(asset.Tag.SYNC_TYPE,asset.SyncType.NEVER);
+      try { await asset.add(map); }
+      catch (_) { throw new Error('系统安全存储写入失败，密钥未保存；可关闭保存密钥后重试'); }
+    } finally { bytes.fill(0); }
   }
   async get(alias: string): Promise<string> {
     const query = this.query(alias);
@@ -43,13 +46,17 @@ export class AssetSecretStorage implements SecretStorage {
     try {
       const result = await asset.query(query);
       const bytes = result[0]?.get(asset.Tag.SECRET) as Uint8Array;
-      if (!bytes) throw new Error('MISSING_SECRET');
-      try { return util.TextDecoder.create('utf-8').decodeToString(bytes); }
+      if (!bytes?.byteLength) throw new Error('MISSING_SECRET');
+      try {
+        const value=util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(bytes);
+        if(!value)throw new Error('MISSING_SECRET');
+        return value;
+      }
       finally { bytes.fill(0); }
     } catch (_) { throw new Error('无法读取已保存密钥，请重新填写；原配置尚未改动'); }
   }
   async remove(alias: string): Promise<void> {
     try { await asset.remove(this.query(alias)); }
-    catch (e) { if ((e as BusinessError).code !== 24000002) throw new Error('安全存储密钥清理失败'); }
+    catch (e) { if ((e as BusinessError)?.code !== 24000002) throw new Error('安全存储密钥清理失败'); }
   }
 }
