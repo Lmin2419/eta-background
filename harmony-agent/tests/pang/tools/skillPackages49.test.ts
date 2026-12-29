@@ -52,3 +52,33 @@ test('on-device ZIP decoding respects view boundaries, UTF-8 BOM, empty files an
     assert.throws(()=>skillUtf8(Uint8Array.from(seq)),/INVALID_UTF8/);
   }
 });
+
+import {skillImageLink,skillImage} from '../../../entry/src/main/ets/core/eta/skills/skillSource';
+import {skillLink} from '../../../entry/src/main/ets/core/eta/skills/skillTransfer';
+import {reviewSkillLink} from '../../../entry/src/main/ets/core/pang/tools/userSkills';
+import {offlineQr} from '../../../entry/src/main/ets/core/eta/offlineQr';
+import {readQrLuma} from '../../../entry/src/main/ets/core/eta/offlineQrReader';
+test('a selected QR image only supplies the complete, confirmed skill ZIP, never another URL',async()=>{
+  const link=skillLink(archive(64))!;
+  const qr=offlineQr(link)!,size=(qr.side+8)*4;
+  const pixels=new Uint8Array(size*size).fill(255);
+  for(let r=0;r<qr.side;r++)for(let c=0;c<qr.side;c++)if(qr.modules[r*qr.side+c]){
+    for(let i=0;i<4;i++){
+      const at=((r+4)*4+i)*size+(c+4)*4;
+      pixels.fill(0,at,at+4);
+    }
+  }
+  const png=new Uint8Array([137,80,78,71,13,10,26,10]),jpeg=new Uint8Array([255,216,255]);
+  assert.equal(skillImage(png.subarray(0,7)),false);
+  assert.equal(skillImage(archive(4)),false);
+  for(const bytes of [png,jpeg]){
+    const src=await skillImageLink(bytes,async()=>readQrLuma(pixels,size,size));
+    assert.equal(src,link);
+    assert.equal((await reviewSkillLink(src,codec49)).name,'timer');
+    await assert.rejects(skillImageLink(bytes,async()=>'https://example.org'),/INVALID_SKILL_IMAGE/);
+    await assert.rejects(skillImageLink(bytes,async()=>null),/INVALID_SKILL_IMAGE/);
+  }
+  const over=new Uint8Array(16*1024*1024+1);
+  over.set(png);
+  await assert.rejects(skillImageLink(over,async()=>link),/INVALID_SKILL_IMAGE/);
+});

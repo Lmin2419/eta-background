@@ -9,7 +9,7 @@ import { OfflineQr } from '../../../core/eta/offlineQr';
 export struct OfflineQrCanvas {
   symbol?:OfflineQr;
   controlId:string='';
-  label:Resource=$r('app.string.skill_transfer_qr');
+  @Require @Prop label:Resource;
   private canvas:CanvasRenderingContext2D=new CanvasRenderingContext2D(new RenderingContextSettings(false),LengthMetricsUnit.PX);
   private render():void{
     const qr=this.symbol;

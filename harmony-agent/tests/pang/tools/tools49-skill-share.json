@@ -88,6 +88,53 @@
       }
     },
     {
+      "expect": {
+        "text": "安装技能",
+        "within": {
+          "id": "skill-accept-review"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "skill-review-cancel"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "skill-import-zip",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "expectMissing": {
+        "id": "skill-share-timer"
+      }
+    },
+    {
+      "tap": {
+        "id": "skill-import-zip"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "skill-accept-review",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "expect": {
+        "text": "安装技能",
+        "within": {
+          "id": "skill-accept-review"
+        }
+      }
+    },
+    {
       "dump": "ReviewSkill"
     },
     {
@@ -174,6 +221,102 @@
         "id": "skill-share-timer"
       },
       "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "skill-import-zip"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "skill-accept-review",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "expect": {
+        "text": "替换",
+        "within": {
+          "id": "skill-accept-review"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "skill-review-cancel"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "skill-share-timer",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "skill-delete-timer"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "skill-accept-review",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "expect": {
+        "text": "删除 Skill",
+        "id": "skill-review-title"
+      }
+    },
+    {
+      "tap": {
+        "id": "skill-review-cancel"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "skill-share-timer",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "skill-delete-timer"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "skill-accept-review",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "skill-accept-review"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "skill-import-zip"
+      },
+      "timeout": 12
+    },
+    {
+      "expectMissing": {
+        "id": "skill-share-timer"
+      }
     }
   ]
 }

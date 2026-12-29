@@ -157,12 +157,20 @@
       "value": "伺服器目錄超過單伺服器 2048 個工具上限，剩餘工具未匯入。"
     },
     {
+      "name": "skill_package_install",
+      "value": "安裝技能"
+    },
+    {
       "name": "skill_package_preview",
       "value": "預覽技能包"
     },
     {
       "name": "skill_transfer_failed",
       "value": "無法匯出此技能。"
+    },
+    {
+      "name": "skill_transfer_invalid",
+      "value": "請選擇技能 ZIP、技能 QR 碼圖片或有效的技能連結。"
     },
     {
       "name": "skill_transfer_link",

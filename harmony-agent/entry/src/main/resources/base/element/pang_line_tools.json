@@ -157,12 +157,20 @@
       "value": "服务端目录超过单服务器 2048 个工具上限，剩余工具未导入。"
     },
     {
+      "name": "skill_package_install",
+      "value": "安装技能"
+    },
+    {
       "name": "skill_package_preview",
       "value": "预览技能包"
     },
     {
       "name": "skill_transfer_failed",
       "value": "未能导出此技能。"
+    },
+    {
+      "name": "skill_transfer_invalid",
+      "value": "请选择技能 ZIP、技能二维码图片或有效的技能链接。"
     },
     {
       "name": "skill_transfer_link",
