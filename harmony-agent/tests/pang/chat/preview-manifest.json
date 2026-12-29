@@ -234,5 +234,9 @@
   {
     "file": "chat49-commands.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-paths.json",
+    "page": "pages/FoundationPreview"
   }
 ]

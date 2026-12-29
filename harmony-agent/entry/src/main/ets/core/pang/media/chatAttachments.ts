@@ -10,6 +10,8 @@ import { tool,field } from '../../model';
 /** File missing or unreadable. Keep a format error distinct from a stale attachment. */
 export class AttachmentUnavailableError extends Error {}
 export type AttachmentKind='image'|'camera'|'file';
+export {attachmentPath,pickedAttachmentPath,folderReference,folderManifest,isFolderReference} from './chatPaths';
+export type {FolderItem} from './chatPaths';
 export const MAX_DOCUMENT_BYTES=50*1024*1024;
 import { checkAttachmentKeys,attachmentAlias,attachmentLabel,isChatImage } from './attachmentKeys';
 export interface AttachmentPage {
@@ -29,6 +31,9 @@ export interface AttachmentPage {
   scanned?:boolean;
 }
 export interface AttachmentShelf {
+  selectPath?(owner:string,request:string|null,directory?:string):Promise<string[]>;
+  bytes?(owner:string,key:string):Promise<number>;
+  notice?(key:string):string;
   receive?(owner:string,files:import('../shell/incomingShare').ShareFile[]):Promise<string[]>;
   portrait?(owner:string):Promise<string>;
   select(owner:string,kind:AttachmentKind,directory?:string):Promise<string[]>;

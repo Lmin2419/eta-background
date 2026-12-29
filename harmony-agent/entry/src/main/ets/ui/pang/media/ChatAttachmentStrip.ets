@@ -1,12 +1,51 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt,
 // AgentChatFileAttachments.kt and agent/document/DocumentPreview.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { settingText } from '../shell/SettingText';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { FoundationController } from '../../../core/foundation/controller';
 import { attachmentExt, attachmentLabel, isChatImage } from '../../../core/pang/media/attachmentKeys';
+import { fileSizeLabel,isFolderReference } from '../../../core/pang/media/chatPaths';
 import { CitationPreview } from '../../../core/pang/media/documentCitation';
 import { AttachmentPage, AttachmentUnavailableError } from '../../../core/pang/media/chatAttachments';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+
+@Component
+struct AttachmentReceipt {
+  controller?:FoundationController;
+  @Prop fileKey:string='';
+  @State private bytes:number=0;
+  @State private ready:boolean=false;
+  @State private failed:boolean=false;
+  @State private opaque:boolean=false;
+  private mounted:boolean=false;
+  aboutToAppear():void{this.mounted=true;void this.inspect();}
+  aboutToDisappear():void{this.mounted=false;}
+  private async inspect():Promise<void>{
+    const owner=this.controller;
+    if(!owner)return;
+    const size=await owner.attachmentBytes(this.fileKey);
+    if(!this.mounted)return;
+    this.bytes=size;
+    try{
+      const first=await owner.previewAttachment(this.fileKey);
+      if(!this.mounted)return;
+      this.opaque=!!first.opaque;
+      this.ready=true;
+    }catch(_){if(this.mounted)this.failed=true;}
+  }
+  private label():Resource{
+    if(this.failed)return $r('app.string.doc_unavailable');
+    if(this.opaque)return $r('app.string.doc_attached');
+    if(this.ready)return $r('app.string.doc_ready');
+    if(this.bytes>0)return $r('app.string.doc_bytes',fileSizeLabel(this.bytes));
+    return $r('app.string.doc_reading');
+  }
+  build(){
+    Text(this.label()).fontSize(F.Footnote1).fontColor(this.failed?$r('app.color.pang_danger'):$r('app.color.pang_text_secondary'))
+      .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+  }
+}
 
 interface Cursor {offset:number;page:number;sheet?:string;range?:string;}
 @Component
@@ -100,6 +139,9 @@ export struct ChatAttachmentStrip {
       Text((this.page.merged||[]).join(' · ')).fontSize(F.Footnote1).maxLines(2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
     }
   }
+  private removeLabel(key:string):string{
+    return settingText(this.getUIContext(),'ui_remove_file_reference_04bbfc')+' '+attachmentLabel(key);
+  }
   private imageRemovalLabel(key:string):string{
     try{
       return this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.ui_remove_image_089db3').id)+' '+attachmentLabel(key);
@@ -181,16 +223,21 @@ export struct ChatAttachmentStrip {
                 .accessibilityText(attachmentLabel(key)).accessibilityDescription($r('app.string.chat_view_image')).onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
             }else{
               Row({space:S.Dp6}){
-                Image($r('app.media.pang_symbol_description')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_primary'))
-                Text(attachmentLabel(key)).fontSize(F.Body2).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).constraintSize({maxWidth:S.Dp120}).fontColor($r('app.color.miuix_on_surface'))
+                Image(isFolderReference(key)?$r('app.media.ic_rounded_folder_open'):$r('app.media.pang_symbol_description'))
+                  .width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_primary'))
+                Column({space:2}){
+                  Text(attachmentLabel(key)+(isFolderReference(key)?'/':'')).fontSize(F.Body2).maxLines(1)
+                    .textOverflow({overflow:TextOverflow.Ellipsis}).fontColor($r('app.color.miuix_on_surface'))
+                  if(this.draft){AttachmentReceipt({controller:this.controller,fileKey:key})}
+                }.alignItems(HorizontalAlign.Start).constraintSize({maxWidth:S.Dp120})
               }.accessibilityGroup(true).accessibilityText(attachmentLabel(key))
-                .padding({left:S.Dp12,right:this.draft?S.Dp48:S.Dp12}).height(S.Dp64).borderRadius(S.Dp12).backgroundColor($r('app.color.miuix_surface_container_high')).onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
+                .padding({left:S.Dp12,right:this.draft?S.Dp48:S.Dp12}).constraintSize({minHeight:S.Dp64}).borderRadius(S.Dp12).backgroundColor($r('app.color.miuix_surface_container_high')).onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
             }
             if(this.draft){
               Button({type:ButtonType.Circle}){
                 Image($r('app.media.pang_symbol_close')).width(S.Dp24).height(S.Dp24).padding(S.Dp4)
                   .fillColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface')).borderRadius(S.Dp12)
-              }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor(Color.Transparent).accessibilityText($r('app.string.action_remove')).accessibilityDescription(isChatImage(key)?this.imageRemovalLabel(key):attachmentLabel(key)).onClick(()=>{void this.controller?.removeAttachment(key);})
+              }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor(Color.Transparent).accessibilityText($r('app.string.action_remove')).accessibilityDescription(isChatImage(key)?this.imageRemovalLabel(key):this.removeLabel(key)).onClick(()=>{void this.controller?.removeAttachment(key);})
             }
           }
         },(key:string)=>key)

@@ -8,12 +8,12 @@ import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { image } from '@kit.ImageKit';
 import { pdfAttachment } from '../../PdfDevice';
-import { zlib } from '@kit.BasicServicesKit';
+import { zlib,BusinessError } from '@kit.BasicServicesKit';
 import { readOffice,OfficeCodec } from '../../../core/pang/media/officeReader';
 import { readDelimited,readTextLines,DocumentQuery } from '../../../core/pang/media/tableReader';
 import { util } from '@kit.ArkTS';
-import { AttachmentKind, AttachmentPage, AttachmentShelf, AttachmentUnavailableError, MAX_DOCUMENT_BYTES } from '../../../core/pang/media/chatAttachments';
-import { AttachmentCleanupError, discardAttachmentBatch, stageAttachmentSelection } from '../../../core/pang/media/attachmentBatch';
+import { attachmentPath,pickedAttachmentPath,folderManifest,folderReference,FolderItem,isFolderReference,AttachmentKind, AttachmentPage, AttachmentShelf, AttachmentUnavailableError, MAX_DOCUMENT_BYTES } from '../../../core/pang/media/chatAttachments';
+import { AttachmentPickError, AttachmentCleanupError, discardAttachmentBatch, stageAttachmentSelection } from '../../../core/pang/media/attachmentBatch';
 import { attachmentExt, attachmentAlias, attachmentKey, isChatImage, isTextDocument, MAX_IMAGES } from '../../../core/pang/media/attachmentKeys';
 
 async function encodePhoto(path:string,budget:number):Promise<string>{
@@ -119,6 +119,82 @@ export class ChatAttachmentStore implements AttachmentShelf {
   }
   private path(owner:string,key:string):string{return this.root(owner)+'/'+attachmentAlias(key);}
   thumbnail(owner:string,key:string):string{return fileUri.getUriFromPath(this.path(owner,key));}
+  notice(key:string):string{return this.context.resourceManager.getStringByNameSync(key);}
+  async bytes(owner:string,key:string):Promise<number>{
+    const info=await fs.lstat(this.path(owner,key));
+    if(!info.isFile()||info.isSymbolicLink())throw new AttachmentUnavailableError('Missing file');
+    return info.size;
+  }
+  private async snapshotFolder(owner:string,uri:string,workspace:boolean):Promise<string[]>{
+    const name=workspace?'workspace':new fileUri.FileUri(uri).name;
+    const entries:FolderItem[]=[];
+    const names=await fs.listFile(uri);
+    for(const entry of names){
+      if(!entry||entry==='.'||entry==='..'||/[\/\\\x00-\x1f]/.test(entry))continue;
+      if(workspace&&(entry.startsWith('.')||/^MEMORY(?:-role-.*)?\.md$/i.test(entry)))continue;
+      const child=uri+'/'+(workspace?entry:encodeURIComponent(entry));
+      const item=await fs.lstat(child);
+      if(!item.isSymbolicLink()&&(item.isDirectory()||item.isFile())){
+        entries.push({name:entry,directory:item.isDirectory(),bytes:item.size});
+      }
+    }
+    const bytes=new util.TextEncoder().encodeInto(folderManifest(name,entries));
+    const key=folderReference(util.generateRandomUUID(),name);
+    const dir=this.root(owner);
+    if(!await fs.access(dir))await fs.mkdir(dir,true);
+    try{
+      const output=await fs.open(this.path(owner,key),fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.NOFOLLOW);
+      try{
+        let offset=0;
+        while(offset<bytes.length){
+          const copied=await fs.write(output.fd,bytes.buffer.slice(offset));
+          if(!copied)throw Error('write');
+          offset+=copied;
+        }
+        await fs.fsync(output.fd);
+        if((await fs.stat(output.fd)).size!==bytes.length)throw Error('length');
+      }finally{await fs.close(output);}
+    }catch(failure){
+      await this.remove(owner,key);
+      throw failure as Error;
+    }
+    return [key];
+  }
+  async selectPath(owner:string,request:string|null,directory?:string):Promise<string[]>{
+    const wanted=request===null?null:attachmentPath(request);
+    if(request!==null&&!wanted)throw new AttachmentPickError(this.notice('state_ui_please_enter_a_valid_absolute_path_6afeb4'));
+    try{
+      let target='';
+      if(wanted?.workspace!==undefined){
+        target=this.context.filesDir+'/workspace'+(wanted.workspace?'/'+wanted.workspace:'');
+      }else{
+        const options=new picker.DocumentSelectOptions();
+        options.selectMode=request===null?picker.DocumentSelectMode.FOLDER:picker.DocumentSelectMode.MIXED;
+        options.maxSelectNumber=1;
+        const initial=wanted?.pickerDirectory||directory;
+        if(initial)options.defaultFilePathUri=initial;
+        const picked=await new picker.DocumentViewPicker(this.context).select(options);
+        if(!picked.length)return [];
+        try{target=pickedAttachmentPath(picked[0],request);}
+        catch(_){throw new AttachmentPickError(this.notice('state_ui_the_path_does_not_exist_or_is_no_longer_accessib_a9776e'));}
+      }
+      const stat=await fs.lstat(target);
+      if(stat.isSymbolicLink()||(!stat.isFile()&&!stat.isDirectory())){
+        throw new AttachmentPickError(this.notice('state_ui_only_supports_normal_files_and_folders_4adea0'));
+      }
+      if(request===null&&!stat.isDirectory())throw new AttachmentPickError(this.notice('state_ui_the_selected_project_type_does_not_match_3a5c49'));
+      if(stat.isDirectory())return await this.snapshotFolder(owner,target,wanted?.workspace!==undefined);
+      const uri=wanted?.workspace!==undefined?fileUri.getUriFromPath(target):target;
+      return await this.receive(owner,[{uri,image:false}]);
+    }catch(error){
+      if(error instanceof AttachmentPickError||error instanceof AttachmentCleanupError)throw error as Error;
+      const code=(error as BusinessError).code;
+      const key=code===13900002?'state_ui_the_path_does_not_exist_or_is_no_longer_accessib_a9776e':
+        code===13900013||code===201?'capability_import_denied':code===13900028?'capability_import_insufficient_storage':
+        code===13900110?'state_ui_path_verification_timed_out_please_try_again_703687':'capability_import_failed';
+      throw new AttachmentPickError(this.notice(key));
+    }
+  }
   private async selectedUris(kind:AttachmentKind,capture:string,directory?:string):Promise<string[]>{
     try{
       if(kind==='file'){
@@ -136,7 +212,14 @@ export class ChatAttachmentStore implements AttachmentShelf {
       if(result.resultCode!==0)return [];
       if(result.resultUri!==target)throw Error('拍照失败');
       return [target];
-    }catch(_){throw Error('附件选择失败，请重新选择');}
+    }catch(e){
+      if(kind==='camera'){
+        const code=(e as BusinessError).code;
+        const missing=code===16000001||code===16000019||code===801;
+        throw new AttachmentPickError(this.notice(missing?'attachment_camera_missing':'attachment_camera_failed'));
+      }
+      throw Error('附件选择失败，请重新选择');
+    }
   }
   private async choosePhotos(max:number):Promise<string[]>{
     const options=new photoAccessHelper.PhotoSelectOptions();
@@ -201,7 +284,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
       const ext=attachmentExt(key),codec=new DocumentCodec();
       if(ext==='pdf')return await pdfAttachment(path,bytes,query,offset,budget,imageLimit);
       if(['docx','pptx','xlsx'].includes(ext))return await readOffice(await documentBytes(path,bytes),ext,query,offset,budget,codec);
-      if(isTextDocument(key)){
+      if(isTextDocument(key)||isFolderReference(key)){
         const text=codec.decode(await documentBytes(path,bytes));
         if(ext==='csv'||ext==='tsv')return readDelimited(text,ext,query,offset,budget);
         return readTextLines(text,query,offset,budget);

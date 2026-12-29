@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "attachment_camera_failed",
+      "value": "沒能準備好照片，看看手機儲存空間後再試"
+    },
+    {
+      "name": "attachment_camera_missing",
+      "value": "沒有找到相機應用程式"
+    },
+    {
+      "name": "capability_import_insufficient_storage",
+      "value": "裝置可用儲存空間不足，無法匯入該檔案"
+    },
+    {
+      "name": "doc_bytes",
+      "value": "已讀取 %1$s"
+    },
+    {
+      "name": "doc_ready",
+      "value": "已讀取"
+    },
+    {
+      "name": "pang_attachment_selected_only",
+      "value": "可輸入 /workspace 下的檔案。其他路徑需在系統選擇器中確認。資料夾只附目前層的清單，不讀取其中的檔案內容。"
+    }
+  ]
+}

@@ -826,6 +826,12 @@ export class FoundationController {
     const id=this.ports.chats.selectedId;
     return isChatImage(key)&&this.attachmentSet(id).has(key)?this.ports.attachments?.thumbnail(id,key)||'':'';
   }
+  async attachmentBytes(key:string):Promise<number>{
+    const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
+    if(!shelf?.bytes||!validAttachment(key)||!this.attachmentSet(id).has(key))return -1;
+    const bytes=await shelf.bytes(id,key).catch(()=>-1);
+    return this.ports.chats.selectedId===id&&this.attachmentSet(id).has(key)?bytes:-1;
+  }
   async previewAttachment(key:string,offset=0,query?:DocumentQuery):Promise<AttachmentPage>{
     const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
     if(!shelf||!validAttachment(key)||!this.attachmentSet(id).has(key))throw Error('附件不可用');
@@ -920,17 +926,18 @@ export class FoundationController {
     this.incoming=operation.then(()=>{},()=>{});
     return operation;
   }
-  async pickAttachment(kind:AttachmentKind):Promise<boolean>{
+  async pickAttachment(kind:AttachmentKind|'folder'|'path',request=''):Promise<boolean>{
     return this.action(async()=>{
       const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
       if(!shelf||!id||this.edits.has(id)||this.localSelection.active())throw Error('当前无法添加附件');
-      const selected=kind==='file'?this.ports.chats.get(id):undefined;
+      const selected=kind==='camera'||kind==='image'?undefined:this.ports.chats.get(id);
       const directory=selected?.projectId?this.ports.chats.projectFor(selected.projectId)?.directory:undefined;
-      const keys=await shelf.select(id,kind,directory);
+      const keys=kind==='folder'||kind==='path'?await shelf.selectPath?.(id,kind==='folder'?null:request,directory):await shelf.select(id,kind,directory);
+      if(!keys)throw Error('附件选择不可用');
       if(!keys.length)return;
       const old=this.pendingKeys(id);
       try{
-        if(id!==this.ports.chats.selectedId||this.navigation.screen!=='chat')throw Error('会话已变更');
+        if(id!==this.ports.chats.selectedId||this.navigation.screen!=='chat')throw Error(shelf.notice?.('state_ui_conversation_switched_selected_path_not_added_5bf91e')||'会话已变更');
         const next=old.concat(keys);checkAttachmentKeys(next);
         this.ports.drafts.setAttachments(id,next);
         if(!this.ports.chats.get(id)?.turns.length)await this.ports.chats.select(id);

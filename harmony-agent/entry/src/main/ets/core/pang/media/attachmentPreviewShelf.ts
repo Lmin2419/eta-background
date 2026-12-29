@@ -1,5 +1,5 @@
 // Synthetic picker for FoundationPreview. No URI grants or production storage.
-import { AttachmentShelf,documentSlice } from './chatAttachments';
+import { attachmentPath,folderReference,folderManifest,isFolderReference,AttachmentShelf,documentSlice } from './chatAttachments';
 import {readDelimited} from './tableReader';
 import { attachmentExt,attachmentKey,isChatImage } from './attachmentKeys';
 import { decodeBase64 } from '../../backup';
@@ -21,6 +21,17 @@ export function attachmentPreviewShelf():AttachmentShelf {
   const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+s9uoAAAAASUVORK5CYII=';
   const users=new Map<string,string>();let serial=0;
   return {
+    async selectPath(owner,request){
+      if(request!==null&&!attachmentPath(request))throw Error('Invalid path');
+      if(request!==null&&request!=='/workspace/notes.md'&&request!=='/workspace')throw Error('Missing fixture file');
+      const uuid='00000000-0000-0000-0000-'+String(++serial).padStart(12,'0');
+      const key=request==='/workspace/notes.md'?attachmentKey(uuid,'notes.md'):folderReference(uuid,'workspace');
+      users.set(key,owner);return [key];
+    },
+    async bytes(owner,key){
+      if(users.get(key)!==owner)throw Error('Missing fixture');
+      return 26;
+    },
     async select(owner,kind){
       serial++;
       const name=serial===2?'data.csv':serial===3?'pages.docx':serial===4?'bad.docx':'demo.txt';
@@ -30,6 +41,7 @@ export function attachmentPreviewShelf():AttachmentShelf {
     thumbnail(owner,key){return users.get(key)===owner?image:'';},
     async read(owner,key,offset,budget,_imageLimit,query){
       if(users.get(key)!==owner)throw Error('Missing fixture');
+      if(isFolderReference(key))return documentSlice(folderManifest('workspace',[{name:'notes.md',directory:false,bytes:26}]),offset,budget);
       if(attachmentExt(key)==='docx'){
         const bytes=decodeBase64(wordPreviewBase64);
         return readOffice(key.endsWith('~bad.docx')?bytes.slice(0,12):bytes,'docx',query||{},offset,budget,new PreviewWordCodec());
