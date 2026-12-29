@@ -130,5 +130,9 @@
   {
     "file": "shell49-home-gallery.json",
     "page": "pages/PangHomeGallery49"
+  },
+  {
+    "file": "shell49-global-search.json",
+    "page": "pages/FoundationPreview"
   }
 ]

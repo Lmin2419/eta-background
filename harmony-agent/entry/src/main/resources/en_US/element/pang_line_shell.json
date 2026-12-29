@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "command_skill_draft",
+      "value": "Use the skill “%1$s” to "
+    },
+    {
       "name": "fold37_recent",
       "value": "Recent conversations"
     }
