@@ -75,10 +75,6 @@
     {
       "name": "pang_task_running_here",
       "value": "正在執行，離開應用程式會停止"
-    },
-    {
-      "name": "pang_task_archive_missing",
-      "value": "封存的對話已移除，請在任務詳情查看結果"
     }
   ]
 }

@@ -589,6 +589,10 @@
       "value": "Quick start"
     },
     {
+      "name": "scheduled_run_no_conversation",
+      "value": "This run has no conversation to show yet"
+    },
+    {
       "name": "scheduled_schedule_wifi",
       "value": "When joining Wi-Fi \"%1$s\""
     },

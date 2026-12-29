@@ -589,6 +589,10 @@
       "value": "快速開始"
     },
     {
+      "name": "scheduled_run_no_conversation",
+      "value": "這次執行暫無可查看的對話記錄"
+    },
+    {
       "name": "scheduled_schedule_wifi",
       "value": "連上 Wi-Fi「%1$s」時"
     },

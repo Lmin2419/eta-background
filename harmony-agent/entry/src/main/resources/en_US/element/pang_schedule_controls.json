@@ -75,10 +75,6 @@
     {
       "name": "pang_task_running_here",
       "value": "Running while PANG is open"
-    },
-    {
-      "name": "pang_task_archive_missing",
-      "value": "The archive was removed. Open the task details to see the result."
     }
   ]
 }
