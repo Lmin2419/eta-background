@@ -67,9 +67,13 @@ jobs:
           retention-days: 3
   e2e:
     needs: pang
-    concurrency: { group: poker-e2e, cancel-in-progress: true }
+    concurrency: { group: "poker-e2e${{ matrix.short }}", cancel-in-progress: true }
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        short: ["", "-short"] # -short：筹码少、盲注大，逼它输光，看能不能自己重开
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -91,11 +95,11 @@ jobs:
           gh run download "$GITHUB_RUN_ID" -n poker-pang -D "$RUNNER_TEMP/pang"
           curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/game.apk" "https://downloads.sourceforge.net/project/pokerth/pokerth/2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk"
           echo "485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00  $RUNNER_TEMP/game.apk" | sha256sum -c -
-      - run: API=36 GPU=swangle_indirect SECONDS_=420 PANG_APK="$(ls "$RUNNER_TEMP"/pang/*.apk)" GAME_APK="$RUNNER_TEMP/game.apk" bash etax/poker/recon.sh
+      - run: API=36 GPU=swangle_indirect SECONDS_=420 SHORT=${{ matrix.short }} PANG_APK="$(ls "$RUNNER_TEMP"/pang/*.apk)" GAME_APK="$RUNNER_TEMP/game.apk" bash etax/poker/recon.sh
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
-          name: poker-e2e
+          name: poker-e2e${{ matrix.short }}
           path: build/poker
           retention-days: 3
   desk:

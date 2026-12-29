@@ -35,7 +35,7 @@ adb shell getprop ro.product.cpu.abilist | tee "$out/abi.txt"
 if [[ -n "${PANG_APK:-}" ]]; then
   # 整条路：真的 PANG、真的引擎、真的游戏。锁文件写在 /tmp，先挂一块内存盘。
   adb shell "chmod 1777 /data/local/tmp; mkdir -p /tmp; mount -t tmpfs -o mode=1777 tmpfs /tmp"
-  code=0; python3 etax/poker/e2e.py --apk "$PANG_APK" --game "$GAME_APK" --seen onboarding_seen --out "$out" --seconds "${SECONDS_:-240}" || code=$?
+  code=0; python3 etax/poker/e2e.py --apk "$PANG_APK" --game "$GAME_APK" --seen onboarding_seen --out "$out" --seconds "${SECONDS_:-240}" ${SHORT:+--short} || code=$?
   adb logcat -d -v time > "$out/logcat.txt"; gzip -f "$out/logcat.txt"
   exit $code
 fi

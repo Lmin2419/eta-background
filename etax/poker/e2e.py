@@ -2,6 +2,7 @@
 """整条路走一遍：真的 PANG + 真的引擎 + 真的安卓版 PokerTH。只在一次性模拟器里跑，整机断网。"""
 import argparse
 import re
+import sqlite3
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -40,8 +41,32 @@ class Table(Smoke):
     def network(self):
         return self.shell("cmd", "connectivity", "get-package-networking-enabled", GAME)
 
+    def short(self):
+        """筹码很少、盲注很大，几手就会输光：专门看输光以后能不能自己重开。"""
+        self.shell("monkey", "-p", GAME, "-c", "android.intent.category.LAUNCHER", "1")
+        find = f"find /data/data/{GAME} /data/local/tmp/play -name config.xml 2>/dev/null || true"
+        path = []
+        for _ in range(20):
+            time.sleep(3)
+            path = self.shell("sh", "-c", find).split()
+            if path:
+                break
+        check(path, "the game has no config")
+        time.sleep(5)
+        self.shell("am", "force-stop", GAME)
+        raw = self.adb("exec-out", "cat", path[0]).decode()
+        for key, value in dict(StartCash=1000, FirstSmallBlind=200, NumberOfPlayers=5).items():
+            raw, changed = re.subn(rf'(<{key} [^>]*value=")[^"]*', rf"\g<1>{value}", raw)
+            check(changed == 1, "no " + key)
+        local = self.out / "config.xml"
+        local.write_text(raw)
+        self.adb("push", str(local), "/data/local/tmp/config.xml")
+        self.shell("sh", "-c", f"cat /data/local/tmp/config.xml > {path[0]}")
+
     def play(self, seconds):
         self.install()
+        if self.args.short:
+            self.short()
         self.begin("open")
         owner = self.shell("stat", "-c", "%u:%g", "/data/data/" + APP)
         prefs = f"/data/data/{APP}/shared_prefs"
@@ -98,12 +123,17 @@ class Table(Smoke):
         logs = self.shell("sh", "-c", f"find /data/data/{GAME} /data/local/tmp -name '*.pdb' 2>/dev/null || true").split()
         for i, path in enumerate(logs):
             (self.out / f"game{i}.pdb").write_bytes(self.adb("exec-out", "cat", path))
-        self.record(f"game logs: {len(logs)}")
+        games = 0
+        for path in self.out.glob("game*.pdb"):
+            with sqlite3.connect(path) as db:
+                games += db.execute("select count(distinct UniqueGameID) from Hand").fetchone()[0]
+        self.record(f"game logs: {len(logs)}, games: {games}")
         self.record_events()
         check("allow" in self.network(), "the network was not restored")
         check(hands > 0, "no hand was played")
         check(moves > 0, "no move was made")
         self.record(f"longest wait with no chips: {waited:.0f}s")
+        check(games > 1 or not self.args.short, "never started over after going broke")
         check(waited < 60, "stayed at the table with no chips")
 
 
@@ -113,7 +143,8 @@ if __name__ == "__main__":
     parser.add_argument("--game", type=Path, required=True)
     parser.add_argument("--seen", required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--short", action="store_true")
     parser.add_argument("--seconds", type=int, default=240)
     given = parser.parse_args()
     Table(SimpleNamespace(serial="emulator-5554", identity="root", apk=given.apk, fixture=given.game, out=given.out,
-                          manual_driver=None, seen=given.seen)).play(given.seconds)
+                          manual_driver=None, seen=given.seen, short=given.short)).play(given.seconds)
