@@ -949,14 +949,6 @@
       "value": "电脑正在执行…"
     },
     {
-      "name": "scheduled_editor_section_content",
-      "value": "任务内容"
-    },
-    {
-      "name": "scheduled_editor_trigger_time",
-      "value": "触发时间"
-    },
-    {
       "name": "speech_list_separator",
       "value": "、"
     }

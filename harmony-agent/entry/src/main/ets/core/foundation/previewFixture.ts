@@ -1,3 +1,4 @@
+import { scheduleSamples } from './scheduleSamples';
 import { previewPaneDate } from './previewPaneDate';
 import { CommunityCatalogRepository } from '../eta/communityCatalog';
 import { LocalMcp } from '../pang/tools/localMcp';
@@ -236,7 +237,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     activeSkills:new ActiveSkills(memory()),
     userSkills:new UserSkills(memory(),async()=>null),
     images:previewImageStudio(),
-    scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport)),
+    scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples}),
     workspace:new WorkspaceFiles({
       list:async()=>Array.from(workspaceData.keys()).map(name=>({name,size:workspaceData.get(name)!.length,modifiedAt:0})),
       read:async name=>{if(!workspaceData.has(name))throw Error('Missing document');return workspaceData.get(name)!;},

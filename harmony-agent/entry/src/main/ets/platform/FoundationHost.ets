@@ -56,7 +56,8 @@ import { ImageStudio } from '../core/pang/media/imageGen';
 import { isChatImage } from '../core/pang/media/attachmentKeys';
 import { PersonalReminders, reminderTools } from '../core/pang/tasks/personalReminders';
 import { ScheduledReminder } from './ScheduledReminder';
-import { ScheduledTasks, textTaskRunner } from '../core/pang/tasks/scheduledTasks';
+import { ScheduledEnvironment } from './ScheduledEnvironment';
+import { ScheduledTasks, ScheduledTask, textTaskRunner } from '../core/pang/tasks/scheduledTasks';
 import { PANG_CATALOG_REVISION } from '../core/eta/officialModelCatalog';
 import { ProfileRepository } from '../core/profiles';
 import { ChatNotifications } from '../core/notices/chatNotifications';
@@ -133,7 +134,14 @@ export class FoundationHost {
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
       userSkills,activeSkills,
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
-        textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport()),alarms),
+        textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport(),{
+          preferences:()=>this.runtimePreferences.snapshot(),
+          tools:async(task:ScheduledTask):Promise<ChatTools>=>{
+            const deny:ApproveTool=async()=>false;
+            const remote:ChatTools[]=task.mcpTools?[await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),deny)]:[];
+            return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,()=>false),files,deny,remote,toolSettings.runtime());
+          }
+        }),alarms,Date.now,new ScheduledEnvironment(context,chats,diagnostics)),
       workspace:new WorkspaceFiles(files,{
         importFiles:()=>files.importFiles(context),
         exportFile:(name:string)=>files.exportFile(context,name)
@@ -278,6 +286,7 @@ export class FoundationHost {
     }
     // Invalid or partial notification tokens do not redirect to an unrelated conversation.
     if (id !== undefined || token !== undefined) return;
+    if(want.parameters?.openSchedules===true){this.controller.openLinePage('ScheduledTasks');return;}
     this.controller.navigate('chat');
   }
 }

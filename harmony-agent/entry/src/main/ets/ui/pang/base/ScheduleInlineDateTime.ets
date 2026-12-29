@@ -2,11 +2,13 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { hours, minutes, localDate, monthRows, monthOf } from '../../../core/pang/desktop/desktopSchedulePicker';
-import { scheduleLocale } from './DesktopScheduleText';
+import { scheduleLocale } from '../desktop/DesktopScheduleText';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 
 @Component
-export struct DesktopInlineDateTime {
+export struct ScheduleInlineDateTime {
+  @Prop prefix:string='desktop-';
+  @Prop title:Resource=$r('app.string.scheduled_editor_trigger_time');
   @Prop clock:string='09:00';
   @Prop date:string='';
   onClock:(value:string)=>void=()=>{};
@@ -39,10 +41,10 @@ export struct DesktopInlineDateTime {
   }
   @Builder private calendar(){
     Row(){
-      Button('‹').accessibilityText(this.label(-1)).width(S.MinTouchTarget).height(S.MinTouchTarget).id('desktop-previous-month')
+      Button('‹').accessibilityText(this.label(-1)).width(S.MinTouchTarget).height(S.MinTouchTarget).id(this.prefix+'previous-month')
         .fontColor($r('app.color.pang_text_primary')).backgroundColor(Color.Transparent).onClick(()=>{this.delta--;})
       Text(this.label(0)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).layoutWeight(1)
-      Button('›').accessibilityText(this.label(1)).width(S.MinTouchTarget).height(S.MinTouchTarget).id('desktop-next-month')
+      Button('›').accessibilityText(this.label(1)).width(S.MinTouchTarget).height(S.MinTouchTarget).id(this.prefix+'next-month')
         .fontColor($r('app.color.pang_text_primary')).backgroundColor(Color.Transparent).onClick(()=>{this.delta++;})
     }.width('100%')
     Row(){
@@ -62,7 +64,7 @@ export struct DesktopInlineDateTime {
                 .backgroundColor(this.dayNumber(n)===this.date?$r('app.color.pang_primary_button'):Color.Transparent)
             }.layoutWeight(1).height(S.MinTouchTarget).accessibilityRole(AccessibilityRoleType.RADIO)
               .accessibilityChecked(this.dayNumber(n)===this.date).accessibilityText(this.dayText(this.dayNumber(n),true))
-              .id('desktop-calendar-day-'+n).onClick(()=>{const day=this.dayNumber(n);this.delta=0;this.onDate(day);})
+              .id(this.prefix+'calendar-day-'+n).onClick(()=>{const day=this.dayNumber(n);this.delta=0;this.onDate(day);})
           }else{Blank().layoutWeight(1)}
         },(n:number,i:number)=>String(i))
       }.width('100%')
@@ -71,11 +73,11 @@ export struct DesktopInlineDateTime {
   @Builder private wheel(){
     Row(){
       TextPicker({range:hours(),selected:Number(this.clock.slice(0,2))}).width(80).height(144).canLoop(true)
-        .id('desktop-schedule-hour').onChange((value:string|string[])=>{
+        .id(this.prefix+'schedule-hour').onChange((value:string|string[])=>{
           if(typeof value==='string')this.onClock(value+this.clock.slice(2));
         })
       TextPicker({range:minutes(this.clock),selected:minutes(this.clock).indexOf(this.clock.slice(3))})
-        .width(80).height(144).canLoop(true).id('desktop-schedule-minute').onChange((value:string|string[])=>{
+        .width(80).height(144).canLoop(true).id(this.prefix+'schedule-minute').onChange((value:string|string[])=>{
           if(typeof value==='string')this.onClock(this.clock.slice(0,3)+value);
         })
     }.width('100%').justifyContent(FlexAlign.Center)
@@ -83,18 +85,18 @@ export struct DesktopInlineDateTime {
   build(){
     Column(){
       Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.SpaceBetween,alignItems:ItemAlign.Center}){
-        Text($r('app.string.scheduled_editor_trigger_time')).fontSize(T.RowTitle)
+        Text(this.title).fontSize(T.RowTitle)
           .fontColor($r('app.color.pang_text_primary')).padding({right:S.Md})
         Row({space:S.Sm}){
           if(this.date){
-            Button(this.dayText(this.date,false)).id('desktop-schedule-date').fontSize(T.Footnote)
+            Button(this.dayText(this.date,false)).id(this.prefix+'schedule-date').fontSize(T.Footnote)
               .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
-              .constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>this.open('date'))
+              .constraintSize({minHeight:34}).height('34fp').responseRegion({x:0,y:-7,width:'100%',height:48}).onClick(()=>this.open('date'))
           }
-          Button(this.clock).id('desktop-schedule-time').fontSize(T.Footnote).accessibilityText(this.clock)
+          Button(this.clock).id(this.prefix+'schedule-time').fontSize(T.Footnote).accessibilityText(this.clock)
             .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
-            .constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>this.open('time'))
-        }
+            .constraintSize({minHeight:34}).height('34fp').responseRegion({x:0,y:-7,width:'100%',height:48}).onClick(()=>this.open('time'))
+        }.constraintSize({minHeight:44})
       }.width('100%')
       if(this.panel==='date'&&this.date){this.calendar()}
       if(this.panel==='time'){this.wheel()}

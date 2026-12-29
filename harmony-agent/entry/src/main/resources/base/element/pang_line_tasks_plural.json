@@ -1,0 +1,13 @@
+{
+  "plural": [
+    {
+      "name": "scheduled_next_run_in_minutes",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%1$d 分钟后（%2$s）"
+        }
+      ]
+    }
+  ]
+}

@@ -330,6 +330,25 @@ export class ConversationRepository {
     const c=next.conversations.find(c=>c.id===id);if(!c) throw new Error('会话不存在');return c;
   }
   private idle(c:Conversation):void {if(c.turns.some(t=>t.status==='running')) throw new Error('请先停止正在运行的任务');}
+  /** Append a scheduler result without changing the current conversation.
+   * A deleted destination gets a fresh archive, never the selected chat. */
+  appendScheduledResult(existing:string,title:string,profileId:string,model:string,request:string,reply:string,at:number):Promise<string>{
+    return this.queue(async()=>{
+      this.requireLoaded();
+      const next=this.edit(existing),now=this.now();
+      let chat=next.conversations.find(c=>c.id===existing);
+      if(!chat){
+        chat={id:this.id(),title,manualTitle:true,createdAt:at,updatedAt:now,profileId,mode:'chat',
+          archived:true,archivedAt:now,preferredModel:model,turns:[]};
+        next.conversations.push(chat);
+      }
+      this.idle(chat);
+      chat.turns.push({id:this.id(),request,reply,status:'completed',mode:'chat',modelLabel:model,
+        startedAt:at,endedAt:now,steps:[],notice:''});
+      chat.updatedAt=now;
+      await this.commit(next);return chat.id;
+    });
+  }
   async create(profileId='',requestedMode:ConversationMode='chat',story?:CharacterStory,preferredModel=''):Promise<string> {
     return this.queue(async()=>{
       this.requireLoaded();

@@ -3,6 +3,11 @@ import { TaskRecord } from '../../../core/pang/tasks/scheduledTasks';
 
 function label(issue:ScheduleNotice):Resource{
   switch(issue){
+    case 'ssid':return $r('app.string.scheduled_error_wifi_required');
+    case 'cooldown':return $r('app.string.scheduled_error_cooldown_range');
+    case 'wifi':return $r('app.string.pang_schedule_wifi_error');
+    case 'archive':return $r('app.string.pang_schedule_archive_error');
+    case 'charging':return $r('app.string.pang_schedule_charge_skip');
     case 'availability':return $r('app.string.port_task_missing');
     case 'removed':return $r('app.string.port_task_removed');
     case 'name_prompt':return $r('app.string.pang_scheduled_missing_fields');
@@ -19,7 +24,7 @@ function label(issue:ScheduleNotice):Resource{
     case 'stop_first':return $r('app.string.pang_task_issue_stop_first');
     case 'timeout':return $r('app.string.pang_task_issue_timeout');
     case 'next':return $r('app.string.pang_task_issue_next');
-    case 'save':return $r('app.string.pang_task_issue_save');
+    case 'save':return $r('app.string.scheduled_toast_save_failed');
     case 'time':return $r('app.string.pang_task_issue_time');
     case 'cron':return $r('app.string.pang_task_issue_cron');
     case 'cron_range':return $r('app.string.pang_task_issue_cron_range');

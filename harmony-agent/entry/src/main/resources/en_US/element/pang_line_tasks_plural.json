@@ -1,0 +1,17 @@
+{
+  "plural": [
+    {
+      "name": "scheduled_next_run_in_minutes",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "In %1$d min (%2$s)"
+        },
+        {
+          "quantity": "other",
+          "value": "In %1$d mins (%2$s)"
+        }
+      ]
+    }
+  ]
+}
