@@ -929,6 +929,10 @@
       "value": "Unpin"
     },
     {
+      "name": "desktop_when_date_pattern",
+      "value": "MMM d, HH:mm"
+    },
+    {
       "name": "desktop_when_today",
       "value": "Today %1$s"
     },

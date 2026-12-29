@@ -8,9 +8,10 @@ import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { scheduleLocale, scheduleDateText, scheduleSeparator, scheduleDayLabel, scheduleDayGlyph } from './DesktopScheduleText';
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { DesktopClient, DeskState, emptyDesk } from '../../../core/pang/desktop/desktopClient';
-import { DeskDelivery, DeskDraft, DeskSchedule, scheduleDraft, scheduleInterval, scheduleSection, scheduleWeek, scheduleZoneSuffix, weekdayName } from '../../../core/pang/desktop/desktopSchedules';
+import { DeskDelivery, DeskDraft, DeskSchedule, scheduleMoment, scheduleDraft, scheduleInterval, scheduleSection, scheduleWeek, scheduleZoneSuffix, weekdayName } from '../../../core/pang/desktop/desktopSchedules';
 import { DesktopReferenceRow, DesktopReferenceWorkspace, referenceListed } from '../../../core/pang/desktop/desktopReference';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../../core/eta/pangTokens';
+import { EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { ListEmptyState } from '../../eta/components/EtaSmallComponents';
 import { renderKey } from '../../../core/eta/renderKey';
@@ -137,6 +138,14 @@ export struct DesktopSchedules {
   }
   private toggle(day:number):void{
     this.draft.weekdays=this.draft.weekdays.includes(day)?this.draft.weekdays.filter((d:number)=>d!==day):this.draft.weekdays.concat(day);
+  }
+  private dateValue(stamp:string):ResourceStr{
+    const when=scheduleMoment(stamp,scheduleLocale(this.getUIContext()));
+    if(!when)return '';
+    if(when.offset===0)return $r('app.string.desktop_when_today',when.text);
+    if(when.offset===1)return $r('app.string.desktop_when_tomorrow',when.text);
+    if(when.offset===-1)return $r('app.string.desktop_when_yesterday',when.text);
+    return this.moment(stamp);
   }
   private moment(stamp:string):string{return scheduleDateText(this.getUIContext(),stamp);}
   private rule(item:DeskSchedule):ResourceStr{
@@ -359,7 +368,7 @@ export struct DesktopSchedules {
   // tap on a long schedule rule before the surrounding Column sees it.
   // Keep selection in the detail sheet, where the text is read directly.
   @Builder private rowCaption(model:ScheduleCaption){
-    Text(model.label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).hitTestBehavior(HitTestMode.None)
+    Text(model.label).fontSize(T.Caption).lineHeight(T.CaptionLineHeight).fontColor($r('app.color.pang_text_tertiary')).hitTestBehavior(HitTestMode.None)
   }
   private ring(item:DeskSchedule):Resource{
     if(item.running)return $r('app.color.pang_accent');
@@ -368,22 +377,44 @@ export struct DesktopSchedules {
   }
   @Builder private row(item:DeskSchedule){
     Row({space:S.Md}){
-      Row().width(S.Lg).height(S.Lg).borderRadius(S.Sm).border({width:2,color:this.ring(item)})
-        .accessibilityLevel('no').hitTestBehavior(HitTestMode.None)
-      Column({space:S.Xxs}){
-        Text(item.title.trim()||item.prompt).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary'))
-          .hitTestBehavior(HitTestMode.None)
-        this.rowCaption({label:this.rule(item)})
-        if(item.running){this.rowCaption({label:$r('app.string.desktop_schedule_running')})}
-        else if(item.status==='active'&&this.moment(item.scheduledAt)){
-          this.rowCaption({label:$r('app.string.desktop_schedule_next',this.moment(item.scheduledAt))})
-        }else if(item.status==='ended'&&this.moment(item.last)){
-          this.rowCaption({label:$r('app.string.desktop_schedule_last',this.moment(item.last))})
+      Stack(){
+        if(item.running){
+          LoadingProgress().width(S.Lg).height(S.Lg).color(this.ring(item))
+        }else if(item.status==='ended'){
+          Circle().width(S.Lg).height(S.Lg).fill(this.ring(item))
+          Path().width(S.Lg).height(S.Lg).commands('M 4 8 L 7 11 L 12 5').strokeWidth(2)
+            .stroke($r('app.color.pang_surface')).fill(Color.Transparent)
+        }else{
+          Circle().width(S.Lg).height(S.Lg).stroke(this.ring(item)).strokeWidth(2).fill(Color.Transparent)
+          if(item.status==='paused'){
+            Row({space:2}){
+              Rect().width(2).height(7).fill(this.ring(item))
+              Rect().width(2).height(7).fill(this.ring(item))
+            }
+          }
         }
-        this.rowCaption({label:this.target(item)})
+      }.width(S.Lg).height(S.Lg).accessibilityLevel('no').hitTestBehavior(HitTestMode.None)
+      Column({space:S.Xxs}){
+        Text(item.title.trim()||item.prompt).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight)
+          .fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+          .hitTestBehavior(HitTestMode.None)
+        Flex({wrap:FlexWrap.Wrap,alignItems:ItemAlign.Center}){
+          this.rowCaption({label:this.rule(item)})
+          if(item.running){
+            this.rowCaption({label:' · '})
+            this.rowCaption({label:$r('app.string.desktop_schedule_running')})
+          }else if(item.status==='active'&&this.moment(item.scheduledAt)){
+            this.rowCaption({label:' · '})
+            this.rowCaption({label:$r('app.string.desktop_schedule_next','')})
+            this.rowCaption({label:this.dateValue(item.scheduledAt)})
+          }else if(item.status==='ended'&&this.moment(item.last)){
+            this.rowCaption({label:' · '})
+            this.rowCaption({label:$r('app.string.desktop_schedule_last','')})
+            this.rowCaption({label:this.dateValue(item.last)})
+          }
+        }.width('100%')
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-    }.padding({left:S.Lg,right:S.Lg,top:S.Md,bottom:S.Md}).width('100%').borderRadius(R.Lg)
-      .backgroundColor($r('app.color.pang_surface')).constraintSize({minHeight:60})
+    }.padding({left:S.Lg,right:S.Lg,top:S.Md,bottom:S.Md}).width('100%').constraintSize({minHeight:60})
       .accessibilityGroup(true).accessibilityText(item.title.trim()||item.prompt).onClick(()=>this.details(item))
   }
   @Builder private detailsSheet(){
@@ -408,8 +439,8 @@ export struct DesktopSchedules {
   }
   @Builder private fact(model:ScheduleFact){
     Row({space:S.Md}){
-      Text(model.label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_tertiary')).layoutWeight(32)
-      Text(model.value).fontSize(T.Footnote).fontColor($r('app.color.pang_text_primary')).layoutWeight(68)
+      Text(model.label).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_tertiary')).layoutWeight(32)
+      Text(model.value).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_primary')).layoutWeight(68)
         .copyOption(CopyOptions.InApp)
     }.width('100%').alignItems(VerticalAlign.Top)
   }
@@ -417,23 +448,24 @@ export struct DesktopSchedules {
     Button({type:ButtonType.Normal}){
       Text(model.label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
         .width('100%').padding({left:S.Sm,right:S.Sm,top:6,bottom:6})
-    }.layoutWeight(1).constraintSize({minHeight:S.MinTouchTarget}).borderRadius(R.Md).padding(0)
+    }.layoutWeight(1).constraintSize({minHeight:34}).borderRadius(R.Md).padding(0)
+      .responseRegion([{x:0,y:0,width:'100%',height:'100%'},{x:0,y:-7,width:'100%',height:48}])
       .accessibilityText(model.label).enabled(this.ready()&&!model.disabled).onClick(()=>model.choose())
       .backgroundColor(model.tonal?$r('app.color.miuix_secondary'):Color.Transparent)
   }
   @Builder private task(item:DeskSchedule){
     Column({space:S.Md}){
-      Text(item.prompt).width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+      Text(item.prompt).width('100%').fontSize(T.Body).lineHeight(T.BodyLineHeight).fontColor($r('app.color.pang_text_primary'))
         .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md).padding(S.Md).copyOption(CopyOptions.InApp)
       Column({space:6}){
         this.fact({label:$r('app.string.desktop_schedule_when'),value:this.rule(item)})
         if(item.status==='active'&&this.moment(item.scheduledAt)){
-          this.fact({label:$r('app.string.desktop_schedule_next_label'),value:this.moment(item.scheduledAt)})
+          this.fact({label:$r('app.string.desktop_schedule_next_label'),value:this.dateValue(item.scheduledAt)})
         }
         this.fact({label:$r('app.string.desktop_schedule_where'),value:this.target(item)})
         if(item.cwd){this.fact({label:$r('app.string.desktop_schedule_cwd'),value:item.cwd})}
         if(this.moment(item.last)){
-          this.fact({label:$r('app.string.desktop_schedule_last_label'),value:this.moment(item.last)})
+          this.fact({label:$r('app.string.desktop_schedule_last_label'),value:this.dateValue(item.last)})
         }
         this.fact({label:$r('app.string.desktop_schedule_status'),value:this.taskStatus(item)})
       }.width('100%').id('desktop-schedule-facts')
@@ -461,8 +493,16 @@ export struct DesktopSchedules {
   private group(status:string):DeskSchedule[]{return scheduleSection(this.desk.schedules,status);}
   @Builder private section(status:string,title:ResourceStr){
     if(this.group(status).length){
-      this.caption({label:title})
-      ForEach(this.group(status),(item:DeskSchedule)=>{this.row(item)},(item:DeskSchedule)=>renderKey(item.id,item))
+      Column(){
+        Text(title).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary'))
+          .padding({left:S.Lg,top:S.Md,bottom:S.Sm})
+        Column(){
+          ForEach(this.group(status),(item:DeskSchedule,index:number)=>{
+            if(index>0){EtaPreferenceDivider({hasLeading:false})}
+            this.row(item)
+          },(item:DeskSchedule,index:number)=>renderKey(item.id+"-"+index,item))
+        }.width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
+      }.width('100%').alignItems(HorizontalAlign.Start)
     }
   }
   @Builder private emptyIcon(){

@@ -17,7 +17,10 @@ export function scheduleSeparator(ui:UIContext,locale:string):string{
 
 export function scheduleDateText(ui:UIContext,stamp:string):string{
   if(!stamp)return '';
-  const when=scheduleMoment(stamp,scheduleLocale(ui));
+  let pattern:string|undefined;
+  try{pattern=ui.getHostContext()?.resourceManager.getStringSync($r('app.string.desktop_when_date_pattern').id);}
+  catch(_){pattern=undefined;}
+  const when=scheduleMoment(stamp,scheduleLocale(ui),Date.now(),pattern);
   if(!when)return '';
   if(Math.abs(when.offset)>1)return when.text;
   const label=when.offset===0?$r('app.string.desktop_when_today'):when.offset===1?
