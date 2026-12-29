@@ -16,6 +16,7 @@ export class LocaleNumberFormatter implements NumberFormatter {
 }
 @Component
 export struct AgentContextUsageButton {
+  @Consume('pangAccentInk') private accentInk:string='';
   @Prop usage: AgentContextUsageUi = {contextTokens:null,contextWindow:null};
   @Prop canCompact:boolean=false;
   onCompact:()=>void=()=>{};
@@ -43,7 +44,7 @@ export struct AgentContextUsageButton {
     if(pangContextRing(this.usage)){
       Button({type:ButtonType.Normal}) {
         Progress({value:this.progress()*100,total:100,type:ProgressType.Ring}).width(S.Dp16).height(S.Dp16)
-          .style({strokeWidth:S.Dp2}).color(this.progress()>=0.95?$r('app.color.pang_danger'):$r('app.color.pang_brand'))
+          .style({strokeWidth:S.Dp2}).color(this.progress()>=0.95?$r('app.color.pang_danger'):(this.accentInk||$r('app.color.pang_brand')))
           .backgroundColor($r('app.color.pang_outline'))
       }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
         .id('pang-context-usage-ring').accessibilityText($r('app.string.pang_context_usage_ring_label',String(this.percent())+'%'))

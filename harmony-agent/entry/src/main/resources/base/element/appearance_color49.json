@@ -1,0 +1,124 @@
+{
+  "string": [
+    {
+      "name": "pang49_appearance_accent_caramel",
+      "value": "焦糖"
+    },
+    {
+      "name": "pang49_appearance_accent_system",
+      "value": "跟随壁纸"
+    },
+    {
+      "name": "pang49_appearance_accent_custom",
+      "value": "自定义"
+    },
+    {
+      "name": "pang49_appearance_accent_blue",
+      "value": "海蓝"
+    },
+    {
+      "name": "pang49_appearance_accent_purple",
+      "value": "葡萄紫"
+    },
+    {
+      "name": "pang49_appearance_accent_pink",
+      "value": "樱粉"
+    },
+    {
+      "name": "pang49_appearance_accent_red",
+      "value": "枫红"
+    },
+    {
+      "name": "pang49_appearance_accent_orange",
+      "value": "暖橙"
+    },
+    {
+      "name": "pang49_appearance_accent_yellow",
+      "value": "金黄"
+    },
+    {
+      "name": "pang49_appearance_accent_green",
+      "value": "森绿"
+    },
+    {
+      "name": "pang49_appearance_accent_teal",
+      "value": "青碧"
+    },
+    {
+      "name": "pang49_appearance_preset_accent",
+      "value": "随主题"
+    },
+    {
+      "name": "pang49_appearance_accent_color",
+      "value": "配色"
+    },
+    {
+      "name": "pang49_appearance_accent_summary",
+      "value": "链接、选中的勾和运行中的圆环用这个颜色"
+    },
+    {
+      "name": "pang49_appearance_accent_selected",
+      "value": "%1$s，已选"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_follow",
+      "value": "跟随主题"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_coral",
+      "value": "珊瑚"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_aurora",
+      "value": "极光"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_ocean",
+      "value": "海洋"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_forest",
+      "value": "森林"
+    },
+    {
+      "name": "pang49_appearance_glow_palette",
+      "value": "流光配色"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_summary",
+      "value": "屏幕边光和运行中圆环的颜色"
+    },
+    {
+      "name": "pang49_appearance_custom_color_title",
+      "value": "自定义颜色"
+    },
+    {
+      "name": "pang49_appearance_custom_color_summary",
+      "value": "拖动下面三条，或者直接填色值"
+    },
+    {
+      "name": "pang49_appearance_custom_hue",
+      "value": "色相"
+    },
+    {
+      "name": "pang49_appearance_custom_saturation",
+      "value": "鲜艳"
+    },
+    {
+      "name": "pang49_appearance_custom_lightness",
+      "value": "深浅"
+    },
+    {
+      "name": "pang49_appearance_custom_hex",
+      "value": "色值，例如 #3482FF"
+    },
+    {
+      "name": "pang49_appearance_group_color",
+      "value": "颜色与主题"
+    },
+    {
+      "name": "pang49_invalid_hex",
+      "value": "请输入六位十六进制色值"
+    }
+  ]
+}
