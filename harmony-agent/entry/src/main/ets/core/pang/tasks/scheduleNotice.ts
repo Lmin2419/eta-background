@@ -4,7 +4,7 @@ import type { TaskRecord } from './scheduledTasks';
 // Only these scheduler diagnostics may select a message. Model replies are
 // never used as diagnostic keys, even if they happen to match verbatim.
 export type ScheduleNotice =
-  | 'ssid' | 'cooldown' | 'wifi' | 'archive' | 'charging'
+  | 'ssid' | 'cooldown' | 'wifi' | 'wifi_denied' | 'wifi_unsupported' | 'wifi_failed' | 'archive' | 'charging'
   | 'availability'
   | 'removed'
   | 'name_prompt'
@@ -39,6 +39,9 @@ export type ScheduleNotice =
   | 'run_error';
 export function scheduleNotice(message:string):ScheduleNotice{
   switch(message){
+    case 'WIFI_DENIED':return 'wifi_denied';
+    case 'WIFI_UNSUPPORTED':return 'wifi_unsupported';
+    case 'WIFI_FAILED':return 'wifi_failed';
     case '请填写 Wi-Fi 名称':return 'ssid';
     case '请选择事件间隔':return 'cooldown';
     case '请打开 Wi-Fi 并连接网络，或手动填写 Wi-Fi 名称':return 'wifi';

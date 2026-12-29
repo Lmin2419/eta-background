@@ -1,5 +1,6 @@
 // Ported from data/model/ScheduledTaskModels.kt and agent/scheduler/ @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { networkName,readableNetwork,wifiFailure,wifiNotice,WifiUnavailable } from './wifiSchedule';
 import { Schedule, defaultSchedule, nextRun, shouldRun, checkChain } from './schedule';
 import { ProfileStorage } from '../../profiles';
 import { RunControl } from '../../types';
@@ -49,6 +50,7 @@ export class ScheduledTasks {
   private timer:ReturnType<typeof setTimeout>|undefined;
   private stopRun:(()=>void)|undefined;
   private unlisten?:()=>void;
+  private wifiSubscription=0;
   constructor(private storage:ProfileStorage,private uuid:()=>string,private runText:RunTask,
     private alarm?:AlarmPort,private now:()=>number=Date.now,private host:ScheduleHost={}){}
   /** Linux Previewer mocks resourceManager.getStringSync. Preview labels are
@@ -60,26 +62,35 @@ export class ScheduledTasks {
   }
   async currentWifi():Promise<string>{
     try{
-      const ssid=await this.host.wifi?.();
-      if(!ssid)throw Error('empty');
-      return ssid;
-    }catch(_){
-      this.host.log?.('scheduled.wifi.read');
-      throw Error('请打开 Wi-Fi 并连接网络，或手动填写 Wi-Fi 名称');
+      return readableNetwork(await this.host.wifi?.());
+    }catch(cause){
+      const reason=wifiFailure(cause);
+      this.host.log?.('scheduled.wifi.read.'+reason);
+      throw Error(wifiNotice(reason));
     }
   }
   private listenWifi():void{
-    if(!this.visible||!this.state.tasks.some(t=>t.enabled&&t.schedule.kind==='wifi')){
-      this.unlisten?.();this.unlisten=undefined;return;
+    if(!this.visible||!this.state.loaded||!this.state.tasks.some(t=>t.enabled&&t.schedule.kind==='wifi'&&networkName(t.schedule.ssid))){
+      this.wifiSubscription++;
+      const off=this.unlisten;this.unlisten=undefined;
+      try{off?.();}catch(_){this.host.log?.('scheduled.wifi.unsubscribe');}
+      return;
     }
     if(this.unlisten||!this.host.listen)return;
-    const failed=()=>this.warning('wifi.listen','请打开 Wi-Fi 并连接网络，或手动填写 Wi-Fi 名称');
-    try{this.unlisten=this.host.listen(ssid=>{void this.wifiConnected(ssid).catch(()=>this.warning('wifi.trigger','任务保存失败，未继续执行'));},failed);}
-    catch(_){failed();}
+    const generation=++this.wifiSubscription;
+    const failed=(reason:WifiUnavailable='failed')=>{
+      if(generation===this.wifiSubscription)this.warning('wifi.listen.'+reason,wifiNotice(reason));
+    };
+    try{
+      this.unlisten=this.host.listen(ssid=>{
+        if(generation!==this.wifiSubscription)return;
+        void this.wifiConnected(ssid).catch(()=>this.warning('wifi.trigger','任务保存失败，未继续执行'));
+      },failed);
+    }catch(cause){failed(wifiFailure(cause));}
   }
   async wifiConnected(ssid:string):Promise<void>{
     if(!ssid||!this.visible)return;
-    const matches=this.state.tasks.filter(t=>t.enabled&&t.schedule.kind==='wifi'&&t.schedule.ssid===ssid);
+    const matches=this.state.tasks.filter(t=>t.enabled&&t.schedule.kind==='wifi'&&networkName(t.schedule.ssid)===ssid);
     for(const t of matches)await this.run(t.id,'wifi','',1,ssid);
   }
   get running():boolean{return !!this.state.active;}
@@ -237,7 +248,7 @@ export class ScheduledTasks {
       if(!t||source!=='manual'&&!t.enabled)return;
       if(source==='timer'&&(t.next===null||t.next>now))return;
       if(source==='wifi'){
-        if(!ssid||t.schedule.kind!=='wifi'||t.schedule.ssid!==ssid)return;
+        if(!ssid||t.schedule.kind!=='wifi'||networkName(t.schedule.ssid)!==ssid)return;
         if(t.lastWifiAt!==undefined&&now-t.lastWifiAt<(t.schedule.cooldown??30)*60000)return;
       }
       let charging=true;

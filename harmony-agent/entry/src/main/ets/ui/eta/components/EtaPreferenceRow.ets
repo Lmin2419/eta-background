@@ -1,8 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaPreferenceRow.kt @ 3b1794d.
 // PANG changes from ui/components/EtaPreferenceStyle.kt and EtaPreferenceRow.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { EtaPreferenceDefaults as P, EtaComponentSizes as S, EtaComponentBehavior as B } from '../../../core/eta/tokens';
-import { PangTypography as T, PangSpacing as G } from '../../../core/eta/pangTokens';
+import { EtaPreferenceDefaults as P, EtaComponentSizes as S, EtaComponentBehavior as B, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { measurePreferenceRow } from '../../../core/eta/etaPreferenceRowLayout';
 import { EmptyEtaSlot } from './EtaCard';
 
@@ -23,6 +23,14 @@ class PreferenceLongPress implements GestureModifier {
 
 @Component
 export struct EtaPreferenceRow {
+  @Consume('pangSettingsRows49') private settings:boolean=false;
+  @Prop hasSwitch:boolean=false;
+  // SettingsScreen.kt @ bc970716. These are minimums so wrapping and large type remain unconstrained.
+  private minimumHeight():number{
+    if(!this.settings)return P.RowMinHeight;
+    if(this.summary!=='')return this.hasSwitch?66:64;
+    return this.hasSwitch?51:48;
+  }
   @Prop controlId: string = '';
   @Prop title: ResourceStr = '';
   @Prop summary: ResourceStr = '';
@@ -54,26 +62,28 @@ export struct EtaPreferenceRow {
         }
         Column() {
           if (this.hasCustomTitle) { this.titleAction() }
-          else {
-            Text(this.title).width('100%').fontSize(T.RowTitle)
-              .fontWeight(FontWeight.Normal)
-              .lineHeight(T.RowTitleLineHeight + 'fp')
+          else if(this.settings){
+            Text(this.title).width('100%').fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp')
               .fontColor(this.isEnabled ? $r('app.color.miuix_on_background') : $r('app.color.miuix_disabled_on_secondary_variant'))
-          }
-          if (!this.hasCustomTitle && this.summary !== '') {
-            Text(this.summary).width('100%').fontSize(T.Footnote)
-              .lineHeight(T.FootnoteLineHeight + 'fp')
-              .margin({ top: G.Xxs })
-              .fontColor(this.isEnabled ? $r('app.color.miuix_on_surface_variant_summary') : $r('app.color.miuix_disabled_on_secondary_variant'))
+            if(this.summary!==''){
+              Text(this.summary).width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').margin({top:2})
+                .fontColor(this.isEnabled ? $r('app.color.miuix_on_surface_variant_summary') : $r('app.color.miuix_disabled_on_secondary_variant'))
+            }
+          }else{
+            Text(this.title).width('100%').fontSize(F.Body1).fontWeight(FontWeight.Medium)
+              .fontColor(this.isEnabled ? $r('app.color.miuix_on_background') : $r('app.color.miuix_disabled_on_secondary_variant'))
+            if(this.summary!==''){
+              Text(this.summary).width('100%').fontSize(F.Body2)
+                .fontColor(this.isEnabled ? $r('app.color.miuix_on_surface_variant_summary') : $r('app.color.miuix_disabled_on_secondary_variant'))
+            }
           }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
         if (this.hasActions) {
           Row() { this.endActions() }.margin({ left: measurePreferenceRow(this.availableWidth, this.hasLeading ? this.leadingWidth : null, true).actionGap })
             .constraintSize({ maxWidth: measurePreferenceRow(this.availableWidth, this.hasLeading ? this.leadingWidth : null, true).actionMaxWidth })
         }
-      }.width('100%').constraintSize({ minHeight: G.MinTouchTarget })
-        .padding({ left: P.SidePadding, right: P.SidePadding, top: S.Dp10,
-          bottom: S.Dp10 })
+      }.width('100%').constraintSize({ minHeight: this.minimumHeight() })
+        .padding({ left: P.SidePadding, right: P.SidePadding, top: this.settings?10:S.Dp12, bottom: this.settings?10:S.Dp12 })
         .onAreaChange((_old, area) => {
           const width = Number(area.width) - P.SidePadding - P.SidePadding;
           if (Number.isFinite(width) && width !== this.availableWidth) this.availableWidth = width;

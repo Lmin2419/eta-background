@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "appearance_fold_process",
+      "value": "过程收成一行"
+    },
+    {
       "name": "common_tasks_conflict",
       "value": "此任务刚被修改。请关闭编辑窗口，重新打开最新流程后再保存。"
     },
@@ -97,6 +101,14 @@
       "value": "详情"
     },
     {
+      "name": "crash_notice_last_exit",
+      "value": "PANG 上次意外退出了，记录已存在本机"
+    },
+    {
+      "name": "crash_notice_view",
+      "value": "查看"
+    },
+    {
       "name": "desktop_entry",
       "value": "电脑"
     },
@@ -141,6 +153,14 @@
       "value": "解锁后查看详情。"
     },
     {
+      "name": "image_gen_configure_action",
+      "value": "配置生图"
+    },
+    {
+      "name": "image_gen_enabled_with_backend",
+      "value": "已开启 · %1$s"
+    },
+    {
       "name": "keep_screen_on_mode_all",
       "value": "所有任务"
     },
@@ -155,6 +175,14 @@
     {
       "name": "keep_screen_on_mode_off_summary",
       "value": "任务执行时不额外常亮，按系统设置息屏"
+    },
+    {
+      "name": "launcher_conversation_missing",
+      "value": "这条对话已不可用。"
+    },
+    {
+      "name": "model_presets_saved",
+      "value": "已存为预设「%1$s」"
     },
     {
       "name": "route_scheduled_task_detail",
@@ -585,6 +613,10 @@
       "value": "快速开始"
     },
     {
+      "name": "scheduled_run_no_conversation",
+      "value": "这次运行暂无可查看的对话记录"
+    },
+    {
       "name": "scheduled_schedule_wifi",
       "value": "连上 Wi-Fi「%1$s」时"
     },
@@ -925,6 +957,10 @@
       "value": "PANG 正在执行任务"
     },
     {
+      "name": "tools_shared_requirement",
+      "value": "下面 %1$d 个工具在等这项权限"
+    },
+    {
       "name": "turn_no_prompt",
       "value": "没找到这条回答对应的那句话"
     },
@@ -947,6 +983,42 @@
     {
       "name": "turn_saved_common",
       "value": "已存为常用任务"
+    },
+    {
+      "name": "ui_misc_not_enabled",
+      "value": "未开启"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_headers_invalid",
+      "value": "自定义读取请求头格式无效"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_url_invalid",
+      "value": "自定义读取接口须为合法的 HTTP(S) 地址"
+    },
+    {
+      "name": "ui_misc_web_custom_fetch_url_required",
+      "value": "请填写自定义读取接口地址"
+    },
+    {
+      "name": "ui_misc_web_custom_search_headers_invalid",
+      "value": "自定义搜索请求头格式无效"
+    },
+    {
+      "name": "ui_misc_web_custom_search_url_invalid",
+      "value": "自定义搜索接口须为合法的 HTTP(S) 地址"
+    },
+    {
+      "name": "ui_misc_web_custom_search_url_required",
+      "value": "请填写自定义搜索接口地址"
+    },
+    {
+      "name": "ui_misc_web_deepseek_key_required",
+      "value": "请填写 DeepSeek API Key，或先在模型提供商中配置 DeepSeek"
+    },
+    {
+      "name": "ui_misc_web_deepseek_url_invalid",
+      "value": "DeepSeek Base URL 须为合法的 HTTP(S) 地址"
     }
   ]
 }

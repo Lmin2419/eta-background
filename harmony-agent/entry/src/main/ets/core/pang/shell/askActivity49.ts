@@ -4,6 +4,9 @@ import { normalizeSharedContent,ShareRecord } from './incomingShare';
 import { AskInput,AskRequest } from './askSession49';
 import { ProfileRepository } from '../../profiles';
 import { HttpTransport,OpenAIClient } from '../../model';
+import { RuntimePreferences, defaultRuntimePreferences } from '../../eta/runtimePreferences';
+import { foundationReasoningConfig } from '../../eta/foundationReasoningConfig';
+import { assistantChoice49 } from './assistantOverlay49';
 import { modelRoute } from '../../eta/catalogRouting';
 import { redactSecrets } from '../../conversations';
 
@@ -27,14 +30,19 @@ export function shareQuestion(rows:ShareRecord[],self:string):AskInput{
 }
 
 export async function answerQuestion(request:AskRequest,profiles:ProfileRepository,
-  choice:{profileId:string;model:string}|undefined,transport:()=>HttpTransport,uuid:()=>string):Promise<string>{
+  choice:{profileId:string;model:string}|undefined,transport:()=>HttpTransport,uuid:()=>string,
+  prefs:RuntimePreferences=defaultRuntimePreferences()):Promise<string>{
+  const doc=profiles.document;
+  const overlay=request.assistant?assistantChoice49(doc.profiles,doc.selectedId,prefs):undefined;
+  if(overlay)choice=overlay.target?{profileId:overlay.target.profile.id,model:overlay.target.model}:undefined;
   const profile=profiles.document.profiles.find(p=>p.id===choice?.profileId);
   if(!choice||!profile||profile.isEnabled===false||!choice.model)throw Error('ASK_NO_MODEL');
   const apiKey=await profiles.key(profile);
   request.control.check();
   const settings=modelRoute(profile,choice.model);
+  const thinking=overlay?foundationReasoningConfig(profile,choice.model,prefs,overlay.effort??undefined):{};
   const redact=(value:string)=>redactSecrets(value,[apiKey,...Object.values(profile.extraHeaders||{})]);
-  const client=new OpenAIClient({...settings,model:choice.model,apiKey,systemPrompt:request.policy,
+  const client=new OpenAIClient({...settings,...thinking,model:choice.model,apiKey,systemPrompt:request.policy,
     screenshots:false,sessionId:uuid()},transport(),[]);
   const detach=request.control.onStop(()=>client.cancel());
   try{

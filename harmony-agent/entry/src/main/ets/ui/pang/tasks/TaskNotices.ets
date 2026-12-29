@@ -5,6 +5,9 @@ function label(issue:ScheduleNotice):Resource{
   switch(issue){
     case 'ssid':return $r('app.string.scheduled_error_wifi_required');
     case 'cooldown':return $r('app.string.scheduled_error_cooldown_range');
+    case 'wifi_denied':return $r('app.string.pang_schedule_wifi_denied');
+    case 'wifi_unsupported':return $r('app.string.pang_schedule_wifi_unsupported');
+    case 'wifi_failed':return $r('app.string.pang_schedule_wifi_failed');
     case 'wifi':return $r('app.string.pang_schedule_wifi_error');
     case 'archive':return $r('app.string.pang_schedule_archive_error');
     case 'charging':return $r('app.string.pang_schedule_charge_skip');
