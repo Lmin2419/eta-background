@@ -90,5 +90,9 @@
   {
     "file": "data49-usage-gallery.json",
     "page": "pages/PangUsageGallery49"
+  },
+  {
+    "file": "data49-render.json",
+    "page": "pages/FoundationPreview"
   }
 ]

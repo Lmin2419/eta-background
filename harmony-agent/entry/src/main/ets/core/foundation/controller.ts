@@ -111,6 +111,7 @@ export interface ShellState {
 }
 export interface FoundationDependencies {
   usageLedger?:import('../pang/model/usageLedger').UsageLedger;
+  renderFactory?:import('../diagnostic/renderMetrics').RenderFactory;
   selectionLabels?:{user:string;app:string};
   copySelectionText?:(text:string)=>Promise<void>;
   shareSelectionText?:(text:string)=>Promise<void>;

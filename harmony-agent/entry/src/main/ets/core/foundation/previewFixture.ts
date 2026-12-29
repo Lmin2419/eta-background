@@ -1,3 +1,4 @@
+import { FrameWindow,RenderFactory } from '../diagnostic/renderMetrics';
 import { UsageLedger } from '../pang/model/usageLedger';
 import { previewPaneDate } from './previewPaneDate';
 import { CommunityCatalogRepository } from '../eta/communityCatalog';
@@ -206,7 +207,19 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     get:async(alias:string)=>speechEntries.get(alias)||'',
     remove:async(alias:string)=>{speechEntries.delete(alias);}
   },()=>String(++nextSpeechEntry));
-  controller = new FoundationController({ usageLedger,elapsed:Date.now,cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
+  // The Linux previewer has no display session. Exercise failure, retry
+  // and a two-second sample through the same observer the app subscribes to.
+  let signal=true;
+  const renderFactory:RenderFactory=(update,failed)=>({
+    start(){
+      if(signal){signal=false;failed('render subscribe');return;}
+      const samples=new FrameWindow();
+      samples.add(1e9,7500000);samples.add(2e9,22500000);samples.add(3e9,6000000);
+      update(60,samples.stats(1e9/60));
+    },
+    stop(){}
+  });
+  controller = new FoundationController({ renderFactory,usageLedger,elapsed:Date.now,cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
     voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     // The home journey must have the same route as the app, with predictable
     // offline refresh and no credentials or HTTP in the preview environment.

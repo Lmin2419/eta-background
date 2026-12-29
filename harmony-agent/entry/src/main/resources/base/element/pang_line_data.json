@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "appearance_render_diagnostics",
+      "value": "渲染诊断"
+    },
+    {
       "name": "artifact_saved",
       "value": "已保存"
     },
@@ -39,6 +43,14 @@
     {
       "name": "backup_restore_complete",
       "value": "数据已恢复"
+    },
+    {
+      "name": "eta_render_diag_copied",
+      "value": "已复制诊断报告"
+    },
+    {
+      "name": "eta_render_diag_line",
+      "value": "%1$dHz · %2$d 帧 · 超时 %3$d · 平均 %4$sms · 采样源 %5$d"
     },
     {
       "name": "longimage39_failed",

@@ -1,6 +1,7 @@
 // Ported from AdaptiveWorkspace.kt and ui/app/AgentAppRoot.kt
 // @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { RenderDiagnosticsOverlay } from './RenderDiagnosticsOverlay';
 import { window } from '@kit.ArkUI';
 import { WorkspaceMetrics as W, workspacePaneSizes } from '../../../core/pang/shell/workspaceSizing';
 import { PangAdaptiveWorkspace } from './PangAdaptiveWorkspace';
@@ -96,9 +97,14 @@ export struct PangShellWorkspace {
       externalWorkspaceRail:workspacePaneSizes(this.viewport,this.preferredVp,this.workspacePage()!=='none').railVp>0})
   }
   build(){
-    PangAdaptiveWorkspace({showList:this.workspacePage()!=='none',preferredListVp:this.preferredVp,
+    Stack({alignContent:Alignment.Top}){
+      PangAdaptiveWorkspace({showList:this.workspacePage()!=='none',preferredListVp:this.preferredVp,
       initialViewportVp:this.viewport,canResize:this.unobstructed(),onResizeEnd:this.onResizeEnd,
       onMeasureWidth:(width:number)=>{if(this.viewport!==width)this.viewport=width;},
       listContent:()=>{this.list();},railContent:()=>{this.rail();},detailContent:()=>{this.detail();}})
+      if(this.state.appearance.renderDiagnosticsEnabled){
+        RenderDiagnosticsOverlay({controller:this.controller,blurEnabled:this.state.appearance.blurEnabled})
+      }
+    }.width('100%').height('100%')
   }
 }

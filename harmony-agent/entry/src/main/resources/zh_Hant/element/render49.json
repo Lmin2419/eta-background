@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "render49_retry",
+      "value": "未收到幀資料，點按重試"
+    },
+    {
+      "name": "render49_sampling",
+      "value": "正在取樣…"
+    },
+    {
+      "name": "render49_scope",
+      "value": "最近 2 秒 · ArkUI 幀回呼至繪製前，不含 GPU 時間"
+    },
+    {
+      "name": "render49_longest",
+      "value": "最長"
+    },
+    {
+      "name": "render49_sources",
+      "value": "取樣來源"
+    }
+  ]
+}

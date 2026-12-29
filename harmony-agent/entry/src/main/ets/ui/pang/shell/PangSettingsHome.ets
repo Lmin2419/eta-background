@@ -71,6 +71,7 @@ export struct PangSettingsHome {
       case 'pang_role_title':return $r('app.string.pang_role_title');
       case 'phone_ops_title':return $r('app.string.phone_ops_title');
       case 'pang_probe_title':return $r('app.string.pang_probe_title');
+      case 'appearance_render_diagnostics':return $r('app.string.appearance_render_diagnostics');
       case 'background_diagnostics_title':return $r('app.string.background_diagnostics_title');
       case 'ui_about_github_star_title':return $r('app.string.ui_about_github_star_title');
       case 'settings_extensions':return $r('app.string.settings_extensions');
@@ -327,6 +328,12 @@ export struct PangSettingsHome {
       EtaArrowPreference({title:$r('app.string.phone_ops_title'),summary:$r('app.string.phone_ops_summary'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_smartphone'))},onAction:()=>this.openLocalEntry('phone_ops_title')})
     }else if(key==='pang_probe_title'){
       EtaArrowPreference({title:$r('app.string.pang_probe_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_bug_report'))},onAction:()=>this.openLocalEntry('pang_probe_title')})
+    }else if(key==='appearance_render_diagnostics'){
+      EtaSwitchPreference({controlId:this.state.appearance.renderDiagnosticsEnabled?'render-enabled':'render-disabled',
+        title:$r('app.string.appearance_render_diagnostics'),summary:$r('app.string.layout_appearance_render_diagnostics_summary'),
+        checked:this.state.appearance.renderDiagnosticsEnabled===true,isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,
+        startAction:()=>{this.glyph($r('app.media.ic_rounded_bug_report'))},
+        onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({renderDiagnosticsEnabled:enabled});}})
     }else if(key==='background_diagnostics_title'){
       EtaArrowPreference({title:$r('app.string.background_diagnostics_title'),summary:$r('app.string.background_diagnostics_summary'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_bug_report'))},onAction:()=>this.openLocalEntry('background_diagnostics_title')})
     }else if(key==='ui_about_github_star_title'){
