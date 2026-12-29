@@ -123,6 +123,13 @@ class Native(unittest.TestCase):
         self.assertEqual(json.loads(call['arguments']), {'name': 'Missing.md'})
         self.assertIn('[DONE]', review)
         self.assertNotIn('tool_calls', ask('review-fixture-49-extra'))
+        for text, amount in (('chart-card-49', 24), ('revise-chart-49', 57)):
+            rows = ask(text).splitlines()
+            events = [json.loads(row[6:]) for row in rows if row.startswith('data: {')]
+            card = ''.join(e['choices'][0]['delta'].get('content', '') for e in events if e.get('choices'))
+            self.assertEqual(card, '```chart\n{"kind":"bar","title":"Weekly","data":[["Mon",'+str(amount)+'],["Tue",33]]}\n```')
+            self.assertIn('data: [DONE]', rows)
+            self.assertNotIn('Weekly', ask(text + '-other'))
         thinking = ask('thinking-fixture-41')
         self.assertLess(thinking.index('Recorded fixture thought A.'), thinking.index('Recorded fixture thought B.'))
         self.assertLess(thinking.index('Recorded fixture thought B.'), thinking.index('Synthetic final answer.'))

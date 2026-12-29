@@ -30,12 +30,13 @@ async function encodePng(bitmap:LongImageBitmap):Promise<ArrayBuffer>{
 }
 
 async function writePng(path:string,bytes:ArrayBuffer,create:boolean):Promise<void>{
+  if(!bytes.byteLength||!path.trim())throw Error('Missing PNG destination or bytes');
   const file=await fs.open(path,create?fs.OpenMode.WRITE_ONLY|fs.OpenMode.CREATE|fs.OpenMode.TRUNC:fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
   try{
     let at=0;
     while(at<bytes.byteLength){
       const written=await fs.write(file.fd,bytes.slice(at));
-      if(written<=0)throw Error('PNG write failed');
+      if(!Number.isSafeInteger(written)||written<=0||written>bytes.byteLength-at)throw Error('PNG write failed');
       at+=written;
     }
     await fs.fsync(file.fd);
@@ -63,7 +64,10 @@ export function imageOutputPort(context:common.UIAbilityContext):ImageOutputPort
       prune(root);
       try{
         await writePng(path,bytes,true);
-        return fileUri.getUriFromPath(path);
+        const uri=fileUri.getUriFromPath(path);
+        // No URI means the caller cannot release the staged file.
+        if(!uri.trim())throw Error('Unavailable PNG URI');
+        return uri;
       }catch(e){remove(path);throw e as Error;}
     },
     share:(uri:string):Promise<void>=>showPngShare(context,uri),
@@ -106,10 +110,10 @@ export function articleAlbum(context:common.UIAbilityContext):AlbumPort{
     copy:async(source:string,target:string):Promise<void>=>{
       const from=await fs.open(source,fs.OpenMode.READ_ONLY);
       try{
+        const length=(await fs.stat(from.fd)).size;
+        if(!Number.isSafeInteger(length)||length<=0||!target.trim()||target===source)throw Error('Invalid image copy');
         const to=await fs.open(target,fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
         try{
-          const length=(await fs.stat(from.fd)).size;
-          if(length<=0)throw Error('empty image');
           await fs.copyFile(from.fd,to.fd);
           await fs.fsync(to.fd);
           if((await fs.stat(to.fd)).size!==length)throw Error('incomplete image');

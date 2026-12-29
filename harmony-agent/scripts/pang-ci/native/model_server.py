@@ -31,6 +31,9 @@ def titled(body):
     if '你是对话标题生成器' not in rows or '<conversation_turn>' not in rows: return ''
     return rows.split('User: ', 1)[1].split('\\n', 1)[0]
 CARDS = {
+    # data49-revisions 和 previewFixture.ts 使用相同的两版周报。
+    "chart-card-49": ['```chart\n{"kind":"bar","title":"Weekly","data":[["Mon",', '24],["Tue",33]]}\n```'],
+    "revise-chart-49": ['```chart\n{"kind":"bar","title":"Weekly","data":[["Mon",', '57],["Tue",33]]}\n```'],
     "table-48": ["| Team | Count |\n| --- | ---: |\n", "| Gold | 42 |\n| Blue | 13 |"],
     "code-48": ["```text\n", "copy the entire source\n", "line 48\n```"],
     "math-48": ["$$n \\ge 10$$\n\n", "Inline $x^2$ and $y_1$."],
