@@ -1,4 +1,4 @@
-// Ported from agent/roleplay/CharacterQr.kt @ bc970716.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/agent/roleplay/CharacterQr.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { LengthMetricsUnit } from '@kit.ArkUI';
 import { OfflineQr } from '../../../core/eta/offlineQr';
@@ -21,9 +21,9 @@ export struct OfflineQrCanvas {
     if(!step)return;
     const left=Math.floor((width-step*qr.side)/2);
     const top=Math.floor((height-step*qr.side)/2);
-    c.fillStyle='#ffffff';
+    c.fillStyle='white';
     c.fillRect(0,0,width,height);
-    c.fillStyle='#000000';
+    c.fillStyle='black';
     for(let y=0;y<qr.side;y++){
       let x=0;
       while(x<qr.side){
@@ -35,7 +35,7 @@ export struct OfflineQrCanvas {
     }
   }
   build(){
-    Canvas(this.canvas).width('100%').height('100%').backgroundColor('#ffffff')
+    Canvas(this.canvas).width('100%').height('100%').backgroundColor(Color.White)
       .id(this.controlId).accessibilityText(this.label).onReady(()=>this.render())
   }
 }
