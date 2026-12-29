@@ -223,7 +223,10 @@ export struct DesktopPages {
   }
   @Builder private settings(){
     Column({space:S.Md}){
-      DesktopPairingCard({loading:this.desk.loading,submit:(code:string)=>this.pair(code)})
+      DesktopPairingCard({loading:this.desk.loading,authority:this.desk.address,
+        loadFingerprint:async(authority:string):Promise<string>=>await this.client()?.pairingPin(authority)||'',
+        useSaved:async(authority:string,pin:string):Promise<boolean>=>await this.client()?.reconnectSaved(authority,pin)||false,
+        submit:(code:string)=>this.pair(code)})
       if(this.desk.address||this.desk.loading||this.desk.error||this.unavailable){this.status()}
       if(this.desk.address){
         Text(this.desk.address).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
@@ -231,13 +234,18 @@ export struct DesktopPages {
           .fontColor($r('app.color.miuix_error')).onClick(()=>this.forget())
         DesktopNotificationPreferences({client:this.client()})
         if(this.desk.server){
-          Button($r('app.string.desktop_advanced')).id('desktop-link-advanced').width('100%').constraintSize({minHeight:S.MinTouchTarget})
-            .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface'))
+          Button({type:ButtonType.Normal}){
+            Column({space:S.Xxs}){
+              Text($r('app.string.desktop_advanced')).fontSize(T.RowTitle).width('100%').fontColor($r('app.color.pang_text_primary'))
+              Text($r('app.string.desktop_advanced_summary')).fontSize(T.Footnote).width('100%').fontColor($r('app.color.pang_text_secondary'))
+            }.width('100%')
+          }.id('desktop-link-advanced').width('100%').padding(S.Lg).constraintSize({minHeight:S.MinTouchTarget})
+            .backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).accessibilitySelected(this.diagnostics)
             .onClick(()=>{this.diagnostics=!this.diagnostics;})
           if(this.diagnostics){DesktopDiagnostics({desk:this.desk})}
         }
       }
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg)
+    }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Lg,right:S.Lg,bottom:S.Lg})
   }
   @Builder private tipCard(){
     if(this.tip){Row(){Text($r('app.string.hig_desktop_tip')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1).padding({top:S.Md,bottom:S.Md})
@@ -721,7 +729,7 @@ export struct DesktopPages {
         MiuixScaffoldPage({title:$r('app.string.desktop_schedule_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           actions:()=>{this.scheduleActions()},content:()=>{this.schedulesPage()}})
       }else if(this.name==='DesktopBridgeSettings'){
-        MiuixScaffoldPage({title:$r('app.string.desktop_settings_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
+        MiuixScaffoldPage({tightTitle:true,tightTitleBottom:0,title:$r('app.string.desktop_settings_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           content:()=>{this.settings()}})
       }else if(this.name==='DesktopChat'){
         this.chat()

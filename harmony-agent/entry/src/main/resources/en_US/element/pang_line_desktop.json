@@ -33,6 +33,10 @@
       "value": "Enter an address such as https://desk.example.com"
     },
     {
+      "name": "desktop_advanced_summary",
+      "value": "Re-pair, manual setup, diagnostics, disconnect"
+    },
+    {
       "name": "desktop_approval_allow",
       "value": "Allow once"
     },
@@ -57,8 +61,16 @@
       "value": "Branched into a new session"
     },
     {
+      "name": "desktop_builtin_server",
+      "value": "Built-in relay server: %1$s"
+    },
+    {
       "name": "desktop_cache_hit",
       "value": "Cache hit %1$d%%"
+    },
+    {
+      "name": "desktop_cert_pin",
+      "value": "Certificate fingerprint: %1$s"
     },
     {
       "name": "desktop_changes_binary",
@@ -665,6 +677,10 @@
       "value": "old plugin"
     },
     {
+      "name": "desktop_save_connect",
+      "value": "Save and connect"
+    },
+    {
       "name": "desktop_schedule_busy",
       "value": "This task is still running. Try again when it finishes."
     },
@@ -969,6 +985,10 @@
       "value": "Session settings"
     },
     {
+      "name": "desktop_setup_note",
+      "value": "Install the dsh-bridge plugin on the computer and expose 127.0.0.1:7788 through frp and HTTPS. See deploy/README.md in the repository."
+    },
+    {
       "name": "desktop_speed_tools",
       "value": "Tools %1$s"
     },
@@ -1127,6 +1147,18 @@
     {
       "name": "desktop_token",
       "value": "Token"
+    },
+    {
+      "name": "desktop_token_hint",
+      "value": "Contents of ~/.dsh-bridge/token on the computer"
+    },
+    {
+      "name": "desktop_token_required",
+      "value": "Enter the token"
+    },
+    {
+      "name": "desktop_token_saved_hint",
+      "value": "Leave empty to keep the saved token"
     },
     {
       "name": "desktop_tool_create",

@@ -12,6 +12,8 @@ export struct AdaptiveTopAppBar {
   @Prop wide: boolean = false;
   @Prop compact: boolean = false;
   @Prop scrollOffset: number = S.Dp0;
+  @Prop tightTitle:boolean=false;
+  @Prop tightTitleBottom:number=11;
   @Prop largeTitleHorizontalPadding: number = T.TitlePadding;
   @Prop hasCompactTitle: boolean = false;
   @BuilderParam compactTitle: () => void = EmptyEtaSlot;
@@ -50,7 +52,7 @@ export struct AdaptiveTopAppBar {
             .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
             .fontColor($r('app.color.pang_text_primary')).width('100%')
             .padding({ left: this.largeTitleHorizontalPadding, right: this.largeTitleHorizontalPadding,
-              top: T.LargeTitleTopPadding, bottom: T.LargeTitleBottomPadding })
+              top: this.tightTitle?0:T.LargeTitleTopPadding, bottom: this.tightTitle?this.tightTitleBottom:T.LargeTitleBottomPadding })
             .opacity(largeTitleOpacity(this.fraction()))
             .scale({ x: this.scaleFactor(), y: this.scaleFactor(), centerX: '0%', centerY: '100%' })
             .translate({ y: T.CollapsedHeight - this.expansion * this.fraction() })
