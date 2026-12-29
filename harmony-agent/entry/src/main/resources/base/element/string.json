@@ -3486,7 +3486,7 @@
     },
     {
       "name": "skills_import_zip",
-      "value": "从 ZIP 导入"
+      "value": "从文件或二维码导入"
     },
     {
       "name": "skills_installing_package",

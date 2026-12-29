@@ -97,6 +97,7 @@ export function previewTerminalChunk(body:string):string{
 
 /** Preview-only data and transport. The production entry does not import this module. */
 export interface PreviewServices {
+  skillEncode?:(text:string)=>Uint8Array;
   pickSkill?:()=>Promise<import('../pang/tools/userSkills').ImportedSkill|null>;
   beforeLoad?:()=>void;
   profileSecrets?:SecretStorage;
@@ -208,7 +209,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     localMcp:new LocalMcp(memory(),{put:async()=>{},get:async()=>'preview-only'.repeat(4),remove:async()=>{}},
       ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture',Date.now,()=>toolSettings.disabledTools()),
     subagents:new Subagents(memory()),
-    activeSkills:new ActiveSkills(memory()),
+    activeSkills:new ActiveSkills(memory(),services.skillEncode),
     userSkills:new UserSkills(memory(),services.pickSkill??(async()=>null)),
     images:previewImageStudio(),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport)),

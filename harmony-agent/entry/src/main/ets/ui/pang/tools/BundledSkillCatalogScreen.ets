@@ -3,7 +3,10 @@ import { UserSkills } from '../../../core/pang/tools/userSkills';
 // Read-only portion of Android AgentSkillsScreen.kt / SkillSwitchRow.kt at bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ActiveSkills } from '../../../core/pang/tools/activeSkills';
-import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
+import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
+import { SkillSwitchRow49 } from './SkillSwitchRow49';
+import { SkillTransferDialog } from './SkillTransferDialog';
 import { SkillDirectoryItem } from '../../../core/pang/tools/skillDirectory';
 import { bundledSkillCatalog } from '../../../core/pang/tools/bundledSkillCatalog';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
@@ -18,6 +21,8 @@ export struct BundledSkillCatalogScreen {
   private release:()=>void=()=>{};
   @State private managing:boolean=false;
   @State private busy:boolean=false;
+  private shareDialog?:CustomDialogController;
+  @State private unavailable:string[]=[];
   @State private enabledIds:string[]=[];
   @State private result:ResourceStr='';
   private dismissTimer:number=-1;
@@ -27,14 +32,14 @@ export struct BundledSkillCatalogScreen {
     this.dismissTimer=setTimeout(()=>{this.result='';this.dismissTimer=-1;},3000);
   }
   aboutToAppear():void{
-    this.enabledIds=this.store?.snapshot()||[];
+    this.enabledIds=this.store?.snapshot()||[];this.unavailable=this.store?.unavailable()??[];
     this.release=this.registerBack(()=>{
       if(!this.managing)return false;
       if(!this.busy)this.managing=false;
       return true;
     });
   }
-  aboutToDisappear():void{this.release();if(this.dismissTimer>=0)clearTimeout(this.dismissTimer);}
+  aboutToDisappear():void{this.shareDialog?.close();this.release();if(this.dismissTimer>=0)clearTimeout(this.dismissTimer);}
   private async toggle(item:SkillDirectoryItem,enabled:boolean):Promise<void>{
     if(!this.store||this.busy)return;
     this.busy=true;
@@ -47,18 +52,59 @@ export struct BundledSkillCatalogScreen {
   }
   onBack:()=>void=()=>{};
   private catalog:SkillDirectoryItem[]|null=bundledSkillCatalog();
+  private share(id:string):void{
+    const store=this.store;
+    if(!store||this.busy)return;
+    try{
+      const info=store.share(id);
+      this.shareDialog=new CustomDialogController({customStyle:true,alignment:DialogAlignment.Bottom,
+        builder:SkillTransferDialog({source:info.item,packaged:()=>store.share(id).bytes,
+          isCurrent:()=>!store.unavailable().includes(id),record:(stage:string)=>this.userStore?.record(stage)})});
+      this.shareDialog.open();
+    }catch(_){this.userStore?.record('builtin skill share');this.feedback($r('app.string.skill_transfer_failed'));}
+  }
+  private async reinstall(item:SkillDirectoryItem):Promise<void>{
+    if(!this.store||this.busy)return;
+    this.busy=true;
+    try{
+      await this.store.reinstall(item.id);
+      this.enabledIds=this.store.snapshot();this.unavailable=this.store.unavailable();
+      this.feedback($r('app.string.skill_enabled_message',item.name));
+    }catch(_){this.userStore?.record('builtin skill reinstall');this.feedback($r('app.string.state_unable_to_restore_skills_6b3d23'));}
+    finally{this.busy=false;}
+  }
+  private installed():SkillDirectoryItem[]{return (this.catalog??[]).filter(item=>!this.unavailable.includes(item.id));}
   @Builder private switches(){
-    if(this.catalog!==null){
-      ForEach(this.catalog,(item:SkillDirectoryItem)=>{
-        EtaSwitchPreference({title:item.name,summary:this.enabledIds.includes(item.id)?$r('app.string.status_enabled'):$r('app.string.ui_disabled_0fe5a9'),
-          controlId:'skill-enable-'+item.id,isEnabled:!this.busy,checked:this.enabledIds.includes(item.id),
-          onCheckedChange:(value:boolean)=>{void this.toggle(item,value);}})
-      },(item:SkillDirectoryItem)=>item.id)
+    if(this.installed().length){
+      EtaPreferenceGroupTitle({title:$r('app.string.ui_built_in_skills_1ceedf')})
+      EtaPreferenceGroup(){
+        ForEach(this.installed(),(item:SkillDirectoryItem,index:number)=>{
+          if(index>0){EtaPreferenceDivider({hasLeading:false})}
+          SkillSwitchRow49({item,checked:this.enabledIds.includes(item.id),available:!this.busy,
+            controlId:'skill-enable-'+item.id,builtin:true,onShare:()=>this.share(item.id),
+            onToggle:(v:boolean)=>{void this.toggle(item,v);}})
+        },(item:SkillDirectoryItem,index:number)=>item.id+String(index>0))
+      }
     }
-    if(this.userStore){UserSkillSettings({store:this.userStore})}
+  }
+  @Builder private removed(){
+    if(this.unavailable.length){
+      EtaPreferenceGroupTitle({title:$r('app.string.ui_removed_4e5c49')})
+      EtaPreferenceGroup(){
+        ForEach((this.catalog??[]).filter(item=>this.unavailable.includes(item.id)),(item:SkillDirectoryItem)=>{
+          EtaPreferenceRow({title:item.name,summary:$r('app.string.ui_click_to_reinstall_dc60de'),isEnabled:!this.busy,
+            controlId:'skill-reinstall-'+item.id,onAction:()=>{void this.reinstall(item);}})
+        },(item:SkillDirectoryItem)=>item.id)
+      }
+    }
   }
   @Builder private pageContent(){
-    if(this.managing){this.switches()}else{
+    if(this.managing){
+      if(this.userStore){
+        UserSkillSettings({store:this.userStore,builtinCount:this.installed().length,parentBusy:this.busy,
+          builtins:()=>{this.switches();},removed:()=>{this.removed();}})
+      }else{this.switches();this.removed()}
+    }else{
     if(this.store&&this.catalog!==null){
       Button($r('app.string.character_detail_section_manage')).id('skill-manage').constraintSize({minHeight:48,minWidth:48})
         .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
@@ -74,7 +120,8 @@ export struct BundledSkillCatalogScreen {
   }
   build(){
     Stack({alignContent:Alignment.Bottom}){
-      MiuixScaffoldPage({title:$r('app.string.route_skills'),onBack:this.onBack,content:()=>{this.pageContent();}})
+      MiuixScaffoldPage({chevronBack:true,capLargeHeading:true,settingsInsets:this.managing,title:this.managing?$r('app.string.hub_tab_skills'):$r('app.string.route_skills'),
+        onBack:()=>{if(this.managing){if(!this.busy)this.managing=false;}else this.onBack();},content:()=>{this.pageContent();}})
       if(this.managing&&this.result!==''){
         Text(this.result).id('skill-change-result').fontSize(F.Body2).textAlign(TextAlign.Center)
           .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))

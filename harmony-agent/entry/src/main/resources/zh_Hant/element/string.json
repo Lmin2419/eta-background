@@ -3466,7 +3466,7 @@
     },
     {
       "name": "skills_import_zip",
-      "value": "從 ZIP 匯入"
+      "value": "從檔案或 QR 碼匯入"
     },
     {
       "name": "skills_installing_package",

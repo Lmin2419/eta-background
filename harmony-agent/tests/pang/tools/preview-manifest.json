@@ -98,5 +98,17 @@
   {
     "file": "tools49-skill-share.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools49-skill-light.json",
+    "page": "pages/PangSkillsGallery49"
+  },
+  {
+    "file": "tools49-skill-dark.json",
+    "page": "pages/PangSkillsGallery49"
+  },
+  {
+    "file": "tools49-skill-font200.json",
+    "page": "pages/PangSkillsGallery49"
   }
 ]

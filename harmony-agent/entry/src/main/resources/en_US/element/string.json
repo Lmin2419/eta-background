@@ -3466,7 +3466,7 @@
     },
     {
       "name": "skills_import_zip",
-      "value": "Import from ZIP"
+      "value": "Import a skill file or QR image"
     },
     {
       "name": "skills_installing_package",

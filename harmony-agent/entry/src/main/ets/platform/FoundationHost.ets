@@ -12,6 +12,7 @@ import { panelRenderer, RenderPage } from '../core/eta/web/renderedWeb';
 import { BrowserHost } from './BrowserHost';
 import { Subagents } from '../core/pang/tools/subagents';
 import {VoicePreferencesRepository} from '../core/speech/voicePreferences';
+import { utf8Bytes } from './Utf8';
 import { ActiveSkills } from '../core/pang/tools/activeSkills';
 import { ChatCardPublisher } from '../widget/ChatCardBridge';
 import { CloudSpeechStore } from '../core/speech/cloudSpeech';
@@ -120,7 +121,7 @@ export class FoundationHost {
     const cloudSpeech=new CloudSpeechStore(new DatabaseDocumentStorage(db,'speech_account'),new AssetSecretStorage(),uuid);
     const cloudVoice=new CloudVoiceDevice(context,cloudSpeech,new DatabaseDocumentStorage(db,'speech_oss_cleanup'),uuid);
     const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context),stage=>diagnostics.record('app',stage,'Skill'));
-    const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'));
+    const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'),utf8Bytes);
     const dependencies: FoundationDependencies = {
       approveMemory:approveFor,
       reminders,
