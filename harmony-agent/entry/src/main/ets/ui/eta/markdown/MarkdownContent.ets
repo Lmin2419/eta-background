@@ -13,7 +13,7 @@ import { MarkdownTextView } from './MarkdownText';
 import { BoundedMathBlock } from './BoundedMathBlock';
 import { codePreviewEnd, ordinaryCodePreview } from '../../../core/pang/chat/codePreview';
 import { PangShapes, PangTypography } from '../../../core/eta/pangTokens';
-import { webArtifact } from '../../../core/pang/media/webArtifact';
+import { Revisions,replyArtifact } from '../../../core/pang/data/artifactHistory49';
 import { WebArtifactCard } from '../../pang/media/WebArtifactCard';
 import { PangCodeCopyButton } from '../../pang/chat/PangCodeCopyButton';
 @Component
@@ -35,6 +35,7 @@ class MarkdownBlockSlot {
 }
 @Component
 export struct MarkdownBlocks {
+  @Prop revisions:Revisions|undefined=undefined;
   @Prop @Watch('sync') blocks:MarkdownBlock[]=[];
   @State private slots:MarkdownBlockSlot[]=[];
   @Prop tone:MarkdownTone='Answer';
@@ -48,7 +49,7 @@ export struct MarkdownBlocks {
   private sync():void {this.slots=syncSlots<MarkdownBlock,MarkdownBlockSlot>(this.slots,this.blocks,(block:MarkdownBlock)=>String(block.offset),(block:MarkdownBlock)=>new MarkdownBlockSlot(block));}
   private gap(index:number):number {const previous=index>0?this.blocks[index-1]:null;const value=this.compact?markdownCompactGap(previous,this.tone):markdownBlockGap(previous,this.blocks[index],this.tone);return this.getUIContext().px2vp(this.getUIContext().fp2px(value));}
   build(){Column(){ForEach(this.slots,(slot:MarkdownBlockSlot,index:number)=>{
-    MarkdownBlockView({slot,tone:this.tone,muted:this.muted,depth:this.depth,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.reveal}).margin({top:this.gap(index)})
+    MarkdownBlockView({slot,revisions:this.revisions,tone:this.tone,muted:this.muted,depth:this.depth,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.reveal}).margin({top:this.gap(index)})
   },(slot:MarkdownBlockSlot)=>String(slot.value.offset))}.width('100%').alignItems(HorizontalAlign.Start)}
 }
 // List items keep their views across streamed updates, like blocks: recreating an item view after the
@@ -133,6 +134,7 @@ struct MarkdownTableView {
 }
 @Component
 struct MarkdownBlockView {
+  @Prop revisions:Revisions|undefined=undefined;
   @ObjectLink slot:MarkdownBlockSlot;
   @State private codeExpanded:boolean=false;
   @Prop tone:MarkdownTone='Answer';
@@ -189,9 +191,9 @@ struct MarkdownBlockView {
     if(this.slot.value.kind==='paragraph'||this.slot.value.kind==='heading'){
       MarkdownTextView({value:this.text(),mathSources:this.mathSources(),fontSizeValue:this.slot.value.kind==='heading'?this.headingSize():this.tone==='Answer'?F.Fp16:F.Fp14,lineHeightValue:this.lineHeight(),bold:this.slot.value.kind==='heading',muted:this.muted||this.tone==='Thinking',blockKey:this.slot.value.offset,reveal:this.reveal})
     }else if(this.slot.value.kind==='code'&&!this.slot.value.isMath){
-      if(this.mathLayoutReady&&this.tone==='Answer'&&webArtifact((this.slot.value as MarkdownCode).language,this.text().text)){
+      if(this.tone==='Answer'&&replyArtifact((this.slot.value as MarkdownCode).language,this.text().text,!this.mathLayoutReady)){
         WebArtifactCard({language:(this.slot.value as MarkdownCode).language||'',body:this.text().text,
-          source:()=>{this.ordinaryCode()}})
+          revisions:this.revisions,writing:!this.mathLayoutReady,source:()=>{this.ordinaryCode()}})
       }else{
         this.ordinaryCode()
       }

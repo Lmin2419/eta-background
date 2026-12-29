@@ -1,0 +1,30 @@
+{
+  "plural": [
+    {
+      "name": "artifact_writing",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Writing… %1$d character"
+        },
+        {
+          "quantity": "other",
+          "value": "Writing… %1$d characters"
+        }
+      ]
+    },
+    {
+      "name": "artifact_title",
+      "value": [
+        {
+          "quantity": "one",
+          "value": " · %1$d character"
+        },
+        {
+          "quantity": "other",
+          "value": " · %1$d characters"
+        }
+      ]
+    }
+  ]
+}

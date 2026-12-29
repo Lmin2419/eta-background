@@ -61,6 +61,10 @@ export function previewReplyChunks(body:string):string[] {
     if(command==='paragraphs-48')return [
       '旧版很多段。\n\n'.repeat(750), '旧版很多段。\n\n'.repeat(750), '到此为止'
     ];
+    if(command==='chart-card-49'||command==='revise-chart-49'){
+      const amount=command==='chart-card-49'?24:57;
+      return ['```chart\n{"kind":"bar","title":"Weekly","data":[["Mon",',String(amount)+'],["Tue",33]]}\n```'];
+    }
     if(command==='page-card-47')return [
       '```html\n<!doctype html><html><head><title>Sample page</title></head>\n',
       '<body><button onclick="this.textContent=2">1</button></body></html>\n```'

@@ -4,9 +4,11 @@ import { utf8Bytes } from '../../../platform/Utf8';
 import { util } from '@kit.ArkTS';
 import { common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
-import { CARD_POLICY, LocalCardDocument, cardPage, externalCardLink, readOnlyCardPage, webArtifact } from '../../../core/pang/media/webArtifact';
+import { CARD_POLICY, LocalCardDocument, cardPage, externalCardLink, readOnlyCardPage } from '../../../core/pang/media/webArtifact';
 import { PangShapes as R, PangTypography as T, PangSpacing as S } from '../../../core/eta/pangTokens';
 import { PangCodeCopyButton } from '../chat/PangCodeCopyButton';
+import { cardVersions,replyArtifact,ReplyArtifact,Revisions } from '../../../core/pang/data/artifactHistory49';
+import { ChartPreview49 } from '../data/ChartPreview49';
 import { EmptyEtaSlot } from '../../eta/components/EtaCard';
 
 @Component
@@ -137,50 +139,140 @@ struct LocalArtifactWeb {
 export struct WebArtifactCard {
   @Prop @Watch('reset') language:string='';
   @Prop @Watch('reset') body:string='';
+  @Prop @Watch('reset') writing:boolean=false;
+  @Prop @Watch('reset') revisions:Revisions|undefined=undefined;
   @BuilderParam source:()=>void=EmptyEtaSlot;
   @State private expanded:boolean=false;
   @State private visible:boolean=false;
   @State private stopped:boolean=false;
-  private reset():void{this.visible=false;this.expanded=false;this.stopped=false;}
-  aboutToDisappear():void{this.visible=false;}
-  private label():ResourceStr{
-    return this.language.trim().toLowerCase()==='svg'?$r('app.string.artifact_svg'):$r('app.string.artifact_html');
+  @State private selected:number=0;
+  @State private group:Revisions={items:[],superseded:false};
+  @State private item:ReplyArtifact={kind:'',body:'',title:'',complete:false};
+  aboutToAppear():void{this.reset();}
+  private reset():void{
+    const parsed=replyArtifact(this.language,this.body,this.writing);
+    if(!parsed){this.visible=false;this.group={items:[],superseded:false};return;}
+    const group=cardVersions(parsed,this.revisions);
+    if(group.superseded===this.group.superseded&&group.items.length===this.group.items.length&&
+      group.items.every((card:ReplyArtifact,i:number)=>card.kind===this.group.items[i].kind&&card.body===this.group.items[i].body&&
+        card.complete===this.group.items[i].complete))return;
+    if(this.item.kind!==parsed.kind||this.group.superseded!==group.superseded)this.expanded=false;
+    this.visible=false;this.stopped=false;
+    this.group=group;
+    this.select(group.items.length-1);
   }
-  private title():ResourceStr{return webArtifact(this.language,this.body)?.title||this.label();}
+  private select(index:number):void{
+    if(index<0||index>=this.group.items.length)return;
+    this.selected=index;
+    this.item=this.group.items[index];
+  }
+  aboutToDisappear():void{this.visible=false;}
+  private label():Resource{
+    if(this.item.kind==='chart')return $r('app.string.artifact_chart');
+    if(this.item.kind==='csv')return $r('app.string.artifact_csv');
+    return this.item.kind==='svg'?$r('app.string.artifact_svg'):$r('app.string.artifact_html');
+  }
+  private title():ResourceStr{return this.item.title||this.label();}
+  private sample():string{return this.item.body.split(/\r\n?|\n/,4).slice(1).map((row:string)=>row.slice(0,64)).join('\n');}
+  @Builder private fullSource(){
+    Scroll(){
+      Text(this.item.body).fontFamily('monospace').fontSize(13).fontColor($r('app.color.pang_text_primary')).id('artifact-body')
+    }.width('100%').align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto)
+  }
   @Builder private viewer(){
-    Column(){
+    Column({space:S.Lg}){
       Row({space:S.Md}){
-        Text(this.title()).layoutWeight(1).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-          .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
-        Button($r('app.string.artifact_close')).height(S.MinTouchTarget)
+        Column(){
+          if(this.item.kind!=='chart'||!this.item.title){
+            Text(this.title()).width('100%').fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+              .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+          }
+          Text($r('app.string.artifact_version',this.selected+1)).fontSize(T.Footnote)
+            .fontColor($r('app.color.pang_text_secondary')).id('artifact-view-version')
+        }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+        Button($r('app.string.artifact_close')).constraintSize({minWidth:48,minHeight:44})
           .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
           .onClick(()=>{this.visible=false;}).id('artifact-close')
-      }.width('100%').padding(S.Md)
-      if(this.stopped){
+      }.width('100%')
+      if(this.item.kind==='chart'||this.item.kind==='csv'){
+        Scroll(){
+          Column({space:S.Md}){
+            if(this.item.chart){
+              ChartPreview49({chart:this.item.chart,tag:'artifact-view-chart'})
+            }else{
+              this.fullSource()
+            }
+          }.width('100%')
+        }.width('100%').layoutWeight(1).align(Alignment.TopStart)
+      }else if(this.stopped){
         Button($r('app.string.artifact_retry')).constraintSize({minHeight:S.MinTouchTarget})
           .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
           .onClick(()=>{this.stopped=false;})
       }else{
-        LocalArtifactWeb({body:this.body,language:this.language,failed:()=>{this.stopped=true;}}).layoutWeight(1)
+        LocalArtifactWeb({body:this.item.body,language:this.item.kind,failed:()=>{this.stopped=true;}}).layoutWeight(1)
       }
-    }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
+    }.width('100%').height('100%').padding(S.Lg).backgroundColor($r('app.color.pang_canvas'))
+  }
+  @Builder private versions(){
+    Row(){
+      Button('‹').constraintSize({minWidth:48,minHeight:48}).enabled(this.selected>0).id('artifact-older')
+        .accessibilityText($r('app.string.artifact_version',Math.max(1,this.selected)))
+        .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
+        .onClick(()=>{this.select(this.selected-1);})
+      Text($r('app.string.artifact_version',this.selected+1)).fontColor($r('app.color.pang_text_secondary'))
+        .layoutWeight(1).textAlign(TextAlign.Center).id('artifact-version')
+      Button('›').constraintSize({minWidth:48,minHeight:48}).enabled(this.selected+1<this.group.items.length).id('artifact-newer')
+        .accessibilityText($r('app.string.artifact_version',Math.min(this.group.items.length,this.selected+2)))
+        .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
+        .onClick(()=>{this.select(this.selected+1);})
+    }.width('100%').gesture(PanGesture({direction:PanDirection.Horizontal,distance:8})
+      .onActionEnd((event:GestureEvent)=>{if(Math.abs(event.offsetX)>=32)this.select(this.selected+(event.offsetX<0?1:-1));}))
+  }
+  @Builder private code(){
+    Button(this.expanded?$r('app.string.artifact_hide'):this.group.superseded?$r('app.string.artifact_previous'):$r('app.string.artifact_source'))
+      .constraintSize({minHeight:S.MinTouchTarget}).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
+      .accessibilityText(this.expanded?$r('app.string.artifact_hide'):this.group.superseded?$r('app.string.artifact_previous'):$r('app.string.artifact_source'))
+      .onClick(()=>{this.expanded=!this.expanded;}).id(this.group.superseded?'artifact-previous':'artifact-source')
+    if(this.expanded){
+      if(this.selected===this.group.items.length-1){
+        this.source()
+      }else{
+        PangCodeCopyButton({text:this.item.body,started:true})
+        this.fullSource()
+      }
+    }
   }
   build(){
     Column({space:S.Md}){
-      Text(this.title()).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-        .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
-      Text(this.label()).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
-      Row({space:S.Md}){
-        Button($r('app.string.artifact_open')).height(S.MinTouchTarget).id('artifact-open')
-          .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
-          .onClick(()=>{this.stopped=false;this.visible=true;})
-          .bindContentCover(this.visible,this.viewer,{enableSafeArea:true,onDisappear:()=>{this.visible=false;}})
-        Button(this.expanded?$r('app.string.artifact_hide'):$r('app.string.artifact_source'))
-          .height(S.MinTouchTarget).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
-          .accessibilityText(this.expanded?$r('app.string.artifact_hide'):$r('app.string.artifact_source'))
-          .onClick(()=>{this.expanded=!this.expanded;}).id('artifact-source')
+      if(this.group.superseded){
+        this.code()
+      }else if(this.group.items.length){
+        if(this.group.items.length>1){this.versions()}
+        Text(this.title()).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary'))
+          .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+        Text(){
+          if(this.item.complete){
+            Span(this.label())
+            Span($r('app.plural.artifact_title',this.item.body.length,this.item.body.length))
+          }else{
+            Span($r('app.plural.artifact_writing',this.body.length,this.body.length))
+          }
+        }.fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('artifact-summary')
+        if(this.item.complete){
+          if(this.item.chart){
+            ChartPreview49({chart:this.item.chart,tag:'artifact-inline-chart'})
+          }else if(this.item.kind==='csv'){
+            Text(this.sample()).fontFamily('monospace').maxLines(3).textOverflow({overflow:TextOverflow.Ellipsis})
+              .fontColor($r('app.color.pang_text_primary')).id('artifact-sample')
+          }
+          Button($r('app.string.artifact_open')).constraintSize({minHeight:S.MinTouchTarget}).id('artifact-open')
+            .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
+            .onClick(()=>{this.stopped=false;this.visible=true;})
+            .bindContentCover(this.visible,this.viewer,{enableSafeArea:true,onDisappear:()=>{this.visible=false;}})
+        }
+        this.code()
       }
-      if(this.expanded){this.source()}
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Md)
+    }.width('100%').alignItems(HorizontalAlign.Start).padding(this.group.superseded?0:S.Lg)
+      .backgroundColor(this.group.superseded?$r('app.color.eta_transparent'):$r('app.color.pang_surface')).borderRadius(R.Md)
   }
 }

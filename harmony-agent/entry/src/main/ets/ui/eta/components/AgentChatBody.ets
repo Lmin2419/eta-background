@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatBody.kt,
 // ChatHistoryPaging.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { Revisions,completedWindow,revisionGroups } from '../../../core/pang/data/artifactHistory49';
 import { messagePage } from '../../../core/eta/conversationDrawer';
 import { FoundationController, ChatView, emptyShellState } from '../../../core/foundation/controller';
 import { MarkdownBlock } from '../../../core/eta/markdown/markdownModel';
@@ -23,6 +24,7 @@ import { failedNoticeRetryEligible } from '../../../core/pang/chat/failedNoticeR
 import { ChatMessageSelectionView, ChatSelectionRow, emptyChatMessageSelection } from '../../../core/pang/data/presentedChatSelection';
 @Observed
 class TimelineItem {
+  revisions:Revisions|undefined=undefined;
   data:AgentTimelineEntry;
   showTurnStats:boolean;
   selection:ChatSelectionRow;
@@ -46,7 +48,14 @@ class ChatDataSource implements IDataSource {
   }
   totalCount():number{return this.items.length;}
   getData(index:number):TimelineItem{return this.items[index];}
-  update(entries:AgentTimelineEntry[]):void {
+  private completed:AgentChatMessageUi[]=[];
+  private groups=new Map<string,Revisions>();
+  update(entries:AgentTimelineEntry[],messages:AgentChatMessageUi[]=[]):void {
+    const window=completedWindow(messages,this.completed);
+    if(window!==this.completed){
+      this.groups=revisionGroups(window);
+      this.completed=window;
+    }
     const old=new Map<string,TimelineItem>();for(const item of this.items)old.set(item.data.key,item);
     const keysChanged=this.items.length!==entries.length||entries.some((entry,index)=>this.items[index]?.data.key!==entry.key);
     // A long reply can share one message across hundreds of rows. Comparing
@@ -54,7 +63,13 @@ class ChatDataSource implements IDataSource {
     const changed=new Map<string,boolean>();
     this.items=entries.map(entry=>{
       const item=old.get(entry.key);
-      if(!item)return new TimelineItem(entry,this.showTurnStats,this.rowSelection(entry));
+      const group=entry.kind==='message'?this.groups.get(entry.message.id):undefined;
+      if(!item){
+        const added=new TimelineItem(entry,this.showTurnStats,this.rowSelection(entry));
+        added.revisions=group;
+        return added;
+      }
+      if(item.revisions!==group)item.revisions=group;
       const prior=item.data;
       if(entry.kind==='message'&&prior.kind==='message'&&(entry.page||prior.page)){
         const id=entry.message.id;
@@ -77,7 +92,7 @@ struct TimelineEntryView {
   @Prop actionsEnabled:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
-  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%')}
+  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,revisions:this.item.revisions,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%')}
 }
 @Component
 export struct AgentChatBody {
@@ -198,7 +213,7 @@ export struct AgentChatBody {
     this.pendingReply='';
     this.entries=expandReplyPages(toTimelineEntries(page.messages,this.entries),this.pages);
     const last=this.entries[this.entries.length-1];this.activeWork=last?.kind==='work'&&this.chat.active?last.key:'';
-    this.source.setSelection(this.chat.messageSelection);this.source.update(this.entries);
+    this.source.setSelection(this.chat.messageSelection);this.source.update(this.entries,this.chat.messages);
     if(!newPages)this.reportPage(page.startIndex,page.messages);
     // Place the existing tail and sentinel before the next layout. Otherwise
     // insertion at the head briefly exposes the first page before follow().
