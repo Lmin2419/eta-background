@@ -462,9 +462,17 @@ export struct ChatMessageItem {
       Button({type:ButtonType.Normal}){Image($r('app.media.pang_native_reply_delete')).width(S.Dp18).height(S.Dp18).fillColor(this.actionsEnabled?$r('app.color.eta_message_action'):$r('app.color.miuix_disabled_on_surface'))}.width(S.Dp40).height(S.Dp40).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(this.actionsEnabled).accessibilityText($r('app.string.action_delete')).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'delete');})
     }
     if(this.message.kind==='assistant'&&this.message.recheck){
-      Button($r('app.string.eta_recheck_retry')).constraintSize({minHeight:32}).fontSize(13).padding({left:10,right:10})
-        .backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary'))
-        .enabled(this.actionsEnabled).margin({left:6}).onClick(()=>{
+      Button({type:ButtonType.Capsule}){
+        Row({space:S.Dp6}){
+          Image($r('app.media.ic_rounded_bug_report')).width(S.Dp16).height(S.Dp16)
+            .fillColor(this.actionsEnabled?$r('app.color.pang_text_secondary'):$r('app.color.pang_text_quiet')).accessibilityLevel('no')
+          Text($r('app.string.eta_recheck_retry')).fontSize(S.Dp13).maxLines(1)
+            .fontColor(this.actionsEnabled?$r('app.color.pang_text_secondary'):$r('app.color.pang_text_quiet'))
+        }.constraintSize({minHeight:S.Dp32}).padding({left:S.Dp12,right:S.Dp12})
+          .borderRadius(S.Dp28).backgroundColor($r('app.color.pang_surface_sunken'))
+      }.id('chat-recheck-answer').accessibilityText($r('app.string.eta_recheck_retry'))
+        .constraintSize({minHeight:S.Dp40}).padding(0).backgroundColor(Color.Transparent)
+        .enabled(this.actionsEnabled).margin({left:S.Dp6}).onClick(()=>{
           void this.controller?.recheckAnswer(this.ownerId(),this.message.id,settingText(this.getUIContext(),'eta_recheck_prompt'));
         })
     }

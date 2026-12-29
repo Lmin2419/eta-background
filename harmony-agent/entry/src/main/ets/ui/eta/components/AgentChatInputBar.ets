@@ -444,7 +444,8 @@ export struct AgentChatInputBar {
             })
             .id('eta-composer').width('100%').fontSize(this.home()?this.homeType(F.Body1,F.Body1):conversationSize(this.getUIContext(),PangTypography.Body))
             .lineHeight(this.home()?this.homeType(C.InputLineHeight,F.Body1):conversationSize(this.getUIContext(),PangTypography.BodyLineHeight)).fontColor($r('app.color.miuix_on_surface'))
-            .placeholderFont({size:this.home()?this.homeType(F.Body1,F.Body1):conversationSize(this.getUIContext(),PangTypography.Body)})
+            // Match Android's 126.5dp hint width without changing typed text or caret metrics.
+            .placeholderFont({size:this.home()?this.homeType(F.Body1,F.Body1):conversationSize(this.getUIContext(),PangTypography.Body*0.962)})
             .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
             .minLines(1).maxLines(chatInputLines49(this.windowHeight,this.keyboardVisible)).constraintSize({minHeight:S.Dp48})
             .padding({left:this.home()?S.Dp14:S.Dp48+S.Dp4,right:this.home()?S.Dp14:S.Dp4,top:this.home()?S.Dp12-3*this.largeSpacing():this.textInset(),bottom:this.home()?S.Dp12+3*this.largeSpacing():this.textInset()}).backgroundColor($r('app.color.eta_transparent'))

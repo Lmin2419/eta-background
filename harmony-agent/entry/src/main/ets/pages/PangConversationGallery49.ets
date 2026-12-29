@@ -81,7 +81,9 @@ struct PangConversationGallery49 {
         reply];
     }
     if(this.scene==='queued'&&next.chat.rows.length===2){
-      next.chat.active=true;next.chat.queuedModel=true;
+      // DeviceModeScreens.Home passes streaming to HomeConversationTopBar only.
+      // AgentChatBody receives false and retains the normal composer and actions.
+      next.chat.queuedModel=true;
       if(next.picker.selectedModel)next.picker.selectedModel.displayName='Small Model';
     }
     this.state=next;
