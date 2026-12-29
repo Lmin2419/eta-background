@@ -214,8 +214,6 @@ class VDriveWorker implements VDrive.Worker {
         long lastCmdAt = SystemClock.elapsedRealtime();
         String protectedPkg = "";
         String homeFront = "";
-        /** 开这个应用前断了它的网，会话结束要恢复。 */
-        boolean offline;
         Session(String p) { pkg = p; }
     }
 
@@ -626,7 +624,6 @@ class VDriveWorker implements VDrive.Worker {
         x.displayId = -1;
         x.taskId = -1;
         sessions.remove(x.pkg);
-        if (x.offline) { x.offline = false; VDrive.offline.restore(); }
         if (x == current) resetGlobals();
         log("session released: " + x.pkg + " display=" + gone + " (remaining " + sessions.size() + ")");
     }
@@ -1084,8 +1081,6 @@ class VDriveWorker implements VDrive.Worker {
             case "destroy": return destroyCurrent();
             case "launch": return launch(req);
             case "tap": return tap(req);
-            case "quicktap": return quickTap(req);
-            case "offline_state": return new JSONObject().put("ok", true).put("offline", VDrive.offline.holds(launchedPkg));
             case "press": return press(req);
             case "drag": return drag(req);
             case "swipe": return swipe(req);
@@ -1634,23 +1629,6 @@ class VDriveWorker implements VDrive.Worker {
      * caller's existing window, so they only happen when explicitly allowed.
      */
     JSONObject launch(JSONObject req) throws Exception {
-        if (!req.optBoolean("offline", false)) return launchApp(req);
-        String pkg = req.getString("component").split("/")[0];
-        if (!VDrive.offline.cut(pkg))
-            return fail("OFFLINE_UNAVAILABLE", "这台手机的系统没能只断开这一个应用的网络，应用没有启动");
-        boolean started = false;
-        try {
-            JSONObject out = launchApp(req);
-            Session opened = sessions.get(pkg);
-            started = out.optBoolean("ok") && opened != null;
-            if (started) opened.offline = true;
-            return started ? out.put("offline", true) : out;
-        } finally {
-            if (!started) VDrive.offline.restore();
-        }
-    }
-
-    private JSONObject launchApp(JSONObject req) throws Exception {
         disposition.set(ACTIVE);
         String comp = req.getString("component");
         boolean allowForceStop = req.optBoolean("allowForceStop", false);
@@ -1946,20 +1924,6 @@ class VDriveWorker implements VDrive.Worker {
 
     long clamp(long v, long lo, long hi) {
         return v < lo ? lo : v > hi ? hi : v;
-    }
-
-    /**
-     * 直接发一次触摸就返回，不读节点、不等画面变化。给「自己盯着画面看结果」的快循环用（德州模式）；
-     * AI 的点击仍走 [tap]，那边要防止抢走用户的键盘。
-     */
-    JSONObject quickTap(JSONObject req) throws Exception {
-        int did = req.optInt("displayId", displayId);
-        if (did <= 0 || !hasTaskOnDisplay()) return fail("NO_TASK_ON_DISPLAY", "display " + did + " is empty");
-        float x = (float) req.getDouble("x"), y = (float) req.getDouble("y");
-        JSONObject bad = checkPoint(did, x, y);
-        if (bad != null) return bad;
-        injectTouch(did, x, y, x, y, 30, 0);
-        return new JSONObject().put("ok", true).put("via", "inject");
     }
 
     JSONObject tap(JSONObject req) throws Exception {
@@ -2578,9 +2542,6 @@ class VDriveWorker implements VDrive.Worker {
         int quality = req.optInt("quality", 80);
 
         if (fr.image == null) return fail("NO_FRAME", "display has not produced a frame yet; retry in ~100ms");
-        // 画面没变就不再压一次图：盯着牌桌看的快循环一秒要问十几次。
-        if (inline && req.optString("since").equals(sdid + ":" + fr.receivedAt + ":" + frameOk))
-            return new JSONObject().put("ok", true).put("unchanged", true);
         DisplayGeometry geometry = geometry(sdid);
         if (fr.geometry == null || !geometry.matches(fr.geometry.json())) {
             fr.close(); lastScreenshot = null;

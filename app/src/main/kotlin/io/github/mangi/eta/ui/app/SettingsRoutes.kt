@@ -3,7 +3,6 @@ package io.github.mangi.eta.ui.app
 import io.github.mangi.eta.ui.AssistantSettingsScreen
 import io.github.mangi.eta.ui.LocalDiagnosticsScreen
 import io.github.mangi.eta.ui.TaskEvidenceStorageScreen
-import io.github.mangi.eta.ui.screens.poker.PokerRoute
 import io.github.mangi.eta.ui.screens.settings.IslandCalibrationScreen
 import android.content.Context
 import io.github.mangi.eta.ui.AppearanceSettingsScreen
@@ -52,9 +51,6 @@ internal fun NavEntryBuilder.settingsEntries(
     }
     entry<AppRoute.AppearanceSettings>(swipeDismiss = swipeDismiss) {
         AppearanceSettingsScreen(onBack = popRoute, onCalibrateIsland = { navigator.push(AppRoute.IslandCalibration) })
-    }
-    entry<AppRoute.Poker>(swipeDismiss = swipeDismiss) {
-        PokerRoute(onPermissions = { navigator.push(AppRoute.Permissions) }, onBack = popRoute)
     }
     entry<AppRoute.IslandCalibration>(swipeDismiss = swipeDismiss) {
         IslandCalibrationScreen(onBack = popRoute)

@@ -8,7 +8,7 @@ import java.util.*;
 
 /** Root (or, since e55, shell via PANG's wireless debugging) transport. Mutable display/input/capture state lives in independent workers. */
 public final class VDrive {
-    static final String BUILD = "20261228-e68-offline-launch";
+    static final String BUILD = "20261227-e67-preview-handoff";
     static java.util.function.BooleanSupplier health = () -> true;
     static volatile boolean systemInvalid;
     // Installed only by the resident process entrypoint, never by embedded tests.
@@ -64,8 +64,6 @@ public final class VDrive {
     private static long now() { return clock.getAsLong(); }
     private static final Map<String, Slot> workers = new LinkedHashMap<>();
     private static final int LIMIT = 2;
-    static OfflineGuard offline = new OfflineGuard(command -> BoundedShell.execute(command, 5000, () -> { }),
-            java.nio.file.Paths.get("/data/local/tmp/eta/offline.package"), () -> !ShellContext.isShell());
     private static final Set<String> retired = new LinkedHashSet<>();
     private static final Set<String> takenOverIds = new LinkedHashSet<>();
     private static void retire(String id) {
@@ -143,7 +141,6 @@ public final class VDrive {
         }
         log("build " + BUILD + (ShellContext.isShell() ? " (shell identity)" : ""));
         Thread reaper = new Thread(() -> {
-            offline.restore(); // 上一个引擎没来得及恢复的应用网络
             while (true) {
                 try { Thread.sleep(10000); } catch (InterruptedException e) { return; }
                 reapExpired();

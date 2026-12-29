@@ -8,15 +8,18 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122901 · Texas hold'em mode: PANG plays PokerTH's computer opponents on the background screen, with three styles**
+**3.3.5 · 2026122801 · Choose Android or HarmonyOS yourself, the island gets out of the way in landscape, desktop chat notices no longer cover the camera**
 
-- **Hold'em mode**: open "Texas hold'em" in the side menu. Install [PokerTH 2.1.12](https://sourceforge.net/projects/pokerth/files/pokerth/2.1.12/) (the `arm64-v8a` file) and tap "Start playing". PANG opens a local game on the background screen, plays, and starts the next game by itself.
-- **Three styles**: steady, balanced and aggressive. You can switch while it plays.
-- **Speed**: 0.2 to 1.2 seconds per decision on average in cloud tests, 1.7 at worst, without any language model.
-- **Computer opponents only**: PANG cuts the game's network before opening it and does not play if it cannot. On Android 14 or earlier, turn on airplane mode and turn off Wi-Fi first.
-- Needs root or wireless debugging. Not available in HarmonyOS's Zhuoyitong.
+- **Choose your phone system**: Android or HarmonyOS (Zhuoyitong). PANG asks once on first launch, you can change it at any time, and your own choice always wins.
+- **Landscape full screen** (Zhuoyitong): the island, its card and the glow step aside and come back in portrait. For portrait full screen, use "Hide for now" in the three-dot menu.
+- **Desktop chats**: running and finished notices sit below the title instead of over the camera. If the computer has no such model configured, PANG says so and lets you pick another.
+- Phone task cards have a "Stop task" button.
+- The computer plugin 1.1.5 supports DSH 0.4. No update is needed for DSH 0.3 or earlier.
+- Not verified on a real HarmonyOS or vivo phone. Taking over a background app from the system's recent tasks still does not work.
 
-[Download the signed APK: PANG-3.3.5-2026122901.apk](https://github.com/Lmin2419/eta-background/actions/runs/52400693241) · [Changelog](etax/README.md#release-2026122901)
+[Download the signed APK: PANG-3.3.5-2026122801.apk](https://github.com/Lmin2419/eta-background/actions/runs/52166150877) · [Changelog](etax/README.md#release-2026122801)
+
+Texas hold'em mode (2026122901) lives on its own branch, [`poker/pang`](https://github.com/Lmin2419/eta-background/tree/poker/pang), and is not part of the regular version.
 
 ## What this branch adds
 

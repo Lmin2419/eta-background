@@ -126,9 +126,6 @@ sealed interface AppRoute : NavKey {
     data object IslandCalibration : AppRoute
 
     @Serializable
-    data object Poker : AppRoute
-
-    @Serializable
     data object EvidenceStorage : AppRoute
 
     @Serializable

@@ -335,15 +335,6 @@
         </service>
 
         <service
-            android:name=".agent.poker.PokerService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-started offline card game against computer opponents on a background screen" />
-        </service>
-
-        <service
             android:name=".agent.accessibility.AgentAccessibilityService"
             android:exported="true"
             android:label="${etaxLabel}"
@@ -388,10 +379,6 @@
 
         <receiver
             android:name=".agent.scheduler.ScheduledTaskWifiReceiver"
-            android:exported="false" />
-
-        <receiver
-            android:name=".agent.poker.PokerStopReceiver"
             android:exported="false" />
 
         <receiver
