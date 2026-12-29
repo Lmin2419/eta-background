@@ -19,4 +19,5 @@
 | app/hub/OnboardingScreen.kt | 13→0 | c38e877b8 | shell49-onboarding 28 步、原 shell45-onboarding 13 步、25 项定向单测 | 新装无可用模型首次普通启动进入。外部启动与初始化失败不标已读。模型设置返回、权限页、跳过和重开可用。原生鸿蒙只保留模型和权限两步，其余为控制手机、后台屏、Root。首次启动偏好及授权仍待设备。 |
 | SafeModeScreen.kt | 2→0 | 2d8b6e677 | shell49-safe-light 9 步、dark 和 large 各 3 步，8 项定向单测。诊断返回、继续到首页、取消和旧窗口失效。 | measure-safe49.py 按 DeviceModeScreensTest.safeMode 的崩溃 2 次样例测 43 处，最大差 1.5dp。真实崩溃恢复后前台事件和外观准备需设备确认。 |
 | ask/AskSession.kt | 1→0 | 0e6bc1a08 | askSession49、incomingShare 12 项，含保存故障重试、截断、取消晚到、追问归档、文件只在确认时打开 | 卡片显示与系统入口见紧接的两笔。完成的多轮回答一起写入后再切会话，打开失败仍留原卡。 |
-| ask/AskCard.kt | 12→0 | 本行所在提交 | shell49-ask 36 步，shell49-ask-rewrite 25 步。从首页加号进入、解释、追问、接着聊、在历史重开、改写、替换、取消 | 对齐源码 480dp 卡片、12dp 外距、16/12dp 内距、10dp 间距。安卓没有对应图库样例。只替换仍与原文相同的可编辑选区。 |
+| ask/AskCard.kt | 12→0 | d8f76258b | shell49-ask 36 步，shell49-ask-rewrite 25 步。从首页加号进入、解释、追问、接着聊、在历史重开、改写、替换、取消 | 对齐源码 480dp 卡片、12dp 外距、16/12dp 内距、10dp 间距。安卓没有对应图库样例。只替换仍与原文相同的可编辑选区。 |
+| ask/AskActivity.kt | 1→0 | 本行所在提交 | askActivity49 的原生 Want 适配器测试。三次系统分享按顺序接收，失败显示不可读，不提前复制附件。 | 使用鸿蒙系统分享和卡片，安卓 PROCESS_TEXT 只在自有编辑框提供等效改写。第三方应用实际授权仍待设备。 |
