@@ -9,9 +9,15 @@ import { EmptyEtaSlot } from './EtaCard';
 @Component
 export struct AdaptiveTopAppBar {
   @Prop title: ResourceStr = '';
+  @Prop settingsInsets: boolean = false;
+  @Prop capLargeHeading:boolean=false;
+  @Prop toolbarTitleSize:number=0;
   @Prop wide: boolean = false;
   @Prop compact: boolean = false;
   @Prop scrollOffset: number = S.Dp0;
+  @Prop tightTitle:boolean=false;
+  @Prop headlineAfterTitle:boolean=false;
+  @Prop tightTitleBottom:number=11;
   @Prop largeTitleHorizontalPadding: number = T.TitlePadding;
   @Prop hasCompactTitle: boolean = false;
   @BuilderParam compactTitle: () => void = EmptyEtaSlot;
@@ -19,6 +25,11 @@ export struct AdaptiveTopAppBar {
   @BuilderParam actions: () => void = EmptyEtaSlot;
   @BuilderParam bottomContent: () => void = EmptyEtaSlot;
   @State private expansion: number = F.LargeTitleLineHeight + T.LargeTitleTopPadding + T.LargeTitleBottomPadding;
+  private headingLength(base:number):string{
+    const ui=this.getUIContext();
+    return Math.min(ui.px2vp(ui.fp2px(base)),base*1.28)+'vp';
+  }
+  private toolbarHeight():number{return this.settingsInsets?52:T.CollapsedHeight;}
   private fraction(): number { return titleCollapse(this.scrollOffset, this.expansion, this.wide || this.compact); }
   private scaleFactor(): number { return 1 - 0.14 * this.fraction(); }
   @Builder private line() {
@@ -32,9 +43,9 @@ export struct AdaptiveTopAppBar {
         Row() {
           Row() { this.navigationIcon() }.padding({ left: T.NavigationIconPadding })
           if (this.compact && this.hasCompactTitle) {
-            Row() { this.compactTitle() }.height(T.CollapsedHeight).layoutWeight(1)
+            Row() { this.compactTitle() }.height(this.toolbarHeight()).layoutWeight(1)
           } else {
-            Text(this.title).fontSize(F.Headline).fontWeight(600).maxLines(1)
+            Text(this.title).fontSize(this.toolbarTitleSize||F.Headline).fontWeight(600).maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.pang_text_primary'))
               .textAlign(TextAlign.Center).layoutWeight(1).padding({ left: S.Dp8, right: S.Dp8 })
               .opacity(smallTitleOpacity(this.fraction()))
@@ -44,16 +55,17 @@ export struct AdaptiveTopAppBar {
           }
           Row() { this.actions() }.padding({ right: T.ActionIconPadding })
             .constraintSize({ minWidth: T.CollapsedHeight, maxWidth: '45%' }).justifyContent(FlexAlign.End)
-        }.width('100%').height(T.CollapsedHeight)
+        }.width('100%').height(this.toolbarHeight())
         if (!this.wide && !this.compact) {
-          Text(this.title).fontSize(F.LargeTitle).lineHeight(F.LargeTitleLineHeight + 'fp').fontWeight(600)
+          Text(this.title).fontSize(this.capLargeHeading?this.headingLength(F.LargeTitle):F.LargeTitle)
+            .lineHeight(this.capLargeHeading?this.headingLength(F.LargeTitleLineHeight):F.LargeTitleLineHeight+'fp').fontWeight(600)
             .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
             .fontColor($r('app.color.pang_text_primary')).width('100%')
             .padding({ left: this.largeTitleHorizontalPadding, right: this.largeTitleHorizontalPadding,
-              top: T.LargeTitleTopPadding, bottom: T.LargeTitleBottomPadding })
+              top: this.settingsInsets?4:this.tightTitle?0:T.LargeTitleTopPadding, bottom: this.headlineAfterTitle?2:this.settingsInsets?11:this.tightTitle?this.tightTitleBottom:T.LargeTitleBottomPadding })
             .opacity(largeTitleOpacity(this.fraction()))
             .scale({ x: this.scaleFactor(), y: this.scaleFactor(), centerX: '0%', centerY: '100%' })
-            .translate({ y: T.CollapsedHeight - this.expansion * this.fraction() })
+            .translate({ y: this.toolbarHeight() - (this.headlineAfterTitle?6:0) - this.expansion * this.fraction() })
             .onAreaChange((_old, area) => {
               const h = Number(area.height);
               if (h > 0 && this.scrollOffset <= 0 && h !== this.expansion) this.expansion = h;
@@ -61,7 +73,7 @@ export struct AdaptiveTopAppBar {
             .accessibilityLevel(this.fraction() < 1 / 3 ? 'yes' : 'no')
             .hitTestBehavior(HitTestMode.None)
         }
-      }.width('100%').height(T.CollapsedHeight + this.expansion * (1 - this.fraction())).clip(true)
+      }.width('100%').height(this.toolbarHeight() + (this.expansion-(this.headlineAfterTitle?6:0)) * (1 - this.fraction())).clip(true)
       this.bottomContent()
     }.width('100%').overlay(this.line(), {align: Alignment.Bottom})
   }
