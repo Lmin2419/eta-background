@@ -98,5 +98,9 @@
   {
     "file": "media50-gallery-reopen-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media50-browser-submit-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
