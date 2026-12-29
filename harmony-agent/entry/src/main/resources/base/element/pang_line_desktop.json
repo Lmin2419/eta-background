@@ -485,6 +485,14 @@
       "value": "没有后台任务"
     },
     {
+      "name": "desktop_jobs_finished",
+      "value": "%1$d 个已结束"
+    },
+    {
+      "name": "desktop_jobs_running",
+      "value": "%1$d 个在运行"
+    },
+    {
       "name": "desktop_jobs_title",
       "value": "后台任务"
     },
@@ -633,6 +641,18 @@
       "value": "粘贴并连接"
     },
     {
+      "name": "desktop_permission_auto",
+      "value": "自动"
+    },
+    {
+      "name": "desktop_permission_auto_summary",
+      "value": "由电脑判断什么时候问你"
+    },
+    {
+      "name": "desktop_permission_custom",
+      "value": "自定义"
+    },
+    {
       "name": "desktop_permission_dialog_summary",
       "value": "电脑上的 Agent 能做什么、做之前要不要先问你。"
     },
@@ -653,12 +673,32 @@
       "value": "切换到完全访问？"
     },
     {
+      "name": "desktop_permission_full_summary",
+      "value": "不受沙箱限制，也不再询问"
+    },
+    {
+      "name": "desktop_permission_read_only",
+      "value": "只读"
+    },
+    {
+      "name": "desktop_permission_read_only_summary",
+      "value": "只看文件，改动和运行命令前先问你"
+    },
+    {
       "name": "desktop_permission_title",
       "value": "权限"
     },
     {
       "name": "desktop_permission_unavailable",
       "value": "这台电脑没有可切换的权限预设。"
+    },
+    {
+      "name": "desktop_permission_workspace",
+      "value": "可改工作区"
+    },
+    {
+      "name": "desktop_permission_workspace_summary",
+      "value": "可以改工作区里的文件，超出范围先问你"
     },
     {
       "name": "desktop_pin",
@@ -703,6 +743,54 @@
     {
       "name": "desktop_plugin_update_hint",
       "value": "请把电脑上的 dsh-bridge 插件更新到 %1$s 或更高版本：在仓库目录执行 git pull，然后重启 DSH。"
+    },
+    {
+      "name": "desktop_preset_cordis",
+      "value": "创造模式"
+    },
+    {
+      "name": "desktop_preset_cordis_summary",
+      "value": "用对话定制 DSH：让 Agent 编写插件、添加功能"
+    },
+    {
+      "name": "desktop_preset_create",
+      "value": "新建"
+    },
+    {
+      "name": "desktop_preset_default",
+      "value": "%1$s（默认）"
+    },
+    {
+      "name": "desktop_preset_minimal",
+      "value": "极简模式"
+    },
+    {
+      "name": "desktop_preset_minimal_summary",
+      "value": "只有终端和看图，用来测试基本表现"
+    },
+    {
+      "name": "desktop_preset_ptc",
+      "value": "PTC 模式"
+    },
+    {
+      "name": "desktop_preset_ptc_summary",
+      "value": "包含标准模式的全部能力，更适合批量调用工具再整理结果"
+    },
+    {
+      "name": "desktop_preset_standard",
+      "value": "标准模式"
+    },
+    {
+      "name": "desktop_preset_standard_summary",
+      "value": "处理代码、文件和资料，适合大多数任务"
+    },
+    {
+      "name": "desktop_preset_summary",
+      "value": "选这次会话用的 Agent 预设。发出第一条消息后就不能再换。"
+    },
+    {
+      "name": "desktop_preset_title",
+      "value": "新会话"
     },
     {
       "name": "desktop_preview_too_large",

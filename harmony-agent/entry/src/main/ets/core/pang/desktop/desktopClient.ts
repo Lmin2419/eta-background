@@ -15,7 +15,7 @@ import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watch
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 type Frame=DeskFrame;
 import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,addQuestion,validAnswers,questionKey} from './desktopQuestions';
-import {DesktopFailure,desktopFailure} from './desktopFailure';
+import {AgentPreset,DesktopFailure,desktopFailure,presetAction,safeDiagnostic} from './desktopFailure';
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
   seq:number;kind:string;text:string;detail:string;images:string[];
@@ -157,6 +157,7 @@ export class DesktopClient {
   private manual=new Set<string>();
   private followed='';
   private lastSearch='';
+  private roster:AgentPreset[]=[];
   private calls=new Map<string,Pending>();
   private cursor=-1;
   private olderBefore=-1;
@@ -273,7 +274,7 @@ export class DesktopClient {
     this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
     if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
-    this.state.failure=undefined;this.state.searchFailure=undefined;this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
+    this.roster=[];this.state.failure=undefined;this.state.searchFailure=undefined;this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
     for(const call of this.calls.values()){clearTimeout(call.timer);call.done(null);}
     this.calls.clear();
   }
@@ -561,8 +562,20 @@ export class DesktopClient {
     }
     return rows.filter(row=>!row.hidden);
   }
-  async create(workspaceId=''):Promise<string>{
-    const response=await this.mutate('sessions.create',{workspaceId:workspaceId||undefined});
+  async agentPresets():Promise<AgentPreset[]|null>{
+    const generation=this.generation;
+    if(!this.online)return null;
+    if(!this.state.features.includes('presets'))return [];
+    const data=await this.call('presets.list');
+    if(!data||generation!==this.generation||!this.online)return null;
+    this.roster=list(data.presets).filter(p=>!!str(p.id)).map(p=>({id:str(p.id),name:str(p.name)||str(p.id),
+      description:str(p.description),isDefault:p.isDefault===true,broken:typeof p.broken==='string'?safeDiagnostic(p.broken):null}));
+    return this.roster.map(p=>({...p}));
+  }
+  async create(workspaceId='',agentPreset=''):Promise<string>{
+    if(agentPreset&&!this.roster.some(p=>p.id===agentPreset&&p.broken===null))return '';
+    if(!agentPreset&&presetAction(this.roster)!=='default')return '';
+    const response=await this.mutate('sessions.create',{workspaceId:workspaceId||undefined,agentPreset:agentPreset||undefined});
     if(!response)return '';
     const id=str(response.sessionId);
     if(id)void this.refresh();

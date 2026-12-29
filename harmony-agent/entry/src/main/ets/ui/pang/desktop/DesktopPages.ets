@@ -20,6 +20,8 @@ import { DesktopSessionMenu } from './DesktopSessionMenu';
 import { conversationTimeLabel } from '../../../core/eta/conversationDrawer';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
+import { AgentPreset,presetAction } from '../../../core/pang/desktop/desktopFailure';
+import { DesktopPresetDialog } from './DesktopPresetDialog';
 import { DesktopFailureDetails } from './DesktopFailureDetails';
 import { DesktopAskCard } from './DesktopQuestionSheet';
 import { DesktopQuestion,questionKey } from '../../../core/pang/desktop/desktopQuestions';
@@ -47,6 +49,10 @@ export struct DesktopPages {
   @State private showControls:boolean=false;
   @State private openingChildren:boolean=false;
   @State private busySession:boolean=false;
+  @State private presetList:AgentPreset[]=[];
+  @State private showPresets:boolean=false;
+  @State private preparingSession:boolean=false;
+  private targetWorkspace:string='';
   @State private viewport:number=0;
   @State private menuSession:string='';
   @State private showSessionMenu:boolean=false;
@@ -81,6 +87,7 @@ export struct DesktopPages {
         this.desk.items[this.desk.items.length-1]?.seq!==next.items[next.items.length-1]?.seq);
       const changedConnection=this.desk.online!==next.online||this.desk.address!==next.address;
       if(this.desk.address!==next.address)this.showSessionMenu=false;
+      if(changedConnection)this.showPresets=false;
       this.desk=next;
       if(this.name==='DesktopSessions'){
         if(changedConnection&&this.query.trim())this.search(this.query);
@@ -130,9 +137,34 @@ export struct DesktopPages {
     this.forgetDialog.open();
   }
   private open(id:string):void{if(id)this.controller?.openLinePage('DesktopChat',id);}
+  private isVisible():boolean{return this.unsubscribe!==undefined;}
   private async createConversation(workspaceId:string=''):Promise<void>{
-    const id=await this.client()?.create(workspaceId);
-    if(id&&this.unsubscribe&&this.controller?.snapshot().linePages.slice(-1)[0]?.name==='DesktopSessions')this.open(id);
+    if(!this.unsubscribe||this.preparingSession||this.desk.pending||this.showPresets)return;
+    this.preparingSession=true;
+    const presets=await this.client()?.agentPresets();
+    this.preparingSession=false;
+    if(!presets||!this.unsubscribe||!this.desk.online)return;
+    this.targetWorkspace=workspaceId;
+    const action=presetAction(presets);
+    if(action==='repair'){this.notifyUser($r('app.string.desk37_preset'));return;}
+    if(action==='ask'){
+      this.presetList=presets.filter(p=>p.broken===null).sort((a,b)=>Number(b.isDefault)-Number(a.isDefault));
+      this.showPresets=true;return;
+    }
+    await this.createWith('');
+  }
+  private async createWith(preset:string):Promise<void>{
+    if(this.preparingSession||!this.desk.online||!this.unsubscribe)return;
+    this.preparingSession=true;
+    const id=await this.client()?.create(this.targetWorkspace,preset);
+    this.preparingSession=false;
+    this.showPresets=false;
+    if(id&&this.isVisible()&&this.controller?.snapshot().linePages.slice(-1)[0]?.name==='DesktopSessions')this.open(id);
+    else if(!id&&this.isVisible()&&!this.desk.error)this.notifyUser($r('app.string.desk37_preset'));
+  }
+  @Builder private presetsPanel(){
+    DesktopPresetDialog({options:this.presetList,pending:this.preparingSession,close:()=>{this.showPresets=false;},
+      choose:(id:string)=>{void this.createWith(id);}})
   }
   private async send():Promise<void>{
     const text=this.draft;
@@ -208,7 +240,7 @@ export struct DesktopPages {
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
       }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface'))
-        .enabled(!this.desk.pending).id('desktop-create').accessibilityText($r('app.string.desktop_new_session'))
+        .enabled(!this.desk.pending&&!this.preparingSession).id('desktop-create').accessibilityText($r('app.string.desktop_new_session'))
         .onClick(()=>{void this.createConversation();})
     }
     Button(){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
@@ -738,6 +770,7 @@ export struct DesktopPages {
       if(this.name==='DesktopSessions'){
         MiuixScaffoldPage({title:$r('app.string.desktop_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           actions:()=>{this.actions()},content:()=>{this.sessions()}})
+          .bindSheet($$this.showPresets,this.presetsPanel,{height:SheetSize.FIT_CONTENT,showClose:false})
       }else if(this.name==='DesktopSchedules'){
         MiuixScaffoldPage({title:$r('app.string.desktop_schedule_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           actions:()=>{this.scheduleActions()},content:()=>{this.schedulesPage()}})

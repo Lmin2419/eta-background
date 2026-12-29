@@ -485,6 +485,14 @@
       "value": "No background jobs"
     },
     {
+      "name": "desktop_jobs_finished",
+      "value": "Finished: %1$d"
+    },
+    {
+      "name": "desktop_jobs_running",
+      "value": "Running: %1$d"
+    },
+    {
       "name": "desktop_jobs_title",
       "value": "Background jobs"
     },
@@ -633,6 +641,18 @@
       "value": "Paste and connect"
     },
     {
+      "name": "desktop_permission_auto",
+      "value": "Auto"
+    },
+    {
+      "name": "desktop_permission_auto_summary",
+      "value": "The computer decides when to ask"
+    },
+    {
+      "name": "desktop_permission_custom",
+      "value": "Custom"
+    },
+    {
       "name": "desktop_permission_dialog_summary",
       "value": "What the agent on the computer may do without asking you first."
     },
@@ -653,12 +673,32 @@
       "value": "Switch to full access?"
     },
     {
+      "name": "desktop_permission_full_summary",
+      "value": "No sandbox and no confirmations"
+    },
+    {
+      "name": "desktop_permission_read_only",
+      "value": "Read only"
+    },
+    {
+      "name": "desktop_permission_read_only_summary",
+      "value": "Reads files; asks before changing anything or running commands"
+    },
+    {
       "name": "desktop_permission_title",
       "value": "Permissions"
     },
     {
       "name": "desktop_permission_unavailable",
       "value": "This computer has no permission presets to switch."
+    },
+    {
+      "name": "desktop_permission_workspace",
+      "value": "Workspace"
+    },
+    {
+      "name": "desktop_permission_workspace_summary",
+      "value": "Edits files in the workspace; asks before going outside it"
     },
     {
       "name": "desktop_pin",
@@ -703,6 +743,54 @@
     {
       "name": "desktop_plugin_update_hint",
       "value": "Update the dsh-bridge plugin on the computer to %1$s or later: run git pull in the repository, then restart DSH."
+    },
+    {
+      "name": "desktop_preset_cordis",
+      "value": "Creator mode"
+    },
+    {
+      "name": "desktop_preset_cordis_summary",
+      "value": "Customize DSH by conversation: the agent writes plugins that add features"
+    },
+    {
+      "name": "desktop_preset_create",
+      "value": "Create"
+    },
+    {
+      "name": "desktop_preset_default",
+      "value": "%1$s (default)"
+    },
+    {
+      "name": "desktop_preset_minimal",
+      "value": "Minimal mode"
+    },
+    {
+      "name": "desktop_preset_minimal_summary",
+      "value": "Terminal and image reading only; for testing basic performance"
+    },
+    {
+      "name": "desktop_preset_ptc",
+      "value": "PTC mode"
+    },
+    {
+      "name": "desktop_preset_ptc_summary",
+      "value": "Everything in Standard; better for calling tools in batches and summarizing the results"
+    },
+    {
+      "name": "desktop_preset_standard",
+      "value": "Standard mode"
+    },
+    {
+      "name": "desktop_preset_standard_summary",
+      "value": "Code, files and research; fits most tasks"
+    },
+    {
+      "name": "desktop_preset_summary",
+      "value": "Pick the agent preset this session starts with. It cannot be changed after the first message."
+    },
+    {
+      "name": "desktop_preset_title",
+      "value": "New session"
     },
     {
       "name": "desktop_preview_too_large",

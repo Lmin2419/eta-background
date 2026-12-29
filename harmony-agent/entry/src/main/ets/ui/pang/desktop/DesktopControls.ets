@@ -3,6 +3,7 @@ import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaPreferenceGroup, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
+import { permissionName,permissionSummary } from './DesktopPresetDialog';
 import { DesktopModelPicker } from './DesktopModelPicker';
 import { DeskModelState, readCatalog } from '../../../core/pang/desktop/desktopModels';
 import { DesktopUsageDetails } from './DesktopUsageDetails';
@@ -132,8 +133,13 @@ export struct DesktopControls {
       if(!this.controls.permissions.length){this.caption({value:$r('app.string.desktop_permission_unavailable')})}
       ForEach(this.controls.permissions,(option:DeskOption)=>{
         Column({space:S.Sm}){
-          Text(option.name).fontSize(T.Body).fontColor(option.value===this.controls.permission?$r('app.color.pang_accent'):$r('app.color.pang_text_primary'))
-          if(option.description){this.caption({value:option.description})}
+          Text(permissionName(option)).fontSize(T.Body).fontColor(option.value===this.controls.permission?$r('app.color.pang_accent'):$r('app.color.pang_text_primary'))
+          if(option.name&&option.name!==option.value){
+            Text(option.name).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).hitTestBehavior(HitTestMode.None)
+          }
+          if(permissionSummary(option)){
+            Text(permissionSummary(option)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).hitTestBehavior(HitTestMode.None)
+          }
         }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Md).backgroundColor($r('app.color.pang_surface_sunken'))
           .constraintSize({minHeight:S.MinTouchTarget}).accessibilityGroup(true).accessibilityText(option.name)
           .borderRadius(R.Md).enabled(this.ready&&option.value!==this.controls.permission).onClick(()=>this.selectPermission(option.value))
@@ -185,8 +191,13 @@ export struct DesktopControls {
       }
     }
   }
+  private countJobs(active:boolean):number{
+    return this.controls.jobs.filter(item=>(item.status==='running')===active).length;
+  }
   @Builder private jobsSection(){
     this.title($r('app.string.desktop_jobs_title'))
+    if(this.countJobs(true)){this.caption({value:$r('app.string.desktop_jobs_running',this.countJobs(true))})}
+    if(this.countJobs(false)){this.caption({value:$r('app.string.desktop_jobs_finished',this.countJobs(false))})}
     if(!this.controls.jobs.length){this.caption({value:$r('app.string.desktop_jobs_empty')})}
     ForEach(this.controls.jobs,(job:DeskJob)=>{
       Column({space:S.Sm}){
