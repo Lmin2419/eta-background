@@ -46,7 +46,7 @@ export struct EtaSwitch {
   build() {
     if(this.settings){
       // ArkUI adds seven vp above and below the native switch unless an explicit margin is set.
-      Toggle({type:ToggleType.Switch,isOn:this.checked}).width(48).height(28).margin({right:1.5})
+      Toggle({type:ToggleType.Switch,isOn:this.checked}).width(48).height(28).margin({top:0,bottom:0,left:0,right:1.5})
         .responseRegion({x:0,y:-10,width:48,height:48}).enabled(this.isEnabled)
         .selectedColor($r('app.color.pang_success')).switchPointColor(Color.White)
         .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(14)
