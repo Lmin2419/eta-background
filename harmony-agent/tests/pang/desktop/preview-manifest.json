@@ -1,4 +1,5 @@
 [
+  {"file":"desktop-question-sheet.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop-manual-setup.json","page":"pages/FoundationPreview"},
   {"file":"desktop-link-options.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop-session-sheets.json","page":"pages/PangDesktopSchedulesReferencePreview"},

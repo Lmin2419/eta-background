@@ -202,6 +202,21 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   await client.answer(client.snapshot().approvals[0].id,false);
   assert.equal(await denied,'rejected');
   await until(()=>!client.snapshot().approvals.length);
+  const request={agent:{id:'s1',session:{id:'s1'}},wait:{callId:'c1',timed:true},questions:[
+    {id:'fmt',question:'Format?',options:[{label:'PDF'},{label:'Markdown'}]},
+    {id:'parts',question:'Parts?',options:[{label:'done'},{label:'next'}],multiSelect:true}]};
+  const questions=bridge.requestQuestion(request,()=>new Promise((_,reject)=>{
+    request.signal.addEventListener('abort',()=>reject(Error('answered on device')),{once:true});
+  }));
+  await until(()=>client.snapshot().questions.length===1);
+  assert.equal(client.pendingActionCount(),1);
+  const current=client.snapshot().questions[0];
+  const answers=[{id:'fmt',selected:['Markdown']},{id:'parts',selected:['done','next'],custom:'risks'}];
+  assert.equal(await client.answerQuestion({...current,sessionId:'s2'},answers),'closed');
+  assert.equal(await client.answerQuestion(current,answers),'sent');
+  assert.deepEqual(await questions,{answers});
+  await until(()=>client.pendingActionCount()===0);
+  assert.equal(await client.answerQuestion(current,answers),'closed');
   await fixture.verify(client,until);
   reconnected=true;peer.destroy();
   await until(()=>subscriptions.length===2&&client.snapshot().online);

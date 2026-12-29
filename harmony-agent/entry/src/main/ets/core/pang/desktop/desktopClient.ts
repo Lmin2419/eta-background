@@ -14,6 +14,7 @@ import { ChildSession, childSessions, DisplayTool, describeTool, hiddenTrigger, 
 import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession } from './desktopReminders';
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 type Frame=DeskFrame;
+import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,addQuestion,validAnswers,questionKey} from './desktopQuestions';
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
   seq:number;kind:string;text:string;detail:string;images:string[];
@@ -49,11 +50,11 @@ export interface DeskState extends DeskModelState {
   schedules:DeskSchedule[];scheduleReady:boolean;scheduleFailed:boolean;workPaths:string[];requestError:string;
   usage:DeskUsage;controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
   sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
-  queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
+  queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;questions:DesktopQuestion[];approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
   return {prefs:linkPrefs(),hasChildren:false,compact:false,catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
-    running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
+    running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',questions:[],approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
   notices?:DesktopNoticePort;
@@ -168,15 +169,15 @@ export class DesktopClient {
   private reminders:DesktopReminders;
   private publishing:Promise<void>=Promise.resolve();
   private linkSetting=false;
-  private asked=new Set<string>();
+  pendingActionCount():number{return this.state.approvals.length+this.state.questions.length;}
   constructor(private ports:DesktopPorts){
     this.reminders=new DesktopReminders(ports.notices,prefs=>{this.state.prefs=prefs;this.emit();});
   }
   get online():boolean{return this.state.online;}
   snapshot():DeskState{
     const s=this.state;
-    return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)})),
-      approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
+    return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)||s.questions.some(q=>q.sessionId===x.id)})),
+      questions:s.questions.filter(q=>q.sessionId===s.sessionId),approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
   }
   observe(listener:()=>void):()=>void{
     this.listeners.add(listener);listener();
@@ -204,7 +205,7 @@ export class DesktopClient {
       if(option==='enabled'){
         if(on)this.reconnect();
         else{
-          this.stop();this.state.error='';this.state.requestError='';this.asked.clear();this.emit();
+          this.stop();this.state.error='';this.state.requestError='';this.emit();
         }
       }else if(this.online&&option==='quiet')this.connection(true);
       else if(this.online&&option==='showStatus')this.connection(on);
@@ -268,7 +269,7 @@ export class DesktopClient {
     this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
     if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
-    this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];
+    this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
     for(const call of this.calls.values()){clearTimeout(call.timer);call.done(null);}
     this.calls.clear();
   }
@@ -363,7 +364,11 @@ export class DesktopClient {
     this.pulse();
     void this.loadCatalog(version);
     if(this.state.features.includes('schedule'))void this.schedules();
-    this.asked.clear();
+    this.state.questions=[];
+    for(const frame of list(data.questions)){
+      const pending=activeQuestion(frame);
+      if(pending)this.state.questions=addQuestion(this.state.questions,pending);
+    }
     this.state.approvals=list(data.approvals).map(approval).filter(a=>a.id&&a.sessionId);
     this.readingEnabled=this.state.features.includes('reading');
     this.applyReading(list(data.reading),true);
@@ -482,7 +487,7 @@ export class DesktopClient {
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
     const child=this.children.get(id);if(id&&!child)this.children.clear();
-    this.state={...old,child,hasChildren:false,compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
+    this.state={...old,questions:old.questions.filter(q=>!!q.questionId),child,hasChildren:false,compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
       queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
@@ -768,6 +773,22 @@ export class DesktopClient {
     }
     if(this.state.sessionId)await this.mutate('sessions.cancel',{sessionId:this.state.sessionId});
   }
+  async answerQuestion(target:DesktopQuestion,answers:DesktopAnswer[]):Promise<QuestionResult>{
+    const selected=this.selected,version=this.generation,s=this.state,key=questionKey(target);
+    const current=s.questions.find(q=>q.sessionId===s.sessionId&&questionKey(q)===key);
+    if(!current||JSON.stringify(current)!==JSON.stringify(target))return 'closed';
+    if(!this.can('questions')||s.pending||!validAnswers(current,answers))return 'error';
+    const reply=answers.map(a=>({id:a.id,selected:a.selected.slice(),custom:a.custom?.trim()||undefined}));
+    s.pending=true;s.error='';s.requestError='';this.emit();
+    const response=current.questionId?
+      await this.call('question.answer',{questionId:current.questionId,answers:reply}):
+      await this.call('question.reply',{sessionId:current.sessionId,callId:current.callId,answers:reply});
+    if(version!==this.generation||selected!==this.selected||this.state!==s)return 'closed';
+    s.pending=false;
+    if(response&&typeof response.accepted==='boolean')s.questions=s.questions.filter(q=>questionKey(q)!==key);
+    this.emit();
+    return response?.accepted===true?'sent':response?.accepted===false?'closed':'error';
+  }
   async answer(id:string,allow:boolean):Promise<void>{
     if(!this.state.approvals.some(a=>a.sessionId===this.state.sessionId&&a.id===id))return;
     const response=await this.mutate('approval.answer',{approvalId:id,outcome:allow?'allowed-once':'rejected'});
@@ -828,13 +849,14 @@ export class DesktopClient {
     const visible=this.foregrounded?this.followed:'';
     if(frame.t==='turn')void this.reminders.event(frame,visible);
     if(frame.t==='question'){
-      const q=object(frame.question),key=str(q.id);
-      if(key&&!this.asked.has(key)){
-        this.asked.add(key);
+      const q=activeQuestion(object(frame.question));
+      if(q&&!s.questions.some(item=>item.questionId===q.questionId)){
+        s.questions=addQuestion(s.questions,q);
         void this.reminders.event({t:'question',sessionId:q.sessionId},visible);
       }
     }
-    if(frame.t==='question-done')this.asked.delete(str(frame.questionId));
+    if(frame.t==='question-done'&&str(frame.questionId))s.questions=s.questions.filter(q=>q.questionId!==frame.questionId);
+    if(frame.t==='session-removed')s.questions=s.questions.filter(q=>q.sessionId!==id);
     if(frame.t==='approval'){
       const next=approval(object(frame.approval));
       if(next.id&&next.sessionId&&!s.approvals.some(a=>a.id===next.id)){
@@ -858,6 +880,7 @@ export class DesktopClient {
     if(current&&this.followed===id){
       if(frame.t==='snapshot'&&(!frame.resumed||seq(frame.cursor)>=this.cursor)){
         s.model=modelSelection(frame.model)||s.model;
+        s.questions=projectQuestions(s.questions,id,frame.questions);
         s.controls=projectControls(s.controls,frame);s.usage=usageProjection(s.usage,frame);
         this.acknowledge(id);
         if(!frame.resumed){s.items=[];this.history(frame);}
@@ -875,6 +898,7 @@ export class DesktopClient {
       if(frame.t==='projection'&&Array.isArray(frame.queue))this.updateQueue(frame);
       if(frame.t==='status'&&!s.running)this.updateQueue(frame);
       if(frame.t==='projection'){
+        s.questions=projectQuestions(s.questions,id,frame.questions);
         s.usage=usageProjection(s.usage,frame);
         if('model' in frame)s.model=modelSelection(frame.model)||s.model;
       }

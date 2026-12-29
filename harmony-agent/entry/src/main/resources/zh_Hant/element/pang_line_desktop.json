@@ -53,6 +53,18 @@
       "value": "封存"
     },
     {
+      "name": "desktop_ask_banner",
+      "value": "有 %1$d 個問題需要你回答"
+    },
+    {
+      "name": "desktop_ask_banner_plan",
+      "value": "有計畫等你審閱"
+    },
+    {
+      "name": "desktop_ask_open",
+      "value": "回答"
+    },
+    {
       "name": "desktop_attachment",
       "value": "附件"
     },
@@ -601,6 +613,14 @@
       "value": "已置頂"
     },
     {
+      "name": "desktop_plan_approve",
+      "value": "批准"
+    },
+    {
+      "name": "desktop_plan_feedback",
+      "value": "修改意見（選填）"
+    },
+    {
       "name": "desktop_plan_mode",
       "value": "計畫模式"
     },
@@ -613,12 +633,52 @@
       "value": "從下一步起生效"
     },
     {
+      "name": "desktop_plan_review_open",
+      "value": "審閱計畫"
+    },
+    {
+      "name": "desktop_plan_review_title",
+      "value": "審閱計畫"
+    },
+    {
+      "name": "desktop_plan_revise",
+      "value": "退回修改"
+    },
+    {
       "name": "desktop_plugin_update_hint",
       "value": "請把電腦上的 dsh-bridge 插件更新到 %1$s 或更高版本：在倉庫目錄執行 git pull，然後重啟 DSH。"
     },
     {
       "name": "desktop_preview_too_large",
       "value": "檔案太大，手機上沒法預覽，請在電腦上打開。"
+    },
+    {
+      "name": "desktop_question_answer",
+      "value": "你的回答"
+    },
+    {
+      "name": "desktop_question_closed",
+      "value": "這個問題已在別處回答或已結束"
+    },
+    {
+      "name": "desktop_question_later",
+      "value": "PANG 已先繼續工作，你的回答會作為一則新訊息送達。"
+    },
+    {
+      "name": "desktop_question_later_button",
+      "value": "稍後"
+    },
+    {
+      "name": "desktop_question_other",
+      "value": "其他（選填）"
+    },
+    {
+      "name": "desktop_question_submit",
+      "value": "傳送回答"
+    },
+    {
+      "name": "desktop_question_title",
+      "value": "PANG 在等你回答"
     },
     {
       "name": "desktop_refresh",
