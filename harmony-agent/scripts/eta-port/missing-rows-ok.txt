@@ -80,3 +80,6 @@ eta_engine_not_ready 安卓 vdrive 控制引擎状态，45 号排除操作手机
 eta_task_paused_user 接管安卓应用后台屏时 AgentExecutionService 暂停；45 号排除手机控制。
 eta_task_return 将安卓后台屏交回自动操作引擎；原生鸿蒙没有 TaskPreviewRegistry 手机后台屏。
 eta_task_handle 介入安卓 targetPackage 的操作任务；原生鸿蒙不接管其他应用的屏幕。
+
+# ChatHubTab.kt 与 PangHome.kt 共用宽屏输入提示。窄屏仍沿用 layout_home_short_prompt。
+hub_compose_hint 鸿蒙用 pang_chat_home_prompt 提示提问、查资料；45 号排除代操作手机，不向用户承诺该能力。
