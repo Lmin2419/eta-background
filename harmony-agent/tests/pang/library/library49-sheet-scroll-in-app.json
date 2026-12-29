@@ -18,6 +18,15 @@
     {"expect":{"text":"weather.example","within":{"id":"message-source-16"}}},
     {"screenshot":"LastSource"},
     {"tap":{"id":"message-sources-close"},"settle":1.3},
-    {"expectMissing":{"id":"message-source-16"}}
+    {"expectMissing":{"id":"message-source-16"}},
+  {"restart":true,"only":"device"},
+  {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
+  {"tap":{"a11y":"会话历史"},"settle":1.5,"only":"device"},
+  {"waitFor":{"text":"many-sources-49","within":{"id":"pang-sidebar-list"}},"timeout":20,"only":"device"},
+  {"tap":{"text":"many-sources-49","within":{"id":"pang-sidebar-list"}},"settle":1.5,"only":"device"},
+  {"waitFor":{"id":"message-sources","text":"16 个来源"},"timeout":45,"only":"device"},
+  {"expectMissing":{"id":"citation-open"},"only":"device"},
+  {"expectMissing":{"id":"message-sources-close"},"only":"device"},
+  {"screenshot":"ColdSourceNumbers","only":"device"}
   ]
 }
