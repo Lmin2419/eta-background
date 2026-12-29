@@ -29,7 +29,7 @@ LINE_PAGES = {
     "media": ("pages/PangSelectedPngPreview", "pages/PangSpeechRecoveryPreview"),
     "tasks": ("pages/PangPersonalRemindersPreview",),
     "tools": ("pages/PangMcpSavedPreview",),
-    "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview", "pages/PangDesktopLinkedPreview"),
+    "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview", "pages/PangDesktopLinkedPreview", "pages/PangDesktopSchedulesReferencePreview"),
     "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview", "pages/PangCharacterGridPreview", "pages/PangMemorySeededLifecyclePreview", "pages/PangProjectHubArchivePreview", "pages/PangMemoryInAppPreview"),
 }
 
