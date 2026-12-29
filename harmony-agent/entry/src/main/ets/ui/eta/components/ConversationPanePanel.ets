@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ConversationPanePanel.kt,
 // ui/app/AgentAppRoot.kt (rename/delete dialogs) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { PaneGroupPicker, PaneGroupDialog } from '../../pang/chat/ConversationGroupDialogs';
 import { ConversationSelectionControls } from '../../pang/chat/ConversationSelectionControls';
 import { ConversationChangeResult } from '../../../core/pang/chat/conversationManagement';
 import { ownsPaneMutation } from '../../../core/eta/etaShellNavigation';
@@ -80,6 +81,22 @@ struct ConversationPaneRow {
   @Prop busy:boolean=false;
   @Prop quick:boolean=false;
   controller:FoundationController|undefined=undefined;
+  private createDialog?:CustomDialogController;
+  private createGroup():void{
+    const owner=this.controller,ids=[this.item.id];
+    if(!owner||!ids.length)return;
+    this.moving=false;
+    this.createDialog=new CustomDialogController({builder:PaneGroupDialog({owner,ids}),
+      customStyle:true,onDidDisappear:()=>{this.createDialog=undefined;}});
+    this.createDialog.open();
+  }
+  @State private moving:boolean=false;
+  aboutToDisappear():void{this.createDialog?.close();}
+  @Builder private picker(){
+    Scroll(){
+      PaneGroupPicker({owner:this.controller,ids:[this.item.id],close:()=>{this.moving=false;},create:()=>this.createGroup()})
+    }.width('100%').padding({top:S.Dp16,bottom:S.Dp24})
+  }
   private confirmMarkdown():void{
     const id=this.item.id,title=this.item.title||this.item.preview;
     const owner=this.controller;
@@ -102,6 +119,8 @@ struct ConversationPaneRow {
     MenuItem({content:this.item.isArchived?$r('app.string.pang_conversation_restore'):$r('app.string.pang_conversation_archive')}).enabled(!this.item.isActiveRun&&!this.busy).onClick(()=>{void this.controller?.setConversationListFlag(this.item.id,'archived',!this.item.isArchived);})
     MenuItem({content:$r('app.string.action_rename'),startIcon:$r('app.media.ic_rounded_edit')}).id('eta-conversation-menu-rename').onClick(()=>this.controller?.requestPaneMutation(this.item.id,'rename'))
     MenuItem({content:this.controller?.canExportConversation()?$r('app.string.pang_markdown_export_title'):$r('app.string.pang_markdown_export_unavailable'),startIcon:$r('app.media.ic_rounded_download')}).enabled(Boolean(this.controller?.canExportConversation())&&!this.busy).onClick(()=>{this.confirmMarkdown();})
+    MenuItem({content:$r('app.string.eta_move_to_group')}).id('pane-move-row').enabled(!this.item.isActiveRun&&!this.busy)
+      .onClick(()=>{this.moving=true;})
     MenuItem({content:$r('app.string.conversation_select_multiple'),startIcon:$r('app.media.ic_rounded_checklist')})
       .id('pane-select-multiple').onClick(()=>this.controller?.selectPaneRows([this.item.id],!!this.item.isArchived))
     MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')}).id('eta-conversation-menu-delete').contentFontColor($r('app.color.miuix_error')).onClick(()=>this.controller?.requestPaneMutation(this.item.id,'delete'))
@@ -119,6 +138,7 @@ struct ConversationPaneRow {
     }
   }.width('100%').constraintSize({minHeight:this.quick?S.Dp48:M.RowMinHeight}).padding({left:this.quick?S.Dp12:M.RowHorizontalPadding,right:this.quick?S.Dp12:M.RowHorizontalPadding,top:this.quick?S.Dp10:M.RowVerticalPadding,bottom:this.quick?S.Dp10:M.RowVerticalPadding})
     .id('eta-conversation-row-'+this.item.id)
+    .bindSheet($$this.moving,this.picker(),{height:SheetSize.FIT_CONTENT,showClose:false})
     // The platform reads the row description separately from its spoken label.
     .accessibilityLevel('yes').accessibilityDescription(this.item.title.trim()||this.item.preview)
     .accessibilityText((this.item.title.trim()||this.item.preview)+(this.item.runStatus?' '+this.item.runStatus:''))

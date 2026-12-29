@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { ConversationSummary } from '../../../core/conversations';
-import { LocalProject } from '../../../core/eta/presentation/localProjects';
+import { PaneGroupPicker, PaneGroupDialog } from './ConversationGroupDialogs';
 import { ConversationChange, ConversationChangeResult } from '../../../core/pang/chat/conversationManagement';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaTextButton } from '../../eta/components/EtaControls';
@@ -77,8 +77,17 @@ export struct ConversationSelectionControls {
     if(rename)this.controller?.requestPaneMutation(id,'rename');
     else void this.controller?.exportConversation(id);
   }
+  private createDialog?:CustomDialogController;
+  private createGroup():void{
+    const owner=this.controller,ids=this.ids().slice();
+    if(!owner||!ids.length)return;
+    this.more=false;
+    this.createDialog=new CustomDialogController({builder:PaneGroupDialog({owner,ids}),
+      customStyle:true,onDidDisappear:()=>{this.createDialog=undefined;}});
+    this.createDialog.open();
+  }
   private deleteDialog?:CustomDialogController;
-  aboutToDisappear():void{this.deleteDialog?.close();}
+  aboutToDisappear():void{this.createDialog?.close();this.deleteDialog?.close();}
   private confirmDelete():void{
     const ids=this.ids().slice(),owner=this.controller;
     if(!ids.length||!owner||this.state.busy)return;
@@ -92,10 +101,7 @@ export struct ConversationSelectionControls {
       Column({space:S.Dp8}){
         if(this.groups){
           EtaTextButton({text:$r('app.string.action_back'),onAction:()=>{this.groups=false;}})
-          ForEach(this.controller?.ports.chats.projectChoices()||[],(group:LocalProject)=>{
-            EtaTextButton({fill:true,text:group.name,onAction:()=>this.change('move',group.id)})
-          },(group:LocalProject)=>group.id)
-          EtaTextButton({fill:true,text:$r('app.string.eta_remove_from_group'),onAction:()=>this.change('move',null)})
+          PaneGroupPicker({owner:this.controller,ids:this.ids(),close:()=>{this.more=false;},create:()=>this.createGroup()})
         }else{
           EtaTextButton({controlId:'pane-selection-pin',fill:true,text:this.pinned()?$r('app.string.eta_unpin'):$r('app.string.eta_pin'),
             isEnabled:!this.state.paneArchived,onAction:()=>this.change(this.pinned()?'unpin':'pin')})

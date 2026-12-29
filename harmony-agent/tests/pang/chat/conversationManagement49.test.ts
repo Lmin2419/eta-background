@@ -108,3 +108,53 @@ test('project folding survives reopening and does not hide a pin, filtered resul
     assert.deepEqual(historySections(groups,'',false,opened.projectChoices(),context).sections[1].items.map(c=>c.id),['b']);
   }finally{sql.close();}
 });
+
+import {groupNameError} from '../../../entry/src/main/ets/core/eta/presentation/localProjects';
+test('group picker accepts twenty Unicode code points, rejects stale moves and keeps commits atomic',async()=>{
+  const sql=new SqliteConversationConnection();
+  try{
+    const repo=fixture(sql);await repo.load();
+    const existing=await repo.createLocalProject('Home','guide','file://docs/Projects/Garden');
+    await repo.toggleProjectCollapsed(existing);
+    assert.equal(groupNameError(repo.projectChoices(),' '),'empty');
+    assert.equal(groupNameError(repo.projectChoices(),' HOME '),'duplicate');
+    assert.equal(groupNameError(repo.projectChoices(),' HOME ',existing),'');
+    assert.equal(groupNameError([],'🪴'.repeat(20)),'');
+    assert.equal(groupNameError([],'🪴'.repeat(21)),'long');
+    await assert.rejects(repo.savePaneGroup('home',null,['b'],()=>false));
+    await assert.rejects(repo.savePaneGroup('Team',null,['a','missing'],()=>false));
+    await assert.rejects(repo.savePaneGroup('Team',null,['a','b'],id=>id==='b'));
+    sql.failCommit=true;
+    await assert.rejects(repo.savePaneGroup('Team',null,['a','b'],()=>false));
+    sql.failCommit=false;
+    assert.equal(repo.get('a')?.projectId,undefined);assert.equal(repo.projectChoices().length,1);
+    await repo.savePaneGroup(' Team ',null,['a','b','b'],()=>false);
+    await repo.savePaneGroup('Office',existing,[],()=>false);
+    const resumed=fixture(sql);await resumed.load();
+    assert.equal(resumed.projectFor(existing)?.name,'Office');
+    assert.equal(resumed.projectFor(existing)?.directory,'file://docs/Projects/Garden');
+    assert.equal(resumed.projectFor(existing)?.instructions,'guide');assert.equal(resumed.projectFor(existing)?.collapsed,true);
+    const team=resumed.projectChoices()[1];assert.equal(team.name,'Team');
+    assert.equal(resumed.get('a')?.projectId,team.id);assert.equal(resumed.get('b')?.projectId,team.id);
+    assert.equal(resumed.get('c')?.projectId,undefined);
+    assert.equal(resumed.groupDeletionTarget(team.id)?.count,2);
+  }finally{sql.close();}
+});
+test('history group menu opens only the chosen project, keeps membership on cancellation, and starts a local draft',async()=>{
+  const c=previewController();await c.initialize();
+  const chats=c.ports.chats;
+  const first=await chats.createLocalProject('First');
+  const second=await chats.createLocalProject('Second');
+  const target=chats.groupDeletionTarget(first)!;
+  assert.equal(await c.removePaneGroup(target),false);
+  c.drawer(true);assert.equal(c.openHistory(),true);
+  assert.equal(await c.reorderPaneGroup(chats.groupOrderTarget(second)!,-1),true);
+  assert.deepEqual(chats.projectChoices().map(p=>p.id),[second,first]);
+  c.editPaneGroup(second);assert.equal(c.snapshot().screen,'projects');assert.equal(c.takeProjectEditor(),second);
+  assert.equal(c.takeProjectEditor(),'');c.navigate('chat');c.drawer(true);assert.equal(c.openHistory(),true);
+  assert.equal(await c.removePaneGroup(target),true);assert.equal(chats.projectFor(first),undefined);
+  assert.equal(await c.startPaneGroupChat(second),true);
+  assert.equal(c.snapshot().screen,'chat');assert.equal(c.snapshot().localPanel,null);
+  assert.equal(chats.get(chats.selectedId)?.projectId,second);
+  assert.equal(chats.get(chats.selectedId)?.turns.length,0);
+});

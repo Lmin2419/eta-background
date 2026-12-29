@@ -1,0 +1,438 @@
+{
+  "name": "chat49-groups",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "alpha49"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "alpha49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-new"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "beta49"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "alpha49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "beta49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "sidebar-two-local-chats"
+    },
+    {
+      "longPress": {
+        "text": "alpha49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "id": "pane-select-multiple"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-select-multiple"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pane-selection-count",
+        "text": "已选 1 个"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-selection-all"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pane-selection-count",
+        "text": "已选 2 个"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "both-selected"
+    },
+    {
+      "tap": {
+        "id": "pane-selection-more"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "text": "仅单选时可用"
+      }
+    },
+    {
+      "tap": {
+        "id": "pane-selection-move"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-create"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pane-group-create"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-name"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pane-group-confirm"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "text": "请输入分组名"
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "blank-name-validation"
+    },
+    {
+      "tap": {
+        "id": "pane-group-name"
+      },
+      "settle": 1.3
+    },
+    {
+      "type": "team49"
+    },
+    {
+      "waitFor": {
+        "text": "team49"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pane-group-confirm"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-view-all"
+      },
+      "timeout": 16
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-view-all"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "text": "team49 · 2"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "text": "alpha49"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "text": "beta49"
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "moved-both"
+    },
+    {
+      "longPress": {
+        "text": "team49 · 2"
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-rename"
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "group-options"
+    },
+    {
+      "tap": {
+        "id": "pane-group-rename"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-name"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "text": "team49"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pane-group-cancel"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "text": "team49 · 2"
+      },
+      "timeout": 16
+    },
+    {
+      "longPress": {
+        "text": "team49 · 2"
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-remove"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pane-group-remove"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "text": "删除分组后，里面的 2 个会话会回到列表，不会被删除"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pane-group-cancel"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "text": "team49 · 2"
+      },
+      "timeout": 16
+    },
+    {
+      "longPress": {
+        "text": "team49 · 2"
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-remove"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pane-group-remove"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "text": "删除分组后，里面的 2 个会话会回到列表，不会被删除"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pane-group-confirm"
+      },
+      "settle": 1.3
+    },
+    {
+      "expectMissing": {
+        "text": "team49 · 2"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "alpha49"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "text": "beta49"
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "ungrouped-after-delete"
+    }
+  ]
+}

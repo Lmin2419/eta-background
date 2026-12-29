@@ -1,5 +1,5 @@
 import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, TrashedConversation,
-  changeConversations, trashConversations, updateTrash, separateTrash } from './pang/chat/conversationManagement';
+  durableChatRows, changeConversations, trashConversations, updateTrash, separateTrash } from './pang/chat/conversationManagement';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentContextSession.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { copyTurnView, requestPreview } from './eta/storage/runtimeMessagePages';
@@ -8,7 +8,7 @@ import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restored
 import { encodeContextSnapshot } from './eta/context/agentContextSession';
 import { AgentContextSnapshot, SystemNoticeCode } from './eta/model/conversation';
 import { projectUri } from './pang/library/projectDirectory';
-import { LocalProject, LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, localProjectDeletionTarget, sameLocalProjectDeletionTarget, localProjectOrderTarget, sameLocalProjectOrderTarget, projectOrderAfterMove, parseLocalProjects, validLocalProjectName, validProjectInstructions } from './eta/presentation/localProjects';
+import { LocalProject, groupNameError, LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, localProjectDeletionTarget, sameLocalProjectDeletionTarget, localProjectOrderTarget, sameLocalProjectOrderTarget, projectOrderAfterMove, parseLocalProjects, validLocalProjectName, validProjectInstructions } from './eta/presentation/localProjects';
 import { localConversationTitle } from './eta/presentation/localConversationTitle';
 import { CharacterStory, parseStory } from './pang/library/story';
 import { DataGate } from './dataGate';
@@ -432,6 +432,30 @@ export class ConversationRepository {
   }
   projectChoices():LocalProject[]{return this.state.projects?.map(p=>({...p}))||[];}
   projectFor(id:string):LocalProject|undefined{const p=this.state.projects?.find(p=>p.id===id);return p?{...p}:undefined;}
+  groupDeletionTarget(id:string):LocalProjectDeletionTarget|null{return localProjectDeletionTarget(this.state,id);}
+  groupOrderTarget(id:string):LocalProjectOrderTarget|null{return localProjectOrderTarget(this.state,id);}
+  /** Commit creation and all requested moves together. A lost target never leaves an empty new group. */
+  async savePaneGroup(name:string,projectId:string|null,ids:readonly string[],blocked:(id:string)=>boolean):Promise<void>{
+    const targets=Array.from(new Set(ids));
+    await this.queue(async()=>{
+      this.requireLoaded();
+      const next=this.edit(),groups=next.projects||[],now=time(this.now());
+      if(groupNameError(groups,name,projectId??undefined))throw Error('分组名称无效');
+      if(projectId!==null){
+        const group=groups.find(p=>p.id===projectId);
+        if(!group||targets.length)throw Error('分组已变化，请重试');
+        if(group.name===name.trim())return;
+        group.name=name.trim();group.updatedAt=now;
+      }else{
+        const id=this.id();
+        if(typeof id!=='string'||!id||id.length>128||groups.some(p=>p.id===id)||durableChatRows(next).some(c=>c.id===id))throw Error('无法分配项目标记');
+        next.projects=[...groups,{id,name:name.trim(),createdAt:now,updatedAt:now}];
+        const result=changeConversations(next,targets,'move',now,blocked,id);
+        if(result.ids.length!==targets.length)throw Error('会话已变化，请重试');
+      }
+      await this.commit(next);
+    });
+  }
   async createLocalProject(name:string,guidance='',uri=''):Promise<string>{
     return this.queue(async()=>{
       this.requireLoaded();const next=this.edit(),title=validLocalProjectName(name);

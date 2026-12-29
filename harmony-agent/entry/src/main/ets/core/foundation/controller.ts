@@ -1,6 +1,7 @@
 import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, TRASH_RETENTION_MS } from '../pang/chat/conversationManagement';
 import { ChatFindSession,ChatFindView } from '../pang/chat/chatFind';
-import { ProjectDirectory } from '../pang/library/projectDirectory';
+import { LocalProjectDeletionTarget,LocalProjectOrderTarget,LocalProjectMoveDirection } from '../eta/presentation/localProjects';
+import { ProjectDirectory, editProjectDirectory } from '../pang/library/projectDirectory';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
@@ -471,6 +472,26 @@ export class FoundationController {
     if(!this.ready||!this.ports.paneDate)return [];const context=this.ports.paneDate();
     const values:ConversationSummaryUi[]=summaries.map(c=>({id:c.id,projectId:c.projectId,title:c.title,preview:c.preview,updatedAtMillis:c.updatedAt,timeLabel:conversationTimeLabel(c.updatedAt,context),isActiveRun:this.runtime.active(c.id),runStatus:this.runtime.active(c.id)?this.runtime.activity(c.id)?.phase||null:null,isPinned:Boolean(c.pinned),isArchived:Boolean(c.archived)}));
     return groupForDrawer(values,context);
+  }
+  async savePaneGroup(name:string,groupId:string|null,ids:readonly string[]):Promise<boolean>{
+    if(!this.localPanelAllowed())return false;
+    return this.action(async()=>{
+      await this.ports.chats.savePaneGroup(name,groupId,ids,id=>this.runtime.active(id)||this.queuedHandoffs.has(id));
+      if(groupId===null)this.paneSelection=[];
+      this.inputVersion++;
+    });
+  }
+  async removePaneGroup(target:LocalProjectDeletionTarget):Promise<boolean>{
+    if(!this.localPanelAllowed()||this.navigation.localPanel?.kind!=='history')return false;
+    return this.action(async()=>{
+      await editProjectDirectory(this.ports.chats,this.ports.projectDirectory,target.id,'',
+        ()=>this.ports.chats.deleteLocalProject(target,true));
+      this.inputVersion++;
+    });
+  }
+  async reorderPaneGroup(target:LocalProjectOrderTarget,direction:LocalProjectMoveDirection):Promise<boolean>{
+    if(!this.localPanelAllowed()||this.navigation.localPanel?.kind!=='history')return false;
+    return this.action(()=>this.ports.chats.reorderLocalProject(target,direction));
   }
   async togglePaneGroup(id:string):Promise<boolean>{
     return this.action(()=>this.ports.chats.toggleProjectCollapsed(id));
@@ -1082,6 +1103,16 @@ export class FoundationController {
       if(this.navigation.localPanel)this.search='';this.inputVersion++; this.navigation.push('chat');
     });
   }
+  private requestedPaneProject='';
+  editPaneGroup(id:string):void{
+    if(!this.localPanelAllowed()||this.navigation.localPanel?.kind!=='history'||!this.ports.chats.projectFor(id))return;
+    this.requestedPaneProject=id;this.navigate('projects');
+    if(this.navigation.screen!=='projects')this.requestedPaneProject='';
+  }
+  async startPaneGroupChat(id:string):Promise<boolean>{
+    if(!this.localPanelAllowed()||this.navigation.localPanel?.kind!=='history'||!this.ports.chats.projectFor(id))return false;
+    return this.createGroupChat(id);
+  }
   private requestedProject='';
   editChatProject(id:string):void{
     if(this.navigation.screen!=='chat'||!id||this.ports.chats.get(this.ports.chats.selectedId)?.projectId!==id||
@@ -1090,13 +1121,18 @@ export class FoundationController {
     if(this.navigation.screen==='chat')this.requestedProject='';
   }
   takeProjectEditor():string{
+    const fromHistory=this.requestedPaneProject;this.requestedPaneProject='';
     const id=this.requestedProject;this.requestedProject='';
+    if(fromHistory&&this.navigation.screen==='projects'&&this.ports.chats.projectFor(fromHistory))return fromHistory;
     return this.navigation.screen==='projects'&&this.ports.chats.get(this.ports.chats.selectedId)?.projectId===id?id:'';
   }
   /** User tapped the compose icon on one local project. Only create a blank local draft; never send. */
   async newConversationInLocalProject(projectId:string):Promise<boolean>{
     if(!this.localPanelAllowed()||this.navigation.screen!=='projects'||this.navigation.localPanel||this.navigation.sheet!=='none'||this.navigation.linePages.size)return false;
     if(!this.ports.chats.projectFor(projectId))return false;
+    return this.createGroupChat(projectId);
+  }
+  private async createGroupChat(projectId:string):Promise<boolean>{
     let selected='';
     const ok=await this.action(async()=>{
       const choice=this.selection(),existing=this.ports.chats.get(this.ports.chats.selectedId);

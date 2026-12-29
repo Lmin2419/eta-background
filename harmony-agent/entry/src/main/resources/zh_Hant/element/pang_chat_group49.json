@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "eta_group_name",
+      "value": "分組名"
+    },
+    {
+      "name": "eta_group_name_duplicate",
+      "value": "已存在同名分組"
+    },
+    {
+      "name": "eta_group_name_empty",
+      "value": "請輸入分組名"
+    },
+    {
+      "name": "eta_group_name_long",
+      "value": "分組名最多 20 個字"
+    },
+    {
+      "name": "eta_new_group",
+      "value": "新增分組"
+    },
+    {
+      "name": "eta_rename_group",
+      "value": "重新命名分組"
+    }
+  ]
+}

@@ -43,6 +43,16 @@ export function projectOrderAfterMove(target:LocalProjectOrderTarget,direction:L
   const neighbour=order[destination];order[destination]=order[index];order[index]=neighbour;return order;
 }
 
+/** AgentAppState.groupNameError counts Unicode code points, including supplementary ideographs. */
+export type GroupNameError='empty'|'long'|'duplicate'|'invalid'|'';
+export function groupNameError(projects:readonly LocalProject[],name:string,id?:string):GroupNameError{
+  const clean=name.trim();
+  if(!clean)return 'empty';
+  if(Array.from(clean).length>20)return 'long';
+  if(projects.some(group=>group.id!==id&&group.name.toLowerCase()===clean.toLowerCase()))return 'duplicate';
+  try{validLocalProjectName(clean);}catch{return 'invalid';}
+  return '';
+}
 export function validLocalProjectName(name: string): string {
   const trimmed = name.trim();
   if (!trimmed || trimmed.length > 80 || /[\u0000-\u001f\u007f]/.test(trimmed)) throw Error('项目名称须为 1 至 80 个字符');

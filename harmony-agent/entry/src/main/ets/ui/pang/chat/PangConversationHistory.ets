@@ -1,7 +1,7 @@
 // Ported from ChatHubTab.kt:143 and ConversationPanePanel.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
-import { LocalProject } from '../../../core/eta/presentation/localProjects';
+import { PaneGroupHeader } from './ConversationGroupDialogs';
 import { TrashRow } from '../../../core/pang/chat/conversationManagement';
 import { PaneDeleteDialog } from './ConversationSelectionControls';
 import { EtaTextButton } from '../../eta/components/EtaControls';
@@ -81,17 +81,6 @@ export struct PangConversationHistory {
         }.width('100%').flexShrink(1).scrollBar(BarState.Auto)
       }
     }.width('100%').id('pane-trash-sheet').padding(E.Dp16).enabled(!this.changingTrash)
-  }
-  @Builder private projectHeader(group:LocalProject,count:number){
-    Row({space:E.Dp8}){
-      Image($r('app.media.ic_rounded_chevron_right')).rotate({angle:group.collapsed?0:90})
-        .width(E.Dp20).height(E.Dp20).fillColor($r('app.color.pang_text_secondary'))
-      Text($r('app.string.eta_group_count',group.name,count)).fontSize(T.Footnote)
-        .fontColor($r('app.color.pang_text_secondary')).layoutWeight(1)
-    }.width('100%').constraintSize({minHeight:E.Dp44}).padding({left:S.Md,right:S.Md})
-      .id('pane-project-'+group.id)
-      .accessibilityDescription(group.collapsed?$r('app.string.eta_group_collapsed'):$r('app.string.eta_group_expanded'))
-      .onClick(()=>{void this.controller?.togglePaneGroup(group.id);})
   }
   @Builder private ageHeader(section:PangConversationPaneSection){
     Text(section.age==='today'?$r('app.string.conversation_section_today'):section.age==='yesterday'?$r('app.string.eta_yesterday'):
@@ -186,7 +175,7 @@ export struct PangConversationHistory {
           ListItem(){this.empty()}
         }
         ForEach(this.pane.sections,(section:PangConversationPaneSection)=>{
-          if(section.project){ListItem(){this.projectHeader(section.project,section.count||0)}}
+          if(section.project){ListItem(){PaneGroupHeader({owner:this.controller,group:section.project,count:section.count||0})}}
           else if(section.age){ListItem(){this.ageHeader(section)}}
           else if(section.header!==null){ListItem(){this.sectionHeader(section.header)}}
           ForEach(section.items,(item:ConversationSummaryUi)=>{

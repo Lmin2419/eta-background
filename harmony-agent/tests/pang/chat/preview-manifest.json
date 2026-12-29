@@ -194,5 +194,9 @@
   {
     "file": "chat49-recently-deleted.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-groups.json",
+    "page": "pages/FoundationPreview"
   }
 ]
