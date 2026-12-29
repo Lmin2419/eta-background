@@ -171,3 +171,7 @@
 - `components/ChatMessageItem.kt` 对照 `DeviceModeScreens.kt` 双轮示例，按未换行宽度与 80% 上限排用户气泡，正文统一 17sp、26sp 行高，列表按序号数字宽度留白。
 - 仅末条回复默认展开动作。点击历史回复切换动作，纯文本不再抢占链接手势，链接、引用仍走原处理。为保留 `14-message-actions` 直接删除和 `99-pang-home-answer-menu` 多选时禁用的断言，删除排在安卓三个共用动作之后。
 - `missing-rows.py` 本文件和 `AgentChatBody.kt` 均为零。原生 `chat49-conversation-gallery` 14 步及 `14-message-actions` 20 步通过，411dp 浅色示例 13 行文字与共用按钮最大误差 1.5dp。顶栏和输入区另计。
+
+- `AgentChatInputBar.kt`、`HomeConversationTopBar.kt` 回到对话页单行布局，保留同一编辑器的焦点、撤销、草稿和选区。可听写时空输入展示麦克风，输入后换发送，回复中保留停止、排队及长按中断。模型改从标题和可点击副标题进入。
+- 普通手机聊天收起首页底栏，浏览器移到“更多”，空白页仍可直达。为保持项目直达和宽屏导航，`project-compose-in-app-preview`、`project-order-in-app-preview` 对应项目对话及 `43-pang-known-usage` 对应宽屏保留导航。左上沿用会话历史动作。
+- 两文件分别重扫为零。原生 14、80、81、90、99 与双轮示例通过。按 `measure-conversation49.py` 复测 411dp 浅色 23 处，最大偏差 1.5dp，标题 0.75dp。示例按 Android 指定思考档位，不安装其未提供的预设回调，正式预设在原场景继续覆盖。

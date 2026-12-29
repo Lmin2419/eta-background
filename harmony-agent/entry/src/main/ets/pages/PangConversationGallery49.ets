@@ -101,11 +101,15 @@ struct PangConversationGallery49 {
     const chats=this.controller.ports.chats,doc=this.controller.ports.profiles.document;
     const profile=doc.profiles[0];
     profile.name='Provider';profile.model='gpt-test';profile.models=['gpt-test','gpt-small'];
+    // DeviceModeScreens supplies explicit efforts and no preset callbacks.
+    this.controller.ports.modelPresets=undefined;
     profile.reasoningEffort='medium';
-    profile.metadata=[{id:'gpt-test',name:'Example Model',source:'provider',contextWindow:128000,vision:true,reasoning:true,toolCall:true},
+    profile.metadata=[{id:'gpt-test',name:'Example Model',source:'provider',contextWindow:128000,vision:true,reasoning:true,toolCall:true,
+      reasoningCapabilities:{supportedEfforts:['low','medium','high'],canDisable:true,defaultEffort:'medium'}},
       {id:'gpt-small',name:'Small Model',source:'provider',contextWindow:32000}];
     const id=chats.selectedId;
     await chats.preferences(id,profile.id,'chat',profile.model);
+    await chats.setReasoningOverride(id,profile.id,profile.model,'medium');
     if(kind==='process')await this.seed(processQuestion,processReply,'p');
     else if(kind==='recheck')await this.seed(recheckQuestion,recheckReply,'f');
     else{

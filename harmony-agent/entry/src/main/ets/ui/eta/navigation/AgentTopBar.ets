@@ -21,6 +21,8 @@ export struct AgentTopBar {
   @Prop portrait:string='';
   @Prop conversationTitle: string = '';
   @Prop conversationModel: string = '';
+  @Prop currentModelName:string='';
+  @Prop modelButtonId:string='';
   @Prop queuedModel:boolean=false;
   @Prop @Watch('notifyModelChange') changedModel:string='';
   private notifyModelChange():void{
@@ -55,14 +57,14 @@ export struct AgentTopBar {
   // Use a short fade: the default spring can leave an invisible touch mask.
   // Keep the current page in place until the native menu mask has gone.
   // Back and outside-tap dismissals have no pending choice.
-  private menuChoice:'new'|'select'|'compact'|'find'|'share'|''='';
+  private menuChoice:'new'|'select'|'compact'|'find'|'share'|'browser'|''='';
   private openMenu():void{
     if(this.menuOpen||this.menuChoice||!this.isEnabled)return;
     this.openedSelectionToken=this.selectionPageToken;
     this.openedSelectionConversation=this.selectionConversationId;
     this.menuOpen=true;
   }
-  private choose(choice:'new'|'select'|'compact'|'find'|'share'):void{
+  private choose(choice:'new'|'select'|'compact'|'find'|'share'|'browser'):void{
     if(!this.menuOpen||this.menuChoice||!this.isEnabled)return;
     this.menuChoice=choice;
     this.menuOpen=false;
@@ -76,6 +78,7 @@ export struct AgentTopBar {
     if(choice==='new')this.onNewConversation();
     else if(choice==='select'&&this.canSelectMessages)this.onSelectMessages(this.openedSelectionToken,this.openedSelectionConversation);
     else if(choice==='compact'&&this.canCompact)this.onCompact();
+    else if(choice==='browser')this.onBrowser?.();
     else if(choice==='share'){
       const prompt=this.getUIContext().getPromptAction();
       void this.controller?.shareConversation(this.openedSelectionConversation).then(opened=>{
@@ -94,12 +97,14 @@ export struct AgentTopBar {
               .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
           }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
         }else{
-          Image($r('app.media.pang_symbol_menu')).width(S.Dp24).height(S.Dp24)
-            .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
+          Stack(){
+            Image($r('app.media.pang_symbol_chevron_left')).width(S.Dp22).height(S.Dp22)
+              .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
+          }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
         }
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
-        .backgroundColor(this.conversationTitle.length===0?$r('app.color.eta_transparent'):$r('app.color.pang_bar_button_fill'))
-        .id('eta-history-open').accessibilityText($r('app.string.action_conversation_history'))
+        .backgroundColor($r('app.color.eta_transparent'))
+        .offset({x:this.conversationTitle?4:0,y:this.conversationTitle?2:0}).id('eta-history-open').accessibilityText($r('app.string.action_conversation_history'))
         .accessibilityDescription($r('app.string.sidebar_open'))
         .enabled(this.isEnabled).onClick(this.onOpenPane)
     } else { MiuixBackButton({ onAction: this.onBack }) }
@@ -122,13 +127,17 @@ export struct AgentTopBar {
         MenuItem({content:$r('app.string.context_compact_action'),startIcon:$r('app.media.ic_rounded_compress')})
           .id('context-compact-more').enabled(this.isEnabled).onClick(()=>this.choose('compact'))
       }
+      if(this.onBrowser&&this.conversationTitle){
+        MenuItem({content:$r('app.string.action_open_browser'),startIcon:$r('app.media.ic_rounded_language')})
+          .id('pang-chat-browser').enabled(this.isEnabled).onClick(()=>this.choose('browser'))
+      }
       // Terminal / Kimi Web require the C-class Linux environment and are hidden.
       // Auto-read only exists when a speech provider is configured; speech is not connected yet.
     }
   }
   @Builder private actions() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
-      if(this.onBrowser){
+      if(this.onBrowser&&!this.conversationTitle){
         Button({type:ButtonType.Normal}){
           Image($r('app.media.ic_rounded_language')).width(S.Dp22).height(S.Dp22).fillColor($r('app.color.pang_text_primary'))
         }.id('pang-chat-browser').accessibilityText($r('app.string.action_open_browser'))
@@ -152,9 +161,11 @@ export struct AgentTopBar {
           .enabled(this.isEnabled).onClick(()=>this.onOpenLocalSearch())
       }else{
       Button({ type: ButtonType.Normal }) {
-        Image($r('app.media.pang_symbol_more_horiz')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
+        Stack(){
+          Image($r('app.media.pang_symbol_more_horiz')).width(S.Dp22).height(S.Dp22).fillColor($r('app.color.miuix_on_background'))
+        }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
-        .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-conversation-more').accessibilityText($r('app.string.action_more'))
+        .backgroundColor($r('app.color.eta_transparent')).offset({x:this.conversationTitle?-4:0,y:this.conversationTitle?2:0}).id('eta-conversation-more').accessibilityText($r('app.string.action_more'))
         .enabled(this.isEnabled).onClick(() => { this.openMenu(); })
         .bindMenu(this.menuOpen, this.menu, {
           backgroundColor:$r('app.color.pang_surface_raised'),backgroundBlurStyle:BlurStyle.NONE,
@@ -169,18 +180,21 @@ export struct AgentTopBar {
   // a middle-ellipsized caption. CappedFontScale applies to toolbar text only.
   @Builder private conversationHeading() {
     Column() {
-      Text(this.conversationTitle).id('pang-chat-title').fontSize(F.Headline).fontWeight(600)
+      Text(this.conversationTitle).id('pang-chat-title').fontSize(F.Headline).lineHeight(F.HeadlineLineHeight+'fp').fontWeight(600).offset({y:3})
         .maxFontScale(1.3).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).width('100%')
       Row({space:S.Dp4}){
-      Text(this.conversationModel||$r('app.string.model_not_selected')).id('pang-chat-subtitle').flexShrink(1).fontSize(F.Caption)
+      Text(this.conversationModel||$r('app.string.model_not_selected')).id('pang-chat-subtitle').flexShrink(1).fontSize(F.Caption).lineHeight(F.CaptionLineHeight+'fp')
         .maxFontScale(1.3).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).ellipsisMode(EllipsisMode.CENTER)
         .fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
       if(this.queuedModel){
-        Text($r('app.string.eta_model_next_turn')).id('pang-chat-model-next-turn').fontSize(F.Caption)
+        Text($r('app.string.eta_model_next_turn')).id('pang-chat-model-next-turn').fontSize(F.Caption).lineHeight(F.CaptionLineHeight+'fp')
           .maxFontScale(1.3).maxLines(1).fontColor($r('app.color.pang_text_secondary'))
       }
-      }.width('100%').justifyContent(FlexAlign.Center)
+      }.offset({y:3}).id(this.modelButtonId).width('100%').justifyContent(FlexAlign.Center)
+        .enabled(this.isEnabled&&this.canChooseModel).accessibilityRole(AccessibilityRoleType.BUTTON)
+        .accessibilityText($r('app.string.model_switch_current',this.currentModelName||this.conversationModel))
+        .onClick(()=>{if(this.isEnabled&&this.canChooseModel&&!this.menuOpen)this.onChooseModel();})
     }.width('100%').height('100%').padding({left:S.Dp4,right:S.Dp4}).justifyContent(FlexAlign.Center)
       .id('pang-chat-title-model').enabled(this.isEnabled)
       .accessibilityRole(AccessibilityRoleType.BUTTON).accessibilityText(this.conversationTitle)

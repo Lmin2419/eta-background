@@ -157,8 +157,8 @@ export struct AgentHomeScreen {
       else if(this.state.chat.find){ChatFindControls({controller:this.controller,find:this.state.chat.find})}
       else if(this.state.ready){
         // One live editor for empty and populated conversations; only the surrounding layout changes.
-        Column(){AgentChatInputBar({state:this.state,controller:this.controller})}.width('100%')
-          .padding({left:S.Dp16,right:S.Dp16,top:this.idleHome()?S.Dp8:S.Dp0,bottom:this.idleHome()?S.Dp8:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-home-composer-shell')
+        Column(){AgentChatInputBar({state:this.state,controller:this.controller})}.width('100%').constraintSize({maxWidth:720})
+          .padding({left:this.idleHome()?S.Dp16:S.Dp12,right:this.idleHome()?S.Dp16:S.Dp12,top:this.idleHome()?S.Dp8:S.Dp0,bottom:this.idleHome()?S.Dp8:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-home-composer-shell')
       }
       if(this.idleHome()){
         // Keep the lower spacer independent of the running/finished slot's height.
