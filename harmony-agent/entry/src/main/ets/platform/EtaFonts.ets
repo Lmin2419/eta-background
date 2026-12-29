@@ -12,9 +12,8 @@ export class EtaFontFamilies {
 }
 
 export function registerEtaFonts(context: UIContext): void {
-  const fonts = context.getFont();
-  fonts.registerFont({ familyName: EtaFontFamilies.Normal, familySrc: $rawfile('fonts/jetbrains_mono_regular.ttf') });
-  fonts.registerFont({ familyName: EtaFontFamilies.Bold, familySrc: $rawfile('fonts/jetbrains_mono_bold.ttf') });
-  fonts.registerFont({ familyName: EtaFontFamilies.BrandRegular, familySrc: $rawfile('fonts/pang_serif_regular.otf') });
-  fonts.registerFont({ familyName: EtaFontFamilies.BrandMedium, familySrc: $rawfile('fonts/pang_serif_medium.otf') });
+  try { context.getFont().registerFont({ familyName: EtaFontFamilies.Normal, familySrc: $rawfile('fonts/jetbrains_mono_regular.ttf') }); } catch (_) { console.warn('Optional font unavailable'); }
+  try { context.getFont().registerFont({ familyName: EtaFontFamilies.Bold, familySrc: $rawfile('fonts/jetbrains_mono_bold.ttf') }); } catch (_) { console.warn('Optional font unavailable'); }
+  try { context.getFont().registerFont({ familyName: EtaFontFamilies.BrandRegular, familySrc: $rawfile('fonts/pang_serif_regular.otf') }); } catch (_) { console.warn('Optional font unavailable'); }
+  try { context.getFont().registerFont({ familyName: EtaFontFamilies.BrandMedium, familySrc: $rawfile('fonts/pang_serif_medium.otf') }); } catch (_) { console.warn('Optional font unavailable'); }
 }

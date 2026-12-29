@@ -316,6 +316,12 @@ def generate(root, output, check):
         "  static readonly Bold: string = 'EtaMonospaceBold';\n  // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaTypography.kt @ " + REF + ".\n  static readonly BrandRegular: string = 'PangSerif';\n  static readonly BrandMedium: string = 'PangSerifMedium';")
     registration = registration.replace("  fonts.registerFont({ familyName: EtaFontFamilies.Bold, familySrc: $rawfile('fonts/jetbrains_mono_bold.ttf') });",
         "  fonts.registerFont({ familyName: EtaFontFamilies.Bold, familySrc: $rawfile('fonts/jetbrains_mono_bold.ttf') });\n  fonts.registerFont({ familyName: EtaFontFamilies.BrandRegular, familySrc: $rawfile('fonts/pang_serif_regular.otf') });\n  fonts.registerFont({ familyName: EtaFontFamilies.BrandMedium, familySrc: $rawfile('fonts/pang_serif_medium.otf') });")
+    # Optional font failures must not block either normal launch or the recovery page.
+    registration = registration.replace("  const fonts = context.getFont();\n", "")
+    registration, count = re.subn(r"^  fonts\.registerFont\((.+)\);$",
+        r"  try { context.getFont().registerFont(\1); } catch (_) { console.warn('Optional font unavailable'); }",
+        registration, flags=re.M)
+    if count != 4: raise ValueError('Expected all four font registrations')
     emit(output/registration_path,registration,check)
     app_names=[]
     for dialect in ('values','values-b+zh+Hans','values-b+zh+Hant'):
