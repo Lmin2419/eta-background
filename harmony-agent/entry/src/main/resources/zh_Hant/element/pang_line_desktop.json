@@ -33,6 +33,10 @@
       "value": "找不到工作區目錄。請在電腦上重新開啟工作區，然後重新整理清單。"
     },
     {
+      "name": "desk39_diagnose",
+      "value": "電腦沒有完成這次操作。請檢查 DSH 和外掛，或開啟詳情。"
+    },
+    {
       "name": "desk39_duplicate_host",
       "value": "電腦連線已被占用。請檢查是否有另一個 DSH 程序正在執行。"
     },
@@ -51,6 +55,10 @@
     {
       "name": "desk39_rate_limit",
       "value": "電腦端模型服務達到限流，稍後再試，或檢查電腦上的 DSH 模型服務。"
+    },
+    {
+      "name": "desk39_timeout",
+      "value": "電腦還沒有回覆。請先重新整理清單，再試一次。"
     },
     {
       "name": "desk39_workspace_moved_unconfirmed",
@@ -185,6 +193,10 @@
       "value": "電腦上的指令"
     },
     {
+      "name": "desktop_connection_version_line",
+      "value": "%1$s · 外掛程式 %2$s"
+    },
+    {
       "name": "desktop_context_breakdown_missing",
       "value": "下一次回覆後就能看到明細。"
     },
@@ -289,16 +301,56 @@
       "value": "電腦回應逾時"
     },
     {
+      "name": "desktop_error_archived",
+      "value": "那個會話在電腦上已封存，換一個吧。"
+    },
+    {
+      "name": "desktop_error_busy",
+      "value": "會話還在執行，先停止再操作"
+    },
+    {
       "name": "desktop_error_conflict",
       "value": "電腦上剛改過，重新整理後再試。"
+    },
+    {
+      "name": "desktop_error_fork_unavailable",
+      "value": "這裡還沒有可以分支的內容，等這一輪結束後再試。"
+    },
+    {
+      "name": "desktop_error_not_found",
+      "value": "這個工作階段在電腦上已經不存在了。"
+    },
+    {
+      "name": "desktop_error_not_live",
+      "value": "這個會話在電腦上沒有執行，請到電腦上回答"
     },
     {
       "name": "desktop_error_not_queued",
       "value": "這則訊息已經送達，不在佇列裡了"
     },
     {
+      "name": "desktop_error_not_retryable",
+      "value": "沒有可以重試的出錯輪次，或者已經有新訊息在等著。"
+    },
+    {
+      "name": "desktop_error_offline",
+      "value": "未連接到電腦"
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "電腦上的外掛版本太舊，不支援這個操作。請更新 dsh-bridge 並重新啟動 DSH。"
+    },
+    {
+      "name": "desktop_error_refused",
+      "value": "電腦沒有同意這個操作。"
+    },
+    {
+      "name": "desktop_error_unavailable",
+      "value": "電腦上執行的 DSH 沒有這項功能。"
+    },
+    {
+      "name": "desktop_error_unsupported",
+      "value": "電腦上的 DeepSeek Harness 還不支援這個操作。"
     },
     {
       "name": "desktop_exit_code",
@@ -1231,6 +1283,10 @@
     {
       "name": "desktop_state_connecting",
       "value": "正在連線…"
+    },
+    {
+      "name": "desktop_state_reconnecting",
+      "value": "重新連線中 · %1$s"
     },
     {
       "name": "desktop_state_refused",

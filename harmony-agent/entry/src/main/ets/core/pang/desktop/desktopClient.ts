@@ -46,7 +46,7 @@ function metadata(meta:Frame):string{
   return lines.filter(Boolean).join('\n');
 }
 export interface DeskState extends DeskModelState {
-  server?:DesktopServer;rowsLoaded?:boolean;
+  server?:DesktopServer;rowsLoaded?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
   prefs:DesktopLinkPrefs;child?:ChildSession;hasChildren:boolean;subagentsRunning:number;commands:DeskCommand[];compact:boolean;
   failure?:DesktopFailure;searchFailure?:DesktopFailure;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
@@ -151,6 +151,7 @@ export class DesktopClient {
   private refollow?:ReturnType<typeof setTimeout>;
   private handoff?:ReturnType<typeof setTimeout>;
   private failures=0;
+  private listing=0;
   private started=0;
   private foregrounded=true;
   private readingOnOpen=false;
@@ -272,7 +273,7 @@ export class DesktopClient {
   stop():void{
     ++this.generation;clearTimeout(this.handoff);this.state.queuePending=false;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
-    this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
+    this.listing++;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
     if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
     this.roster=[];this.state.failure=undefined;this.state.searchFailure=undefined;this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
@@ -298,6 +299,7 @@ export class DesktopClient {
   }
   private drop(error:DesktopError):void{
     this.stop();this.state.error=error;
+    this.state.reconnectReason=error==='network'||error==='timeout'?error:undefined;
     if(['network','timeout'].includes(error)){
       this.failures=Date.now()-this.started>10000?0:Math.min(this.failures+1,4);
       this.retry=setTimeout(()=>this.reconnect(),[300,1000,2000,4000,8000][this.failures]);
@@ -364,7 +366,7 @@ export class DesktopClient {
     if(version!==this.generation)return;
     if(data?.protocol!==1){this.drop('protocol');return;}
     this.state.latency=Math.max(0,Date.now()-before);
-    this.state.online=true;this.state.connecting=false;
+    this.state.online=true;this.state.connecting=false;this.state.reconnectReason=undefined;
     this.state.server=desktopServer(data);
     this.connection(true);
     this.state.features=Array.isArray(data.features)?data.features.map(str).filter(Boolean):[];
@@ -402,9 +404,19 @@ export class DesktopClient {
     // changed the selection while our response was in flight.
     return true;
   }
+  async refreshList():Promise<void>{
+    if(!this.state.online||this.state.refreshing)return;
+    if(this.state.error==='request'){this.state.error='';this.state.requestError='';this.state.failure=undefined;}
+    await this.refresh();
+  }
   async refresh():Promise<void>{
+    if(!this.state.online)return;
+    const listing=++this.listing;
+    this.state.refreshing=true;this.emit();
     const data=await this.call('sessions.list');
-    if(!data)return;
+    if(listing!==this.listing)return;
+    this.state.refreshing=false;
+    if(!data){this.emit();return;}
     this.state.rowsLoaded=true;this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
     this.state.workPaths=list(data.workspaces).map(w=>str(w.path));
     this.state.workspaces=list(data.workspaces).map(w=>({id:str(w.id),title:str(w.title)}));

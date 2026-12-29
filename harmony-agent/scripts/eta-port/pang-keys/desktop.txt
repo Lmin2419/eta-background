@@ -425,3 +425,17 @@ desktop_commands_title
 desktop_retry_action
 desktop_retry_resent
 desktop_subagents_working
+desktop_state_reconnecting
+desktop_connection_version_line
+desktop_error_busy
+desktop_error_not_live
+desktop_error_fork_unavailable
+desktop_error_not_retryable
+desktop_error_unsupported
+desktop_error_not_found
+desktop_error_archived
+desktop_error_refused
+desktop_error_unavailable
+desk39_diagnose
+desktop_error_offline
+desk39_timeout

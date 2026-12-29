@@ -24,7 +24,7 @@ import { AgentPreset,presetAction } from '../../../core/pang/desktop/desktopFail
 import { DesktopPresetDialog } from './DesktopPresetDialog';
 import { commandSuggestions, failedPrompt, runningSince } from '../../../core/pang/desktop/desktopInline';
 import { DesktopApprovalCard, DesktopCommandSuggestions, DesktopRunStrip } from './DesktopInlineCards';
-import { DesktopFailureDetails } from './DesktopFailureDetails';
+import { DesktopFailureDetails, desktopErrorLabel } from './DesktopFailureDetails';
 import { DesktopAskCard } from './DesktopQuestionSheet';
 import { DesktopQuestion,questionKey } from '../../../core/pang/desktop/desktopQuestions';
 import { DesktopPairingCard } from './DesktopPairingCard';
@@ -231,7 +231,7 @@ export struct DesktopPages {
     if(this.desk.error==='protocol')return $r('app.string.desktop_error_old_plugin');
     if(this.desk.error==='large')return $r('app.string.desktop_files_too_large');
     if(this.unavailable||this.desk.error==='network')return $r('app.string.desktop_err_disconnected');
-    if(this.desk.error==='request'&&this.desk.requestError==='not-queued')return $r('app.string.desktop_error_not_queued');
+    if(this.desk.error==='request')return desktopErrorLabel(this.desk.requestError);
     if(this.desk.error)return $r('app.string.desktop_err_request_failed');
     if(this.desk.online)return $r('app.string.desktop_state_connected',this.desk.address,this.desk.latency);
     if(this.desk.connecting||this.desk.loading)return $r('app.string.desktop_state_connecting');
@@ -251,16 +251,37 @@ export struct DesktopPages {
   }
   @Builder private status(){
     if(this.desk.error==='request'&&this.desk.failure&&(this.desk.failure.hint||this.desk.failure.detail)){
-      DesktopFailureDetails({failure:this.desk.failure,canChoose:this.name==='DesktopChat'&&!!this.desk.catalog.groups.length,
-        choose:()=>{this.showControls=true;}})
+      DesktopFailureDetails({failure:this.desk.failure,code:this.desk.requestError,
+        canChoose:this.name==='DesktopChat'&&!!this.desk.catalog.groups.length,choose:()=>{this.showControls=true;}})
+    }else{
+      Row({space:S.Sm}){
+        if(this.desk.refreshing){
+          LoadingProgress().width(8).height(8).color($r('app.color.pang_accent'))
+        }else{
+          Row().width(8).height(8).borderRadius(4).backgroundColor(this.desk.online?$r('app.color.pang_accent'):
+            this.desk.connecting?$r('app.color.pang_attention'):this.desk.error?$r('app.color.pang_danger'):$r('app.color.pang_text_tertiary'))
+        }
+        Text(){
+          if(this.desk.connecting&&this.desk.reconnectReason){
+            Span($r('app.string.desktop_state_reconnecting',''))
+            Span(this.desk.reconnectReason==='timeout'?$r('app.string.desktop_err_timeout'):$r('app.string.desktop_err_disconnected'))
+          }else{
+            if(this.desk.error==='auth'){Span($r('app.string.desktop_state_refused',''))}
+            Span(this.statusLabel())
+            if(this.desk.online&&this.desk.server?.version&&!this.desk.error){
+              Span($r('app.string.desktop_connection_version_line','',this.desk.server.version))
+            }
+          }
+        }.layoutWeight(1).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-status')
+          .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+        if(!this.desk.online&&this.desk.address&&this.desk.prefs.enabled){
+          Button($r('app.string.desktop_retry')).id('desktop-retry').backgroundColor(Color.Transparent)
+            .fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+            .enabled(!this.desk.loading).onClick(()=>{this.client()?.reconnect();})
+        }
+      }.width('100%').padding({left:12,right:12,top:8,bottom:8}).borderRadius(R.Md)
+        .onClick(()=>{if(this.desk.online&&this.name==='DesktopSessions')void this.client()?.refreshList();})
     }
-    Row({space:S.Sm}){
-      Row().width(8).height(8).borderRadius(4).backgroundColor(this.desk.online?$r('app.color.pang_accent'):$r('app.color.pang_text_tertiary'))
-      Text(this.statusLabel()).layoutWeight(1).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-status')
-      if(this.desk.error&&this.desk.address&&!this.desk.connecting){
-        Button($r('app.string.desktop_retry')).id('desktop-retry').backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(!this.desk.loading).onClick(()=>{this.client()?.reconnect();})
-      }
-    }.width('100%').padding(S.Md)
   }
   @Builder private settings(){
     Column({space:S.Md}){

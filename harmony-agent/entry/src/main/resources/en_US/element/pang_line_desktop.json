@@ -33,6 +33,10 @@
       "value": "This folder is unavailable. Reopen the workspace on the computer and refresh the list."
     },
     {
+      "name": "desk39_diagnose",
+      "value": "The computer could not finish this operation. Check DSH and its plugin, or open Details."
+    },
+    {
       "name": "desk39_duplicate_host",
       "value": "The desktop connection is already in use. Check for another DSH process on the computer."
     },
@@ -51,6 +55,10 @@
     {
       "name": "desk39_rate_limit",
       "value": "The model service on the computer is rate-limited. Try again later or check the model service in DSH."
+    },
+    {
+      "name": "desk39_timeout",
+      "value": "The computer has not replied. Refresh the list before trying again."
     },
     {
       "name": "desk39_workspace_moved_unconfirmed",
@@ -185,6 +193,10 @@
       "value": "Commands on the Computer"
     },
     {
+      "name": "desktop_connection_version_line",
+      "value": "%1$s · Plugin %2$s"
+    },
+    {
       "name": "desktop_context_breakdown_missing",
       "value": "The breakdown appears after the next reply."
     },
@@ -289,16 +301,56 @@
       "value": "The computer didn't respond in time"
     },
     {
+      "name": "desktop_error_archived",
+      "value": "That conversation is archived on the computer. Pick another one."
+    },
+    {
+      "name": "desktop_error_busy",
+      "value": "The session is still running. Stop it first."
+    },
+    {
       "name": "desktop_error_conflict",
       "value": "It was changed on the computer in the meantime. Reload and try again."
+    },
+    {
+      "name": "desktop_error_fork_unavailable",
+      "value": "Nothing to branch from here yet. Wait for a turn to finish, then try again."
+    },
+    {
+      "name": "desktop_error_not_found",
+      "value": "This session no longer exists on the computer."
+    },
+    {
+      "name": "desktop_error_not_live",
+      "value": "The session is not active on the computer. Open it there to answer."
     },
     {
       "name": "desktop_error_not_queued",
       "value": "This message has already been delivered and is no longer in the queue"
     },
     {
+      "name": "desktop_error_not_retryable",
+      "value": "There is no failed turn to retry, or a new message is already waiting."
+    },
+    {
+      "name": "desktop_error_offline",
+      "value": "Not connected to the computer"
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "The computer plugin is too old for this. Update dsh-bridge and restart DSH."
+    },
+    {
+      "name": "desktop_error_refused",
+      "value": "The computer declined this."
+    },
+    {
+      "name": "desktop_error_unavailable",
+      "value": "This isn't available in the DSH running on the computer."
+    },
+    {
+      "name": "desktop_error_unsupported",
+      "value": "The DeepSeek Harness on the computer doesn't support this yet."
     },
     {
       "name": "desktop_exit_code",
@@ -1231,6 +1283,10 @@
     {
       "name": "desktop_state_connecting",
       "value": "Connecting…"
+    },
+    {
+      "name": "desktop_state_reconnecting",
+      "value": "Reconnecting · %1$s"
     },
     {
       "name": "desktop_state_refused",
