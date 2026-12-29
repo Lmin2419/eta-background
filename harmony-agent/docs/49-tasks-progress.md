@@ -13,3 +13,4 @@
 | TaskCompletionCard.kt | 9 → 0 | 5bdef4dfb | task49-completion 16 步、原 87-pang-home-tool-reopen 40 步与 61 个任务测试通过。只有真实工具轮次的终态才呈现，失败、停止和正常结束单独判定。 | 常用模板直接保存，每日任务进入编辑页等确认，记住做法须手动点选并沿用当前模型及工具授权。暂无相同内容的安卓截图可量。 |
 | TaskEvidenceContent.kt | 8 → 0 | 5bdef4dfb | 同卡片及 taskEvidence49。单测覆盖完整写入的副本、编辑后原件、来源过滤、失败回滚、跨会话隔离与清理中选图。missing-rows.py 重扫任务和定时组剩 0。 | 仅收集成功工具结果，不录屏；截图由用户通过系统选择。文件和图片只按应用私有标识取回。文档选择、照片缩放、其他应用打开与设备持久化待真机跑通。 |
 | CommonTaskShortcuts.kt | 1 → 0 | 92c3a18bb | 9 项入口与记录测试通过，从冷启动和前台进入常用任务列表，保留草稿，读库重试后按现有 ID 打开，删除或失效提示，不自动执行。 | 通过 ohos.ability.shortcuts 提供应用图标长按入口。API 26 的 shortcutManager 只支持读取和显隐静态条目，launcher 和 atomicService 都不支持普通应用固定、改名、停用单条动态图标。桌面长按显示待真机确认。 |
+| notifications/PrivateNotification.kt | 1 → 0 | 473ff7191 | 三项通知内容隔离测试通过，覆盖 API 20–26、锁定状态未知、用户明确选择，公开通知不带任务名称或摘要。 | 系统不支持 Android 的双层通知。API 23 起未锁屏时用 notificationFlags.lockScreenEnabled 禁止私密正文在后续锁屏显示。旧版和锁定时只出现定时任务入口及解锁提示，真实通知栏需设备复核。 |

@@ -133,6 +133,10 @@
       "value": "Tap Add to choose what to run and when."
     },
     {
+      "name": "hig_unlock_to_view",
+      "value": "Unlock to see details."
+    },
+    {
       "name": "route_scheduled_task_detail",
       "value": "Task Details"
     },

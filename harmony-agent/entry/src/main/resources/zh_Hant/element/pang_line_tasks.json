@@ -133,6 +133,10 @@
       "value": "點加號，選擇要做的事和執行時間。"
     },
     {
+      "name": "hig_unlock_to_view",
+      "value": "解鎖後查看詳情。"
+    },
+    {
       "name": "route_scheduled_task_detail",
       "value": "任務詳情"
     },

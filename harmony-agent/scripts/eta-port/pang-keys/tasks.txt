@@ -238,3 +238,4 @@ turn_saved_common
 turn_no_prompt
 task_card_completed
 run_performance_tokens
+hig_unlock_to_view
