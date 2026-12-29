@@ -1,3 +1,5 @@
+import { DoubaoAsrConfig,QwenAsrConfig,doubaoDefaults,qwenDefaults,copyDoubao,copyQwen,realtime,
+  doubaoAsrModel,doubaoAsrResource,doubaoConcurrent,qwenRealtimeModel,flashModel,fileModel,sentenceSilenceValues } from '../../../core/speech/realtimeAsr';
 import { SpeechCredentialsLost } from '../../../core/speech/cloudSpeech';
 import { SpeechCredentialWarning } from './SpeechCredentialWarning';
 // Adapted from ui/voice/SpeechSettingsScreen.kt, SpeechRecognitionScreen.kt and SpeechSynthesisScreen.kt @ bc97071.
@@ -29,10 +31,15 @@ export struct SpeechSettingsScreen {
   @State private engine:SpeechEngine='system';
   @State private keyText:string='';
   @State private international:boolean=false;
+  @State private qwenAsr:QwenAsrConfig=qwenDefaults();
+  @State private doubaoAsr:DoubaoAsrConfig=doubaoDefaults();
+  @State private silenceMs:number=2000;
+  @State private advancedAsr:boolean=false;
+  @State private customAsr:boolean=false;
   @State private accountLoaded:boolean=false;
   @State private connections:AsrConnections=asrDefaults();
   @State private hasDeepKey:boolean=false;
-  private engines:SpeechEngine[]=['system','flash','file','mimo','deepseek','openai'];
+  private engines:SpeechEngine[]=['system','qwenRealtime','flash','file','doubao','mimo','deepseek','openai'];
   @State private lost:boolean=false;
   private credentialFailure:SpeechCredentialsLost|undefined=undefined;
   private disposed:boolean=false;
@@ -64,12 +71,15 @@ export struct SpeechSettingsScreen {
       new EtaDropdownItem(String(speed),speechSpeedLabel(speed)));
     try{this.sample=this.getUIContext().getHostContext()?.resourceManager.getStringSync($r('app.string.speech_preview_default_text').id)||'';}catch(_){}
   }
-  aboutToDisappear():void{this.disposed=true;this.change++;this.keyText='';this.connections=asrDefaults();this.tts=ttsDefaults();}
+  aboutToDisappear():void{this.disposed=true;this.change++;this.keyText='';this.doubaoAsr=doubaoDefaults();this.connections=asrDefaults();this.tts=ttsDefaults();}
   private async loadAccount():Promise<void>{
     try{
       const saved=await this.controller?.ports.cloudSpeech?.read();
       if(!saved||this.disposed)return;
       this.keyText=saved.key;this.international=saved.international;
+      this.qwenAsr=saved.qwenAsr||qwenDefaults();
+      this.doubaoAsr=saved.doubaoAsr||doubaoDefaults();
+      this.silenceMs=saved.silenceMs??2000;
       this.connections=saved.asr||asrDefaults();this.tts=saved.tts||ttsDefaults();
       this.hasDeepKey=!!this.controller?.ports.profiles.document.profiles.some(profile=>profile.isBuiltIn===true&&
         profile.id==='builtin-deepseek'&&profile.hasApiKey===true&&/^https:\/\/api\.deepseek\.com(\/|$)/i.test(speechRoot(profile.baseUrl)));
@@ -86,6 +96,8 @@ export struct SpeechSettingsScreen {
     this.change++;this.feedback=0;this.result='';this.controller?.voice.stop();
   }
   private label(engine:SpeechEngine):Resource{
+    if(engine==='qwenRealtime')return $r('app.string.speech_asr_qwen_realtime');
+    if(engine==='doubao')return $r('app.string.speech_asr_doubao');
     if(engine==='mimo')return $r('app.string.speech_asr_mimo');
     if(engine==='deepseek')return $r('app.string.speech_asr_deepseek');
     if(engine==='openai')return $r('app.string.speech_asr_openai');
@@ -105,6 +117,17 @@ export struct SpeechSettingsScreen {
       if(!effective||!cloudReady(this.engine,effective)){this.feedback=-2;return undefined;}
       return effective;
     }
+    saved.silenceMs=this.silenceMs;
+    if(this.engine==='doubao'){
+      if(!speechRoot(this.doubaoAsr.baseUrl)){this.feedback=-4;return undefined;}
+      if(!this.doubaoAsr.key.trim()){this.feedback=-2;return undefined;}
+      if(this.doubaoAsr.legacyAuth&&!this.doubaoAsr.appId.trim()){this.feedback=-8;return undefined;}
+      saved.doubaoAsr=copyDoubao(this.doubaoAsr,true);
+      if(!cloudReady(this.engine,saved)){this.feedback=-2;return undefined;}
+      return saved;
+    }
+    if(this.qwenAsr.baseUrl.trim()&&!speechRoot(this.qwenAsr.baseUrl)){this.feedback=-4;return undefined;}
+    saved.qwenAsr=copyQwen(this.qwenAsr,true);
     saved.key=this.keyText.trim();saved.international=this.international;
     if(!cloudReady(this.engine,saved)){
       this.feedback=cloudReady('flash',saved)?-3:-2;return undefined;
@@ -123,7 +146,10 @@ export struct SpeechSettingsScreen {
           if(isProviderEngine(this.engine)){
             const separate=changeConnection(account.asr,this.engine,this.connection());
             await this.controller.ports.cloudSpeech?.save({asr:separate});
-          }else await this.controller.ports.cloudSpeech?.save({key:account.key,international:account.international});
+          }else if(this.engine==='doubao'){
+            await this.controller.ports.cloudSpeech?.save({doubaoAsr:account.doubaoAsr,silenceMs:account.silenceMs});
+          }else await this.controller.ports.cloudSpeech?.save({key:account.key,international:account.international,
+            qwenAsr:account.qwenAsr,silenceMs:account.silenceMs});
         }
         await this.controller.saveVoiceSettings({recognition:this.recognition,engine:this.engine});
       }
@@ -209,7 +235,7 @@ export struct SpeechSettingsScreen {
         onCheckedChange:(value:boolean)=>{void this.changeAssistant(value,this.voice.preferences.continuous);}})
       EtaSwitchPreference({controlId:'speech-continuous',title:$r('app.string.voice38_continuous'),
         summary:$r('app.string.voice38_continuous_hint'),checked:this.voice.preferences.continuous,
-        isEnabled:!this.saving&&this.voice.preferences.engine==='system'&&this.voice.preferences.recognition&&this.voice.preferences.synthesis&&this.voice.preferences.autoSpeak,
+        isEnabled:!this.saving&&(this.voice.preferences.engine==='system'||realtime(this.voice.preferences.engine))&&this.voice.preferences.recognition&&this.voice.preferences.synthesis&&this.voice.preferences.autoSpeak,
         onCheckedChange:(value:boolean)=>{void this.changeAssistant(this.voice.preferences.autoSpeak,value);}})
     }
   }
@@ -222,7 +248,7 @@ export struct SpeechSettingsScreen {
     EtaOverlayDropdownPreference({controlId:'speech-engine',title:$r('app.string.speech_service_and_model'),
       items:this.engines.map((engine:SpeechEngine):EtaDropdownItem=>new EtaDropdownItem(engine,this.label(engine))),
       selectedIndex:this.engines.indexOf(this.engine),
-      onSelectedIndexChange:(i:number)=>{if(this.engines[i]){this.modified();this.engine=this.engines[i];}}})
+      onSelectedIndexChange:(i:number)=>{if(this.engines[i]){this.modified();this.customAsr=false;this.advancedAsr=false;this.engine=this.engines[i];}}})
   }
   private connection():AsrConnection{
     return connectionFor(this.connections,this.engine);
@@ -235,6 +261,8 @@ export struct SpeechSettingsScreen {
   }
   private asrNote():Resource{
     switch(this.engine){
+      case 'doubao':
+      case 'qwenRealtime':return $r('app.string.speech_asr_note_streaming');
       case 'mimo':return $r('app.string.speech_asr_note_mimo');
       case 'deepseek':return $r('app.string.speech_asr_note_deepseek');
       case 'openai':return $r('app.string.speech_asr_note_openai');
@@ -271,22 +299,131 @@ export struct SpeechSettingsScreen {
       }.width('100%').padding(S.Dp16)
     }
   }
+  private changeQwen(change:(draft:QwenAsrConfig)=>void):void{
+    const draft=copyQwen(this.qwenAsr);change(draft);this.modified();this.qwenAsr=draft;
+  }
+  private changeDoubao(change:(draft:DoubaoAsrConfig)=>void):void{
+    const draft=copyDoubao(this.doubaoAsr);change(draft);this.modified();this.doubaoAsr=draft;
+  }
+  private asrModels():EtaDropdownItem[]{
+    const items:EtaDropdownItem[]=[];
+    if(this.engine==='doubao'){
+      items.push(new EtaDropdownItem(doubaoAsrResource,$r('app.string.speech_model_doubao_asr_duration')));
+      items.push(new EtaDropdownItem(doubaoConcurrent,$r('app.string.speech_model_doubao_asr_concurrent')));
+    }else if(this.engine==='qwenRealtime')items.push(new EtaDropdownItem(qwenRealtimeModel,$r('app.string.speech_model_qwen_asr_realtime')));
+    else if(this.engine==='flash')items.push(new EtaDropdownItem(flashModel,$r('app.string.speech_model_qwen_asr_flash')));
+    else if(this.engine==='file')items.push(new EtaDropdownItem(fileModel,$r('app.string.speech_model_qwen_asr_file')));
+    items.push(new EtaDropdownItem('custom',$r('app.string.speech_model_custom')));
+    return items;
+  }
+  private asrModelValue():string{
+    if(this.engine==='doubao')return this.doubaoAsr.resourceId;
+    return this.engine==='qwenRealtime'?this.qwenAsr.model:this.engine==='flash'?this.qwenAsr.flashModel:this.qwenAsr.fileModel;
+  }
+  private asrModelIndex():number{
+    const items=this.asrModels(),id=this.asrModelValue().trim();
+    if(this.customAsr||this.engine==='doubao'&&this.doubaoAsr.model.trim()!==''&&this.doubaoAsr.model.trim()!==doubaoAsrModel)return items.length-1;
+    if(!id)return 0;
+    const index=items.findIndex((item:EtaDropdownItem)=>item.id===id);
+    return index<0?items.length-1:index;
+  }
+  private writeAsrModel(id:string,preset:boolean=false):void{
+    if(this.engine==='doubao'){
+      this.changeDoubao((draft:DoubaoAsrConfig)=>{draft.resourceId=id;if(preset)draft.model='';});
+    }else{
+      this.changeQwen((draft:QwenAsrConfig)=>{
+        if(this.engine==='qwenRealtime')draft.model=id;
+        else if(this.engine==='flash')draft.flashModel=id;
+        else draft.fileModel=id;
+      });
+    }
+  }
+  private chooseAsrModel(index:number):void{
+    const items=this.asrModels(),selected=items[index];
+    if(!selected)return;
+    this.customAsr=selected.id==='custom';
+    if(this.customAsr)this.writeAsrModel(this.asrModelValue().trim()||items[0].id);
+    else this.writeAsrModel(selected.id,true);
+  }
+  @Builder private asrModelFields(){
+    EtaOverlayDropdownPreference({controlId:'speech-asr-model',title:$r('app.string.speech_asr_model'),
+      items:this.asrModels(),selectedIndex:this.asrModelIndex(),onSelectedIndexChange:(index:number)=>this.chooseAsrModel(index)})
+    if(this.asrModelIndex()===this.asrModels().length-1){
+      this.note($r('app.string.speech_model_custom_summary'))
+      Column({space:S.Dp12}){
+        SpeechField({controlId:'speech-asr-model-id',scope:this.engine,
+          label:this.engine==='doubao'?$r('app.string.speech_resource_id_hint'):$r('app.string.speech_model_id'),
+          value:this.asrModelValue(),change:(text:string)=>this.writeAsrModel(text)})
+        if(this.engine==='doubao'){
+          SpeechField({controlId:'speech-asr-submodel',label:$r('app.string.speech_doubao_asr_model_name_hint'),
+            value:this.doubaoAsr.model,change:(text:string)=>this.changeDoubao((draft:DoubaoAsrConfig)=>{draft.model=text;})})
+        }
+      }.padding(S.Dp16).width('100%')
+    }
+  }
   @Builder private credentials(){
     Column(){
-      EtaOverlayDropdownPreference({controlId:'speech-cloud-region',title:$r('app.string.speech_region'),
-        items:[new EtaDropdownItem('beijing',$r('app.string.speech_region_beijing')),
-          new EtaDropdownItem('singapore',$r('app.string.speech_region_singapore'))],selectedIndex:this.international?1:0,
-        onSelectedIndexChange:(i:number)=>{this.modified();this.international=i===1;}})
-      SpeechField({controlId:'speech-asr-key',label:$r('app.string.voice_i18n_field_qwen_asr_api_key'),value:this.keyText,secret:true,
-        change:(value:string)=>{this.modified();this.keyText=value;}}).padding(S.Dp16)
-      if(this.engine==='file'){
-        EtaArrowPreference({controlId:'speech-oss-open',title:$r('app.string.speech_oss_configure'),
-          onAction:()=>{this.modified();this.controller?.openLinePage('SpeechOss');}})
+      if(this.engine==='doubao'){
+        Column({space:S.Dp12}){
+          SpeechField({controlId:'speech-asr-key',scope:this.doubaoAsr.legacyAuth?'legacy':'doubao',
+            label:this.doubaoAsr.legacyAuth?$r('app.string.speech_access_token'):$r('app.string.speech_api_key'),
+            value:this.doubaoAsr.key,secret:true,change:(text:string)=>this.changeDoubao((draft:DoubaoAsrConfig)=>{draft.key=text;})})
+          if(this.doubaoAsr.legacyAuth){
+            SpeechField({controlId:'speech-asr-app-id',label:$r('app.string.speech_app_id'),value:this.doubaoAsr.appId,
+              change:(text:string)=>this.changeDoubao((draft:DoubaoAsrConfig)=>{draft.appId=text;})})
+          }
+        }.padding(S.Dp16).width('100%')
+      }else{
+        EtaOverlayDropdownPreference({controlId:'speech-cloud-region',title:$r('app.string.speech_region'),
+          items:[new EtaDropdownItem('beijing',$r('app.string.speech_region_beijing')),
+            new EtaDropdownItem('singapore',$r('app.string.speech_region_singapore'))],selectedIndex:this.international?1:0,
+          onSelectedIndexChange:(i:number)=>{this.modified();this.international=i===1;}})
+        SpeechField({controlId:'speech-asr-key',scope:'qwen',label:$r('app.string.voice_i18n_field_qwen_asr_api_key'),value:this.keyText,secret:true,
+          change:(value:string)=>{this.modified();this.keyText=value;}}).padding(S.Dp16)
+        if(this.engine==='file'){
+          EtaArrowPreference({controlId:'speech-oss-open',title:$r('app.string.speech_oss_configure'),
+            onAction:()=>{this.modified();this.controller?.openLinePage('SpeechOss');}})
+        }
+      }
+      EtaArrowPreference({controlId:'speech-asr-advanced',title:$r('app.string.speech_advanced'),
+        summary:this.advancedAsr?$r('app.string.speech_collapse'):$r('app.string.speech_expand'),
+        onAction:()=>{this.advancedAsr=!this.advancedAsr;}})
+      if(this.advancedAsr){
+        if(this.engine==='doubao'){
+          EtaSwitchPreference({controlId:'speech-asr-legacy',title:$r('app.string.speech_legacy_auth'),
+            checked:this.doubaoAsr.legacyAuth,onCheckedChange:(value:boolean)=>this.changeDoubao((item:DoubaoAsrConfig)=>{item.legacyAuth=value;})})
+          SpeechField({controlId:'speech-asr-url',label:$r('app.string.speech_base_url'),value:this.doubaoAsr.baseUrl,
+            change:(value:string)=>this.changeDoubao((draft:DoubaoAsrConfig)=>{draft.baseUrl=value;})}).padding(S.Dp16)
+          this.note($r('app.string.speech_doubao_connection_advanced_note'))
+        }else{
+          SpeechField({controlId:'speech-asr-url',label:$r('app.string.speech_qwen_base_url_hint'),value:this.qwenAsr.baseUrl,
+            change:(value:string)=>this.changeQwen((draft:QwenAsrConfig)=>{draft.baseUrl=value;})}).padding(S.Dp16)
+          this.note($r('app.string.speech_qwen_base_url_note'))
+        }
+      }
+      if(this.engine!=='doubao'){
+        SpeechField({controlId:'speech-asr-language-code',label:$r('app.string.speech_language_hint'),value:this.qwenAsr.language,
+          change:(value:string)=>this.changeQwen((draft:QwenAsrConfig)=>{draft.language=value;})}).padding(S.Dp16)
       }
     }
   }
+  private silenceItems():EtaDropdownItem[]{
+    return sentenceSilenceValues.map((ms:number):EtaDropdownItem=>new EtaDropdownItem(String(ms),ms===0?
+      $r('app.string.speech_auto_send_off'):$r('app.string.speech_auto_send_seconds',String(ms/1000))));
+  }
+  @Builder private resultSettings(){
+    EtaOverlayDropdownPreference({controlId:'speech-silence',title:$r('app.string.speech_auto_send_title'),
+      items:this.silenceItems(),selectedIndex:sentenceSilenceValues.indexOf(this.silenceMs),
+      onSelectedIndexChange:(index:number)=>{if(index>=0&&index<sentenceSilenceValues.length){this.modified();this.silenceMs=sentenceSilenceValues[index];}}})
+  }
+  @Builder private asrService(){
+    Column(){
+      this.engineChoice()
+      if(this.accountLoaded&&this.engine!=='system'&&!isProviderEngine(this.engine)){this.asrModelFields()}
+    }.width('100%')
+  }
   @Builder private cloudSettings(){
-    EtaPreferenceGroup({content:()=>{this.engineChoice();}})
+    EtaPreferenceGroup({content:()=>{this.asrService();}})
     if(this.engine!=='system'){
       this.note($r('app.string.microphone_reason'))
       this.note(this.asrNote())
@@ -302,6 +439,11 @@ export struct SpeechSettingsScreen {
           EtaPreferenceGroup({content:()=>{this.credentials();}})
         }
         if(this.engine==='file'){this.note($r('app.string.speech_oss_note'))}
+        if(realtime(this.engine)){
+          EtaPreferenceGroupTitle({title:$r('app.string.speech_group_result')})
+          EtaPreferenceGroup({content:()=>{this.resultSettings();}})
+          this.note($r('app.string.speech_auto_send_note'))
+        }
         this.note($r('app.string.speech_test_note'))
       }
     }

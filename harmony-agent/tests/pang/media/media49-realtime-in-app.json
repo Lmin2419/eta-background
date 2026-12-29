@@ -1,0 +1,510 @@
+{
+  "name": "media49-realtime-in-app",
+  "page": "pages/FoundationPreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Assistant"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Assistant"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-speech_settings_title"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-speech_settings_title"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-recognition"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "speech-open-synthesis"
+      }
+    },
+    {
+      "tap": {
+        "id": "speech-open-recognition"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "speech-recognition-enabled"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "speech-engine"
+      },
+      "timeout": 15
+    },
+    {
+      "scrollTo": {
+        "id": "speech-engine"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-engine"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-engine-qwenRealtime"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "speech-engine-qwenRealtime"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-model-value",
+        "text": "Qwen3 ASR Flash Realtime"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-language-code"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "speech-silence"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "RealtimeQwen"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-asr-model"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-asr-model"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-model-custom"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "speech-asr-model-custom"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-model-id",
+        "text": "qwen3-asr-flash-realtime"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "RealtimeCustom"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-asr-model"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-asr-model"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-model-qwen3-asr-flash-realtime"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "speech-asr-model-qwen3-asr-flash-realtime"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "speech-asr-model-id"
+      }
+    },
+    {
+      "scrollTo": {
+        "id": "speech-asr-key"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-asr-key"
+      },
+      "settle": 1,
+      "expectChange": false
+    },
+    {
+      "type": "fixtureonly",
+      "delay": 0.12
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.46
+      },
+      "settle": 1.2,
+      "only": "preview"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-silence"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-silence"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-silence-0"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "speech-silence-0"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-silence-value",
+        "text": "不自动发送"
+      },
+      "timeout": 15
+    },
+    {
+      "scrollTo": {
+        "id": "speech-save"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-save"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-save-feedback",
+        "text": "已保存"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "RealtimeSaved"
+    },
+    {
+      "back": true,
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-recognition"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "speech-open-recognition"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-engine-value",
+        "text": "千问 · 实时识别"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "speech-silence-value",
+        "text": "不自动发送"
+      },
+      "timeout": 15
+    },
+    {
+      "scrollTo": {
+        "id": "speech-engine"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-engine"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-engine-doubao"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "speech-engine-doubao"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-model-value",
+        "text": "流式识别 2.0 · 按时长计费"
+      },
+      "timeout": 15
+    },
+    {
+      "scrollTo": {
+        "id": "speech-asr-model"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-asr-model"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-model-volc.seedasr.sauc.concurrent"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "speech-asr-model-volc.seedasr.sauc.concurrent"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-model-value",
+        "text": "流式识别 2.0 · 按并发计费"
+      },
+      "timeout": 15
+    },
+    {
+      "scrollTo": {
+        "id": "speech-asr-advanced"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-asr-advanced"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-legacy"
+      },
+      "timeout": 15
+    },
+    {
+      "scrollTo": {
+        "id": "speech-asr-legacy"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-asr-legacy"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-app-id"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-url",
+        "text": "https://openspeech.bytedance.com"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "RealtimeDoubao"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-asr-key"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-asr-key"
+      },
+      "settle": 1,
+      "expectChange": false
+    },
+    {
+      "type": "demotoken",
+      "delay": 0.12
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-asr-app-id"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-asr-app-id"
+      },
+      "settle": 1,
+      "expectChange": false
+    },
+    {
+      "type": "example",
+      "delay": 0.12
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.46
+      },
+      "settle": 1.2,
+      "only": "preview"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-save"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-save"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-save-feedback",
+        "text": "已保存"
+      },
+      "timeout": 15
+    },
+    {
+      "back": true,
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-recognition"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "speech-open-recognition"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-model-value",
+        "text": "流式识别 2.0 · 按并发计费"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-app-id",
+        "text": "example"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "RealtimeRestored"
+    }
+  ]
+}
