@@ -1,7 +1,7 @@
 """Check the Android chat sample and real attachment button after moving the composer inset.
 
-Run via the regular Previewer environment with
-UITEST=scripts/ui-preview/check-composer50.py ... light dark font200
+Run in the regular Previewer environment, once for each mode (light, dark, font200).
+python3 scripts/ui-preview/check-composer50.py BUILD MODE REPORT
 Build pages/PangConversationGallery49. Set REVIEW_FONT_LIBRARY for the font200 run.
 """
 import asyncio

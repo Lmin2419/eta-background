@@ -127,7 +127,7 @@ export struct ChatMessageSelectionBar {
       .enabled(this.canExportSelection()).onClick(()=>{void this.exportText(share);})
   }
   @Builder private actions(){
-    Column({space:S.Dp4}){
+    Column({space:S.Dp6}){
       Button($r('app.string.longimage39_preview')).id('pang-selected-long-image-open').width('100%')
         .constraintSize({minHeight:G.MinTouchTarget}).fontSize(T.Callout-S.Dp0_5).fontWeight(FontWeight.Regular)
         .fontColor(this.canExportSelection()?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
