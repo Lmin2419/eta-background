@@ -138,6 +138,7 @@ class Table(Smoke):
         self.record(f"longest wait with no chips: {waited:.0f}s")
         if self.args.short and waited < 20:
             self.record("never went broke this time, so starting over was not tried")
+        check(waited < 75, "sat at the table with no chips")
         check(games > 1 or waited < 20 or not self.args.short, "never started over after going broke")
         check(waited < 60, "stayed at the table with no chips")
 

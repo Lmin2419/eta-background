@@ -94,6 +94,8 @@ internal class PokerPlayer(
         /** 筹码是 0、手里也没牌，从什么时候开始的。 */
         var brokeAt = 0L
         var doorAt = 0L
+        /** 点过门、还没替它点确认框的固定位置。 */
+        var asking = false
         while (true) {
             currentCoroutineContext().ensureActive()
             val began = clock()
@@ -137,8 +139,10 @@ internal class PokerPlayer(
                 // 确认框弹出来要一会儿，再点一次门等于点在框外面，会把它关掉：隔久一点才重点。
                 broke && read - brokeAt > BROKE_MS -> {
                     val sure = view.again
-                    if (sure != null) { tap(sure); lobbyAt = read + LOBBY_MS; newGame() }
-                    else if (read - doorAt > DOOR_MS) { doorAt = read; tap(PokerControls.door(view.frame)) }
+                    if (sure != null) { asking = false; tap(sure); lobbyAt = read + LOBBY_MS; newGame() }
+                    else if (read - doorAt > DOOR_MS) { doorAt = read; asking = true; tap(PokerControls.door(view.frame)) }
+                    // 框早该出来了却没认出来：按它固定的位置点「离开」，不然会一直开了又关。没有框时那里是空桌面，点了没事。
+                    else if (asking && read - doorAt > SURE_MS) { asking = false; tap(PokerControls.leave(view.frame)) }
                 }
                 read >= lobbyAt -> {
                     lobbyAt = read + LOBBY_MS
@@ -240,6 +244,7 @@ internal class PokerPlayer(
         /** 一手打完停 5.5 秒才发下一手；过了这么久还没牌，才算真的出局。 */
         const val BROKE_MS = 8_000L
         const val DOOR_MS = 5_000L
+        const val SURE_MS = 3_000L
         const val LOADING_MS = 3_000L
         const val TAP_WAIT_MS = 1_500L
         const val UNSURE_MS = 1_300L
@@ -262,6 +267,13 @@ internal object PokerControls {
 
     /** 左上角的门：离开牌桌，游戏会再问一次，样子和「一局结束」的弹窗一样，右边是离开。 */
     fun door(frame: TableFrame) = (38 * frame.scale).toInt().let { TableBox(0, 0, it, it) }
+
+    /** 离桌确认框里「离开」按钮的中间：框在屏幕正中，字多字少只差十几。 */
+    fun leave(frame: TableFrame): TableBox {
+        val x = frame.width / 2 + (80 * frame.scale).toInt()
+        val y = frame.height / 2 + (44 * frame.scale).toInt()
+        return TableBox(x - 2, y - 2, x + 2, y + 2)
+    }
 
     fun allIn(frame: TableFrame, table: PokerTable) = row(frame, table, 134f, 52f)
 
@@ -294,10 +306,16 @@ internal object PokerLobby {
         pair(frame, buttons(frame, frame.height * 33 / 100, frame.height * 72 / 100)
             .filter { it.top > frame.height * 0.35f && it.bottom < frame.height * 0.7f })
 
+    /**
+     * 并排、一样大的两个按钮，返回右边那个；有好几排时取最下面一排。
+     * 两两比高低，不按高度分格子：同一排的两个差一个像素也可能分到两格里，就配不上对了。
+     */
     private fun pair(frame: TableFrame, buttons: List<TableBox>): TableBox? =
-        buttons.groupBy { it.centerY / (6 * frame.scale).toInt() }.values.lastOrNull { row ->
-            row.size == 2 && abs(row[0].width - row[1].width) < 6 * frame.scale && abs(row[0].left - row[1].left) >= row[0].width
-        }?.maxBy { it.left }
+        buttons.filter { right ->
+            buttons.count { abs(it.centerY - right.centerY) < 6 * frame.scale } == 2 && buttons.any { left ->
+                abs(left.centerY - right.centerY) < 6 * frame.scale && abs(left.width - right.width) < 6 * frame.scale && right.left - left.left >= left.width
+            }
+        }.maxByOrNull { it.centerY }
 
     /**
      * 宽按钮：上下两条等长的边，中间隔着一个按钮的高度。

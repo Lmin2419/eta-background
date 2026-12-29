@@ -178,6 +178,28 @@ class PokerPlayerTest {
         assertEquals(2, desk.taps.size)
     }
 
+    /** 确认框没认出来：按固定位置点「离开」，不能一直把它开了又关。 */
+    @Test fun leavesEvenWhenTheConfirmationIsNotRecognised() {
+        val menu = PokerPicture().menu()
+        for (row in 0..5) menu.button(30f, 380f + row * 56, 350f)
+        val desk = Desk(PokerPicture().hole("9s 9d").pot(900, 0).stack(0))
+        desk.onTap = { x, y ->
+            if (desk.picture === menu) desk.picture = PokerPicture().hole("9s 9d").pot(30, 0).stack(5000)
+            else if (x > 76) { assertTrue(x in 430..716 && y in 966..1050); desk.picture = menu }
+        }
+        play(desk, 20_000) { now -> if (now in 1_000..1_100) desk.picture = PokerPicture().pot(31, 0) }
+        assertEquals(3, desk.taps.size)
+    }
+
+    /** 左右两个按钮认出来的高度会差一两个像素，不管在屏幕哪个高度都要配得上。 */
+    @Test fun pairsButtonsThatAreAPixelApart() {
+        for (step in 0..12) {
+            val top = 482f + step / 2f
+            val picture = PokerPicture().pot(60, 0).button(55f, top, 142f).button(215f, top + 0.5f, 142f)
+            assertTrue("$top", PokerLobby.finished(picture.frame())!!.left > 412)
+        }
+    }
+
     /** 弃牌以后手牌也认不出来，但筹码不是 0：接着等，不能离桌。 */
     @Test fun staysAtTheTableAfterFolding() {
         val desk = Desk(PokerPicture().hole("9s 9d").pot(900, 0).stack(500))

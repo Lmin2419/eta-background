@@ -29,6 +29,7 @@ fun main(args: Array<String>) {
         println("${File(path).name}\t${t.hole.joinToString(" ")}\t${t.board.joinToString(" ")}\tunsure=${t.boardUnsure}\tturn=${t.myTurn}\tcall=${t.toCall}" +
             "\traise=${t.raiseTo}\tpot=${t.pot}\tstack=${t.stack}\topponents=${t.opponents}\tnext=${t.nextHand}\tfold=${t.fold}" +
             "\tlobby=${PokerLobby.next(frame)?.let { "${it.box} ${it.newGame}" }}\tagain=${PokerLobby.finished(frame)}")
+        if (System.getenv("BUTTONS") != null) PokerLobby.buttons(frame).forEach { println("  $it") }
     } else {
         val frames = paths.map(::load)
         val (turns, waits) = frames.partition { PokerTableReader.read(it).myTurn }
