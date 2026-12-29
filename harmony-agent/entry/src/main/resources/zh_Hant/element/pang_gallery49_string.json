@@ -1,10 +1,6 @@
 {
   "string": [
     {
-      "name": "eta_undo",
-      "value": "復原"
-    },
-    {
       "name": "imagegen_gallery_clear_message_one",
       "value": "將刪除本機快取的 %1$d 張圖片（約 %2$s），已儲存至系統相簿的圖片不受影響。"
     },

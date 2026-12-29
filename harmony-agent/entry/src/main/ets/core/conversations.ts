@@ -366,9 +366,9 @@ export class ConversationRepository {
   private queue<T>(fn:()=>Promise<T>):Promise<T> {
     if(this.maintenance)return Promise.reject(Error('BACKUP_PERSISTENCE'));
     const release=this.gate?.enter();
-    this.pendingWrites++;
+    this.outstandingWrites++;
     const result=this.tail.then(fn);this.tail=result.then(()=>{},()=>{});
-    return result.finally(()=>{this.pendingWrites--;release?.();});
+    return result.finally(()=>{this.outstandingWrites--;release?.();});
   }
   private async commit(next:ConversationDocument,previousDurable:ConversationDocument=this.durable):Promise<void> {
     // Import preserves even previously persisted empty records, while the normal

@@ -17,10 +17,6 @@
       "value": "技能"
     },
     {
-      "name": "command_skill_draft",
-      "value": "請使用「%1$s」幫我"
-    },
-    {
       "name": "command_task",
       "value": "任務"
     }

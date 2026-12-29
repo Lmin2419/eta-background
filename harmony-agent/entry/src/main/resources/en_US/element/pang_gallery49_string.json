@@ -1,10 +1,6 @@
 {
   "string": [
     {
-      "name": "eta_undo",
-      "value": "Undo"
-    },
-    {
       "name": "imagegen_gallery_clear_message_one",
       "value": "Delete %1$d locally cached image (about %2$s)? Images already saved to your system gallery will not be affected."
     },

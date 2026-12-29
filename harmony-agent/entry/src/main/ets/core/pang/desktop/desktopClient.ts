@@ -17,7 +17,6 @@ import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watch
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 import {DeskCommand,commandLine,failedPrompt,readCommands} from './desktopInline';
 import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
-import { desktopCompletion, HomeCompletion } from '../shell/homeCompletion';
 import { WorkflowEvent,WorkflowRun,workflowCards,workflowEvent } from './desktopWorkflow';
 import {BranchResult,DesktopUpload,createdSession,filesAllowed,recoveredSession,rewindPoint} from './desktopBranches';
 import { DeskCard,CardAnswer,DetailLine,ToolFields,ToolDetail,toolFields,detailFor,splitCard,readCards,canActCard,cardAnswer,unifiedLines } from './desktopToolDetail';

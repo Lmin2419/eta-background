@@ -17,10 +17,6 @@
       "value": "Skill"
     },
     {
-      "name": "command_skill_draft",
-      "value": "Use the skill “%1$s” to\\u0020"
-    },
-    {
       "name": "command_task",
       "value": "Task"
     }
