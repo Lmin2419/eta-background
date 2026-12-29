@@ -5,7 +5,8 @@ import { selectedMessageDeletion,DeleteSelectedResult } from './pang/data/select
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
 import { encodeContextSnapshot } from './eta/context/agentContextSession';
 import { AgentContextSnapshot, SystemNoticeCode } from './eta/model/conversation';
-import { LocalProject, LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, LOCAL_PROJECT_LIMIT, localProjectDeletionTarget, sameLocalProjectDeletionTarget, localProjectOrderTarget, sameLocalProjectOrderTarget, projectOrderAfterMove, parseLocalProjects, validLocalProjectName, validProjectInstructions } from './eta/presentation/localProjects';
+import { projectUri } from './pang/library/projectDirectory';
+import { LocalProject, LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, localProjectDeletionTarget, sameLocalProjectDeletionTarget, localProjectOrderTarget, sameLocalProjectOrderTarget, projectOrderAfterMove, parseLocalProjects, validLocalProjectName, validProjectInstructions } from './eta/presentation/localProjects';
 import { localConversationTitle } from './eta/presentation/localConversationTitle';
 import { CharacterStory, parseStory } from './pang/library/story';
 import { DataGate } from './dataGate';
@@ -410,23 +411,24 @@ export class ConversationRepository {
   }
   /** Project metadata is committed atomically with conversation membership. */
   projectFor(id:string):LocalProject|undefined{const p=this.state.projects?.find(p=>p.id===id);return p?{...p}:undefined;}
-  async createLocalProject(name:string,guidance=''):Promise<string>{
+  async createLocalProject(name:string,guidance='',uri=''):Promise<string>{
     return this.queue(async()=>{
       this.requireLoaded();const next=this.edit(),title=validLocalProjectName(name);
       const projects=next.projects||[];
-      if(!this.storage.writeChanges&&projects.length>=LOCAL_PROJECT_LIMIT)throw Error('本地项目已达数量限制');
       const id=this.id(),now=time(this.now());
       if(typeof id!=='string'||!id||id.length>128||projects.some(p=>p.id===id)||next.conversations.some(c=>c.id===id))throw Error('无法分配项目标记');
-      const instructions=validProjectInstructions(guidance);
-      next.projects=[...projects,{id,name:title,createdAt:now,updatedAt:now,...(instructions?{instructions}:{})}];await this.commit(next);return id;
+      const instructions=validProjectInstructions(guidance),directory=projectUri(uri);
+      next.projects=[...projects,{id,name:title,createdAt:now,updatedAt:now,...(directory?{directory}:{}),...(instructions?{instructions}:{})}];await this.commit(next);return id;
     });
   }
-  async renameLocalProject(id:string,name:string,guidance?:string):Promise<void>{
+  async renameLocalProject(id:string,name:string,guidance?:string,uri?:string):Promise<void>{
     return this.queue(async()=>{
       this.requireLoaded();const next=this.edit(),project=next.projects?.find(p=>p.id===id),title=validLocalProjectName(name);
       if(!project)throw Error('项目不存在');
       const instructions=validProjectInstructions(guidance??project.instructions);
-      if(project.name===title&&(project.instructions||'')===instructions)return;
+      const directory=projectUri(uri===undefined?project.directory:uri);
+      if(project.name===title&&(project.instructions||'')===instructions&&(project.directory||'')===directory)return;
+      if(directory)project.directory=directory;else delete project.directory;
       if(instructions)project.instructions=instructions;else delete project.instructions;
       project.name=title;project.updatedAt=time(this.now());await this.commit(next);
     });

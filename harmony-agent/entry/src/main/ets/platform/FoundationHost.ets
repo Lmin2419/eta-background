@@ -1,3 +1,4 @@
+import { ProjectDirectories } from './ProjectDirectories';
 import { chatBrowserActions } from '../core/pang/tools/chatBrowserActions';
 import { chatSkills } from '../core/pang/tools/chatSkills';
 import { UserSkills } from '../core/pang/tools/userSkills';
@@ -188,6 +189,7 @@ export class FoundationHost {
       noticeSearch:(query:string):SystemNoticeCode[]=>etaConversations.noticeSearch(query),
       backup:new HarmonyBackup(context,db),
       exportMarkdown:(name:string,markdown:string):Promise<boolean>=>etaConversations.exportMarkdown(name,markdown),
+      projectDirectory:new ProjectDirectories(context,diagnostics),
       chats, profiles, drafts, uuid, diagnostics,runtimePreferences:this.runtimePreferences,appearance:this.appearance.repository,
       continueCurrentTextInBackground:true,
       elapsed: ():number => systemDateTime.getUptime(systemDateTime.TimeType.STARTUP),

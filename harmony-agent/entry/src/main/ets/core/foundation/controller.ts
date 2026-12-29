@@ -1,3 +1,4 @@
+import { ProjectDirectory } from '../pang/library/projectDirectory';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
@@ -113,6 +114,7 @@ export interface FoundationDependencies {
   shareSelectionText?:(text:string)=>Promise<void>;
   voice?:VoiceDevice;
   cloudSpeech?:CloudSpeechStore;
+  projectDirectory?:ProjectDirectory;
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
@@ -232,7 +234,7 @@ export class FoundationController {
     async (id,window,enabled,characterId)=>ports.memory&&ports.approveMemory?prepareMemory(ports.memory,window,enabled,characterId,ports.localRoles,
       async (label,args)=>await ports.approveMemory?.(id,label,args)===true,
       ()=>this.canConfirmTool(id)&&!this.navigation.linePages.size&&!this.navigation.localPanel&&this.navigation.sheet==='none'&&!this.localSelection.active(),
-      name=>ports.toolSettings?.snapshot().disabled.includes(name)===true):undefined);
+      name=>ports.toolSettings?.snapshot().disabled.includes(name)===true):undefined,ports.projectDirectory);
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   private mcpPage():boolean {
@@ -784,7 +786,9 @@ export class FoundationController {
     return this.action(async()=>{
       const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
       if(!shelf||!id||this.edits.has(id)||this.localSelection.active())throw Error('当前无法添加附件');
-      const keys=await shelf.select(id,kind);
+      const selected=kind==='file'?this.ports.chats.get(id):undefined;
+      const directory=selected?.projectId?this.ports.chats.projectFor(selected.projectId)?.directory:undefined;
+      const keys=await shelf.select(id,kind,directory);
       if(!keys.length)return;
       const old=this.pendingKeys(id);
       try{

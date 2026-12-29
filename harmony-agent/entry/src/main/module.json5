@@ -89,6 +89,7 @@
       }
     ],
     "requestPermissions": [
+      { "name": "ohos.permission.FILE_ACCESS_PERSIST" },
       {
         "name": "ohos.permission.MICROPHONE",
         "reason": "$string:microphone_reason",
