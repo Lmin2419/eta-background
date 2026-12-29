@@ -244,7 +244,8 @@ export struct AgentChatInputBar {
     if(character)return this.state.chat.active?$r('app.string.chat_character_typing',character):$r('app.string.chat_character_input_hint',character);
     if(this.state.chat.active)return $r('app.string.chat_eta_working');
     if(this.state.chat.projectName)return $r('app.string.project_hub_input_placeholder',this.state.chat.projectName);
-    return this.home()&&this.compactPrompt?$r('app.string.layout_home_short_prompt'):$r('app.string.eta_input_placeholder');
+    if(this.home())return this.compactPrompt?$r('app.string.layout_home_short_prompt'):$r('app.string.pang_chat_home_prompt');
+    return $r('app.string.eta_input_placeholder');
   }
   @Builder private composer() {
     Column() {
