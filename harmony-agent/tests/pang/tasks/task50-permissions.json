@@ -14,6 +14,7 @@
  {"waitFor":{"id":"permission-status-message","text":"无法读取权限状态"},"only":"preview"},
  {"tap":{"id":"permission-status-retry"},"expectChange":false,"only":"preview"},
  {"waitFor":{"id":"permission-status-message","text":"无法读取权限状态"},"only":"preview"},
+ {"expect":{"id":"permission-microphone-purpose","contains":"点击语音输入时录音"}},
  {"tap":{"id":"permission-microphone"},"only":"preview"},
  {"waitFor":{"id":"permission-status-message","contains":"无法更改权限"},"only":"preview"},
  {"screenshot":"permissions-service-unavailable","only":"preview"},

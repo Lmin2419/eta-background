@@ -204,7 +204,7 @@ export class ScheduledTasks {
       checkChain(tasks);
       this.state.error='';
       try{item.alarm=await this.publish(item,true);}catch(e){this.host.log?.('scheduled.alarm.publish');throw e;}
-      if((item.delivery!=='silent'||item.progress)&&this.host.permission&&item.alarm===undefined&&(!old||old.delivery!==item.delivery||old.progress!==item.progress||!old.enabled&&item.enabled)){
+      if(item.enabled&&(item.delivery!=='silent'||item.progress)&&this.host.permission&&item.alarm===undefined&&(!old||old.delivery!==item.delivery||old.progress!==item.progress||!old.enabled&&item.enabled)){
         try{
           if(!await this.host.permission())this.warning('notification.disabled',permissionNotice);
         }catch(error){this.warning('notification.request',notificationFailure(error));}

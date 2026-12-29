@@ -23,7 +23,16 @@ function present(row:PersonalReminder):Record<string,unknown>{return {id:row.id,
 export class PersonalReminders{
   constructor(private port:PersonalReminderPort,private now:()=>number=Date.now){}
   async list():Promise<PersonalReminder[]>{
-    return (await this.port.list()).filter(r=>r.when>this.now()).sort((a,b)=>a.when-b.when);
+    const rows=await this.port.list();
+    if(!Array.isArray(rows))throw new ReminderError('service','NOTIFICATION_SERVICE');
+    const seen=new Set<number>();
+    for(const row of rows){
+      if(!row||!Number.isSafeInteger(row.id)||row.id<0||seen.has(row.id)||!Number.isFinite(row.when)||
+        typeof row.title!=='string'||!row.title.trim())throw new ReminderError('service','NOTIFICATION_SERVICE');
+      seen.add(row.id);
+    }
+    const now=this.now();
+    return rows.filter(r=>r.when>now).sort((a,b)=>a.when-b.when);
   }
   prepare(title:unknown,when:unknown):PersonalReminder{
     let epoch:number;

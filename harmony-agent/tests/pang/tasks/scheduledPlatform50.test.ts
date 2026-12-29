@@ -80,3 +80,38 @@ test('System reminders only ask on a user action, recheck after the prompt, and 
  await assert.rejects(reminders.create('meeting','2027-01-02 10:00'),e=>e instanceof ReminderError&&e.reason==='rejected');
  assert.deepEqual(await reminders.list(),[]);
 });
+
+test('Editing a disabled plan never asks for notifications, including after reopening and changing delivery',async()=>{
+ const store=memory();
+ let prompts=0;
+ const open=()=>new ScheduledTasks(store,()=>'id',async()=>'',undefined,()=>at,{
+   permission:async()=>{prompts++;return true;}
+ });
+ let svc=open();await svc.load();
+ const id=await svc.save({...draft(),enabled:false});
+ assert.equal(prompts,0);
+ svc=open();await svc.load();
+ const saved=svc.snapshot().tasks[0];
+ assert.equal(saved.enabled,false);
+ await svc.save({...saved,progress:true,delivery:'on_change'});
+ assert.equal(prompts,0);
+ await svc.toggle(id,true);
+ assert.equal(prompts,1);
+ await svc.toggle(id,false);
+ assert.equal(prompts,1);
+});
+test('A broken reminder reply is never shown as an empty list and duplicate identifiers cannot cancel a different item',async()=>{
+ const good={id:1,when:at+60000,title:'Water'};
+ let cancelled=0;
+ let data=[good];
+ const service=new PersonalReminders({list:async()=>data,create:async()=>1,cancel:async()=>{cancelled++;}},()=>at);
+ for(const invalid of [null as unknown as typeof data,[{...good,id:-1}],[{...good,when:NaN}],[{...good,title:' '}],[good,good]]){
+   data=invalid;
+   await assert.rejects(service.list(),(error:unknown)=>error instanceof ReminderError&&error.reason==='service');
+   await assert.rejects(service.cancel(good));
+ }
+ assert.equal(cancelled,0);
+ data=[];assert.deepEqual(await service.list(),[]);
+ data=[good];assert.deepEqual(await service.list(),[good]);
+ await service.cancel(good);assert.equal(cancelled,1);
+});

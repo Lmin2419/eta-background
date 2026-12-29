@@ -5,12 +5,13 @@ export function notificationFailure(error:unknown):string{
   return code===201||code===1600004||error instanceof Error&&error.message==='disabled'
     ?permissionNotice:'NOTIFICATION_SERVICE';
 }
+export function notificationEnabled(status:unknown):boolean{
+  if(typeof status!=='boolean')throw Error('NOTIFICATION_SERVICE');
+  return status;
+}
 export async function notificationAccess(userAction:boolean,check:()=>Promise<boolean>,request:()=>Promise<void>):Promise<boolean>{
-  const enabled=await check();
-  if(typeof enabled!=='boolean')throw Error('NOTIFICATION_SERVICE');
+  const enabled=notificationEnabled(await check());
   if(enabled||!userAction)return enabled;
   await request();
-  const after=await check();
-  if(typeof after!=='boolean')throw Error('NOTIFICATION_SERVICE');
-  return after;
+  return notificationEnabled(await check());
 }

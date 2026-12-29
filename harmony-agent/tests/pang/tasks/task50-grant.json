@@ -11,6 +11,7 @@
  {"expect":{"id":"permission-notifications"}},
  {"expect":{"text":"尚未允许","within":{"id":"permission-microphone"}}},
  {"expectMissing":{"id":"permission-granted"}},
+ {"expect":{"id":"permission-microphone-purpose","contains":"点击语音输入时录音"}},
  {"tap":{"id":"permission-microphone"}},
  {"waitFor":{"contains":"再次点此打开系统授权设置","within":{"id":"permission-microphone"}}},
  {"expect":{"id":"permission-coverage","text":"还没开 · 2"}},
