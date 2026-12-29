@@ -15,11 +15,13 @@ import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watch
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 import {DeskCommand,commandLine,failedPrompt,readCommands} from './desktopInline';
 import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
+import { WorkflowEvent,WorkflowRun,workflowCards,workflowEvent } from './desktopWorkflow';
 type Frame=DeskFrame;
 import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,addQuestion,validAnswers,questionKey} from './desktopQuestions';
 import {AgentPreset,DesktopFailure,desktopFailure,presetAction,safeDiagnostic} from './desktopFailure';
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
+  event?:WorkflowEvent;workflow?:WorkflowRun;reason?:string;
   seq:number;kind:string;text:string;detail:string;images:string[];
   prompt?:string;failure?:DesktopFailure;trace?:Trace;trigger?:string;heading?:string;tools?:DisplayTool[];turn?:TurnData;hidden?:boolean;
   command?:string;noticeId?:string;status?:string;operation?:string;files?:string[];
@@ -48,7 +50,7 @@ function metadata(meta:Frame):string{
 }
 export interface DeskState extends DeskModelState {
   server?:DesktopServer;rowsLoaded?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
-  prefs:DesktopLinkPrefs;child?:ChildSession;hasChildren:boolean;subagentsRunning:number;commands:DeskCommand[];compact:boolean;
+  prefs:DesktopLinkPrefs;child?:ChildSession;hasChildren:boolean;workflowLinks:string[];subagentsRunning:number;commands:DeskCommand[];compact:boolean;
   failure?:DesktopFailure;searchFailure?:DesktopFailure;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
   schedules:DeskSchedule[];scheduleReady:boolean;scheduleFailed:boolean;workPaths:string[];requestError:string;
@@ -57,7 +59,7 @@ export interface DeskState extends DeskModelState {
   queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;questions:DesktopQuestion[];approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
-  return {prefs:linkPrefs(),hasChildren:false,subagentsRunning:0,commands:[],compact:false,catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
+  return {prefs:linkPrefs(),hasChildren:false,workflowLinks:[],subagentsRunning:0,commands:[],compact:false,catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
     running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',questions:[],approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
@@ -100,7 +102,8 @@ function message(f:Frame):DeskMessage{
   const trigger=f.k==='trigger'?str(f.kind)||'other':undefined;
   const display=f.k==='assistant'?list(f.blocks).filter(b=>b.type==='tool').map(describeTool):undefined;
   const command=f.k==='notice'&&['command','command_done'].includes(str(f.code))?str(f.code):undefined;
-  return {prompt:f.k==='user'?str(f.text):undefined,failure,trace,hidden,trigger,tools:display,operation:str(meta.operation),files:list(meta.diffs).map(file=>str(file.path)).filter(Boolean),
+  return {event:f.k==='workflow'?workflowEvent(f):undefined,reason:f.k==='turn_end'?str(f.reason):undefined,
+    prompt:f.k==='user'?str(f.text):undefined,failure,trace,hidden,trigger,tools:display,operation:str(meta.operation),files:list(meta.diffs).map(file=>str(file.path)).filter(Boolean),
     command,noticeId:str(f.id),status:str(f.kind),heading:str(f.summary)||str(f.name)||str(f.sender),
     seq:seq(f.seq),kind:str(f.k),text:text.join('\n').trim(),detail:detail.join('\n').trim(),
     tool:tools.join(' · '),metadata:metadata(object(f.meta)),truncated:f.truncated===true,failed:f.isError===true,
@@ -112,9 +115,10 @@ export function mergeDesktopMessages(existing:DeskMessage[],frames:Frame[]):Desk
   for(const frame of frames){
     const item=message(frame);
     if(item.trigger&&hiddenTrigger(item.trigger))continue;
-    if(item.seq>=0&&!bySeq.has(item.seq)&&(item.trace||item.text||item.detail||item.command||item.trigger||item.images.length||item.kind==='changes'))bySeq.set(item.seq,item);
+    if(item.seq>=0&&!bySeq.has(item.seq)&&(item.event||item.trace||item.text||item.detail||item.command||item.trigger||item.images.length||item.kind==='changes'))bySeq.set(item.seq,item);
   }
   const all=Array.from(bySeq.values()).sort((a,b)=>a.seq-b.seq),turns=completedTurns(all);
+  const workflows=workflowCards(all);
   const results=new Map<string,DeskMessage>(),finished=new Map<string,DeskMessage>(),lines=new Map<string,DeskMessage>();
   for(const row of all){
     if(row.kind==='tool_result'&&row.trace?.call)results.set(row.trace.call,row);
@@ -122,6 +126,7 @@ export function mergeDesktopMessages(existing:DeskMessage[],frames:Frame[]):Desk
     if(row.noticeId&&row.command==='command')lines.set(row.noticeId,row);
   }
   return all.map(row=>{
+    if(row.event)return {...row,workflow:workflows.get(row.seq),hidden:!workflows.has(row.seq)};
     if(row.kind==='turn_end')return {...row,turn:turns.get(row.seq),hidden:!turns.has(row.seq)&&!row.text&&!row.failure};
     if(row.kind==='assistant'&&row.tools?.length){
       const tools=row.tools.map(tool=>{
@@ -508,7 +513,7 @@ export class DesktopClient {
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
     const child=this.children.get(id);if(id&&!child)this.children.clear();
-    this.state={...old,questions:old.questions.filter(q=>!!q.questionId),child,hasChildren:false,subagentsRunning:0,commands:[],compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
+    this.state={...old,questions:old.questions.filter(q=>!!q.questionId),child,hasChildren:false,workflowLinks:[],subagentsRunning:0,commands:[],compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
       queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
@@ -1007,7 +1012,10 @@ export class DesktopClient {
         const live=object(frame.live);
         this.resetLive(str(live.attemptId));this.delta(list(live.blocks));
       }
-      if(Array.isArray(frame.subagents))s.hasChildren=frame.subagents.length>0;
+      if(Array.isArray(frame.subagents)){
+        s.hasChildren=frame.subagents.length>0;
+        s.workflowLinks=childSessions({children:frame.subagents}).filter(c=>c.mode!=='external'&&c.id!==id).map(c=>c.id);
+      }else if(frame.t==='snapshot'&&!frame.resumed)s.workflowLinks=[];
       if('subagentsRunning' in frame||frame.t==='snapshot'&&!frame.resumed){
         s.subagentsRunning=Math.max(0,seq(frame.subagentsRunning));
         if(s.subagentsRunning)s.hasChildren=true;

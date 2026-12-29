@@ -1677,8 +1677,76 @@
       "value": "昨天 %1$s"
     },
     {
+      "name": "desktop_workflow_cancelled",
+      "value": "已取消"
+    },
+    {
+      "name": "desktop_workflow_completed",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_workflow_count_cancelled",
+      "value": "已取消 %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_completed",
+      "value": "已完成 %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_failed",
+      "value": "失败 %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_interrupted",
+      "value": "已中断 %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_running",
+      "value": "运行中 %1$d"
+    },
+    {
+      "name": "desktop_workflow_empty_member",
+      "value": "空成员名"
+    },
+    {
+      "name": "desktop_workflow_empty_phase",
+      "value": "空阶段名"
+    },
+    {
+      "name": "desktop_workflow_failed",
+      "value": "失败"
+    },
+    {
+      "name": "desktop_workflow_interrupted",
+      "value": "已中断"
+    },
+    {
+      "name": "desktop_workflow_members",
+      "value": "%1$d 个成员"
+    },
+    {
+      "name": "desktop_workflow_members_one",
+      "value": "1 个成员"
+    },
+    {
+      "name": "desktop_workflow_no_members",
+      "value": "没有启动成员"
+    },
+    {
+      "name": "desktop_workflow_open_member",
+      "value": "打开 %1$s"
+    },
+    {
+      "name": "desktop_workflow_running",
+      "value": "运行中"
+    },
+    {
       "name": "desktop_workflow_tool",
       "value": "运行工作流 · %1$s"
+    },
+    {
+      "name": "desktop_workflow_unphased",
+      "value": "未分阶段"
     },
     {
       "name": "desktop_working_hint",
@@ -1699,6 +1767,10 @@
     {
       "name": "speech_list_separator",
       "value": "、"
+    },
+    {
+      "name": "tool_workflow",
+      "value": "运行工作流"
     }
   ]
 }

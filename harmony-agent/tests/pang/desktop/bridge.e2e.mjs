@@ -252,6 +252,14 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   await until(()=>subscriptions.length===4&&client.snapshot().loaded);
   assert.deepEqual(client.snapshot().items.map(item=>item.seq),[4,5,6,7,8]);
   assert.equal(client.snapshot().items.at(-1).text,'back online');
+  for(const [seq,op,fields] of [[9,'run-start',{name:'Analyze'}],[10,'agent-start',{seq:2,label:'Review',phase:'check'}],
+    [11,'agent-end',{seq:2,outcome:'completed'}],[12,'run-end',{stopReason:'completed'}]]){
+    emit({type:'event',event:{type:'tool-workflow/'+op,seq,time:seq,data:{runId:'review',...fields}}});
+  }
+  await until(()=>client.snapshot().items.find(row=>row.seq===9)?.workflow?.state==='completed');
+  const workflow=client.snapshot().items.find(row=>row.seq===9).workflow;
+  assert.equal(workflow.name,'Analyze');
+  assert.deepEqual(workflow.phases[0].summary,[{state:'completed',count:1}]);
   assert.equal(prompts.length,2);
   client.stop();
   client=new DesktopClient(ports);
