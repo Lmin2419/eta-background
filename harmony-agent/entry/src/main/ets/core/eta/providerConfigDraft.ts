@@ -1,10 +1,11 @@
+import type { ProviderDeployment } from '../pang/model/providerDeployment';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderConfigDraft.kt,
 // ProviderModelsTab.kt and agent/model/CustomHeaderFilter.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import type { ModelMetadata } from '../modelMetadata';
 import { ModelSearchQuery } from './modelPicker';
 export interface ProviderHeaderDraft {id:string;name:string;value:string}
-export interface ProviderConfigDraft {
+export interface ProviderConfigDraft extends ProviderDeployment {
   name:string;baseUrl:string;apiKey:string;systemPrompt:string;isEnabled:boolean;endpointMode:string;
   hostedWebSearchEnabled:boolean;anthropicVersion:string;headers:ProviderHeaderDraft[];authMode:string;
 }

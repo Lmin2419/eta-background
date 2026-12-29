@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_protocol_gemini_generate_summary",
+      "value": "傳統協定"
+    },
+    {
+      "name": "provider_i18n_protocol_vertex_summary",
+      "value": "企業雲平台"
+    },
+    {
+      "name": "provider_i18n_vertex_config_invalid",
+      "value": "Vertex AI 連線設定無效。"
+    },
+    {
+      "name": "provider_url_vertex_gemini4_only",
+      "value": "Vertex AI 對話僅支援 Gemini 4 系列模型。"
+    },
+    {
+      "name": "provider_vertex_project_label",
+      "value": "Project ID / Number（官方端點需要 Google Cloud 專案）"
+    }
+  ]
+}

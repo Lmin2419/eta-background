@@ -19,7 +19,7 @@ export interface ProviderEditorState {
   headersExpanded:boolean;modelQuery:string;selectionMode:boolean;modelSelection:string[];connection: string; catalog: string[]; selected: string[]; query: string; tab: 'config' | 'models';
 }
 export interface ModelRequestEdit {maxOutput:string;customBody:string;protocol?:ModelProtocol;baseUrl:string}
-export type ProviderText = 'customBody' | 'name' | 'baseUrl' | 'apiKey' | 'model' | 'systemPrompt' | 'anthropicVersion';
+export type ProviderText = 'vertexProject' | 'vertexLocation' | 'customBody' | 'name' | 'baseUrl' | 'apiKey' | 'model' | 'systemPrompt' | 'anthropicVersion';
 export type ProviderFlag = 'rememberKey' | 'streaming' | 'allowInsecureHttp' | 'isEnabled';
 function fresh(): ProviderEditorState { return {headersExpanded:false,modelQuery:'',selectionMode:false,modelSelection:[], draft: emptyModelDraft(), busy: false, working: '', error: '', message: '', connection: '', catalog: [], selected: [], query: '', tab: 'config' }; }
 
@@ -132,9 +132,13 @@ export class ProviderEditor {
     if (this.state.busy) return;
     this.state.draft = { ...this.state.draft, [field]: value }; this.cache(); this.publish();
   }
-  protocol(value: ModelProtocol): void {
+  protocol(value: ModelProtocol,geminiMode:'interactions'|'generate'|'vertex'='interactions'): void {
     if (this.state.busy) return;
-    this.cancelRequest(); this.state.draft = { ...this.state.draft, protocol: value };
+    this.cancelRequest();
+    const vertex=value==='gemini'&&geminiMode==='vertex';
+    this.state.draft = { ...this.state.draft, protocol: value,geminiGenerateContent:value==='gemini'&&geminiMode!=='interactions',
+      geminiVertex:vertex,vertexLocation:vertex?this.state.draft.vertexLocation||'global':this.state.draft.vertexLocation };
+    this.state.error='';this.state.message='';
     this.state.catalog = []; this.state.connection = ''; this.cache(); this.publish();
   }
   tab(value: 'config' | 'models'): void { this.state.tab = value; this.publish(); }

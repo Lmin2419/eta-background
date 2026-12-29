@@ -122,5 +122,9 @@
   {
     "file": "model49-catalog-empty.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model49-vertex-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

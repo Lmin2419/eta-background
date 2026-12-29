@@ -18,3 +18,7 @@
 - `ModelPresetsScreen.kt` 云端发现无预设的活动回复也能开空选择器。已仅在保存过预设、运行身份吻合时开放，并在启动读取及每次持久化成功后刷新预设状态。
 - 改名框与其他控制器文本输入一样，统一经 TypedText 处理异步回写。保留原活动回复不可切模型断言。
 - 复跑 titleModelPicker、typedText、预设、部署和备份相关单测共 60 条通过。已存在的 128 项以上预设重开、编辑与删除断言保留。
+
+- `pages/providers/ProviderConfigDraft.kt` 保留原四类协议，在 Gemini 下按安卓分成 Interactions、GenerateContent 和 Vertex AI。官方端点校验项目和地区，冲突地址、无效 URL 与不兼容模型在发请求前拒绝。配置经保存、重开和安卓备份还原仍生效。
+- 新增首页进入的 `model49-vertex-in-app` 走缺少项目、补齐、保存、离开后重开，原 `model48-protocols-in-app` 的协议选择、无效地址、取消和重开断言全保留。两条分别 62、103 步通过。
+- `missing-rows.py` 复扫此文件 2 → 0。60 条相关单测及类型检查通过。使用本地传输替身核对端点和请求体，未接入真实云项目。单个模型级不支持的跨协议覆盖仍按原测试拒绝。

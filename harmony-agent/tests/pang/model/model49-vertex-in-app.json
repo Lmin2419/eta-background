@@ -1,0 +1,371 @@
+{
+  "name": "model49-vertex-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-provider"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-add-custom"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-name"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-protocol"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-gemini_generate_content"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "provider-protocol-gemini_generate_content"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-value",
+        "text": "Gemini GenerateContent"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "provider-vertex-project"
+      }
+    },
+    {
+      "tap": {
+        "id": "provider-protocol"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-gemini_vertex_ai"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "provider-protocol-gemini_vertex_ai"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-value",
+        "text": "Google Cloud Vertex AI"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-name"
+      },
+      "settle": 2.1,
+      "expectChange": false
+    },
+    {
+      "type": "vertex49"
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "vertex49"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-base-url"
+      },
+      "settle": 2.1,
+      "expectChange": false
+    },
+    {
+      "type": "https://aiplatform.googleapis.com/v1beta1"
+    },
+    {
+      "waitFor": {
+        "id": "provider-base-url",
+        "text": "https://aiplatform.googleapis.com/v1beta1"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-address-error",
+        "contains": "Vertex AI"
+      }
+    },
+    {
+      "expect": {
+        "id": "provider-save-new",
+        "enabled": false
+      }
+    },
+    {
+      "screenshot": "missing-project"
+    },
+    {
+      "tap": {
+        "id": "provider-vertex-project"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "example"
+    },
+    {
+      "waitFor": {
+        "id": "provider-vertex-project",
+        "text": "example"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "provider-address-error"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-vertex-location",
+        "text": "global"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-save-new"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "vertex49"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "provider-save-new"
+      }
+    },
+    {
+      "screenshot": "provider-saved-detail"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      },
+      "settle": 2
+    },
+    {
+      "waitFor": {
+        "text": "vertex49"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "provider-saved"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-provider"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 18
+    },
+    {
+      "scrollTo": {
+        "text": "vertex49"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "text": "vertex49"
+      },
+      "settle": 2
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "vertex49"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-value",
+        "text": "Google Cloud Vertex AI"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-base-url",
+        "text": "https://aiplatform.googleapis.com/v1beta1"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-vertex-project",
+        "text": "example"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-vertex-location",
+        "text": "global"
+      }
+    },
+    {
+      "screenshot": "vertex-reopened"
+    }
+  ]
+}

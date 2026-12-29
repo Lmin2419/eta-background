@@ -1,3 +1,4 @@
+import { vertexInference } from './pang/model/providerDeployment';
 import { requestBody } from './pang/model/customBody';
 import { mergeCustomBody } from './eta/protocol/requestBodyMerge';
 import { TokenUsage, usageOf } from './usage';
@@ -150,7 +151,7 @@ export async function completeProtocol(protocol:ModelProtocol,base:string,settin
   if(protocol==='anthropic')headers['anthropic-version']='2023-06-01';
   const streaming=settings.streaming!==false&&Boolean(transport.stream);
   const model=settings.model.replace(/^models\//,'');if(!model||model.length>256)throw new Error('模型名称无效');
-  const url=protocol==='responses'?base+'/responses':protocol==='anthropic'?base+'/messages':base+'/models/'+encodeURIComponent(model)+(streaming?':streamGenerateContent?alt=sse':':generateContent');
+  const url=protocol==='gemini'&&settings.geminiVertex?vertexInference(settings,model,streaming):protocol==='responses'?base+'/responses':protocol==='anthropic'?base+'/messages':base+'/models/'+encodeURIComponent(model)+(streaming?':streamGenerateContent?alt=sse':':generateContent');
   const body=JSON.stringify(protocolRequest(protocol,settings,messages,tools,streaming));control.check();
   if(streaming){const parser=new ProtocolStream(protocol,t=>{control.check();onText(t);},t=>{control.check();onReasoning(t);});await transport.stream!(url,headers,body,chunk=>{control.check();parser.feed(chunk);});control.check();return parser.finish();}
   const raw=await transport.post(url,headers,body);control.check();if(raw.length>2_000_000)throw new Error('模型响应过大');const reply=decodeProtocol(protocol,parseJson(raw));if(typeof reply.message.content==='string')onText(reply.message.content);if(reply.reasoning)onReasoning(reply.reasoning);return reply;
