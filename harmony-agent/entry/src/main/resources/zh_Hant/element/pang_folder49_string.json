@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "project_working_dir_label",
+      "value": "工作目錄"
+    },
+    {
+      "name": "project_working_dir_none_short",
+      "value": "不綁定"
+    },
+    {
+      "name": "project_instructions_hint",
+      "value": "這個專案裡的每次對話都會帶上這段說明，以及綁定目錄裡的 AGENTS.md。"
+    },
+    {
+      "name": "directory_shortcut_system_picker",
+      "value": "系統檔案選擇器"
+    },
+    {
+      "name": "project_hub_guide_detected",
+      "value": "已識別 %1$s"
+    },
+    {
+      "name": "project_working_dir_local",
+      "value": "本機目錄"
+    },
+    {
+      "name": "project_working_dir_hint",
+      "value": "綁定後，選取附件會從此目錄開啟。每次對話會讀取所選目錄中的 AGENTS.md 或 CLAUDE.md。只申請所選目錄的讀取權限。"
+    },
+    {
+      "name": "project_working_dir_browse_local",
+      "value": "選取本機目錄"
+    },
+    {
+      "name": "project_directory_required",
+      "value": "請選取要綁定的目錄"
+    },
+    {
+      "name": "project_folder_grant_lost",
+      "value": "目錄存取權限已失效，請重新選取目錄或取消綁定。"
+    }
+  ]
+}

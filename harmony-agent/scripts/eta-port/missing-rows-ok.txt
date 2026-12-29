@@ -1,3 +1,28 @@
 # 安卓有、鸿蒙确认不用做的文字。每行：名字 空格 原因。
 # 原因只能是：系统不给做（写明是哪个接口或权限）、换了说法（写鸿蒙用的名字）、安卓自己也没用到。
 # 「暂时不做」「以后再说」不是原因，不要写进来。
+
+# 49 · ProjectEditorSheet.kt 照 41 号第 47 行，仅提供系统选择器授权的目录。
+project_working_dir_linux 鸿蒙普通应用不能安装 Android TerminalRuntime 的 Linux rootfs，按 41 号不提供 Linux 按钮。
+project_working_dir_android 换为 project_working_dir_local（本机目录）。DocumentViewPicker 绑定所选文件夹。
+project_working_dir_linux_placeholder 没有可供创建 /workspace 的 Linux rootfs。
+project_working_dir_browse_linux 普通应用没有 Android TerminalRuntime 的 Linux 文件浏览权限。
+project_working_dir_linux_only 鸿蒙没有 Linux rootfs 和对应的路径映射。
+project_working_dir_android_preview 项目目录直接显示 project-directory-path。没有需要与本机互转路径的 Linux rootfs。
+project_working_dir_create_hint 该行只指 Linux 的不存在目录。DocumentViewPicker.FOLDER 只能授予用户选择的已有目录。
+project_working_dir_linux_not_ready 普通应用不能安装 Android TerminalRuntime 的 Linux rootfs。
+project_working_dir_android_placeholder 用 directory_shortcut_system_picker。手填 Android 绝对路径无法获取 FILE_ACCESS_PERSIST 的 URI 授权。
+project_working_dir_browse_android 换为 project_working_dir_browse_local（选择本机目录），调用 DocumentViewPicker.FOLDER。
+project_working_dir_android_example DocumentViewPicker 只返回所选目录 URI，不支持手填 /storage/emulated/0 下的 Android 路径。
+project_working_dir_linux_preview 没有 Linux rootfs 到本机的路径映射。
+project_working_dir_not_in_linux 没有 Linux rootfs 或挂载点，所选本机目录的访问错误使用 project_folder_grant_lost。
+project_working_dir_add_mount 41 号排除共享挂载。FILE_ACCESS_PERSIST 只允许保留所选目录的读权限，不能挂载。
+project_working_dir_mount_permission_hint 鸿蒙没有 Android MANAGE_EXTERNAL_STORAGE 的共享挂载授权。
+directory_shortcut_home 仅出现在 Android Linux rootfs 的快捷访问项中，鸿蒙无该执行环境。
+directory_shortcut_storage 换用 directory_shortcut_system_picker，鸿蒙应用不能直接列出 Android /storage/emulated/0。
+directory_shortcut_root 鸿蒙普通应用不能浏览系统根目录，路径范围由 DocumentViewPicker 决定。
+shared_folders_error_path_forbidden Android Linux 挂载错误。鸿蒙不能挂载，原生选择器无权读取时显示 shared_folders_browse_unavailable。
+shared_folders_error_path_duplicate Android Linux 挂载错误。鸿蒙没有挂载步骤，多个项目允许只读绑定同一目录。
+shared_folders_error_path_invalid Android Linux 挂载错误。系统选择器授权无效时由 project_folder_grant_lost 提醒重新选择。
+shared_folders_error_limit 鸿蒙普通应用不能执行 Linux 挂载，不存在共享挂载数量限制。
+shared_folders_error_save 鸿蒙没有 Android 的 SharedFolderMounts。项目目录保存失败使用 project_save_failed。
