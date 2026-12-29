@@ -620,7 +620,8 @@ export struct DesktopPages {
   @Builder private message(item:DeskMessage){
     Column({space:S.Sm}){
       if(item.workflow){
-        DesktopWorkflowCard({run:item.workflow,links:this.desk.online?this.desk.workflowLinks:[],changes:$workflowChanges,
+        DesktopWorkflowCard({run:item.workflow,links:this.desk.online?this.desk.workflowLinks:[],changes:this.workflowChanges,
+          onFold:(changes:string[])=>{this.workflowChanges=changes;},
           openMember:(id:string)=>{void this.openMember(id);}})
       }
       if(item.trigger){

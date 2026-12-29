@@ -7,7 +7,8 @@ import {PangTypography as T,PangShapes as R} from '../../../core/eta/pangTokens'
 export struct DesktopWorkflowCard {
   @Prop run:WorkflowRun={id:'',name:'',count:0,state:'running',mode:'running',phases:[]};
   @Prop links:string[]=[];
-  @Link changes:string[];
+  @Prop changes:string[]=[];
+  onFold:(changes:string[])=>void=()=>{};
   openMember:(id:string)=>void=()=>{};
   private foldKey(phase:number):string{
     return JSON.stringify([this.run.id,phase,phase<0?this.run.mode:this.run.phases[phase]?.mode]);
@@ -18,7 +19,7 @@ export struct DesktopWorkflowCard {
   }
   private toggle(phase:number):void{
     const key=this.foldKey(phase);
-    this.changes=this.changes.includes(key)?this.changes.filter(s=>s!==key):this.changes.concat(key);
+    this.onFold(this.changes.includes(key)?this.changes.filter(s=>s!==key):this.changes.concat(key));
   }
   private status(s:string):Resource{
     switch(s){
