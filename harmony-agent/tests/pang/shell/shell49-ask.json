@@ -1,0 +1,241 @@
+{
+  "name": "shell49-ask",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "settle": 1.2,
+      "expectChange": false
+    },
+    {
+      "type": "hello"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "hello"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-preview-add"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "ask-draft"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "ask-draft"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "ask-quotation",
+        "text": "hello"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "ask-quick-3"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "ask-main",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "AskSelection"
+    },
+    {
+      "tap": {
+        "id": "ask-quick-0"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "ask-reply"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "within": {
+          "id": "ask-reply"
+        },
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "within": {
+          "id": "ask-reply"
+        },
+        "contains": "列表第二项"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "ask-main",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "AskAnswered"
+    },
+    {
+      "tap": {
+        "id": "ask-question"
+      },
+      "settle": 1.2,
+      "expectChange": false
+    },
+    {
+      "type": "shorter"
+    },
+    {
+      "waitFor": {
+        "id": "ask-question",
+        "text": "shorter"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "ask-main"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "ask-reply"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "within": {
+          "id": "ask-reply"
+        },
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "within": {
+          "id": "ask-reply"
+        },
+        "contains": "列表第二项"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "ask-main",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "ask-main"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "shorter",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "AskChat"
+    },
+    {
+      "restart": true,
+      "settle": 2,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "text": "解释",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "text": "解释",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "text": "shorter",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "AskChatReopened"
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "plural": [
+    {
+      "name": "ask_files",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%1$d shared item · Review in chat"
+        },
+        {
+          "quantity": "other",
+          "value": "%1$d shared items · Review in chat"
+        }
+      ]
+    }
+  ]
+}
