@@ -51,6 +51,7 @@ export interface RestoreRows {chats:ConversationDocument; profiles:string; memor
 export interface BackupPort {
   protectedExport?:boolean;
   /** Previewer only. The system file picker is unavailable there. */
+  previewExternalDocument?:()=>Promise<ImportTextPreview[]>;
   previewTextDocument?:()=>Promise<ImportTextPreview[]>;
   choose():Promise<Uint8Array|null>;
   open?(bytes:Uint8Array,password:string):Promise<string>;

@@ -6,8 +6,11 @@ import { exceedsLocalJsonByteLimit, parseBoundedLocalJson } from './boundedLocal
 export type ConversationImportSource = 'chatgpt' | 'claude' | 'pang';
 export type ImportedTextRole = 'user' | 'assistant';
 export interface ImportTextMessage { readonly role: ImportedTextRole; readonly text: string; readonly sourceOrder: number }
-export interface ImportTextConversation { readonly createdAt?:number; readonly updatedAt?:number; readonly candidateId: string; readonly title: string; readonly messages: readonly ImportTextMessage[] }
+export interface ImportTextConversation {
+  readonly externalId?:string;
+  readonly externalSource?:'chatgpt'|'claude'; readonly createdAt?:number; readonly updatedAt?:number; readonly candidateId: string; readonly title: string; readonly messages: readonly ImportTextMessage[] }
 export interface ImportTextPreview {
+  readonly unreadable?:number;
   readonly source: ConversationImportSource;
   readonly conversations: readonly ImportTextConversation[];
   readonly counts: { readonly conversations: number; readonly messages: number; readonly omitted: number };

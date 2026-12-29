@@ -11,10 +11,10 @@ import { CHAT_ARCHIVE_BYTES,externalArchivePages,ExternalChatSelection } from '.
 import { DocumentCodec } from './pang/media/ChatAttachmentStore';
 
 export async function chooseLocalConversationJson(context:common.UIAbilityContext,
-  stillCurrent:()=>boolean,archive:boolean,source:ConversationImportSource):Promise<ImportTextPreview[]|null> {
+  stillCurrent:()=>boolean,archive:boolean,source:ConversationImportSource|'auto'):Promise<ImportTextPreview[]|null> {
   const options=new picker.DocumentSelectOptions();
   options.maxSelectNumber=1;
-  options.fileSuffixFilters=archive?['.zip']:['.json'];
+  options.fileSuffixFilters=source==='auto'?['.zip','.json']:archive?['.zip']:['.json'];
   const selected=await new picker.DocumentViewPicker(context).select(options);
   if(!stillCurrent()||selected.length===0)return null;
   if(selected.length!==1||!selected[0].startsWith('file://'))throw new Error('请选择一个本地 JSON 文件。');
@@ -22,7 +22,15 @@ export async function chooseLocalConversationJson(context:common.UIAbilityContex
   const file=await fs.open(selected[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
   try{
     const before=await fs.stat(file.fd),size=before.size;
-    if(!before.isFile()||!Number.isSafeInteger(size)||size<=0||size>(source==='pang'?MAX_BACKUP_BYTES:CHAT_ARCHIVE_BYTES))throw new Error('文件为空或过大。');
+    if(!before.isFile()||!Number.isSafeInteger(size))throw Error('Unable to read document');
+    if(size<=0)throw Error('Invalid external chat file');
+    if(size>(source==='pang'?MAX_BACKUP_BYTES:CHAT_ARCHIVE_BYTES))throw Error('Export too large');
+    if(source==='auto'){
+      const head=new ArrayBuffer(4);
+      const n=await fs.read(file.fd,head,{offset:0});
+      const sig=new Uint8Array(head);
+      archive=n===4&&sig[0]===80&&sig[1]===75&&(sig[2]===3||sig[2]===5||sig[2]===7)&&sig[3]===sig[2]+1;
+    }
     if(archive&&source==='pang')throw Error('INVALID_BACKUP');
     const pang=source==='pang'?new PangTextReader():undefined;
     const selection=!archive&&source!=='pang'?new ExternalChatSelection(source,ETA_TEXT_IMPORT):undefined;
@@ -37,7 +45,12 @@ export async function chooseLocalConversationJson(context:common.UIAbilityContex
       if(n<=0||n>buffer.byteLength)throw new Error('文件读取不完整。');
       const part=new Uint8Array(buffer,0,n);
       if(pang)await pang.feed(decoder.decodeToString(part,{stream:at+n<size}),n);
-      else if(reader)reader.feed(decoder.decodeToString(part,{stream:at+n<size}));
+      else if(reader){
+        let text:string;
+        try{text=decoder.decodeToString(part,{stream:at+n<size});}
+        catch(_){throw Error('Invalid external chat file');}
+        reader.feed(text);
+      }
       else bytes.set(part,at);
       at+=n;
     }
