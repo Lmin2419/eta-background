@@ -593,6 +593,14 @@
       "value": "输入 %1$s"
     },
     {
+      "name": "desktop_ledger_model",
+      "value": "模型 %1$s"
+    },
+    {
+      "name": "desktop_ledger_running",
+      "value": "这一轮结束后显示。"
+    },
+    {
       "name": "desktop_ledger_scheduled",
       "value": "定时"
     },
@@ -603,6 +611,10 @@
     {
       "name": "desktop_ledger_total_time",
       "value": "共 %1$s"
+    },
+    {
+      "name": "desktop_ledger_ttft",
+      "value": "首字 %1$s"
     },
     {
       "name": "desktop_ledger_turn",
@@ -1417,6 +1429,10 @@
       "value": "已完成"
     },
     {
+      "name": "desktop_team_counts",
+      "value": "完成 %1$d / %2$d"
+    },
+    {
       "name": "desktop_team_empty",
       "value": "团队还没有建任务。"
     },
@@ -1433,8 +1449,16 @@
       "value": "进行中"
     },
     {
+      "name": "desktop_team_off",
+      "value": "未开启"
+    },
+    {
       "name": "desktop_team_off_summary",
       "value": "此对话尚未开启团队协作。"
+    },
+    {
+      "name": "desktop_team_on_empty",
+      "value": "已开启 · 还没有任务"
     },
     {
       "name": "desktop_team_owner",
@@ -1751,6 +1775,22 @@
     {
       "name": "desktop_working_hint",
       "value": "电脑正在执行…"
+    },
+    {
+      "name": "hig_desk_context",
+      "value": "上下文"
+    },
+    {
+      "name": "hig_desk_team",
+      "value": "团队"
+    },
+    {
+      "name": "hig_desk_timing",
+      "value": "耗时"
+    },
+    {
+      "name": "hig_desktop_workbench",
+      "value": "会话详情"
     },
     {
       "name": "run_indicators_title",

@@ -14,6 +14,19 @@
       ]
     },
     {
+      "name": "desktop_ledger_tools",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "tools %1$s (%2$d call)"
+        },
+        {
+          "quantity": "other",
+          "value": "tools %1$s (%2$d calls)"
+        }
+      ]
+    },
+    {
       "name": "desktop_schedule_every_days",
       "value": [
         {
