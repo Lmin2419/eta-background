@@ -1,5 +1,6 @@
 // Ported from ui/components/HomeEmptyState.kt and ui/app/AgentAppRoot.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { StatusRing } from '../../eta/components/StatusRing';
 import { FoundationController,ShellState,emptyShellState } from '../../../core/foundation/controller';
 import { ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
@@ -103,7 +104,7 @@ export struct HomeEmptyWorkbench {
   @Builder private row(id:string,title:ResourceStr,time:string,desktop:boolean,active:boolean=false){
     Button({type:ButtonType.Normal}){
       Row({space:10}){
-        if(desktop||active){LoadingProgress().width(12).height(12).color($r('app.color.pang_accent'))}
+        if(desktop||active){StatusRing({diameter:12,announce:false})}
         Text(title).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
           .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         if(desktop){Image($r('app.media.ic_rounded_computer')).width(16).height(16).fillColor($r('app.color.pang_text_tertiary'))}

@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ConversationPanePanel.kt,
 // ui/app/AgentAppRoot.kt (rename/delete dialogs) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { StatusRing } from './StatusRing';
 import { PaneGroupPicker, PaneGroupDialog } from '../../pang/chat/ConversationGroupDialogs';
 import { ConversationSelectionControls } from '../../pang/chat/ConversationSelectionControls';
 import { ConversationChangeResult } from '../../../core/pang/chat/conversationManagement';
@@ -77,18 +78,7 @@ struct DeleteConversationDialog {
 @Component
 struct ConversationPaneRow {
   @Consume('pangRunColors') private runColors:string[]=[];
-  @Builder private runningRing(){
-    Stack(){
-      Circle().width(S.Dp14).height(S.Dp14).fill($r('app.color.eta_transparent'))
-        .stroke(this.runColors[2]||$r('app.color.pang_brand')).strokeWidth(S.Dp2)
-      if(this.runColors.length===4){
-        ForEach(this.runColors,(color:string,index:number)=>{
-          Circle().width(S.Dp14).height(S.Dp14).fill($r('app.color.eta_transparent'))
-            .stroke(color).strokeWidth(S.Dp2).strokeDashArray([9.5,40]).rotate({angle:index*90})
-        },(color:string,index:number)=>index+color)
-      }
-    }.width(S.Dp14).height(S.Dp14)
-  }
+  @Builder private runningRing(){StatusRing({diameter:14,announce:false})}
   @Prop item:ConversationSummaryUi={id:'',title:'',preview:'',updatedAtMillis:0,timeLabel:'',isActiveRun:false,runStatus:null,isPinned:false};
   @Prop selectedId:string='';
   @Prop busy:boolean=false;

@@ -1,5 +1,6 @@
 // Local read-only subset of Android TasksScreen.CompletedTaskRow @ bc970716.
 // Explicit local conversation navigation is delegated to the host; never dispatch work.
+import { StatusRing } from '../../eta/components/StatusRing';
 import { CompletedLocalChatRecord, localChatElapsedLabel, localChatRecordRenderKey } from '../../../core/pang/tasks/completedChatRecords';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 @Component
@@ -19,10 +20,7 @@ struct CompletedTaskRow {
     }.width('100%')
   }
   build(){Row({space:S.Dp12}){
-    Stack(){
-      Row(){}.width(S.Dp16).height(S.Dp16).borderRadius(S.Dp16/2).backgroundColor(this.row.status==='completed'?$r('app.color.eta_status_success'):$r('app.color.eta_status_error'))
-      Image(this.row.status==='completed'?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_close')).width(S.Dp12).height(S.Dp12).fillColor($r('app.color.miuix_on_primary')).accessibilityLevel('no')
-    }.width(S.Dp16).height(S.Dp16).accessibilityText(this.statusLabel())
+    StatusRing({status:this.row.status==='completed'?'Success':'Failed'})
     Column(){
       Text(this.row.title||$r('app.string.eta_tasks')).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
       this.subtitle()
