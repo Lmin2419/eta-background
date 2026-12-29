@@ -9,6 +9,7 @@ import wifiManager from '@ohos.wifiManager';
 import { ConversationRepository } from '../core/conversations';
 import { DiagnosticLog } from '../core/diagnostics';
 import { ScheduleHost } from '../core/pang/tasks/taskRun';
+import { readableNetwork, wifiFailure, WifiUnavailable } from '../core/pang/tasks/wifiSchedule';
 import { ScheduledTask } from '../core/pang/tasks/scheduledTasks';
 
 const PROGRESS_ID=98100001;
@@ -35,18 +36,16 @@ export class ScheduledEnvironment implements ScheduleHost{
   // API 26 GET_WIFI_INFO is a normal system_grant permission. Never request
   // location or peer MAC access and never store the network being observed.
   async wifi():Promise<string>{
-    if(!wifiManager.isWifiActive())throw Error('disabled');
-    const ssid=(await wifiManager.getLinkedInfo()).ssid.replace(/^"(.*)"$/,'$1');
-    if(!ssid.trim()||ssid.toLowerCase()==='<unknown ssid>')throw Error('no network');
-    return ssid;
+    if(!wifiManager.isWifiActive())throw Error('WIFI_OFFLINE');
+    return (await wifiManager.getLinkedInfo())?.ssid||'';
   }
-  listen(connected:(ssid:string)=>void,failed:()=>void):()=>void{
+  listen(connected:(ssid:string)=>void,failed:(reason?:WifiUnavailable)=>void):()=>void{
     let generation=0,active=true;
     const listener=(status:number):void=>{
       const at=++generation;
       if(!active||status!==1)return;
-      this.wifi().then((ssid:string)=>{if(active&&at===generation)connected(ssid);})
-        .catch(()=>{if(active&&at===generation)failed();});
+      this.wifi().then((ssid:string)=>{if(active&&at===generation)connected(readableNetwork(ssid));})
+        .catch((cause:Error)=>{if(active&&at===generation)failed(wifiFailure(cause));});
     };
     wifiManager.on('wifiConnectionChange',listener);
     return ()=>{

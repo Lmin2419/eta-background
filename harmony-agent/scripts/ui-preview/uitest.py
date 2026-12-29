@@ -290,7 +290,7 @@ class Preview:
     # key presses (KEYCODE_A = 2017 ... KEYCODE_Z, KEYCODE_0 = 2000 ..., SPACE = 2050). ASCII only.
     KEYCODES = dict([(chr(ord('a') + i), 2017 + i) for i in range(26)] + [(str(i), 2000 + i) for i in range(10)]
                     + [(' ', 2050), ('.', 2044), (',', 2043), ('-', 2057), ('/', 2064), (';', 2062), ('=', 2058)])
-    SHIFTED = {':': 2062, '_': 2057}  # typed as Shift + the base key
+    SHIFTED = {':': 2062, '_': 2057, '{': 2059, '}': 2060}  # typed as Shift + the base key
     SHIFT = 2047
     async def key(self, key):
         # Explicit UI-test caret movement only; public OHOS KEYCODE_MOVE_END=2082.
@@ -308,7 +308,7 @@ class Preview:
             if delay: await asyncio.sleep(delay)
             code, shift = self.KEYCODES.get(ch), False
             if code is None and ch in self.SHIFTED: code, shift = self.SHIFTED[ch], True
-            if code is None: raise AssertionError('type supports a-z, 0-9, space and . , - / ; = : _ only (no backspace in the previewer): %r' % ch)
+            if code is None: raise AssertionError('type supports a-z, 0-9, space and . , - / ; = : _ { } only (no backspace in the previewer): %r' % ch)
             pressed = [self.SHIFT, code] if shift else [code]
             if shift: self.command('KeyPress', {'isInputMethod': False, 'keyCode': self.SHIFT, 'keyAction': 0, 'keyString': '', 'pressedCodes': [self.SHIFT]})
             for action in (0, 1):

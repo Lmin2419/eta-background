@@ -58,14 +58,20 @@ export class EtaAppearance implements AppearancePlatform {
     this.context=context;this.onFailure=report;
     this.repository=new AppearanceSettingsRepository(new PreferenceAppearanceStorage(context),this,changed);
   }
-  private resized=(size:window.Size):void=>{
-    try{this.updateDensity(size);}
-    catch(_){this.onFailure('appearance.resize');}
-  };
+  private resized?: (size:window.Size)=>void;
+  private displayDensity():number{
+    const displayId=this.main?.getWindowProperties().displayId;
+    if(displayId!==undefined){
+      try{return display.getDisplayByIdSync(displayId).densityPixels;}
+      catch(_){this.onFailure('appearance.display');}
+    }
+    return display.getDefaultDisplaySync().densityPixels;
+  }
   private updateDensity(size:window.Size):void{
     const stage=this.stage;
     if(!stage||!this.contentReady)return;
-    const baseline=display.getDefaultDisplaySync().densityPixels*this.interfaceScale;
+    if(!Number.isFinite(size.width)||size.width<=0)return;
+    const baseline=this.displayDensity()*this.interfaceScale;
     const density=compactDensity49(baseline,size.width);
     if(density!==this.lastDensity){
       const previous=this.lastDensity;
@@ -77,9 +83,9 @@ export class EtaAppearance implements AppearancePlatform {
   }
   detach():void{
     this.contentReady=false;
-    try{this.main?.off('windowSizeChange',this.resized);}
+    try{if(this.resized)this.main?.off('windowSizeChange',this.resized);}
     catch(_){this.onFailure('appearance.offResize');}
-    this.stage=undefined;this.main=undefined;this.lastDensity=0;
+    this.stage=undefined;this.main=undefined;this.resized=undefined;this.lastDensity=0;
   }
   async prepare(stage:window.WindowStage):Promise<void>{
     this.detach();this.stage=stage;await this.repository.load();
@@ -91,6 +97,11 @@ export class EtaAppearance implements AppearancePlatform {
     if(stage!==this.stage)return;
     if(this.main!==main){
       this.main=main;
+      this.resized=(size:window.Size):void=>{
+        if(this.stage!==stage||this.main!==main)return;
+        try{this.updateDensity(size);}
+        catch(_){this.onFailure('appearance.resize');}
+      };
       try{main.on('windowSizeChange',this.resized);}
       catch(_){this.onFailure('appearance.onResize');}
     }

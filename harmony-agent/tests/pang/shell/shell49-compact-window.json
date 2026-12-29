@@ -31,6 +31,10 @@
       "timeout": 16
     },
     {
+      "screenshot": "CompactEditing",
+      "only": "device"
+    },
+    {
       "hideKeyboard": true,
       "only": "device"
     },

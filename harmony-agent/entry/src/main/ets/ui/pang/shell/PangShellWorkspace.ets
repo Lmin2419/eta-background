@@ -171,7 +171,10 @@ export struct PangShellWorkspace {
       .onAreaChange((_previous:Area,current:Area)=>{
         // Previewer does not create a WindowStage. Native input uses the
         // unoccluded window size, independent of keyboard animation.
-        if(this.preview&&Number(current.height)>0)AppStorage.setOrCreate('pangWindowHeight49',Number(current.height));
+        const h=Number(current.height);
+        if(this.preview&&Number.isFinite(h)&&h>0&&AppStorage.get<number>('pangWindowHeight49')!==h){
+          AppStorage.setOrCreate('pangWindowHeight49',h);
+        }
       })
   }
 }
