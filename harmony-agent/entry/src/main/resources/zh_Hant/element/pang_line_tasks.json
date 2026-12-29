@@ -53,6 +53,10 @@
       "value": "管理"
     },
     {
+      "name": "common_tasks_missing",
+      "value": "此任務已無法使用，請至「常用任務」檢查或重新加入捷徑。"
+    },
+    {
       "name": "common_tasks_name",
       "value": "任務名稱"
     },

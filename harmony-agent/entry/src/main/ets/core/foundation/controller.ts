@@ -718,7 +718,8 @@ export class FoundationController {
       const chats=this.ports.chats,previous=chats.selectedId,prior=chats.get(previous);
       const target=id?chats.get(id):undefined;
       if(action==='recent'&&(!target||target.archived||!target.turns.length))return false;
-      if(action!=='recent'&&action!=='tasks'&&action!=='voice'&&action!=='new_chat')return false;
+      if(action==='common_tasks'&&!this.ports.savedTasks)return false;
+      if(action!=='recent'&&action!=='common_tasks'&&action!=='tasks'&&action!=='voice'&&action!=='new_chat')return false;
       this.voice.stop();this.promptOnForeground='';this.pickerSession.cancel();this.localSelection.clear();
       this.mutation=null;this.paneMutation=null;this.navigation.clearLocalPanel();this.search='';
       this.navigation.push('chat');
@@ -726,7 +727,10 @@ export class FoundationController {
         this.ports.drafts.rememberText(previous);
         await this.flush();
       }
-      if(action==='recent'||action==='tasks'){
+      if(action==='common_tasks'){
+        // A launcher Want can only navigate to the saved list. Ignore any supplied item id or instruction.
+        return this.openLinePage('Tasks','saved');
+      }else if(action==='recent'||action==='tasks'){
         if(action==='tasks'&&(!target||target.archived||!this.runtime.active(id)))this.navigateHub('tasks');
         else await this.selectConversation(id);
       }else if(action==='voice'&&!canDictate(this.voiceView())){

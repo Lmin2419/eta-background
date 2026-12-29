@@ -1,7 +1,7 @@
 // CommonTaskRepository.kt, TaskParameters.kt and TaskParameterDialog.kt @ bc970716.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SavedTasks,templateNames,renderTemplate,savedTaskLimit,savedTaskNameLength,
+import {SavedTasks,SavedTaskLink,templateNames,renderTemplate,savedTaskLimit,savedTaskNameLength,
   savedTaskInstructionLength} from '../../../entry/src/main/ets/core/pang/tasks/savedTasks';
 import {previewController} from '../../../entry/src/main/ets/core/foundation/previewFixture';
 
@@ -58,4 +58,36 @@ test('running a parameterized template uses the real controller, keeps prior dra
  assert.equal(shell.ports.chats.get(current)?.turns[0].request,'Articles about topic for Tess. topic');
  assert.equal(shell.snapshot().linePages.length,0);
  shell.foreground(false);
+});
+
+test('quick links wait for successful storage, use current local data once and never run stale targets',async()=>{
+ let body='';
+ const repo=new SavedTasks({read:async()=>body,write:async raw=>{body=raw;}},()=> 'original');
+ const link=new SavedTaskLink();
+ assert.equal(link.resolve('original',repo.snapshot()),undefined);
+ await repo.load();
+ const id=await repo.save(draft);
+ await repo.save({...draft,name:'Renamed'},id,1);
+ const latest=repo.snapshot();
+ assert.equal(link.resolve(id,{...latest,busy:true}),undefined);
+ assert.equal(link.resolve(id,{...latest,failed:true}),undefined);
+ assert.equal(link.resolve(id,latest)?.name,'Renamed');
+ assert.equal(link.resolve(id,latest),undefined);
+ assert.equal(new SavedTaskLink().resolve(id+'?instruction=unexpected',latest),null);
+ await repo.remove(id,2);
+ assert.equal(new SavedTaskLink().resolve(id,repo.snapshot()),null);
+ assert.equal(repo.instruction(id,2,[]),null);
+});
+
+test('common task launcher always opens the saved list, ignores supplied instructions and preserves drafts',async()=>{
+ const c=previewController();
+ assert.ok(await c.launchFromDesktop('common_tasks','id:spoof'));
+ assert.deepEqual(c.snapshot().linePages.at(-1),{name:'Tasks',argument:'saved'});
+ c.back();c.draft('pending');
+ const before=c.snapshot().chat;
+ const id=await c.ports.savedTasks!.save(draft);
+ assert.ok(await c.launchFromDesktop('common_tasks',id));
+ assert.deepEqual(c.snapshot().linePages.at(-1),{name:'Tasks',argument:'saved'});
+ assert.equal(c.snapshot().chat.input,'pending');
+ assert.equal(c.snapshot().chat.id,before.id);
 });

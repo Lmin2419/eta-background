@@ -74,6 +74,7 @@ export struct TasksScreen {
   controller: FoundationController | undefined = undefined;
   onBack: () => void = () => {};
   @State private notice: ResourceStr = '';
+  showSaved:boolean=false;
   savedTarget:string='';
   @State private remote:DesktopReferenceRow[]=[];
   @State private createRequest:number=0;
@@ -89,7 +90,7 @@ export struct TasksScreen {
   }
 
   aboutToAppear(): void {
-    if(this.savedTarget)this.tab='saved';
+    if(this.showSaved||this.savedTarget)this.tab='saved';
     this.generation++;this.notice='';this.sawActivity=this.view.availability==='active';
     const desktop=this.controller?.ports.desktop;
     if(desktop)this.unsubscribe=desktop.observe(()=>{

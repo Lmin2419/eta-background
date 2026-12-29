@@ -3,10 +3,10 @@
 import { ConversationSummary } from '../../conversations';
 export interface WidgetChat {id:string;title:string}
 export interface WidgetState {active:number;task:string;recent:WidgetChat[]}
-export type LauncherIntent='new_chat'|'voice'|'recent'|'tasks';
+export type LauncherIntent='new_chat'|'voice'|'recent'|'tasks'|'common_tasks';
 
 export function launcherIntent(value:unknown):LauncherIntent|undefined{
-  return value==='new_chat'||value==='voice'||value==='recent'||value==='tasks'?value:undefined;
+  return value==='new_chat'||value==='voice'||value==='recent'||value==='tasks'||value==='common_tasks'?value:undefined;
 }
 /** The desktop sees only titles and navigation IDs. Never include draft text,
  * previews, prompts, replies, credentials, attachment paths or tool details. */

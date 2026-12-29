@@ -15,6 +15,14 @@
       "wants": [
         { "bundleName":"com.example.harmonyagent", "moduleName":"entry", "abilityName":"EntryAbility", "parameters":{"pangLaunch":"voice"} }
       ]
+    },
+    {
+      "shortcutId": "common_tasks",
+      "label": "$string:common_tasks_title",
+      "icon": "$media:app_icon",
+      "wants": [
+        { "bundleName":"com.example.harmonyagent", "moduleName":"entry", "abilityName":"EntryAbility", "parameters":{"pangLaunch":"common_tasks"} }
+      ]
     }
   ]
 }
