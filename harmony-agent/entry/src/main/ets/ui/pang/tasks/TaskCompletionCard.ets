@@ -10,6 +10,12 @@ import {TaskEvidenceContent} from './TaskEvidenceContent';
 
 @Component
 export struct TaskCompletionCard {
+  @Consume('pangCompletionViewport') private viewportHeight:number;
+  // Keep the last answer and its controls visible together when the editor
+  // leaves little space. Flex wraps the entire action for longer translations.
+  private inlineDetails():boolean{
+    return this.summary.outcome==='success'&&this.viewportHeight>0&&this.viewportHeight<320;
+  }
   @Prop summary:TaskCompletion={turn:'',headline:'',failure:'',outcome:'success',tools:[],failed:0};
   @Prop actionsEnabled:boolean=false;
   controller?:FoundationController;
@@ -60,6 +66,12 @@ export struct TaskCompletionCard {
     }.constraintSize({minHeight:S.MinTouchTarget}).id('task-card-'+key).backgroundColor(Color.Transparent)
       .enabled(!this.busy&&this.actionsEnabled).accessibilityText(label).onClick(()=>{void this.invoke(key);})
   }
+  @Builder private detailsButton(){
+      Button(this.expanded?$r('app.string.completion_hide_details'):$r('app.string.completion_show_details'))
+        .id('task-card-details').constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget})
+        .padding({left:S.Sm,right:S.Sm}).fontSize(T.Footnote)
+        .backgroundColor(Color.Transparent).fontColor($r('app.color.pang_text_secondary')).onClick(()=>{this.expanded=!this.expanded;})
+  }
   build(){
     Column({space:S.Sm}){
       Row({space:S.Sm}){
@@ -75,6 +87,7 @@ export struct TaskCompletionCard {
         Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(S.Sm)}}){
           if(this.controller?.ports.savedTasks){this.action($r('app.string.turn_save_common'),'save')}
           if(this.controller?.ports.scheduled){this.action($r('app.string.turn_repeat_daily'),'daily')}
+          if(this.inlineDetails()){this.detailsButton()}
         }.width('100%')
       }else if(this.summary.failure){
         Button($r('app.string.task_card_failure_details')).id('task-card-failure').constraintSize({minHeight:S.MinTouchTarget})
@@ -85,9 +98,7 @@ export struct TaskCompletionCard {
             .copyOption(CopyOptions.LocalDevice)
         }
       }
-      Button(this.expanded?$r('app.string.completion_hide_details'):$r('app.string.completion_show_details'))
-        .id('task-card-details').constraintSize({minHeight:S.MinTouchTarget}).fontSize(T.Footnote)
-        .backgroundColor(Color.Transparent).fontColor($r('app.color.pang_text_secondary')).onClick(()=>{this.expanded=!this.expanded;})
+      if(!this.inlineDetails()){this.detailsButton()}
       if(this.expanded){
         if(this.summary.outcome==='success'&&this.controller?.ports.memory){
           this.action($r('app.string.turn_remember'),'remember')

@@ -104,7 +104,7 @@ export struct AgentChatBody {
   private entries:AgentTimelineEntry[]=[];
   private paging:ChatHistoryPagingController|undefined=undefined;
   private frames:EtaFrameLoop|undefined=undefined;
-  private viewportHeight:number=0;
+  @Provide('pangCompletionViewport') private viewportHeight:number=0;
   private firstIndex:number=0;
   private lastIndex:number=0;
   private dragging:boolean=false;
