@@ -1,0 +1,120 @@
+{
+  "string": [
+    {
+      "name": "imagegen_backend_doubao",
+      "value": "Doubao (Ark Seedream)"
+    },
+    {
+      "name": "imagegen_backend_gemini",
+      "value": "Google Gemini (Nano Banana)"
+    },
+    {
+      "name": "imagegen_backend_openai",
+      "value": "OpenAI & compatible"
+    },
+    {
+      "name": "imagegen_backend_qwen",
+      "value": "Qwen (Bailian Qwen-Image)"
+    },
+    {
+      "name": "imagegen_backend_short_doubao",
+      "value": "Doubao Seedream"
+    },
+    {
+      "name": "imagegen_backend_short_gemini",
+      "value": "Gemini"
+    },
+    {
+      "name": "imagegen_backend_short_openai",
+      "value": "OpenAI compatible"
+    },
+    {
+      "name": "imagegen_backend_short_qwen",
+      "value": "Qwen-Image"
+    },
+    {
+      "name": "imagegen_backend_short_siliconflow",
+      "value": "SiliconFlow"
+    },
+    {
+      "name": "imagegen_backend_short_xai",
+      "value": "xAI Grok"
+    },
+    {
+      "name": "imagegen_backend_siliconflow",
+      "value": "SiliconFlow"
+    },
+    {
+      "name": "imagegen_backend_xai",
+      "value": "xAI (Grok Imagine)"
+    },
+    {
+      "name": "imagegen_credential_source",
+      "value": "Credential source"
+    },
+    {
+      "name": "imagegen_error_decrypt_failed",
+      "value": "Could not decrypt saved standalone API keys. Re-enter and save if using standalone mode."
+    },
+    {
+      "name": "imagegen_error_enable_requires_api_key",
+      "value": "Enter an API key or link a configured model provider before enabling AI image generation."
+    },
+    {
+      "name": "imagegen_error_model_id_empty",
+      "value": "Model ID cannot be empty."
+    },
+    {
+      "name": "imagegen_error_save_failed",
+      "value": "Failed to save."
+    },
+    {
+      "name": "imagegen_error_test_failed",
+      "value": "Test failed: %1$s"
+    },
+    {
+      "name": "imagegen_error_test_requires_api_key",
+      "value": "Enter an API key or link a configured provider before testing."
+    },
+    {
+      "name": "imagegen_link_auto_match",
+      "value": "Auto-match provider"
+    },
+    {
+      "name": "imagegen_link_provider_no_key",
+      "value": "%1$s (No API key)"
+    },
+    {
+      "name": "imagegen_link_standalone",
+      "value": "Enter standalone API key"
+    },
+    {
+      "name": "imagegen_linked_provider_footer_with_url",
+      "value": "Reusing the API key and endpoint (%2$s) from “%1$s”. To specify a different URL or region, switch “Credential source” to “Enter standalone API key”."
+    },
+    {
+      "name": "imagegen_provider_channel",
+      "value": "Provider"
+    },
+    {
+      "name": "imagegen_status_saved",
+      "value": "Settings saved"
+    },
+    {
+      "name": "imagegen_status_saved_enabled",
+      "value": "Saved and enabled AI image generation"
+    },
+    {
+      "name": "imagegen_status_test_success",
+      "value": "Test succeeded (%1$d×%2$d)"
+    },
+    {
+      "name": "imagegen_test_saved_prompt",
+      "value": "Connectivity test · Orange cat wearing a blue scarf"
+    },
+    {
+      "name": "imagegen_toggle_api_key_visibility",
+      "value": "Toggle API key visibility"
+    }
+  ]
+}

@@ -210,7 +210,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     subagents:new Subagents(memory()),
     activeSkills:new ActiveSkills(memory()),
     userSkills:new UserSkills(memory(),async()=>null),
-    images:previewImageStudio(),
+    images:previewImageStudio(profiles),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport)),
     workspace:new WorkspaceFiles({
       list:async()=>Array.from(workspaceData.keys()).map(name=>({name,size:workspaceData.get(name)!.length,modifiedAt:0})),

@@ -103,7 +103,7 @@ export class FoundationHost {
       new ChatNoticeDriver(()=>context),()=>this.controller?.changed());
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
     const attachments=new ChatAttachmentStore(context);
-    const images=new ImageStudio(new DatabaseDocumentStorage(db,'pang_image_studio'),new AssetSecretStorage(),new ImageStudioPort(context),uuid);
+    const images=new ImageStudio(new DatabaseDocumentStorage(db,'pang_image_studio'),new AssetSecretStorage(),new ImageStudioPort(context),uuid,profiles);
     const alarms=new ScheduledReminder(context);
     const reminders=new PersonalReminders(alarms);
     const approveFor=async(id:string,label:string,args:Object):Promise<boolean>=>{

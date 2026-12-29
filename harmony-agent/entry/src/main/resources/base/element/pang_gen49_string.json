@@ -1,0 +1,120 @@
+{
+  "string": [
+    {
+      "name": "imagegen_backend_doubao",
+      "value": "豆包（火山方舟 Seedream）"
+    },
+    {
+      "name": "imagegen_backend_gemini",
+      "value": "Google Gemini（Nano Banana）"
+    },
+    {
+      "name": "imagegen_backend_openai",
+      "value": "OpenAI 及兼容接口"
+    },
+    {
+      "name": "imagegen_backend_qwen",
+      "value": "千问（百炼 Qwen-Image）"
+    },
+    {
+      "name": "imagegen_backend_short_doubao",
+      "value": "豆包 Seedream"
+    },
+    {
+      "name": "imagegen_backend_short_gemini",
+      "value": "Gemini"
+    },
+    {
+      "name": "imagegen_backend_short_openai",
+      "value": "OpenAI 兼容"
+    },
+    {
+      "name": "imagegen_backend_short_qwen",
+      "value": "千问 Qwen-Image"
+    },
+    {
+      "name": "imagegen_backend_short_siliconflow",
+      "value": "硅基流动"
+    },
+    {
+      "name": "imagegen_backend_short_xai",
+      "value": "xAI Grok"
+    },
+    {
+      "name": "imagegen_backend_siliconflow",
+      "value": "硅基流动（SiliconFlow）"
+    },
+    {
+      "name": "imagegen_backend_xai",
+      "value": "xAI（Grok Imagine）"
+    },
+    {
+      "name": "imagegen_credential_source",
+      "value": "凭据来源"
+    },
+    {
+      "name": "imagegen_error_decrypt_failed",
+      "value": "历史独立 API Key 解密失败，如需独立配置请重新输入并保存"
+    },
+    {
+      "name": "imagegen_error_enable_requires_api_key",
+      "value": "开启 AI 生图前，请填写 API Key 或关联已配置 Key 的模型服务商"
+    },
+    {
+      "name": "imagegen_error_model_id_empty",
+      "value": "模型 ID 不能为空"
+    },
+    {
+      "name": "imagegen_error_save_failed",
+      "value": "保存失败"
+    },
+    {
+      "name": "imagegen_error_test_failed",
+      "value": "试画失败：%1$s"
+    },
+    {
+      "name": "imagegen_error_test_requires_api_key",
+      "value": "请先填写 API Key 或关联已配置 Key 的服务商后再试画"
+    },
+    {
+      "name": "imagegen_link_auto_match",
+      "value": "自动匹配已有服务商"
+    },
+    {
+      "name": "imagegen_link_provider_no_key",
+      "value": "%1$s（未填 Key）"
+    },
+    {
+      "name": "imagegen_link_standalone",
+      "value": "独立填写 API Key"
+    },
+    {
+      "name": "imagegen_linked_provider_footer_with_url",
+      "value": "当前完整复用「%1$s」的 API Key 与连接地址（%2$s）。如需指定其他地址或地域，请将「凭据来源」切换为「独立填写 API Key」。"
+    },
+    {
+      "name": "imagegen_provider_channel",
+      "value": "服务商渠道"
+    },
+    {
+      "name": "imagegen_status_saved",
+      "value": "配置已保存"
+    },
+    {
+      "name": "imagegen_status_saved_enabled",
+      "value": "已保存并启用 AI 生图"
+    },
+    {
+      "name": "imagegen_status_test_success",
+      "value": "试画成功（%1$d×%2$d）"
+    },
+    {
+      "name": "imagegen_test_saved_prompt",
+      "value": "连通性测试 · 戴蓝色围巾的橘猫"
+    },
+    {
+      "name": "imagegen_toggle_api_key_visibility",
+      "value": "切换 API Key 可见性"
+    }
+  ]
+}
