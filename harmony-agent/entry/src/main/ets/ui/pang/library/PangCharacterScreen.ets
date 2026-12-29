@@ -260,7 +260,7 @@ export struct PangCharacterScreen {
   TextInput({placeholder:$r('app.string.character_field_name'),text:this.name}).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).constraintSize({minHeight:48}).maxLength(512).id('character-name').enabled(!this.busy).onChange((v:string)=>{this.name=v;})
   Text($r('app.string.character_section_description')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:16})
   Column(){this.profileRow($r('app.string.character_field_description_label'),()=>{this.descriptionEditing=true;});if(this.description.length){Text(this.description).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).padding({left:16,right:16,bottom:12})}}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
-  CharacterWorldbookEditor({draft:$book,active:!this.busy,largeText:this.fontScale>1.3,
+  CharacterWorldbookEditor({draft:this.book,onDraft:(draft:BookDraft)=>{this.book=draft;},active:!this.busy,largeText:this.fontScale>1.3,
     onForm:(index:number,field:string)=>{this.bookEntry=index;this.bookField=field;}})
   Button($r('app.string.character_action_save')).width('100%').constraintSize({minHeight:48}).fontSize(T.Body).fontColor(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_tertiary')).backgroundColor(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})?$r('app.color.pang_primary_button'):$r('app.color.pang_surface_sunken')).borderRadius(R.Xl).enabled(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})).id('character-save').onClick(()=>{void this.save();})
  }
@@ -281,7 +281,7 @@ export struct PangCharacterScreen {
  build(){MiuixScaffoldPage({title:this.pageTitle(),compactTitle:!!this.selected||this.editing,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>{this.back()},actions:()=>{this.topActions()},content:()=>{this.body()},overlayContent:()=>{this.overlays()}})}
  @Builder private overlays(){
    if(this.bookField){
-     CharacterBookFieldPage({draft:$book,editing:this.bookEntry,form:this.bookField,active:!this.busy,onBack:()=>{this.back();}})
+     CharacterBookFieldPage({draft:this.book,onDraft:(draft:BookDraft)=>{this.book=draft;},editing:this.bookEntry,form:this.bookField,active:!this.busy,onBack:()=>{this.back();}})
    }else{this.confirmationOverlay()}
  }
 }

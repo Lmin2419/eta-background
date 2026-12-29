@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/characters/CharacterWorldbookEditor.kt,
 // CharacterEditorScreen.kt, ui/components/EtaFormField.kt, EtaSwipeRow.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { BookDraft, BookEntry, changeBook, changeEntry, emptyEntry, entryNumber, firstLine, multiline, unsupported } from '../../../core/pang/library/worldbook';
+import { BookDraft, BookEntry, changeBook, changeEntry, editBook, emptyEntry, entryNumber, firstLine, multiline, unsupported } from '../../../core/pang/library/worldbook';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as D } from '../../../core/eta/tokens';
 import { EtaTextButton, EtaSwitch } from '../../eta/components/EtaControls';
@@ -38,8 +38,8 @@ struct BookField {
       .type(this.numeric?InputType.Number:InputType.Normal).padding(S.Xs).accessibilityText(this.label)
       .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
       .id(this.controlId).enabled(this.active).onChange((text:string)=>this.update(text))
-      .onBlur(()=>{this.invalid=false;})
-    if(this.active&&this.value.length&&!this.required){
+      .onBlur(()=>{this.pending='';this.invalid=false;})
+    if(this.active&&this.value.length){
       Button({type:ButtonType.Circle}){
         Image($r('app.media.ic_rounded_close')).width(S.Xl).height(S.Xl).fillColor($r('app.color.pang_text_secondary'))
       }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(D.Dp0).backgroundColor($r('app.color.eta_transparent'))
@@ -64,7 +64,8 @@ struct BookField {
 
 @Component
 export struct CharacterWorldbookEditor {
-  @Link draft:BookDraft;
+  @Prop draft:BookDraft=editBook();
+  onDraft:(draft:BookDraft)=>void=()=>{};
   @Prop active:boolean=true;
   @Prop largeText:boolean=false;
   @State private expanded:boolean=false;
@@ -108,10 +109,10 @@ export struct CharacterWorldbookEditor {
     return keys.trim()?keys:$r('app.string.character_worldbook_entry_no_keys');
   }
   private change(apply:(next:BookDraft)=>void):void{
-    if(this.active)this.draft=changeBook(this.draft,apply);
+    if(this.active){this.draft=changeBook(this.draft,apply);this.onDraft(this.draft);}
   }
   private update(index:number,apply:(next:BookEntry)=>void):void{
-    if(this.active)this.draft=changeEntry(this.draft,index,apply);
+    if(this.active){this.draft=changeEntry(this.draft,index,apply);this.onDraft(this.draft);}
   }
   private remove(index:number):void{
     if(!this.active)return;
@@ -227,13 +228,14 @@ export struct CharacterWorldbookEditor {
 
 @Component
 export struct CharacterBookFieldPage {
-  @Link draft:BookDraft;
+  @Prop draft:BookDraft=editBook();
+  onDraft:(draft:BookDraft)=>void=()=>{};
   @Prop editing:number=-1;
   @Prop form:string='';
   @Prop active:boolean=true;
   onBack:()=>void=()=>{};
   private update(index:number,apply:(next:BookEntry)=>void):void{
-    if(this.active)this.draft=changeEntry(this.draft,index,apply);
+    if(this.active){this.draft=changeEntry(this.draft,index,apply);this.onDraft(this.draft);}
   }
   @Builder private editForm(){
     if(this.form&&this.draft.entries[this.editing]){
