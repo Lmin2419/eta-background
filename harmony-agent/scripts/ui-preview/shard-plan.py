@@ -23,7 +23,7 @@ LEGACY_PAGES = ("pages/FoundationPreview", "pages/PangLocalRolePreview", "pages/
 LINE_PAGES = {
     "base": (),
     "shell": ("pages/PangLaunchHomePreview", "pages/PangQueuePreview", "pages/PangQueueDraftPreview", "pages/PangLanguagePreferencePreview", "pages/PangAdaptiveWorkspacePreview","pages/PangSettingsGallery49","pages/PangHomeGallery49","pages/PangSidebarPreview49"),
-    "chat": ("pages/PangNetworkPreview49", "pages/PangContextRingPreview", "pages/PangThinkingPreview", "pages/PangCodeViewportPreview", "pages/PangPartialResponsePreview", "pages/PangMarkdownLinkPreview", "pages/PangMathOperatorPreview", "pages/PangCompactionSettingsInAppPreview", "pages/PangChatRecoveryPreview", "pages/PangSelectionCopyPreview", "pages/PangSelectionFailurePreview", "pages/PangSecureProfilePreview"),
+    "chat": ("pages/PangNetworkPreview49","pages/PangConversationGallery49", "pages/PangContextRingPreview", "pages/PangThinkingPreview", "pages/PangCodeViewportPreview", "pages/PangPartialResponsePreview", "pages/PangMarkdownLinkPreview", "pages/PangMathOperatorPreview", "pages/PangCompactionSettingsInAppPreview", "pages/PangChatRecoveryPreview", "pages/PangSelectionCopyPreview", "pages/PangSelectionFailurePreview", "pages/PangSecureProfilePreview"),
     "model": ("pages/PangModelPickerProductPreview", "pages/PangModelPickerPreview", "pages/PangModelProviderPreview", "pages/PangModelPresetPreview", "pages/PangUsageCommonPreview", "pages/PangUsagePreview", "pages/PangModelCatalogPreview", "pages/PangModelContextPreview"),
     "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview"),
     "media": ("pages/PangSelectedPngPreview",),

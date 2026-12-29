@@ -1,0 +1,90 @@
+{
+  "name": "chat49-conversation-gallery",
+  "page": "pages/PangConversationGallery49",
+  "screen": {
+    "width": 822,
+    "height": 1680,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "gallery-chat",
+        "enabled": true
+      },
+      "timeout": 24
+    },
+    {
+      "tap": {
+        "id": "gallery-chat"
+      },
+      "settle": 2.0
+    },
+    {
+      "waitFor": {
+        "text": "第二项再展开说说。"
+      },
+      "timeout": 22
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-subtitle",
+        "text": "Example Model"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "home-chat-light"
+    },
+    {
+      "waitFor": {
+        "id": "chat-latest-actions"
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "id": "chat-history-actions"
+      }
+    },
+    {
+      "tap": {
+        "contains": "本周三个项目的进展如下"
+      },
+      "settle": 0.7
+    },
+    {
+      "waitFor": {
+        "id": "chat-history-actions"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "contains": "本周三个项目的进展如下"
+      },
+      "settle": 0.7
+    },
+    {
+      "expectMissing": {
+        "id": "chat-history-actions"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-chat-title-model"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "text": "Small Model"
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "panel-model-light"
+    }
+  ]
+}

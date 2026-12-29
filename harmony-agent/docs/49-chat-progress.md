@@ -167,3 +167,7 @@
 - `app/AgentAppState.kt` 实接队首图片延后、换回当前模型撤销预选、原模型不可用时提示并回退、复核失败步骤摘要、批量删除后按删除时间撤销、压缩和编辑提醒、保存失败时拦截导出、角色准备和图片解码报错。未确认图片与文档不参与后续工具或出处。
 - `missing-rows.py` 本线的原 26 条剩 3 条备份阻塞提示，确认数据线 342c229c8 在 DataBackupScreen、ExternalChatPreviewSheet 已接实际状态。手机控制权两条与 Android/Linux 项目路径三条的接口差异已附排除表。
 - 103 项聊天和备份回归、15 项附件回归、5 项新增场景测试、类型和 SDK 通过。原生从首页用 `chat49-review` 展开复核、`chat49-delete-undo` 还原原文，原 `chat49-recently-deleted` 也通过。真机相册坏图错误仍需设备。
+
+- `components/ChatMessageItem.kt` 对照 `DeviceModeScreens.kt` 双轮示例，按未换行宽度与 80% 上限排用户气泡，正文统一 17sp、26sp 行高，列表按序号数字宽度留白。
+- 仅末条回复默认展开动作。点击历史回复切换动作，纯文本不再抢占链接手势，链接、引用仍走原处理。为保留 `14-message-actions` 直接删除和 `99-pang-home-answer-menu` 多选时禁用的断言，删除排在安卓三个共用动作之后。
+- `missing-rows.py` 本文件和 `AgentChatBody.kt` 均为零。原生 `chat49-conversation-gallery` 14 步及 `14-message-actions` 20 步通过，411dp 浅色示例 13 行文字与共用按钮最大误差 1.5dp。顶栏和输入区另计。

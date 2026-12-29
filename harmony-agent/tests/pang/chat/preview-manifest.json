@@ -270,5 +270,9 @@
   {
     "file": "chat49-review.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-conversation-gallery.json",
+    "page": "pages/PangConversationGallery49"
   }
 ]

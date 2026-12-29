@@ -24,6 +24,8 @@ import { ChatMessageSelectionView, ChatSelectionRow, emptyChatMessageSelection }
 @Observed
 class TimelineItem {
   highlighted:boolean=false;
+  latestAnswer:boolean=false;
+  startsTurn:boolean=false;
   data:AgentTimelineEntry;
   showTurnStats:boolean;
   selection:ChatSelectionRow;
@@ -64,6 +66,18 @@ class ChatDataSource implements IDataSource {
       }else if(JSON.stringify(prior)!==JSON.stringify(entry))item.data=entry;
       return item;
     });
+    // Only the final answer keeps its actions expanded. Re-evaluate both old and
+    // new holders when a streaming turn changes, without resetting Markdown state.
+    let seenAnswer=false;
+    for(let i=this.items.length-1;i>=0;i--){
+      const item=this.items[i],entry=item.data;
+      const starts=i>0&&entry.kind==='message'&&entry.message.kind==='user';
+      const answer=entry.kind==='message'&&entry.message.kind==='assistant'&&!entry.page?.prefix;
+      const latest=answer&&!seenAnswer;
+      if(item.latestAnswer!==latest)item.latestAnswer=latest;
+      if(item.startsTurn!==starts)item.startsTurn=starts;
+      if(answer)seenAnswer=true;
+    }
     if(keysChanged)this.listeners.forEach(listener=>listener.onDataReloaded());
   }
   registerDataChangeListener(listener:DataChangeListener):void{if(!this.listeners.includes(listener))this.listeners.push(listener);}
@@ -78,7 +92,7 @@ struct TimelineEntryView {
   @Prop actionsEnabled:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
-  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({controller:this.controller,subagents:this.controller?.ports.subagents,chat:this.controller?.ports.chats.selectedId||'',evidence:this.controller?.ports.evidence,identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%').backgroundColor(this.item.highlighted?$r('app.color.pang_control_fill'):$r('app.color.eta_transparent'))
+  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,latestAnswer:this.item.latestAnswer,startsTurn:this.item.startsTurn,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({controller:this.controller,subagents:this.controller?.ports.subagents,chat:this.controller?.ports.chats.selectedId||'',evidence:this.controller?.ports.evidence,identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%').backgroundColor(this.item.highlighted?$r('app.color.pang_control_fill'):$r('app.color.eta_transparent'))
     .id(this.item.highlighted?'chat-find-highlight':'')}
 }
 @Component
@@ -335,7 +349,7 @@ export struct AgentChatBody {
             .onAreaChange(()=>this.contentResized())
         }else{Row(){}.width('100%').height(S.Dp1)}
       }
-    }.width('100%').height('100%').contentStartOffset(S.Dp40).padding({bottom:S.Dp16}).scrollBar(BarState.Auto).maintainVisibleContentPosition(true).id('eta-chat-message-list')
+    }.width('100%').height('100%').contentStartOffset(39).padding({bottom:S.Dp16}).scrollBar(BarState.Off).maintainVisibleContentPosition(true).id('eta-chat-message-list')
       .onAreaChange((_old,area)=>{this.viewportHeight=Number(area.height);this.contentResized();})
       .onScrollIndex((start:number,end:number)=>{this.firstIndex=start;this.lastIndex=end;this.paging?.maybeLoad(this.viewport());})
       .onWillScroll((offset:number,state:ScrollState,source:ScrollSource)=>{
