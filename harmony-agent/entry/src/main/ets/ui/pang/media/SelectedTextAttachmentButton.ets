@@ -30,7 +30,7 @@ export struct SelectedTextAttachmentButton {
   private async choose():Promise<void>{
     if(!this.mounted||!this.sheetVisible||this.reading||!this.owner)return;
     const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
-    if(!context){this.failed=true;return;}
+    if(!context){this.controller?.log('ui','attachment.text.picker.context');this.failed=true;return;}
     const generation=++this.generation,owner=this.owner;
     this.reading=true;this.pending=true;this.failed=false;this.pages=[];
     try{
@@ -38,7 +38,9 @@ export struct SelectedTextAttachmentButton {
       const answer=await chooseSelectedText(new SelectedTextDocumentPicker(context),current);
       if(!current())return;
       if(answer.status==='opened'){this.pages=answer.pages;}
-      else if(answer.status!=='cancelled'){this.failed=true;}
+      else if(answer.status!=='cancelled'){
+        this.controller?.log('storage','attachment.text.reader',answer.status);this.failed=true;
+      }
     }finally{this.reading=false;if(this.mounted){this.pending=false;}}
   }
   @Builder private pick(kind:AttachmentKind,label:Resource,icon:Resource) {
@@ -86,9 +88,9 @@ export struct SelectedTextAttachmentButton {
             if(this.pending){LoadingProgress().width(S.Dp24).height(S.Dp24)}
             if(this.failed){Text($r('app.string.doc_unavailable')).fontSize(F.Body1).fontColor($r('app.color.miuix_error'))}
           }.width('100%')
-        }.width('100%').layoutWeight(1).align(Alignment.Top)
+        }.width('100%').align(Alignment.Top).flexShrink(1)
       }
-    }.width('100%').height('100%').padding(this.pages.length?S.Dp0:S.Dp16)
+    }.width('100%').height(this.pages.length?'100%':'auto').padding(this.pages.length?S.Dp0:S.Dp16)
   }
   build(){
     Button({type:ButtonType.Normal}){
@@ -96,6 +98,6 @@ export struct SelectedTextAttachmentButton {
     }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .id('pang-attachment-preview-add').accessibilityText($r('app.string.ui_add_attachment_dba9e8'))
       .enabled(!!this.owner&&!this.reading).onClick(()=>{hideKeyboard(this.getUIContext());this.reset();this.sheetVisible=true;})
-      .bindSheet($$this.sheetVisible,this.content,{height:'78%',showClose:false,backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.reset()})
+      .bindSheet($$this.sheetVisible,this.content,{height:this.pages.length?SheetSize.LARGE:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.reset()})
   }
 }

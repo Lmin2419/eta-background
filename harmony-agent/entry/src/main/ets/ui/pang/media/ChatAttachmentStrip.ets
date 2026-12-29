@@ -40,10 +40,22 @@ export struct ChatAttachmentStrip {
         if(this.offsets.length&&!this.page.opaque&&!this.page.image&&!this.problem)this.documentScroll.scrollEdge(Edge.Top);
         this.page=page;this.offsets=offsets;this.rangeText=current.range||'';}
     }catch(error){
-      if(generation===this.generation)this.problem=error instanceof AttachmentUnavailableError?$r('app.string.doc_unavailable'):
-        this.offsets.length?$r('app.string.doc_range'):$r('app.string.doc_invalid');
+      if(generation===this.generation){
+        this.controller?.log('storage','attachment.preview',error instanceof AttachmentUnavailableError?'unavailable':
+          this.offsets.length?'range':'invalid');
+        this.problem=error instanceof AttachmentUnavailableError?$r('app.string.doc_unavailable'):
+          this.offsets.length?$r('app.string.doc_range'):$r('app.string.doc_invalid');
+      }
     }
     finally{if(generation===this.generation)this.loading=false;}
+  }
+  // Page controls must not jump as we turn the last (shorter) page. An
+  // image or a multi-page document needs the available reading viewport.
+  private readingPages():boolean{
+    return !!this.page.image||this.page.unit==='Row'||this.offsets.length>1||this.canAdvance();
+  }
+  private sheetSize():SheetSize{
+    return this.readingPages()?SheetSize.LARGE:SheetSize.FIT_CONTENT;
   }
   private canAdvance():boolean{
     return this.page.next!==undefined||(this.page.through||0)<(this.page.count||0);
@@ -92,6 +104,7 @@ export struct ChatAttachmentStrip {
     Image(source).id('pang-attachment-image').width('100%').layoutWeight(1).objectFit(ImageFit.Contain)
       .accessibilityText(attachmentLabel(this.selected)).onError(()=>{
         if(this.visibleSheet&&!this.loading&&this.page.image===source){
+          this.controller?.log('ui','attachment.preview.image');
           this.offsets=[];this.problem=$r('app.string.doc_invalid');
         }
       })
@@ -132,7 +145,7 @@ export struct ChatAttachmentStrip {
         Scroll(this.documentScroll){
           Text(this.page.text).id('pang-attachment-page').width('100%').fontSize(F.Body1)
             .fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
-        }.align(Alignment.TopStart).width('100%').layoutWeight(1)
+        }.align(Alignment.TopStart).width('100%').layoutWeight(this.readingPages()?1:0).flexShrink(1)
         Row({space:S.Dp4}){
           EtaTextButton({text:$r('app.string.doc_previous'),controlId:'attachment-previous',isEnabled:!this.loading&&this.offsets.length>1,
             onAction:()=>{void this.readPage(this.selected,this.offsets.slice(0,-1));}})
@@ -140,7 +153,7 @@ export struct ChatAttachmentStrip {
           EtaTextButton({text:$r('app.string.doc_next'),controlId:'attachment-advance',isEnabled:!this.loading&&this.canAdvance(),onAction:()=>this.advance()})
         }.width('100%')
       }
-    }.width('100%').height('100%').padding(S.Dp16)
+    }.width('100%').height(this.readingPages()?'100%':'auto').padding(S.Dp16)
   }
   build(){
     if(this.citation){
@@ -149,7 +162,7 @@ export struct ChatAttachmentStrip {
         const target=this.citation;
         if(target&&!this.visibleSheet)void this.readPage(target.key,[{offset:0,page:target.query.page??1,
           sheet:target.query.sheet,range:target.query.range}]);
-      }).bindSheet($$this.visibleSheet,this.preview,{height:'90%',showClose:false,backgroundColor:$r('app.color.miuix_surface'),
+      }).bindSheet($$this.visibleSheet,this.preview,{height:this.sheetSize(),showClose:false,backgroundColor:$r('app.color.miuix_surface'),
         onDisappear:()=>{this.close();this.onDismiss();}})
     }else{
     Scroll(){
@@ -178,7 +191,7 @@ export struct ChatAttachmentStrip {
         },(key:string)=>key)
       }.padding(S.Dp6)
     }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width('100%').align(this.draft?Alignment.Start:Alignment.End)
-    .bindSheet($$this.visibleSheet,this.preview,{height:'90%',showClose:false,backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.close()})
+    .bindSheet($$this.visibleSheet,this.preview,{height:this.sheetSize(),showClose:false,backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.close()})
     }
   }
 }
