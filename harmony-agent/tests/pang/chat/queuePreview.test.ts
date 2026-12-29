@@ -1,3 +1,6 @@
+import { queuedPreview } from '../../../entry/src/main/ets/core/pang/chat/queuePreview';
+import { attachmentKey } from '../../../entry/src/main/ets/core/pang/media/attachmentKeys';
+import { queuedMessage } from '../../../entry/src/main/ets/core/eta/model/conversation';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { maskPangQueuePreview } from '../../../entry/src/main/ets/core/pang/chat/queuePreview';
@@ -60,4 +63,19 @@ test('actual local controller queue privacy projection does not change the origi
     assert.equal(c.snapshot().chat.queuedMessages.length,0);
     assert.equal(requests,1);
   }finally{finish();await c.runtime.idle();await c.flush();}
+});
+
+test('attachment-only queued previews count images and documents, hide file names and survive draft reopening',async()=>{
+  let raw='';
+  const store={async read(){return raw;},async write(value:string){raw=value;}};
+  const keys=['private.pdf','private.png','secret.jpg'].map((name,i)=>attachmentKey('12345678-1234-1234-1234-12345678900'+i,name));
+  const photos={...queuedMessage('queue-photos','   '),attachments:keys.slice(1)};
+  const files={...queuedMessage('queue-files',''),attachments:[keys[0]]};
+  const mixed={...queuedMessage('queue-mixed',' next\n message '),attachments:keys};
+  const repo=new DraftRepository(store);await repo.load();repo.setQueue('chat',[photos,files,mixed]);await repo.flush();
+  const reopened=new DraftRepository(store);await reopened.load();
+  const rows=reopened.queue('chat');
+  assert.deepEqual(rows.map(queuedPreview),[{text:'',images:2,files:0},{text:'',images:0,files:1},{text:'next message',images:2,files:1}]);
+  assert.deepEqual(rows[2].attachments,keys);
+  assert.equal(rows[2].content,mixed.content);
 });
