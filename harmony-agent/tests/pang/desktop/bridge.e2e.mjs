@@ -303,4 +303,12 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
     project:(sessionId,val)=>bridge.onProjectionChanged(sessionId,[{key:'modelSelection',val}],++projectionSeq)});
   assert.equal(prompts.length,2);
   assert.equal(saved,'');
+  client=new DesktopClient(ports);
+  assert.ok(await client.pair(code+pin));
+  await until(()=>client.snapshot().online);
+  client.select('s1');await until(()=>client.snapshot().loaded);
+  assert.ok(await client.send('with file',[],[{name:'notes.txt',data:'dGVzdA=='}]));
+  assert.deepEqual(prompts[2].content[1],{type:'file',receiptId:'receipt-notes'});
+  assert.equal(await client.pair(''),true);
+  assert.equal(saved,'');
 });

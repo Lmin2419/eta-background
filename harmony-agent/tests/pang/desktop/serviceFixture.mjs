@@ -19,6 +19,10 @@ export function serviceFixture(png){
     return goal;
   }
   const services={
+    fileUploads:{async upload(target,file){
+      assert.equal(target,agent);assert.equal(file.name,'notes.txt');assert.equal(file.data,'dGVzdA==');
+      return {receiptId:'receipt-notes'};
+    }},
     fileReferences:{async list(target,query,signal){
       assert.equal(target,agent);assert.equal(query,'doc');assert.ok(signal instanceof AbortSignal);
       return [{path:'docs/my notes.md',kind:'file',body:'hidden'},{path:'docs',kind:'directory'}];

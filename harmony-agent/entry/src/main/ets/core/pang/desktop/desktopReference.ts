@@ -1,7 +1,7 @@
 // Display-only projection of the fixed Android DesktopSessionsScreen.kt, bc970716.
 // Synthetic reference data only. No connection, command, storage, credential or action interface.
 export interface DesktopReferenceRow {
-  id:string; title:string; snippet?:string; workspaceId:string|null; updatedAt:number;
+  id:string; title:string; snippet?:string; cwd?:string; workspaceId:string|null; updatedAt:number;
   pinned:boolean; busy:boolean; attention:boolean; unread:boolean;
   archived:boolean; blank:boolean; subagent:boolean;
 }
