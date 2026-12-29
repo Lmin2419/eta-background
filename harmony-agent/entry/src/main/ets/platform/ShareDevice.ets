@@ -7,6 +7,7 @@ import { image } from '@kit.ImageKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { showPngShare,showTextShare } from '../../../default/ets/platform/ShareService';
 import { ImageOutputPort,LongImageBitmap } from '../core/pang/data/longImageOutput';
+import { AlbumPort,GallerySource } from '../core/pang/data/gallerySave49';
 
 // Present a system chooser. Only the person using it chooses a destination.
 export function shareSelectionText(context:common.UIAbilityContext,text:string):Promise<void>{
@@ -74,6 +75,45 @@ export function imageOutputPort(context:common.UIAbilityContext):ImageOutputPort
     release:(_uri:string,shared:boolean):void=>{
       if(shared)setTimeout(()=>remove(path),SHARE_EXPIRY);
       else remove(path);
+    }
+  };
+}
+
+// PhotoAccessHelper only returns write grants for newly created album entries.
+// Rollback uses the system's confirmation dialog for those returned URIs only.
+export function articleAlbum(context:common.UIAbilityContext):AlbumPort{
+  return {
+    encode:encodePng,
+    stage:async(bytes:ArrayBuffer):Promise<GallerySource>=>{
+      const staged=imageOutputPort(context);
+      const uri=await staged.stage(bytes);
+      return {uri:uri,release:()=>{staged.release(uri,false);}};
+    },
+    create:async(uris:string[],offset:number):Promise<string[]>=>{
+      const library=photoAccessHelper.getPhotoAccessHelper(context);
+      try{
+        const stamp=Date.now().toString();
+        const entries:photoAccessHelper.PhotoCreationConfig[]=uris.map((_:string,index:number):photoAccessHelper.PhotoCreationConfig=>{
+          return {title:'PANG-'+stamp+'-'+String(offset+index+1),fileNameExtension:'png',photoType:photoAccessHelper.PhotoType.IMAGE};
+        });
+        return await library.showAssetsCreationDialog(uris,entries);
+      }finally{await library.release().catch(()=>{});}
+    },
+    copy:async(source:string,target:string):Promise<void>=>{
+      const from=await fs.open(source,fs.OpenMode.READ_ONLY);
+      try{
+        const to=await fs.open(target,fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
+        try{
+          const length=(await fs.stat(from.fd)).size;
+          if(length<=0)throw Error('empty image');
+          await fs.copyFile(from.fd,to.fd);
+          await fs.fsync(to.fd);
+          if((await fs.stat(to.fd)).size!==length)throw Error('incomplete image');
+        }finally{await fs.close(to);}
+      }finally{await fs.close(from);}
+    },
+    rollback:async(targets:string[]):Promise<void>=>{
+      await photoAccessHelper.MediaAssetChangeRequest.deleteAssets(context,targets);
     }
   };
 }

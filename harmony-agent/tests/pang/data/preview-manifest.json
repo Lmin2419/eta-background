@@ -106,5 +106,13 @@
   {
     "file": "data49-artifact-gallery.json",
     "page": "pages/PangArtifactGallery49"
+  },
+  {
+    "file": "data49-album-save.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data49-image-omission.json",
+    "page": "pages/FoundationPreview"
   }
 ]

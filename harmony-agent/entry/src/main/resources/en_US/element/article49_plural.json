@@ -1,0 +1,17 @@
+{
+  "plural": [
+    {
+      "name": "longimage39_gallery_saved",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Saved %1$d page to gallery"
+        },
+        {
+          "quantity": "other",
+          "value": "Saved %1$d pages to gallery"
+        }
+      ]
+    }
+  ]
+}
