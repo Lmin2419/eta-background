@@ -1,4 +1,4 @@
-import { ProviderDeployment,vertexModelRoot } from './pang/model/providerDeployment';
+import { ProviderDeployment,vertexInference,vertexModelRoot } from './pang/model/providerDeployment';
 import type { RequestBodies } from './pang/model/customBody';
 import { ModelMetadata, metadataFor, safeHeaders } from './modelMetadata';
 import { Message, ModelClient, ModelReply, RunControl } from './types';
@@ -54,6 +54,19 @@ function headers(settings: ModelSettings): Record<string,string> {
   if(settings.apiKey.trim()){if(settings.protocol==='anthropic')result['x-api-key']=settings.apiKey.trim();else if(settings.protocol==='gemini')result['x-goog-api-key']=settings.apiKey.trim();else result.Authorization='Bearer '+settings.apiKey.trim();}
   if(settings.protocol==='anthropic')result['anthropic-version']=settings.anthropicVersion||'2023-06-01';
   return result;
+}
+// GeminiModelCatalog.testVertexConnection uses countTokens rather than generating a reply.
+export async function testVertexConnection(settings:ModelSettings,io:HttpTransport):Promise<string>{
+  if(!settings.geminiVertex||settings.protocol!=='gemini')throw Error('VERTEX_CONFIG_INVALID');
+  if(!settings.apiKey.trim())throw Error('VERTEX_KEY_REQUIRED');
+  if(!settings.model.trim())throw Error('VERTEX_MODEL_REQUIRED');
+  modelEndpoint(settings);
+  const url=vertexInference(settings,settings.model,false).replace(/:generateContent$/,':countTokens');
+  const response=await io.post(url,{...headers(settings),...safeHeaders(settings.extraHeaders),Accept:'application/json',
+    'Content-Type':'application/json; charset=utf-8'},JSON.stringify({contents:[{role:'user',parts:[{text:'ping'}]}]}));
+  const result=parse(response);
+  if(typeof result?.totalTokens!=='number'||!Number.isFinite(result.totalTokens)||result.totalTokens<0)throw Error('VERTEX_COUNT_INVALID');
+  return settings.model.trim().replace(/^(?:publishers\/google\/)?models\//,'');
 }
 function parse(raw: string): any {
   try { return JSON.parse(raw); } catch (_) { throw new Error('服务返回的内容不是有效 JSON，请检查接口地址'); }

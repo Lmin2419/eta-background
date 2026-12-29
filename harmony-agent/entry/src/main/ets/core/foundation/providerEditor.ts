@@ -6,10 +6,10 @@ import { DraftRepository } from '../drafts';
 import { outputOverride, parseBody } from '../pang/model/customBody';
 import { modelRoute, sameCatalogOrigin, catalogProtocol } from '../eta/catalogRouting';
 import { ModelDraft, copyModelDraft, emptyModelDraft, editModelAddress, modelSnapshot, profileDraft } from '../modelForm';
-import { fetchModels, HttpTransport, OpenAIClient } from '../model';
+import { fetchModels, HttpTransport, OpenAIClient, testVertexConnection } from '../model';
 import { ProfileRepository, ModelProfile } from '../profiles';
 import { ModelProtocol } from '../protocols';
-import { enrichOfficialModels } from '../eta/officialModelCatalog';
+import { enrichOfficialModels, officialModels } from '../eta/officialModelCatalog';
 import { ModelCapabilityEdit } from '../eta/modelCapabilityEditor';
 import { foundationReasoningConfig } from '../eta/foundationReasoningConfig';
 import { RunControl } from '../types';
@@ -17,6 +17,8 @@ import { redactSecrets } from '../conversations';
 
 export type ModelEditNotice='saved'|'deleted'|'current'|'empty'|'syncError';
 export interface ProviderEditorState {
+  outcome?:'created'|'saved'|'disabled'|'reset'|'resetError'|'deleteError'|'missing';
+  checking?:boolean;resetting?:boolean;deleting?:boolean;vertexTestModel?:string;testCount?:number;
   modelNotice?:ModelEditNotice;modelNoticeName?:string;
   draft: ModelDraft; persistedName?:string; busy: boolean; working: string; error: string; message: string;
   headersExpanded:boolean;modelQuery:string;selectionMode:boolean;modelSelection:string[];connection: string; catalog: string[]; selected: string[]; query: string; tab: 'config' | 'models';
@@ -44,7 +46,7 @@ export class ProviderEditor {
   }
   async flush(): Promise<void> { clearTimeout(this.timer); await this.drafts.flush(); }
   cancelRequest(): void {
-    this.epoch++; this.control?.stop(); this.io?.cancel(); this.io = undefined; this.control = undefined;
+    this.state.checking=false;this.epoch++; this.control?.stop(); this.io?.cancel(); this.io = undefined; this.control = undefined;
     this.state.busy = false; this.state.working = '';
   }
   async open(id = '',newProtocol?:ModelProtocol): Promise<void> {
@@ -52,7 +54,7 @@ export class ProviderEditor {
     this.state = fresh(); this.state.busy = true; this.state.working = '载入'; this.publish();
     try {
       const profile = this.profiles.document.profiles.find(p => p.id === id);
-      if (id && !profile) throw new Error('服务已删除，请重新选择');
+      if(id&&!profile){this.state.outcome='missing';throw new Error('服务已删除，请重新选择');}
       const cached = this.drafts.provider(id);
       let draft = (newProtocol&&cached?.protocol!==newProtocol?undefined:cached) || (profile ? profileDraft(profile, '') : {...emptyModelDraft(),name:'',protocol:newProtocol||'chat_completions',baseUrl:newProtocol==='anthropic'?'https://api.anthropic.com':newProtocol==='gemini'?'https://generativelanguage.googleapis.com/v1beta':'',anthropicVersion:newProtocol==='anthropic'?'2023-06-01':undefined});
       if (profile && !draft.apiKey && !this.drafts.hasProviderKey(id) && draft.baseUrl === profile.baseUrl) {
@@ -72,6 +74,7 @@ export class ProviderEditor {
     if (this.state.working === '保存' || this.state.working === '删除' || this.state.working === '载入' || value === this.state.draft[field]) return;
     this.cancelRequest();
     this.state.draft = field === 'baseUrl' ? editModelAddress(this.state.draft, value) : { ...this.state.draft, [field]: value };
+    this.state.outcome=undefined;this.state.vertexTestModel=undefined;this.state.testCount=undefined;
     this.state.modelNotice=undefined;this.state.catalog = []; this.state.selected = []; this.state.error = ''; this.state.message = ''; this.state.connection = '';
     this.cache(); this.publish();
   }
@@ -206,6 +209,36 @@ export class ProviderEditor {
       if(epoch===this.epoch){this.state.busy=false;this.publish();}
     }
   }
+  /** Read-only test. It neither imports model IDs nor sends any chat history. */
+  async testConnection():Promise<boolean>{
+    if(this.state.busy||this.state.outcome==='missing'||!this.prepareHeaders())return false;
+    this.cancelRequest();
+    const epoch=this.epoch,io=this.transport(),draft=copyModelDraft(this.state.draft),request=modelSnapshot(draft);
+    this.io=io;this.state.busy=true;this.state.checking=true;this.state.error='';this.state.message='';
+    this.state.outcome=undefined;this.state.testCount=undefined;this.state.connection='';this.state.vertexTestModel=undefined;
+    this.publish();
+    try{
+      if(request.geminiVertex){
+        const list=draft.models.length?draft.models:officialModels(draft).map(m=>m.id);
+        const id=[draft.model,...list].find(id=>id&&/^gemini-4-/i.test(id.replace(/^(?:publishers\/google\/)?models\//,''))&&
+          draft.metadata?.find(m=>m.id===id)?.enabled!==false)||'';
+        const checked=await testVertexConnection({...request,model:id},io);
+        if(epoch!==this.epoch)return false;
+        this.state.vertexTestModel=checked;
+      }else{
+        const result=await fetchModels(request,io);
+        if(epoch!==this.epoch)return false;
+        this.state.testCount=result.ids.length;
+      }
+      return true;
+    }catch(error){
+      if(epoch===this.epoch)this.state.error=redactSecrets((error as Error).message,[draft.apiKey,...Object.values(draft.extraHeaders||{})]);
+      return false;
+    }finally{
+      io.cancel();
+      if(epoch===this.epoch){this.io=undefined;this.state.busy=false;this.state.checking=false;this.publish();}
+    }
+  }
   async probe(testFirst: boolean): Promise<boolean> {
     if (this.state.busy||!this.prepareHeaders()) return false;
     this.cancelRequest(); const epoch = this.epoch, snapshot = modelSnapshot(this.state.draft), io = this.transport(), control = new RunControl();
@@ -248,7 +281,7 @@ export class ProviderEditor {
     }
   }
   async save(): Promise<boolean> {
-    if (this.state.busy||!this.prepareHeaders()) return false;
+    if (this.state.busy||this.state.outcome==='missing'||!this.prepareHeaders()) return false;
     const draft = copyModelDraft(this.state.draft), epoch = ++this.epoch;
     this.state.busy = true; this.state.modelNotice=undefined;this.state.working = '保存'; this.state.error = ''; this.publish();
     try {
@@ -257,6 +290,7 @@ export class ProviderEditor {
       if (epoch !== this.epoch) return false;
       if (!draft.id) this.drafts.removeProvider('');
       this.state.draft = {...profileDraft(saved, draft.apiKey),headerDrafts:draft.headerDrafts}; this.cache();
+      this.state.outcome=saved.isEnabled===false?'disabled':draft.id?'saved':'created';
       this.state.message = this.profiles.warning || '服务已保存'; return true;
     } catch (e) { if (epoch === this.epoch) this.state.error = redactSecrets((e as Error).message, [draft.apiKey,...Object.values(draft.extraHeaders||{})]); return false; }
     finally { if (epoch === this.epoch) { this.state.busy = false; this.state.working = ''; this.publish(); } }
@@ -265,7 +299,7 @@ export class ProviderEditor {
     if(this.state.busy||!this.state.draft.isBuiltIn)return;
     this.cancelRequest();
     const epoch=this.epoch,id=this.state.draft.id;
-    this.state.busy=true;this.state.working='保存';this.publish();
+    this.state.busy=true;this.state.working='保存';this.state.resetting=true;this.state.error='';this.publish();
     try{
       const restored=await this.profiles.resetBuiltIn(id);
       this.drafts.removeProvider(id);
@@ -281,20 +315,20 @@ export class ProviderEditor {
       const next=fresh();
       next.draft=profileDraft(restored,key);
       next.draft.headerDrafts=[];
-      next.message='已重置';
+      next.message='已重置';next.outcome='reset';
       this.state=next;
     }catch(e){
-      if(epoch===this.epoch)this.state.error=(e as Error).message;
+      if(epoch===this.epoch){this.state.error=(e as Error).message;this.state.outcome='resetError';}
     }finally{
-      if(epoch===this.epoch){this.state.busy=false;this.state.working='';this.publish();}
+      if(epoch===this.epoch){this.state.resetting=false;this.state.busy=false;this.state.working='';this.publish();}
     }
   }
   async remove(): Promise<boolean> {
     if (this.state.busy || !this.state.draft.id) return false;
-    this.state.busy = true; this.state.working = '删除'; this.publish();
+    this.state.busy = true; this.state.deleting=true;this.state.working = '删除'; this.publish();
     try { await this.profiles.remove(this.state.draft.id); this.drafts.removeProvider(this.state.draft.id); await this.flush(); return true; }
-    catch (e) { this.state.error = (e as Error).message; return false; }
-    finally { this.state.busy = false; this.state.working = ''; this.publish(); }
+    catch (e) { this.state.error = (e as Error).message;this.state.outcome='deleteError';return false; }
+    finally { this.state.deleting=false;this.state.busy = false; this.state.working = ''; this.publish(); }
   }
   close(): void { if (!['保存', '删除'].includes(this.state.working)) this.cancelRequest(); clearTimeout(this.timer); void this.flush().catch(() => {}); }
 }

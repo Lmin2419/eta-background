@@ -134,5 +134,9 @@
   {
     "file": "model49-tab-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model49-detail-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

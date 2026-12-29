@@ -87,3 +87,39 @@ test('hosted search is opt-in, scoped to supported chat protocols and survives A
   assert.deepEqual(providerDeployment({...data,protocol:'anthropic'}),{});
   assert.equal(providerDeployment({...data,protocol:'gemini',geminiGenerateContent:true}).hostedWebSearchEnabled,undefined);
 });
+
+import { testVertexConnection } from '../../../entry/src/main/ets/core/model';
+import { ProviderEditor } from '../../../entry/src/main/ets/core/foundation/providerEditor';
+import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
+
+test('Vertex connection validation counts a fixed ping, never sends a private prompt or generates a reply',async()=>{
+  const urls:string[]=[];
+  let response='{"totalTokens":2}';
+  const io={cancel(){},async post(url:string,_headers:Record<string,string>,body:string){
+    urls.push(url);assert.deepEqual(JSON.parse(body),{contents:[{role:'user',parts:[{text:'ping'}]}]});return response;
+  }};
+  const source={...profile,apiKey:'fictional',systemPrompt:'private prompt'};
+  assert.equal(await testVertexConnection(source,io),model);
+  assert.deepEqual(urls,[vertexInference(profile,model,false).replace(':generateContent',':countTokens')]);
+  response='{"other":1}';await assert.rejects(testVertexConnection(source,io),/VERTEX_COUNT_INVALID/);
+  await assert.rejects(testVertexConnection({...source,apiKey:''},io),/VERTEX_KEY_REQUIRED/);
+  await assert.rejects(testVertexConnection({...source,model:''},io),/VERTEX_MODEL_REQUIRED/);
+  assert.equal(urls.length,2);
+});
+test('editor differentiates deleted providers, creation, disabled save, and non-mutating catalog diagnostics',async()=>{
+  let raw='',draft='',seq=0;
+  const store={async read(){return raw;},async write(v:string){raw=v;}};
+  const secrets={async get(){return '';},async put(){},async remove(){}};
+  const profiles=new ProfileRepository(store,secrets,()=>String(++seq));await profiles.load();
+  const drafts=new DraftRepository({async read(){return draft;},async write(v:string){draft=v;}});await drafts.load();
+  const editor=new ProviderEditor(profiles,drafts,()=>({cancel(){},async post(){throw Error('no generation expected');},async get(){return '{"data":[{"id":"a"}]}';}}),()=>{});
+  await editor.open('absent');
+  assert.equal(editor.state.outcome,'missing');assert.equal(await editor.save(),false);assert.equal(await editor.testConnection(),false);
+  await editor.open();editor.text('name','Sample');editor.text('baseUrl','https://sample.invalid/v1');
+  assert.equal(await editor.save(),true);assert.equal(editor.state.outcome,'created');
+  const before=raw;assert.equal(await editor.testConnection(),true);assert.equal(editor.state.testCount,1);
+  assert.deepEqual(editor.state.draft.models,[]);assert.deepEqual(editor.state.catalog,[]);assert.equal(raw,before);
+  editor.flag('isEnabled',false);assert.equal(await editor.save(),true);assert.equal(editor.state.outcome,'disabled');
+  editor.flag('isEnabled',true);assert.equal(await editor.save(),true);assert.equal(editor.state.outcome,'saved');
+  await editor.flush();
+});

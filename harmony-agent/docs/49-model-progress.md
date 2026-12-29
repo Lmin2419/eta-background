@@ -34,3 +34,11 @@
 - f727ccdb3 云检任务 162399060808 指出未知 Gemini 模型被投影成强制思考。
 - 未知模型没有明确覆盖时仅返回空档位列表，手动配置仍按选择映射到请求。
 - `geminiIntegration.test.ts` 等原测试与新增档位回归 39 条通过，推送复跑云检。
+
+- `pages/providers/ModelProviderDetailScreen.kt` 补服务不存在、创建和保存时的启用状态、重置和删除忙态与错误。只读连接测试按普通模型目录和 Vertex 的 countTokens 分开，不把对话或系统提示发给测试请求。
+- `model49-detail-in-app` 首页走 Vertex 地址、项目、缺少 API Key 的测试失败和保存。原 `model41-provider-preview` 保存、`model41-provider-dark` 重置及删除全部通过。78 条单测和类型检查通过。
+- `missing-rows.py` 此文件 14 → 0。实际 Vertex 成功回包用独立测试传输验证，未使用真实账号。
+
+- `ProviderAccountControls.kt` 和 `ProviderLoginStore.kt` 暂留 18 + 9 项。原版 `ProviderOAuthClient.loginCodex/loginXai` 接入 ChatGPT/Codex 及 Grok 订阅身份，授权启动到登录后调用依赖服务方认可的客户端注册和权限。
+- 当前没有可核实的 PANG 鸿蒙客户端注册与授权通道。不能冒用第三方客户端身份登录、交换或复用既有会话，不创建失效入口或伪登录状态。
+- 保持 API Key 的配置和报错路径，不在扫描器中豁免上述缺口，转做其它功能。

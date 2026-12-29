@@ -2,6 +2,9 @@
 // Never interpolate the key, the headers or provider diagnostics.
 export function providerStatusText(value:string):ResourceStr{
   switch(value){
+    case 'VERTEX_KEY_REQUIRED':return $r('app.string.repo_err_api_key_required');
+    case 'VERTEX_MODEL_REQUIRED':return $r('app.string.repo_err_vertex_model_required');
+    case 'VERTEX_COUNT_INVALID':return $r('app.string.repo_err_vertex_invalid_token_count');
     case 'VERTEX_CONFIG_INVALID':return $r('app.string.provider_i18n_vertex_config_invalid');
     case 'VERTEX_MODEL_INVALID':return $r('app.string.provider_url_vertex_gemini4_only');
     case '服务已保存':return $r('app.string.pang_profile_saved');
