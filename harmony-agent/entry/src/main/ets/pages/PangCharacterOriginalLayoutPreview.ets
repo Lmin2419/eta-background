@@ -1,16 +1,39 @@
 // Previewer only; real local repository on isolated synthetic memory. Never production main_pages.
+import { CardEncoding,previewCharacterLink } from '../core/pang/library/characterCodec';
+import { base64Url,readBase64Url } from '../core/eta/portableBase64';
+import { previewUtf8Bytes } from '../platform/Utf8';
 import {PangLocalRoleRepository} from '../core/role/localRoleLibrary';
 import {PangCharacterScreen} from '../ui/pang/library/PangCharacterScreen';
 import {registerEtaFonts} from '../platform/EtaFonts';
 import {previewController} from '../core/foundation/previewFixture';
 import {FoundationController,ShellState,emptyShellState} from '../core/foundation/controller';
 import {AgentAppShell} from '../ui/eta/navigation/AgentAppShell';
+// The Linux SDK mocks util.TextEncoder, util.TextDecoder and Base64Helper.
+// Keep the actual card serialization and strict round-trip checks in production code.
+class PreviewCardEncoding implements CardEncoding {
+  utf8(text:string):Uint8Array{return previewUtf8Bytes(text);}
+  text(bytes:Uint8Array):string{
+    let escaped='';
+    for(const value of bytes)escaped+='%'+value.toString(16).padStart(2,'0');
+    return decodeURIComponent(escaped);
+  }
+  base64(bytes:Uint8Array):string{
+    const raw=base64Url(bytes).replace(/-/g,'+').replace(/_/g,'/');
+    return raw+'='.repeat((4-raw.length%4)%4);
+  }
+  decode64(value:string):Uint8Array{
+    const bytes=readBase64Url(value.replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_'));
+    if(!bytes)throw Error('invalid payload');
+    return bytes;
+  }
+}
 class CharacterPreviewStorage{private raw:string='';async read():Promise<string>{return this.raw;}async write(value:string):Promise<void>{this.raw=value;}}
 @Entry
 @Component
 struct PangCharacterOriginalLayoutPreview {
  @State private ready:boolean=false;
  @State private shown:boolean=true;
+ @State private shared:string='';
  @State private showApp:boolean=false;
  @State private appState:ShellState=emptyShellState();
  private appController:FoundationController|undefined=undefined;
@@ -22,9 +45,24 @@ struct PangCharacterOriginalLayoutPreview {
  aboutToDisappear():void{this.appUnsubscribe?.();}
  private openApp():void{
   if(this.showApp)return;const controller=previewController(true,'zh-Hans');this.appController=controller;
+  const encoding=new PreviewCardEncoding();
+  controller.ports.characterEncoding=encoding;
+  controller.ports.shareSelectionText=async(text:string):Promise<void>=>{
+   if(!/^etax:\/\/character\/v1#[a-zA-Z0-9_-]+$/.test(text))throw Error('unexpected link format');
+   const decoded=previewCharacterLink(text,encoding);
+   if(!decoded.name||!decoded.cardJson)throw Error('missing card fields');
+   this.shared=text;
+  };
   this.appUnsubscribe=controller.subscribe(()=>{this.appState=controller.snapshot();});this.showApp=true;void controller.initialize();
  }
  onBackPress():boolean{return this.showApp?(this.appController?.back()??false):false;}
  private async prepare():Promise<void>{await this.repository.save({name:'观测员',description:'synthetic role reference'},null);this.ready=true;}
- build(){Column(){if(this.ready){if(this.showApp){AgentAppShell({state:this.appState,keyboardVisible:false,preview:true,controller:this.appController})}else if(this.shown){PangCharacterScreen({repository:this.repository,language:'zh-Hans',onBack:()=>{this.shown=false;}})}else{Button($r('app.string.character_library_title')).id('character-fixture-reopen').onClick(()=>{this.shown=true;});Button($r('app.string.eta_characters')).id('character-fixture-open-app').onClick(()=>{this.openApp();})}}}.width('100%').height('100%')}
+ build(){Column(){if(this.ready){if(this.showApp){Stack({alignContent:Alignment.Bottom}){
+  AgentAppShell({state:this.appState,keyboardVisible:false,preview:true,controller:this.appController})
+  if(this.shared){
+   Text(this.shared).maxLines(1).id('character-fixture-shared-link')
+    .backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_text_primary'))
+    .width('100%').height(48).onClick(()=>{this.shared='';})
+  }
+ }.width('100%').height('100%')}else if(this.shown){PangCharacterScreen({repository:this.repository,language:'zh-Hans',onBack:()=>{this.shown=false;}})}else{Button($r('app.string.character_library_title')).id('character-fixture-reopen').onClick(()=>{this.shown=true;});Button($r('app.string.eta_characters')).id('character-fixture-open-app').onClick(()=>{this.openApp();})}}}.width('100%').height('100%')}
 }

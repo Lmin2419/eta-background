@@ -4,7 +4,7 @@ import { common } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { FoundationController } from '../../../core/foundation/controller';
 import { LocalRole } from '../../../core/role/localRoleLibrary';
-import { CardPreview,CompatibilityNote,cardExcerpt,linkLimit,previewCharacterJson,previewCharacterLink } from '../../../core/pang/library/characterCodec';
+import { CardEncoding,CardPreview,CompatibilityNote,cardExcerpt,linkLimit,previewCharacterJson,previewCharacterLink } from '../../../core/pang/library/characterCodec';
 import { CharacterFile,prepareCharacterFile,importCharacter } from '../../../core/pang/library/characterFiles';
 import { readQrImage } from '../../../platform/OfflineQrReader';
 import { NativeCardEncoding,CharacterPictures } from '../../../platform/CharacterFiles';
@@ -46,7 +46,10 @@ export struct CharacterImportActions {
   private chooseTile():void{if(this.isEnabled&&this.selection>0)void this.choose();}
   onImported:(row:LocalRole,records:LocalRole[])=>void=()=>{};
   onError:(message:Resource)=>void=()=>{};
-  private encoding:NativeCardEncoding=new NativeCardEncoding();
+  private encoding:CardEncoding=new NativeCardEncoding();
+  aboutToAppear():void{
+    if(this.controller?.ports.characterEncoding)this.encoding=this.controller.ports.characterEncoding;
+  }
   private file:CharacterFile|undefined=undefined;
   private version:number=0;
   @State private card:CardPreview|undefined=undefined;

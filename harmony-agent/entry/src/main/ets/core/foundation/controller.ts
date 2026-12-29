@@ -5,6 +5,7 @@ import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, 
 import { ChatFindSession,ChatFindView } from '../pang/chat/chatFind';
 import { LocalProjectDeletionTarget,LocalProjectOrderTarget,LocalProjectMoveDirection } from '../eta/presentation/localProjects';
 import { ProjectDirectory, editProjectDirectory } from '../pang/library/projectDirectory';
+import type { CardEncoding } from '../pang/library/characterCodec';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { storyGreeting } from '../pang/library/story';
@@ -128,6 +129,7 @@ export interface FoundationDependencies {
   voice?:VoiceDevice;
   cloudSpeech?:CloudSpeechStore;
   projectDirectory?:ProjectDirectory;
+  characterEncoding?:CardEncoding;
   pickCharacterFile?:()=>Promise<Uint8Array|string|undefined>;
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;

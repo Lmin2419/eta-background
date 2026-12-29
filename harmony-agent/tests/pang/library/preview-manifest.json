@@ -94,5 +94,9 @@
   {
     "file": "library49-grid-dark.json",
     "page": "pages/PangCharacterGridPreview"
+  },
+  {
+    "file": "library49-character-share-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
   }
 ]
