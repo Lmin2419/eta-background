@@ -16,6 +16,8 @@ import { appendMention,DeskFileCandidate } from '../../../core/pang/desktop/desk
 import { common } from '@kit.AbilityKit';
 import { chooseDesktopUploads } from '../../../platform/DesktopUploadPicker';
 import { DesktopUpload,desktopFileCount,filesAllowed,rewindPoint } from '../../../core/pang/desktop/desktopBranches';
+import { DesktopActionCard,DesktopDiffLines,DesktopToolDetail } from './DesktopToolDetail';
+import { DeskCard,ToolDetail } from '../../../core/pang/desktop/desktopToolDetail';
 import { DesktopWorkflowCard } from './DesktopWorkflowCard';
 import { DesktopChildren } from './DesktopChildren';
 import { ChildSession, DisplayTool, sessionMarkdown } from '../../../core/pang/desktop/desktopSession';
@@ -530,14 +532,16 @@ export struct DesktopPages {
       if(item.signal){this.detailText({value:$r('app.string.desktop_exit_signal',item.signal)})}
       if(this.output){this.detailText({value:this.output.text})}
       else if(item.detail){this.detailText({value:item.detail})}
-      if(item.metadata){this.detailText({value:item.metadata})}
+      if(item.descriptions?.length){
+        ForEach(item.descriptions,(detail:ToolDetail)=>{DesktopToolDetail({detail})},(detail:ToolDetail)=>JSON.stringify(detail))
+      }else if(item.metadata){this.detailText({value:item.metadata})}
       if(item.omitted>0&&!this.output){this.detailText({value:$r('app.string.desktop_omitted',item.omitted)})}
       if(this.output?.truncated){this.detailText({value:'…'})}
       if(item.truncated&&!this.output&&item.kind==='tool_result'&&this.desk.features.includes('tool-result')){
         Button($r('app.string.desktop_full_result')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(!this.waitDetail&&this.desk.online)
           .onClick(()=>{void this.fetchDetail(item.seq,-1);})
       }
-      if(this.waitDetail){this.detailText({value:$r('app.string.desktop_loading')})}
+      if(this.waitDetail){this.detailText({value:item.kind==='changes'?$r('app.string.desktop_changes_loading'):$r('app.string.desktop_loading')})}
       if(this.failedDetail){
         this.detailText({value:item.kind==='changes'?$r('app.string.desktop_changes_failed'):$r('app.string.desktop_full_result_failed')})
       }
@@ -557,7 +561,8 @@ export struct DesktopPages {
           else if(this.diff.kind==='oversized'){this.detailText({value:$r('app.string.desktop_changes_oversized')})}
           else{
             if(this.diff.coarse){this.detailText({value:$r('app.string.desktop_changes_coarse')})}
-            this.detailText({value:this.diff.content})
+            if(this.diff.lines?.length){DesktopDiffLines({lines:this.diff.lines})}
+            else{this.detailText({value:this.diff.content})}
             if(this.diff.truncated){this.detailText({value:$r('app.string.desktop_diff_truncated')})}
           }
         }
@@ -617,6 +622,16 @@ export struct DesktopPages {
     if(children?.some(c=>c.id===id&&c.mode!=='external'))this.open(id);
     else this.notifyUser($r('app.string.desktop_error_not_found'));
   }
+  private suggestion(card:DeskCard):DeskCard{return this.desk.cards.find(c=>c.id===card.id)||card;}
+  private itemKey(item:DeskMessage):string{
+    const base=renderKey(item.seq,item);
+    if(!item.card)return base;
+    return base+renderKey(this.canAct(item.card)?1:0,this.suggestion(item.card));
+  }
+  private canAct(card:DeskCard):boolean{
+    return this.desk.online&&this.desk.loaded&&!this.desk.child&&this.desk.features.includes('action-cards')&&
+      this.desk.cards.some(c=>c.id===card.id);
+  }
   @Builder private message(item:DeskMessage){
     Column({space:S.Sm}){
       if(item.workflow){
@@ -650,6 +665,9 @@ export struct DesktopPages {
           .copyOption(CopyOptions.InApp).padding(S.Md).borderRadius(R.Md)
           .id('desktop-message-'+item.seq).priorityGesture(LongPressGesture().onAction(()=>this.inspectRewind(item)))
           .backgroundColor(item.kind==='user'?$r('app.color.pang_surface_sunken'):$r('app.color.pang_canvas'))
+      }
+      if(item.card){
+        DesktopActionCard({card:this.suggestion(item.card),client:this.client(),enabledCard:this.canAct(item.card)})
       }
       if(item.tools&&item.tools.length>1){
         ForEach(item.tools,(tool:DisplayTool)=>{
@@ -838,7 +856,7 @@ export struct DesktopPages {
         Column({space:S.Md}){
           if(this.desk.online&&!this.desk.loaded&&!this.desk.error){Text($r('app.string.desktop_loading')).fontSize(T.Footnote)}
           if(this.desk.more){Button($r('app.string.desktop_load_older')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(this.desk.online).onClick(()=>{void this.client()?.older();})}
-          ForEach(this.desk.items.filter((item:DeskMessage)=>!item.hidden),(item:DeskMessage)=>{this.message(item)},(item:DeskMessage)=>renderKey(item.seq,item))
+          ForEach(this.desk.items.filter((item:DeskMessage)=>!item.hidden),(item:DeskMessage)=>{this.message(item)},(item:DeskMessage)=>this.itemKey(item))
           if(this.desk.thinking){Text(this.desk.thinking).width('100%').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))}
           if(this.desk.live){Text(this.desk.live).width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))}
           ForEach(this.steering(),(item:DeskQueued)=>{

@@ -153,6 +153,10 @@
       "value": "桌面会话暂只支持图片附件"
     },
     {
+      "name": "desktop_background_command",
+      "value": "在后台运行"
+    },
+    {
       "name": "desktop_branch_files_not_resent",
       "value": "附带的文件没有重发，需要的话在新分支里重新添加。"
     },
@@ -167,6 +171,78 @@
     {
       "name": "desktop_cache_hit",
       "value": "缓存命中 %1$d%%"
+    },
+    {
+      "name": "desktop_card_dismiss",
+      "value": "暂不需要"
+    },
+    {
+      "name": "desktop_card_enable",
+      "value": "启用"
+    },
+    {
+      "name": "desktop_card_enable_confirm_body",
+      "value": "启用后，「%1$s」在电脑上的所有会话里都能用。"
+    },
+    {
+      "name": "desktop_card_enable_confirm_title",
+      "value": "在电脑上启用这个插件？"
+    },
+    {
+      "name": "desktop_card_failed",
+      "value": "操作没成功"
+    },
+    {
+      "name": "desktop_card_on_computer",
+      "value": "请到电脑上继续"
+    },
+    {
+      "name": "desktop_card_phase_cancelled",
+      "value": "已取消"
+    },
+    {
+      "name": "desktop_card_phase_created",
+      "value": "已创建"
+    },
+    {
+      "name": "desktop_card_phase_creating",
+      "value": "正在创建…"
+    },
+    {
+      "name": "desktop_card_phase_dismissed",
+      "value": "已忽略"
+    },
+    {
+      "name": "desktop_card_phase_enabled",
+      "value": "已启用"
+    },
+    {
+      "name": "desktop_card_phase_failed",
+      "value": "没成功，可以重试"
+    },
+    {
+      "name": "desktop_card_phase_removed",
+      "value": "已移除"
+    },
+    {
+      "name": "desktop_card_phase_restart",
+      "value": "已保存，重启 DSH 后生效"
+    },
+    {
+      "name": "desktop_card_phase_unconfirmed",
+      "value": "无法确认结果，可以重试"
+    },
+    {
+      "name": "desktop_card_refused",
+      "value": "没有执行：%1$s"
+    },
+    {
+      "name": "desktop_card_retry",
+      "value": "重试启用"
+    },
+    {
+      "name": "desktop_card_working",
+      "value": "正在处理…"
     },
     {
       "name": "desktop_cert_pin",
@@ -187,6 +263,10 @@
     {
       "name": "desktop_changes_fallback",
       "value": "电脑上已没有这一轮的完整对比，下面是文件工具改动的部分。"
+    },
+    {
+      "name": "desktop_changes_loading",
+      "value": "正在读取改动…"
     },
     {
       "name": "desktop_changes_more",
@@ -261,6 +341,10 @@
       "value": "%1$s / %2$s（%3$d%%）"
     },
     {
+      "name": "desktop_created_lines",
+      "value": "新建文件 · %1$d 行"
+    },
+    {
       "name": "desktop_diag_dsh",
       "value": "DSH %1$s"
     },
@@ -287,6 +371,10 @@
     {
       "name": "desktop_diag_tunnel",
       "value": "通道：%1$s"
+    },
+    {
+      "name": "desktop_diff_more",
+      "value": "还有 %1$d 行"
     },
     {
       "name": "desktop_diff_truncated",
@@ -1355,6 +1443,10 @@
     {
       "name": "desktop_setup_note",
       "value": "先在电脑上安装 dsh-bridge 插件，再用 frp 把 127.0.0.1:7788 映射到服务器并配好 HTTPS，详见仓库里的 deploy/README.md。"
+    },
+    {
+      "name": "desktop_sources_title",
+      "value": "来源"
     },
     {
       "name": "desktop_speed_tools",
