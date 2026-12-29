@@ -122,3 +122,56 @@ test('a large document share deduplicates grants and reopens every private copy,
   assert.doesNotMatch(f.draftData.raw,/file:\/\/|Documents\/section/);
   assert.equal(f.requests.length,0);
 });
+
+test('Ask card never reads files on arrival. Rejection, close and direct draft are distinct',async()=>{
+  const f=fixture(),c=await f.open();
+  await c.askShared([{uri:'file://fixture.self/cache/private'}],app);
+  assert.equal(c.snapshot().ask?.unreadable,true);
+  assert.equal(await c.ask.prepare('open'),false);
+  assert.ok(c.back());
+  await c.askShared([{text:'caption'},{uri:image,type:'general.image'}],app);
+  assert.equal(c.snapshot().ask?.files,1);
+  await c.ask.submit('read',false,'reference only');
+  assert.equal(f.copies.size,0);assert.equal(f.requests.length,0);
+  assert.ok(await c.ask.prepare('review'));
+  assert.equal(f.copies.size,1);
+  const next=await f.open();
+  assert.equal(next.snapshot().chat.input,'caption\n\nreview');
+  assert.equal(next.snapshot().chat.attachments?.length,1);assert.equal(f.requests.length,0);
+});
+
+test('Ask prompt has no tools. Continue archives only final replies in one durable conversation, with retry on write failure',async()=>{
+  const f=fixture(),c=await f.open();
+  await c.askShared([{text:'quoted text'}],app);
+  assert.equal(f.requests.length,0);
+  await c.ask.submit('explain',false,'quoted material is reference only');
+  assert.equal(c.snapshot().ask?.reply?.body,'received');
+  const payload=JSON.parse(f.requests[0]);
+  assert.equal(payload.tools?.length||0,0);
+  assert.equal(payload.messages[0].content,'quoted material is reference only');
+  assert.equal(payload.messages.at(-1).content,'explain\n{"quotation":"quoted text"}');
+  await c.ask.submit('shorter',false,'quoted material is reference only');
+  const question=JSON.parse(f.requests[1]).messages.at(-1).content;
+  assert.deepEqual(JSON.parse(question.split('\n')[1]).earlier,[{asked:'explain',answered:'received'}]);
+  assert.doesNotMatch(f.history.raw,/quoted text/);
+  f.history.fail=true;assert.equal(await c.ask.prepare('shorter'),false);
+  assert.ok(c.snapshot().ask?.openError);f.history.fail=false;
+  assert.ok(await c.ask.prepare('shorter'));assert.equal(c.snapshot().ask,undefined);
+  const next=await f.open(),chat=next.ports.chats.get(next.snapshot().chat.id)!;
+  assert.deepEqual(chat.turns.map(t=>[t.request,t.reply]),[['explain\n\nquoted text','received'],['shorter','received']]);
+  assert.equal(f.requests.length,2);
+});
+
+test('Ask replaces only a live editable quoted range and never overwrites a changed draft',async()=>{
+  const f=fixture(),c=await f.open(),id=c.snapshot().chat.id;
+  c.draft('a sentence here');
+  assert.ok(c.askDraft(id,2,10));
+  await c.ask.submit('rewrite',true,'only new text');
+  assert.ok(c.snapshot().ask?.reply?.replace);
+  c.draft('changed');
+  assert.equal(await c.ask.prepare('',true),false);assert.equal(c.ports.drafts.message(id).text,'changed');
+  assert.ok(c.back());c.draft('a sentence here');
+  assert.ok(c.askDraft(id,2,10));await c.ask.submit('rewrite',true,'only new text');
+  assert.ok(await c.ask.prepare('',true));
+  assert.equal((await f.open()).snapshot().chat.input,'a received here');
+});

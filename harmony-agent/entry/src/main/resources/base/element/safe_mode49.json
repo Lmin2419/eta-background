@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "safe_mode_privacy",
+      "value": "崩溃记录只存在这台手机上，不会上传。需要求助时，可以在「本机诊断」页「导出运行诊断」，再自己发给开发者。"
+    },
+    {
+      "name": "safe_mode_resume_failed",
+      "value": "暂时无法恢复，请重试。"
+    }
+  ]
+}

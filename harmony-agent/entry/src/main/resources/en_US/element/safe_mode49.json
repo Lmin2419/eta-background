@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "safe_mode_privacy",
+      "value": "Crash records stay on this phone and are never uploaded. If you need help, use Export Runtime Diagnostics on the Local Diagnostics page and send the file yourself."
+    },
+    {
+      "name": "safe_mode_resume_failed",
+      "value": "Could not resume. Try again."
+    }
+  ]
+}

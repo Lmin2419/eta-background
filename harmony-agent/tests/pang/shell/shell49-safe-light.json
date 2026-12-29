@@ -1,0 +1,59 @@
+{
+  "name": "shell49-safe-light",
+  "page": "pages/PangSafeModePreview49",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "safe-paused"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "safe-summary",
+        "contains": "2"
+      }
+    },
+    {
+      "screenshot": "SafeMode"
+    },
+    {
+      "tap": {
+        "id": "safe-diagnostics"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "本机诊断"
+      }
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "safe-privacy"
+      }
+    },
+    {
+      "tap": {
+        "id": "safe-continue"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    }
+  ]
+}

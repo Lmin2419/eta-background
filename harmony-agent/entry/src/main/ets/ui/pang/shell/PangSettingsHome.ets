@@ -54,6 +54,7 @@ export struct PangSettingsHome {
   @Consume('pangSettingsGallery') private gallery:boolean=false;
   @Consume('pangSettingsPreview') private simulated:boolean=false;
   @State private missing:number=-1;
+  @StorageLink('pangShotEnabled49') private shotEnabled:boolean=true;
   @Builder private taskNotificationsActiveIcon(){
     EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications_active'),color:$r('app.color.eta_preference_blue')})
   }
@@ -433,6 +434,10 @@ export struct PangSettingsHome {
         backgroundColor:$r('app.color.eta_transparent')})
       EtaPreferenceDivider()
     }
+    EtaSwitchPreference({controlId:'settings-shot',title:$r('app.string.ask_capture_setting'),
+      summary:$r('app.string.ask_capture_detail'),checked:this.shotEnabled,
+      onCheckedChange:(on:boolean)=>{this.shotEnabled=on;}})
+    EtaPreferenceDivider()
     EtaArrowPreference({controlId:'settings-home-onboarding',title:$r('app.string.onboarding_title'),
       summary:$r('app.string.hub_me_onboarding_summary'),hasLeading:true,
       startAction:()=>{this.glyph($r('app.media.ic_rounded_verified_user'))},onAction:()=>this.controller?.openLinePage('Onboarding')})
