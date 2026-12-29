@@ -16,11 +16,24 @@ export class ConversationRun {
   private turnId='';
   private partial='';
   private reasoning='';
+  private thinkingSince?:number;
+  private thinkingMs=0;
+  private stopThinking():void{
+    if(this.thinkingSince===undefined)return;
+    this.thinkingMs+=Math.max(0,this.clock()-this.thinkingSince);
+    this.thinkingSince=undefined;
+    if(this.checkpointTimer===undefined)this.checkpoint();
+  }
+  private thinkingSeconds():number|undefined{
+    if(!this.reasoning)return;
+    const trailing=this.thinkingSince===undefined?0:Math.max(0,this.clock()-this.thinkingSince);
+    return Math.floor((this.thinkingMs+trailing)/1000);
+  }
   private checkpointTimer:ReturnType<typeof setTimeout>|undefined;
   private writes:Promise<void>=Promise.resolve();
   private storageError:Error|undefined;
   constructor(private repository:ConversationRepository,private request:TurnRequest,
-    private factory:(context:ConversationContext,journal:RunJournal)=>AgentTask) {}
+    private factory:(context:ConversationContext,journal:RunJournal)=>AgentTask,private clock:()=>number=()=>0) {}
   stop(reason='任务已停止，请确认当前页面后再继续'):void {
     if(this.finishing || this.cancelled) return;
     this.cancelled=true;this.reason=reason;this.task?.stop();
@@ -28,12 +41,17 @@ export class ConversationRun {
   private clean(text:string):string {return redactSecrets(text,this.request.secrets);}
   capture(text:string,reasoning=false):void {
     if(this.finishing||!this.turnId)return;
-    if(reasoning)this.reasoning=this.clean(text);else this.partial=this.clean(text);
+    if(reasoning){
+      if(text&&this.thinkingSince===undefined)this.thinkingSince=this.clock();
+      this.reasoning=this.clean(text);
+    }else{
+      this.stopThinking();this.partial=this.clean(text);
+    }
     if(this.checkpointTimer===undefined)this.checkpointTimer=setTimeout(()=>{this.checkpointTimer=undefined;this.checkpoint();},750);
   }
   private checkpoint():void {
-    const text=this.partial,reasoning=this.reasoning;
-    this.writes=this.writes.then(()=>this.repository.progress(this.request.conversationId,this.turnId,text,reasoning)).catch(e=>{this.storageError=e as Error;this.task?.stop();});
+    const text=this.partial,reasoning=this.reasoning,seconds=this.thinkingSeconds();
+    this.writes=this.writes.then(()=>this.repository.progress(this.request.conversationId,this.turnId,text,reasoning,seconds)).catch(e=>{this.storageError=e as Error;this.task?.stop();});
   }
   private async flush():Promise<void>{
     if(this.checkpointTimer!==undefined){clearTimeout(this.checkpointTimer);this.checkpointTimer=undefined;this.checkpoint();}
@@ -53,9 +71,10 @@ export class ConversationRun {
       this.task=this.factory(begun.context,async event=>{
         if(event.kind==='usage'&&event.usage){await this.repository.annotate(this.request.conversationId,turnId,{usage:event.usage,contextUsageSource:this.request.contextUsageSource});return;}
         if(event.kind==='context'){await this.repository.annotate(this.request.conversationId,turnId,{contextNote:event.text});return;}
+        this.stopThinking();
         if(event.kind==='reply') {
           partial=this.clean(event.text);this.partial=partial;
-          await this.flush();await this.repository.progress(this.request.conversationId,turnId,partial,this.reasoning);return;
+          await this.flush();await this.repository.progress(this.request.conversationId,turnId,partial,this.reasoning,this.thinkingSeconds());return;
         }
         if(this.cancelled) throw new Error('CANCELLED');
         await this.flush();await this.repository.step(this.request.conversationId,turnId,{...event,detail:event.detail?this.clean(event.detail):undefined});
@@ -63,7 +82,7 @@ export class ConversationRun {
       });
       const result=await this.task.run(this.clean(this.request.text));
       if(this.cancelled) throw new Error('CANCELLED');
-      this.finishing=true;
+      this.stopThinking();this.finishing=true;
       await this.flush();
       await this.repository.finish(this.request.conversationId,turnId,'completed',this.clean(result));
       return this.clean(result);

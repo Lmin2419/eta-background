@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "eta_turn_duration_min_sec",
+      "value": "%1$d 分 %2$d 秒"
+    },
+    {
+      "name": "eta_turn_duration_sec",
+      "value": "%1$d 秒"
+    },
+    {
+      "name": "plan_header",
+      "value": "計畫 · 已完成 %1$d / %2$d"
+    },
+    {
+      "name": "plan_status_doing",
+      "value": "進行中"
+    },
+    {
+      "name": "plan_status_done",
+      "value": "已完成"
+    },
+    {
+      "name": "plan_status_skipped",
+      "value": "跳過"
+    },
+    {
+      "name": "plan_status_todo",
+      "value": "未開始"
+    },
+    {
+      "name": "tool_update_plan",
+      "value": "計畫清單"
+    }
+  ]
+}

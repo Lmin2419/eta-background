@@ -1,5 +1,7 @@
+import { planSummary } from './pang/chat/planTool';
 export function toolSummary(name:string,raw:string):string{
  let a:any;try{a=JSON.parse(raw);}catch(_){return '参数格式待校验';}if(!a||typeof a!=='object')return '参数格式待校验';
+ if(name==='update_plan')return planSummary(a);
  if(name==='input_text'||name==='browser_input')return '控件 '+String(a.node_id??'')+' · 输入 '+(typeof a.text==='string'?a.text.length:0)+' 字符';
  if(['tap','long_press','drag','swipe'].includes(name))return ['x','y','x1','y1','x2','y2'].filter(k=>typeof a[k]==='number').map(k=>k+'='+a[k]).join('，');
  if(name==='tap_element'||name==='browser_click'||name==='scroll')return '控件 '+String(a.node_id??'自动匹配')+(a.direction?' · '+String(a.direction):'');
@@ -24,7 +26,7 @@ export function toolOutcome(name:string,result:import('./types').ToolResult):str
   return result.message||result.code||'执行器已返回；仍需核对目标';
 }
 
-const chatTools = new Set(['memory_get','memory_write','character_memory_get','character_memory_write','read_file','web_fetch','web_search','calendar_draft','system_status','file_list',
+const chatTools = new Set(['update_plan','memory_get','memory_write','character_memory_get','character_memory_write','read_file','web_fetch','web_search','calendar_draft','system_status','file_list',
   'skills_list_curated','skills_inspect_github','skills_install_from_github',
   'skills_list','skills_read','skills_read_resource',
   'time_now','set_reminder','list_reminders','cancel_reminder','generate_image','subagent',

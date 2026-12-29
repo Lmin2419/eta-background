@@ -32,7 +32,7 @@ export interface ChatTurn {
   deletedUser?:boolean;deletedAssistant?:boolean;
   supplements?:ChatSupplement[];
   id: string; request: string; reply: string; status: TurnStatus; mode: ConversationMode;
-  modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;metrics?:TurnMetrics;contextUsageSource?:ContextUsageSource;
+  modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;reasoningSeconds?:number;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;metrics?:TurnMetrics;contextUsageSource?:ContextUsageSource;
 }
 export interface Conversation {
   story?:CharacterStory;
@@ -60,7 +60,7 @@ export interface ConversationContext { messages: Message[]; omittedTurns: number
 export const CHAT_LIMITS = { conversations:50, turns:200, steps:240, request:8000, reply:32000, document:2_000_000, context:48000, contextTurns:20 };
 export const ETA_TEXT_IMPORT:ImportLimits = { title:Infinity, conversations:Infinity, turns:Infinity, request:Infinity, reply:Infinity };
 export const TOOL_LABELS: Record<string,string> = {
-  browser_batch:'连续网页操作',browser_readable:'网页正文',browser_scroll:'滚动网页',
+  update_plan:'计划清单',browser_batch:'连续网页操作',browser_readable:'网页正文',browser_scroll:'滚动网页',
   skills_list_curated:'精选技能',skills_inspect_github:'查看 GitHub 技能',skills_install_from_github:'安装 GitHub 技能',
   skills_list:'已启用技能',skills_read:'读取技能',skills_read_resource:'读取技能资料',
   set_reminder:'设置系统提醒',list_reminders:'查看待办提醒',cancel_reminder:'撤销系统提醒',generate_image:'生成图片',subagent:'分身',
@@ -140,7 +140,8 @@ export function parseConversationValue(value:unknown):ConversationDocument {
           t.deletedUser&&(t.request!==''||!t.reply||supplements?.length||Array.isArray(t.attachments)&&t.attachments.length)||
           t.deletedAssistant&&(t.reply!==''||!t.request||t.reasoning||t.usage||t.metrics||t.contextUsageSource))throw Error('消息缺失标记与内容不符');
       }
-      turns.push({...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
+      if(t.reasoningSeconds!==undefined&&(!t.reasoning||typeof t.reasoningSeconds!=='number'||!Number.isSafeInteger(t.reasoningSeconds)||t.reasoningSeconds<0))throw Error('思考用时无效');
+      turns.push({...(typeof t.reasoningSeconds==='number'?{reasoningSeconds:t.reasoningSeconds}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
         mode:mode(t.mode),modelLabel:string(t.modelLabel),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),...usageRow(t.usage,t.metrics),contextNote:t.contextNote===undefined?'':string(t.contextNote),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
     }
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
@@ -778,11 +779,14 @@ export class ConversationRepository {
     });
   }
   async saveModelCheckpoint(id:string,runId:string,snapshot:AgentContextSnapshot,check:()=>void):Promise<void>{return this.queue(async()=>{check();const next=this.edit(id),c=this.find(next,id);c.modelCheckpoint=checkpointFor(c,runId,snapshot);await this.commit(next);});}
-  async progress(id:string,turnId:string,reply:string,reasoning?:string):Promise<void> {
+  async progress(id:string,turnId:string,reply:string,reasoning?:string,reasoningSeconds?:number):Promise<void> {
     return this.queue(async()=>{
       this.requireLoaded();const next=this.edit(id,turnId),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
       if(!t||t.status!=='running')throw new Error('运行记录已经结束，拒绝迟到回复');
-      t.reply=reply;if(reasoning!==undefined)t.reasoning=reasoning;await this.commit(next);
+      t.reply=reply;if(reasoning!==undefined)t.reasoning=reasoning;
+      if(t.reasoning&&reasoningSeconds!==undefined)t.reasoningSeconds=reasoningSeconds;
+      if(!t.reasoning)delete t.reasoningSeconds;
+      await this.commit(next);
     });
   }
   async finish(id:string,turnId:string,status:Exclude<TurnStatus,'running'|'interrupted'>,reply='',notice=''):Promise<void> {
