@@ -80,3 +80,9 @@
 | PendingReplyIndicator.kt | 等待、重试、停发与恢复 | pendingReply49 与 retryCountdown49，重开旧记录不自动重新请求 |
 | RegenerateWithModel.kt | 选择另一模型、记住选择、重新生成 | regenerateModel49、chat49-regenerate-model 核对取消和模型不可用时原回复仍在 |
 | StatusRing.kt | 区别运行、待审批和结果 | homeDone49 和电脑审批行读取本次状态，圈本身没有单独持久化或点击动作 |
+
+## components/TurnProcessFold.kt 与 ChatMessageItem.kt 的复核标记
+
+- 云检 162668059469 第 11 步失败。工具失败后预览能点开复核标记，最终回答结束时，工作过程收起把复核也一起藏掉，第二次点击找不到。
+- 新断言先复现了折叠后标记从一条变为零条的失败。复核记录现在使用折叠规则已有的 keepVisible，展开和收起各显示一次。chat49-review 保留原步骤，追加正式首页历史重开和再次展开。
+- 修正后 appState49、turnProcessFold49、chatToolSteps、completionGate 共 20 条通过。预览复跑和真机尚待确认。

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { toTimelineEntries } from '../../../entry/src/main/ets/core/eta/agentChatTimelineEntries';
+import { foldFinishedTurns } from '../../../entry/src/main/ets/core/eta/turnProcessFold';
 import { previewController } from '../../../entry/src/main/ets/core/foundation/previewFixture';
 import { writeAndroidBackup,prepareAndroidBackup } from '../../../entry/src/main/ets/core/pang/data/androidBackup';
 import { chatFallback, historyPreview, revisionWasCompacted } from '../../../entry/src/main/ets/core/pang/chat/appState';
@@ -31,9 +33,22 @@ test('review marker follows a genuine failed tool once, survives Android restore
  const turn=c.ports.chats.get(id)?.turns[0]!;
  assert.equal(turn.steps.length,1);assert.equal(turn.steps[0].status,'failed');
  assert.equal(turn.reviewFailures,1);
+ const assertVisible=()=>{
+   const entries=toTimelineEntries(c.snapshot().chat.messages);
+   const folded=foldFinishedTurns(entries,false,new Set());
+   const summary=folded.find(row=>row.kind==='work');
+   assert.ok(summary);
+   const expanded=foldFinishedTurns(entries,false,new Set([summary.key]));
+   for(const view of [entries,folded,expanded]){
+     const markers=view.filter(row=>row.kind==='message'&&row.message.kind==='notice'&&row.message.reviewFailures===1);
+     assert.equal(markers.length,1,'the review marker remains available exactly once after completion');
+   }
+ };
+ assertVisible();
  assert.ok(c.snapshot().chat.messages.some(m=>m.kind==='notice'&&m.code==='Marker'&&m.reviewFailures===1));
  await c.newConversation();await c.selectConversation(id);
  assert.equal(c.ports.chats.get(id)?.turns[0].steps.length,1);
+ assertVisible();
  const encoded=await writeAndroidBackup(c.ports.chats.snapshot(),c.ports.profiles.document,'',[],{get:async()=>'',put:async()=>{},remove:async()=>{}});
  const restored=prepareAndroidBackup(encoded,()=> 'new').chats.conversations.find(a=>a.id===id)!;
  assert.equal(restored.turns[0].reviewFailures,1);
