@@ -1,0 +1,220 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/AppearanceColorSection.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { LengthMetrics } from '@kit.ArkUI';
+import { AppearanceSettings, defaultAppearance } from '../../../core/eta/appearanceSettings';
+import { HUE_SWEEP, editBadgeInk, GLOWS, INITIAL_ACCENT, accentChoices, chosenAccent, accentChange, accentSample,
+  hexColor, parseHex, glowColors, seedGlow, hslColor, hslOf } from '../../../core/eta/appearanceColors';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
+import { EtaPreferenceGroup, EtaPreferenceDivider } from '../components/EtaPreferenceStyle';
+import { settingText } from '../../pang/shell/SettingText';
+import { MiuixDialogActions } from '../components/EtaDialogs';
+
+function gradient(stops:string[]):Array<[ResourceColor,number]>{
+  const result:Array<[ResourceColor,number]>=[];
+  for(let i=0;i<stops.length;i++)result.push([stops[i],i/(stops.length-1)]);
+  return result;
+}
+
+@Component
+export struct AppearanceColorSection {
+  @Prop settings:AppearanceSettings=defaultAppearance();
+  @Prop busy:boolean=false;
+  @Consume('pangWallpaperSeed') private seed:number=-1;
+  @StorageProp('darkTheme') private systemDark:boolean=false;
+  update:(patch:Partial<AppearanceSettings>)=>void=()=>{};
+  @State private editing:boolean=false;
+  @State private hsl:number[]=hslOf(INITIAL_ACCENT);
+  @State private input:string='';
+  private rainbow:string[]=HUE_SWEEP.slice();
+  private wallpaper():number|null{return this.seed>=0?this.seed:null;}
+  private dark():boolean{return this.settings.themeMode==='dark'||(this.settings.themeMode==='system'&&this.systemDark);}
+  private accentLabel(key:string):Resource{
+    switch(key){
+      case 'wallpaper':return $r('app.string.pang49_appearance_accent_system');
+      case 'blue':return $r('app.string.pang49_appearance_accent_blue');
+      case 'purple':return $r('app.string.pang49_appearance_accent_purple');
+      case 'pink':return $r('app.string.pang49_appearance_accent_pink');
+      case 'red':return $r('app.string.pang49_appearance_accent_red');
+      case 'orange':return $r('app.string.pang49_appearance_accent_orange');
+      case 'yellow':return $r('app.string.pang49_appearance_accent_yellow');
+      case 'green':return $r('app.string.pang49_appearance_accent_green');
+      case 'teal':return $r('app.string.pang49_appearance_accent_teal');
+      case 'custom':return $r('app.string.pang49_appearance_accent_custom');
+      default:return this.settings.themePreset==='classic'?$r('app.string.pang49_appearance_accent_caramel'):$r('app.string.pang49_appearance_preset_accent');
+    }
+  }
+  private glowLabel(key:string):Resource{
+    switch(key){
+      case 'coral':return $r('app.string.pang49_appearance_glow_palette_coral');
+      case 'aurora':return $r('app.string.pang49_appearance_glow_palette_aurora');
+      case 'ocean':return $r('app.string.pang49_appearance_glow_palette_ocean');
+      case 'forest':return $r('app.string.pang49_appearance_glow_palette_forest');
+      default:return $r('app.string.pang49_appearance_glow_palette_follow');
+    }
+  }
+  private name(key:string,isGlow:boolean=false):string{
+    const lookup=key==='wallpaper'?'system':key;
+    const suffix=isGlow?'glow_palette_'+key:
+      key==='caramel'&&this.settings.themePreset!=='classic'?'preset_accent':'accent_'+lookup;
+    return settingText(this.getUIContext(),'pang49_appearance_'+suffix);
+  }
+  private selectedName():ResourceStr{
+    const key=chosenAccent(this.settings);
+    const label=this.accentLabel(key);
+    return key==='custom'?this.name(key)+' · '+hexColor(this.settings.customAccentArgb??INITIAL_ACCENT):label;
+  }
+  private description(key:string,selected:boolean,isGlow:boolean=false):Resource{
+    const label=isGlow?this.glowLabel(key):this.accentLabel(key);
+    return selected?$r('app.string.pang49_appearance_accent_selected',this.name(key,isGlow)):label;
+  }
+  private fontScaleRatio():number{
+    const ui=this.getUIContext();
+    return Math.min(2,Math.max(1,ui.fp2px(1)/ui.vp2px(1)));
+  }
+  private select(key:string):void{
+    if(this.busy)return;
+    if(key!=='custom'){this.update(accentChange(key));return;}
+    const value=this.settings.customAccentArgb??INITIAL_ACCENT;
+    this.hsl=hslOf(value);
+    this.input=hexColor(value);
+    this.editing=true;
+  }
+  private sample():string{return hexColor(hslColor(this.hsl[0],this.hsl[1],this.hsl[2]));}
+  private setComponent(index:number,value:number):void{
+    const next=this.hsl.slice();
+    next[index]=index===0?value*360:index===1?value:0.15+0.7*value;
+    this.hsl=next;
+    this.input=this.sample();
+  }
+  private tracks(index:number):string[]{
+    const h=this.hsl[0],s=this.hsl[1],l=this.hsl[2];
+    if(index===0)return [0,60,120,180,240,300,360].map(v=>hexColor(hslColor(v,Math.max(.5,s),.5)));
+    if(index===1)return [0,1].map(v=>hexColor(hslColor(h,v,l)));
+    return [.15,.5,.85].map(v=>hexColor(hslColor(h,s,v)));
+  }
+  @Builder private colorBar(index:number,label:Resource){
+    Text(label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).margin({top:12})
+    Stack(){
+      Row().height(10).width('100%').borderRadius(5).linearGradient({angle:90,colors:gradient(this.tracks(index))})
+      Slider({value:index===0?this.hsl[0]/360:index===1?this.hsl[1]:Math.min(1,Math.max(0,(this.hsl[2]-.15)/.7)),
+        min:0,max:1,step:.001}).id('appearance-color-slider-'+index).accessibilityText(label)
+        .width('100%').height(48).trackColor(Color.Transparent).selectedColor(Color.Transparent)
+        .blockColor(this.sample()).onChange((v:number)=>this.setComponent(index,v))
+    }.width('100%')
+  }
+  @Builder private editor(){
+    Scroll(){
+      Column(){
+        Text($r('app.string.pang49_appearance_custom_color_title')).fontSize(T.Headline).fontWeight(600).fontColor($r('app.color.pang_text_primary'))
+        Text($r('app.string.pang49_appearance_custom_color_summary')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).margin({top:4,bottom:12})
+        Row({space:12}){
+          Circle().width(40).height(40).fill(this.sample()).id('appearance-color-sample')
+          Row().height(10).layoutWeight(1).borderRadius(5)
+            .linearGradient({angle:90,colors:gradient(seedGlow(hslColor(this.hsl[0],this.hsl[1],this.hsl[2])))})
+        }.width('100%')
+        this.colorBar(0,$r('app.string.pang49_appearance_custom_hue'))
+        this.colorBar(1,$r('app.string.pang49_appearance_custom_saturation'))
+        this.colorBar(2,$r('app.string.pang49_appearance_custom_lightness'))
+        Row(){
+        TextInput({text:this.input,placeholder:$r('app.string.pang49_appearance_custom_hex')})
+          .id('appearance-color-hex').accessibilityText($r('app.string.pang49_appearance_custom_hex'))
+          .enterKeyType(EnterKeyType.Done).maxLength(7).layoutWeight(1).constraintSize({minHeight:48})
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
+          .onChange((v:string)=>{this.input=v;const parsed=parseHex(v);if(parsed!==null)this.hsl=hslOf(parsed);})
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.ic_rounded_close')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))
+        }.width(44).height(44).backgroundColor(Color.Transparent)
+        .id('appearance-color-clear').accessibilityText($r('app.string.page_clear_84fcd7'))
+        .onClick(()=>{this.input='';})
+        }.width('100%').margin({top:12})
+        Text($r('app.string.pang49_invalid_hex')).fontSize(T.Footnote).fontColor($r('app.color.pang_danger'))
+          .visibility(parseHex(this.input)===null?Visibility.Visible:Visibility.Hidden).id('appearance-color-invalid')
+        MiuixDialogActions({confirmId:'appearance-color-save',cancelId:'appearance-color-cancel',
+          confirmEnabled:parseHex(this.input)!==null&&!this.busy,confirmText:$r('app.string.action_save'),
+          onCancel:()=>{this.editing=false;},onConfirm:()=>{
+            const parsed=parseHex(this.input);
+            if(parsed!==null&&!this.busy){this.editing=false;this.update(accentChange('custom',parsed));}
+          }})
+      }.width('100%').padding({left:20,right:20,top:16,bottom:24}).alignItems(HorizontalAlign.Start)
+    }.width('100%')
+  }
+  @Builder private check(size:number){
+    Image($r('app.media.ic_rounded_check')).fillColor(Color.White).width(size).height(size).accessibilityLevel('no')
+  }
+  @Builder private swatch(key:string,selected:boolean){
+    Button({type:ButtonType.Normal}){
+      Column({space:2}){
+        Stack(){
+          if(key==='custom'){
+            Row().width(34).height(34).borderRadius(17).clip(true)
+              .sweepGradient({start:0,end:360,center:['50%','50%'],colors:gradient(this.rainbow)})
+            if(selected){Circle().width(24).height(24).fill(hexColor(this.settings.customAccentArgb??INITIAL_ACCENT))}
+            Image($r('app.media.ic_rounded_edit')).width(14).height(14).fillColor(editBadgeInk(selected,this.settings.customAccentArgb??INITIAL_ACCENT)).accessibilityLevel('no')
+          }else{
+            Circle().width(34).height(34).fill(accentSample(key,this.settings,this.wallpaper(),this.dark()))
+            if(selected){this.check(18)}
+            else if(key==='wallpaper'){Image($r('app.media.ic_rounded_image')).width(16).height(16).fillColor(Color.White).accessibilityLevel('no')}
+          }
+        }.width(44).height(44).borderRadius(22).border({width:selected?2:0,color:$r('app.color.pang_text_primary')})
+        Text(this.accentLabel(key)).fontSize(T.Caption).lineHeight('18fp').maxLines(1)
+          .textOverflow({overflow:TextOverflow.Ellipsis}).fontColor(selected?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
+      }.padding({top:4,bottom:4})
+    }.width(56*this.fontScaleRatio()).padding(0).borderRadius(14).backgroundColor(Color.Transparent)
+      .id('appearance-accent-'+key).accessibilityText(this.description(key,selected))
+      .accessibilitySelected(selected).enabled(!this.busy).onClick(()=>this.select(key))
+  }
+  @Builder private glow(key:string,selected:boolean){
+    Button({type:ButtonType.Normal}){
+      Column({space:4}){
+        Stack(){
+          Row().width(48).height(18).borderRadius(10).linearGradient({angle:90,colors:gradient(glowColors(this.settings,this.wallpaper(),key))})
+          if(selected){this.check(14)}
+        }.height(26).width(56).borderRadius(14).border({width:selected?2:0,color:$r('app.color.pang_text_primary')})
+        Text(this.glowLabel(key)).fontSize(T.Caption).lineHeight('18fp').maxLines(1)
+          .fontColor(selected?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
+      }.padding(4)
+    }.width(64*this.fontScaleRatio()).padding(0).borderRadius(14).backgroundColor(Color.Transparent).id('appearance-glow-'+key)
+      .accessibilityText(this.description(key,selected,true)).accessibilitySelected(selected)
+      .enabled(!this.busy).onClick(()=>this.update({glowPalette:key}))
+  }
+  @Builder private accents(){
+    Text($r('app.string.pang49_appearance_accent_summary')).fontSize(T.Footnote).lineHeight('18fp').width('100%').fontColor($r('app.color.pang_text_secondary')).margin({bottom:10})
+    Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(4),cross:LengthMetrics.vp(10)}}){
+      ForEach(accentChoices(this.seed>=0),(key:string)=>{
+        this.swatch(key,chosenAccent(this.settings)===key)
+      },(key:string)=>key+'-'+chosenAccent(this.settings)+'-'+this.settings.customAccentArgb+'-'+this.settings.glowPalette+'-'+this.seed+'-'+this.dark()+'-'+this.settings.themePreset)
+    }.width('100%')
+  }
+  @Builder private glows(){
+    Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(2),cross:LengthMetrics.vp(8)}}){
+      ForEach(GLOWS.slice(),(key:string)=>{
+        this.glow(key,this.settings.glowPalette===key)
+      },(key:string)=>key+'-'+chosenAccent(this.settings)+'-'+this.settings.customAccentArgb+'-'+this.settings.glowPalette+'-'+this.seed+'-'+this.dark()+'-'+this.settings.themePreset)
+    }.width('100%')
+  }
+  @Builder private heading(title:Resource,accent:boolean){
+    Text(title).width('100%').fontSize(17).lineHeight('23fp').fontWeight(FontWeight.Medium)
+      .fontColor($r('app.color.pang_text_primary'))
+    Text(accent?this.selectedName():$r('app.string.pang49_appearance_glow_palette_summary')).width('100%').fontSize(14).lineHeight('20fp').margin({top:2,bottom:10})
+      .fontColor($r('app.color.pang_text_secondary'))
+  }
+  @Builder private rows(){
+    Column(){
+      this.heading($r('app.string.pang49_appearance_accent_color'),true)
+      this.accents()
+    }.width('100%').padding({left:16,right:16,top:12,bottom:12}).id('appearance-accent')
+    EtaPreferenceDivider({hasLeading:false})
+    Column(){
+      this.heading($r('app.string.pang49_appearance_glow_palette'),false)
+      this.glows()
+    }.width('100%').padding({left:16,right:16,top:12,bottom:12}).id('appearance-glows')
+  }
+  build(){
+    Column(){
+      Text($r('app.string.pang49_appearance_group_color')).width('100%').fontSize(13).lineHeight('18fp')
+        .fontColor($r('app.color.pang_text_secondary')).padding({left:32,right:32,bottom:6})
+      EtaPreferenceGroup({content:()=>{this.rows();}})
+    }.width('100%').bindSheet($$this.editing,this.editor,{height:SheetSize.FIT_CONTENT,
+      showClose:false,backgroundColor:$r('app.color.miuix_surface')})
+  }
+}

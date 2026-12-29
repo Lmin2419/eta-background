@@ -56,6 +56,7 @@
   {"waitFor": {"id": "pang-local-search-input"}, "timeout": 10},
   {"tap": {"id": "pang-local-search-input"}, "expectChange": false},
   {"type": "local alpha drawer"},
+  {"waitFor": {"id": "pang-local-search-input", "text": "local alpha drawer"}, "timeout": 10, "only": "preview"},
   {"waitFor": {"type": "Text", "text": "local alpha drawer", "within": {"id": "pang-local-search-chat-c1"}}, "timeout": 10, "only": "preview"},
   {"waitFor": {"type": "Text", "text": "local alpha drawer"}, "timeout": 10, "only": "device"},
   {"expectMissing": {"text": "local beta drawer"}},

@@ -1,0 +1,10 @@
+# 49 外壳和设置
+
+| 安卓文件 | 缺口 | 提交 | 场景 | 还差什么 |
+| --- | --- | --- | --- | --- |
+| layout/AdaptiveWorkspace.kt、app/AgentAppRoot.kt 的宽屏分类入口 | 左栏可用分类 4→9，前一文件扫描 0→0 | 0a1ec0d01 | shell49-settings-unfolded | 18 处分类图标与文字偏差最高 0.5dp。右侧说明、AgentAppRoot 其他入口另计 |
+| screens/settings/AppearanceColorSection.kt | 28→0 | 65b538422 | shell49-appearance-colors、shell48-appearance-in-app | 411×896dp 下 11 个色块、5 个流光条位置与大小最大误差 0.5dp。真机壁纸取色和冷启动待验 |
+| app/hub/SettingsHome.kt | 3→0 | 5a8b9c71c | shell49-settings-summary、shell49-settings-gallery、shell48-default-model-in-app | 800×900dp 右栏 21 处偏差最高 1dp。权限数来自通知与麦克风授权，示例“11”只在图库预览使用。底栏编辑与截屏提示由各自源文件跟进 |
+| app/hub/HubBarEditor.kt | 6→0 | 480e7420a | shell49-hub-bar、shell49-hub-gallery | 长按、设置、交换、隐藏、重开、进入记忆、重置、点外部取消。安卓 Linux 终端依赖 TerminalRuntime，鸿蒙样例用电脑代替。英文字段、图标、下拉箭头 13 处中心差 ≤1.75dp，高度差 ≤2dp。存储失败按单测验证 |
+| app/hub/PangDrawer.kt | 1→0 | b7f741067 | shell49-sidebar、shell49-sidebar-gallery、50、23 | 真实首页固定记忆、进入被替换的任务、回首页重置，存储失败重开见 hubBar49。MainHubScreensTest 五条会话，侧栏 16 处位置与高度误差 ≤1dp。安卓图库只给一个图片入口，鸿蒙保留正式可用的其余入口。真机长按待验 |
+| app/hub/PangHome.kt、ChatHubTab.kt 的 RunningStrip | 1→0 | 本行所在提交 | shell49-home-running、shell49-home-gallery、task48-capsule-stop | 运行条从新会话返回真实任务，电脑待处理和运行任务角标，语音输入切发送，输入法发送。主样例 14 处误差 ≤1dp。保留浏览器入口，提示语不宣称能操作手机，无可用语音服务时保留禁用发送。真机麦克风、硬件回车和铰链模式待验 |

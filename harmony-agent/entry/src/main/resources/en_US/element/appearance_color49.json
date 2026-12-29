@@ -1,0 +1,124 @@
+{
+  "string": [
+    {
+      "name": "pang49_appearance_accent_caramel",
+      "value": "Caramel"
+    },
+    {
+      "name": "pang49_appearance_accent_system",
+      "value": "Wallpaper"
+    },
+    {
+      "name": "pang49_appearance_accent_custom",
+      "value": "Custom"
+    },
+    {
+      "name": "pang49_appearance_accent_blue",
+      "value": "Azure"
+    },
+    {
+      "name": "pang49_appearance_accent_purple",
+      "value": "Grape"
+    },
+    {
+      "name": "pang49_appearance_accent_pink",
+      "value": "Sakura"
+    },
+    {
+      "name": "pang49_appearance_accent_red",
+      "value": "Maple"
+    },
+    {
+      "name": "pang49_appearance_accent_orange",
+      "value": "Tangerine"
+    },
+    {
+      "name": "pang49_appearance_accent_yellow",
+      "value": "Gold"
+    },
+    {
+      "name": "pang49_appearance_accent_green",
+      "value": "Pine"
+    },
+    {
+      "name": "pang49_appearance_accent_teal",
+      "value": "Jade"
+    },
+    {
+      "name": "pang49_appearance_preset_accent",
+      "value": "Theme"
+    },
+    {
+      "name": "pang49_appearance_accent_color",
+      "value": "Color scheme"
+    },
+    {
+      "name": "pang49_appearance_accent_summary",
+      "value": "Used for links, checkmarks and the ring that shows a task is running"
+    },
+    {
+      "name": "pang49_appearance_accent_selected",
+      "value": "%1$s, selected"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_follow",
+      "value": "Match"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_coral",
+      "value": "Coral"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_aurora",
+      "value": "Aurora"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_ocean",
+      "value": "Ocean"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_forest",
+      "value": "Forest"
+    },
+    {
+      "name": "pang49_appearance_glow_palette",
+      "value": "Glow colors"
+    },
+    {
+      "name": "pang49_appearance_glow_palette_summary",
+      "value": "Screen edge light and running rings"
+    },
+    {
+      "name": "pang49_appearance_custom_color_title",
+      "value": "Custom Color"
+    },
+    {
+      "name": "pang49_appearance_custom_color_summary",
+      "value": "Drag the bars or type a hex value"
+    },
+    {
+      "name": "pang49_appearance_custom_hue",
+      "value": "Hue"
+    },
+    {
+      "name": "pang49_appearance_custom_saturation",
+      "value": "Vividness"
+    },
+    {
+      "name": "pang49_appearance_custom_lightness",
+      "value": "Lightness"
+    },
+    {
+      "name": "pang49_appearance_custom_hex",
+      "value": "Hex, e.g. #3482FF"
+    },
+    {
+      "name": "pang49_appearance_group_color",
+      "value": "Colors & Theme"
+    },
+    {
+      "name": "pang49_invalid_hex",
+      "value": "Enter a six-digit hexadecimal color"
+    }
+  ]
+}

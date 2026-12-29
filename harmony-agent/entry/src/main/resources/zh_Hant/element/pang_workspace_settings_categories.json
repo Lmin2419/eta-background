@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "pang_workspace_a11y_settings_tools",
+      "value": "設定 · 工具與擴充"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_phonetasks",
+      "value": "設定 · 手機任務"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_computer",
+      "value": "設定 · 電腦"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_assistant",
+      "value": "設定 · 喚起與語音"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_permissions",
+      "value": "設定 · 權限與安全"
+    }
+  ]
+}
