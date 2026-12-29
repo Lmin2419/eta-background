@@ -112,7 +112,10 @@ export struct PangShellWorkspace {
   private interactive():boolean{
     return this.state.ready&&this.unobstructed()&&!this.state.busy;
   }
+  @State private browserFull:boolean=false;
   private workspacePage():WorkspaceListPage{
+    // Fullscreen means the whole window. Preserve the user's divider width for exit.
+    if(this.browserFull&&this.state.browserOpen&&this.state.screen==='chat')return 'none';
     return workspaceListPage(this.state.screen,this.state.localPanel,this.state.linePages.length);
   }
   private settingsCategory():PangSettingsCategoryKey|''{
@@ -149,6 +152,7 @@ export struct PangShellWorkspace {
     AgentAppShell({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller,
       preview:this.preview,readLongImagePreviewFixturePalette:this.readLongImagePreviewFixturePalette,
       externalWorkspaceList:workspacePaneSizes(this.viewport,this.preferredVp,this.workspacePage()!=='none').listVp>0,
+      onBrowserFull:(active:boolean)=>{this.browserFull=active;},
       externalWorkspaceRail:workspacePaneSizes(this.viewport,this.preferredVp,this.workspacePage()!=='none').railVp>0})
   }
   build(){

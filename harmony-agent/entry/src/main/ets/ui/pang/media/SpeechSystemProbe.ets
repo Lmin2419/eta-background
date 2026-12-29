@@ -5,7 +5,6 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { FoundationController } from '../../../core/foundation/controller';
 import { ProbeResult } from '../../../core/speech/systemSpeechProbe';
 import { EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
-import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { PangTypography as T,PangShapes as R } from '../../../core/eta/pangTokens';
 
@@ -26,6 +25,7 @@ export struct SpeechSystemProbe {
   aboutToDisappear():void{this.cancel();}
   private async run():Promise<void>{
     if(this.phase||!this.controller)return;
+    this.measureHeader(this.availableWidth);
     this.phase=1;this.copied=0;
     const token=++this.generation;
     try{
@@ -64,7 +64,19 @@ export struct SpeechSystemProbe {
   }
   private device():string{
     // Never put a device name, serial, account or captured words in a report.
-    return 'HarmonyOS API '+deviceInfo.sdkApiVersion;
+    try{
+      const api=deviceInfo.sdkApiVersion;
+      if(Number.isFinite(api)&&api>0)return 'HarmonyOS API '+api;
+    }catch(_){}
+    return 'HarmonyOS';
+  }
+  private reportCopy(success:boolean):void{
+    this.copied=0;
+    try{
+      this.getUIContext().getPromptAction().showToast({
+        message:success?$r('app.string.speech_probe_copied'):$r('app.string.eta_diagnostics_copy_failed')
+      });
+    }catch(_){this.copied=success?1:-1;}
   }
   private async copy():Promise<void>{
     const token=this.generation;
@@ -78,41 +90,86 @@ export struct SpeechSystemProbe {
       data.setProperty(options);
       if(data.getProperty().shareOption!==pasteboard.ShareOption.LOCALDEVICE)throw Error('local clipboard');
       await pasteboard.getSystemPasteboard().setData(data);
-      if(token===this.generation)this.copied=1;
+      if(token===this.generation)this.reportCopy(true);
     }catch(_){
       if(token!==this.generation)return;
-      this.copied=-1;this.controller?.log('app','speech.probe.copy');
+      this.reportCopy(false);this.controller?.log('app','speech.probe.copy');
     }
+  }
+  // EtaSheet.kt measures both actions before centering the heading. On narrow screens
+  // or with large text keep the actions reachable and give the title its own row.
+  @State private stacked:boolean=true;
+  private availableWidth:number=0;
+  private measureHeader(width:number):void{
+    this.availableWidth=width;
+    const ui=this.getUIContext();
+    const texts:Resource[]=[
+      $r('app.string.action_close'),$r('app.string.speech_probe_copy'),$r('app.string.speech_probe_result_title')
+    ];
+    const sizes:number[]=[];
+    try{
+      for(const label of texts){
+        const measured=ui.getMeasureUtils().measureTextSize({textContent:label,fontSize:T.Headline+'fp',fontWeight:'600'});
+        sizes.push(ui.px2vp(Number(measured.width)));
+      }
+    }catch(_){this.stacked=true;return;}
+    const side=Math.max(S.Dp44,Math.max(sizes[0],sizes[1])+S.Dp16);
+    this.stacked=!(sizes[2]>0&&sizes[2]+2*(side+S.Dp8)<=Math.min(600-S.Dp48,width-S.Dp16));
+  }
+  @Builder private action(copy:boolean){
+    Button({type:ButtonType.Normal}){
+      Text(copy?$r('app.string.speech_probe_copy'):$r('app.string.action_close'))
+        .fontSize(T.Body).lineHeight(T.HeadlineLineHeight+'fp').fontWeight(copy?600:400)
+        .textAlign(TextAlign.Center).fontColor($r('app.color.pang_text_primary'))
+    }.padding({left:S.Dp8,right:S.Dp8,top:S.Dp10,bottom:S.Dp10}).backgroundColor(Color.Transparent)
+      .constraintSize({minWidth:S.Dp44,minHeight:S.Dp44,maxWidth:'48%'})
+      .id(copy?'speech-probe-copy':'speech-probe-close')
+      .accessibilityText(copy?$r('app.string.speech_probe_copy'):$r('app.string.action_close'))
+      .onClick(()=>{if(copy){void this.copy();}else{this.cancel();}})
+  }
+  @Builder private heading(){
+    Text($r('app.string.speech_probe_result_title')).fontSize(T.Headline).lineHeight(T.HeadlineLineHeight+'fp')
+      .fontWeight(600).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+      .id('speech-probe-heading')
   }
   @Builder private sheet(){
     Column(){
-      Column({space:S.Dp12}){
-        Text($r('app.string.speech_probe_result_title')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-        Scroll(){
-          Column({space:S.Dp10}){
-            if(this.available){
-              Row({space:S.Dp8}){
-                Text($r('app.string.speech_system_on_device')).layoutWeight(1).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-                if(this.report.outcome==='ready'){
-                  Text($r('app.string.speech_probe_in_use')).fontSize(T.Caption).fontColor($r('app.color.pang_accent'))
-                }
-              }.width('100%')
-            }
-            Text(this.outcome()).id('speech-probe-outcome').fontSize(T.Body).width('100%')
-              .fontColor(this.report.outcome==='ready'?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
-            Text(this.hint()).fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary')).width('100%')
-            Text(this.device()).fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary')).width('100%')
+      Column(){
+        Column(){}.width(S.Dp40).height(S.Dp4).borderRadius(S.Dp4).backgroundColor($r('app.color.miuix_divider_line'))
+          .margin({top:S.Dp10,bottom:S.Dp12}).accessibilityLevel('no')
+        Stack({alignContent:Alignment.Center}){
+          if(!this.stacked){this.heading()}
+          Row(){
+            this.action(false)
+            Blank().layoutWeight(1)
+            this.action(true)
           }.width('100%')
-        }.constraintSize({maxHeight:480}).width('100%')
-        if(this.copied!==0){
-          Text(this.copied===1?$r('app.string.speech_probe_copied'):$r('app.string.eta_diagnostics_copy_failed'))
-            .id('speech-probe-copy-result').fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
-        }
-        Row({space:S.Dp12}){
-          EtaTextButton({controlId:'speech-probe-close',text:$r('app.string.action_close'),onAction:()=>this.cancel()}).layoutWeight(1)
-          EtaTextButton({controlId:'speech-probe-copy',text:$r('app.string.speech_probe_copy'),primary:true,onAction:()=>{void this.copy();}}).layoutWeight(1)
-        }.width('100%')
-      }.width('100%').padding(S.Dp16).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Xl)
+        }.width('100%').constraintSize({minHeight:S.Dp44})
+        if(this.stacked){this.heading()}
+        Scroll(){
+          Column(){
+            Row({space:S.Dp8}){
+              Text(this.available?$r('app.string.speech_system_on_device'):$r('app.string.speech_system_service'))
+                .layoutWeight(1).fontSize(T.Body).lineHeight(T.HeadlineLineHeight+'fp').fontColor($r('app.color.pang_text_primary'))
+              if(this.report.outcome==='ready'){
+                Text($r('app.string.speech_probe_in_use')).fontSize(T.Caption).fontColor($r('app.color.pang_accent'))
+              }
+            }.width('100%')
+            Text(this.outcome()).id('speech-probe-outcome').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+              .width('100%').margin({top:S.Dp4})
+              .fontColor(this.report.outcome==='ready'?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
+            Text(this.hint()).fontSize(T.Caption).lineHeight(T.CaptionLineHeight+'fp')
+              .fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp16})
+            Text(this.device()).fontSize(T.Caption).lineHeight(T.CaptionLineHeight+'fp')
+              .fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})
+            if(this.copied!==0){
+              Text(this.copied===1?$r('app.string.speech_probe_copied'):$r('app.string.eta_diagnostics_copy_failed'))
+                .id('speech-probe-copy-result').fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
+            }
+          }.width('100%')
+        }.constraintSize({maxHeight:480}).width('100%').margin({top:S.Dp22})
+      }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp16})
+        .backgroundColor($r('app.color.pang_surface')).borderRadius(R.Xl)
     }.width('100%').constraintSize({maxWidth:600}).padding({left:S.Dp8,right:S.Dp8,bottom:S.Dp8})
   }
   @Builder private arrow(){
@@ -126,7 +183,8 @@ export struct SpeechSystemProbe {
     Column(){
       EtaPreferenceRow({title:$r('app.string.speech_probe_title'),summary:this.note(),controlId:'speech-probe-open',
         hasActions:true,endActions:()=>{this.arrow();},isEnabled:this.phase===0,onAction:()=>{void this.run();}})
-    }.width('100%').bindSheet($$this.showing,this.sheet,{height:SheetSize.FIT_CONTENT,showClose:false,
+    }.width('100%').onAreaChange((_old,area)=>this.measureHeader(Number(area.width)))
+      .bindSheet($$this.showing,this.sheet,{height:SheetSize.FIT_CONTENT,showClose:false,
       backgroundColor:$r('app.color.eta_transparent'),onDisappear:()=>this.cancel()})
   }
 }
