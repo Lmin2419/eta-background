@@ -94,5 +94,9 @@
   {
     "file": "data49-render.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data49-chart.json",
+    "page": "pages/FoundationPreview"
   }
 ]
