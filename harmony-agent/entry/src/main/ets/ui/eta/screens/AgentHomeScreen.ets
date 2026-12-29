@@ -1,3 +1,4 @@
+import { ChatFindControls } from '../../pang/chat/ChatFind';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/home/AgentHomeScreen.kt,
 // ui/components/AgentChatBody.kt (EmptyChatState/SuggestionCard) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -88,6 +89,7 @@ export struct AgentHomeScreen {
           .onAreaChange((_old,area)=>{this.selectionHeight=this.selectionViewport.measure(Number(area.width),Number(area.height));})
       }
       if(this.state.ready&&this.state.chat.messageSelection.active){ChatMessageSelectionBar({selection:this.state.chat.messageSelection,controller:this.controller})}
+      else if(this.state.chat.find){ChatFindControls({controller:this.controller,find:this.state.chat.find})}
       else if(this.state.ready){
         // One live editor for empty and populated conversations; only the surrounding layout changes.
         Column(){AgentChatInputBar({state:this.state,controller:this.controller})}.width('100%')

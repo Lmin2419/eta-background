@@ -1,3 +1,5 @@
+import { ChatFindHeader } from '../../pang/chat/ChatFind';
+import { ChatFindView } from '../../../core/pang/chat/chatFind';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
@@ -14,6 +16,8 @@ import { etaRouteTitle } from './RouteTitles';
 
 @Component
 export struct AgentTopBar {
+  @Prop find:ChatFindView|undefined=undefined;
+  @Prop canFind:boolean=false;
   @Prop portrait:string='';
   @Prop conversationTitle: string = '';
   @Prop conversationModel: string = '';
@@ -46,14 +50,14 @@ export struct AgentTopBar {
   // Use a short fade: the default spring can leave an invisible touch mask.
   // Keep the current page in place until the native menu mask has gone.
   // Back and outside-tap dismissals have no pending choice.
-  private menuChoice:'new'|'select'|'compact'|''='';
+  private menuChoice:'new'|'select'|'compact'|'find'|''='';
   private openMenu():void{
     if(this.menuOpen||this.menuChoice||!this.isEnabled)return;
     this.openedSelectionToken=this.selectionPageToken;
     this.openedSelectionConversation=this.selectionConversationId;
     this.menuOpen=true;
   }
-  private choose(choice:'new'|'select'|'compact'):void{
+  private choose(choice:'new'|'select'|'compact'|'find'):void{
     if(!this.menuOpen||this.menuChoice||!this.isEnabled)return;
     this.menuChoice=choice;
     this.menuOpen=false;
@@ -67,6 +71,7 @@ export struct AgentTopBar {
     if(choice==='new')this.onNewConversation();
     else if(choice==='select'&&this.canSelectMessages)this.onSelectMessages(this.openedSelectionToken,this.openedSelectionConversation);
     else if(choice==='compact'&&this.canCompact)this.onCompact();
+    else if(choice==='find'&&this.canFind)this.controller?.openChatFind(this.selectionConversationId);
   }
   aboutToDisappear():void{this.menuChoice='';}
   @Builder private navigationIcon() {
@@ -93,6 +98,10 @@ export struct AgentTopBar {
         .enabled(this.isEnabled).onClick(() => { this.choose('new'); })
       if(this.canSelectMessages){MenuItem({content:$r('app.string.message_selection_start'),startIcon:$r('app.media.ic_rounded_checklist')}).id('pang-select-messages-more')
         .enabled(this.isEnabled).onClick(()=>{this.choose('select');})}
+      if(this.canFind&&this.conversationTitle){
+        MenuItem({content:$r('app.string.find_chat_messages'),startIcon:$r('app.media.ic_rounded_search')})
+          .id('chat-find-open').enabled(this.isEnabled).onClick(()=>{this.choose('find');})
+      }
       if(this.canCompact){
         MenuItem({content:$r('app.string.context_compact_action'),startIcon:$r('app.media.ic_rounded_compress')})
           .id('context-compact-more').enabled(this.isEnabled).onClick(()=>this.choose('compact'))
@@ -161,5 +170,8 @@ export struct AgentTopBar {
       hasCompactTitle:this.conversationTitle.length>0&&this.conversationModel.length>0,compactTitle:()=>{this.conversationHeading();},
       wide: this.isWide, compact: this.route === AppRouteName.Home && !this.diagnostics, navigationIcon: () => { this.navigationIcon(); }, actions: () => { this.actions(); } })
   }
-  build() { TopBarBackdrop({ pageKind:'chat', content: () => { this.bar(); } }) }
+  build(){
+    if(this.find){ChatFindHeader({controller:this.controller,find:this.find})}
+    else{TopBarBackdrop({pageKind:'chat',content:()=>{this.bar();}})}
+  }
 }

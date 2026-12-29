@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "find_chat_hint",
+      "value": "Search messages"
+    },
+    {
+      "name": "find_chat_messages",
+      "value": "Find in conversation"
+    },
+    {
+      "name": "hig_match_number",
+      "value": "%1$d / %2$d"
+    },
+    {
+      "name": "hig_next_match",
+      "value": "Next Match"
+    },
+    {
+      "name": "hig_previous_match",
+      "value": "Previous Match"
+    },
+    {
+      "name": "trace_res_no_matches",
+      "value": "No matches found"
+    }
+  ]
+}

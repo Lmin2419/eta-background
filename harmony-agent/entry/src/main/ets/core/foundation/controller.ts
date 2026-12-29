@@ -1,3 +1,4 @@
+import { ChatFindSession,ChatFindView } from '../pang/chat/chatFind';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
@@ -84,7 +85,7 @@ export interface MessageMutation { conversationId:string; messageId:string; turn
 type CompactionProblem='stopped'|'failed';
 interface ManualCompaction {id:string;turnId:string;cancelled:boolean;problem?:CompactionProblem}
 export interface ChatView {
-  earlierTurns?:number;
+  earlierTurns?:number;find?:ChatFindView;
   portrait?:string; characterName?:string;
   canCompact?:boolean;
   compaction?:CompactionPhase;
@@ -193,6 +194,20 @@ export class FoundationController {
     this.projectedChat={id,revision,value,read,ordinary:ordinaryFailedRetryHistory(value,id)};
     return this.projectedChat;
   }
+  findInChat?:ChatFindSession;
+  openChatFind(id:string):void{
+    if(!id||id!==this.ports.chats.selectedId||this.localSelection.active()||this.edits.has(id)||
+      this.navigation.screen!=='chat'||this.navigation.sheet!=='none'||this.busy)return;
+    this.findInChat?.close();
+    this.findInChat=new ChatFindSession(id,()=>this.ports.chats.get(id),count=>{
+      if(this.renderedHistory.id===id&&count>this.renderedHistory.count)this.renderedHistory={id,count};
+    },()=>this.changed());
+    this.findInChat.invalidate(this.currentChat().revision);
+    this.changed();
+  }
+  closeChatFind():void{
+    this.findInChat?.close();this.findInChat=undefined;this.changed();
+  }
   private renderedHistory={id:'',count:EtaMessageDefaults.PageSize};
   pageHistory(id:string,earlier:boolean):void{
     if(this.savingSelection||!id||id!==this.ports.chats.selectedId||id!==this.renderedHistory.id||
@@ -278,6 +293,11 @@ export class FoundationController {
   snapshot(): ShellState {
     const current=this.currentChat(),selected=current.value,id=selected?.id||'';
     const draft = this.ports.drafts.message(id), activity = this.runtime.activity(id), choice = this.selection(id,selected);
+    if(this.findInChat&&(this.findInChat.owner!==id||this.navigation.screen!=='chat'||this.navigation.drawer||
+      this.navigation.sheet!=='none'||this.localSelection.active()||this.edits.has(id))){
+      this.findInChat.close();this.findInChat=undefined;
+    }
+    this.findInChat?.invalidate(current.revision);
     if(this.renderedHistory.id!==id)this.renderedHistory={id,count:EtaMessageDefaults.PageSize};
     // Editing, retry, selection and export still validate the complete source.
     // Only project the timeline window that the list has actually requested.
@@ -326,7 +346,7 @@ export class FoundationController {
       browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
-      chat: { earlierTurns,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
+      chat: { earlierTurns,find:this.findInChat?.snapshot(),portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
         compactionProblem:this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction.problem:undefined,
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
         attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:current.ordinary?ordinaryFailedRetryNoticeIds(presented,id,rows,messages):[], model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
@@ -614,6 +634,7 @@ export class FoundationController {
     this.navigate('localRoles');return this.navigation.screen==='localRoles';
   }
   back(): boolean {
+    if(this.findInChat){this.closeChatFind();return true;}
     if(this.savingSelection&&this.localSelection.active())return true;
     if(this.browserAvailable(this.ports.chats.selectedId)){this.toggleBrowser();return true;}
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;

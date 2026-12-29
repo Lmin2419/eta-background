@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "find_chat_hint",
+      "value": "输入消息关键词"
+    },
+    {
+      "name": "find_chat_messages",
+      "value": "查找对话正文"
+    },
+    {
+      "name": "hig_match_number",
+      "value": "%1$d / %2$d"
+    },
+    {
+      "name": "hig_next_match",
+      "value": "下一个匹配项"
+    },
+    {
+      "name": "hig_previous_match",
+      "value": "上一个匹配项"
+    },
+    {
+      "name": "trace_res_no_matches",
+      "value": "未找到匹配内容"
+    }
+  ]
+}
