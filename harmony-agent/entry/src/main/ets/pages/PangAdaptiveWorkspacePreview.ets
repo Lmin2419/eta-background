@@ -17,6 +17,7 @@ import { registerEtaFonts } from '../platform/EtaFonts';
 struct WorkspacePreviewDetail {
   @Prop state:ShellState=emptyShellState();
   @Prop externalRail:boolean=false;
+  @Prop externalList:boolean=false;
   fixture:WorkspacePreviewFixture=createWorkspacePreviewFixture();
   @State private mount:number=0;
   aboutToAppear():void{this.mount=this.fixture.nextDetailMount();}
@@ -24,7 +25,7 @@ struct WorkspacePreviewDetail {
     Column(){
       Text('Detail mount: '+String(this.mount)).id('pang-workspace-detail-mount').fontSize(12).height(20).width('100%')
       Column(){AgentAppShell({state:this.state,controller:this.fixture.controller,keyboardVisible:false,preview:true,
-        externalWorkspaceRail:this.externalRail})}.layoutWeight(1).width('100%')
+        externalWorkspaceRail:this.externalRail,externalWorkspaceList:this.externalList})}.layoutWeight(1).width('100%')
     }.width('100%').height('100%')
   }
 }
@@ -95,6 +96,7 @@ struct PangAdaptiveWorkspacePreview {
   }
   @Builder private detail(){
     WorkspacePreviewDetail({state:this.state,fixture:this.fixture,
+      externalList:workspacePaneSizes(this.widthVp,312,this.workspacePage()!=='none').listVp>0,
       externalRail:workspacePaneSizes(this.widthVp,312,this.workspacePage()!=='none').railVp>0})
   }
   build(){
