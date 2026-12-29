@@ -24,6 +24,9 @@ export struct PangShellWorkspace {
   @Consume('pangWorkspaceState') @Watch('refreshColors') private state:ShellState=emptyShellState();
   @Prop keyboardVisible:boolean=false;
   @Prop preview:boolean=false;
+  @Prop gallerySettings:boolean=false;
+  @Provide('pangSettingsGallery') private gallery:boolean=false;
+  @Provide('pangSettingsPreview') private simulated:boolean=false;
   @Prop preferredVp:number=W.DefaultListWidth;
   controller:FoundationController|undefined=undefined;
   readLongImagePreviewFixturePalette:()=>LongImagePaletteInput|null=()=>null;
@@ -48,6 +51,8 @@ export struct PangShellWorkspace {
   }
   aboutToDisappear():void{this.wallpaper.stop();}
   aboutToAppear():void{
+    this.simulated=this.preview;
+    this.gallery=this.preview&&this.gallerySettings;
     // Android appearance-30 screenshot fixture uses system_accent1_500.
     if(this.preview)this.seed=0xff007fac;
     this.refreshColors();
@@ -71,7 +76,7 @@ export struct PangShellWorkspace {
       else if(media.matchMediaSync('(min-width: 600vp)').matches)this.viewport=this.preferredVp+W.DetailMinWidth;
     }catch(_){this.viewport=0;}
   }
-  @State private viewport:number=0;
+  @Provide('pangViewportVp') private viewport:number=0;
   private active():PangHubTab{
     if(this.state.screen==='projects')return 'projects';
     if(this.state.screen==='gallery')return 'gallery';
@@ -126,7 +131,7 @@ export struct PangShellWorkspace {
   }
   build(){
     PangAdaptiveWorkspace({showList:this.workspacePage()!=='none',preferredListVp:this.preferredVp,
-      initialViewportVp:this.viewport,canResize:this.unobstructed(),onResizeEnd:this.onResizeEnd,
+      initialViewportVp:Number(this.viewport),canResize:this.unobstructed(),onResizeEnd:this.onResizeEnd,
       onMeasureWidth:(width:number)=>{if(this.viewport!==width)this.viewport=width;},
       listContent:()=>{this.list();},railContent:()=>{this.rail();},detailContent:()=>{this.detail();}})
   }

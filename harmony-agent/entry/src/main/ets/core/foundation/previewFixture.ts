@@ -97,6 +97,7 @@ export function previewTerminalChunk(body:string):string{
 
 /** Preview-only data and transport. The production entry does not import this module. */
 export interface PreviewServices {
+  settingsGallery?:boolean;
   beforeLoad?:()=>void;
   profileSecrets?:SecretStorage;
   beforeChatWrite?:(document:string)=>void;
@@ -117,7 +118,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     const write=chatData.write;
     chatData.write=async(document:string)=>{beforeChatWrite(document);await write(document);};
   }
-  const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
+  const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview',
+    name:services.settingsGallery?'OpenAI':'示例模型服务',baseUrl:'https://preview.example/v1',
+    model:services.settingsGallery?'GPT-6.1 Sol':'示例模型',models:services.settingsGallery?['GPT-6.1 Sol']:['示例模型','示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
   const profiles = new ProfileRepository(profileData, services.profileSecrets??{ put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
   const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), MAX_ACTIVE_CHAT_RUNS), drafts = new DraftRepository(draftData);

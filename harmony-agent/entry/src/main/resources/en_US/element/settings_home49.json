@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "refine37_usage_summary",
+      "value": "Today and 7 days by model"
+    },
+    {
+      "name": "eta_permissions_ready",
+      "value": "All ready"
+    },
+    {
+      "name": "assistant_role_status_unset",
+      "value": "Not set"
+    },
+    {
+      "name": "pang49_microphone",
+      "value": "Microphone"
+    },
+    {
+      "name": "pang49_allowed",
+      "value": "Allowed"
+    },
+    {
+      "name": "pang49_denied",
+      "value": "Not allowed"
+    },
+    {
+      "name": "pang49_unknown_permission",
+      "value": "Unable to read permissions"
+    },
+    {
+      "name": "pang49_permission_manage_failed",
+      "value": "Cannot change the permission. Check system app settings."
+    },
+    {
+      "name": "pang49_display_language",
+      "value": "English"
+    }
+  ]
+}

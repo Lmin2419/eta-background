@@ -98,5 +98,13 @@
   {
     "file": "shell49-appearance-colors.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-settings-gallery.json",
+    "page": "pages/PangSettingsGallery49"
+  },
+  {
+    "file": "shell49-settings-summary.json",
+    "page": "pages/FoundationPreview"
   }
 ]
