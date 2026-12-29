@@ -20,6 +20,8 @@ import { StreamingMarkdown } from '../markdown/StreamingMarkdown';
 import { PangTypography, PangMotion } from '../../../core/eta/pangTokens';
 import { TurnStatsLine } from '../../pang/chat/ChatStatsPopover';
 import { displayedMessageUsageCounts,replyTiming } from '../../../core/eta/presentation/messageUsageLine';
+import { ModelIssue,modelIssue } from '../../../core/pang/chat/modelIssue';
+import { ModelIssueDetails } from '../../pang/chat/ModelIssueCard';
 import { failureNoticeParts } from '../../../core/pang/chat/terminalModelFailureNotice';
 import { hasRepeatedStopNotice } from '../../../core/pang/chat/stoppedNoticePresentation';
 import { TurnSegment, TurnTextSource } from '../../../core/pang/chat/turnTextSelection';
@@ -74,6 +76,7 @@ export struct ChatMessageItem {
   @Consume('pangTurnTextSource') private turnTextSource:TurnTextSource={read:(_id:string,_content:string):TurnSegment[]=>[]};
   @State private replySegments:TurnSegment[]=[];
   @State private selectingText:boolean=false;
+  private issueDialog:CustomDialogController|undefined=undefined;
   private exportDialog:CustomDialogController|undefined=undefined;
   @State private answerMenu:boolean=false;
   @State private modelMenu:boolean=false;
@@ -92,7 +95,7 @@ export struct ChatMessageItem {
       this.revealed=!!state?.snapshot?.completedDocumentFor(this.message.content)&&state.revealCoordinator.drained;
     }
   }
-  aboutToDisappear():void {this.exportDialog?.close();this.exportDialog=undefined;this.menuChoice='';this.selectingText=false;clearTimeout(this.timer);}
+  aboutToDisappear():void {this.issueDialog?.close();this.issueDialog=undefined;this.exportDialog?.close();this.exportDialog=undefined;this.menuChoice='';this.selectingText=false;clearTimeout(this.timer);}
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
   private copy():void {if(this.selection.active)return;void copyEtaText(this.content()).then(()=>{this.copied=true;EtaHaptics.perform(EtaHaptic.Confirm);clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});});}
   private failureReason(key:string):Resource|undefined {
@@ -118,13 +121,34 @@ export struct ChatMessageItem {
     const text=this.content();
     if(this.message.kind!=='notice'||this.message.code!=='RuntimeFailed')return [text];
     const parts=failureNoticeParts(text);
-    if(!parts)return [text];
+    if(!parts)return [this.issue()?.details||text];
     const reason=this.failureReason(parts.reason);
     if(parts.reason&&!reason)return [text];
     const segments:ResourceStr[]=[$r('app.string.pang_failure_intro')];
     if(reason)segments.push(' ',reason);
     if(parts.partial)segments.push(' ',$r('app.string.pang_failure_partial'));
     return segments;
+  }
+  private issue():ModelIssue|undefined{
+    if(this.message.kind!=='notice'||this.message.code!=='RuntimeFailed')return undefined;
+    const ui=this.getUIContext();
+    return modelIssue(this.content(),(key:string)=>settingText(ui,key));
+  }
+  private showIssue():void{
+    const issue=this.issue(),chat=this.ownerId(),message=this.message.id,owner=this.controller;
+    if(!owner||!issue||!chat||this.selection.active)return;
+    const review=owner.canReviewInterrupted(chat,message);
+    const action=():void=>{
+      if(owner!==this.controller||owner.ports.chats.selectedId!==chat||this.message.id!==message||this.selection.active)return;
+      if(issue.configure)owner.navigate('providers');
+      else if(review)void owner.reviewInterrupted(chat,message,settingText(this.getUIContext(),'refine37_resume_prompt'));
+      else this.retryFailedNotice();
+    };
+    this.issueDialog=new CustomDialogController({customStyle:true,builder:ModelIssueDetails({
+      heading:settingText(this.getUIContext(),issue.titleKey),details:issue.details,configure:issue.configure,
+      review,perform:issue.configure||(review||!!this.retryConversationId)&&this.actionsEnabled?action:undefined
+    })});
+    this.issueDialog.open();
   }
   private noticeLabel():Resource {const code=(this.message as SystemNoticeMessageUi).code;return code==='Stopped'?$r('app.string.system_notice_stopped'):code==='Interrupted'?$r('app.string.system_notice_interrupted'):code==='EmptyResult'?$r('app.string.system_notice_empty_result'):code==='ContextCompaction'?$r('app.string.context_compaction'):code==='ModelRetry'?$r('app.string.system_notice_model_retry'):$r('app.string.system_notice_runtime_failed');}
   private timing():string{
@@ -490,6 +514,17 @@ export struct ChatMessageItem {
         }.fontSize(this.message.code==='RuntimeFailed'?F.Body2:F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
           .margin({top:this.message.code==='RuntimeFailed'?S.Dp0:S.Dp12,
             right:this.message.code==='RuntimeFailed'?S.Dp52:S.Dp0})
+      }
+      if(this.message.code==='Interrupted'&&this.actionsEnabled&&this.controller?.canReviewInterrupted(this.ownerId(),this.message.id)){
+        Button($r('app.string.refine37_continue')).id('chat-review-interrupted').constraintSize({minHeight:48})
+          .fontColor($r('app.color.miuix_primary')).backgroundColor(Color.Transparent).onClick(()=>{
+            void this.controller?.reviewInterrupted(this.ownerId(),this.message.id,settingText(this.getUIContext(),'refine37_resume_prompt'));
+          })
+      }
+      if(this.issue()){
+        Button($r('app.string.refine37_details')).id('chat-issue-details').margin({top:8}).constraintSize({minHeight:48})
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
+          .onClick(()=>this.showIssue())
       }
       if(this.message.code==='RuntimeFailed'&&this.retryConversationId&&this.actionsEnabled){
         Button($r('app.string.action_retry')).constraintSize({minWidth:S.Dp48,minHeight:S.Dp48}).fontSize(F.Body2)

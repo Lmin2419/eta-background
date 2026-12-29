@@ -151,3 +151,7 @@
 - `components/ChatMessageItem.kt` 消息操作菜单、从完整回答分支、保留草稿、已授权附件独立复制、用工具后未解决的最新回答手动复核。角色回复编辑或重写只增加候选，切换不删后续，重写中断和迟到回调都保留原文。
 - Android 备份往返角色候选、消息标识和旧省钱回复的模型归属，可用原默认模型重答。AgentAppState.kt:2699 已下线新省钱路由。RunTraceRow 的消息 Android 没有构造且 ExpandRunTrace 为空，记录在 missing-rows-ok.txt。
 - `missing-rows.py` 本文件归零。34 项聊天测试、38 项 Android 备份测试、类型和 SDK 通过，含 SQLite 回滚、重开、改写中断。原生从首页走 `chat49-branch` 29 步、`99-pang-home-answer-menu` 与换模型重答均通过。角色候选的真机手势尚未实测。
+
+- `app/ModelIssueCard37.kt` 已识别的网络、鉴权、余额、权限、繁忙、缺失、请求体、上下文、服务中断和响应格式错误可打开脱敏详情、复制。可配置的问题直达模型服务商列表。
+- 按 Android 已有工具结果或部分正文的末轮提供「接着做」，发起新的核对问题，不重放已执行工具。保留原有 429 提示及明确手动重试，防止无关服务端文本伪造设置入口。
+- `missing-rows.py` 本文件归零，14 项测试、类型与 SDK、原生 `chat49-model-issue`、`model43-local-failure-notices`、`97-pang-home-rate-limit` 均通过。

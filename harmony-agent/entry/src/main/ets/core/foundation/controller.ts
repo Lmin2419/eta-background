@@ -1617,6 +1617,18 @@ export class FoundationController {
     if(!this.actionAvailable(owner)||!message.endsWith('-assistant'))return;
     await this.action(()=>this.ports.chats.chooseStoryReply(owner,message.slice(0,-10),expected,index));
   }
+  canReviewInterrupted(owner:string,message:string):boolean{
+    if(this.busy||!this.actionAvailable(owner)||this.ports.drafts.message(owner).attachments?.length)return false;
+    const chat=this.ports.chats.get(owner),turn=chat?.turns[chat.turns.length-1];
+    if(!chat||chat.story||chat.id.startsWith('archive-')||!turn||turn.id+'-notice'!==message||turn.mode!=='chat')return false;
+    return turn.status==='interrupted'||turn.status==='failed'&&(!!turn.reply.trim()||!!turn.steps.length);
+  }
+  async reviewInterrupted(owner:string,message:string,prompt:string):Promise<void>{
+    if(!prompt.trim()||!this.canReviewInterrupted(owner,message))return;
+    // This is a fresh explicit question. Do not replay a tool plan, rewrite
+    // old turns, clear draft text or feed persisted tool arguments to a model.
+    await this.action(async()=>{await this.submit(owner,prompt);});
+  }
   async recheckAnswer(owner:string,message:string,prompt:string):Promise<void>{
     if(!prompt.trim()||!this.actionAvailable(owner)||!canRecheck(this.ports.chats.get(owner),message))return;
     await this.action(async()=>{

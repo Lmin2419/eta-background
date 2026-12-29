@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "refine37_bad_frame",
+      "value": "The model response was incomplete. Check the endpoint and try again."
+    },
+    {
+      "name": "refine37_balance",
+      "value": "Provider quota exhausted. Check billing or switch models."
+    },
+    {
+      "name": "refine37_busy",
+      "value": "Too many requests. Try again later."
+    },
+    {
+      "name": "refine37_config",
+      "value": "Model settings"
+    },
+    {
+      "name": "refine37_context",
+      "value": "Conversation too long. Compact it or start a new chat."
+    },
+    {
+      "name": "refine37_continue",
+      "value": "Continue"
+    },
+    {
+      "name": "refine37_copy",
+      "value": "Copy details"
+    },
+    {
+      "name": "refine37_details",
+      "value": "Details"
+    },
+    {
+      "name": "refine37_key",
+      "value": "Authentication failed. Check the provider key or sign in again."
+    },
+    {
+      "name": "refine37_missing",
+      "value": "Model or endpoint not found. Check your configuration."
+    },
+    {
+      "name": "refine37_network",
+      "value": "Connection lost. Check the network and try again."
+    },
+    {
+      "name": "refine37_outage",
+      "value": "Provider unavailable. Try again later."
+    },
+    {
+      "name": "refine37_payload",
+      "value": "Request too large. Resize images or send fewer attachments."
+    },
+    {
+      "name": "refine37_permission",
+      "value": "Access denied. Check your model permissions."
+    },
+    {
+      "name": "refine37_resume_prompt",
+      "value": "Review the last interrupted task and describe the remaining steps. Do not repeat previous actions. Confirm any uncertain results with me first."
+    }
+  ]
+}
