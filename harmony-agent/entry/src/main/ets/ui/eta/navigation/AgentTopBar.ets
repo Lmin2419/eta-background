@@ -113,7 +113,7 @@ export struct AgentTopBar {
       if(this.portrait){
         Image(this.portrait).width(32).height(32).objectFit(ImageFit.Cover).borderRadius(16).id('pang-bound-avatar')
       }
-      if(this.conversationTitle.length>0&&pangContextRing(this.contextUsage)){
+      if(this.conversationTitle.length>0&&(this.backgroundCompacting||pangContextRing(this.contextUsage))){
         AgentContextUsageButton({usage:this.contextUsage,controller:this.controller,conversationId:this.statsConversationId,
           backgroundCompacting:this.backgroundCompacting,canCompact:this.canCompact,onCompact:this.onCompact})
       }

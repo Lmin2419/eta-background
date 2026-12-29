@@ -18,6 +18,15 @@ export class LocaleNumberFormatter implements NumberFormatter {
   }
 }
 @Component
+struct CompactSignal {
+  @State private opacityValue:number=0.35;
+  build(){
+    Circle().width(5).height(5).fill($r('app.color.pang_brand')).opacity(this.opacityValue)
+      .animation({curve:Curve.Linear,duration:900,iterations:-1,playMode:PlayMode.Alternate})
+      .offset({x:11,y:-8}).onAppear(()=>{this.opacityValue=1;})
+  }
+}
+@Component
 export struct AgentContextUsageButton {
   @Prop usage: AgentContextUsageUi = {contextTokens:null,contextWindow:null};
   @Prop canCompact:boolean=false;
@@ -32,16 +41,27 @@ export struct AgentContextUsageButton {
   }
   onCompact:()=>void=()=>{};
   @State private visible: boolean = false;
-  private summary():string {
-    return pangContextRing(this.usage)?formatContextUsage(this.usage,new LocaleNumberFormatter()):'';
+  private description():ResourceStr {
+    if(this.usage.contextWindow===null||this.usage.contextWindow<=0)return $r('app.string.context_no_model_limit');
+    if(this.usage.contextTokens===null)return $r('app.string.context_usage_after_response');
+    return $r('app.string.context_usage_previous_response',formatContextUsage(this.usage,new LocaleNumberFormatter()));
   }
-  private progress():number {return pangContextRing(this.usage)?.progress??0;}
-  private percent():number {return pangContextRing(this.usage)?.percent??0;}
+  private usageAccessibility():string {
+    try{
+      const resources=this.getUIContext().getHostContext()!.resourceManager;
+      if(this.usage.contextTokens===null||this.usage.contextWindow===null)return resources.getStringSync($r('app.string.context_no_previous_usage').id);
+      return resources.getStringSync($r('app.string.context_usage_ring').id,this.percent()).replace('%%','%');
+    }catch(_){
+      return '';
+    }
+  }
+  private progress():number {return pangContextRing(this.usage,this.backgroundCompacting)?.progress??0;}
+  private percent():number {return pangContextRing(this.usage,this.backgroundCompacting)?.percent??0;}
   @Builder private detail() {
-    if(pangContextRing(this.usage)){
+    if(this.backgroundCompacting||pangContextRing(this.usage)){
       Column({space:S.Dp8}) {
         Text($r('app.string.ui_contextual_usage_d12810')).fontSize(F.Subtitle).fontColor($r('app.color.miuix_on_surface'))
-        Text($r('app.string.context_usage_previous_response',this.summary())).id('pang-context-usage-detail')
+        Text(this.description()).accessibilityDescription(this.usageAccessibility()).id('pang-context-usage-detail')
           .fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
         Scroll(){
           SessionStatsPanel({stats:this.stats,compacting:this.backgroundCompacting,
@@ -56,12 +76,15 @@ export struct AgentContextUsageButton {
     }
   }
   build() {
-    if(pangContextRing(this.usage)){
+    if(this.backgroundCompacting||pangContextRing(this.usage)){
       Button({type:ButtonType.Normal}) {
-        Progress({value:this.progress()*100,total:100,type:ProgressType.Ring}).width(S.Dp16).height(S.Dp16)
+        Stack(){
+          Progress({value:this.progress()*100,total:100,type:ProgressType.Ring}).width(S.Dp16).height(S.Dp16)
           .style({strokeWidth:S.Dp2}).color(this.progress()>=0.95?$r('app.color.pang_danger'):$r('app.color.pang_brand'))
-          .backgroundColor($r('app.color.pang_outline'))
-      }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+            .backgroundColor($r('app.color.pang_outline'))
+          if(this.backgroundCompacting){CompactSignal()}
+        }.width(S.Dp40).height(S.Dp40)
+      }.width(S.Dp40).height(S.Dp40).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
         .id('pang-context-usage-ring').accessibilityText($r('app.string.pang_context_usage_ring_label',String(this.percent())+'%'))
         .onClick(()=>this.show())
         .bindSheet($$this.visible,this.detail,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface')})
