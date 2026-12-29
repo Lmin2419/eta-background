@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "longimage39_gallery_cancel",
+      "value": "取消保存"
+    },
+    {
+      "name": "longimage39_gallery_cleanup_incomplete",
+      "value": "本次新建的部分相册条目未能清理，请检查相册。"
+    }
+  ]
+}

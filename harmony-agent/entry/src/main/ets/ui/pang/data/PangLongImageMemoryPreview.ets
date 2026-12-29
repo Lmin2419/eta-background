@@ -4,6 +4,7 @@
 // source URL, file, sharing, encoder or network.
 // Public ArkUI OffscreenCanvasRenderingContext2D → ImageBitmap → Canvas.
 import { common } from '@kit.AbilityKit';
+import { ReadArticlePage } from '../../../core/pang/data/gallerySave49';
 import { LongImageBitmap } from '../../../core/pang/data/longImageOutput';
 import { Conversation } from '../../../core/conversations';
 import { ExplicitLongImageSelection,projectSelectedLongImageText } from '../../../core/pang/data/selectedLongImageText';
@@ -36,7 +37,8 @@ export struct PangLongImageMemoryPreview {
   pageIndex:number=0;
   article:LongImageArticle=new LongImageArticle();
   private total:number=1;
-  onBitmap?:(bitmap:LongImageBitmap,total:number)=>void;
+  onBitmap?:(bitmap:LongImageBitmap,total:number,readPage:ReadArticlePage)=>void;
+  private readPage:ReadArticlePage|undefined=undefined;
   private validated:LongImageBitmap|undefined=undefined;
   onRendered:(receipt:NativeLongImageReceipt)=>void=(_receipt:NativeLongImageReceipt)=>{};
   onFailure:(stage:string)=>void=(_stage:string)=>{};
@@ -55,7 +57,7 @@ export struct PangLongImageMemoryPreview {
   aboutToDisappear():void{this.disposed=true;this.release();}
   private release():void{
     try{this.bitmap?.close();}catch(_){}
-    this.validated=undefined;this.bitmap=undefined;this.receipt=undefined;this.transferred=false;
+    this.readPage=undefined;this.validated=undefined;this.bitmap=undefined;this.receipt=undefined;this.transferred=false;
   }
   private drawArticle(canvas:OffscreenCanvasRenderingContext2D,layout:LongImageMemoryLayout,palette:LongImagePalette,user:string):void{
     canvas.fillStyle=css(palette.paper);canvas.fillRect(0,0,layout.width,layout.height);
@@ -140,7 +142,21 @@ export struct PangLongImageMemoryPreview {
       if(!image||!Number.isFinite(image.width)||!Number.isFinite(image.height)||image.width<=0||image.height<=0){
         try{image?.close();}catch(_){}throw Error('Native bitmap unavailable');
       }
-      if(this.onBitmap)this.validated={width:pixels.width,height:pixels.height,data:pixels.data};
+      if(this.onBitmap&&pages){
+        const shown:LongImageBitmap={width:pixels.width,height:pixels.height,data:pixels.data};
+        this.validated=shown;
+        this.readPage=(index:number):LongImageBitmap=>{
+          if(this.disposed||!pages[index])throw Error('Unavailable article page');
+          if(index===this.pageIndex)return shown;
+          const next=pages[index];
+          if(!boundedBitmapDimensions(Math.ceil(ui.vp2px(next.width)),Math.ceil(ui.vp2px(next.height))))throw Error('Bitmap limit');
+          const layer=new OffscreenCanvasRenderingContext2D(next.width,next.height,this.settings);
+          this.drawArticle(layer,next,palette,user);
+          const data=layer.getImageData(0,0,next.width,next.height);
+          if(!nativeLongImageHasInk(next,data.data,data.width,data.height,palette.ink))throw Error('Native page unavailable');
+          return {width:data.width,height:data.height,data:data.data};
+        };
+      }
       this.bitmap=image;
       this.bitmapHeight=layout.height;
       this.receipt={blocks:layout.blocks.length,lines:layout.blocks.reduce((n,b)=>n+b.lines.filter(l=>l.text.trim().length>0).length,0),
@@ -153,7 +169,7 @@ export struct PangLongImageMemoryPreview {
     try{
       this.display.transferFromImageBitmap(this.bitmap);
       this.transferred=true;this.onRendered(this.receipt);this.phase='shown';
-      if(this.validated)this.onBitmap?.(this.validated,this.total);
+      if(this.validated&&this.readPage)this.onBitmap?.(this.validated,this.total,this.readPage);
     }catch(_){this.release();this.phase='failed';this.onFailure('native-display');}
   }
   build(){

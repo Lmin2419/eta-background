@@ -67,5 +67,6 @@ test('explicit preview-only fixture resolves both exact persisted artifact refs 
     {file:'data49-render.json',page:'pages/FoundationPreview'},
     {file:'data49-chart.json',page:'pages/FoundationPreview'},
     {file:'data49-revisions.json',page:'pages/FoundationPreview'},
-    {file:'data49-artifact-gallery.json',page:'pages/PangArtifactGallery49'}]);
+    {file:'data49-artifact-gallery.json',page:'pages/PangArtifactGallery49'},
+    {file:'data49-album-save.json',page:'pages/FoundationPreview'}]);
 });
