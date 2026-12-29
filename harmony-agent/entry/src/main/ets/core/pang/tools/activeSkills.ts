@@ -17,10 +17,11 @@ export class ActiveSkills {
   private writes:Promise<void>=Promise.resolve();
   constructor(private storage:ProfileStorage,private encode?:(text:string)=>Uint8Array){}
   share(id:string):BuiltinExport{
+    if(this.failed)throw Error('INVALID_SKILLS');
     if(!this.encode||this.removed.includes(id))throw Error('UNKNOWN_SKILL');
     return exportBuiltin(id,this.encode);
   }
-  snapshot():string[]{return this.enabled.slice();}
+  snapshot():string[]{return this.failed?[]:this.enabled.slice();}
   load():Promise<void>{
     const load=this.writes.then(async()=>{
       const raw=await this.storage.read();
@@ -71,6 +72,8 @@ export class ActiveSkills {
     return write;
   }
   guidance():string{
+    // The previous selection may have been changed on disk. Wait for a successful reload.
+    if(this.failed)return '';
     const sections:string[]=[];
     for(const skill of BUILTIN_SKILLS){
       if(!this.enabled.includes(skill.id))continue;
