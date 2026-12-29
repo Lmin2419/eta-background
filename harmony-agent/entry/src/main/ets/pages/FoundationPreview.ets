@@ -39,7 +39,7 @@ struct PreviewCalendarConfirmation {
 @Component
 struct FoundationPreview {
   @Provide('pangWorkspaceState') private state: ShellState = emptyShellState();
-  private controller = previewController(true,undefined,{localMemory:previewMemoryRepository(),readCatalog:async()=>{
+  private controller = previewController(false,undefined,{localMemory:previewMemoryRepository(),readCatalog:async()=>{
     if(previewCatalog)return previewCatalog;
     const context=this.getUIContext().getHostContext();
     if(!context)throw Error('Bundled catalog unavailable');
