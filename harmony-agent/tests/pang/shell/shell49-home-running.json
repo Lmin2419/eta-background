@@ -23,5 +23,11 @@
   {"waitFor":{"contains":"running-strip-49"},"timeout":12},
   {"dump":"HomeTask"},
   {"back":true,"settle":1},
-  {"waitFor":{"id":"home-running-strip"},"timeout":12}
+  {"waitFor":{"id":"home-running-strip"},"timeout":12},
+  {"restart":true,"only":"device"},
+  {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
+  {"expectMissing":{"id":"home-running-strip"},"only":"device"},
+  {"expectMissing":{"id":"pang-glow-edge"},"only":"device"},
+  {"expectMissing":{"id":"hub-badge-tasks"},"only":"device"},
+  {"screenshot":"RestartClearsRunning","only":"device"}
 ]}

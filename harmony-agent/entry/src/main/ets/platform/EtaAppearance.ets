@@ -59,27 +59,37 @@ export class EtaAppearance implements AppearancePlatform {
     this.repository=new AppearanceSettingsRepository(new PreferenceAppearanceStorage(context),this,changed);
   }
   private resized?: (size:window.Size)=>void;
-  private displayDensity():number{
-    const displayId=this.main?.getWindowProperties().displayId;
+  private displayDensity(main:window.Window):number{
+    const displayId=main.getWindowProperties().displayId;
     if(displayId!==undefined){
-      try{return display.getDisplayByIdSync(displayId).densityPixels;}
-      catch(_){this.onFailure('appearance.display');}
+      try{
+        const density=display.getDisplayByIdSync(displayId).densityPixels;
+        if(Number.isFinite(density)&&density>0)return density;
+      }catch(_){ /* A folding display can disappear between the two calls. */ }
+      this.onFailure('appearance.display');
     }
     return display.getDefaultDisplaySync().densityPixels;
   }
-  private updateDensity(size:window.Size):void{
-    const stage=this.stage;
-    if(!stage||!this.contentReady)return;
+  private updateDensity(size:window.Size,initial?:window.Window):void{
+    const stage=this.stage,main=initial||this.main;
+    if(!stage||!main||(!initial&&!this.contentReady))return;
     if(!Number.isFinite(size.width)||size.width<=0)return;
-    const baseline=this.displayDensity()*this.interfaceScale;
+    const platform=this.displayDensity(main);
+    const baseline=platform*this.interfaceScale;
     const density=compactDensity49(baseline,size.width);
     if(density!==this.lastDensity){
       const previous=this.lastDensity;
       this.lastDensity=density;
       try{stage.setCustomDensity(density,true);}
-      catch(e){this.lastDensity=previous;throw e as Error;}
+      catch(e){
+        this.lastDensity=previous;
+        if(!initial)throw e as Error;
+        this.onFailure('appearance.initialDensity');
+        if(Number.isFinite(size.height)&&size.height>0)AppStorage.setOrCreate('pangWindowHeight49',size.height/(previous||platform));
+        return;
+      }
     }
-    if(size.height>0)AppStorage.setOrCreate('pangWindowHeight49',size.height/density);
+    if(Number.isFinite(size.height)&&size.height>0)AppStorage.setOrCreate('pangWindowHeight49',size.height/density);
   }
   detach():void{
     this.contentReady=false;
@@ -89,11 +99,31 @@ export class EtaAppearance implements AppearancePlatform {
   }
   async prepare(stage:window.WindowStage):Promise<void>{
     this.detach();this.stage=stage;await this.repository.load();
+    // Match Android's first measure. A window can have zero bounds until
+    // loadContent, so check it again after mounting without reapplying a scale.
+    if(this.stage!==stage)return;
+    try{
+      const main=await stage.getMainWindow();
+      if(this.stage!==stage)return;
+      this.interfaceScale=this.repository.snapshot().interfaceScale;
+      const rect=main.getWindowProperties().windowRect;
+      this.updateDensity({width:rect.width,height:rect.height},main);
+    }catch(_){if(this.stage===stage)this.onFailure('appearance.initialDensity');}
   }
   async afterContent():Promise<void>{
     const stage=this.stage;
     if(!stage)return;
-    const main=await stage.getMainWindow();
+    let main:window.Window;
+    try{
+      main=await stage.getMainWindow();
+      if(!main)throw Error('Window is not ready');
+    }catch(_){
+      if(this.stage===stage){
+        this.contentReady=true;
+        this.onFailure('appearance.mainWindow');
+      }
+      return;
+    }
     if(stage!==this.stage)return;
     if(this.main!==main){
       this.main=main;
@@ -106,9 +136,12 @@ export class EtaAppearance implements AppearancePlatform {
       catch(_){this.onFailure('appearance.onResize');}
     }
     this.contentReady=true;
-    await this.apply(this.repository.snapshot());
+    await this.applyWindow(this.repository.snapshot(),true);
   }
   async apply(settings:AppearanceSettings):Promise<void>{
+    await this.applyWindow(settings,false);
+  }
+  private async applyWindow(settings:AppearanceSettings,initial:boolean):Promise<void>{
     EtaHaptics.enabled=settings.hapticsEnabled!==false;
     const mode=settings.themeMode==='light'?ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT:settings.themeMode==='dark'?ConfigurationConstant.ColorMode.COLOR_MODE_DARK:ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
     try{
@@ -116,7 +149,7 @@ export class EtaAppearance implements AppearancePlatform {
       this.interfaceScale=settings.interfaceScale;
       if(this.main&&this.contentReady){
         const rect=this.main.getWindowProperties().windowRect;
-        this.updateDensity({width:rect.width,height:rect.height});
+        this.updateDensity({width:rect.width,height:rect.height},initial?this.main:undefined);
       }
     }catch(error){
       // Reject the whole update so the repository can reapply its snapshot.
@@ -125,6 +158,10 @@ export class EtaAppearance implements AppearancePlatform {
     await this.refreshSystemBars(settings);
   }
   async configurationChanged():Promise<void>{
+    if(this.contentReady&&!this.main&&this.stage){
+      await this.afterContent();
+      return;
+    }
     if(this.main&&this.contentReady){
       try{
         const rect=this.main.getWindowProperties().windowRect;

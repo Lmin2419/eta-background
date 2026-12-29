@@ -71,3 +71,63 @@ test('a reading denial and unsupported density can be retried without losing the
   f.control.unavailable=false;f.control.density=3;await f.instance.configurationChanged();
   assert.equal(f.applied.at(-1),2.7);assert.equal(JSON.parse(f.read()).interfaceScale,0.9);
 });
+test('a measurable cover gets its density before Index mounts and does not resize a second time',async()=>{
+  const f=setup();
+  await f.instance.prepare(f.stage);
+  assert.deepEqual(f.applied,[1.875]);
+  assert.equal(f.storage.get('pangWindowHeight49'),480);
+  await f.instance.afterContent();
+  assert.deepEqual(f.applied,[1.875]);
+  f.resize(1800,1200);
+  assert.deepEqual(f.applied,[1.875,2]);
+  assert.equal(f.read(),'');
+});
+test('an unsupported stage at first paint still opens and retries on resize without writing preferences',async()=>{
+  const f=setup();
+  f.control.applyFailed=true;
+  await f.instance.prepare(f.stage);
+  await f.instance.afterContent();
+  assert.deepEqual(f.applied,[]);
+  assert.ok(f.faults.includes('appearance.initialDensity'));
+  assert.equal(f.storage.get('pangWindowHeight49'),450);
+  f.control.applyFailed=false;f.resize(600,900);
+  assert.deepEqual(f.applied,[1.875]);
+  assert.equal(f.storage.get('pangWindowHeight49'),480);
+  assert.equal(f.read(),'');
+});
+test('an empty density on a newly connected display falls back and the first good configuration wins',async()=>{
+  const f=setup();
+  f.control.density=0;
+  await f.instance.prepare(f.stage);await f.instance.afterContent();
+  assert.deepEqual(f.applied,[1.875]);
+  assert.ok(f.faults.includes('appearance.display'));
+  f.control.density=3;await f.instance.configurationChanged();
+  assert.deepEqual(f.applied,[1.875,3*0.7]);
+  assert.equal(f.read(),'');
+});
+test('a destroyed stage cannot set a stale cover density after the main window lookup completes',async()=>{
+  const f=setup();
+  let release=()=>{},started=()=>{};
+  const waiting=new Promise<void>(resolve=>{release=resolve;});
+  const lookup=new Promise<void>(resolve=>{started=resolve;});
+  const old={...f.stage,getMainWindow:async()=>{started();await waiting;return f.stage.getMainWindow();}};
+  const preparing=f.instance.prepare(old);
+  await lookup;f.instance.detach();release();await preparing;
+  assert.deepEqual(f.applied,[]);
+  f.resize(1600,900);await f.instance.prepare(f.stage);await f.instance.afterContent();
+  assert.deepEqual(f.applied,[2]);
+});
+test('a missing main window after load is retried on the next configuration event',async()=>{
+  const f=setup();
+  let available=true;
+  const stage={...f.stage,getMainWindow:async()=>{if(!available)throw Error('no window');return f.stage.getMainWindow();}};
+  f.resize(0,0);
+  await f.instance.prepare(stage);available=false;
+  await f.instance.afterContent();
+  assert.ok(f.faults.includes('appearance.mainWindow'));
+  available=true;f.resize(600,900);
+  await f.instance.configurationChanged();
+  f.resize(1600,900);
+  assert.deepEqual(f.applied,[1.875,2]);
+  assert.equal(f.read(),'');
+});

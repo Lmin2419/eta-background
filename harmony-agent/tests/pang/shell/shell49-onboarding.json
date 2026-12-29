@@ -94,6 +94,9 @@
         "id": "eta-composer"
       }
     },
+    {"restart":true,"only":"device"},
+    {"waitFor":{"id":"eta-composer"},"only":"device"},
+    {"expectMissing":{"id":"onboarding-finish"},"only":"device"},
     {
       "tap": {
         "a11y": "会话历史"

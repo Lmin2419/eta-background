@@ -17,6 +17,10 @@
   {"expect":{"id":"hub-bar-slot-3-value","text":"项目"}},
   {"tap":{"id":"hub-bar-done","enabled":true},"settle":1.5},
   {"expectMissing":{"id":"pang-hub-tab-tasks"}},
+  {"restart":true,"only":"device"},
+  {"waitFor":{"id":"pang-hub-tab-chat"},"timeout":18,"only":"device"},
+  {"expectMissing":{"id":"pang-hub-tab-tasks"},"only":"device"},
+  {"screenshot":"BarAfterRestart","only":"device"},
   {"longPress":{"id":"pang-hub-tab-desktop"},"settle":1.5},
   {"waitFor":{"id":"hub-bar-slot-2-value","text":"电脑"},"timeout":10},
   {"expect":{"id":"hub-bar-slot-3-value","text":"项目"}},
@@ -43,5 +47,9 @@
   {"back":true,"settle":1},
   {"back":true,"settle":1},
   {"expect":{"id":"pang-hub-tab-tasks"}},
-  {"expectMissing":{"id":"pang-hub-tab-memory"}}
+  {"expectMissing":{"id":"pang-hub-tab-memory"}},
+  {"restart":true,"only":"device"},
+  {"waitFor":{"id":"pang-hub-tab-chat"},"timeout":18,"only":"device"},
+  {"expect":{"id":"pang-hub-tab-tasks"},"only":"device"},
+  {"expectMissing":{"id":"pang-hub-tab-memory"},"only":"device"}
 ]}

@@ -72,6 +72,10 @@
     },
     {
       "screenshot": "CompactRestored"
-    }
+    },
+    {"restart":true,"only":"device"},
+    {"waitFor":{"id":"eta-composer","text":"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww end"},"timeout":16,"only":"device"},
+    {"waitFor":{"id":"eta-send","enabled":true},"timeout":10,"only":"device"},
+    {"screenshot":"LongDraftAfterRestart","only":"device"}
   ]
 }
