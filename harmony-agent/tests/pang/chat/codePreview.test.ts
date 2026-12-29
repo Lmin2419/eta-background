@@ -33,3 +33,15 @@ test('actual completed Markdown code block is literal and immutable across fold/
   if(blocks[1].kind!=='code')throw Error('expected source math');
   assert.equal(blocks[1].isMath,true);assert.equal(blocks[1].text.text,'x^2');
 });
+
+import { codeReadingPosition } from '../../../entry/src/main/ets/core/pang/chat/codePreview';
+test('code reading position distinguishes two middle sections even if both ends are clipped',()=>{
+  assert.equal(codeReadingPosition(0,560,560),-1);
+  assert.equal(codeReadingPosition(100,2050,0),-1);
+  assert.equal(codeReadingPosition(Number.NaN,2050,560),-1);
+  assert.equal(codeReadingPosition(0,2060,560),0);
+  assert.equal(codeReadingPosition(750,2060,560),50);
+  assert.equal(codeReadingPosition(180,2060,560),12);
+  assert.equal(codeReadingPosition(-300,2060,560),20);
+  assert.equal(codeReadingPosition(1590,2060,560),100);
+});
