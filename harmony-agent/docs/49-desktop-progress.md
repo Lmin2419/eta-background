@@ -10,3 +10,4 @@
 | DesktopSessionsScreen.kt | 1 → 0 | 2a2c8593f | 同步关闭后从会话页重新启用，支持应用启动恢复。 | 等真机确认锁屏、挂起和通知跳转行为。 |
 | DesktopBridgeSettingsScreen.kt | 8 → 0 | 3789a09b2（共用标题紧凑布局来自 70b88c262，tightTitleBottom 与任务线 37f28c956 一致） | desktop49-manual-setup、desktop48-manual、desktop49-link-options、desktop-setup；4 个配对单测。安卓 desktop-settings-light 扣系统栏后配对卡 y=117.5，高 138，鸿蒙 y=119，高 137.5。 | 仅相同端点与证书指纹可复用已保存的令牌。粘贴使用系统安全控件。已配对时按原测试保留直接重新配对及清除入口。真机粘贴、密码显隐待复核。 |
 | DesktopQuestionSheet.kt | 11 → 0 | e1f42a4a2 | desktop49-question-sheet 37 步，80 个电脑测试通过。实插件 dsh-bridge 回环实测单选、多选、附言、跨会话保护及重复提交。按安卓测试内容对照 411vp 截图，首个选项 y=333，安卓 y=332，其他选项、计划输入和底部按钮 y 均一致。 | 已按截图收紧标题间距，系统底部面板圆角与安卓不同。超时后补答按插件 continued 投影实现，待真实 DSH 前台复核。 |
+| DesktopFailureHint.kt | 12 → 0 | fd15b82f8 | desktop49-failure-hint 15 步与 4 项分类、限流误判、诊断遮盖、损坏默认预设测试通过。 | 用户点开详情后才能复制过滤后的诊断。安卓独立错误卡的重试入口随 DesktopInlineCards 接入，预设选择随 DesktopSessionControls 接入。 |
