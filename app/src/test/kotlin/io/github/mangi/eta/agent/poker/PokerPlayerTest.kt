@@ -138,6 +138,24 @@ class PokerPlayerTest {
         assertEquals(listOf(2, 5000), scores.last().let { listOf(it.games, it.stack) })
     }
 
+    /** 手机慢时确认框过两秒才出来：这中间不能再点门，点在框外面会把它关掉。 */
+    @Test fun waitsForASlowConfirmation() {
+        val asking = PokerPicture().pot(60, 0).finished()
+        val desk = Desk(PokerPicture().hole("9s 9d").pot(900, 0).stack(0))
+        var askedAt = 0L
+        var clock = 0L
+        desk.onTap = { x, y ->
+            if (x < 76 && y < 76) { assertEquals("门只能点一次", 0L, askedAt); askedAt = clock }
+            else desk.picture = PokerPicture().hole("9s 9d").pot(30, 0).stack(5000)
+        }
+        play(desk, 20_000) { now ->
+            clock = now
+            if (now in 1_000..1_100) desk.picture = PokerPicture().pot(31, 0)
+            if (askedAt > 0 && now == askedAt + 2_000) desk.picture = asking
+        }
+        assertEquals(2, desk.taps.size)
+    }
+
     /** 弃牌以后手牌也认不出来，但筹码不是 0：接着等，不能离桌。 */
     @Test fun staysAtTheTableAfterFolding() {
         val desk = Desk(PokerPicture().hole("9s 9d").pot(900, 0).stack(500))

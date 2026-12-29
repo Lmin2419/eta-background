@@ -59,6 +59,8 @@ class Table(Smoke):
         hands = moves = 0
         kept = 0.0
         running = True
+        broke = None
+        waited = 0.0
         while time.monotonic() < end:
             time.sleep(6)
             try:
@@ -66,6 +68,9 @@ class Table(Smoke):
             except Exception:
                 continue
             state = " / ".join(t for t in seen if re.search(r"\d+ 手|Hands:|→|毫秒| ms|胜率|win chance|正在|没|Playing|Opening|could|停下|Stopped", t))
+            # 输光以后要自己离桌重开，不能干等电脑打完。
+            broke = (broke or time.monotonic()) if re.search(r"→ 0(?!\d)", state) else None
+            waited = max(waited, time.monotonic() - broke if broke else 0)
             hands = max([hands] + [int(n) for n in re.findall(r"(?:Hands: )?(\d+)(?: 手| · Decisions)", state)])
             moves = max([moves] + [int(n) for n in re.findall(r"(?:Decisions: |出手 )(\d+)", state)])
             if state != last or time.monotonic() - kept > 20:
@@ -98,6 +103,8 @@ class Table(Smoke):
         check("allow" in self.network(), "the network was not restored")
         check(hands > 0, "no hand was played")
         check(moves > 0, "no move was made")
+        self.record(f"longest wait with no chips: {waited:.0f}s")
+        check(waited < 60, "stayed at the table with no chips")
 
 
 if __name__ == "__main__":

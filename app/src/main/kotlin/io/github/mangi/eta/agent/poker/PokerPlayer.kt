@@ -85,6 +85,7 @@ internal class PokerPlayer(
         var viewedAt = 0L
         /** 筹码是 0、手里也没牌，从什么时候开始的。 */
         var brokeAt = 0L
+        var doorAt = 0L
         while (true) {
             currentCoroutineContext().ensureActive()
             val began = clock()
@@ -93,7 +94,7 @@ internal class PokerPlayer(
                 if (!screen.offline()) throw PokerStopped(PokerTrouble.NETWORK)
             }
             // 没轮到自己时只问弃牌按钮亮没亮；隔一会儿仍要整张看一次，好知道换了手、打完一局、牌桌有没有在动。
-            val resting = view != null && view.table.onTable && !view.table.myTurn && view.table.nextHand == null
+            val resting = brokeAt == 0L && view != null && view.table.onTable && !view.table.myTurn && view.table.nextHand == null
             val fresh = screen.look(fold.takeIf { resting && began - viewedAt < GLANCE_MS })
             val looked = clock()
             // 有人下注、弃牌、翻牌，牌桌内容就会变；按钮的闪光不算。一直没变，或者一直没进牌桌，都不能再写「正在打牌」。
@@ -125,11 +126,11 @@ internal class PokerPlayer(
                     }
                 }
                 // 输光了，电脑还会自己接着打好几分钟：离桌，回菜单重开一局。
-                broke && read - brokeAt > BROKE_MS -> if (read >= lobbyAt) {
-                    lobbyAt = read + LOBBY_MS
+                // 确认框弹出来要一会儿，再点一次门等于点在框外面，会把它关掉：隔久一点才重点。
+                broke && read - brokeAt > BROKE_MS -> {
                     val sure = view.again
-                    tap(sure ?: PokerControls.door(view.frame))
-                    if (sure != null) newGame()
+                    if (sure != null) { tap(sure); lobbyAt = read + LOBBY_MS; newGame() }
+                    else if (read - doorAt > DOOR_MS) { doorAt = read; tap(PokerControls.door(view.frame)) }
                 }
                 read >= lobbyAt -> {
                     lobbyAt = read + LOBBY_MS
@@ -215,6 +216,7 @@ internal class PokerPlayer(
         const val LOBBY_MS = 900L
         /** 一手打完停 5.5 秒才发下一手；过了这么久还没牌，才算真的出局。 */
         const val BROKE_MS = 8_000L
+        const val DOOR_MS = 5_000L
         const val LOADING_MS = 3_000L
         const val TAP_WAIT_MS = 1_500L
         const val UNSURE_MS = 1_300L
