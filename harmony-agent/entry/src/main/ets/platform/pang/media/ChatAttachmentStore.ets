@@ -7,6 +7,7 @@ import { camera, cameraPicker } from '@kit.CameraKit';
 import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { image } from '@kit.ImageKit';
+import { utf8Bytes } from '../../Utf8';
 import { pdfAttachment } from '../../PdfDevice';
 import { zlib,BusinessError } from '@kit.BasicServicesKit';
 import { readOffice,OfficeCodec } from '../../../core/pang/media/officeReader';
@@ -147,7 +148,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
         entries.push({name:entry,directory:item.isDirectory(),bytes:item.size});
       }
     }
-    const bytes=new util.TextEncoder().encodeInto(folderManifest(name,entries));
+    const bytes=utf8Bytes(folderManifest(name,entries));
     const key=folderReference(util.generateRandomUUID(),name);
     const dir=this.root(owner);
     if(!await fs.access(dir))await fs.mkdir(dir,true);

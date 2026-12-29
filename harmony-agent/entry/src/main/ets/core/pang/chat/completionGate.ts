@@ -32,7 +32,9 @@ export function summarizeTool(name:string,result:ToolResult):ToolOutcomeSummary 
 }
 export function reviewCompletion(outcomes:readonly ToolOutcomeSummary[],answer:string,reviewed:boolean):CompletionRequest|null {
   if(reviewed||!outcomes.length)return null;
-  const relevant=outcomes.filter(o=>!terminalCodes.has(o.code));
+  // Never ask a model to invent a new title/time after the user has
+  // confirmed a different draft. A calendar service failure is reviewable.
+  const relevant=outcomes.filter(o=>!terminalCodes.has(o.code)&&!(o.name==='calendar_draft'&&o.code==='INVALID_CALENDAR_DRAFT'));
   const last=relevant[relevant.length-1];
   if(!last)return null;
   const succeeded=new Set<string>();
