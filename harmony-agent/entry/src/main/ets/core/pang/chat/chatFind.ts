@@ -27,6 +27,11 @@ export class ChatFindSession{
   edit(value:string):void{
     this.close();this.limit=PAGE;this.view.query=value;this.schedule();this.publish();
   }
+  /** A row can disappear while a frame is pending. A stale scroll must not cancel the next result. */
+  unavailable(target:string,sequence:number):boolean{
+    if(!target||this.view.target!==target||this.view.sequence!==sequence||this.view.loading)return false;
+    this.view.target='';this.view.failed=true;this.publish();return true;
+  }
   retry():void{this.schedule();this.publish();}
   invalidate(revision:number):void{
     if(this.revision===revision)return;

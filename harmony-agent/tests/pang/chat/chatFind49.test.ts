@@ -48,3 +48,21 @@ test('40 is a fetch batch, not a maximum, and failed searches can be retried',as
   find.edit('reply');find.close();await settled(find);
   assert.equal(find.snapshot().size,0);assert.equal(find.snapshot().target,'');
 });
+
+test('lost layout target keeps the search open, isolates stale callbacks and can reveal the same hit again',async()=>{
+  const c=previewController();await c.initialize();
+  const id=c.snapshot().chat.id,repo=c.ports.chats;
+  const {turnId}=await repo.begin(id,'North','demo','preview','chat');
+  await repo.finish(id,turnId,'completed','North');
+  c.draft('keep');c.openChatFind(id);
+  const find=c.findInChat!;find.edit('north');await settled(find);
+  const first=find.snapshot();find.move(1);
+  assert.equal(find.unavailable(first.target,first.sequence),false);
+  const current=find.snapshot();
+  assert.equal(find.unavailable(current.target,current.sequence),true);
+  assert.equal(find.unavailable(current.target,current.sequence),false);
+  assert.equal(c.snapshot().chat.find?.query,'north');assert.equal(c.snapshot().chat.find?.failed,true);
+  find.retry();await settled(find);
+  assert.equal(find.snapshot().target,current.target);assert.notEqual(find.snapshot().sequence,current.sequence);
+  assert.equal(find.snapshot().failed,false);assert.equal(c.snapshot().chat.input,'keep');c.closeChatFind();
+});

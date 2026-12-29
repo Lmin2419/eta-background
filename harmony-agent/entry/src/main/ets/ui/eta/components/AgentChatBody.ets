@@ -129,7 +129,7 @@ export struct AgentChatBody {
     this.refresh();
   }
   aboutToDisappear():void {
-    this.mounted=false;this.frames?.stop();this.rememberViewport();this.store.clear();this.pages.clear();clearTimeout(this.pageReceiptTimer);
+    clearTimeout(this.findTimer);this.mounted=false;this.frames?.stop();this.rememberViewport();this.store.clear();this.pages.clear();clearTimeout(this.pageReceiptTimer);
     const controller=this.controller,owner=this.pageOwner;this.pageOwner=0;
     if(controller&&owner)setTimeout(()=>controller.releaseMessageSelectionPage(owner),0);
   }
@@ -166,21 +166,39 @@ export struct AgentChatBody {
   }
   private previousFindTarget:string='';
   private previousFindSequence:number=0;
-  private revealFindTarget():void{
-    const target=this.chat.find?.target||'',sequence=this.chat.find?.sequence||0;
+  private findTimer:number=-1;
+  private glow:string='';
+  private highlight(target:string):void{
+    this.glow=target;
     for(const item of this.source.items){
       const matched=!!target&&item.data.kind==='message'&&item.data.message.id===target;
       if(item.highlighted!==matched)item.highlighted=matched;
     }
-    const changed=this.previousFindTarget!==target||this.previousFindSequence!==sequence;
+  }
+  private revealFindTarget():void{
+    const target=this.chat.find?.target||'',sequence=this.chat.find?.sequence||0;
+    if(this.previousFindTarget===target&&this.previousFindSequence===sequence){this.highlight(this.glow);return;}
     this.previousFindTarget=target;this.previousFindSequence=sequence;
-    if(!target||!changed)return;
-    const index=this.entries.findIndex(entry=>entry.kind==='message'&&entry.message.id===target);
-    if(index<0)return;
+    clearTimeout(this.findTimer);
+    this.highlight(target);
+    if(!target)return;
     this.anchored=false;this.frames?.stop();
+    const id=this.identity;
     new EtaFrameLoop(this.getUIContext(),()=>{
-      if(this.mounted&&this.chat.find?.target===target&&this.chat.find?.sequence===sequence){
-        try{this.scroller.scrollToIndex(index+(this.earlier?1:0),false,ScrollAlign.CENTER);}catch(_){}
+      if(!this.mounted||id!==this.identity||this.chat.find?.target!==target||this.chat.find?.sequence!==sequence)return false;
+      // User and assistant messages are individual entries even when the tool process is collapsed.
+      // Re-read the index after layout so earlier pages and a deleted hit cannot shift the selected row.
+      const index=this.entries.findIndex(entry=>entry.kind==='message'&&entry.message.id===target);
+      if(index>=0){
+        try{
+          this.scroller.scrollToIndex(index+(this.earlier?1:0),false,ScrollAlign.CENTER);
+          this.findTimer=setTimeout(()=>{if(this.mounted&&this.identity===id)this.highlight('');},1800);
+          return false;
+        }catch(_){}
+      }
+      const find=this.controller?.findInChat;
+      if(find?.owner===id&&find.unavailable(target,sequence)){
+        this.getUIContext().getPromptAction().showToast({message:$r('app.string.find_chat_unavailable')});
       }
       return false;
     }).start();
