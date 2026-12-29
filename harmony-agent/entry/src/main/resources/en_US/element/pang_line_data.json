@@ -5,8 +5,20 @@
       "value": "Render Diagnostics"
     },
     {
+      "name": "artifact_others",
+      "value": "Other"
+    },
+    {
       "name": "artifact_saved",
       "value": "Saved"
+    },
+    {
+      "name": "artifact_view_chart",
+      "value": "Show chart"
+    },
+    {
+      "name": "artifact_view_table",
+      "value": "Show table"
     },
     {
       "name": "backup_encrypted_export",

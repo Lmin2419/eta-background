@@ -3,7 +3,8 @@
 // Only committed app-local artifact metadata, never webpage execution.
 import { LengthMetrics } from '@kit.ArkUI';
 import { ConversationDocument } from '../../../core/conversations';
-import { ArtifactKind, CatalogResult, CatalogEntry, LocalPreview, localArtifactCatalog } from '../../../core/eta/presentation/localArtifactCatalog';
+import { ChartPreview49 } from './ChartPreview49';
+import { LocalChart, ArtifactKind, CatalogResult, CatalogEntry, LocalPreview, localArtifactCatalog } from '../../../core/eta/presentation/localArtifactCatalog';
 import { localGallerySourceId } from '../../../core/eta/presentation/localGalleryView';
 import { GalleryConversationDate, GalleryDisplayFilter, GalleryDisplayLayout, GalleryDisplayDay, GalleryDisplayRow, galleryConversationDates, galleryDisplayLayout, galleryDisplayDayKey, galleryDisplayRowKey } from '../../../core/pang/data/galleryDisplayLayout';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../../core/eta/pangTokens';
@@ -35,6 +36,8 @@ export struct ArtifactLibraryScreen {
   @State private failed: boolean = false;
   @State private previewId: string = '';
   @State private previewKind: string = '';
+  @State private detailChart:LocalChart|null=null;
+  @State private plotting:boolean=false;
   @State private previewChart: PreviewChartView = {kind:'',marks:[],omitted:0,bar:false};
   @State private previewRows: string[][] = [];
   @State private previewGraphic: StaticGraphicView|null=null;
@@ -74,6 +77,7 @@ export struct ArtifactLibraryScreen {
   private closePreview(): void {
     this.closeFull();
     this.sampleEntry=null;this.retainedSample=null;
+    this.detailChart=null;this.plotting=false;
     this.previewId=''; this.previewKind=''; this.previewRows=[];this.previewGraphic=null;
     this.previewChart={kind:'',marks:[],omitted:0,bar:false};
   }
@@ -81,7 +85,7 @@ export struct ArtifactLibraryScreen {
     this.closePreview(); this.failed=false;
     const result=currentGallerySample(this.readSnapshot(),entry);
     if (result?.kind==='chart') {
-      this.previewChart=localChartView(result.chart); this.previewKind='chart';
+      this.detailChart=result.chart;this.plotting=false;this.previewChart=localChartView(result.chart); this.previewKind='chart';
     } else if (result?.kind==='table') {
       this.previewRows=result.rows; this.previewKind='table';
     } else if(result?.kind==='graphic'){
@@ -170,6 +174,11 @@ export struct ArtifactLibraryScreen {
           .enabled(!this.opening).onClick(() => {
             if (this.previewId===entry.id) this.closePreview(); else this.showPreview(entry);
           })
+          if(this.previewId===entry.id&&this.detailChart?.kind!==undefined&&this.detailChart?.kind!=='number'&&!this.plotting){
+            Button($r('app.string.artifact_view_chart')).id('gallery-chart-open')
+              .constraintSize({minHeight:S.MinTouchTarget}).fontColor($r('app.color.pang_text_primary'))
+              .backgroundColor($r('app.color.pang_surface_raised')).onClick(()=>{this.plotting=true;})
+          }
           if(this.previewId===entry.id&&this.previewKind==='table'&&this.fullAllowed){
             Button($r('app.string.artifact_open')).id('pang-artifact-full-open-'+entry.id)
               .constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget}).fontColor($r('app.color.pang_text_primary'))
@@ -178,7 +187,9 @@ export struct ArtifactLibraryScreen {
         }.width('100%')
         if (this.previewId===entry.id) {
           if(this.previewKind==='graphic'&&this.previewGraphic){PangStaticGraphicPreview({view:this.previewGraphic})}
-          else{PangLocalArtifactPreview({kind:this.previewKind,chart:this.previewChart,table:this.previewRows})}
+          else if(this.detailChart&&this.plotting){
+            ChartPreview49({chart:this.detailChart,tag:'gallery-chart'})
+          }else{PangLocalArtifactPreview({kind:this.previewKind,chart:this.previewChart,table:this.previewRows})}
         }
       }
     }.width('100%')
