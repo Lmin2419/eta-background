@@ -82,7 +82,7 @@ export struct DesktopModelPicker {
       if(modelEfforts(this.state).items.length>1){
         Slider({min:0,max:modelEfforts(this.state).items.length-1,value:this.effortIndex(),step:1,style:SliderStyle.OutSet})
           .width('100%').height(44).responseRegion({x:0,y:-2,width:'100%',height:S.MinTouchTarget})
-          .trackThickness(4).blockSize({width:26,height:26}).selectedColor($r('app.color.pang_text_primary')).showSteps(true).showTips(false)
+          .trackThickness(4).blockSize({width:26,height:26}).selectedColor($r('app.color.pang_text_primary')).showSteps(true).stepSize(8).stepColor($r('app.color.pang_text_primary')).showTips(false)
           .enabled(this.ready).id('desktop-effort').accessibilityText($r('app.string.hig_reasoning'))
           .onChange((value:number,mode:SliderChangeMode)=>this.change(value,mode))
         Row(){
