@@ -9,3 +9,11 @@ desktop_notice_quiet_summary 改用 pang_desktop_link_quiet。鸿蒙 CONTENT_INF
 desktop_notice_standard_summary 改用 pang_desktop_link_normal。鸿蒙 SERVICE_INFORMATION 通知可以被用户移除。
 run_indicators_desktop_entry_summary 改用 pang_desktop_link_status。Android 的流光和悬浮胶囊不是鸿蒙通知能力，由连接状态开关控制系统提醒。
 desktop_link_sound_summary 改用 pang_desktop_link_alert。鸿蒙通知响铃和振动由系统服务提醒槽位管理。
+
+# LocalNetworkPermissionUi.kt · Android 37 的单独局域网权限。
+permission_local_network_title 安卓 LocalNetworkPermission.kt:16 在无此权限的系统返回 NOT_REQUIRED，界面隐藏该项。鸿蒙 SDK 26 套接字使用已声明的 ohos.permission.INTERNET。
+permission_local_network_summary 鸿蒙 HTTP 和 Socket API 无 Android ACCESS_LOCAL_NETWORK 授权入口，不宣称终端或其他应用访问能力。
+state_ui_go_to_settings_1f2998 本处仅用于跳转 Android 附近设备设置。鸿蒙没有对应局域网授权设置。
+state_ui_to_authorize_762ec4 鸿蒙无 ACCESS_LOCAL_NETWORK 对应用户授权 API，不请求无关的设备发现或位置权限。
+permission_local_network_denied 鸿蒙不请求 Android 37 的 ACCESS_LOCAL_NETWORK，故不会进入该授权拒绝分支。
+permission_local_network_settings_unavailable 对应的 Android 系统权限设置入口在鸿蒙不存在，无法触发该跳转失败提示。
