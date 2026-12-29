@@ -1,4 +1,4 @@
-{"name":"shell49-sidebar","page":"pages/FoundationPreview","screen":{"width":822,"height":1792,"density":320,"color":"light"},"steps":[
+{"name":"shell49-sidebar","page":"pages/PangSidebarPreview49","screen":{"width":822,"height":1792,"density":320,"color":"light"},"steps":[
   {"waitFor":{"id":"eta-composer"},"timeout":18},
   {"tap":{"a11y":"会话历史"},"settle":1.2},
   {"waitFor":{"id":"sidebar-more-Images","enabled":true},"timeout":12},
