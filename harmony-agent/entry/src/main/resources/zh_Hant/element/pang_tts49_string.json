@@ -1,0 +1,80 @@
+{
+  "string": [
+    {
+      "name": "speech_deepseek_tts_connection_note",
+      "value": "填寫 DeepSeek API Key，支持流式語音合成；若留空且已在模型提供商中配置 DeepSeek，將自動復用其憑據。"
+    },
+    {
+      "name": "speech_deepseek_tts_connection_note_with_provider",
+      "value": "已檢測到模型提供商中的 DeepSeek 憑據，API Key 留空將自動復用，也可填寫獨立 Key 覆蓋。"
+    },
+    {
+      "name": "speech_filter_markdown",
+      "value": "朗讀前過濾 Markdown 格式"
+    },
+    {
+      "name": "speech_mimo_tts_connection_note",
+      "value": "使用Mimo 開放平臺的 API Key，播報憑據獨立儲存。自訂地址填寫包含 /v1 的 API 基礎地址，不附加介面路徑。"
+    },
+    {
+      "name": "speech_model_id",
+      "value": "模型 ID"
+    },
+    {
+      "name": "speech_openai_tts_connection_note",
+      "value": "填寫 API Key 與包含 /v1 的基礎網址（不附加 /audio/speech），服務端須支援 24 kHz PCM16 或 WAV 輸出。"
+    },
+    {
+      "name": "speech_style",
+      "value": "朗讀風格（可選，最多 500 字）"
+    },
+    {
+      "name": "speech_tts_deepseek",
+      "value": "DeepSeek"
+    },
+    {
+      "name": "speech_tts_mimo",
+      "value": "Mimo"
+    },
+    {
+      "name": "speech_tts_openai",
+      "value": "OpenAI 相容"
+    },
+    {
+      "name": "voice_i18n_audio_format_or_length_invalid",
+      "value": "語音音訊格式或長度無效"
+    },
+    {
+      "name": "voice_i18n_audio_incomplete",
+      "value": "語音音訊不完整，請重試"
+    },
+    {
+      "name": "voice_i18n_deepseek_tts_invalid_input",
+      "value": "DeepSeek 語音合成參數或文字無效"
+    },
+    {
+      "name": "voice_i18n_field_tts_model",
+      "value": "語音模型"
+    },
+    {
+      "name": "voice_i18n_gemini_tts_failed",
+      "value": "Gemini 語音合成失敗，請檢查模型權限與設定"
+    },
+    {
+      "name": "voice_i18n_mimo_tts_content_filter",
+      "value": "MiMo 未能合成這段文字，請調整後重試"
+    },
+    {
+      "name": "voice_i18n_mimo_tts_failed",
+      "value": "MiMo 語音合成失敗，請檢查服務權限與設定"
+    },
+    {
+      "name": "voice_i18n_minimax_tts_invalid_config",
+      "value": "MiniMax 無法處理目前文字或音色，請檢查設定"
+    },
+    {
+      "name": "voice_i18n_openai_tts_failed",
+      "value": "語音合成服務傳回了錯誤回應，請檢查模型與音色設定"
+    }
+  ]
+}

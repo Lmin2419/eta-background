@@ -1,3 +1,4 @@
+import { TtsEngine, TtsConnection, validTts } from '../speech/providerTts';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
@@ -830,6 +831,10 @@ export class FoundationController {
     if((patch.engine!==undefined||patch.recognition===true)&&next.recognition&&next.engine!=='system'){
       if(!this.ports.cloudSpeech||!cloudReady(next.engine,await this.ports.cloudSpeech.effective(next.engine)))throw Error('speech credentials');
     }
+    if((patch.tts!==undefined||patch.synthesis===true)&&next.synthesis&&next.tts&&next.tts!=='system'){
+      const store=this.ports.cloudSpeech;
+      if(!store||!validTts(next.tts,await store.effectiveTts(next.tts)))throw Error('speech credentials');
+    }
     await this.ports.voicePreferences.save(patch);
     this.changed();
   }
@@ -837,12 +842,16 @@ export class FoundationController {
     const scope=this.speechScope();
     if(scope==='preview-SpeechRecognition')void this.voice.listen(scope,false,result,false,engine,preview);
   }
-  previewSpeech(text:string,speed:number):void{
+  previewSpeech(text:string,speed:number,engine:TtsEngine='system',preview?:TtsConnection):void{
     const scope=this.speechScope();
-    if(scope==='preview-SpeechSynthesis'&&text.trim()&&text.length<=500&&speed>=0.5&&speed<=2)void this.voice.read(scope,text,speed);
+    const validSpeed=engine==='openai'?speed>=0.25&&speed<=4:speed>=0.5&&speed<=2;
+    if(scope==='preview-SpeechSynthesis'&&text.trim()&&text.length<=500&&validSpeed)void this.voice.read(scope,text,speed,undefined,engine,preview);
   }
   canReadReply():boolean{
-    return !!this.ports.voice?.available&&(!this.ports.voicePreferences||this.ports.voicePreferences.ready&&this.ports.voicePreferences.snapshot().synthesis);
+    const prefs=this.ports.voicePreferences;
+    if(!prefs)return !!this.ports.voice?.available;
+    const config=prefs.snapshot();
+    return prefs.ready&&config.synthesis&&(config.tts&&config.tts!=='system'?!!this.ports.voice?.cloudAvailable:!!this.ports.voice?.available);
   }
   private voiceOwner():string {
     return this.ready&&this.isForeground&&this.navigation.screen==='chat'&&!this.navigation.drawer&&!this.navigation.localPanel&&
@@ -854,7 +863,7 @@ export class FoundationController {
     const chat=this.snapshot().chat;
     const answer=chat.messages.find(m=>m.id===messageId);
     if(!answer||answer.kind!=='assistant'||answer.isStreaming||answer.content!==rendered)return;
-    void this.voice.read(conversationId,readableAnswer(answer.content),this.voiceView().preferences.speed);
+    void this.voice.read(conversationId,readableAnswer(answer.content),this.voiceView().preferences.speed,undefined,this.voiceView().preferences.tts);
   }
   startVoiceConversation():void{
     const id=this.voiceOwner(),settings=this.ports.voicePreferences?.snapshot();
@@ -896,7 +905,7 @@ export class FoundationController {
     const text=readableAnswer(turn.reply);
     if(!text){this.voice.stop();return;}
     const resume=receipt.continuous?()=>{if(this.voiceOwner()===id)this.startVoiceConversation();}:undefined;
-    void this.voice.read(id,text,this.voiceView().preferences.speed,resume);
+    void this.voice.read(id,text,this.voiceView().preferences.speed,resume,this.voiceView().preferences.tts);
   }
   dictate(hold=false,start=-1,end=-1):void {
     const id=this.voiceOwner();

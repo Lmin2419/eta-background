@@ -1,3 +1,4 @@
+import { TtsEngine,TtsConnection } from './providerTts';
 import { SpeechEngine, CloudAccount } from './cloudSpeech';
 import { VOICE_SILENCE_MS } from './voiceConversation';
 // Adapted from ui/components/AgentChatInputBar.kt and ui/voice/SpeechInput.kt @ bc97071.
@@ -12,7 +13,7 @@ export interface VoiceDevice {
   start(result:(text:string)=>void,status:VoiceStatus,engine?:SpeechEngine,preview?:CloudAccount):Promise<void>;
   finish():Promise<void>;
   cancel():void;
-  speak(text:string,status:VoiceStatus,speed:number):Promise<void>;
+  speak(text:string,status:VoiceStatus,speed:number,engine?:TtsEngine,preview?:TtsConnection):Promise<void>;
   pause():void;
   resume():void;
   stopSpeaking():void;
@@ -92,8 +93,8 @@ export class VoiceSession {
     this.state.text=message;
     this.changed();
   }
-  async read(owner:string,text:string,speed:number=1,completed?:()=>void):Promise<void>{
-    if(!this.device?.available||!owner)return;
+  async read(owner:string,text:string,speed:number=1,completed?:()=>void,engine:TtsEngine='system',preview?:TtsConnection):Promise<void>{
+    if(!this.device||!(engine==='system'?this.device.available:this.device.cloudAvailable)||!owner)return;
     this.reset();
     this.owner=owner;
     const token=this.generation;
@@ -103,7 +104,7 @@ export class VoiceSession {
     if(token!==this.generation)return;
     try{
       await this.device.speak(text,(message,event)=>{
-        if(token!==this.generation||this.state.phase==='paused')return;
+        if(token!==this.generation||this.state.phase==='paused'&&event!=='failed')return;
         if(event==='started'){
           this.state.phase='playing';
           this.changed();
@@ -112,7 +113,7 @@ export class VoiceSession {
           completed?.();
           this.changed();
         }else if(event==='failed')this.failed(token,message);
-      },speed);
+      },speed,engine,preview);
     }catch(e){this.failed(token,e instanceof Error?e.message:'');}
   }
   togglePlayback():void {

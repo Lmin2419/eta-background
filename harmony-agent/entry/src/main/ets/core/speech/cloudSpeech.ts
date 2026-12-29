@@ -1,3 +1,4 @@
+import { TtsConnection, TtsConnections, TtsProvider, ttsDefaults, ttsProviders, activeTts, validTts } from './providerTts';
 // Adapted from agent/voice/{FileSpeechRecognition,OssSpeechSigner,SpeechOssUpload}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { AsrConnections, AsrProvider, activeConnection, asrDefaults, isProviderEngine, providerTranscript, validConnection } from './providerAsr';
@@ -19,6 +20,7 @@ export interface CloudAccount {
   key:string;
   oss:OssConfig;
   asr?:AsrConnections;
+  tts?:TtsConnections;
 }
 export const emptyCloud=():CloudAccount=>({international:false,key:'',oss:{region:'cn-beijing',
   endpoint:'https://oss-cn-beijing.aliyuncs.com',bucket:'',prefix:'eta-speech/',accessId:'',accessSecret:''}});
@@ -80,6 +82,9 @@ export class CloudSpeechStore {
     const result=await activeConnection(engine,asr[engine],this.profiles);
     return {...saved,asr:{...asr,[engine]:result}};
   }
+  async effectiveTts(provider:TtsProvider,preview?:TtsConnection):Promise<TtsConnection>{
+    return activeTts(provider,preview||((await this.read()).tts||ttsDefaults())[provider],this.profiles);
+  }
   private async alias():Promise<string>{
     const name=await this.pointer.read()||'';
     if(name&&!/^speech-[a-zA-Z0-9_-]{1,80}$/.test(name))throw Error('speech credentials');
@@ -94,15 +99,17 @@ export class CloudSpeechStore {
     if(!account||typeof account.key!=='string'||typeof account.international!=='boolean'||!account.oss)throw Error('speech credentials');
     if(account.asr&&(!validConnection('mimo',account.asr.mimo,false)||!validConnection('deepseek',account.asr.deepseek,false)||
       !validConnection('openai',account.asr.openai,false)))throw Error('speech credentials');
+    if(account.tts&&ttsProviders.some(provider=>!validTts(provider,account.tts![provider],false)))throw Error('speech credentials');
     return account;
   }
   save(change:Partial<CloudAccount>):Promise<void>{
-    const patch={...change,...(change.asr?{asr:JSON.parse(JSON.stringify(change.asr)) as AsrConnections}:{}),...(change.oss?{oss:{...change.oss}}:{})};
+    const patch={...change,...(change.tts?{tts:JSON.parse(JSON.stringify(change.tts)) as TtsConnections}:{}),...(change.asr?{asr:JSON.parse(JSON.stringify(change.asr)) as AsrConnections}:{}),...(change.oss?{oss:{...change.oss}}:{})};
     const next=this.tail.then(async()=>{
       const old=await this.alias(),account={...await this.read(),...patch};
       if((account.key&&!validHeader(account.key))||typeof account.international!=='boolean'||patch.oss&&!validOss(patch.oss))throw Error('speech credentials');
       if(account.asr&&(!validConnection('mimo',account.asr.mimo,false)||!validConnection('deepseek',account.asr.deepseek,false)||
         !validConnection('openai',account.asr.openai,false)))throw Error('speech credentials');
+      if(account.tts&&ttsProviders.some(provider=>!validTts(provider,account.tts![provider],false)))throw Error('speech credentials');
       const name='speech-'+this.uuid();
       if(name===old||!/^speech-[a-zA-Z0-9_-]{1,80}$/.test(name))throw Error('speech credentials');
       await this.writeAsset(name,JSON.stringify(account));
