@@ -1,5 +1,6 @@
 // Harmony services for ScheduledTaskEvents.kt and ScheduledTaskNotificationManager.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { preferences } from '@kit.ArkData';
 import { common, bundleManager, wantAgent } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { screenLock } from '@kit.BasicServicesKit';
@@ -19,6 +20,14 @@ export class ScheduledEnvironment implements ScheduleHost{
     this.context=context;this.chats=chats;this.diagnostics=diagnostics;
   }
   log(stage:string):void{this.diagnostics.record('app',stage,'');}
+  firstVisit():boolean{
+    const hints=preferences.getPreferencesSync(this.context,{name:'pang-first-use'});
+    if(hints.getSync('schedule',false)===true)return false;
+    hints.putSync('schedule',true);
+    hints.flush().catch(()=>this.log('scheduled.visit.flush'));return true;
+  }
+  notificationsEnabled():boolean{return notificationManager.isNotificationEnabledSync();}
+  openNotifications():Promise<void>{return notificationManager.openNotificationSettings(this.context);}
   charging():boolean{
     const state=batteryInfo.chargingStatus;
     return state===batteryInfo.BatteryChargeState.ENABLE||state===batteryInfo.BatteryChargeState.FULL;

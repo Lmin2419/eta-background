@@ -28,6 +28,9 @@ export interface ScheduleHost {
   charging?:()=>boolean;
   wifi?:()=>Promise<string>;
   listen?:(connected:(ssid:string)=>void,failed:()=>void)=>()=>void;
+  firstVisit?:()=>boolean;
+  notificationsEnabled?:()=>boolean;
+  openNotifications?:()=>Promise<void>;
   permission?:()=>Promise<boolean>;
   notify?:(task:ScheduledTask,running:boolean)=>Promise<void>;
   dismiss?:()=>Promise<void>;

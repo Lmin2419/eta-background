@@ -1,6 +1,19 @@
 {
   "plural": [
     {
+      "name": "scheduled_interval_hours",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Every %1$d hour"
+        },
+        {
+          "quantity": "other",
+          "value": "Every %1$d hours"
+        }
+      ]
+    },
+    {
       "name": "scheduled_next_run_in_minutes",
       "value": [
         {

@@ -195,6 +195,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     get:async(alias:string)=>speechEntries.get(alias)||'',
     remove:async(alias:string)=>{speechEntries.delete(alias);}
   },()=>String(++nextSpeechEntry));
+  let scheduleNotifications=false;
   controller = new FoundationController({ cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
     voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     // The home journey must have the same route as the app, with predictable
@@ -211,7 +212,8 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     activeSkills:new ActiveSkills(memory()),
     userSkills:new UserSkills(memory(),async()=>null),
     images:previewImageStudio(),
-    scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples}),
+    scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples,
+      notificationsEnabled:()=>scheduleNotifications,openNotifications:async()=>{scheduleNotifications=true;}}),
     workspace:new WorkspaceFiles({
       list:async()=>Array.from(workspaceData.keys()).map(name=>({name,size:workspaceData.get(name)!.length,modifiedAt:0})),
       read:async name=>{if(!workspaceData.has(name))throw Error('Missing document');return workspaceData.get(name)!;},
