@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "eta_task_done_notice",
+      "value": "「%1$s」已完成"
+    },
+    {
+      "name": "eta_task_failed_notice",
+      "value": "「%1$s」出錯了"
+    },
+    {
+      "name": "eta_task_notice_open",
+      "value": "查看"
+    }
+  ]
+}

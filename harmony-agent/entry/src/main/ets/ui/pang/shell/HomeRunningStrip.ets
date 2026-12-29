@@ -22,7 +22,11 @@ export struct HomeRunningStrip {
           Text($r('app.string.hub_running_title',this.item.task.title)).fontSize(T.RowTitle)
             .fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
           Text(){
-            Span(this.item.detail||this.phase())
+            if(this.item.step){
+              Span($r('app.string.hub_running_step',this.item.step))
+              if(this.item.detail){Span(' · ')}
+            }
+            if(this.item.detail||!this.item.step){Span(this.item.detail||this.phase())}
             if(this.item.extra>0){Span(' · ');Span($r('app.string.hub_running_more',this.item.extra))}
           }.fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         }.alignItems(HorizontalAlign.Start).layoutWeight(1)
