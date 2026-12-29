@@ -80,7 +80,6 @@ class Table(Smoke):
         self.shell("am", "start", "-W", "-n", APP + "/io.github.mangi.eta.ui.MainActivity", "-a", "io.github.mangi.eta.action.OPEN_POKER")
         time.sleep(4)
         self.main_frame("page")
-        self.press("激进", "Aggressive")
         self.press("开始打牌", "Start playing")
         end = time.monotonic() + seconds
         cut = False
