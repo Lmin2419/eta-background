@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "artifact_save",
+      "value": "儲存"
+    },
+    {
+      "name": "artifact_share",
+      "value": "分享"
+    },
+    {
+      "name": "artifact_failed",
+      "value": "匯出失敗"
+    }
+  ]
+}

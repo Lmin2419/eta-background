@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "artifact_save",
+      "value": "Save"
+    },
+    {
+      "name": "artifact_share",
+      "value": "Share"
+    },
+    {
+      "name": "artifact_failed",
+      "value": "Could not export"
+    }
+  ]
+}
