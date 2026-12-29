@@ -121,6 +121,7 @@ export interface FoundationDependencies {
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
+  storageCleanup?:import('../pang/tasks/taskStorage').StorageCleanup;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
   localMcp?:import('../pang/tools/localMcp').LocalMcp;
@@ -568,6 +569,7 @@ export class FoundationController {
     if(name==='CommunityCatalogProvider'&&(this.topModelPage()?.name!=='CommunityCatalog'||!this.community?.providers().some(p=>p.id===argument)))return false;
     if(name.startsWith('ImageGen')&&!this.ports.images)return false;
     if(name==='Workspace'&&!this.ports.workspace)return false;
+    if(name==='EvidenceStorage'&&!this.ports.storageCleanup)return false;
     if(name.startsWith('ScheduledTask')){
       const plan=this.ports.scheduled?.snapshot();
       const template=name==='ScheduledTaskEditor'&&schedulePreset(argument);
@@ -1427,6 +1429,7 @@ export class FoundationController {
     }
     if(!value){this.titles?.cancel();this.compactions?.cancel();}
     this.ports.scheduled?.foreground(value);
+    if(value&&this.navigation.linePages.snapshot().some(page=>page.name==='EvidenceStorage'))void this.ports.storageCleanup?.refresh();
     if(!value&&this.localSelection.clear())this.changed();
     if(!value)for(const handoff of this.queuedHandoffs.values())handoff.cancelled=true;
     if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));

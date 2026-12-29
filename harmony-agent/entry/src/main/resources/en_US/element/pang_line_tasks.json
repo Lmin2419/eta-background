@@ -605,6 +605,82 @@
       "value": "Use current Wi-Fi"
     },
     {
+      "name": "storage_apply",
+      "value": "Confirm clear"
+    },
+    {
+      "name": "storage_cache_confirm",
+      "value": "Remove image transfer copies older than six hours?"
+    },
+    {
+      "name": "storage_cache_detail",
+      "value": "Live screenshots stay in memory. This size covers transfer copies older than six hours."
+    },
+    {
+      "name": "storage_calculating",
+      "value": "Calculating…"
+    },
+    {
+      "name": "storage_clear_category",
+      "value": "Clear %1$s?"
+    },
+    {
+      "name": "storage_clear_failed",
+      "value": "Could not finish clearing. Check the remaining size."
+    },
+    {
+      "name": "storage_clearing",
+      "value": "Clearing…"
+    },
+    {
+      "name": "storage_crashes",
+      "value": "Crash records"
+    },
+    {
+      "name": "storage_crashes_confirm",
+      "value": "Remove recorded crashes and unresponsive app reports from this device?"
+    },
+    {
+      "name": "storage_generated",
+      "value": "Generated images"
+    },
+    {
+      "name": "storage_generated_confirm",
+      "value": "Remove original images from the app? Chat cards may lose their images. Copies saved to your gallery will remain."
+    },
+    {
+      "name": "storage_image_cache",
+      "value": "Temporary images"
+    },
+    {
+      "name": "storage_logs",
+      "value": "Runtime logs"
+    },
+    {
+      "name": "storage_logs_confirm",
+      "value": "Clear local run summaries and engine lifecycle logs?"
+    },
+    {
+      "name": "storage_read_failed",
+      "value": "Could not measure this category. Tap to retry."
+    },
+    {
+      "name": "task_evidence_clear_confirm",
+      "value": "Remove local screenshots and file evidence from completion cards? Original documents will stay on your device."
+    },
+    {
+      "name": "task_evidence_files",
+      "value": "Task evidence"
+    },
+    {
+      "name": "task_evidence_storage",
+      "value": "Storage Cleanup"
+    },
+    {
+      "name": "task_evidence_usage",
+      "value": "%1$d items · %2$s"
+    },
+    {
       "name": "task_notice_failed",
       "value": "Not finished"
     },

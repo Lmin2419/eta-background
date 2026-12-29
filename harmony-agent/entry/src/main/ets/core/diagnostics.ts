@@ -70,6 +70,15 @@ export class DiagnosticLog {
   }
   events(): DiagnosticEvent[] { return this.list.map(e => ({ ...e })); }
   clear(): void { this.list = []; this.schedule(); }
+  async clearStored(): Promise<void> {
+    const prior = this.list;
+    this.clear();
+    try { await this.flush(); }
+    catch (error) {
+      this.list = prior.concat(this.list).slice(-this.limit);
+      throw error;
+    }
+  }
   flush(): Promise<void> {
     if (this.timer !== undefined) { clearTimeout(this.timer); this.timer = undefined; }
     const storage = this.storage;

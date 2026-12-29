@@ -1,4 +1,6 @@
 [
+  {"file":"task49-storage.json","page":"pages/FoundationPreview"},
+  {"file":"task49-storage-dark.json","page":"pages/FoundationPreview"},
   {"file":"task49-health.json","page":"pages/FoundationPreview"},
   {"file":"task49-run-archive.json","page":"pages/FoundationPreview"},
   {"file":"task49-preset-editor.json","page":"pages/FoundationPreview"},
