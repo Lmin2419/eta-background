@@ -19,6 +19,7 @@ import { DraftRepository } from '../drafts';
 import { ProfileRepository,SecretStorage } from '../profiles';
 import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearanceSettings';
 import { ScheduledTasks, textTaskRunner } from '../pang/tasks/scheduledTasks';
+import { TaskScreen } from '../pang/tasks/taskScreen';
 import { SavedTasks } from '../pang/tasks/savedTasks';
 import { previewCleanup } from '../pang/tasks/storagePreview';
 import { previewImageStudio } from '../pang/media/imagePreview';
@@ -222,6 +223,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     subagents:new Subagents(memory()),
     activeSkills:new ActiveSkills(memory()),
     userSkills:new UserSkills(memory(),async()=>null),
+    taskScreen:new TaskScreen(memory(),async()=>{}),
     savedTasks:new SavedTasks(memory(),()=> 'saved-'+ ++counter),
     images:previewImageStudio(),storageCleanup:previewCleanup(),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples,

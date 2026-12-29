@@ -63,6 +63,7 @@ import { ScheduledEnvironment } from './ScheduledEnvironment';
 import { ScheduledTasks, ScheduledTask, textTaskRunner } from '../core/pang/tasks/scheduledTasks';
 import { PANG_CATALOG_REVISION } from '../core/eta/officialModelCatalog';
 import { ProfileRepository } from '../core/profiles';
+import { TaskScreen } from '../core/pang/tasks/taskScreen';
 import { ChatNotifications } from '../core/notices/chatNotifications';
 import { ChatNoticeDriver } from './ChatNoticeDriver';
 import { TaskLedger } from '../core/runtime';
@@ -103,9 +104,12 @@ export class FoundationHost {
     const etaConversations=new EtaConversations(context);
     const mcp = createEtaMcpRepository(db,systemMcpAuthorization(context));
     const files = new WorkspaceStore(context.filesDir);
+    const taskLog=(stage:string):void=>diagnostics.record('app',stage,'');
+    const taskScreen=new TaskScreen(new DatabaseDocumentStorage(db,'task_keep_screen_mode'),
+      (enabled:boolean)=>this.appearance.keepScreenOn(enabled),taskLog);
     const chatNotifications=new ChatNotifications(this.ledger,new DatabaseDocumentStorage(db,'chat_notice_enabled'),
-      new ChatNoticeDriver(()=>context,(id:string)=>chats.get(id)?.title||''),()=>this.controller?.changed(),
-      new DatabaseDocumentStorage(db,'task_visibility'));
+      new ChatNoticeDriver(()=>context,(id:string)=>chats.get(id)?.title||'',(id:string)=>this.controller?.mayAlertChat(id)===true),()=>this.controller?.changed(),
+      new DatabaseDocumentStorage(db,'task_visibility'),taskLog);
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
     const attachments=new ChatAttachmentStore(context);
     const evidence=new TaskEvidence(new DatabaseDocumentStorage(db,'task_evidence'),new TaskEvidenceDevice(context),uuid);
@@ -154,7 +158,7 @@ export class FoundationHost {
         exportFile:(name:string)=>files.exportFile(context,name)
       }),
       toolSettings,
-      chatNotifications,
+      taskScreen,chatNotifications,
       attachments,images,
       chatTools:async (id:string):Promise<ChatTools>=>{
         const visible = ():boolean=>this.controller.canConfirmTool(id);
@@ -214,8 +218,11 @@ export class FoundationHost {
       environment: (): Promise<DiagnosticEnvironment> => this.environment()
     };
     this.controller = new FoundationController(dependencies);
+    const refreshScreen=():void=>taskScreen.active(this.controller.runtime.active(),dependencies.scheduled?.running===true);
+    dependencies.scheduled?.observe(refreshScreen);
     const widgets=new ChatCardPublisher(context);
     this.controller.subscribe(()=>{
+      refreshScreen();
       if(this.loaded)widgets.refresh(chats,id=>this.controller.runtime.active(id),
         !!dependencies.voicePreferences?.ready&&!!dependencies.voicePreferences?.snapshot().recognition&&
           (dependencies.voicePreferences?.snapshot().engine==='system'?!!dependencies.voice?.available:!!dependencies.voice?.cloudAvailable));

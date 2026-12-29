@@ -12,3 +12,9 @@ export function notificationFace(api:number,locked:boolean,allowDetails:boolean,
   }
   return {title:privateTitle||publicTitle,text:privateText,redacted:false,hideOnLock:allowDetails!==true};
 }
+
+// Match AgentExecutionService.scheduleCompletionAlert. The original card is still
+// posted, even if the system disallows banners or the result is visible in-app.
+export function shouldRequestBanner(enabled:boolean,elapsed:number,active:boolean,interactive:boolean):boolean{
+  return enabled&&elapsed>=0&&elapsed<=2000&&active&&interactive;
+}

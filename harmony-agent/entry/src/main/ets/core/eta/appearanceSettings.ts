@@ -26,6 +26,7 @@ export function normalizeAppearance(value:Partial<AppearanceSettings>):Appearanc
   const argb=next.customAccentArgb;
   if (argb===undefined||!Number.isInteger(argb)||argb<0xff000000||argb>0xffffffff) next.customAccentArgb=INITIAL_ACCENT;
   if(typeof next.blurEnabled!=='boolean')next.blurEnabled=true;
+  if(typeof next.taskCompletionAlertsEnabled!=='boolean')next.taskCompletionAlertsEnabled=true;
   if(typeof next.completionReviewEnabled!=='boolean')next.completionReviewEnabled=true;
   if(typeof next.showTurnStats!=='boolean')next.showTurnStats=true;return next;
 }

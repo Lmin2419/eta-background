@@ -64,3 +64,14 @@ test('the setting is routed under phone task notification settings when a storag
  const section=availableSettingsCategories(rows).find(c=>c.key==='PhoneTasks')?.sections.at(-1);
  assert.equal(section?.titleKey,'settings_sec_notify');assert.ok(section?.rows.includes('task37_show_locked'));
 });
+
+test('the native banner request includes chat failures and stops, leaves the card and only attempts once',async()=>{
+ for(const status of ['failed','stopped'] as const){
+   const f=await fixture();
+   f.notices.observe(run);await f.notices.flush();
+   f.notices.observe({...run,status});await f.notices.flush();
+   const card=f.posted.at(-1)!;
+   assert.equal(card.alert,true);assert.equal(card.terminal,true);assert.equal(card.id,f.posted[0].id);
+   await f.notices.setShowOnLockScreen(true);assert.equal(f.posted.at(-1)?.alert,false);
+ }
+});

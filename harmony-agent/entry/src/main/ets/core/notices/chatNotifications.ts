@@ -20,16 +20,17 @@ export class ChatNotifications {
   private signatures=new Map<string,string>();
   private notifications:TaskNotifications;
   constructor(private ledger:TaskLedger,private preference:ConversationStorage,
-    private driver:ChatNoticeDriver,private changed:()=>void,private visibility?:ConversationStorage){
-    this.notifications=new TaskNotifications(ledger,driver,()=>this.warn());
+    private driver:ChatNoticeDriver,private changed:()=>void,private visibility?:ConversationStorage,
+    private log:(stage:string)=>void=()=>{}){
+    this.notifications=new TaskNotifications(ledger,driver,()=>this.warn('publish'));
   }
-  private warn():void{if(!this.failed){this.failed=true;this.changed();}}
+  private warn(stage:string):void{this.log('notification.'+stage);if(!this.failed){this.failed=true;this.changed();}}
   async load():Promise<void>{
     const saved=await this.preference.read();
     this.enabled=saved==='1';
     this.offerPending=!saved;
     try{this.notifications.showOnLockScreen=await this.visibility?.read()==='1';}
-    catch(_){this.notifications.showOnLockScreen=false;this.warn();}
+    catch(_){this.notifications.showOnLockScreen=false;this.warn('visibility.load');}
     this.notifications.initialize();
     if(this.enabled)this.notifications.changed(true);
   }
@@ -47,11 +48,11 @@ export class ChatNotifications {
         // A failed refresh must not leave another card with the old private title.
         if(!allowed&&this.failed){
           for(const task of this.ledger.list()){
-            if(task.chatRunId&&task.posted&&!task.dismissed)await this.driver.cancel(task.notificationId).catch(()=>this.warn());
+            if(task.chatRunId&&task.posted&&!task.dismissed)await this.driver.cancel(task.notificationId).catch(()=>this.warn('visibility.withdraw'));
           }
         }
       }
-    }catch(_){this.warn();}
+    }catch(_){this.warn('visibility.save');}
     finally{this.busy=false;this.changed();}
   }
   /** Empty means the user has never seen the offer. Persist the existing
@@ -59,7 +60,7 @@ export class ChatNotifications {
   takeOffer():boolean{
     if(!this.offerPending||this.enabled||this.busy)return false;
     this.offerPending=false;
-    this.queue=this.queue.then(()=>this.preference.write('0')).catch(()=>this.warn());
+    this.queue=this.queue.then(()=>this.preference.write('0')).catch(()=>this.warn('offer.save'));
     return true;
   }
   async toggle():Promise<void>{
@@ -69,7 +70,7 @@ export class ChatNotifications {
       this.offerPending=false;
       await this.queue;
       const target=!this.enabled;
-      if(target&&!await this.driver.request()){this.warn();return;}
+      if(target&&!await this.driver.request()){this.warn('permission.denied');return;}
       await this.preference.write(target?'1':'0');
       this.enabled=target;
       if(!target){
@@ -77,10 +78,10 @@ export class ChatNotifications {
         this.signatures.clear();
         for(const t of this.ledger.list().filter(t=>t.chatRunId&&(!t.dismissed||!terminal(t.state)))){
           await this.ledger.update(t.id,r=>{r.dismissed=true;if(!terminal(r.state))r.state='cancelled';});
-          if(t.posted)await this.driver.cancel(t.notificationId).catch(()=>this.warn());
+          if(t.posted)await this.driver.cancel(t.notificationId).catch(()=>this.warn('cancel'));
         }
       }
-    }catch(_){this.warn();}
+    }catch(_){this.warn('preference.save');}
     finally{this.busy=false;this.changed();}
   }
   observe(progress:ChatProgress):void{
@@ -103,7 +104,7 @@ export class ChatNotifications {
         t.phase=phase;
       });
       this.notifications.changed(!previous||status!=='running');
-    }).catch(()=>this.warn()).finally(()=>{if(status!=='running')this.signatures.delete(id);});
+    }).catch(()=>this.warn('progress.update')).finally(()=>{if(status!=='running')this.signatures.delete(id);});
   }
   async flush():Promise<void>{await this.queue;await this.notifications.flush();}
   stop(task:TaskRecord,activeId:string,stop:()=>void):boolean{

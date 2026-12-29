@@ -105,6 +105,10 @@
       "value": "背景執行中"
     },
     {
+      "name": "eta_settings_background",
+      "value": "背景執行"
+    },
+    {
       "name": "eta_task_stop_confirm",
       "value": "停止這個任務？"
     },
@@ -135,6 +139,22 @@
     {
       "name": "hig_unlock_to_view",
       "value": "解鎖後查看詳情。"
+    },
+    {
+      "name": "keep_screen_on_mode_all",
+      "value": "所有任務"
+    },
+    {
+      "name": "keep_screen_on_mode_foreground",
+      "value": "前台和對話"
+    },
+    {
+      "name": "keep_screen_on_mode_off",
+      "value": "關閉"
+    },
+    {
+      "name": "keep_screen_on_mode_off_summary",
+      "value": "任務執行時不額外恆亮，依系統設定熄屏"
     },
     {
       "name": "route_scheduled_task_detail",
