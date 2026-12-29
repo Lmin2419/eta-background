@@ -1,8 +1,112 @@
 {
   "string": [
     {
+      "name": "common_tasks_conflict",
+      "value": "此任务刚被修改。请关闭编辑窗口，重新打开最新流程后再保存。"
+    },
+    {
+      "name": "common_tasks_copy",
+      "value": "复制任务"
+    },
+    {
+      "name": "common_tasks_copy_name",
+      "value": "%1$s（副本）"
+    },
+    {
+      "name": "common_tasks_create",
+      "value": "新建任务"
+    },
+    {
+      "name": "common_tasks_delete",
+      "value": "删除任务"
+    },
+    {
+      "name": "common_tasks_edit",
+      "value": "编辑任务"
+    },
+    {
+      "name": "common_tasks_empty",
+      "value": "还没有常用任务"
+    },
+    {
+      "name": "common_tasks_input_limit",
+      "value": "名称最多 %1$d 字，指令最多 %2$d 字。"
+    },
+    {
+      "name": "common_tasks_instruction",
+      "value": "执行指令"
+    },
+    {
+      "name": "common_tasks_limit",
+      "value": "最多保存 %1$d 个任务，删除不用的任务后可继续添加。"
+    },
+    {
+      "name": "common_tasks_load_failed",
+      "value": "无法读取常用任务"
+    },
+    {
+      "name": "common_tasks_load_preserved",
+      "value": "本地文件已保留，请重试读取后再编辑。"
+    },
+    {
+      "name": "common_tasks_manage",
+      "value": "管理"
+    },
+    {
+      "name": "common_tasks_name",
+      "value": "任务名称"
+    },
+    {
+      "name": "common_tasks_retry",
+      "value": "重试"
+    },
+    {
+      "name": "common_tasks_run",
+      "value": "立即执行"
+    },
+    {
+      "name": "common_tasks_save",
+      "value": "保存"
+    },
+    {
+      "name": "common_tasks_save_failed",
+      "value": "未能保存本次修改，已有任务保留，请重试。"
+    },
+    {
+      "name": "common_tasks_title",
+      "value": "常用任务"
+    },
+    {
+      "name": "desktop_entry",
+      "value": "电脑"
+    },
+    {
+      "name": "eta_accessibility_background_running",
+      "value": "后台执行中"
+    },
+    {
+      "name": "eta_task_stop_confirm",
+      "value": "停止这个任务？"
+    },
+    {
+      "name": "eta_task_view",
+      "value": "查看"
+    },
+    {
+      "name": "eta_tasks_empty",
+      "value": "没有正在执行的任务"
+    },
+    {
       "name": "eta_tasks_running",
       "value": "进行中"
+    },
+    {
+      "name": "eta_tasks_saved",
+      "value": "常用"
+    },
+    {
+      "name": "eta_tasks_start_saved",
+      "value": "从常用任务开始"
     },
     {
       "name": "hig_schedule_tip",
@@ -691,6 +795,18 @@
     {
       "name": "task_notice_view",
       "value": "查看"
+    },
+    {
+      "name": "task_parameters",
+      "value": "运行前填写参数"
+    },
+    {
+      "name": "task_parameters_hint",
+      "value": "在指令中用 {{名称}} 标出要填写的位置。"
+    },
+    {
+      "name": "task_parameters_too_long",
+      "value": "填入后的指令过长，请缩短后再运行。"
     }
   ]
 }

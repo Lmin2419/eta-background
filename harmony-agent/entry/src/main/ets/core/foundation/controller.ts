@@ -117,6 +117,7 @@ export interface FoundationDependencies {
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
+  savedTasks?:import('../pang/tasks/savedTasks').SavedTasks;
   storageCleanup?:import('../pang/tasks/taskStorage').StorageCleanup;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
@@ -515,6 +516,7 @@ export class FoundationController {
         this.ports.drafts.setQueue(chatId,restored);
       }
       await this.ports.images?.load();
+      await this.ports.savedTasks?.load();
       await this.ports.scheduled?.load();
       this.ports.scheduled?.foreground(this.isForeground);
       this.ready = true; this.inputVersion++;
@@ -1154,6 +1156,23 @@ export class FoundationController {
     await this.runtime.admitted(id);
     if(before)await this.discardUnused(id,before);
     this.ports.drafts.setViewport(id,0,true);
+  }
+  async runSavedTask(id:string,revision:number,values:string[]):Promise<boolean>{
+    let started=false;
+    await this.action(async()=>{
+      const instruction=this.ports.savedTasks?.instruction(id,revision,values);
+      if(!instruction||!this.isForeground)return;
+      const choice=this.selection();
+      if(!choice)throw Error('先在“模型服务”添加服务，再选择聊天模型');
+      const conversation=await this.ports.chats.create(choice.profileId,'chat');
+      this.inputVersion++;
+      this.navigation.linePages.clear();this.navigation.push('chat');
+      this.ports.drafts.setMessage(conversation,instruction);
+      await this.submit(conversation,instruction);
+      if(this.ports.drafts.message(conversation).text===instruction)this.ports.drafts.setMessage(conversation,'');
+      this.inputVersion++;await this.flush();started=true;
+    });
+    return started;
   }
   async send(immediateInterrupt=false):Promise<void> {
     this.voice.stop();

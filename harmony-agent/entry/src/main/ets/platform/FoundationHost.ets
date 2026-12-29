@@ -55,6 +55,7 @@ import { ImageStudio } from '../core/pang/media/imageGen';
 import { isChatImage } from '../core/pang/media/attachmentKeys';
 import { PersonalReminders, reminderTools } from '../core/pang/tasks/personalReminders';
 import { ScheduledReminder } from './ScheduledReminder';
+import { SavedTasks } from '../core/pang/tasks/savedTasks';
 import { storageCleanup } from './TaskStorageDevice';
 import { ScheduledEnvironment } from './ScheduledEnvironment';
 import { ScheduledTasks, ScheduledTask, textTaskRunner } from '../core/pang/tasks/scheduledTasks';
@@ -133,6 +134,7 @@ export class FoundationHost {
         new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status(),Date.now,()=>toolSettings.disabledTools()),
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
       userSkills,activeSkills,
+      savedTasks:new SavedTasks(new DatabaseDocumentStorage(db,'task_templates'),uuid),
       storageCleanup:storageCleanup(context,images,diagnostics),
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
         textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport(),{
