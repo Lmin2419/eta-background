@@ -1,0 +1,172 @@
+{
+  "string": [
+    {
+      "name": "speech_deepseek_voice_note",
+      "value": "支持海星（stella）和暗潮（tide）两种预设音色，语种根据文本自动识别。"
+    },
+    {
+      "name": "speech_doubao_connection_advanced_note",
+      "value": "火山引擎中国站保持默认地址即可；仅旧版 App ID＋Access Token 凭据需要开启旧版鉴权。"
+    },
+    {
+      "name": "speech_doubao_icl_voice_note",
+      "value": "当前资源：%1$s。请填写火山引擎控制台中的复刻音色 ID。"
+    },
+    {
+      "name": "speech_doubao_tts_sub_model_hint",
+      "value": "子模型参数 req_params.model（可选）"
+    },
+    {
+      "name": "speech_doubao_voice_note_dynamic",
+      "value": "当前资源：%1$s。音色须与所选豆包模型版本匹配。"
+    },
+    {
+      "name": "speech_mimo_voice_note",
+      "value": "默认音色随服务区域选择。朗读风格可填写“自然、温和，语速稍慢”，留空使用默认风格。手动填写须使用当前模型支持的预置音色 ID，不会创建或克隆音色。"
+    },
+    {
+      "name": "speech_openai_voice_note",
+      "value": "预设为 OpenAI 标准音色；对接第三方或自建服务时请选择「自定义音色」并填写对应音色 ID。"
+    },
+    {
+      "name": "speech_qwen_voice_note_dynamic",
+      "value": "当前模型：%1$s。音色须支持所选模型。"
+    },
+    {
+      "name": "speech_voice_chinese_female",
+      "value": "中文女声"
+    },
+    {
+      "name": "speech_voice_chinese_male",
+      "value": "中文男声"
+    },
+    {
+      "name": "speech_voice_deepseek_stella",
+      "value": "海星"
+    },
+    {
+      "name": "speech_voice_deepseek_tide",
+      "value": "暗潮"
+    },
+    {
+      "name": "speech_voice_doubao_v3_alex",
+      "value": "Alex 3.0"
+    },
+    {
+      "name": "speech_voice_doubao_v3_dacey",
+      "value": "Dacey 3.0"
+    },
+    {
+      "name": "speech_voice_doubao_v3_tuanzi",
+      "value": "团子 3.0"
+    },
+    {
+      "name": "speech_voice_doubao_v3_vv",
+      "value": "Vivi 3.0"
+    },
+    {
+      "name": "speech_voice_doubao_v3_xiaohe",
+      "value": "小荷 3.0"
+    },
+    {
+      "name": "speech_voice_english_female",
+      "value": "英文女声"
+    },
+    {
+      "name": "speech_voice_english_male",
+      "value": "英文男声"
+    },
+    {
+      "name": "speech_voice_manual",
+      "value": "手动填写音色 ID"
+    },
+    {
+      "name": "speech_voice_mimo_baihua",
+      "value": "白桦"
+    },
+    {
+      "name": "speech_voice_mimo_bingtang",
+      "value": "冰糖"
+    },
+    {
+      "name": "speech_voice_mimo_chloe",
+      "value": "Chloe"
+    },
+    {
+      "name": "speech_voice_mimo_dean",
+      "value": "Dean"
+    },
+    {
+      "name": "speech_voice_mimo_default",
+      "value": "默认"
+    },
+    {
+      "name": "speech_voice_mimo_mia",
+      "value": "Mia"
+    },
+    {
+      "name": "speech_voice_mimo_milo",
+      "value": "Milo"
+    },
+    {
+      "name": "speech_voice_mimo_moli",
+      "value": "茉莉"
+    },
+    {
+      "name": "speech_voice_mimo_suda",
+      "value": "苏打"
+    },
+    {
+      "name": "speech_voice_multilingual_female",
+      "value": "多语种女声"
+    },
+    {
+      "name": "speech_voice_multilingual_male",
+      "value": "多语种男声"
+    },
+    {
+      "name": "speech_voice_openai_alloy",
+      "value": "Alloy"
+    },
+    {
+      "name": "speech_voice_openai_ash",
+      "value": "Ash"
+    },
+    {
+      "name": "speech_voice_openai_ballad",
+      "value": "Ballad"
+    },
+    {
+      "name": "speech_voice_openai_coral",
+      "value": "Coral"
+    },
+    {
+      "name": "speech_voice_openai_echo",
+      "value": "Echo"
+    },
+    {
+      "name": "speech_voice_openai_fable",
+      "value": "Fable"
+    },
+    {
+      "name": "speech_voice_openai_nova",
+      "value": "Nova"
+    },
+    {
+      "name": "speech_voice_openai_onyx",
+      "value": "Onyx"
+    },
+    {
+      "name": "speech_voice_openai_sage",
+      "value": "Sage"
+    },
+    {
+      "name": "speech_voice_openai_shimmer",
+      "value": "Shimmer"
+    },
+    {
+      "name": "speech_voice_openai_verse",
+      "value": "Verse"
+    }
+  ]
+}

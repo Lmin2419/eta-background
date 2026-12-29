@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_speech_replace",
+      "value": "Reset speech credentials"
+    },
+    {
+      "name": "pang_speech_replace_confirm",
+      "value": "This removes unreadable credentials for recognition, playback and object storage. Retry first. If recovery fails, reset and enter your credentials again. Model provider keys are unchanged."
+    }
+  ]
+}

@@ -134,3 +134,63 @@ test('Home → read-aloud settings → test → save → reopen on a cloud-only 
   session.foreground(false);result('','started');assert.equal(session.snapshot().phase,'idle');
   assert.deepEqual(events,['test','reply','pause','resume']);
 });
+
+test('Qwen regional endpoint, explicit model, partial audio, service error and final SSE marker',()=>{
+  const config={...ttsDefaults().qwen,key:'sample',international:true,model:''};
+  const request=ttsRequest('qwen',config,'你好');
+  assert.equal(request.url,'https://dashscope-intl.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation');
+  assert.equal(request.headers['X-DashScope-SSE'],'enable');assert.equal(request.headers.Authorization,'Bearer sample');
+  assert.equal(request.sse,true);
+  assert.deepEqual(JSON.parse(request.body),{model:'qwen3-tts-flash',input:{text:'你好',voice:'Cherry',language_type:'Auto'}});
+  const beijing=ttsRequest('qwen',{...config,international:false,voice:'Serena',model:'custom'},'test');
+  assert.match(beijing.url,/^https:\/\/dashscope\.aliyuncs\.com\//);
+  assert.equal(JSON.parse(beijing.body).model,'custom');assert.equal(JSON.parse(beijing.body).input.voice,'Serena');
+  assert.throws(()=>ttsRequest('qwen',{...config,baseUrl:'http://localhost'},'test'));
+  const pcm=frame({output:{audio:{data:'AQI='}}}),end=frame({output:{audio:{data:'AwQ='},finish_reason:'stop'}});
+  assert.deepEqual(ttsAudio('qwen','text/event-stream',pcm+end,decode),bytes);
+  assert.throws(()=>ttsAudio('qwen','',pcm,decode),/tts incomplete/);
+  assert.throws(()=>ttsAudio('qwen','',frame({status_code:401})+end,decode),/tts service/);
+  assert.throws(()=>ttsAudio('qwen','',frame({code:'ServiceUnavailable'})+end,decode),/tts service/);
+});
+test('Doubao sends one credential scheme, both request IDs, optional sub-model and accumulates NDJSON audio',()=>{
+  const config={...ttsDefaults().doubao,key:'secret',subModel:'new-version',model:'seed-tts-3.0',voice:'custom-id'};
+  const request=ttsRequest('doubao',config,'text','new-request','new-connection');
+  assert.equal(request.url,'https://openspeech.bytedance.com/api/v3/tts/unidirectional');assert.equal(request.ndjson,true);
+  assert.equal(request.headers['X-Api-Key'],'secret');assert.equal(request.headers.Authorization,undefined);
+  assert.equal(request.headers['X-Api-Resource-Id'],'seed-tts-3.0');
+  assert.equal(request.headers['X-Api-Request-Id'],'new-request');assert.equal(request.headers['X-Api-Connect-Id'],'new-connection');
+  assert.deepEqual(JSON.parse(request.body),{req_params:{text:'text',speaker:'custom-id',model:'new-version',audio_params:{format:'pcm',sample_rate:24000}}});
+  const legacy={...config,legacyAuth:true,model:'',appId:'app',subModel:''};
+  const previous=ttsRequest('doubao',legacy,'text','request','connection');
+  assert.equal(previous.headers['X-Api-Key'],undefined);assert.equal(previous.headers['X-Api-App-Key'],'app');
+  assert.equal(previous.headers['X-Api-Resource-Id'],'seed-tts-2.0');assert.equal(previous.headers['X-Api-Access-Key'],'secret');
+  assert.equal(JSON.parse(previous.body).req_params.model,undefined);
+  for(const invalid of [{appId:''},{appId:'no\nheader'},{model:'no\rheader'},{key:'no\nheader'},{baseUrl:'http://localhost'}])
+    assert.throws(()=>ttsRequest('doubao',{...legacy,...invalid},'text','request','connection'));
+  assert.throws(()=>ttsRequest('doubao',config,'text','request','request'));
+  const pcm=JSON.stringify({code:0,data:'AQI='})+'\r\n',end=JSON.stringify({code:20000000,data:'AwQ='});
+  assert.deepEqual(ttsAudio('doubao','application/json',pcm+end,decode),bytes);
+  assert.throws(()=>ttsAudio('doubao','',pcm,decode),/tts incomplete/);
+  assert.throws(()=>ttsAudio('doubao','',pcm+JSON.stringify({code:401}),decode),/tts service/);
+});
+test('Legacy vault preserves every old entry, adds both regional profiles and rejects partially missing records',async()=>{
+  const {open,pointer,assets}=vault();
+  const empty=await open().read(),all=ttsDefaults();
+  all.minimax.key='minimax-sample';
+  const {qwen,doubao,...legacy}=all;
+  await pointer.write('speech-legacy');
+  assets.set('speech-legacy',JSON.stringify({...empty,tts:legacy}));
+  const current=await open().read();
+  assert.deepEqual(current.tts,all);
+  assert.equal(current.tts!.minimax.key,'minimax-sample');
+  assets.set('speech-legacy',JSON.stringify({...empty,tts:{...legacy,doubao}}));
+  await assert.rejects(open().read(),/speech credentials/);
+  assets.set('speech-legacy',JSON.stringify({...empty,tts:{...legacy,openai:null}}));
+  await assert.rejects(open().read(),/speech credentials/);
+  assets.set('speech-legacy',JSON.stringify({...empty,tts:legacy}));
+  await open().save({tts:{...all,qwen:{...qwen,international:true,key:'q-key'},doubao:{...doubao,voice:'studio',key:'d-key'}}});
+  assert.equal((await open().effectiveTts('qwen')).key,'q-key');
+  assert.equal((await open().effectiveTts('doubao')).voice,'studio');
+  assert.equal((await open().effectiveTts('minimax')).key,'minimax-sample');
+  assert.doesNotMatch(await pointer.read(),/d-key|q-key|minimax-sample/);
+});

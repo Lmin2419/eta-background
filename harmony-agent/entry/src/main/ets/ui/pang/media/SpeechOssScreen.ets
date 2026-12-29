@@ -1,3 +1,5 @@
+import { SpeechCredentialsLost } from '../../../core/speech/cloudSpeech';
+import { SpeechCredentialWarning } from './SpeechCredentialWarning';
 // Adapted from ui/voice/SpeechOssScreen.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
@@ -62,8 +64,10 @@ export struct SpeechOssScreen {
   controller:FoundationController|undefined=undefined;
   @State private oss:OssConfig=emptyCloud().oss;
   @State private ready:boolean=false;
+  @State private lost:boolean=false;
   @State private saving:boolean=false;
   @State private feedback:ResourceStr='';
+  private credentialFailure:SpeechCredentialsLost|undefined=undefined;
   private disposed:boolean=false;
   aboutToAppear():void{this.disposed=false;void this.load();}
   aboutToDisappear():void{this.disposed=true;this.oss=emptyCloud().oss;}
@@ -72,8 +76,14 @@ export struct SpeechOssScreen {
       const account=await this.controller?.ports.cloudSpeech?.read();
       if(this.disposed)return;
       if(!account)throw Error('cloud speech');
-      this.oss=account.oss;this.ready=true;
-    }catch(_){if(!this.disposed)this.feedback=$r('app.string.speech_load_failed');}
+      this.oss=account.oss;this.ready=true;this.lost=false;this.credentialFailure=undefined;
+    }catch(error){
+      this.controller?.log('storage',error instanceof SpeechCredentialsLost?'speech.oss.credentials':'speech.oss.load');
+      if(!this.disposed){
+        this.credentialFailure=error instanceof SpeechCredentialsLost?error:undefined;
+        this.lost=true;
+      }
+    }
   }
   private async save():Promise<void>{
     const store=this.controller?.ports.cloudSpeech;
@@ -86,7 +96,7 @@ export struct SpeechOssScreen {
     }
     this.saving=true;
     try{await store.save({oss:this.oss});if(!this.disposed)this.feedback=$r('app.string.speech_saved');}
-    catch(_){if(!this.disposed)this.feedback=$r('app.string.speech_save_retry');}
+    catch(_){this.controller?.log('storage','speech.oss.save');if(!this.disposed)this.feedback=$r('app.string.speech_save_retry');}
     finally{if(!this.disposed)this.saving=false;}
   }
   @Builder private storage(){
@@ -111,7 +121,9 @@ export struct SpeechOssScreen {
     Column(){
       Text($r('app.string.speech_oss_note')).width('100%').fontSize(F.Body2)
         .fontColor($r('app.color.miuix_on_surface_variant_summary')).padding(S.Dp16)
-      if(this.ready){
+      if(this.lost){
+        SpeechCredentialWarning({controller:this.controller,failure:this.credentialFailure,retry:()=>this.load()})
+      }else if(this.ready){
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_storage')})
         EtaPreferenceGroup({content:()=>{this.storage();}})
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_credentials')})

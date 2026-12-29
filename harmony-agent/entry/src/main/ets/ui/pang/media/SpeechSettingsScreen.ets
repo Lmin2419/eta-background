@@ -1,9 +1,13 @@
+import { SpeechCredentialsLost } from '../../../core/speech/cloudSpeech';
+import { SpeechCredentialWarning } from './SpeechCredentialWarning';
 // Adapted from ui/voice/SpeechSettingsScreen.kt, SpeechRecognitionScreen.kt and SpeechSynthesisScreen.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
 import { SpeechEngine, CloudAccount, cloudReady } from '../../../core/speech/cloudSpeech';
 import { AsrConnections, AsrConnection, isProviderEngine, asrDefaults, speechRoot, changeConnection, connectionFor } from '../../../core/speech/providerAsr';
-import { TtsConnection, TtsConnections, TtsEngine, ttsDefaults, ttsSpeed, ttsStyle, validTts, changeTts } from '../../../core/speech/providerTts';
+import { TtsConnection, TtsConnections, TtsEngine, ttsDefaults, ttsSpeed, ttsStyle, validTts, changeTts, ttsRoot, ttsModel } from '../../../core/speech/providerTts';
+import { voiceGroup, reconcileVoice } from '../../../core/speech/voiceCatalog';
+import { SpeechVoiceFields,voiceNote } from './SpeechVoiceFields';
 import { SpeechAccountVoiceSheet } from './SpeechAccountVoiceSheet';
 import { SpeechField } from './SpeechOssScreen';
 import { EtaOverlayDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
@@ -30,12 +34,15 @@ export struct SpeechSettingsScreen {
   @State private hasDeepKey:boolean=false;
   private engines:SpeechEngine[]=['system','flash','file','mimo','deepseek','openai'];
   @State private lost:boolean=false;
+  private credentialFailure:SpeechCredentialsLost|undefined=undefined;
   private disposed:boolean=false;
   private change:number=0;
   @State private synthesis:boolean=false;
   @State private speaker:TtsEngine='system';
   @State private tts:TtsConnections=ttsDefaults();
-  private speakers:TtsEngine[]=['system','gemini','minimax','mimo','deepseek','openai'];
+  @State private editingVoice:boolean=false;
+  @State private advancedSpeaker:boolean=false;
+  private speakers:TtsEngine[]=['system','qwen','doubao','gemini','minimax','mimo','deepseek','openai'];
   @State private speed:number=1;
   private speeds:number[]=speechSpeedChoices(1);
   private speedItems:EtaDropdownItem[]=[];
@@ -66,8 +73,14 @@ export struct SpeechSettingsScreen {
       this.connections=saved.asr||asrDefaults();this.tts=saved.tts||ttsDefaults();
       this.hasDeepKey=!!this.controller?.ports.profiles.document.profiles.some(profile=>profile.isBuiltIn===true&&
         profile.id==='builtin-deepseek'&&profile.hasApiKey===true&&/^https:\/\/api\.deepseek\.com(\/|$)/i.test(speechRoot(profile.baseUrl)));
-      this.accountLoaded=true;
-    }catch(_){this.controller?.log('storage','speech.settings.load',this.route);if(!this.disposed)this.lost=true;}
+      this.accountLoaded=true;this.lost=false;this.credentialFailure=undefined;
+    }catch(error){
+      this.controller?.log('storage',error instanceof SpeechCredentialsLost?'speech.credentials.read':'speech.settings.load',this.route);
+      if(!this.disposed){
+        this.credentialFailure=error instanceof SpeechCredentialsLost?error:undefined;
+        this.lost=true;
+      }
+    }
   }
   private modified():void{
     this.change++;this.feedback=0;this.result='';this.controller?.voice.stop();
@@ -277,7 +290,9 @@ export struct SpeechSettingsScreen {
     if(this.engine!=='system'){
       this.note($r('app.string.microphone_reason'))
       this.note(this.asrNote())
-      if(this.lost){this.note($r('app.string.speech_load_failed'))}
+      if(this.lost){
+      SpeechCredentialWarning({controller:this.controller,failure:this.credentialFailure,retry:()=>this.loadAccount()})
+    }
       else if(this.accountLoaded){
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_connection')})
         if(isProviderEngine(this.engine)){
@@ -299,12 +314,15 @@ export struct SpeechSettingsScreen {
     if(this.feedback===-2)return $r('app.string.voice_i18n_config_required_field','API Key');
     if(this.feedback===-4)return $r('app.string.voice_i18n_config_base_url_invalid');
     if(this.feedback===-6)return $r('app.string.voice_i18n_config_required_field',$r('app.string.voice_i18n_field_tts_model'));
+    if(this.feedback===-8)return $r('app.string.voice_i18n_config_required_field',$r('app.string.speech_app_id'));
     if(this.feedback===-7)return $r('app.string.voice_i18n_config_required_field',$r('app.string.speech_voice_id'));
     if(this.feedback===-5)return $r('app.string.voice_i18n_field_asr_model');
     if(this.feedback===-3)return $r('app.string.speech_oss_configure');
     return $r('app.string.speech_save_retry');
   }
   private ttsLabel(engine:TtsEngine):Resource{
+    if(engine==='qwen')return $r('app.string.speech_tts_qwen');
+    if(engine==='doubao')return $r('app.string.speech_tts_doubao');
     if(engine==='mimo')return $r('app.string.speech_tts_mimo');
     if(engine==='deepseek')return $r('app.string.speech_tts_deepseek');
     if(engine==='openai')return $r('app.string.speech_tts_openai');
@@ -327,15 +345,22 @@ export struct SpeechSettingsScreen {
     if(this.speaker==='system')return;
     const before=this.speechConfig();
     const next:TtsConnection={baseUrl:before.baseUrl,key:before.key,model:before.model,voice:before.voice,
-      style:before.style,speed:before.speed,filterMarkdown:before.filterMarkdown};
+      style:before.style,speed:before.speed,filterMarkdown:before.filterMarkdown,international:before.international,
+      legacyAuth:before.legacyAuth,appId:before.appId,subModel:before.subModel,streamModel:before.streamModel};
     update(next);this.modified();
+    const oldGroup=voiceGroup(this.speaker,before.model),newGroup=voiceGroup(this.speaker,next.model);
+    if(oldGroup!==newGroup){
+      this.editingVoice=false;
+      next.voice=reconcileVoice(before.voice,oldGroup,newGroup);
+    }
     this.tts=changeTts(this.tts,this.speaker,next);
   }
   private async validatedSpeaker():Promise<TtsConnection|undefined>{
     if(this.speaker==='system'||!this.accountLoaded)return undefined;
     const current=this.speechConfig(),token=this.change;
-    if(!speechRoot(current.baseUrl)){this.feedback=-4;return undefined;}
-    if(!current.model.trim()&&this.speaker!=='deepseek'){this.feedback=-6;return undefined;}
+    if(!ttsRoot(this.speaker,current)){this.feedback=-4;return undefined;}
+    if(this.speaker==='doubao'&&current.legacyAuth&&!current.appId?.trim()){this.feedback=-8;return undefined;}
+    if(!ttsModel(this.speaker,current)&&this.speaker!=='deepseek'){this.feedback=-6;return undefined;}
     if(!current.voice.trim()){this.feedback=-7;return undefined;}
     const effective=await this.controller?.ports.cloudSpeech?.effectiveTts(this.speaker,current);
     if(this.disposed||token!==this.change)return undefined;
@@ -345,6 +370,7 @@ export struct SpeechSettingsScreen {
   }
   private chooseSpeaker(index:number):void{
     this.modified();
+    this.advancedSpeaker=false;this.editingVoice=false;
     this.synthesis=index>0;
     this.speaker=index>0?this.speakers[index-1]:'system';
   }
@@ -368,6 +394,50 @@ export struct SpeechSettingsScreen {
       }
     }
   }
+  @Builder private speechModel(){
+    Column({space:S.Dp12}){
+      SpeechField({controlId:'speech-tts-model',label:this.speaker==='qwen'?
+        $r('app.string.speech_model_id'):$r('app.string.speech_resource_id_hint'),value:this.speechConfig().model,
+        change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.model=text;})})
+      if(this.speaker==='doubao'){
+        SpeechField({controlId:'speech-tts-sub-model',label:$r('app.string.speech_doubao_tts_sub_model_hint'),
+          value:this.speechConfig().subModel||'',change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.subModel=text;})})
+      }
+    }.width('100%').padding(S.Dp16)
+  }
+  @Builder private voiceConnection(){
+    Column(){
+      if(this.speaker==='qwen'){
+        EtaOverlayDropdownPreference({controlId:'speech-tts-region',title:$r('app.string.speech_region'),
+          items:[new EtaDropdownItem('beijing',$r('app.string.speech_region_beijing')),
+            new EtaDropdownItem('singapore',$r('app.string.speech_region_singapore'))],
+          selectedIndex:this.speechConfig().international?1:0,
+          onSelectedIndexChange:(index:number)=>this.modifySpeaker((item:TtsConnection)=>{item.international=index===1;})})
+      }
+      Column({space:S.Dp12}){
+        SpeechField({controlId:'speech-tts-key',scope:this.speaker+(this.speechConfig().legacyAuth?'legacy':''),
+          label:this.speechConfig().legacyAuth?$r('app.string.speech_access_token'):$r('app.string.speech_api_key'),
+          value:this.speechConfig().key,secret:true,change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.key=text;})})
+        if(this.speaker==='doubao'&&this.speechConfig().legacyAuth){
+          SpeechField({controlId:'speech-tts-app-id',label:$r('app.string.speech_app_id'),value:this.speechConfig().appId||'',
+            change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.appId=text;})})
+        }
+      }.width('100%').padding(S.Dp16)
+      EtaArrowPreference({controlId:'speech-tts-advanced',title:$r('app.string.speech_advanced'),
+        summary:this.advancedSpeaker?$r('app.string.speech_collapse'):$r('app.string.speech_expand'),
+        onAction:()=>{this.advancedSpeaker=!this.advancedSpeaker;}})
+      if(this.advancedSpeaker){
+        if(this.speaker==='doubao'){
+          EtaSwitchPreference({controlId:'speech-tts-legacy',title:$r('app.string.speech_legacy_auth'),
+            checked:this.speechConfig().legacyAuth===true,
+            onCheckedChange:(enabled:boolean)=>this.modifySpeaker((item:TtsConnection)=>{item.legacyAuth=enabled;})})
+        }
+        SpeechField({controlId:'speech-tts-url',label:this.speaker==='qwen'?
+          $r('app.string.speech_qwen_base_url_hint'):$r('app.string.speech_base_url'),value:this.speechConfig().baseUrl,
+          change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.baseUrl=text;})}).padding(S.Dp16)
+      }
+    }.width('100%')
+  }
   @Builder private providerConnection(){
     Column({space:S.Dp12}){
       SpeechField({controlId:'speech-tts-key',scope:this.speaker,label:$r('app.string.speech_api_key'),value:this.speechConfig().key,secret:true,
@@ -389,12 +459,15 @@ export struct SpeechSettingsScreen {
   }
   @Builder private delivery(){
     Column(){
-      SpeechField({controlId:'speech-tts-voice',label:$r('app.string.speech_voice_id'),value:this.speechConfig().voice,
-        change:(value:string)=>{this.modifySpeaker((draft:TtsConnection)=>{draft.voice=value;});}}).padding(S.Dp16)
+      SpeechVoiceFields({speaker:this.speaker,config:this.speechConfig(),editing:this.editingVoice,
+        change:(voice:string,manual:boolean)=>{
+          this.editingVoice=manual;
+          this.modifySpeaker((draft:TtsConnection)=>{draft.voice=voice;});
+        }})
       if(this.speaker==='gemini'||this.speaker==='minimax'){
         SpeechAccountVoiceSheet({provider:this.speaker,config:this.speechConfig(),loader:this.controller?.ports.cloudSpeech?.voiceLoader,
           report:(code:string)=>this.controller?.log('http','speech.tts.listVoices',this.speaker+' '+code),
-          onSelect:(id:string)=>{this.modifySpeaker((draft:TtsConnection)=>{draft.voice=id;});}})
+          onSelect:(id:string)=>{this.editingVoice=false;this.modifySpeaker((draft:TtsConnection)=>{draft.voice=id;});}})
       }
       if(ttsSpeed(this.speaker)){
         EtaOverlayDropdownPreference({controlId:'speech-tts-speed',title:$r('app.string.speech_speed'),
@@ -420,13 +493,26 @@ export struct SpeechSettingsScreen {
     }.width('100%')
   }
   @Builder private cloudSpeaker(){
-    if(this.lost){this.note($r('app.string.speech_load_failed'))}
+    if(this.lost){
+      SpeechCredentialWarning({controller:this.controller,failure:this.credentialFailure,retry:()=>this.loadAccount()})
+    }
     else if(this.accountLoaded){
       EtaPreferenceGroupTitle({title:$r('app.string.speech_group_connection')})
-      EtaPreferenceGroup({content:()=>{this.providerConnection();}})
-      this.note(this.ttsNote())
+      if(this.speaker==='qwen'||this.speaker==='doubao'){
+        EtaPreferenceGroup({content:()=>{this.voiceConnection();}})
+        if(this.advancedSpeaker){
+          this.note(this.speaker==='qwen'?$r('app.string.speech_qwen_base_url_note'):$r('app.string.speech_doubao_connection_advanced_note'))
+        }
+        EtaPreferenceGroup({content:()=>{this.speechModel();}})
+      }else{
+        EtaPreferenceGroup({content:()=>{this.providerConnection();}})
+        Text(this.ttsNote()).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
+        .id('speech-provider-note').padding({left:S.Dp32,right:S.Dp32,top:S.Dp8,bottom:S.Dp8})
+      }
       EtaPreferenceGroupTitle({title:$r('app.string.speech_group_voice')})
       EtaPreferenceGroup({content:()=>{this.delivery();}})
+      Text(voiceNote(this.speaker,this.speechConfig())).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
+        .id('speech-voice-note').padding({left:S.Dp32,right:S.Dp32,top:S.Dp8,bottom:S.Dp8})
     }
   }
   @Builder private sampleFields(){
