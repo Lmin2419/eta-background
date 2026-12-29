@@ -148,6 +148,109 @@
     {
       "expectChatRequests": 3,
       "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "chat-recheck-answer",
+        "a11y": "复核报错再试"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "chat-recheck-answer",
+        "a11y": "复核报错再试"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "contains": "复核最后一条真实报错"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "chat-latest-actions"
+      },
+      "timeout": 40
+    },
+    {
+      "expectMissing": {
+        "within": {
+          "id": "chat-latest-actions"
+        },
+        "id": "chat-recheck-answer"
+      }
+    },
+    {
+      "screenshot": "review-after-retry"
+    },
+    {
+      "expectChatRequests": 4,
+      "only": "device"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-history-open"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "review-fixture-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "review-fixture-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "contains": "复核最后一条真实报错"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "chat-latest-actions"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "within": {
+          "id": "chat-latest-actions"
+        },
+        "id": "chat-recheck-answer"
+      }
+    },
+    {
+      "expectChatRequests": 4,
+      "only": "device"
+    },
+    {
+      "screenshot": "review-retry-reopened"
     }
   ]
 }

@@ -333,9 +333,9 @@ export struct AgentWorkProcess {
       }
       if(this.recordedSummary.toolCount>0){
         Span(' · ')
-        // A single process exposes calls immediately. Only a compound turn
-        // summarizes multiple expandable work sections as steps.
-        Span(this.foldedTurn===undefined?
+        // A failed turn counts the attempted steps, including a lone failed call.
+        // A successful direct card still exposes the number of tool calls.
+        Span(this.foldedTurn===undefined&&this.recordedSummary.failedCount===0?
           $r('app.plural.work_summary_tools',this.recordedSummary.toolCount,this.recordedSummary.toolCount):
           $r('app.plural.work_summary_steps',this.recordedSummary.toolCount,this.recordedSummary.toolCount))
       }
