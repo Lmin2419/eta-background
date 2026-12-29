@@ -17,4 +17,5 @@
 | AppearanceSettingsScreen.kt | 4→0（3 项接通、1 项安卓悬浮层不适用） | de9ecaa22 | shell49-run-indicators 35 步、shell49-home-running 25 步、shell48-appearance-in-app 66 步、shell49-appearance-colors。19 项单测。实际任务出现边缘流光，能点任务卡。重进保留顶部光条、横移返回开关、深色和 95% 缩放。 | 本机与电脑各自控制 PANG 窗口内的提示，未连接时置灰。系统跨应用胶囊与摄像头校准不在范围。电脑实机流光和重启系统后的状态仍需设备。 |
 | AppearanceSettingsScreen.kt / 07-appearance | 0→0 | 01f91b8c1 | 原 35 步保持顺序，新增等待配色及预览、设备各自的滚动，38 步全部通过 | 子线 52512734555 的第 4 片在新配色与两组流光加入后首屏看不到主题模式，滚动到达后仍须验证深色及返回。 |
 | app/hub/OnboardingScreen.kt | 13→0 | c38e877b8 | shell49-onboarding 28 步、原 shell45-onboarding 13 步、25 项定向单测 | 新装无可用模型首次普通启动进入。外部启动与初始化失败不标已读。模型设置返回、权限页、跳过和重开可用。原生鸿蒙只保留模型和权限两步，其余为控制手机、后台屏、Root。首次启动偏好及授权仍待设备。 |
-| SafeModeScreen.kt | 2→0 | 本行所在提交 | shell49-safe-light 9 步、dark 和 large 各 3 步，8 项定向单测。诊断返回、继续到首页、取消和旧窗口失效。 | measure-safe49.py 按 DeviceModeScreensTest.safeMode 的崩溃 2 次样例测 43 处，最大差 1.5dp。真实崩溃恢复后前台事件和外观准备需设备确认。 |
+| SafeModeScreen.kt | 2→0 | 2d8b6e677 | shell49-safe-light 9 步、dark 和 large 各 3 步，8 项定向单测。诊断返回、继续到首页、取消和旧窗口失效。 | measure-safe49.py 按 DeviceModeScreensTest.safeMode 的崩溃 2 次样例测 43 处，最大差 1.5dp。真实崩溃恢复后前台事件和外观准备需设备确认。 |
+| ask/AskSession.kt | 1→0 | 本行所在提交 | askSession49、incomingShare 12 项，含保存故障重试、截断、取消晚到、追问归档、文件只在确认时打开 | 卡片显示与系统入口见紧接的两笔。完成的多轮回答一起写入后再切会话，打开失败仍留原卡。 |

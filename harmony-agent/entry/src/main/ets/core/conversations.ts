@@ -327,6 +327,31 @@ export class ConversationRepository {
     const c=next.conversations.find(c=>c.id===id);if(!c) throw new Error('会话不存在');return c;
   }
   private idle(c:Conversation):void {if(c.turns.some(t=>t.status==='running')) throw new Error('请先停止正在运行的任务');}
+  /** AskSession.prepare archives only finished replies. Commit the new conversation,
+   * all answers in ask order and the selection together, or keep the old chat. */
+  openAskedConversation(selection:string,turns:{command:string;body:string}[],profileId:string,model:string):Promise<string>{
+    return this.queue(async()=>{
+      this.requireLoaded();
+      if(!turns.length||turns.some(t=>!t.command.trim()||!t.body.trim()))throw Error('ASK_INVALID_TRANSCRIPT');
+      const next=this.edit(),id=this.id(),at=this.now();
+      const used=new Set<string>();
+      for(const chat of next.conversations){used.add(chat.id);for(const row of chat.turns)used.add(row.id);}
+      if(!id||used.has(id))throw Error('ASK_DUPLICATE');
+      used.add(id);
+      const title=turns[0].command.slice(0,64).replace(/[\uD800-\uDBFF]$/,'');
+      const rows=turns.map((turn,i):ChatTurn=>{
+        const turnId=this.id();
+        if(!turnId||used.has(turnId))throw Error('ASK_DUPLICATE');
+        used.add(turnId);
+        return {id:turnId,request:turn.command+(i?'':'\n\n'+selection),reply:turn.body,status:'completed',
+          mode:'chat',modelLabel:model,startedAt:at+i,endedAt:at+i,steps:[],notice:''};
+      });
+      next.conversations.push({id,title,createdAt:at,updatedAt:at+rows.length-1,profileId,mode:'chat',preferredModel:model,turns:rows});
+      next.selectedId=id;
+      await this.commit(next);
+      return id;
+    });
+  }
   /** Append a scheduler result without changing the current conversation.
    * A deleted destination gets a fresh archive, never the selected chat. */
   appendScheduledResult(existing:string,title:string,profileId:string,model:string,request:string,reply:string,at:number):Promise<string>{
