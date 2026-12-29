@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "catalog_i18n_error_generic",
+      "value": "更新失敗，請稍後重試"
+    },
+    {
+      "name": "catalog_i18n_error_host",
+      "value": "無法解析目錄服務網址"
+    },
+    {
+      "name": "catalog_i18n_error_http",
+      "value": "目錄服務傳回 HTTP %1$s"
+    },
+    {
+      "name": "catalog_i18n_error_invalid_format",
+      "value": "目錄格式無效"
+    },
+    {
+      "name": "catalog_i18n_error_io",
+      "value": "網路連線或本機快取寫入失敗"
+    },
+    {
+      "name": "catalog_i18n_error_ssl",
+      "value": "目錄服務安全連線失敗"
+    },
+    {
+      "name": "catalog_i18n_error_timeout",
+      "value": "連線目錄服務逾時"
+    },
+    {
+      "name": "catalog_i18n_error_too_large",
+      "value": "目錄檔案超出大小限制"
+    },
+    {
+      "name": "catalog_i18n_import_in_progress",
+      "value": "目錄匯入正在進行"
+    },
+    {
+      "name": "catalog_i18n_local_load_failed",
+      "value": "本機目錄讀取失敗"
+    },
+    {
+      "name": "catalog_i18n_local_load_failed_summary",
+      "value": "請重試或檢查應用程式安裝套件"
+    },
+    {
+      "name": "catalog_i18n_selection_expired",
+      "value": "模型選擇已失效，請重新選擇"
+    },
+    {
+      "name": "catalog_i18n_update_failed",
+      "value": "線上更新失敗"
+    },
+    {
+      "name": "catalog_i18n_update_failed_fallback",
+      "value": "%1$s；仍可使用目前目錄"
+    },
+    {
+      "name": "repo_err_catalog_size_limit",
+      "value": "模型目錄超出大小限制"
+    }
+  ]
+}

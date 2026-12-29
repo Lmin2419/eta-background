@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "catalog_i18n_error_generic",
+      "value": "Update failed. Please try again later"
+    },
+    {
+      "name": "catalog_i18n_error_host",
+      "value": "Unable to resolve catalog service host"
+    },
+    {
+      "name": "catalog_i18n_error_http",
+      "value": "Catalog service returned HTTP %1$s"
+    },
+    {
+      "name": "catalog_i18n_error_invalid_format",
+      "value": "Invalid catalog format"
+    },
+    {
+      "name": "catalog_i18n_error_io",
+      "value": "Network error or failed to write local cache"
+    },
+    {
+      "name": "catalog_i18n_error_ssl",
+      "value": "Secure connection to catalog service failed"
+    },
+    {
+      "name": "catalog_i18n_error_timeout",
+      "value": "Timed out connecting to catalog service"
+    },
+    {
+      "name": "catalog_i18n_error_too_large",
+      "value": "Catalog file exceeds size limit"
+    },
+    {
+      "name": "catalog_i18n_import_in_progress",
+      "value": "Catalog import is already in progress"
+    },
+    {
+      "name": "catalog_i18n_local_load_failed",
+      "value": "Failed to read local catalog"
+    },
+    {
+      "name": "catalog_i18n_local_load_failed_summary",
+      "value": "Please try again or check the app installation"
+    },
+    {
+      "name": "catalog_i18n_selection_expired",
+      "value": "Model selection expired. Please select again"
+    },
+    {
+      "name": "catalog_i18n_update_failed",
+      "value": "Online update failed"
+    },
+    {
+      "name": "catalog_i18n_update_failed_fallback",
+      "value": "%1$s; you can still use the current catalog"
+    },
+    {
+      "name": "repo_err_catalog_size_limit",
+      "value": "Model catalog exceeded the size limit"
+    }
+  ]
+}

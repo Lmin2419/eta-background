@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_custom_body_thinking_disabled_hint",
+      "value": "裡面有思考參數：要先開啟上面的「支援思考」並用預設檔位，不然送出時會被去掉。"
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+{
+  "name": "model49-next-turn-preset",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.8
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-model_presets_title"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-model_presets_title"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "model-preset-create"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "model-preset-create"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "model-preset-name",
+        "text": "示例模型"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "model-preset-save"
+      },
+      "settle": 2.5
+    },
+    {
+      "waitFor": {
+        "text": "沿用设置"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "management-saved-current-model"
+    },
+    {
+      "back": true,
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-model_presets_title"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true,
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-close"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-close"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "a11y": "切换模型，当前为 示例模型",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11yContains": "切换模型，当前为",
+        "enabled": true
+      },
+      "settle": 2.5
+    },
+    {
+      "waitFor": {
+        "id": "model-preset-picker-row-0",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "preset-in-real-picker"
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.6,
+        "on": {
+          "id": "model-preset-picker-list"
+        }
+      },
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "text": "示例推理模型"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "示例推理模型"
+      },
+      "settle": 2.5
+    },
+    {
+      "waitFor": {
+        "a11y": "切换模型，当前为 示例推理模型",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "model-preset-picker-list"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "stop-48"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "stop-48"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-stop",
+        "enabled": true
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-chat-title-model",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "model-preset-picker-row-0",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-stop",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "model-switch-during-reply"
+    },
+    {
+      "tap": {
+        "id": "model-preset-picker-row-0",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-stop",
+        "enabled": true
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "model-preset-picker-list"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-stop",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-send-disabled"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "切换模型，当前为 示例模型",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "next-reply-model"
+    }
+  ]
+}

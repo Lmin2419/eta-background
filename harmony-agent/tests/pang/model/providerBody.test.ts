@@ -145,3 +145,19 @@ test('request-body validation gives the editor field counts and typed reasons, n
   assert.doesNotMatch(issue?.message||'',/private-note/);
  }
 });
+test('Nested thinking keys use the same rule in preview, disabled sends and explicit model effort',()=>{
+ const customBody=JSON.stringify({temperature:0.5,extra:{items:[{note:'reasoning',enable_thinking:true},
+   [{nested:{'thinking-budget':99,seed:7}}]],reasoning:{effort:'high'}}});
+ const modelBody=JSON.stringify({config:{thinkingConfig:{budget:98},other:'keep'}});
+ const settings={baseUrl:'https://example.org/v1',apiKey:'',model:'sample',screenshots:false,customBody,
+   modelBodies:[{id:'sample',json:modelBody}]};
+ assert.deepEqual(requestBodySummary(customBody),{count:2,thinking:true});
+ assert.deepEqual(requestBodySummary(modelBody),{count:1,thinking:true});
+ assert.deepEqual(requestBodySummary('{"extra":[{"note":"reasoning"}]}'),{count:1,thinking:false});
+ for(const overrides of [{thinkingEnabled:false},{reasoningEffort:'high'},{reasoningEffort:'off'}]){
+  const body=Object.fromEntries(requestBody({...settings,...overrides}).map(row=>[row.key,row.value]));
+  assert.deepEqual(body,{temperature:0.5,extra:{items:[{note:'reasoning'},[{nested:{seed:7}}]]},config:{other:'keep'}});
+ }
+ const restored=Object.fromEntries(requestBody({...settings,thinkingEnabled:true,reasoningEffort:'default'}).map(row=>[row.key,row.value]));
+ assert.deepEqual(restored,{...JSON.parse(customBody),...JSON.parse(modelBody)});
+});

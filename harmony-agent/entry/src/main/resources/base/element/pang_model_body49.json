@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_custom_body_thinking_disabled_hint",
+      "value": "里面有思考参数：要先打开上面的「支持思考」并用默认档位，不然发送时会被去掉。"
+    }
+  ]
+}

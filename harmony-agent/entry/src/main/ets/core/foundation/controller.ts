@@ -93,7 +93,7 @@ export interface ChatView {
   attachments?:string[];
   queuedMessages:QueuedMessageUi[]; messageEdit:MessageEditUiState|null; messageSelection:ChatMessageSelectionView;
   id: string; title: string; input: string; inputVersion: number; rows: MessageRow[]; messages: AgentChatMessageUi[]; failedRetryNoticeIds:string[];
-  model: string; provider: string; profileId: string; active: boolean; phase: string; error: string;
+  model: string; provider: string; profileId: string; active: boolean; nextTurnPreset?:boolean; phase: string; error: string;
   followBottom: boolean; scroll: number;
 }
 export interface DiagnosticView { facts: DiagnosticFact[]; lines: string[]; total: number }
@@ -350,7 +350,9 @@ export class FoundationController {
         compactionProblem:this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction.problem:undefined,
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
         attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:current.ordinary?ordinaryFailedRetryNoticeIds(presented,id,rows,messages):[], model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
-        active: Boolean(activity?.active), phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
+        active: Boolean(activity?.active),
+        nextTurnPreset:!!this.ports.modelPresets?.hasSaved()&&!!activity?.active&&latest?.status==='running'&&latest.id===activity.id&&
+          !messageEdit&&!messageSelection.active&&!this.queueStates.get(id)?.length&&!this.queuedHandoffs.has(id), phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
       editor: this.editor.snapshot(), choices, modelQuery: this.modelQuery,
       appVersion: this.environment.appVersion+(this.environment.versionCode?' ('+this.environment.versionCode+')':''), diagnostics: this.diagnosticView()
     };
@@ -520,6 +522,7 @@ export class FoundationController {
       this.initialLoadStarted=true;
       await this.ports.load();
       await this.ports.voicePreferences?.load().catch(()=>{});
+      await this.ports.modelPresets?.list().catch(()=>{});
       const unsent=this.ready?undefined:this.ports.drafts.unsent(this.ports.chats.conversationIds());
       if (unsent||!this.ports.chats.selectedId) {
         const opened=await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
@@ -1032,7 +1035,12 @@ export class FoundationController {
       this.inputVersion++;
     });
   }
-  chooseModel(): void { if(this.localSelection.active()||!this.ready||this.busy||this.runtime.active(this.ports.chats.selectedId)||modelCount(this.snapshot().picker)===0)return; this.pickerSession.open(); this.modelQuery = ''; this.navigation.sheet = 'models'; this.changed(); }
+  chooseModel(): void {
+    if(this.localSelection.active()||!this.ready||this.busy)return;
+    const state=this.snapshot();
+    if(state.chat.active&&!state.chat.nextTurnPreset||modelCount(state.picker)===0)return;
+    this.pickerSession.open();this.modelQuery='';this.navigation.sheet='models';this.changed();
+  }
   filterPickerProvider(id: string | null): void { this.pickerSession.provider=id; this.changed(); }
   confirmPickerModel(model: AgentModelOptionUi): void {
     if(this.navigation.sheet!=='models'||this.runtime.active(this.ports.chats.selectedId))return;
@@ -1062,22 +1070,26 @@ export class FoundationController {
     // Rendering may reuse its existing snapshot. Mutation below always rebuilds the full picker.
     return availablePresetModel(profiles,renderedPicker||projectModelPicker(foundationPickerProviders(profiles),null,null),target);
   }
-  private canApplyLocalPreset(id:string):boolean{
-    const c=this.ports.chats.get(id);
+  private canApplyLocalPreset(id:string,activeRun?:string):boolean{
+    const c=this.ports.chats.get(id),activity=this.runtime.activity(id),latest=c?.turns[c.turns.length-1];
+    if(activeRun){
+      if(!activity?.active||activity.id!==activeRun||latest?.id!==activeRun||latest.status!=='running')return false;
+    }else if(activity?.active)return false;
     return this.ready&&this.isForeground&&this.navigation.screen==='chat'&&this.navigation.sheet==='models'&&
-      !!c&&c.mode==='chat'&&this.ports.chats.selectedId===id&&!this.runtime.active(id)&&
+      !!c&&c.mode==='chat'&&this.ports.chats.selectedId===id&&!this.localSelection.active()&&
       !this.pickerSession.pendingId&&!this.edits.has(id)&&!(this.queueStates.get(id)?.length)&&!this.queuedHandoffs.has(id)&&!this.mutation&&!this.paneMutation;
   }
   /** A tap only commits local preferences. Never send, queue, reconfigure profiles, or change the default. */
   async applyLocalModelPreset(id:string,expected:ModelPreset):Promise<boolean>{
-    const presets=this.ports.modelPresets;
-    if(!presets||this.busy||!this.canApplyLocalPreset(id))return false;
+    const presets=this.ports.modelPresets,activity=this.runtime.activity(id);
+    const activeRun=activity?.active?activity.id:undefined;
+    if(!presets||this.busy||!this.canApplyLocalPreset(id,activeRun))return false;
     return this.action(async()=>{
       try{
         await presets.selectStored(expected,async target=>{
-          const stillCurrent=()=>this.canApplyLocalPreset(id)&&this.localPresetModel(target)!==null;
+          const stillCurrent=()=>this.canApplyLocalPreset(id,activeRun)&&this.localPresetModel(target)!==null;
           if(!stillCurrent())throw Error('模型不可用，请重新选择');
-          await this.ports.chats.applyLocalModelPreset(id,target.profileId,target.modelId,target.effort,stillCurrent);
+          await this.ports.chats.applyLocalModelPreset(id,target.profileId,target.modelId,target.effort,stillCurrent,activeRun);
         });
       }catch(_){throw Error('模型不可用，请重新选择');}
       this.navigation.sheet='none';this.pickerSession.cancel();

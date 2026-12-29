@@ -64,6 +64,10 @@
     "page": "pages/FoundationPreview"
   },
   {
+    "file": "model49-next-turn-preset.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
     "file": "model43-preset-apply-in-app.json",
     "page": "pages/FoundationPreview"
   },
@@ -113,6 +117,14 @@
   },
   {
     "file": "model48-completion-review-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model49-catalog-empty.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model49-vertex-in-app.json",
     "page": "pages/FoundationPreview"
   }
 ]

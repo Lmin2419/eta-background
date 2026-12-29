@@ -542,10 +542,17 @@ export class ConversationRepository {
   async preferences(id:string,profileId:string,requestedMode:ConversationMode,preferredModel?:string):Promise<void> {
     return this.queue(async()=>{this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);if(c.profileId!==profileId||preferredModel!==undefined&&c.preferredModel!==preferredModel)delete c.reasoningOverride;c.profileId=profileId;c.mode=requestedMode;if(preferredModel!==undefined)c.preferredModel=preferredModel;await this.commit(next);});
   }
-  /** User-selected, idle ordinary conversation only. Pair and effort commit in one durable write. */
-  async applyLocalModelPreset(id:string,profileId:string,model:string,effort:ReasoningEffort|null,stillCurrent:()=>boolean):Promise<void>{
+  /** Changes future routing only. While replying, accept exactly the user-selected
+   * run captured by the controller. A stale or foreign run still fails closed. */
+  async applyLocalModelPreset(id:string,profileId:string,model:string,effort:ReasoningEffort|null,stillCurrent:()=>boolean,activeRun?:string):Promise<void>{
     return this.queue(async()=>{
-      this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);
+      this.requireLoaded();const next=this.edit(id),c=this.find(next,id);
+      if(!activeRun)this.idle(c);
+      else{
+        const latest=c.turns[c.turns.length-1];
+        if(!latest||latest.id!==activeRun||latest.status!=='running'||latest.mode!=='chat'||
+          c.turns.some(t=>t.status==='running'&&t.id!==activeRun))throw Error('模型不可用，请重新选择');
+      }
       if(next.selectedId!==id||c.mode!=='chat'||!profileId.trim()||profileId.length>128||!model.trim()||
         /[\u0000-\u001f\u007f]/.test(profileId+model)||effort!==null&&!REASONING_EFFORTS.includes(effort)||!stillCurrent())throw Error('模型不可用，请重新选择');
       if(c.profileId===profileId&&c.preferredModel===model&&(c.reasoningOverride??null)===effort)return;

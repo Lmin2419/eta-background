@@ -1,0 +1,80 @@
+{
+  "string": [
+    {
+      "name": "catalog_i18n_community_privacy",
+      "value": "读取目录不会上传 PANG 的 API Key"
+    },
+    {
+      "name": "catalog_i18n_context_tokens",
+      "value": "%1$s tokens 上下文"
+    },
+    {
+      "name": "catalog_i18n_empty_no_catalog",
+      "value": "没有可用的目录"
+    },
+    {
+      "name": "catalog_i18n_empty_no_catalog_summary",
+      "value": "点击右上角刷新后重试"
+    },
+    {
+      "name": "catalog_i18n_empty_no_match_summary",
+      "value": "试试其他名称或地址"
+    },
+    {
+      "name": "catalog_i18n_filter_all",
+      "value": "全部 (%1$d)"
+    },
+    {
+      "name": "catalog_i18n_import_count",
+      "value": "导入（%1$d）"
+    },
+    {
+      "name": "catalog_i18n_importable_providers",
+      "value": "可导入提供商（%1$d）"
+    },
+    {
+      "name": "catalog_i18n_models_count",
+      "value": "模型（%1$d）"
+    },
+    {
+      "name": "catalog_i18n_no_matching_models",
+      "value": "没有找到匹配的模型"
+    },
+    {
+      "name": "catalog_i18n_protocol_mixed",
+      "value": "%1$s（部分模型按目录使用 %2$s）"
+    },
+    {
+      "name": "catalog_i18n_provider_not_found",
+      "value": "目录中没有这个提供商"
+    },
+    {
+      "name": "catalog_i18n_provider_not_found_summary",
+      "value": "目录可能已更新，请返回列表重新选择"
+    },
+    {
+      "name": "catalog_i18n_reasoning_always_on",
+      "value": "始终思考"
+    },
+    {
+      "name": "catalog_i18n_reasoning_efforts",
+      "value": "思考 %1$s"
+    },
+    {
+      "name": "catalog_i18n_reasoning_supported",
+      "value": "支持思考"
+    },
+    {
+      "name": "catalog_i18n_reasoning_toggle",
+      "value": "思考可开关"
+    },
+    {
+      "name": "catalog_i18n_updated_at",
+      "value": "更新于 %1$s"
+    },
+    {
+      "name": "catalog_selected_of_total",
+      "value": "已选 %1$d / %2$d 个模型"
+    }
+  ]
+}
