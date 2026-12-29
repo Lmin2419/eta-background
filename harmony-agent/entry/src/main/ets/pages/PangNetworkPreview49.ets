@@ -16,7 +16,8 @@ class NetworkFixture implements NetworkAvailability{
 }
 
 class RecoveryFixture implements NetworkAvailability{
-  constructor(private signal:NetworkFixture){}
+  private signal:NetworkFixture;
+  constructor(signal:NetworkFixture){this.signal=signal;}
   check(host:string):Promise<boolean>{return Promise.resolve(host==='preview.example'&&this.signal.online());}
   observe(listener:()=>void):()=>void{return this.signal.observe(listener);}
 }
