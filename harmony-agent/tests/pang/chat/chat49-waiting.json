@@ -1,0 +1,83 @@
+{
+  "name": "chat49-waiting",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "home-running-strip"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "home-done-notice"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "wait-fixture-49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "wait-fixture-49"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "eta-send",
+        "enabled": true
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pending_reply",
+        "a11y": "正在等待回复"
+      },
+      "timeout": 14
+    },
+    {
+      "expectMissing": {
+        "id": "pang-work-process-header"
+      }
+    },
+    {
+      "screenshot": "pending"
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 30
+    },
+    {
+      "expectMissing": {
+        "id": "pending_reply"
+      }
+    },
+    {
+      "screenshot": "answered"
+    }
+  ]
+}
