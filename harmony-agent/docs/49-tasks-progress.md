@@ -20,3 +20,4 @@
 | components/PermissionHealthCard.kt | 5 → 0（5 条排除） | 同提交 | 检查 app/src 引用，生产代码只有定义。Stage8LayoutTest 使用模拟权限状态渲染卡片。 | 不新增测试专用入口。正式权限页仍检查真实通知与麦克风授权，系统开关按点击打开，通知关闭或授权失败时保留可重试操作。 |
 | SettingsScreen.kt 复测 | 0 | 1858cc5f3 | 直接在行回调构造图标会导致运行时异常，已拆成 Builder。29 步常亮和横幅、17 步锁屏详情、原 51 步系统通知权限全部通过。 | 使用原断言，保留 API 26 以下系统设置返回时刷新授权状态。 |
 | screens/tools/WebToolsSettingsStore.kt | 10 → 0 | d6632869d | 9 项存储、配置和网页运行测试通过。验证各类错误、损坏记录、未保存修改、GET 参数、POST 模板和密钥轮换。 | 仅在选择 DeepSeek 服务且目标与模型服务相符时读取该模型现有密钥，运行时解析，不写入工具文档。延续鸿蒙 HTTPS 传输要求。 |
+| screens/tools/WebToolsSettingsScreen.kt | 9 → 0 | ebce64d55 | 54 步配置、校验、保存重开和原 22 步网页入口通过。原场景首轮 Inspector 无响应，单独复跑全部断言通过。ArkTS 和资源检查通过。 | 无对应安卓截图，按源码侧边距 16、说明 32×8、表单 12 排列。安卓 Debian 与 Scrapling 安装提示替换为鸿蒙现有动态网页读取支持范围。 |

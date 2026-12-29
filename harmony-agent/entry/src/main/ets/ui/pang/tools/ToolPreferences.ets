@@ -7,57 +7,116 @@ import { FoundationController } from '../../../core/foundation/controller';
 import { settingText } from '../shell/SettingText';
 import { ToolSettings, Endpoint, Backend, toolDefaults, webIssue, WebIssue } from '../../../core/pang/tools/toolSettings';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
-import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
-import { EtaPreferenceGroup, EtaPreferenceGroupTitle } from '../../eta/components/EtaPreferenceStyle';
+import { EtaDropdownItem,EtaDropdownPreference } from '../../eta/components/EtaDropdownPreference';
+import { EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
+import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 
 @Component
 struct WebField {
   private typed:TypedText=new TypedText();
-  @Prop label:ResourceStr='';
+  @Prop label:Resource=$r('app.string.web_tools_endpoint_url');
   @Prop secret:boolean=false;
+  @Prop multiline:boolean=false;
   @Prop value:string='';
+  @State private revealed:boolean=false;
+  fieldId:string='';
   change:(text:string)=>void=()=>{};
   build(){
-    Column({space:S.Dp4}){
+    Column({space:4}){
       Text(this.label).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).width('100%')
-      TextInput({text:this.typed.show(this.value)}).type(this.secret?InputType.Password:InputType.Normal)
-        .onChange((text:string)=>{this.change(this.typed.typed(text));})
-    }.padding(S.Dp12).width('100%')
+      if(this.multiline){
+        TextArea({text:this.typed.show(this.value)}).maxLines(5).width('100%').id(this.fieldId)
+          .constraintSize({minHeight:52}).fontColor($r('app.color.miuix_on_surface'))
+          .backgroundColor($r('app.color.pang_surface_sunken')).accessibilityText(this.label)
+          .onChange((text:string)=>{this.change(this.typed.typed(text));})
+      }else{
+        Row(){
+          TextInput({text:this.typed.show(this.value)}).type(this.secret&&!this.revealed?InputType.Password:InputType.Normal)
+            .showPasswordIcon(false).layoutWeight(1).id(this.fieldId).constraintSize({minHeight:48}).accessibilityText(this.label)
+            .fontColor($r('app.color.miuix_on_surface')).backgroundColor(Color.Transparent)
+            .onChange((text:string)=>{this.change(this.typed.typed(text));})
+          if(this.secret){
+            Button({type:ButtonType.Circle}){
+              Image(this.revealed?$r('app.media.ic_rounded_visibility'):$r('app.media.ic_rounded_visibility_off'))
+                .width(21).height(21).fillColor($r('app.color.pang_text_secondary'))
+            }.width(48).height(48).padding(0).backgroundColor(Color.Transparent)
+              .id(this.fieldId+'-visibility').accessibilityText(this.revealed?$r('app.string.page_hide_bb0e7e'):$r('app.string.page_show_71b677'))
+              .onClick(()=>{this.revealed=!this.revealed;})
+          }
+        }.width('100%').borderRadius(16).backgroundColor($r('app.color.pang_surface_sunken'))
+      }
+    }.width('100%')
+  }
+}
+
+@Component
+struct WebNote {
+  @Prop value:ResourceStr='';
+  build(){
+    Text(this.value).width('100%').fontSize(13).lineHeight('18fp').fontColor($r('app.color.pang_text_secondary'))
+      .padding({left:32,right:32,top:8,bottom:8})
+  }
+}
+
+@Component
+struct WebExpander {
+  @Prop title:ResourceStr='';
+  @Prop expanded:boolean=false;
+  control:string='';
+  change:(value:boolean)=>void=()=>{};
+  @Builder private arrow(){
+    Image($r('app.media.ic_chevron_down')).width(20).height(20).rotate({angle:this.expanded?180:0})
+      .fillColor($r('app.color.pang_text_secondary')).accessibilityText(this.expanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand'))
+  }
+  build(){
+    EtaPreferenceRow({controlId:this.control,title:this.title,hasActions:true,endActions:()=>{this.arrow();},
+      onAction:()=>this.change(!this.expanded)})
   }
 }
 
 @Component
 struct WebServiceForm {
-  private typed:TypedText=new TypedText();
   @Prop endpoint:Endpoint=toolDefaults().search;
   @Prop search:boolean=true;
   @State advanced:boolean=false;
   onEdit:(e:Endpoint)=>void=()=>{};
-  private edited():void{this.onEdit(this.endpoint);}
-  @Builder fields(){
+  private edited():void{this.onEdit(JSON.parse(JSON.stringify(this.endpoint)));}
+  private field(name:string):string{return (this.search?'web-search-':'web-fetch-')+name;}
+  @Builder private fields(){
     Column(){
-      Row({space:S.Dp8}){
-        Text($r('app.string.web_tools_http_method')).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
-        Select([{value:'POST'},{value:'GET'}]).selected(this.endpoint.method==='GET'?1:0).value(this.endpoint.method)
-          .onSelect((n:number)=>{this.endpoint.method=n===0?'POST':'GET';this.edited();})
-      }.padding(S.Dp12)
-      WebField({label:$r('app.string.web_tools_endpoint_url'),value:this.endpoint.url,change:(v:string)=>{this.endpoint.url=v;this.edited();}})
-      WebField({label:$r('app.string.web_tools_api_key_optional'),secret:true,value:this.endpoint.key,change:(v:string)=>{this.endpoint.key=v;this.edited();}})
-      EtaSwitchPreference({title:$r('app.string.web_tools_mapping_and_template'),checked:this.advanced,onCheckedChange:(v:boolean)=>{this.advanced=v;}})
+      EtaDropdownPreference({controlId:this.field('method'),title:$r('app.string.web_tools_http_method'),
+        items:[new EtaDropdownItem('post','POST'),new EtaDropdownItem('get','GET')],
+        selectedIndex:this.endpoint.method==='GET'?1:0,
+        onSelectedIndexChange:(n:number)=>{this.endpoint.method=n===0?'POST':'GET';this.edited();}})
+      Column({space:12}){
+        WebField({fieldId:this.field('url'),label:$r('app.string.web_tools_endpoint_url'),value:this.endpoint.url,
+          change:(v:string)=>{this.endpoint.url=v.trim();this.edited();}})
+        WebField({fieldId:this.field('key'),label:$r('app.string.web_tools_api_key_optional'),secret:true,value:this.endpoint.key,
+          change:(v:string)=>{this.endpoint.key=v.trim();this.edited();}})
+      }.padding(16).width('100%')
+      WebExpander({control:this.field('advanced'),title:$r('app.string.web_tools_mapping_and_template'),expanded:this.advanced,
+        change:(v:boolean)=>{this.advanced=v;}})
       if(this.advanced){
-        if(this.endpoint.method==='POST'){
-          WebField({label:$r('app.string.web_tools_body_template'),value:this.endpoint.body,change:(v:string)=>{this.endpoint.body=v;this.edited();}})
-        }
-        WebField({label:this.search?$r('app.string.web_tools_results_path'):$r('app.string.web_tools_content_field'),value:this.endpoint.path,change:(v:string)=>{this.endpoint.path=v;this.edited();}})
-        WebField({label:$r('app.string.web_tools_title_field'),value:this.endpoint.title,change:(v:string)=>{this.endpoint.title=v;this.edited();}})
-        if(this.search){
-          WebField({label:$r('app.string.web_tools_url_field'),value:this.endpoint.link,change:(v:string)=>{this.endpoint.link=v;this.edited();}})
-          WebField({label:$r('app.string.web_tools_snippet_field'),value:this.endpoint.snippet,change:(v:string)=>{this.endpoint.snippet=v;this.edited();}})
-        }
-        TextArea({placeholder:$r('app.string.web_tools_custom_headers'),text:this.typed.show(this.endpoint.headers)})
-          .onChange((v:string)=>{this.endpoint.headers=this.typed.typed(v);this.edited();})
+        Column({space:12}){
+          if(this.endpoint.method==='POST'){
+            WebField({fieldId:this.field('body'),multiline:true,label:$r('app.string.web_tools_body_template'),value:this.endpoint.body,
+              change:(v:string)=>{this.endpoint.body=v;this.edited();}})
+          }
+          WebField({fieldId:this.field('path'),label:this.search?$r('app.string.web_tools_results_path'):$r('app.string.web_tools_content_field'),
+            value:this.endpoint.path,change:(v:string)=>{this.endpoint.path=v.trim();this.edited();}})
+          WebField({fieldId:this.field('title'),label:$r('app.string.web_tools_title_field'),value:this.endpoint.title,
+            change:(v:string)=>{this.endpoint.title=v.trim();this.edited();}})
+          if(this.search){
+            WebField({fieldId:this.field('link'),label:$r('app.string.web_tools_url_field'),value:this.endpoint.link,
+              change:(v:string)=>{this.endpoint.link=v.trim();this.edited();}})
+            WebField({fieldId:this.field('snippet'),label:$r('app.string.web_tools_snippet_field'),value:this.endpoint.snippet,
+              change:(v:string)=>{this.endpoint.snippet=v.trim();this.edited();}})
+          }
+          WebField({fieldId:this.field('headers'),multiline:true,label:$r('app.string.web_tools_custom_headers'),value:this.endpoint.headers,
+            change:(v:string)=>{this.endpoint.headers=v;this.edited();}})
+        }.padding(16).width('100%')
       }
     }
   }
@@ -65,7 +124,8 @@ struct WebServiceForm {
     Column(){
       EtaPreferenceGroupTitle({title:this.search?$r('app.string.web_tools_group_custom_search'):$r('app.string.web_tools_group_custom_fetch')})
       EtaPreferenceGroup({content:()=>{this.fields();}})
-    }
+      WebNote({value:this.search?$r('app.string.web_tools_custom_search_note'):$r('app.string.web_tools_custom_fetch_note')})
+    }.width('100%')
   }
 }
 
@@ -82,6 +142,9 @@ export struct ToolPreferences {
   @State private issue:WebIssue='save';
   private revision:number=0;
   private viewId:number=0;
+  private linkProbe:number=0;
+  @State private deepAdvanced:boolean=false;
+  @State private linked:boolean=false;
   private feedbackTimer:number=-1;
   private option(name:string,title:Resource,summary:Resource,icon:Resource):ToolLabel{
     return {name,title,summary,icon};
@@ -151,6 +214,7 @@ export struct ToolPreferences {
     this.loadFailed=repo.loadFailed;
     this.lost=repo.credentialsLost;
     this.config=repo.snapshot();this.feedback=0;
+    if(this.web&&(this.config.search.backend==='deepseek'||this.config.fetch.backend==='deepseek'))void this.refreshLinked();
   }
   private edited():void{this.revision++;this.feedback=0;}
   private issueKey():string{
@@ -191,7 +255,7 @@ export struct ToolPreferences {
     }finally{
       if(view===this.viewId){
         this.saving=false;
-        if(this.feedback>0)this.feedbackTimer=setTimeout(()=>{this.feedback=0;},3000);
+        if(!this.web&&this.feedback>0)this.feedbackTimer=setTimeout(()=>{this.feedback=0;},3000);
       }
     }
   }
@@ -207,31 +271,46 @@ export struct ToolPreferences {
     return b==='builtin'?$r('app.string.web_tools_backend_builtin'):b==='deepseek'?$r('app.string.web_tools_backend_deepseek'):$r('app.string.web_tools_backend_custom');
   }
   @Builder private service(search:boolean){
-    Row(){
-      Text(search?$r('app.string.web_tools_search_service'):$r('app.string.web_tools_fetch_service'))
-        .fontColor($r('app.color.miuix_on_surface')).fontSize(F.Body1).layoutWeight(1)
-      Select([{value:this.label('builtin')},{value:this.label('deepseek')},{value:this.label('custom')}])
-        .id(search?'web-backend-search':'web-backend-fetch')
-        .selected(this.indexOfBackend(search?this.config.search.backend:this.config.fetch.backend))
-        .value(this.label(search?this.config.search.backend:this.config.fetch.backend))
-        .onSelect((index:number)=>{
-          const next:ToolSettings=JSON.parse(JSON.stringify(this.config));
-          if(search)next.search.backend=this.backend(index);else next.fetch.backend=this.backend(index);
-          this.config=next;this.edited();
-        })
-    }.width('100%').padding(S.Dp12)
+    EtaDropdownPreference({controlId:search?'web-backend-search':'web-backend-fetch',
+      title:search?$r('app.string.web_tools_search_service'):$r('app.string.web_tools_fetch_service'),
+      items:[new EtaDropdownItem('builtin',this.label('builtin')),new EtaDropdownItem('deepseek',this.label('deepseek')),
+        new EtaDropdownItem('custom',this.label('custom'))],
+      selectedIndex:this.indexOfBackend(search?this.config.search.backend:this.config.fetch.backend),
+      onSelectedIndexChange:(index:number)=>{
+        const next:ToolSettings=JSON.parse(JSON.stringify(this.config));
+        if(search)next.search.backend=this.backend(index);else next.fetch.backend=this.backend(index);
+        this.config=next;this.edited();
+        if(next.search.backend==='deepseek'||next.fetch.backend==='deepseek')void this.refreshLinked();
+        else this.deepAdvanced=false;
+      }})
+  }
+  private async refreshLinked():Promise<void>{
+    const at=++this.linkProbe,view=this.viewId,url=this.config.deepUrl;
+    const linked=await this.controller?.ports.toolSettings?.hasProvider(url);
+    if(this.viewId===view&&this.linkProbe===at&&this.config.deepUrl===url)this.linked=linked===true;
   }
   @Builder private services(){
     Column(){
       this.service(true)
+      EtaPreferenceDivider()
       this.service(false)
-    }
+    }.width('100%')
   }
   @Builder private deep(){
     Column(){
-      WebField({label:$r('app.string.web_tools_endpoint_url'),value:this.config.deepUrl,change:(v:string)=>{this.config.deepUrl=v.trim();this.edited();}})
-      WebField({label:$r('app.string.web_tools_api_key_optional'),secret:true,value:this.config.deepKey,change:(v:string)=>{this.config.deepKey=v.trim();this.edited();}})
-    }
+      Column(){
+        WebField({fieldId:'web-deep-key',label:this.linked?$r('app.string.web_tools_api_key_optional'):$r('app.string.eta_provider_api_key'),
+          secret:true,value:this.config.deepKey,change:(v:string)=>{this.config.deepKey=v.trim();this.edited();}})
+      }.width('100%').padding(16)
+      WebExpander({control:'web-deep-advanced',title:$r('app.string.speech_advanced'),expanded:this.deepAdvanced,
+        change:(v:boolean)=>{this.deepAdvanced=v;}})
+      if(this.deepAdvanced){
+        Column(){
+          WebField({fieldId:'web-deep-url',label:$r('app.string.eta_provider_base_url'),value:this.config.deepUrl,
+            change:(v:string)=>{this.config.deepUrl=v.trim();this.edited();void this.refreshLinked();}})
+        }.width('100%').padding(16)
+      }
+    }.width('100%')
   }
   @Builder private content(){
     Column(){
@@ -239,6 +318,7 @@ export struct ToolPreferences {
       if(this.loadFailed){
         Text($r('app.string.web_tools_load_failed')).id('web-settings-load-failed')
           .fontColor($r('app.color.miuix_error')).padding(S.Dp16)
+        EtaTextButton({text:$r('app.string.action_back'),controlId:'web-load-back',onAction:()=>{this.controller?.back();}})
       }
       if(this.lost){
         Text($r('app.string.web_tools_credentials_lost')).fontColor($r('app.color.miuix_error')).padding(S.Dp12)
@@ -246,9 +326,14 @@ export struct ToolPreferences {
       if(!this.loading&&!this.loadFailed&&this.web){
         EtaPreferenceGroupTitle({title:$r('app.string.web_tools_group_service')})
         EtaPreferenceGroup({content:()=>{this.services();}})
+        WebNote({value:this.config.search.backend!=='builtin'||this.config.fetch.backend!=='builtin'?
+          $r('app.string.layout_web_tools_overview_remote_note'):$r('app.string.layout_web_tools_overview_resilient_note')})
+        if(this.config.fetch.backend==='builtin'){WebNote({value:$r('app.string.pang_web_enhancement_access')})}
         if(this.config.search.backend==='deepseek'||this.config.fetch.backend==='deepseek'){
           EtaPreferenceGroupTitle({title:$r('app.string.web_tools_backend_deepseek')})
           EtaPreferenceGroup({content:()=>{this.deep();}})
+          WebNote({value:this.linked&&!this.config.deepKey?$r('app.string.layout_web_tools_deepseek_linked_note'):
+            $r('app.string.layout_web_tools_deepseek_note')})
         }
         if(this.config.search.backend==='custom'){
           WebServiceForm({endpoint:this.config.search,search:true,onEdit:(e:Endpoint)=>{this.config.search=e;this.edited();}})
@@ -256,7 +341,14 @@ export struct ToolPreferences {
         if(this.config.fetch.backend==='custom'){
           WebServiceForm({endpoint:this.config.fetch,search:false,onEdit:(e:Endpoint)=>{this.config.fetch=e;this.edited();}})
         }
-        EtaTextButton({text:$r('app.string.speech_save'),controlId:'web-settings-save',primary:true,isEnabled:!this.saving,onAction:()=>{void this.save();}}).padding(S.Dp16)
+        Column({space:8}){
+          EtaTextButton({text:this.saving?$r('app.string.speech_saving'):$r('app.string.speech_save'),controlId:'web-settings-save',
+            fill:true,primary:true,isEnabled:!this.saving,onAction:()=>{void this.save();}})
+          if(this.feedback!==0){
+            Text(this.message()).fontColor(this.feedback<0?$r('app.color.miuix_error'):$r('app.color.pang_text_secondary'))
+              .fontSize(13).lineHeight('18fp').id('tool-settings-result')
+          }
+        }.width('100%').padding({left:16,right:16,top:12,bottom:16})
       }else if(!this.loading&&!this.loadFailed){
         ToolCapabilityList({labels:this.options(),device:this.capabilities(),disabled:this.config.disabled,lost:this.lost,
           change:(name:string,enabled:boolean)=>{this.switchTool(name,enabled);}})
@@ -264,7 +356,7 @@ export struct ToolPreferences {
     }.width('100%').enabled(this.web||!this.saving)
   }
   @Builder private result(){
-    if(this.feedback!==0){
+    if(!this.web&&this.feedback!==0){
       // HitTestMode.None on the parent still allows its descendants to
       // consume touches. A full-height Blank blocked subsequent tool rows.
       Column(){
