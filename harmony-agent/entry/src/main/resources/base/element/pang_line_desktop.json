@@ -33,6 +33,10 @@
       "value": "请填写类似 https://desk.example.com 的地址"
     },
     {
+      "name": "desktop_advanced_summary",
+      "value": "重新配对、手动设置、诊断、断开"
+    },
+    {
       "name": "desktop_approval_allow",
       "value": "允许一次"
     },
@@ -57,8 +61,16 @@
       "value": "已分支到新会话"
     },
     {
+      "name": "desktop_builtin_server",
+      "value": "内置中转服务器：%1$s"
+    },
+    {
       "name": "desktop_cache_hit",
       "value": "缓存命中 %1$d%%"
+    },
+    {
+      "name": "desktop_cert_pin",
+      "value": "证书指纹：%1$s"
     },
     {
       "name": "desktop_changes_binary",
@@ -665,6 +677,10 @@
       "value": "旧版插件"
     },
     {
+      "name": "desktop_save_connect",
+      "value": "保存并连接"
+    },
+    {
       "name": "desktop_schedule_busy",
       "value": "这个任务还在执行，跑完再试。"
     },
@@ -969,6 +985,10 @@
       "value": "会话设置"
     },
     {
+      "name": "desktop_setup_note",
+      "value": "先在电脑上安装 dsh-bridge 插件，再用 frp 把 127.0.0.1:7788 映射到服务器并配好 HTTPS，详见仓库里的 deploy/README.md。"
+    },
+    {
       "name": "desktop_speed_tools",
       "value": "工具用时 %1$s"
     },
@@ -1127,6 +1147,18 @@
     {
       "name": "desktop_token",
       "value": "Token"
+    },
+    {
+      "name": "desktop_token_hint",
+      "value": "电脑上 ~/.dsh-bridge/token 文件的内容"
+    },
+    {
+      "name": "desktop_token_required",
+      "value": "请填写 Token"
+    },
+    {
+      "name": "desktop_token_saved_hint",
+      "value": "留空则沿用已保存的 Token"
     },
     {
       "name": "desktop_tool_create",

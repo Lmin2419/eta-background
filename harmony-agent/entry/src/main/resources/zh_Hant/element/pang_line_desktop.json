@@ -33,6 +33,10 @@
       "value": "請填寫類似 https://desk.example.com 的位址"
     },
     {
+      "name": "desktop_advanced_summary",
+      "value": "重新配對、手動設定、診斷、中斷"
+    },
+    {
       "name": "desktop_approval_allow",
       "value": "允許一次"
     },
@@ -57,8 +61,16 @@
       "value": "已分支到新工作階段"
     },
     {
+      "name": "desktop_builtin_server",
+      "value": "內建中轉伺服器：%1$s"
+    },
+    {
       "name": "desktop_cache_hit",
       "value": "快取命中 %1$d%%"
+    },
+    {
+      "name": "desktop_cert_pin",
+      "value": "憑證指紋：%1$s"
     },
     {
       "name": "desktop_changes_binary",
@@ -665,6 +677,10 @@
       "value": "舊版外掛"
     },
     {
+      "name": "desktop_save_connect",
+      "value": "儲存並連線"
+    },
+    {
       "name": "desktop_schedule_busy",
       "value": "這個任務還在執行，跑完再試。"
     },
@@ -969,6 +985,10 @@
       "value": "會話設定"
     },
     {
+      "name": "desktop_setup_note",
+      "value": "先在電腦上安裝 dsh-bridge 外掛，再用 frp 把 127.0.0.1:7788 映射到伺服器並設定好 HTTPS，詳見倉庫裡的 deploy/README.md。"
+    },
+    {
       "name": "desktop_speed_tools",
       "value": "工具用時 %1$s"
     },
@@ -1127,6 +1147,18 @@
     {
       "name": "desktop_token",
       "value": "Token"
+    },
+    {
+      "name": "desktop_token_hint",
+      "value": "電腦上 ~/.dsh-bridge/token 檔案的內容"
+    },
+    {
+      "name": "desktop_token_required",
+      "value": "請填寫 Token"
+    },
+    {
+      "name": "desktop_token_saved_hint",
+      "value": "留空則沿用已儲存的 Token"
     },
     {
       "name": "desktop_tool_create",

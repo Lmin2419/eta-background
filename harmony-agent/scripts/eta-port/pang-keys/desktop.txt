@@ -360,3 +360,11 @@ desktop_tunnel_error
 desktop_diag_tunnel
 desktop_diag_sessions
 desktop_diag_node_warning
+desktop_token_required
+desktop_advanced_summary
+desktop_cert_pin
+desktop_token_saved_hint
+desktop_token_hint
+desktop_setup_note
+desktop_builtin_server
+desktop_save_connect

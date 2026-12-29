@@ -223,6 +223,30 @@ export class DesktopClient {
     }catch{this.state.error='storage';}
     finally{this.busyStorage=false;this.state.loading=false;this.emit();}
   }
+  /** The reusable secret never leaves the transport. Only the matching
+   * public certificate fingerprint can enter the manual configuration view. */
+  async pairingPin(authority:string):Promise<string>{
+    if(!authority||authority!==this.state.address||this.busyStorage)return '';
+    const version=this.generation;
+    try{
+      const current=desktopPair(await this.ports.read());
+      return version===this.generation&&current?.address.authority===authority?current.address.pin:'';
+    }catch(_){this.ports.notices?.log('desktop.pairing.fingerprint');return '';}
+  }
+  async reconnectSaved(authority:string,pin:string):Promise<boolean>{
+    if(!pin||!authority||this.busyStorage||this.linkSetting||this.state.address!==authority)return false;
+    this.busyStorage=true;this.state.loading=true;this.emit();
+    const version=this.generation;
+    try{
+      const code=await this.ports.read(),current=desktopPair(code);
+      if(!current||version!==this.generation||authority!==current.address.authority||pin!==current.address.pin)return false;
+      if(!this.state.prefs.enabled){
+        if(await this.reminders.save(p=>changeLinkSetting(p,'enabled',true))!=='saved'||version!==this.generation)return false;
+      }
+      this.start(code);return true;
+    }catch(_){this.state.error='storage';return false;}
+    finally{this.busyStorage=false;this.state.loading=false;this.emit();}
+  }
   async pair(code:string):Promise<boolean>{
     if(this.busyStorage||this.linkSetting)return false;
     if(code&&!desktopPair(code)){this.state.error='pair';this.emit();return false;}

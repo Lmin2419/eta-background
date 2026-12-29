@@ -1,0 +1,20 @@
+{"name":"desktop49-manual-setup","page":"pages/FoundationPreview","screen":{"width":822,"height":1792,"density":320},"steps":[
+  {"waitFor":{"id":"eta-composer"},"timeout":20},
+  {"tap":{"id":"pang-hub-tab-desktop"},"settle":1},
+  {"waitFor":{"id":"desktop-settings"}},
+  {"tap":{"id":"desktop-settings"},"settle":3},
+  {"waitFor":{"id":"desktop-code"}},
+  {"screenshot":"desktop-settings-light"},
+  {"tap":{"id":"desktop-manual"},"settle":1},
+  {"waitFor":{"id":"desktop-builtin-server"}},
+  {"tap":{"id":"desktop-builtin-server"},"settle":1},
+  {"waitFor":{"id":"desktop-address","text":"https://8.163.249.159:8443"}},
+  {"expect":{"id":"desktop-pair","enabled":false}},
+  {"screenshot":"desktop-manual-setup"},
+  {"tap":{"id":"desktop-manual"},"settle":1},
+  {"waitFor":{"id":"desktop-code"}},
+  {"tap":{"id":"desktop-manual"},"settle":1},
+  {"waitFor":{"id":"desktop-address"}},
+  {"expectMissing":{"id":"desktop-address","text":"https://8.163.249.159:8443"}},
+  {"expect":{"id":"desktop-pair","enabled":false}}
+]}

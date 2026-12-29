@@ -57,3 +57,23 @@ test('manual pairing connects, reopens without a secret in the displayed snapsho
   assert.equal(client.online,false);
   assert.equal(peer.all('sessions.list').length,2);
 });
+
+test('stored pairing can reconnect only to the saved authority and pin and never copies the secret into settings',async t=>{
+ const peer=new DeskPeer(),client=peer.client;
+ t.after(()=>client.stop());
+ const address='desk.example.test:9443',code=manualPair('https://'+address,pin,token).code;
+ assert.equal(await client.pair(code),true);await flush();
+ assert.equal(await client.pairingPin(address),pin);
+ assert.equal(await client.pairingPin('other.example.test'),'');
+ assert.equal(await client.reconnectSaved('other.example.test',pin),false);
+ assert.equal(await client.reconnectSaved(address,'b'.repeat(43)),false);
+ assert.equal(await client.reconnectSaved(address,''),false);
+ assert.equal(peer.all('sessions.list').length,1);
+ assert.equal(await client.reconnectSaved(address,pin),true);
+ await flush();
+ assert.equal(peer.all('sessions.list').length,2);
+ assert.equal(JSON.stringify(client.snapshot()).includes(token),false);
+ await client.pair('');
+ assert.equal(await client.pairingPin(address),'');
+ assert.equal(await client.reconnectSaved(address,pin),false);
+});
