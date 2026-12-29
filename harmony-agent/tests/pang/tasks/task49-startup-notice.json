@@ -1,0 +1,12 @@
+{"name":"task49-startup-notice","page":"pages/PangStartupNoticePreview","screen":{"width":822,"height":1792,"density":320},"steps":[
+ {"waitFor":{"id":"start-notice-fixture"},"timeout":20},
+ {"tap":{"id":"start-notice-fixture"}},
+ {"waitFor":{"id":"startup-crash-view","enabled":true},"timeout":20},
+ {"tap":{"id":"startup-crash-view","enabled":true}},
+ {"waitFor":{"text":"本机诊断"}},
+ {"expectMissing":{"id":"startup-crash-view"}},
+ {"screenshot":"opened-local-report"},
+ {"back":true,"settle":1},
+ {"waitFor":{"id":"eta-composer"}},
+ {"expectMissing":{"id":"startup-crash-view"}}
+]}

@@ -151,3 +151,10 @@ layout_light_gui_round_effort_setting_summary 用户排除手机操作，不进�
 safety_summary 用户排除手机操作，不接入代操作其他应用的付款、发送确认及拦截名单。
 accessibility_protection_unavailable 安卓无障碍保护服务依赖 Xposed 的 system 作用域，用户排除手机操作。
 accessibility_protection_rejected 安卓无障碍保护服务依赖 Xposed 的 system 作用域，无相应授权请求及拒绝状态。
+
+# AgentAppRoot.kt
+onboarding_sample_task_background 用户排除后台屏及代操作手机，不能提供自动进入系统设置读取 Android 版本的示例任务。
+onboarding_sample_task 用户排除代操作手机，不能提供自动进入系统设置读取 Android 版本的示例任务。
+conversation_preview_empty 此处仅比较旧空会话宣传语，以决定是否显示“还差几项设置才能在后台操作 App”。用户排除手机操作，不用该能力引导。空会话以实际轮次判断，通知授权在权限页可见。
+conversation_exported ConversationPanePanel 和 ChatMessageItem 都会在文件选取器返回且写入成功后提示 pang_markdown_export_saved（“Markdown 已保存。”），取消不报成功。
+conversation_export_failed 导出失败出口用 pang_markdown_export_failed，明确指出目标文件可能已存在或不完整。保留该文件风险提示，另区分取消、当前不可用两种状态。

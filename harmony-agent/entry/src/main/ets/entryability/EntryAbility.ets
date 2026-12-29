@@ -46,7 +46,11 @@ export default class EntryAbility extends UIAbility {
     StartupGuard.begin(this.context);
     RuntimeHealth.step('guard',guardAt);
     RuntimeHealth.initialized();
-    if(StartupGuard.blocked)return;
+    if(StartupGuard.blocked){
+      // The dedicated safe-start page already explains the unexpected exit.
+      RuntimeHealth.claimStartupCrash();
+      return;
+    }
     const restored = want.parameters?.etaNavigation;
     if (!isShareAction(want.action)&&!launcherIntent(want.parameters?.pangLaunch)&&typeof restored === 'string') FoundationHost.get(this.context).controller.restoreNavigation(restored);
     this.receive(want);

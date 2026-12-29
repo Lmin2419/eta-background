@@ -1,5 +1,6 @@
 // Ported from agent/runtime/StartupTrace.kt and LocalCrashLog.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { unseenCrashTime } from '../core/diagnostic/runtimeHealth';
 import { common, bundleManager } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { hiAppEvent } from '@kit.PerformanceAnalysisKit';
@@ -46,6 +47,18 @@ export class RuntimeHealth {
   static history(context:common.UIAbilityContext):RuntimeHistory{
     if(!RuntimeHealth.current)RuntimeHealth.open(context);
     return RuntimeHealth.current!;
+  }
+  static claimStartupCrash():boolean{
+    try{
+      const store=RuntimeHealth.store;
+      if(!store||!RuntimeHealth.current)return false;
+      const seen=Number(store.getSync('seenCrash',0));
+      const latest=unseenCrashTime(RuntimeHealth.current.read().incidents,seen,Date.now());
+      if(!latest)return false;
+      store.putSync('seenCrash',latest);
+      store.flushSync();
+      return true;
+    }catch(_){RuntimeHealth.report('crash notice unavailable');return false;}
   }
   static begin(context:common.UIAbilityContext,launch:number):void{
     try{

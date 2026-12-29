@@ -144,6 +144,7 @@ export interface FoundationDependencies {
   testOnlyLocalImportInput?:(source:import('../import/conversationPreview').ConversationImportSource,stillCurrent:()=>boolean)=>Promise<string|null>;
   /** Optional so tests and the preview can run without a persistent log. */
   modelPresets?:ModelPresetRepository;
+  claimStartupCrash?:()=>boolean;
   /** 这一轮聊天能用的工具；没有就是纯文字聊天。每轮开始时问一次。 */
   backup?:BackupPort;
   chatTools?:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>;
@@ -174,6 +175,17 @@ export class FoundationController {
   private ready = false;
   private initialLoadStarted = false;
   private explicitLaunch=false;
+  private pendingRecentMissing=false;
+  private startupNoticeChecked=false;
+  takeStartupNotice():'missing'|'crash'|''{
+    if(!this.ready||this.busy)return '';
+    if(this.pendingRecentMissing){this.pendingRecentMissing=false;return 'missing';}
+    if(!this.startupNoticeChecked){
+      this.startupNoticeChecked=true;
+      if(this.ports.claimStartupCrash?.())return 'crash';
+    }
+    return '';
+  }
   preserveStartupConversation():void{if(!this.ready)this.explicitLaunch=true;}
   private busy = false;
   private error = '';
@@ -820,7 +832,11 @@ export class FoundationController {
       if(!await this.launcherReady())return false;
       const chats=this.ports.chats,previous=chats.selectedId,prior=chats.get(previous);
       const target=id?chats.get(id):undefined;
-      if(action==='recent'&&(!target||target.archived||!target.turns.length))return false;
+      if(action==='recent'&&(!target||target.archived||!target.turns.length)){
+        this.pendingRecentMissing=true;
+        this.changed();
+        return false;
+      }
       if(action==='common_tasks'&&!this.ports.savedTasks)return false;
       if(action!=='recent'&&action!=='common_tasks'&&action!=='tasks'&&action!=='voice'&&action!=='new_chat')return false;
       this.voice.stop();this.promptOnForeground='';this.pickerSession.cancel();this.localSelection.clear();

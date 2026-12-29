@@ -101,6 +101,14 @@
       "value": "详情"
     },
     {
+      "name": "crash_notice_last_exit",
+      "value": "PANG 上次意外退出了，记录已存在本机"
+    },
+    {
+      "name": "crash_notice_view",
+      "value": "查看"
+    },
+    {
       "name": "desktop_entry",
       "value": "电脑"
     },
@@ -167,6 +175,14 @@
     {
       "name": "keep_screen_on_mode_off_summary",
       "value": "任务执行时不额外常亮，按系统设置息屏"
+    },
+    {
+      "name": "launcher_conversation_missing",
+      "value": "这条对话已不可用。"
+    },
+    {
+      "name": "model_presets_saved",
+      "value": "已存为预设「%1$s」"
     },
     {
       "name": "route_scheduled_task_detail",

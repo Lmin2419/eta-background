@@ -1,3 +1,4 @@
+import { RuntimeHealth } from './RuntimeHealth';
 import { DesktopNotices } from './DesktopNotices';
 import { chatBrowserActions } from '../core/pang/tools/chatBrowserActions';
 import { chatSkills } from '../core/pang/tools/chatSkills';
@@ -135,6 +136,7 @@ export class FoundationHost {
     const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context));
     const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'));
     const dependencies: FoundationDependencies = {
+      claimStartupCrash:()=>RuntimeHealth.claimStartupCrash(),
       approveMemory:approveFor,
       reminders,
       cloudSpeech,voice:new HarmonyVoiceDevice(context,cloudVoice),

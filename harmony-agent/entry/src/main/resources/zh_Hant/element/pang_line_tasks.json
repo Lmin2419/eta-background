@@ -101,6 +101,14 @@
       "value": "詳細資料"
     },
     {
+      "name": "crash_notice_last_exit",
+      "value": "PANG 上次意外結束了，記錄已存在本機"
+    },
+    {
+      "name": "crash_notice_view",
+      "value": "查看"
+    },
+    {
       "name": "desktop_entry",
       "value": "電腦"
     },
@@ -167,6 +175,14 @@
     {
       "name": "keep_screen_on_mode_off_summary",
       "value": "任務執行時不額外恆亮，依系統設定熄屏"
+    },
+    {
+      "name": "launcher_conversation_missing",
+      "value": "這段對話已無法開啟。"
+    },
+    {
+      "name": "model_presets_saved",
+      "value": "已存為預設「%1$s」"
     },
     {
       "name": "route_scheduled_task_detail",

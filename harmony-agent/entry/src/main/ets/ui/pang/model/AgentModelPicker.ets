@@ -132,7 +132,12 @@ export struct AgentModelPicker {
     try{
       const result=await store.add(name,target,matches);
       if(token!==this.presetGeneration)return false;
-      this.presets=result;try{this.scroller.scrollEdge(Edge.Top);}catch(_){}return true;
+      this.presets=result;
+      try{this.scroller.scrollEdge(Edge.Top);}catch(_){}
+      // A native toast failure must not turn a committed save into a retry.
+      try{this.getUIContext().getPromptAction().showToast({message:$r('app.string.model_presets_saved',name.trim())});}
+      catch(_){owner.log('app','preset.notice','unavailable');}
+      return true;
     }finally{this.saving=false;}
   }
   private openName():void{

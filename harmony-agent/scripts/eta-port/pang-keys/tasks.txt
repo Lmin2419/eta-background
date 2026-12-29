@@ -262,3 +262,7 @@ scheduled_run_no_conversation
 appearance_fold_process
 image_gen_enabled_with_backend
 ui_misc_not_enabled
+launcher_conversation_missing
+model_presets_saved
+crash_notice_last_exit
+crash_notice_view

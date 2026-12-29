@@ -64,6 +64,44 @@ export struct AgentAppShell {
   private pathStack: NavPathStack = new NavPathStack();
   private pathKey: string = '';
   private syncing: boolean = false;
+  @State private startupNotice:string='';
+  private startupTimer:number=-1;
+  aboutToDisappear():void{clearTimeout(this.startupTimer);}
+  private showStartupNotice():void{
+    if(this.startupNotice||!this.state.ready||this.state.busy)return;
+    const next=this.controller?.takeStartupNotice();
+    if(!next)return;
+    this.startupNotice=next;
+    clearTimeout(this.startupTimer);
+    this.startupTimer=setTimeout(()=>{
+      this.startupNotice='';
+      this.showStartupNotice();
+    },next==='crash'?4000:2000);
+  }
+  @Builder private startupOverlay(){
+    if(this.startupNotice!==''){
+      Row({space:8}){
+        Image($r('app.media.pang_paw')).width(16).height(16).objectFit(ImageFit.Contain)
+          .fillColor($r('app.color.pang_accent')).accessibilityLevel('no')
+        Text(this.startupNotice==='crash'?$r('app.string.crash_notice_last_exit'):$r('app.string.launcher_conversation_missing'))
+          .fontSize(15).lineHeight('20fp').fontColor($r('app.color.pang_text_primary')).flexShrink(1)
+        if(this.startupNotice==='crash'){
+          Button($r('app.string.crash_notice_view')).id('startup-crash-view').fontSize(15)
+            .backgroundColor(Color.Transparent).fontColor($r('app.color.pang_accent'))
+            .constraintSize({minWidth:48,minHeight:44}).padding({left:8,right:8}).enabled(!this.state.busy)
+            .onClick(()=>{
+              if(this.controller?.openLinePage('LocalDiagnostics')){
+                clearTimeout(this.startupTimer);
+                this.startupNotice='';
+              }
+            })
+        }
+      }.id('startup-notice').backgroundColor($r('app.color.pang_surface')).borderRadius(24)
+        .shadow({radius:12,color:$r('app.color.eta_preference_divider')})
+        .padding({left:16,right:12,top:6,bottom:6}).constraintSize({maxWidth:'92%',minHeight:44})
+        .margin({bottom:96})
+    }
+  }
   private galleryFullOwner:GalleryFullOwner=new GalleryFullOwner();
   private legacyCharacterBack:(()=>boolean)|null=null;
   private attachLegacyCharacterBack(handler:()=>boolean):()=>void{this.legacyCharacterBack=handler;return ()=>{if(this.legacyCharacterBack===handler)this.legacyCharacterBack=null;};}
@@ -120,6 +158,7 @@ export struct AgentAppShell {
   }
   private sync(): void {
     this.foldFinished=this.state.appearance.foldFinishedProcess!==false;
+    this.showStartupNotice();
     this.galleryFullOwner.sync();
     this.sheetVisible = this.state.sheet === 'catalog';
     const routes = this.state.routes.slice(1);
@@ -349,7 +388,7 @@ export struct AgentAppShell {
       .bindSheet($$this.sheetVisible, this.modelSheet, { height: (ProviderMetrics.SheetHeightFraction*100)+'%', showClose: false,
         backgroundColor: $r('app.color.miuix_surface'), onDisappear: () => { if(this.state.sheet === 'catalog') this.controller?.back(); } })
   }
-  build() {
+  @Builder private shellBody49(){
     Row() {
       if(this.showHub()&&this.widthVp>=PangHomeTabMetrics.WideThreshold){this.tabs(true)}
       Column() {
@@ -363,5 +402,12 @@ export struct AgentAppShell {
       }.layoutWeight(1).height('100%')
     }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background'))
       .onAreaChange((_old, area) => {const width=Number(area.width);if(this.widthVp!==width)this.widthVp=width;})
+  }
+  build(){
+    // Conditional content only. An empty overlay on Navigation intercepts its pointer hit tests.
+    Stack({alignContent:Alignment.Bottom}){
+      this.shellBody49()
+      this.startupOverlay()
+    }.width('100%').height('100%')
   }
 }

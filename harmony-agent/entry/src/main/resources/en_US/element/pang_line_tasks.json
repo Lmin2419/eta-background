@@ -101,6 +101,14 @@
       "value": "Details"
     },
     {
+      "name": "crash_notice_last_exit",
+      "value": "PANG closed unexpectedly last time. The record is saved on this phone."
+    },
+    {
+      "name": "crash_notice_view",
+      "value": "View"
+    },
+    {
       "name": "desktop_entry",
       "value": "Computer"
     },
@@ -167,6 +175,14 @@
     {
       "name": "keep_screen_on_mode_off_summary",
       "value": "Running tasks never keep the screen awake; it sleeps as the system decides"
+    },
+    {
+      "name": "launcher_conversation_missing",
+      "value": "This conversation is no longer available."
+    },
+    {
+      "name": "model_presets_saved",
+      "value": "Saved preset “%1$s”"
     },
     {
       "name": "route_scheduled_task_detail",
