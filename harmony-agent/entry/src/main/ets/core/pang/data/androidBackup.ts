@@ -143,6 +143,9 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
     // into a preceding answer even when there are several orphaned messages.
     const singleAnswer=type==='assistant'&&!!content&&(!turn||turn.deletedAssistant||/^pang-single-assistant-[0-9]+$/.test(text(message.id)));
     const singleQuestion=type==='user'&&!!content&&/^pang-single-user-[0-9]+$/.test(text(message.id));
+    const waiting=type==='system_notice'&&content==='marker'&&text(message.id).startsWith('offline37-');
+    if(waiting&&(!turn||text(message.id)!=='offline37-'+turn.id||!turn.request.trim()||turn.reply||turn.notice||
+      turn.steps.length||turn.deletedUser||turn.deletedAssistant||turn.waitingNetwork))invalid();
     if(type==='user'||!turn||singleAnswer){
       turn={id:text(message.id),request:'',reply:'',modelLabel:'',status:'completed',startedAt:created,endedAt:created,steps:[],notice:'',mode:'chat'};
       if(singleAnswer)turn.deletedUser=true;
@@ -150,7 +153,9 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
       result.push(turn);
     }
     revisions?.add(text(message.id),turn,type,content);
-    if(type==='user')turn.request=content;
+    if(waiting){
+      turn.waitingNetwork=true;turn.status='interrupted';
+    }else if(type==='user')turn.request=content;
     else if(type==='assistant'){
       turn.reply+=(turn.reply?'\n':'')+content;
       // The router was retired upstream. Only historical answers can have
@@ -392,7 +397,9 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
     for(const t of c.turns){
       const images:string[]=[];
       if(out.image)for(const key of t.attachments||[])if(isChatImage(key))images.push(await out.image(c.id,key,false));
+      const question='message_'+String(messages);
       if(!t.deletedUser)await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images)},!!t.deletedAssistant);
+      if(t.waitingNetwork){await append('system_notice','marker',{id:'offline37-'+question});continue;}
       if(t.reasoning)await append('thinking',t.reasoning,{elapsedSeconds:t.reasoningSeconds});
       for(const step of t.steps){
         const split=step.tool==='update_plan'?step.argsLength:undefined;

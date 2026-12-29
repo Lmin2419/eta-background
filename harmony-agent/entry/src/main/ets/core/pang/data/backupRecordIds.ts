@@ -56,7 +56,12 @@ export class BackupRecordIds {
         if(row.group_id!=null)row.group_id=this.projects.local(row.group_id);
         break;
       case 'messages':
-        row.id=this.messages.local(row.id);
+        // The marker is not a standalone local key. Translate its paired user
+        // id even if a long Android id had to be shortened on import.
+        if(typeof row.id==='string'&&row.id.startsWith('offline37-')&&row.content==='marker'&&
+          typeof row.type==='string'&&row.type.toLowerCase()==='system_notice'){
+          row.id='offline37-'+this.messageId(row.id.slice('offline37-'.length));
+        }else row.id=this.messages.local(row.id);
         row.conversationId=this.chats.local(row.conversationId);
         break;
       case 'contextCheckpoints':row.conversationId=this.chats.local(row.conversationId);break;

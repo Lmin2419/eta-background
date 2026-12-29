@@ -4,7 +4,7 @@
 import { AgentChatMessageUi, ConversationMessage, SystemNoticeCode, agentMessage, userMessage, thinkingMessage, noticeMessage, toolActivityMessage, conversationMessage } from '../model/conversation';
 import { RoleplayMessageState, emptyRoleplayMessages } from '../model/runtimeProjection';
 import { MessageRow, messageRow } from './conversationDao';
-export const noticeCodes: Record<SystemNoticeCode, string> = { Stopped: 'stopped', EmptyResult: 'empty_result', RuntimeFailed: 'runtime_failed', ModelRetry: 'model_retry', ContextCompaction: 'context_compaction', Interrupted: 'interrupted' };
+export const noticeCodes: Record<SystemNoticeCode, string> = { Marker:'marker',Stopped: 'stopped', EmptyResult: 'empty_result', RuntimeFailed: 'runtime_failed', ModelRetry: 'model_retry', ContextCompaction: 'context_compaction', Interrupted: 'interrupted' };
 export function parseEffort(value: string): string {
   const v = value.trim().toLowerCase(); if (v === 'none') return 'off'; if (['x-high', 'extra_high', 'extra-high'].includes(v)) return 'xhigh';
   return ['off', 'default', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'].includes(v) ? v : 'default';

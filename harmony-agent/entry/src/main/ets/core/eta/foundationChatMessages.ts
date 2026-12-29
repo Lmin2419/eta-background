@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatBody.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { waitingMarker } from '../pang/chat/network';
 import { completionFor } from '../pang/tasks/taskCompletion';
 import { MessageRow } from '../foundation/controller';
 import { AgentChatMessageUi, ToolActivityMessageUi, agentMessage, thinkingMessage, userMessage, noticeMessage } from './model/conversation';
@@ -12,6 +13,7 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
     const user=userMessage(row.id+'-user',row.request);
     if(row.attachments?.length)user.attachments=row.attachments;
     if(!row.deletedUser)add(user);
+    if(row.waitingNetwork){add(noticeMessage(waitingMarker(row.id),'Marker'));continue;}
     for(const item of row.supplements||[])add(userMessage(row.id+'-supplement-'+item.id,item.text));
     if(row.reasoning||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add({...thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply),elapsedSeconds:row.reasoningSeconds??null});
     // Optional display-only metadata; all execution/queue projections continue using the default empty map.

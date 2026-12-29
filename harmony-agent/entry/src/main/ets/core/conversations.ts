@@ -38,7 +38,7 @@ export interface ChatTurn {
   replyCandidates?:RoleplayReplyRevision;questionCandidates?:RoleplayReplyRevision;
   rewriteTarget?:string;rewriteInterrupted?:boolean;
   savingsModelName?:string;savingsDefaultModelId?:string;
-  copiedTurn?:boolean;
+  copiedTurn?:boolean;waitingNetwork?:boolean;
   id: string; request: string; reply: string; status: TurnStatus; mode: ConversationMode;
   modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;reasoningSeconds?:number;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;metrics?:TurnMetrics;contextUsageSource?:ContextUsageSource;
 }
@@ -149,6 +149,8 @@ export function parseConversationValue(value:unknown):ConversationDocument {
           t.deletedAssistant&&(t.reply!==''||!t.request||t.reasoning||t.usage||t.metrics||t.contextUsageSource))throw Error('消息缺失标记与内容不符');
       }
       if(t.reasoningSeconds!==undefined&&(!t.reasoning||typeof t.reasoningSeconds!=='number'||!Number.isSafeInteger(t.reasoningSeconds)||t.reasoningSeconds<0))throw Error('思考用时无效');
+      if(t.waitingNetwork!==undefined&&(t.waitingNetwork!==true||c.story||t.status!=='interrupted'||t.mode!=='chat'||
+        !string(t.request).trim()||t.reply||steps.length||t.deletedUser||t.deletedAssistant||t.supplements||t.rewriteTarget))throw Error('待发送消息无效');
       if(t.rewriteTarget!==undefined&&(!c.story||t.status!=='running'||!turns.some(x=>x.id===t.rewriteTarget&&!x.deletedAssistant&&!!x.reply)))throw Error('角色改写目标无效');
       if((t.replyCandidates!==undefined||t.questionCandidates!==undefined)&&!c.story)throw Error('角色消息标识无效');
       turns.push({...(t.replyCandidates!==undefined?{replyCandidates:readRevision(t.replyCandidates,string(t.reply))}:{}),
@@ -157,6 +159,7 @@ export function parseConversationValue(value:unknown):ConversationDocument {
         ...(t.rewriteInterrupted===true?{rewriteInterrupted:true}:{}),
         ...(t.savingsModelName!==undefined?{savingsModelName:string(t.savingsModelName)}:{}),
         ...(t.savingsDefaultModelId!==undefined?{savingsDefaultModelId:string(t.savingsDefaultModelId)}:{}),
+        ...(t.waitingNetwork===true?{waitingNetwork:true}:{}),
         ...(t.copiedTurn===true?{copiedTurn:true}:{}),
         ...(typeof t.reasoningSeconds==='number'?{reasoningSeconds:t.reasoningSeconds}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
         mode:mode(t.mode),modelLabel:string(t.modelLabel),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),...usageRow(t.usage,t.metrics),contextNote:t.contextNote===undefined?'':string(t.contextNote),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
@@ -179,7 +182,7 @@ export function parseConversationValue(value:unknown):ConversationDocument {
 /** Replay only human/assistant text. Persisted tool calls, page snapshots and images are never model inputs. */
 export function conversationContext(conversation:Conversation,contextWindow:number|null=CHAT_LIMITS.context):ConversationContext {
   const restored=restoredCheckpointContext(conversation);if(restored)return restored;
-  const completed=conversation.turns.filter(t=>t.status!=='running');
+  const completed=conversation.turns.filter(t=>t.status!=='running'&&!t.waitingNetwork);
   const pairs:Message[][]=[];let size=0;
   for (let i=completed.length-1;i>=0;i--) {
     const turn=completed[i];
@@ -309,6 +312,7 @@ export class ConversationRepository {
     for(const c of this.state.conversations){
       if(c.mode!=='chat')continue;
       for(const turn of c.turns){
+        if(turn.waitingNetwork||turn.copiedTurn)continue;
         // Local model admission requires a non-empty label; text imports
         // deliberately lack one and use the import timestamp, not a run time.
         if(turn.mode!=='chat'||turn.status==='running'||!turn.modelLabel.trim())continue;
@@ -716,7 +720,7 @@ export class ConversationRepository {
       const titles=new Set(next.conversations.map(c=>c.title));
       let title=baseTitle,count=2;
       while(titles.has(title))title=baseTitle+' '+String(count++);
-      const turns=source.turns.slice(0,end+1).map(turn=>{
+      const turns=source.turns.slice(0,end+1).filter(turn=>!turn.waitingNetwork).map(turn=>{
         const copy=copyTurn(turn);
         copy.id=this.id();copy.copiedTurn=true;
         copy.steps=copy.steps.map(step=>({...step,id:this.id()}));
@@ -726,7 +730,8 @@ export class ConversationRepository {
       });
       const now=this.now(),cp=source.modelCheckpoint;
       const branch:Conversation={...source,id:branchId,turns,title,manualTitle:true,createdAt:now,updatedAt:now};
-      if(cp)branch.modelCheckpoint={...cp,sourceTurnIds:cp.sourceTurnIds.map((_,i)=>turns[i].id)};
+      if(cp&&source.turns.slice(0,cp.sourceTurnIds.length).some(t=>t.waitingNetwork))delete branch.modelCheckpoint;
+      else if(cp)branch.modelCheckpoint={...cp,sourceTurnIds:cp.sourceTurnIds.map((_,i)=>turns[i].id)};
       delete branch.pinned;delete branch.pinnedAt;delete branch.archived;delete branch.archivedAt;
       const keys=Array.from(new Set(turns.flatMap(t=>t.attachments||[])));
       if(keys.length)await copyFiles(keys);
@@ -762,6 +767,25 @@ export class ConversationRepository {
       if(effort===null)delete c.reasoningOverride;else{if(!REASONING_EFFORTS.includes(effort)||!profileId||!model)throw Error('思考档位无效');c.profileId=profileId;c.preferredModel=model;c.reasoningOverride=effort;}
       await this.commit(next);});
   }
+  /** A waiting row has no transport admission, tool effects or model context.
+   * Confirming it replaces only that exact row in the admission transaction. */
+  async waitForNetwork(id:string,text:string,files:string[],editing=''):Promise<string>{
+    return this.queue(async()=>{
+      this.requireLoaded();
+      const next=this.edit(id),chat=this.find(next,id);
+      this.idle(chat);
+      if(next.selectedId!==id||chat.story||chat.mode!=='chat'||!text.trim()||!files.every(validAttachment))throw Error('待发送消息无效');
+      const index=editing?chat.turns.findIndex(t=>t.id===editing&&t.waitingNetwork):chat.turns.length;
+      if(index<0)throw Error('待发送消息已变化');
+      const at=this.now(),turnId=editing||this.id();
+      if(!editing&&chat.turns.some(t=>t.id===turnId))throw Error('待发送消息已变化');
+      chat.turns[index]={id:turnId,request:text,reply:'',mode:'chat',modelLabel:'',startedAt:at,endedAt:at,
+        status:'interrupted',steps:[],notice:'',waitingNetwork:true,...(files.length?{attachments:files.slice()}:{})};
+      if(chat.turns.length===1&&!chat.manualTitle)chat.title=localConversationTitle(text);
+      chat.updatedAt=at;delete chat.archived;delete chat.archivedAt;
+      await this.commit(next);return turnId;
+    });
+  }
   async begin(id:string,request:string,modelLabel:string,profileId:string,requestedMode:ConversationMode,runId='',reviseFromTurnId='',attachments:string[]=[],contextWindow?:number|null,rewrite=false):Promise<{turnId:string;context:ConversationContext}> {
     return this.queue(async()=>{
       this.requireLoaded();if(!request.trim())throw new Error('消息不能为空');
@@ -777,6 +801,9 @@ export class ConversationRepository {
         // Keep the journal untouched until the replacement is complete. No
         // later replies, stale compacted prefix or original answer go on wire.
         projection={...c,turns:c.turns.slice(0,index),modelCheckpoint:undefined};
+      }else if(reviseFromTurnId&&c.turns.some(turn=>turn.id===reviseFromTurnId&&turn.waitingNetwork)){
+        c.turns=c.turns.filter(turn=>turn.id!==reviseFromTurnId);
+        if(c.modelCheckpoint?.sourceTurnIds.includes(reviseFromTurnId))delete c.modelCheckpoint;
       }else if(reviseFromTurnId){const index=c.turns.findIndex(t=>t.id===reviseFromTurnId);if(index<0)throw new Error('要修订的轮次不存在');
         // 改写第一句话：标题如果是自动来的，马上换成新的这句，之后再重新起。
         const old=c.turns[index].request;
@@ -812,7 +839,10 @@ export class ConversationRepository {
   async truncateFrom(id:string,turnId:string):Promise<void>{
     return this.queue(async()=>{this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);
       const index=c.turns.findIndex(t=>t.id===turnId);if(index<0)throw new Error('要删除的轮次不存在');
-      if(index===0){next.conversations=next.conversations.filter(v=>v.id!==id);if(next.selectedId===id)next.selectedId=next.conversations[0]?.id||'';}
+      if(c.turns[index].waitingNetwork&&c.turns.length>1){
+        c.turns.splice(index,1);c.updatedAt=this.now();
+        if(c.modelCheckpoint?.sourceTurnIds.includes(turnId))delete c.modelCheckpoint;
+      }else if(index===0){next.conversations=next.conversations.filter(v=>v.id!==id);if(next.selectedId===id)next.selectedId=next.conversations[0]?.id||'';}
       else {c.turns=c.turns.slice(0,index);c.updatedAt=this.now();}await this.commit(next);
     });
   }

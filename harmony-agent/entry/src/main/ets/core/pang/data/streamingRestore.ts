@@ -249,7 +249,9 @@ class Stage {
           if(prompt!==undefined){msg.content=prompt;this.skip('attachment',record.idx);}
         }
         if(type==='tool'||type==='tool_call'){str(msg.toolName);str(msg.toolStatus);str(msg.resultSummary);}
-        if(type==='system_notice'&&msg.resultSummary)msg.content=str(msg.resultSummary);
+        if(type==='system_notice'&&msg.content==='marker'&&str(msg.id).startsWith('offline37-')){
+          if(chat.story)invalid();
+        }else if(type==='system_notice'&&msg.resultSummary)msg.content=str(msg.resultSummary);
         appendBackupMessages([msg],chat.createdAt,chat.turns,this.models,revisions);
       }catch(_){this.skip('message',record.idx);continue;}
       this.messageCount++;
@@ -308,7 +310,12 @@ class Stage {
       const slot=this.checkpoints.get(chat.id),cp=slot?await this.read(slot):c;
       this.checkpoints.delete(chat.id);
       if(cp.historyJson&&cp.historyJson!=='[]'){
-        try{checkpoint(chat,str(cp.historyJson));this.checkpointCount++;}
+        try{
+          // An external context snapshot has no independently checkable
+          // message IDs. Rebuild from sent rows when there is an unsent marker.
+          if(chat.turns.some(t=>t.waitingNetwork))invalid();
+          checkpoint(chat,str(cp.historyJson));this.checkpointCount++;
+        }
         catch(_){this.skip('checkpoint',slot?.idx??item.idx);}
       }
       if(cp.journalJson&&cp.journalJson!=='[]'){

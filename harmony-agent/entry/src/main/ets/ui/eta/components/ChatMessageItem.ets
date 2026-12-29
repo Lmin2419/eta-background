@@ -21,6 +21,7 @@ import { PangTypography, PangMotion } from '../../../core/eta/pangTokens';
 import { TurnStatsLine } from '../../pang/chat/ChatStatsPopover';
 import { displayedMessageUsageCounts,replyTiming } from '../../../core/eta/presentation/messageUsageLine';
 import { ModelIssue,modelIssue } from '../../../core/pang/chat/modelIssue';
+import { WaitingForNetwork } from '../../pang/chat/WaitingForNetwork';
 import { ModelIssueDetails } from '../../pang/chat/ModelIssueCard';
 import { failureNoticeParts } from '../../../core/pang/chat/terminalModelFailureNotice';
 import { hasRepeatedStopNotice } from '../../../core/pang/chat/stoppedNoticePresentation';
@@ -502,6 +503,8 @@ export struct ChatMessageItem {
       }else if(!this.replyPage?.prefix){
         Row().width('100%').height(52).hitTestBehavior(HitTestMode.None)
       }
+    }else if(this.message.kind==='notice'&&this.message.code==='Marker'&&this.message.id.startsWith('offline37-')){
+      WaitingForNetwork({controller:this.controller,owner:this.ownerId(),marker:this.message.id,enabledAction:this.actionsEnabled})
     }else if(this.message.kind==='notice'){
       if(this.message.code!=='RuntimeFailed'||!this.content()){
         Text(this.noticeLabel()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)

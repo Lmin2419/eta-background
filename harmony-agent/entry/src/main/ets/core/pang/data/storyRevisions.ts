@@ -92,7 +92,7 @@ export function exportStoryRevisions(chat:Conversation,start:number):ExportRevis
     }
     next+=Number(!!turn.reasoning)+turn.steps.length;
     if(turn.reply&&!turn.deletedAssistant)emit(true,!!turn.deletedUser,turn.reply,turn.replyCandidates);
-    if(turn.notice)next++;
+    if(turn.notice||turn.waitingNetwork)next++;
   }
   return {next,...(chat.story&&Object.keys(revisions).length?{json:JSON.stringify({links,revisions,pendingRewrites:{}}),history}:{})};
 }

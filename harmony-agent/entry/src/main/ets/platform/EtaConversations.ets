@@ -40,12 +40,13 @@ export class EtaConversations {
     argumentsFormat:this.string($r('app.string.conversation_export_tool_arguments')),resultFormat:this.string($r('app.string.conversation_export_tool_result')),imagesFormat:this.string($r('app.string.conversation_export_images')),
     toolStatusRunning:this.string($r('app.string.tool_status_running')),toolStatusSuccess:this.string($r('app.string.tool_status_success')),toolStatusFailed:this.string($r('app.string.tool_status_failed')),toolStatusUnknown:this.string($r('app.string.tool_status_unknown')),
     noticeStopped:this.string($r('app.string.system_notice_stopped')),noticeEmptyResult:this.string($r('app.string.system_notice_empty_result')),noticeModelRetry:this.string($r('app.string.system_notice_model_retry')),
+    noticeWaitingNetwork:this.string($r('app.string.refine37_wait_net')),
     noticeRuntimeFailed:this.string($r('app.string.system_notice_runtime_failed')),noticeInterrupted:this.string($r('app.string.system_notice_interrupted')),noticeContextCompaction:this.string($r('app.string.context_compaction'))
   };}
   noticeSearch(query:string):SystemNoticeCode[]{
     if(!query.trim())return [];
-    const keys:SystemNoticeCode[]=['Stopped','EmptyResult','RuntimeFailed','ModelRetry','ContextCompaction','Interrupted'];
-    const l=this.labels(),values=[l.noticeStopped,l.noticeEmptyResult,l.noticeRuntimeFailed,l.noticeModelRetry,l.noticeContextCompaction||'',l.noticeInterrupted];
+    const keys:SystemNoticeCode[]=['Stopped','EmptyResult','RuntimeFailed','ModelRetry','ContextCompaction','Interrupted','Marker'];
+    const l=this.labels(),values=[l.noticeStopped,l.noticeEmptyResult,l.noticeRuntimeFailed,l.noticeModelRetry,l.noticeContextCompaction||'',l.noticeInterrupted,l.noticeWaitingNetwork||''];
     return keys.filter((_code,index)=>conversationCaseFold(values[index]).includes(conversationCaseFold(query.trim())));
   }
   async exportMarkdown(fileName:string,markdown:string):Promise<boolean>{

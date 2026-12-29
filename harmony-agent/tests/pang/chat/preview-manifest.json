@@ -254,5 +254,9 @@
   {
     "file": "chat49-model-issue.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-network.json",
+    "page": "pages/PangNetworkPreview49"
   }
 ]

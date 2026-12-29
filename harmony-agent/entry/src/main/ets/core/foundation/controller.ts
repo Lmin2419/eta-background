@@ -61,11 +61,13 @@ import type { DeleteSelectedResult } from '../pang/data/selectedMessageDeletion'
 import type { LocalMessageSelectionContext } from '../pang/data/localMessageSelection';
 import type { ExplicitLongImageSelection } from '../pang/data/selectedLongImageText';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
+import { NetworkAvailability,requiresNetwork,waitingMarker } from '../pang/chat/network';
 import { branchPoint,canRecheck } from '../pang/chat/replyActions';
 import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
 
 export interface MessageRow {
+  waitingNetwork?:boolean;
   candidateCount?:number;selectedCandidate?:number;roleReply?:boolean;rewriteInterrupted?:boolean;
   savingsModelName?:string;savingsDefaultModelId?:string;
   recheck?:boolean;
@@ -142,6 +144,7 @@ export interface FoundationDependencies {
   workspace?:import('../pang/tools/workspaceFiles').WorkspaceFiles;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
+  network?:NetworkAvailability;
   attachments?:AttachmentShelf;
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
   load(): Promise<void>; transport(): HttpTransport; titleTransport?():HttpTransport; uuid(): string;
@@ -323,6 +326,7 @@ export class FoundationController {
     const presented=selected&&earlierTurns?{...selected,turns:selected.turns.slice(earlierTurns)}:selected;
     const latestReply=presented?.turns.slice().reverse().find(t=>!t.deletedAssistant&&!t.rewriteTarget&&!!t.reply.trim());
     const rows: MessageRow[] = (presented?.turns || []).filter(turn=>!turn.rewriteTarget).map((turn: ChatTurn): MessageRow => ({
+      ...(turn.waitingNetwork?{waitingNetwork:true}:{}),
       ...(selected?.story?{roleReply:true,candidateCount:turn.replyCandidates?.candidates.length,selectedCandidate:turn.replyCandidates?.selected,
         rewriteInterrupted:turn.rewriteInterrupted}:{}),
       ...(turn.savingsModelName?{savingsModelName:turn.savingsModelName,savingsDefaultModelId:turn.savingsDefaultModelId}:{}),
@@ -1373,6 +1377,7 @@ export class FoundationController {
     if(keys.length&&!this.ports.attachments)throw Error('附件不可用');
     const prior:string[]=[];
     for(const turn of this.ports.chats.get(id)?.turns||[]){
+      if(turn.waitingNetwork)continue;
       if(reviseFromTurnId&&turn.id===reviseFromTurnId)break;
       for(const key of turn.attachments||[])if(validAttachment(key)&&!isChatImage(key))prior.push(key);
     }
@@ -1472,7 +1477,12 @@ export class FoundationController {
       }else{
         const edit=this.edits.get(id),target=edit?this.revisionTarget(id,edit.targetMessageId,'regenerate'):null;
         if(edit&&!target)throw new Error('要编辑的消息不存在');
-        await this.submit(id,text,target?.turnId||'',undefined,keys,voiceTurn);
+        const chat=this.ports.chats.get(id),waiting=target&&chat?.turns.some(turn=>turn.id===target.turnId&&turn.waitingNetwork);
+        if(!voiceTurn&&!chat?.story&&(!edit||waiting)&&this.networkMissing(id)){
+          const previous=this.attachmentSet(id);
+          await this.ports.chats.waitForNetwork(id,text.trim()?text:attachmentLabel(keys[0]),keys,target?.turnId);
+          this.runtime.forget(id);this.editAttachments.delete(id);await this.discardUnused(id,previous);
+        }else await this.submit(id,text,target?.turnId||'',undefined,keys,voiceTurn);
         if(voiceTurn&&!voiceTurn.run)return;
         this.edits.delete(id);this.editAttachments.delete(id);
       }
@@ -1561,6 +1571,8 @@ export class FoundationController {
     // preceding prompt when resolving an edit or regeneration boundary.
     const stored=this.ports.chats.get(id);
     if(stored?.turns.some(t=>t.deletedUser&&(messageId===t.id+'-assistant'||messageId===t.id+'-user')))return null;
+    const pending=stored?.turns.find(t=>t.waitingNetwork&&t.id+'-user'===messageId);
+    if(pending)return {conversationId:id,messageId,turnId:pending.id,laterTurns:0,kind};
     const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary)return null;
     const turn=stored?.turns.find(t=>t.id+'-user'===boundary.userMessage.id);if(!turn)return null;
     return {conversationId:id,messageId,turnId:turn.id,laterTurns:boundary.laterTurnCount,kind};
@@ -1579,6 +1591,12 @@ export class FoundationController {
       this.editAttachments.set(id,[]);
       this.ports.drafts.setMessage(id,original);this.inputVersion++;this.changed();
       return;
+    }
+    const waiting=chat?.turns.find(t=>t.waitingNetwork&&t.id+'-user'===messageId);
+    if(waiting){
+      this.editAttachments.set(id,waiting.attachments?.slice()||[]);
+      this.edits.set(id,{targetMessageId:messageId,previousInput:this.ports.drafts.message(id).text,previousImages:[],previousFileReferences:[],hasLaterTurns:false,preserveFollowingMessages:false});
+      this.ports.drafts.setMessage(id,waiting.request);this.inputVersion++;this.changed();return;
     }
     const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary||boundary.userMessage.id!==messageId)return;
     this.editAttachments.set(id,this.ports.chats.get(id)?.turns.find(t=>t.id+'-user'===boundary.userMessage.id)?.attachments?.filter(validAttachment)||[]);
@@ -1617,14 +1635,32 @@ export class FoundationController {
     if(!this.actionAvailable(owner)||!message.endsWith('-assistant'))return;
     await this.action(()=>this.ports.chats.chooseStoryReply(owner,message.slice(0,-10),expected,index));
   }
+  private networkMissing(owner:string):boolean{
+    if(!this.ports.network)return false;
+    const choice=this.selection(owner),profile=this.ports.profiles.document.profiles.find(p=>p.id===choice?.profileId);
+    return !!profile&&requiresNetwork(profile.baseUrl)&&!this.ports.network.online();
+  }
+  async confirmWaiting(owner:string,marker:string):Promise<void>{
+    if(!this.actionAvailable(owner)||this.networkMissing(owner))return;
+    const chat=this.ports.chats.get(owner);
+    if(!chat||chat.story)return;
+    const row=chat.turns.find(turn=>turn.waitingNetwork&&waitingMarker(turn.id)===marker);
+    if(!row)return;
+    const shown=this.snapshot().chat.messages,at=shown.findIndex(m=>m.id===marker&&m.kind==='notice'&&m.code==='Marker');
+    if(at<=0||shown[at-1].id!==row.id+'-user'||shown[at-1].kind!=='user')return;
+    await this.action(async()=>{
+      if(this.networkMissing(owner)||!this.actionAvailable(owner))return;
+      await this.submit(owner,row.request,row.id,undefined,row.attachments||[]);
+    });
+  }
   canReviewInterrupted(owner:string,message:string):boolean{
     if(this.busy||!this.actionAvailable(owner)||this.ports.drafts.message(owner).attachments?.length)return false;
     const chat=this.ports.chats.get(owner),turn=chat?.turns[chat.turns.length-1];
     if(!chat||chat.story||chat.id.startsWith('archive-')||!turn||turn.id+'-notice'!==message||turn.mode!=='chat')return false;
-    return turn.status==='interrupted'||turn.status==='failed'&&(!!turn.reply.trim()||!!turn.steps.length);
+    return !turn.waitingNetwork&&turn.status==='interrupted'||turn.status==='failed'&&(!!turn.reply.trim()||!!turn.steps.length);
   }
   async reviewInterrupted(owner:string,message:string,prompt:string):Promise<void>{
-    if(!prompt.trim()||!this.canReviewInterrupted(owner,message))return;
+    if(!prompt.trim()||!this.canReviewInterrupted(owner,message)||this.networkMissing(owner))return;
     // This is a fresh explicit question. Do not replay a tool plan, rewrite
     // old turns, clear draft text or feed persisted tool arguments to a model.
     await this.action(async()=>{await this.submit(owner,prompt);});
@@ -1692,13 +1728,15 @@ export class FoundationController {
       if(target.conversationId!==this.ports.chats.selectedId||this.runtime.active(target.conversationId))throw new Error('会话状态已改变，请重新选择消息');
       const fresh=this.revisionTarget(target.conversationId,target.messageId,target.kind);
       if(!fresh||fresh.turnId!==target.turnId||fresh.laterTurns!==target.laterTurns)throw new Error('消息状态已改变，请重新选择');
+      const waiting=this.ports.chats.get(target.conversationId)?.turns.some(t=>t.id===target.turnId&&t.waitingNetwork);
+      if(waiting&&target.kind==='regenerate')return;
       if(target.kind==='regenerate'){
         const turn=this.ports.chats.get(target.conversationId)?.turns.find(t=>t.id===target.turnId);if(!turn)throw new Error('消息不存在');
         await this.submit(target.conversationId,turn.request,target.turnId,undefined,
           turn.attachments?.filter(validAttachment),undefined,target.modelKey,
           target.messageId===turn.id+'-assistant'&&!!this.ports.chats.get(target.conversationId)?.story);
       }else{
-        const revised=Revision.deleteFromTurn(this.etaState(target.conversationId),target.messageId);if(!revised)throw new Error('消息不存在');
+        const revised=Revision.deleteFromTurn(this.etaState(target.conversationId),target.messageId);if(!waiting&&!revised)throw new Error('消息不存在');
         const keys=this.attachmentSet(target.conversationId);
         await this.ports.chats.truncateFrom(target.conversationId,target.turnId);await this.forgetAttachments(target.conversationId,keys);this.runtime.forget(target.conversationId);
         if(!this.ports.chats.selectedId)await this.ports.chats.create(this.ports.profiles.document.selectedId,'chat');this.inputVersion++;
