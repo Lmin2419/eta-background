@@ -87,3 +87,7 @@
 - `components/ConversationLiveTasks.kt` 三种暂停、交还及接管按钮只针对安卓目标应用或后台屏，按 45 号逐条列出。另一个任务计数引用来自 `HomeBackgroundTasks.kt`，普通任务仍需要。
 - 多任务运行条的读屏提示现报告真实任务总数。视觉仍保留首个任务的标题、实时内容、步号与其余任务数量，点按去任务页。
 - `missing-rows.py` 4 → 0，含三项排除，任务状态和完成提示 3 项定向测试通过。
+
+- `app/hub/ChatHubTab.kt` 与 `PangDrawer.kt` 的「全部对话」接到空侧栏「查看全部」操作的读屏标签，保留可见文字。点按打开有检索和返回操作的全部会话。
+- 首页按安卓 390dp 与字体倍率选择短、长提示。长提示改用 `pang_chat_home_prompt` 引导提问、查资料，不承诺代操作手机。
+- `missing-rows.py` 2 → 0。18 项定向测试及原生 `chat49-all-conversations`、`13-sidebar`、`shell49-home-running` 通过。

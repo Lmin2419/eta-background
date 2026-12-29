@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "theme_all_conversations",
+      "value": "全部对话"
+    },
+    {
+      "name": "pang_chat_home_prompt",
+      "value": "问点什么，或者让我帮你查资料…"
+    }
+  ]
+}
