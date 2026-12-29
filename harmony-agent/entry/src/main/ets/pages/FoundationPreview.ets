@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { previewCatalog } from '../core/pang/model/previewCatalogAsset';
 import { util } from '@kit.ArkTS';
+import { previewMemoryRepository } from '../core/foundation/localMemoryPreviewFixture';
 import { previewController } from '../core/foundation/previewFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { PangShellWorkspace } from '../ui/pang/shell/PangShellWorkspace';
@@ -34,7 +35,7 @@ struct PreviewCalendarConfirmation {
 @Component
 struct FoundationPreview {
   @Provide('pangWorkspaceState') private state: ShellState = emptyShellState();
-  private controller = previewController(false,undefined,{readCatalog:async()=>{
+  private controller = previewController(true,undefined,{localMemory:previewMemoryRepository(),readCatalog:async()=>{
     if(previewCatalog)return previewCatalog;
     const context=this.getUIContext().getHostContext();
     if(!context)throw Error('Bundled catalog unavailable');

@@ -1,0 +1,16 @@
+{"name":"shell49-hub-gallery","page":"pages/PangSettingsGallery49","screen":{"width":822,"height":1792,"density":320,"color":"light"},"steps":[
+  {"waitFor":{"id":"pang-hub-tab-projects"},"timeout":14},
+  {"tap":{"id":"pang-hub-tab-projects"},"settle":1.4},
+  {"waitFor":{"text":"季度复盘提纲"},"timeout":12},
+  {"longPress":{"id":"pang-hub-tab-projects"},"settle":1.4},
+  {"waitFor":{"id":"hub-bar-preview-desktop"},"timeout":12},
+  {"tap":{"id":"hub-bar-slot-4"},"settle":1},
+  {"tap":{"id":"hub-bar-slot-4-None"},"settle":1},
+  {"expectMissing":{"id":"hub-bar-preview-tasks"}},
+  {"expect":{"id":"hub-bar-preview-projects"}},
+  {"expect":{"id":"hub-bar-preview-chat"}},
+  {"dump":"BarProject"},
+  {"tapAt":[0.18,0.26],"settle":1.5},
+  {"waitFor":{"id":"pang-hub-tab-tasks"},"timeout":12},
+  {"expectMissing":{"id":"hub-bar-done"}}
+]}
