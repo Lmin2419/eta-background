@@ -10,6 +10,7 @@ import { ConversationRepository } from '../core/conversations';
 import { DiagnosticLog } from '../core/diagnostics';
 import { ScheduleHost } from '../core/pang/tasks/taskRun';
 import { readableNetwork, wifiFailure, WifiUnavailable } from '../core/pang/tasks/wifiSchedule';
+import { notificationAccess } from '../core/pang/tasks/taskNotificationAccess';
 import { ScheduledTask } from '../core/pang/tasks/scheduledTasks';
 
 const PROGRESS_ID=98100001;
@@ -31,7 +32,9 @@ export class ScheduledEnvironment implements ScheduleHost{
   openNotifications():Promise<void>{return notificationManager.openNotificationSettings(this.context);}
   charging():boolean{
     const state=batteryInfo.chargingStatus;
-    return state===batteryInfo.BatteryChargeState.ENABLE||state===batteryInfo.BatteryChargeState.FULL;
+    if(state===batteryInfo.BatteryChargeState.ENABLE||state===batteryInfo.BatteryChargeState.FULL)return true;
+    if(state===batteryInfo.BatteryChargeState.DISABLE)return false;
+    throw Error('unavailable');
   }
   // API 26 GET_WIFI_INFO is a normal system_grant permission. Never request
   // location or peer MAC access and never store the network being observed.
@@ -54,9 +57,8 @@ export class ScheduledEnvironment implements ScheduleHost{
     };
   }
   async permission():Promise<boolean>{
-    if(await notificationManager.isNotificationEnabled())return true;
-    await notificationManager.requestEnableNotification(this.context);
-    return notificationManager.isNotificationEnabled();
+    return notificationAccess(true,()=>notificationManager.isNotificationEnabled(),
+      ()=>notificationManager.requestEnableNotification(this.context));
   }
   async dismiss():Promise<void>{await notificationManager.cancel(PROGRESS_ID);}
   async notify(task:ScheduledTask,running:boolean):Promise<void>{

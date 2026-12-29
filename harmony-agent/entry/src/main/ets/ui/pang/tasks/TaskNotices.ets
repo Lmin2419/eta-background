@@ -10,6 +10,9 @@ function label(issue:ScheduleNotice):Resource{
     case 'wifi_failed':return $r('app.string.pang_schedule_wifi_failed');
     case 'wifi':return $r('app.string.pang_schedule_wifi_error');
     case 'archive':return $r('app.string.pang_schedule_archive_error');
+    case 'charge_unknown':return $r('app.string.pang_schedule_charge_unknown');
+    case 'notification_service':return $r('app.string.pang_schedule_notification_service');
+    case 'notification_check':return $r('app.string.pang_schedule_notification_check');
     case 'charging':return $r('app.string.pang_schedule_charge_skip');
     case 'availability':return $r('app.string.port_task_missing');
     case 'removed':return $r('app.string.port_task_removed');

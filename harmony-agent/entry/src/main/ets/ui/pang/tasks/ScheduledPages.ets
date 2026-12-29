@@ -808,6 +808,8 @@ export struct ScheduledPages{
     finally{this.wifiBusy=false;}
   }
   @Builder private cloudIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_cloud')})}
+  @Builder private cooldownIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_schedule')})}
+  @Builder private wifiIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_wifi')})}
   @Builder private noticeIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications')})}
   @Builder private modelSettings(){
     if(this.models.length){
@@ -829,7 +831,7 @@ export struct ScheduledPages{
   }
   @Builder private scheduleSettings(){
     EtaPreferenceRow({controlId:'scheduled-kind',title:$r('app.string.schedule_trigger_kind'),
-      hasActions:true,endActions:()=>{this.choiceValue(this.triggerTitle(this.plan.kind))},holding:this.triggerPickerOpen,
+      hasActions:true,endActions:()=>{this.choiceValue(true)},holding:this.triggerPickerOpen,
       onAction:()=>{hideKeyboard(this.getUIContext());this.triggerPickerOpen=!this.triggerPickerOpen;}})
       .bindMenu(this.triggerPickerOpen,this.triggerChoices,{onDisappear:()=>{this.triggerPickerOpen=false;}})
     EtaPreferenceDivider({hasLeading:false})
@@ -842,17 +844,39 @@ export struct ScheduledPages{
         items:this.durationItems(this.intervalChoices),selectedIndex:this.intervalChoices.indexOf(Number(this.interval)),
         onSelectedIndexChange:(i:number)=>{this.interval=String(this.intervalChoices[i]);}})
     }else if(this.plan.kind==='wifi'){
-      Column({space:G.Md}){
-        TextInput({text:this.plan.ssid||'',placeholder:$r('app.string.scheduled_wifi_ssid_label')}).id('scheduled-wifi')
-          .accessibilityText($r('app.string.scheduled_wifi_ssid_label')).constraintSize({minHeight:G.MinTouchTarget})
-          .onChange((v:string)=>{this.plan.ssid=v;this.error='';})
-        Text($r('app.string.pang_schedule_wifi_foreground')).id('scheduled-wifi-purpose')
-          .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary')).width('100%')
-        Button($r('app.string.scheduled_wifi_use_current')).id('scheduled-fill-wifi').enabled(!this.wifiBusy)
-          .fontColor($r('app.color.pang_accent')).backgroundColor(Color.Transparent)
-          .constraintSize({minHeight:G.MinTouchTarget}).onClick(()=>{void this.fillWifi();})
-      }.width('100%').padding(G.Lg)
+      Column(){
+        Column(){
+          if(this.plan.ssid){
+            Text($r('app.string.scheduled_wifi_ssid_label')).fontSize(11).lineHeight('14fp')
+              .fontColor($r('app.color.pang_text_secondary')).width('100%')
+          }
+          TextInput({text:this.plan.ssid||'',placeholder:$r('app.string.scheduled_wifi_ssid_label')})
+            .padding(0).height(this.plan.ssid?'27fp':'41fp').fontSize(T.Body).backgroundColor(Color.Transparent)
+            .fontColor($r('app.color.pang_text_primary')).id('scheduled-wifi').maxLength(64)
+            .accessibilityText($r('app.string.scheduled_wifi_ssid_label'))
+            .onChange((v:string)=>{this.plan.ssid=v;this.error='';})
+        }.padding({left:G.Lg,right:G.Lg,top:G.Sm,bottom:G.Sm}).width('100%')
+          .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(14).id('scheduled-wifi-frame')
+          .onClick(()=>this.getUIContext().getFocusController().requestFocus('scheduled-wifi'))
+      }.width('100%').padding({left:G.Lg,right:G.Lg,top:13,bottom:14})
+      EtaPreferenceDivider({hasLeading:false})
+      EtaArrowPreference({controlId:'scheduled-fill-wifi',title:$r('app.string.scheduled_wifi_use_current'),
+        hasLeading:true,startAction:()=>{this.wifiIcon()},isEnabled:!this.wifiBusy,
+        onAction:()=>{hideKeyboard(this.getUIContext());void this.fillWifi();}})
+        .accessibilityDescription($r('app.string.pang_schedule_wifi_foreground'))
+      EtaPreferenceDivider({hasLeading:true})
+      Row({space:G.Lg}){
+        EtaPreferenceIcon({icon:$r('app.media.ic_rounded_info')})
+        Column({space:G.Xxs}){
+          Text($r('app.string.pang_schedule_wifi_purpose')).fontSize(T.RowTitle).lineHeight('22fp')
+            .fontColor($r('app.color.pang_text_primary')).width('100%')
+          Text($r('app.string.pang_schedule_wifi_foreground')).id('scheduled-wifi-purpose')
+            .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').fontColor($r('app.color.pang_text_secondary')).width('100%')
+        }.layoutWeight(1)
+      }.width('100%').padding({left:G.Lg,right:G.Lg,top:10,bottom:10})
+      EtaPreferenceDivider({hasLeading:true})
       EtaOverlayDropdownPreference({controlId:'scheduled-gap',title:$r('app.string.scheduled_event_cooldown'),
+        hasLeading:true,startAction:()=>{this.cooldownIcon()},
         items:this.durationItems(this.cooldownChoices),selectedIndex:this.cooldownChoices.indexOf(this.plan.cooldown??30),
         onSelectedIndexChange:(i:number)=>{this.plan.cooldown=this.cooldownChoices[i];}})
     }else if(this.plan.kind==='cron'){
@@ -953,9 +977,14 @@ export struct ScheduledPages{
         .onClick(()=>{this.getUIContext().getFocusController().requestFocus('scheduled-prompt');})
     }.padding(G.Lg).width('100%')
   }
-  @Builder private choiceValue(value:ResourceStr){
+  private selectedChoice(trigger:boolean):ResourceStr{
+    if(trigger)return this.triggerTitle(this.plan.kind);
+    return this.successors().find((t:ScheduledTask)=>t.id===this.task.then)?.name||$r('app.string.scheduled_chain_none');
+  }
+  @Builder private choiceValue(trigger:boolean){
     Row({space:G.Sm}){
-      Text(value).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).flexShrink(1)
+      Text(this.selectedChoice(trigger)).id(trigger?'scheduled-kind-value':'scheduled-then-value')
+        .fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).flexShrink(1)
       Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(10).height(16)
         .fillColor($r('app.color.pang_text_secondary')).accessibilityLevel('no')
     }
@@ -968,7 +997,7 @@ export struct ScheduledPages{
     Column(){
     EtaPreferenceRow({controlId:'scheduled-then',title:$r('app.string.scheduled_chain_then'),
       summary:$r('app.string.scheduled_chain_hint',5),hasLeading:true,startAction:()=>{this.linkIcon()},
-      hasActions:true,endActions:()=>{this.choiceValue(this.successors().find((t:ScheduledTask)=>t.id===this.task.then)?.name||$r('app.string.scheduled_chain_none'))},
+      hasActions:true,endActions:()=>{this.choiceValue(false)},
       holding:this.successorPickerOpen,onAction:()=>{hideKeyboard(this.getUIContext());this.successorPickerOpen=!this.successorPickerOpen;}})
       .bindMenu(this.successorPickerOpen,this.successorChoices,{onDisappear:()=>{this.successorPickerOpen=false;}})
     }.width('100%').padding({top:G.Xs,bottom:G.Xs})

@@ -69,7 +69,11 @@ export struct SystemNotificationPreference {
   }
   aboutToDisappear():void{this.unwatch?.();}
   private read():void{
-    try{this.allowed=notificationManager.isNotificationEnabledSync();this.unknown=false;}
+    try{
+      const status=notificationManager.isNotificationEnabledSync();
+      if(typeof status!=='boolean')throw Error('unavailable');
+      this.allowed=status;this.unknown=false;
+    }
     catch(_){this.unknown=true;this.report('settings.notifications.read');}
   }
   private async manage():Promise<void>{

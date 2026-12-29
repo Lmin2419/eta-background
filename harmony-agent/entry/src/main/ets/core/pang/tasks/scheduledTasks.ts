@@ -1,5 +1,6 @@
 // Ported from data/model/ScheduledTaskModels.kt and agent/scheduler/ @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { notificationFailure,permissionNotice } from './taskNotificationAccess';
 import { networkName,readableNetwork,wifiFailure,wifiNotice,WifiUnavailable } from './wifiSchedule';
 import { Schedule, defaultSchedule, nextRun, shouldRun, checkChain } from './schedule';
 import { ProfileStorage } from '../../profiles';
@@ -124,22 +125,29 @@ export class ScheduledTasks {
   }
   firstVisit():boolean{
     if(this.tipSeen)return false;
+    this.tipSeen=true;
     try{
-      const first=this.host.firstVisit?.()??true;
-      this.tipSeen=true;return first;
+      return this.host.firstVisit?.()??true;
     }catch(_){this.host.log?.('scheduled.visit.read');return true;}
   }
   refreshHealth():void{
     if(!this.host.notificationsEnabled)return;
     try{
-      const off=!this.host.notificationsEnabled();
-      if(this.state.notificationsOff!==off){this.state.notificationsOff=off;this.changed();}
-    }catch(_){this.host.log?.('scheduled.notification.check');}
+      const enabled=this.host.notificationsEnabled();
+      if(typeof enabled!=='boolean')throw Error('unavailable');
+      const off=!enabled;
+      if(this.state.error==='NOTIFICATION_CHECK'){
+        this.state.error='';this.state.notificationsOff=off;this.changed();
+      }else if(this.state.notificationsOff!==off){this.state.notificationsOff=off;this.changed();}
+    }catch(_){
+      if(!this.state.error)this.warning('notification.check','NOTIFICATION_CHECK');
+      else this.host.log?.('scheduled.notification.check');
+    }
   }
   async openNotifications():Promise<void>{
     if(!this.host.openNotifications)return;
     try{await this.host.openNotifications();this.refreshHealth();}
-    catch(_){this.warning('notification.settings','请先在系统设置中允许 PANG 发送通知');}
+    catch(error){this.warning('notification.settings',notificationFailure(error));}
   }
   foreground(visible:boolean):void{
     this.visible=visible;
@@ -197,10 +205,10 @@ export class ScheduledTasks {
       this.state.error='';
       try{item.alarm=await this.publish(item,true);}catch(e){this.host.log?.('scheduled.alarm.publish');throw e;}
       if((item.delivery!=='silent'||item.progress)&&this.host.permission&&item.alarm===undefined&&(!old||old.delivery!==item.delivery||old.progress!==item.progress||!old.enabled&&item.enabled)){
-        let granted=false;
-        try{granted=await this.host.permission();}catch(_){this.host.log?.('scheduled.notification.request');}
+        try{
+          if(!await this.host.permission())this.warning('notification.disabled',permissionNotice);
+        }catch(error){this.warning('notification.request',notificationFailure(error));}
         this.refreshHealth();
-        if(!granted)this.warning('notification.disabled','请先在系统设置中允许 PANG 发送通知');
       }
       try{await this.write(tasks);}catch(_){this.host.log?.('scheduled.save');await this.cancelAlarm(item.alarm);throw Error('任务保存失败');}
       await this.cancelAlarm(old?.alarm);
@@ -251,13 +259,17 @@ export class ScheduledTasks {
         if(!ssid||t.schedule.kind!=='wifi'||networkName(t.schedule.ssid)!==ssid)return;
         if(t.lastWifiAt!==undefined&&now-t.lastWifiAt<(t.schedule.cooldown??30)*60000)return;
       }
-      let charging=true;
+      let charging=true,unknownPower=false;
       if(source!=='manual'&&t.schedule.charging){
-        try{charging=this.host.charging?.()===true;}catch(_){this.host.log?.('scheduled.charging.read');charging=false;}
+        try{
+          const value=this.host.charging?.();
+          if(typeof value!=='boolean')throw Error('unavailable');
+          charging=value;
+        }catch(_){this.host.log?.('scheduled.charging.read');charging=false;unknownPower=true;}
       }
       const skip=!charging||source==='timer'&&!shouldRun(t.schedule,t.next!,now)||source==='wifi'&&!shouldRun(t.schedule,now,now);
       if(source==='wifi'&&!skip)t.lastWifiAt=now;
-      const record:TaskRecord={at:now,source,status:skip?'skipped':'running',summary:!charging?'未在充电，已跳过本次运行':skip?'错过补跑窗口或处于免打扰时段':''};
+      const record:TaskRecord={at:now,source,status:skip?'skipped':'running',summary:unknownPower?'CHARGE_UNKNOWN':!charging?'未在充电，已跳过本次运行':skip?'错过补跑窗口或处于免打扰时段':''};
       if(source==='timer'&&t.next!==null&&now-t.next>120000&&!skip)record.catchUp=true;
       t.history=[record,...t.history].slice(0,RUN_HISTORY);
       let missing=false;
@@ -289,8 +301,8 @@ export class ScheduledTasks {
       if(stopRequested){this.stop();await stop;}
       started?.();
       if(task.progress&&this.host.notify){
-        const shown=this.host.notify(task,true).catch(()=>{
-          this.warning('notification.progress','请先在系统设置中允许 PANG 发送通知');
+        const shown=Promise.resolve().then(()=>this.host.notify?.(task,true)).catch(error=>{
+          this.warning('notification.progress',notificationFailure(error));
         });
         await Promise.race([stop,shown]);
       }
@@ -332,7 +344,7 @@ export class ScheduledTasks {
     const finished=this.state.tasks.find(t=>t.id===id);
     if(finished&&status!=='stopped'&&task.delivery!=='silent'&&
        !(status==='completed'&&task.delivery==='on_change'&&report.outcome==='no_change')){
-      try{await this.host.notify?.(finished,false);}catch(_){this.warning('notification.result','请先在系统设置中允许 PANG 发送通知');}
+      try{await this.host.notify?.(finished,false);}catch(error){this.warning('notification.result',notificationFailure(error));}
     }
     if(status==='completed'&&task.then&&this.visible)await this.run(task.then,'chain',summary,depth+1);
   }

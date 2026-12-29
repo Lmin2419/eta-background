@@ -46,7 +46,7 @@
     },
     {
       "name": "pang_schedule_wifi_foreground",
-      "value": "点「填入当前 Wi-Fi」会读取网络名称，也可手动输入。启用后仅在 PANG 前台读取新连接的名称，匹配时触发任务。"
+      "value": "点上方按钮读取网络名称，也可手填。仅在前台检查新连接，匹配时执行。"
     },
     {
       "name": "pang_schedule_progress_foreground",
@@ -87,6 +87,26 @@
     {
       "name": "pang_schedule_wifi_failed",
       "value": "读取 Wi-Fi 名称失败，请重试或手动填写。"
+    },
+    {
+      "name": "pang_schedule_charge_unknown",
+      "value": "无法确认设备是否在充电，已跳过本次运行。"
+    },
+    {
+      "name": "pang_schedule_notification_service",
+      "value": "系统通知服务暂不可用，请稍后重试。"
+    },
+    {
+      "name": "pang_schedule_notification_check",
+      "value": "无法获取通知权限状态，重新打开定时任务可重试。"
+    },
+    {
+      "name": "pang_task_mic_declined",
+      "value": "未允许。要用语音输入，可再次点此打开系统授权设置。"
+    },
+    {
+      "name": "pang_schedule_wifi_purpose",
+      "value": "网络名称的用途"
     }
   ]
 }
