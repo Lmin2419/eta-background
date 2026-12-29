@@ -1,4 +1,5 @@
 [
+  {"file":"task49-web-tools.json","page":"pages/FoundationPreview"},
   {"file":"task49-runtime.json","page":"pages/PangLaunchHomePreview"},
   {"file":"task49-lock.json","page":"pages/PangLaunchHomePreview"},
   {"file":"task49-completion.json","page":"pages/FoundationPreview"},

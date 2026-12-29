@@ -3,6 +3,10 @@
     {
       "name": "pang_web_invalid_body",
       "value": "請檢查請求本體範本的 JSON 格式"
+    },
+    {
+      "name": "pang_web_enhancement_access",
+      "value": "一般網頁直接讀取。需要 JavaScript 時，可在對話的內建瀏覽器開啟頁面，確認後讀取動態正文。介面位址僅支援 HTTPS。"
     }
   ]
 }

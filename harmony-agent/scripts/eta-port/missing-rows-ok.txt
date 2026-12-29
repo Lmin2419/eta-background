@@ -91,3 +91,6 @@ eta_ready_all_line 安卓生产入口未调用此卡片。普通应用不能断�
 eta_ready_pending_line 安卓生产入口未调用此卡片。已有设置页显示实际缺少的鸿蒙权限数量，不计入安卓引擎等排除项。
 eta_ready_accessibility_full 安卓生产入口未调用此卡片。代操作所需的无障碍服务检查不在迁移范围内。
 eta_engine_not_ready 安卓生产入口未调用此卡片。手机代操作引擎不存在，不能给出误导性的未就绪状态。
+
+# WebToolsSettingsScreen.kt
+web_tools_enhancement_note 改为 pang_web_enhancement_access。鸿蒙调用已授权的对话内浏览器，普通应用没有安卓 Debian 和 Scrapling 安装入口。
