@@ -28,5 +28,15 @@
   {"waitFor":{"id":"render-enabled","enabled":true},"timeout":12},
   {"tap":{"id":"render-enabled"},"settle":1.2},
   {"waitFor":{"id":"render-disabled","enabled":true},"timeout":12},
-  {"expectMissing":{"id":"render-diagnostics"}}
+  {"expectMissing":{"id":"render-diagnostics"}},
+  {"restart":true,"only":"device"},
+  {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
+  {"tap":{"a11y":"会话历史"},"settle":1.1,"only":"device"},
+  {"tap":{"a11y":"设置"},"settle":1.2,"only":"device"},
+  {"scrollTo":{"id":"pang-settings-category-About"},"only":"device"},
+  {"tap":{"id":"pang-settings-category-About"},"settle":1.2,"only":"device"},
+  {"scrollTo":{"id":"render-disabled"},"only":"device"},
+  {"waitFor":{"id":"render-disabled","enabled":true},"timeout":12,"only":"device"},
+  {"expectMissing":{"id":"render-diagnostics"},"only":"device"},
+  {"screenshot":"RenderStillOff","only":"device"}
 ]}

@@ -121,6 +121,13 @@ class Native(unittest.TestCase):
             self.assertEqual(card, '```chart\n{"kind":"bar","title":"Weekly","data":[["Mon",'+str(amount)+'],["Tue",33]]}\n```')
             self.assertIn('data: [DONE]', rows)
             self.assertNotIn('Weekly', ask(text + '-other'))
+        for text, value, title in (('catalog-49', 'Spring,11', 'Initial'), ('revise-catalog-49', 'Summer,22', 'Revised')):
+            rows = ask(text).splitlines()
+            events = [json.loads(row[6:]) for row in rows if row.startswith('data: {')]
+            table = ''.join(e['choices'][0]['delta'].get('content', '') for e in events if e.get('choices'))
+            self.assertEqual(table.splitlines(), ['```csv', 'Quarter,Revenue', value] + [f'Q{i},{i}' for i in range(1,8)] + ['```', '', title + ' catalog entry.'])
+            self.assertIn('data: [DONE]', rows)
+            self.assertNotIn('Quarter,Revenue', ask(text + '-other'))
         thinking = ask('thinking-fixture-41')
         self.assertLess(thinking.index('Recorded fixture thought A.'), thinking.index('Recorded fixture thought B.'))
         self.assertLess(thinking.index('Recorded fixture thought B.'), thinking.index('Synthetic final answer.'))
