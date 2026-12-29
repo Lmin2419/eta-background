@@ -98,3 +98,24 @@ test('scope is validated before opening the system browser',async()=>{
     assert.equal(b.link(),'');assert.equal(b.requests(),0);
   }
 });
+
+test('only an unauthenticated HTTPS 401 with a Bearer challenge offers the browser, without opening it',async()=>{
+ for(const [status,challenge,mode,detected] of [
+  [401,'Bearer','none',true],[401,'Basic realm="a,b", bEaReR scope="read"','none',true],
+  [403,'Bearer','none',false],[401,'Basic realm="a,Bearer example"','none',false],
+  [401,'Basic realm="ok", Bearer = other','none',false],[401,'Bearer','bearer',false],
+  [401,'','none',false]
+ ] as const){
+  const b=browser();
+  const repo=new McpServerRepository({read:async()=>'',write:async()=>{assert.fail();}},
+    {get:async()=>'',put:async()=>{assert.fail();},remove:async()=>{assert.fail();}},()=>'',b.client);
+  const store=new McpUiStore(repo,()=>({cancel(){},release(){},async exchange(){
+    return {status,headers:{'WWW-Authenticate':challenge}};
+  }}),()=>{});
+  await store.open();store.show('add');store.stageAdd({name:'Example',url:resource,token:mode==='bearer'?'example':''});
+  await store.add(mode);
+  assert.equal(store.snapshot().notice,detected?'oauth_detected':'connection_failed',challenge);
+  assert.equal(store.snapshot().modal,'add');
+  assert.equal(b.link(),'');
+ }
+});

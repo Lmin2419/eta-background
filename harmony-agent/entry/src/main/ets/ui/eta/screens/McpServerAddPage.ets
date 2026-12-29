@@ -14,7 +14,7 @@ type McpAddField = 'name' | 'url' | 'token';
 @Component
 export struct McpServerAddPage {
   @Provide('etaPreferenceTheme') preferenceTheme: boolean = true;
-  @Prop view: McpUiState = emptyMcpState();
+  @Prop @Watch('detected') view: McpUiState = emptyMcpState();
   owner: FoundationController | undefined = undefined;
   @State private mode: McpAddAuth = 'none';
   @State private expanded: boolean = false;
@@ -31,6 +31,10 @@ export struct McpServerAddPage {
     this.name = this.view.draft.name;
     this.url = this.view.draft.url;
     this.token = this.view.draft.token;
+  }
+
+  private detected():void{
+    if(this.view.notice==='oauth_detected'&&!this.edited&&this.mode==='none')this.mode='oauth';
   }
 
   private update(kind: McpAddField, value: string): void {

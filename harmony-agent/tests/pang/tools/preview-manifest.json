@@ -122,5 +122,9 @@
   {
     "file": "tools49-oauth-scope.json",
     "page": "pages/PangMcpSavedPreview"
+  },
+  {
+    "file": "tools49-server-groups.json",
+    "page": "pages/PangMcpSavedPreview"
   }
 ]

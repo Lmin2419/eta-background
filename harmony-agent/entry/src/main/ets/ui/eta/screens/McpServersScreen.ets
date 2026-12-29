@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11). Both list and detail use Eta group order and source-generated resources.
 import {FoundationController,ShellState,emptyShellState} from '../../../core/foundation/controller';
 import {McpServer,McpTool,activeMcpTools} from '../../../core/eta/mcp/mcpTypes';
+import {DIRECT_LIMIT} from '../../../core/eta/mcp/mcpChatCatalog';
 import {McpModal} from '../../../core/eta/mcp/mcpUiStore';
 import {EtaComponentSizes as S,MiuixFontSizes as F,MiuixIconButtonDefaults as I} from '../../../core/eta/tokens';
 import {MiuixScaffoldPage} from '../components/MiuixScaffoldPage';
@@ -21,10 +22,20 @@ export struct McpServersScreen {
  private dialog:CustomDialogController|undefined=undefined;
  private shown:McpModal='';private lastNotice:string='';
  @State private inlineNotice:ResourceStr='';
- aboutToAppear():void{this.sync();}
- aboutToDisappear():void{this.dialog?.close();this.dialog=undefined;this.shown='';}
+ @State private hostActive:boolean=false;
+ private stopHost:(()=>void)|undefined;
+ aboutToAppear():void{
+  const host=this.controller?.ports.localMcp;
+  if(host&&!this.isDetail){
+    this.hostActive=host.active();
+    this.stopHost=host.observeActivity(()=>{this.hostActive=host.active();});
+  }
+  this.sync();
+ }
+ aboutToDisappear():void{this.stopHost?.();this.stopHost=undefined;this.dialog?.close();this.dialog=undefined;this.shown='';}
  private server():McpServer|undefined{return this.state.mcp.servers.find(s=>s.id===this.state.mcp.selectedId);}
  private sync():void{
+  if(!this.isDetail)this.hostActive=this.controller?.ports.localMcp?.active()===true;
   // Navigation keeps the list destination mounted below detail; only the current route presents dialogs/toasts.
   const page=this.state.linePages[this.state.linePages.length-1]?.name;
   if(this.isDetail?this.state.screen!=='mcpDetail'&&page!=='McpServerDetail':this.state.screen!=='mcp'&&page!=='McpServers'){this.dialog?.close();this.dialog=undefined;this.shown='';return;}
@@ -34,7 +45,8 @@ export struct McpServersScreen {
   if(modal||this.state.mcp.loading||this.state.mcp.working)this.inlineNotice='';
   if(!modal&&notice&&notice!==this.lastNotice){
    this.lastNotice=notice;
-   const message=mcpNotice(notice,this.state.mcp.noticeCount);
+   const message=this.state.mcp.authorizedNotice?$r('app.string.mcp_oauth_authorized_toast',this.state.mcp.noticeCount):
+     mcpNotice(notice,this.state.mcp.noticeCount);
    try{this.getUIContext().getPromptAction().showToast({message:message});this.inlineNotice='';}
    catch(_){this.inlineNotice=message;}
    this.controller?.mcp?.dismissNotice();
@@ -58,9 +70,26 @@ export struct McpServersScreen {
  @Builder private refreshIcon(){
   Image($r('app.media.pang_paw')).width(S.Dp48).height(S.Dp48).objectFit(ImageFit.Contain).accessibilityLevel('no')
  }
+ private activeCount():number{
+   let n=0;
+   for(const server of this.state.mcp.servers)n+=activeMcpTools(server).length;
+   return n;
+ }
+ private reauth(id:string):boolean{
+   return this.state.mcp.authorization?.some(item=>item.id===id&&item.reauth)===true;
+ }
+ @Builder private hostState(){
+      Text(this.hostActive?$r('app.string.mcp_host_status_running'):$r('app.string.status_disabled'))
+        .id('mcp-host-state').onVisibleAreaChange([0,1],(visible:boolean)=>{if(visible)this.hostActive=this.controller?.ports.localMcp?.active()===true;}).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+    }
+ @Builder private host(){
+  EtaArrowPreference({controlId:'mcp-local-host',title:$r('app.string.mcp_host_title'),
+    summary:$r('app.string.mcp_host_entry_summary'),hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_hub'))},
+    hasBottom:true,bottomAction:()=>{this.hostState();},onAction:()=>{this.controller?.openLinePage('McpServerHost');}})
+ }
  @Builder private list(){Column(){
   if(this.state.mcp.servers.length===0){ListEmptyState({title:$r('app.string.mcp_empty_title'),summary:$r('app.string.mcp_empty_summary'),hasIcon:true,icon:() => { this.emptyIcon(); },hasAction:true,action:() => { this.addButton(); }})}
-  else{ForEach(this.state.mcp.servers,(server:McpServer,index:number)=>{if(index>0){EtaPreferenceDivider({hasLeading:false})}EtaArrowPreference({title:server.name,summary:server.discoveryTruncation?$r('app.string.mcp_server_row_summary_truncated',activeMcpTools(server).length,server.tools.length):$r('app.string.mcp_server_row_summary',activeMcpTools(server).length,server.tools.length),onAction:()=>this.controller?.openMcp(server.id)})},(server:McpServer)=>renderKey(server.id,server))}
+  else{ForEach(this.state.mcp.servers,(server:McpServer,index:number)=>{if(index>0){EtaPreferenceDivider({hasLeading:false})}EtaArrowPreference({title:server.name,summary:this.reauth(server.id)?$r('app.string.mcp_server_row_summary_reauth'):server.discoveryTruncation?$r('app.string.mcp_server_row_summary_truncated',activeMcpTools(server).length,server.tools.length):$r('app.string.mcp_server_row_summary',activeMcpTools(server).length,server.tools.length),onAction:()=>this.controller?.openMcp(server.id)})},(server:McpServer)=>renderKey(server.id+String(this.reauth(server.id)),server))}
  }.width('100%')}
  // The selected server is replaced after discovery and edits. Reading the
  // observed state inside each builder avoids capturing the previous object
@@ -128,7 +157,18 @@ export struct McpServersScreen {
   }
   if(this.state.mcp.loading){LoadingProgress().width(S.Dp24).height(S.Dp24).color($r('app.color.miuix_primary'))}
   else if(this.isDetail){if(this.server()){this.detail()}else{ListEmptyState({title:$r('app.string.mcp_server_missing')})}}
-  else{EtaPreferenceGroupTitle({title:$r('app.string.mcp_configured_servers',this.state.mcp.servers.length)});EtaPreferenceGroup({content:() => { this.list(); }})}
+  else{
+   if(this.controller?.ports.localMcp){
+    EtaPreferenceGroupTitle({title:$r('app.string.mcp_group_local_service')})
+    EtaPreferenceGroup({content:()=>{this.host();}})
+   }
+   EtaPreferenceGroupTitle({title:this.state.mcp.servers.length?$r('app.string.mcp_configured_servers',this.state.mcp.servers.length):$r('app.string.mcp_group_external_servers')})
+   EtaPreferenceGroup({content:() => { this.list(); }})
+   if(this.activeCount()>DIRECT_LIMIT){
+    Text($r('app.string.mcp_catalog_mode_hint',this.activeCount(),DIRECT_LIMIT)).fontSize(F.Footnote1)
+     .fontColor($r('app.color.miuix_on_surface_variant_summary')).padding(S.Dp16).id('mcp-catalog-mode').width('100%')
+   }
+  }
  }.width('100%')}
  build(){
   if(!this.isDetail&&this.state.mcp.modal==='add'){

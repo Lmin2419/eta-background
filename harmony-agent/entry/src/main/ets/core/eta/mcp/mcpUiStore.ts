@@ -4,12 +4,12 @@ import {copy} from '../protocol/providerTypes';
 import {utf8Size} from '../searchSuggestionsBudget';
 import {McpServer,emptyMcpServer} from './mcpTypes';
 import {McpServerRepository,McpAuthorizationStatus} from './mcpRepository';
-import {McpHttpClient,McpTransport,applyMcpDiscovery,validateMcpEndpoint} from './mcpHttpClient';
+import {McpHttpError,McpHttpClient,McpTransport,applyMcpDiscovery,validateMcpEndpoint} from './mcpHttpClient';
 
 export type McpModal='add'|'token'|'risk'|'delete'|'';
-export type McpNotice='added'|'refreshed'|'connection_failed'|'refresh_failed'|'save_failed'|'name_required'|'invalid_url'|'token_invalid'|'';
+export type McpNotice='oauth_detected'|'oauth_cleared'|'added'|'refreshed'|'connection_failed'|'refresh_failed'|'save_failed'|'name_required'|'invalid_url'|'token_invalid'|'';
 export interface McpDraft {name:string;url:string;token:string;}
-export interface McpUiState {authorization?:McpAuthorizationStatus[];waitingBrowser?:boolean;servers:McpServer[];selectedId:string;loading:boolean;working:boolean;modal:McpModal;draft:McpDraft;riskyToolName:string;notice:McpNotice;noticeCount:number;}
+export interface McpUiState {authorizedNotice?:boolean;authorization?:McpAuthorizationStatus[];waitingBrowser?:boolean;servers:McpServer[];selectedId:string;loading:boolean;working:boolean;modal:McpModal;draft:McpDraft;riskyToolName:string;notice:McpNotice;noticeCount:number;}
 export function emptyMcpState():McpUiState{return {servers:[],selectedId:'',loading:false,working:false,waitingBrowser:false,modal:'',draft:{name:'',url:'',token:''},riskyToolName:'',notice:'',noticeCount:0};}
 export class McpUiStore {
   private state=emptyMcpState();
@@ -31,7 +31,7 @@ export class McpUiStore {
   async open(id=''):Promise<void>{this.close();const gen=this.generation;this.state={...this.state,selectedId:id,loading:true};this.publish();try{const servers=await this.list(gen);if(gen!==this.generation)return;this.state={...this.state,servers,loading:false};}catch(_){if(gen!==this.generation)return;this.state={...this.state,loading:false,notice:'save_failed'};}this.publish();}
   show(modal:'add'|'token'|'delete'):void{if(this.state.working||this.state.loading)return;this.state={...this.state,modal,draft:{name:'',url:'',token:''},notice:''};this.publish();}
   dismiss():void{this.invalidate();this.state={...this.state,working:false,waitingBrowser:false,modal:'',draft:{name:'',url:'',token:''},riskyToolName:'',notice:''};this.publish();}
-  dismissNotice():void{this.state={...this.state,notice:''};this.publish();}
+  dismissNotice():void{this.state={...this.state,authorizedNotice:false,notice:''};this.publish();}
   stageAdd(draft:McpDraft):void{
     if(this.state.modal!=='add'||this.state.working)return;
     this.state={...this.state,draft:{...draft},notice:''};
@@ -57,7 +57,7 @@ export class McpUiStore {
     try{url=validateMcpEndpoint(selected?.url||this.state.draft.url);if(!url.startsWith('https://'))throw Error();}
     catch{this.fail('invalid_url');return;}
     const gen=this.generation;
-    this.state={...this.state,working:true,notice:''};this.publish();
+    this.state={...this.state,working:true,authorizedNotice:false,notice:''};this.publish();
     try{
       const grant=await auth.authorize(url,clientId,scope,()=>{
         if(gen===this.generation){this.state={...this.state,waitingBrowser:true};this.publish();}
@@ -69,7 +69,7 @@ export class McpUiStore {
       await this.repository.saveAuthorization(discovered,grant,selected);
       const servers=await this.list(gen);if(gen!==this.generation)return;
       this.state={...this.state,servers,working:false,waitingBrowser:false,modal:'',draft:{name:'',url:'',token:''},
-        notice:selected?'refreshed':'added',noticeCount:discovered.tools.length};
+        authorizedNotice:true,notice:selected?'refreshed':'added',noticeCount:discovered.tools.length};
     }catch{if(gen!==this.generation)return;this.state={...this.state,working:false,waitingBrowser:false,notice:'connection_failed'};}
     this.publish();
   }
@@ -79,29 +79,34 @@ export class McpUiStore {
     if(!name){this.fail('name_required');return;}
     let url:string;try{url=validateMcpEndpoint(draft.url);}catch(_){this.fail('invalid_url');return;}
     if(!this.validToken(token)){this.fail('token_invalid');return;}
-    const gen=this.generation;this.state={...this.state,working:true,notice:''};this.publish();
+    const gen=this.generation;this.state={...this.state,working:true,authorizedNotice:false,notice:''};this.publish();
     try{
       const server={...emptyMcpServer(name,url,this.now()),authorizationType:token?'bearer':'none'};
       const discovered=await this.discover(server,token);if(gen!==this.generation)return;
       await this.repository.add(discovered,token);const servers=await this.list(gen);if(gen!==this.generation)return;
       this.state={...this.state,servers,working:false,waitingBrowser:false,modal:'',draft:{name:'',url:'',token:''},notice:'added',noticeCount:discovered.tools.length};
-    }catch(_){if(gen!==this.generation)return;this.state={...this.state,working:false,waitingBrowser:false,notice:'connection_failed'};}
+     }catch(error){
+      if(gen!==this.generation)return;
+      const detected=mode==='none'&&this.supportsOAuth&&url.startsWith('https://')&&
+        error instanceof McpHttpError&&error.code===401&&error.browserChallenge;
+      this.state={...this.state,working:false,waitingBrowser:false,notice:detected?'oauth_detected':'connection_failed'};
+    }
     this.publish();
   }
   async refreshTools():Promise<void>{
     const server=this.selected();if(!server||this.state.working||this.state.loading)return;
-    const gen=this.generation;this.state={...this.state,working:true,notice:''};this.publish();
+    const gen=this.generation;this.state={...this.state,working:true,authorizedNotice:false,notice:''};this.publish();
     try{const token=await this.repository.token(server.id);if(gen!==this.generation)return;const updated=await this.discover(server,token);if(gen!==this.generation)return;await this.repository.update(updated);const servers=await this.list(gen);if(gen!==this.generation)return;this.state={...this.state,servers,working:false,waitingBrowser:false,notice:'refreshed',noticeCount:updated.tools.length};}
     catch(_){if(gen!==this.generation)return;this.state={...this.state,working:false,waitingBrowser:false,notice:'refresh_failed'};}this.publish();
   }
   private async mutate(action:()=>Promise<void>,after?:()=>void):Promise<boolean>{
-    if(this.state.working||this.state.loading)return false;const gen=this.generation;this.state={...this.state,working:true,notice:''};this.publish();
+    if(this.state.working||this.state.loading)return false;const gen=this.generation;this.state={...this.state,working:true,authorizedNotice:false,notice:''};this.publish();
     try{await action();const servers=await this.list(gen);if(gen!==this.generation)return false;this.state={...this.state,servers,working:false};after?.();this.publish();return true;}
     catch(_){if(gen===this.generation){this.state={...this.state,working:false,waitingBrowser:false,notice:'save_failed'};this.publish();}return false;}
   }
   async setEnabled(value:boolean):Promise<void>{const server=this.selected();if(server)await this.mutate(()=>this.repository.setEnabled(server.id,value));}
   async setTool(name:string,value:boolean):Promise<void>{const server=this.selected(),tool=server?.tools.find(t=>t.name===name);if(!server||!tool||this.state.working)return;if(value&&tool.readOnlyHint!==true){this.state={...this.state,modal:'risk',riskyToolName:name};this.publish();return;}await this.mutate(()=>this.repository.setToolEnabled(server.id,name,value));}
   async confirmRisk():Promise<void>{const server=this.selected(),name=this.state.riskyToolName;if(!server||this.state.modal!=='risk')return;await this.mutate(()=>this.repository.setToolEnabled(server.id,name,true),()=>{this.state={...this.state,modal:'',riskyToolName:''};});}
-  async saveToken():Promise<void>{const server=this.selected(),token=this.state.draft.token.trim();if(!server||this.state.modal!=='token')return;if(!this.validToken(token)){this.fail('token_invalid');return;}await this.mutate(()=>this.repository.update({...server,authorizationType:token?'bearer':'none'},token),()=>{this.state={...this.state,modal:'',draft:{name:'',url:'',token:''}};});}
+  async saveToken():Promise<void>{const server=this.selected(),token=this.state.draft.token.trim();if(!server||this.state.modal!=='token')return;if(!this.validToken(token)){this.fail('token_invalid');return;}await this.mutate(()=>this.repository.update({...server,authorizationType:token?'bearer':'none'},token),()=>{this.state={...this.state,notice:server.authorizationType==='oauth'&&!token?'oauth_cleared':'',modal:'',draft:{name:'',url:'',token:''}};});}
   async delete():Promise<boolean>{const server=this.selected();if(!server||this.state.modal!=='delete')return false;return this.mutate(()=>this.repository.delete(server.id),()=>{this.state={...this.state,modal:'',selectedId:''};});}
 }

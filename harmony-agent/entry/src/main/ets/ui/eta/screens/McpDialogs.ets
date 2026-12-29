@@ -6,6 +6,8 @@ import {EtaComponentSizes as S,MiuixFontSizes as F,EtaControlDefaults as C} from
 import {EtaDialogContent,MiuixDialogActions} from '../components/EtaDialogs';
 export function mcpNotice(notice:McpNotice,count:number):Resource{
  switch(notice){
+  case 'oauth_detected':return $r('app.string.mcp_oauth_detected_hint');
+  case 'oauth_cleared':return $r('app.string.mcp_oauth_cleared_toast');
   case 'added':return $r('app.string.mcp_server_added',count);
   case 'refreshed':return $r('app.string.mcp_refreshed',count);
   case 'refresh_failed':return $r('app.string.mcp_refresh_failed');
