@@ -1,4 +1,7 @@
 [
+  {"file":"task50-grant.json","page":"pages/PangPersonalRemindersPreview"},
+  {"file":"task50-chain.json","page":"pages/FoundationPreview"},
+  {"file":"task50-permissions.json","page":"pages/FoundationPreview"},
   {"file":"task50-parameters.json","page":"pages/FoundationPreview"},
   {"file":"task49-saved-menu.json","page":"pages/FoundationPreview"},
   {"file":"task49-startup-notice.json","page":"pages/PangStartupNoticePreview"},

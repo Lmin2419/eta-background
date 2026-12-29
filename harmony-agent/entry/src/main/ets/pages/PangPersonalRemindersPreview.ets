@@ -1,11 +1,24 @@
 // A closed, synthetic platform adapter for the own-app Previewer only.
 // Keep the service alive across page recreation. FoundationPreview has no reminders.
 import { PersonalReminder, PersonalReminderPort, PersonalReminders } from '../core/pang/tasks/personalReminders';
+import { SettingsAccessPort } from '../core/pang/shell/permissionStatus';
 import { previewController } from '../core/foundation/previewFixture';
 import { preparePreviewNotices } from '../core/foundation/previewNotices';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
 import { registerEtaFonts } from '../platform/EtaFonts';
+
+// This actor emulates only system replies. Permission rows, state transitions,
+// retries, returning to the page and navigation still use the app itself.
+class PreviewSettingsAccess implements SettingsAccessPort {
+  private grant:number=-1;
+  private notices:boolean=false;
+  notifications():boolean{return this.notices;}
+  microphone():number{return this.grant;}
+  async requestMicrophone():Promise<number[]>{return [-1];}
+  async openMicrophone():Promise<number[]>{this.grant=0;return [this.grant];}
+  async openNotifications():Promise<void>{this.notices=!this.notices;}
+}
 
 class PreviewReminderPort implements PersonalReminderPort {
   private rows = new Map<number, PersonalReminder>();
@@ -30,6 +43,7 @@ struct PangPersonalRemindersPreview {
   aboutToAppear(): void {
     registerEtaFonts(this.getUIContext());
     AppStorage.setOrCreate('darkTheme', false);
+    this.controller.ports.settingsAccess = new PreviewSettingsAccess();
     this.controller.ports.reminders = new PersonalReminders(new PreviewReminderPort());
     this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.snapshot(); });
     void preparePreviewNotices(this.controller).then(() => this.controller.initialize());

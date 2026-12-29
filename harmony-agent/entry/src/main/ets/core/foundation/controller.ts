@@ -135,6 +135,7 @@ export interface FoundationDependencies {
   workspace?:import('../pang/tools/workspaceFiles').WorkspaceFiles;
   appUpdates?:import('../pang/shell/appUpdate').AppUpdateSource;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
+  settingsAccess?:import('../pang/shell/permissionStatus').SettingsAccessPort;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
   attachments?:AttachmentShelf;
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;

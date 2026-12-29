@@ -97,8 +97,9 @@ export struct PangSettingsHome {
   aboutToDisappear():void{this.releaseImages?.();this.releaseImages=undefined;}
   private refreshPermissions():void{
     if(this.gallery){this.missing=11;return;}
-    if(this.simulated){this.missing=2;return;}
-    const permissions=readSettingsPermissions();
+    const access=this.controller?.ports.settingsAccess;
+    if(this.simulated&&!access){this.missing=2;return;}
+    const permissions=readSettingsPermissions(access);
     this.missing=permissions.missing;
     if(this.missing<0)this.controller?.log('app','settings.permissions','Status unavailable');
   }
