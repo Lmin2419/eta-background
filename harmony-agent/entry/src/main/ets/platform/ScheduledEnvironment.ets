@@ -3,6 +3,7 @@
 import { preferences } from '@kit.ArkData';
 import { common, bundleManager, wantAgent } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
+import { openTaskNotificationSettings } from './SettingsPermissions';
 import { NOTIFICATION_FLAG_CLOSE,privateNotification } from './PrivateNotification';
 import batteryInfo from '@ohos.batteryInfo';
 import wifiManager from '@ohos.wifiManager';
@@ -10,7 +11,7 @@ import { ConversationRepository } from '../core/conversations';
 import { DiagnosticLog } from '../core/diagnostics';
 import { ScheduleHost } from '../core/pang/tasks/taskRun';
 import { readableNetwork, wifiFailure, WifiUnavailable } from '../core/pang/tasks/wifiSchedule';
-import { notificationAccess } from '../core/pang/tasks/taskNotificationAccess';
+import { notificationAccess,notificationEnabled } from '../core/pang/tasks/taskNotificationAccess';
 import { ScheduledTask } from '../core/pang/tasks/scheduledTasks';
 
 const PROGRESS_ID=98100001;
@@ -29,7 +30,7 @@ export class ScheduledEnvironment implements ScheduleHost{
     hints.flush().catch(()=>this.log('scheduled.visit.flush'));return true;
   }
   notificationsEnabled():boolean{return notificationManager.isNotificationEnabledSync();}
-  openNotifications():Promise<void>{return notificationManager.openNotificationSettings(this.context);}
+  openNotifications():Promise<void>{return openTaskNotificationSettings(this.context);}
   charging():boolean{
     const state=batteryInfo.chargingStatus;
     if(state===batteryInfo.BatteryChargeState.ENABLE||state===batteryInfo.BatteryChargeState.FULL)return true;
@@ -39,7 +40,9 @@ export class ScheduledEnvironment implements ScheduleHost{
   // API 26 GET_WIFI_INFO is a normal system_grant permission. Never request
   // location or peer MAC access and never store the network being observed.
   async wifi():Promise<string>{
-    if(!wifiManager.isWifiActive())throw Error('WIFI_OFFLINE');
+    const active=wifiManager.isWifiActive();
+    if(typeof active!=='boolean')throw Error('WIFI_FAILED');
+    if(!active)throw Error('WIFI_OFFLINE');
     return (await wifiManager.getLinkedInfo())?.ssid||'';
   }
   listen(connected:(ssid:string)=>void,failed:(reason?:WifiUnavailable)=>void):()=>void{
@@ -62,17 +65,19 @@ export class ScheduledEnvironment implements ScheduleHost{
   }
   async dismiss():Promise<void>{await notificationManager.cancel(PROGRESS_ID);}
   async notify(task:ScheduledTask,running:boolean):Promise<void>{
-    if(!await notificationManager.isNotificationEnabled())throw Error('notifications disabled');
+    if(!notificationEnabled(await notificationManager.isNotificationEnabled()))throw Error('disabled');
     const manager=this.context.resourceManager;
     const failed=task.history[0]?.status==='failed';
     const status=running?$r('app.string.scheduled_status_running'):failed?
       $r('app.string.scheduled_notification_failed_fallback'):$r('app.string.pang_schedule_result');
     const id=running?PROGRESS_ID:98100002+Math.floor(Math.random()*99999);
     const own=bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
+    if(!own.name?.trim())throw Error('NOTIFICATION_SERVICE');
     const agent=await wantAgent.getWantAgent({wants:[{bundleName:own.name,abilityName:'EntryAbility',uri:'harmonyagent://assistant',parameters:{openSchedules:true}}],
       operationType:wantAgent.OperationType.START_ABILITY,requestCode:id,wantAgentFlags:[wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]});
     const text=!running&&!failed&&task.history[0]?.summary?task.history[0].summary:manager.getStringSync(status.id);
     const face=await privateNotification(this.context,$r('app.string.route_scheduled_tasks'),task.name,text);
+    if(!agent||!face.title?.trim()||!face.text?.trim())throw Error('NOTIFICATION_SERVICE');
     await notificationManager.publish({id,notificationFlags:face.hideOnLock?{lockScreenEnabled:NOTIFICATION_FLAG_CLOSE}:undefined,
       notificationSlotType:running?notificationManager.SlotType.CONTENT_INFORMATION:notificationManager.SlotType.SERVICE_INFORMATION,
       content:{notificationContentType:notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,

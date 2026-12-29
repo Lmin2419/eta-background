@@ -119,10 +119,16 @@ export struct ShellPages {
         summary:!this.notificationKnown?$r('app.string.pang49_unknown_permission'):this.allowed?$r('app.string.background_notifications_enabled'):$r('app.string.background_notifications_disabled'),
         isEnabled:!this.pending,onAction:()=>{void this.manage();}})
   }
+  @Builder private microphonePurpose(){
+    Text($r('app.string.microphone_reason')).id('permission-microphone-purpose')
+      .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+      .fontColor($r('app.color.pang_text_secondary')).width('100%')
+  }
   @Builder private microphonePermission(){
       EtaArrowPreference({controlId:'permission-microphone',title:$r('app.string.pang49_microphone'),
         summary:this.micDeclined?$r('app.string.pang_task_mic_declined'):!this.micKnown?$r('app.string.pang49_unknown_permission'):
           this.microphone?$r('app.string.pang49_allowed'):$r('app.string.pang49_denied'),
+        hasBottom:!this.microphone&&!this.micDeclined,bottomAction:()=>{this.microphonePurpose()},
         isEnabled:!this.pending&&!this.microphone,onAction:()=>{void this.requestMic();}})
   }
   @Builder private disclosure(){
