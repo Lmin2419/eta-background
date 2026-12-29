@@ -514,3 +514,6 @@ desktop_card_phase_created
 desktop_card_phase_creating
 desktop_card_phase_removed
 desktop_card_phase_cancelled
+
+desktop_jobs_back
+desktop_goal_none

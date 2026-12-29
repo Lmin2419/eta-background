@@ -617,6 +617,10 @@
       "value": "Mark done"
     },
     {
+      "name": "desktop_goal_none",
+      "value": "Not set"
+    },
+    {
       "name": "desktop_goal_pause",
       "value": "Pause"
     },
@@ -683,6 +687,10 @@
     {
       "name": "desktop_job_stopping",
       "value": "Stopping"
+    },
+    {
+      "name": "desktop_jobs_back",
+      "value": "Back"
     },
     {
       "name": "desktop_jobs_empty",

@@ -797,6 +797,11 @@ export class DesktopClient {
   async permissions():Promise<void>{
     const selected=this.selected;
     if(!this.can('permissions'))return;
+    // Do not leave old choices actionable when a refreshed catalog fails.
+    if(this.state.controls.permissions.length){
+      this.state.controls={...this.state.controls,permissions:[]};
+      this.emit();
+    }
     const data=await this.call('permissions.catalog');
     if(!data||selected!==this.selected)return;
     const options=list(data.options).filter(o=>str(o.value)).map(o=>({value:str(o.value),name:str(o.name)||str(o.value),
