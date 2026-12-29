@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "pang_desktop_allow_notifications",
+      "value": "请在系统设置里允许 PANG 发送通知，再打开会话提醒。"
+    },
+    {
+      "name": "pang_desktop_sync_help",
+      "value": "在 PANG 运行时同步状态、审批和提醒。进入后台后连接可能暂停。关闭同步不会停止电脑上的插件。"
+    },
+    {
+      "name": "pang_desktop_link_style",
+      "value": "连接通知"
+    },
+    {
+      "name": "pang_desktop_link_quiet",
+      "value": "低优先级，不响铃、不弹横幅。"
+    },
+    {
+      "name": "pang_desktop_link_normal",
+      "value": "按系统的服务提醒设置显示。"
+    },
+    {
+      "name": "pang_desktop_link_status",
+      "value": "连接时在通知栏显示状态，点按可回到电脑任务。"
+    },
+    {
+      "name": "pang_desktop_link_alert",
+      "value": "使用系统服务提醒的声音和振动，关闭后静默提醒。"
+    },
+    {
+      "name": "pang_desktop_link_failure",
+      "value": "设置未保存，请检查存储空间后重试。"
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { cert } from '@kit.DeviceCertificateKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { http,socket } from '@kit.NetworkKit';
 import { DesktopAddress,DesktopCodec,DesktopTls } from '../core/pang/desktop/desktopSocket';
+import { DesktopNoticePort } from '../core/pang/desktop/desktopReminders';
 import { DesktopClient,DesktopPorts } from '../core/pang/desktop/desktopClient';
 
 class DesktopEncoding implements DesktopCodec {
@@ -99,6 +100,8 @@ class DesktopNetwork implements DesktopTls {
 }
 
 class DesktopPlatform implements DesktopPorts {
+  notices:DesktopNoticePort;
+  constructor(notices:DesktopNoticePort){this.notices=notices;}
   codec:DesktopCodec=new DesktopEncoding();
   uuid():string{return util.generateRandomUUID();}
   tls():DesktopTls{return new DesktopNetwork();}
@@ -133,4 +136,4 @@ class DesktopPlatform implements DesktopPorts {
   }
 }
 
-export function createDesktopClient():DesktopClient{return new DesktopClient(new DesktopPlatform());}
+export function createDesktopClient(notices:DesktopNoticePort):DesktopClient{return new DesktopClient(new DesktopPlatform(notices));}

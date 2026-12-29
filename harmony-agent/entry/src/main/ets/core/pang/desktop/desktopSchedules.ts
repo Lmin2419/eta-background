@@ -58,7 +58,7 @@ export function scheduleSection(items:DeskSchedule[],status:string):DeskSchedule
 }
 
 export interface ScheduleMoment {offset:number;text:string}
-export function scheduleMoment(stamp:string,locale:string,now=Date.now()):ScheduleMoment|null{
+export function scheduleMoment(stamp:string,locale:string,now=Date.now(),pattern?:string):ScheduleMoment|null{
   const at=new Date(stamp),today=new Date(now);
   if(!Number.isFinite(at.getTime()))return null;
   // Compare civil dates, not elapsed milliseconds. A day can cross a clock change.
@@ -66,6 +66,20 @@ export function scheduleMoment(stamp:string,locale:string,now=Date.now()):Schedu
     Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()))/86400000;
   const clock=pad(at.getHours())+':'+pad(at.getMinutes());
   if(Math.abs(offset)<=1)return {offset,text:clock};
+  // The Android bundles use M月d日 HH:mm and MMM d, HH:mm. Format the
+  // calendar fields individually so the device locale cannot reorder them.
+  if(pattern?.includes('HH:mm')){
+    const text=pattern.replace(/MMM|M|d|HH|mm/g,part=>{
+      switch(part){
+        case 'MMM':return new Intl.DateTimeFormat(locale,{month:'short'}).format(at);
+        case 'M':return String(at.getMonth()+1);
+        case 'd':return String(at.getDate());
+        case 'HH':return pad(at.getHours());
+        default:return pad(at.getMinutes());
+      }
+    });
+    return {offset,text};
+  }
   const date=new Intl.DateTimeFormat(locale,{month:'short',day:'numeric'}).format(at);
   return {offset,text:date+(locale.startsWith('en')?', ':' ')+clock};
 }
@@ -118,7 +132,7 @@ export function checkDraft(draft:DeskDraft,item?:DeskSchedule,reminders=false,
   const title=draft.title.trim(),prompt=draft.prompt.trim(),kind=draft.kind;
   if(!title)return bad('title');
   if(!prompt)return bad('prompt');
-  if((reminders||draft.target==='session')&&!draft.sessionId)return bad('session');
+  if((reminders||draft.target==='session')&&!draft.sessionId.trim())return bad('session');
   const original=scheduleDraft(item,reminders,now),fields:DeskFrame={};
   if(title!==item?.title)fields.title=title;
   if(prompt!==item?.prompt)fields.prompt=prompt;

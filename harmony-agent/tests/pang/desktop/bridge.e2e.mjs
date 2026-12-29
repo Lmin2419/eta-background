@@ -32,7 +32,7 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:'+host,
     '-keyout',dir+'/key','-out',dir+'/cert'],{stdio:'ignore'});
   const cert=readFileSync(dir+'/cert'),pin=spki(new X509Certificate(cert));
-  const prompts=[],subscriptions=[],marks=[],queueActions=[];
+  const prompts=[],subscriptions=[],marks=[],queueActions=[],branches=[];
   const inbox={'next-turn':[],'next-step':[]};
   let projectionSeq=10;
   const projectInbox=()=>bridge.onProjectionChanged('s1',[{key:'inbox',val:inbox}],++projectionSeq);
@@ -54,9 +54,14 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   let emit=()=>{},reconnected=false;
   const fixture=serviceFixture(png);
   const backlog=[];
+  const created=[];
+  const agentPresets={remoteExportList:async()=>({presets:[
+    {id:'standard',name:'standard',isDefault:true},{id:'ptc',name:'ptc'},{id:'lab',name:'Lab',broken:'missing plugin'}
+  ]})};
   const controller={
     list:async()=>({items:[{sessionId:'s1',updatedAt:10,running:false,blank:false,projections:{kind:'cached',asOfSeq:1,values:{title:'Example'}}}]}),
-    create:async()=>({sessionId:'s2'}),
+    create:async request=>{created.push(request);return {sessionId:'s2'};},
+    fork:async request=>{branches.push(request);return {sessionId:'new-branch'};},
     search:async({query})=>({items:query==='example'?[{sessionId:'s1',snippet:'matched'}]:[]}),
     events:async({beforeSeq})=>({records:beforeSeq===undefined?fixture.events:[tool,result].filter(event=>event.seq<beforeSeq).map(event=>({type:'event',event}))}),
     prompt:async request=>{
@@ -94,7 +99,7 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   };
   let bridge,stopReading,server,peer,writes=0,saved='',localAddress=host;
   async function launch(activeToken){
-    bridge=new Bridge({controller,logger,version:'test',sessionStatus,attachments,...fixture.services});
+    bridge=new Bridge({agentPresets,controller,logger,version:'test',sessionStatus,attachments,...fixture.services});
     stopReading=bridge.startReadingFeed(sessionStatus);
     server=await startServer({bridge,token:activeToken,host,port:0,logger});
   }
@@ -123,6 +128,10 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
         write:async b=>{writes++;socket.write(b);},close:()=>socket?.destroy()
       };
     }};
+  let options='';
+  const indications=[];
+  ports.notices={read:async()=>options,write:async raw=>{options=raw;},log:()=>{},request:async()=>true,show:async()=>{},
+    connection:async(online,quiet,refresh)=>{if(!refresh)indications.push([online,quiet]);}};
   let client=new DesktopClient(ports);
   t.after(async()=>{client.stop();peer?.destroy();proxy.close();await shutdown();});
   const code='pxp://'+host+':'+proxy.address().port+'?token='+token+'&pin=';
@@ -197,6 +206,21 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   await client.answer(client.snapshot().approvals[0].id,false);
   assert.equal(await denied,'rejected');
   await until(()=>!client.snapshot().approvals.length);
+  const request={agent:{id:'s1',session:{id:'s1'}},wait:{callId:'c1',timed:true},questions:[
+    {id:'fmt',question:'Format?',options:[{label:'PDF'},{label:'Markdown'}]},
+    {id:'parts',question:'Parts?',options:[{label:'done'},{label:'next'}],multiSelect:true}]};
+  const questions=bridge.requestQuestion(request,()=>new Promise((_,reject)=>{
+    request.signal.addEventListener('abort',()=>reject(Error('answered on device')),{once:true});
+  }));
+  await until(()=>client.snapshot().questions.length===1);
+  assert.equal(client.pendingActionCount(),1);
+  const current=client.snapshot().questions[0];
+  const answers=[{id:'fmt',selected:['Markdown']},{id:'parts',selected:['done','next'],custom:'risks'}];
+  assert.equal(await client.answerQuestion({...current,sessionId:'s2'},answers),'closed');
+  assert.equal(await client.answerQuestion(current,answers),'sent');
+  assert.deepEqual(await questions,{answers});
+  await until(()=>client.pendingActionCount()===0);
+  assert.equal(await client.answerQuestion(current,answers),'closed');
   await fixture.verify(client,until);
   reconnected=true;peer.destroy();
   await until(()=>subscriptions.length===2&&client.snapshot().online);
@@ -205,6 +229,18 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   assert.deepEqual(client.snapshot().items.map(item=>item.seq),[4,5,6]);
   assert.equal(prompts.length,1);
   assert.equal(await client.create(),'s2');
+  const presets=await client.agentPresets();
+  assert.deepEqual(presets.map(p=>[p.id,p.broken]),[['standard',null],['ptc',null],['lab','missing plugin']]);
+  assert.equal(await client.create('','lab'),'');
+  assert.equal(await client.create('','missing'),'');
+  assert.equal(await client.create('','ptc'),'s2');
+  assert.equal(created.length,2);
+  assert.equal(created[1].agentPreset,'ptc');
+  assert.equal(await client.fork(9999),'');
+  assert.equal(await client.fork(),'new-branch');
+  assert.deepEqual(branches,[{sessionId:'s1'}]);
+  assert.deepEqual(await client.childrenOfSession(),[]);
+  assert.equal((await client.transcript()).some(item=>item.text==='Hello!'),true);
   assert.equal(await client.send('switch network'),false);
   await until(()=>subscriptions.length===3&&client.snapshot().loaded);
   assert.equal(peer.remoteAddress,'127.0.0.2');
@@ -216,11 +252,36 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   await until(()=>subscriptions.length===4&&client.snapshot().loaded);
   assert.deepEqual(client.snapshot().items.map(item=>item.seq),[4,5,6,7,8]);
   assert.equal(client.snapshot().items.at(-1).text,'back online');
+  for(const [seq,op,fields] of [[9,'run-start',{name:'Analyze'}],[10,'agent-start',{seq:2,label:'Review',phase:'check'}],
+    [11,'agent-end',{seq:2,outcome:'completed'}],[12,'run-end',{stopReason:'completed'}]]){
+    emit({type:'event',event:{type:'tool-workflow/'+op,seq,time:seq,data:{runId:'review',...fields}}});
+  }
+  await until(()=>client.snapshot().items.find(row=>row.seq===9)?.workflow?.state==='completed');
+  const workflow=client.snapshot().items.find(row=>row.seq===9).workflow;
+  assert.equal(workflow.name,'Analyze');
+  assert.deepEqual(workflow.phases[0].summary,[{state:'completed',count:1}]);
   assert.equal(prompts.length,2);
   client.stop();
   client=new DesktopClient(ports);
   client.observe(()=>{});
   await until(()=>client.snapshot().rows.length===1);
+  assert.equal(client.snapshot().server.version,'test');
+  assert.equal(client.snapshot().server.runtime,'node');
+  assert.ok(Array.isArray(client.snapshot().server.api));
+  assert.equal(await client.linkOption('quiet',false),'saved');
+  await until(()=>indications.at(-1)?.[1]===false);
+  assert.equal(await client.linkOption('enabled',false),'saved');
+  assert.equal(client.online,false);assert.ok(saved);
+  await until(()=>indications.at(-1)?.[0]===false);
+  const beforeDisabled=writes;
+  client=new DesktopClient(ports);client.restoreSavedLink();
+  await until(()=>!!client.snapshot().address&&!client.snapshot().loading);
+  assert.equal(client.snapshot().prefs.enabled,false);
+  assert.equal(client.snapshot().prefs.quiet,false);
+  assert.equal(client.online,false);assert.equal(writes,beforeDisabled);
+  assert.equal(await client.linkOption('enabled',true),'saved');
+  await until(()=>client.snapshot().online&&client.snapshot().rows.length===1);
+  assert.deepEqual(indications.at(-1),[true,false]);
   client.stop();
   await shutdown();
   await launch('rotated-fixture');
@@ -241,5 +302,13 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   await verifyModels({ports,code:code+pin,until,controller,values:fixture.values,
     project:(sessionId,val)=>bridge.onProjectionChanged(sessionId,[{key:'modelSelection',val}],++projectionSeq)});
   assert.equal(prompts.length,2);
+  assert.equal(saved,'');
+  client=new DesktopClient(ports);
+  assert.ok(await client.pair(code+pin));
+  await until(()=>client.snapshot().online);
+  client.select('s1');await until(()=>client.snapshot().loaded);
+  assert.ok(await client.send('with file',[],[{name:'notes.txt',data:'dGVzdA=='}]));
+  assert.deepEqual(prompts[2].content[1],{type:'file',receiptId:'receipt-notes'});
+  assert.equal(await client.pair(''),true);
   assert.equal(saved,'');
 });

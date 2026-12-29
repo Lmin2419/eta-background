@@ -19,12 +19,20 @@ export function serviceFixture(png){
     return goal;
   }
   const services={
+    fileUploads:{async upload(target,file){
+      assert.equal(target,agent);assert.equal(file.name,'notes.txt');assert.equal(file.data,'dGVzdA==');
+      return {receiptId:'receipt-notes'};
+    }},
+    fileReferences:{async list(target,query,signal){
+      assert.equal(target,agent);assert.equal(query,'doc');assert.ok(signal instanceof AbortSignal);
+      return [{path:'docs/my notes.md',kind:'file',body:'hidden'},{path:'docs',kind:'directory'}];
+    }},
     agentOf:id=>id===agent.id?agent:undefined,
     permissionPresets:{
       catalog:()=>({options:[{value:'read-only',name:'Read'},{value:'full-access',name:'Full'}]}),
       setPreset:request=>{presetChanges.push(request);return {currentValue:request.preset};}
     },
-    commands:{execute:async(target,line)=>{
+    commands:{list:target=>{assert.equal(target,agent);return [{name:'compact'}];},execute:async(target,line)=>{
       assert.equal(target,agent);
       commands.push(line);
       return {result:{kind:'success',text:'fixture '+line}};
@@ -90,6 +98,9 @@ export function serviceFixture(png){
   ].map(([type,time,data],seq)=>({type:'event',event:{type,time,data,seq}}));
   async function verify(client,until){
     const controls=()=>client.snapshot().controls;
+    assert.deepEqual(await client.completeFiles('s1',' doc '),[
+      {path:'docs/my notes.md',directory:false},{path:'docs',directory:true}]);
+    assert.equal(await client.completeFiles('other','doc'),null);
     await client.permissions();
     assert.equal(await client.permission('full-access'),false);
     assert.equal(await client.permission('read-only'),true);
@@ -99,6 +110,12 @@ export function serviceFixture(png){
     assert.equal(controls().plan,true);
     await client.plan(false);
     assert.deepEqual(commands,['/plan','/plan off']);
+    await until(()=>client.snapshot().compact);
+    assert.equal(await client.compactSession(),true);
+    assert.deepEqual(commands,['/plan','/plan off','/compact']);
+    assert.deepEqual(client.snapshot().commands.map(c=>c.name),['compact']);
+    assert.equal(await client.send('/compact '),true);
+    assert.deepEqual(commands,['/plan','/plan off','/compact','/compact']);
     assert.equal(controls().plan,false);
     assert.equal(await client.goal('create','First'),true);
     assert.equal(await client.goal('pause'),true);
