@@ -27,7 +27,8 @@ export struct StatusRing {
     return $r('app.color.pang_text_tertiary');
   }
   private sweep():LinearGradient{
-    const honey=this.colors[0]||'#F6C177',rose=this.colors[2]||'#E2739F';
+    const honey:ResourceColor=this.colors[0]||$r('app.color.pang_glow_honey');
+    const rose:ResourceColor=this.colors[2]||$r('app.color.pang_glow_rose');
     return new LinearGradient([{color:Color.Transparent,offset:0},
       {color:this.dark?rose:honey,offset:0.52},{color:this.dark?honey:rose,offset:1}]);
   }
