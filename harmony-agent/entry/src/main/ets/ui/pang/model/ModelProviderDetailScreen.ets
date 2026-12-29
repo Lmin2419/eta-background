@@ -188,13 +188,13 @@ export struct ModelProviderDetailScreen {
         Text($r('app.string.page_configuration_d7d7ce')).fontSize(F.Body1)
           .fontColor(this.state.editor.tab==='config'?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
       }.layoutWeight(1).backgroundColor(this.state.editor.tab==='config'?$r('app.color.miuix_surface'):$r('app.color.eta_transparent'))
-        .height(S.Dp48).id('provider-config-tab').onClick(()=>this.controller?.editor.tab('config'))
+        .constraintSize({minHeight:S.Dp40}).padding({top:S.Dp4,bottom:S.Dp4}).id('provider-config-tab').onClick(()=>this.controller?.editor.tab('config'))
       Button({type:ButtonType.Capsule}){
         Text($r('app.string.page_model_98fd0c')).fontSize(F.Body1)
           .fontColor(this.state.editor.tab==='models'?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
       }.layoutWeight(1).backgroundColor(this.state.editor.tab==='models'?$r('app.color.miuix_surface'):$r('app.color.eta_transparent'))
-        .height(S.Dp48).id('provider-models-tab').onClick(()=>this.controller?.editor.tab('models'))
-    }.width('100%').borderRadius(S.Dp24).padding(S.Dp3).backgroundColor($r('app.color.miuix_secondary'))
+        .constraintSize({minHeight:S.Dp40}).padding({top:S.Dp4,bottom:S.Dp4}).id('provider-models-tab').onClick(()=>this.controller?.editor.tab('models'))
+    }.width('100%').borderRadius(S.Dp24).padding(S.Dp2).backgroundColor($r('app.color.miuix_secondary'))
   }
   @Builder private saveNew(){
     if(!this.state.editor.draft.id&&this.state.editor.outcome!=='missing'){
