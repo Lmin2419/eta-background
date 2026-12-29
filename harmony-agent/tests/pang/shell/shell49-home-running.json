@@ -1,6 +1,7 @@
 {"name":"shell49-home-running","page":"pages/FoundationPreview","screen":{"width":822,"height":1792,"density":320,"color":"light"},"steps":[
   {"waitFor":{"id":"eta-composer"},"timeout":18},
   {"expectMissing":{"id":"home-running-strip"}},
+  {"expectMissing":{"id":"pang-glow-edge"}},
   {"dump":"Home49"},
   {"tap":{"id":"eta-composer"},"expectChange":false},
   {"type":"running-strip-49"},
@@ -15,6 +16,7 @@
   {"expect":{"contains":"running-strip-49","within":{"id":"home-running-strip"}}},
   {"expect":{"contains":"Collecting sources","within":{"id":"home-running-strip"}}},
   {"expect":{"id":"hub-badge-tasks","text":"1"}},
+  {"waitFor":{"id":"pang-glow-edge"},"timeout":10},
   {"dump":"HomeRunning"},
   {"tap":{"id":"pang-local-task-capsule","within":{"id":"home-running-strip"}},"settle":1.1},
   {"waitFor":{"id":"pang-tasks-tab-running"},"timeout":12},

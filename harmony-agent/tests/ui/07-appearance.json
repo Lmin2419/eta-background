@@ -68,6 +68,27 @@
     },
     {
       "waitFor": {
+        "id": "appearance-accent"
+      },
+      "timeout": 10
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.43,
+        "duration": 0.45
+      },
+      "settle": 1.2,
+      "only": "preview"
+    },
+    {
+      "scrollTo": {
+        "id": "pang-appearance-theme"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
         "text": "主题模式"
       },
       "timeout": 10

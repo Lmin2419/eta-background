@@ -1,12 +1,44 @@
 {
   "string": [
     {
+      "name": "appearance_runtime_glow_shape_edge",
+      "value": "Full Border"
+    },
+    {
+      "name": "appearance_runtime_glow_shape_top",
+      "value": "Top Strip"
+    },
+    {
       "name": "command_skill_draft",
       "value": "Use the skill “%1$s” to "
     },
     {
       "name": "fold37_recent",
       "value": "Recent conversations"
+    },
+    {
+      "name": "run_indicators_desktop_glow_summary",
+      "value": "Lights up while a task runs on your computer"
+    },
+    {
+      "name": "run_indicators_desktop_group",
+      "value": "While a computer task runs"
+    },
+    {
+      "name": "run_indicators_desktop_off",
+      "value": "Turn on computer sync in Settings › Computer first"
+    },
+    {
+      "name": "run_indicators_glow",
+      "value": "Screen Glow"
+    },
+    {
+      "name": "run_indicators_glow_off",
+      "value": "Off"
+    },
+    {
+      "name": "run_indicators_phone_group",
+      "value": "While a phone task runs"
     }
   ]
 }
