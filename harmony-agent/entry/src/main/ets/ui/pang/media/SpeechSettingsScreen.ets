@@ -4,6 +4,7 @@ import { FoundationController } from '../../../core/foundation/controller';
 import { SpeechEngine, CloudAccount, cloudReady } from '../../../core/speech/cloudSpeech';
 import { AsrConnections, AsrConnection, isProviderEngine, asrDefaults, speechRoot, changeConnection, connectionFor } from '../../../core/speech/providerAsr';
 import { TtsConnection, TtsConnections, TtsEngine, ttsDefaults, ttsSpeed, ttsStyle, validTts, changeTts } from '../../../core/speech/providerTts';
+import { SpeechAccountVoiceSheet } from './SpeechAccountVoiceSheet';
 import { SpeechField } from './SpeechOssScreen';
 import { EtaOverlayDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { speechSpeedChoices, speechSpeedLabel } from '../../../core/speech/voicePreferences';
@@ -390,6 +391,11 @@ export struct SpeechSettingsScreen {
     Column(){
       SpeechField({controlId:'speech-tts-voice',label:$r('app.string.speech_voice_id'),value:this.speechConfig().voice,
         change:(value:string)=>{this.modifySpeaker((draft:TtsConnection)=>{draft.voice=value;});}}).padding(S.Dp16)
+      if(this.speaker==='gemini'||this.speaker==='minimax'){
+        SpeechAccountVoiceSheet({provider:this.speaker,config:this.speechConfig(),loader:this.controller?.ports.cloudSpeech?.voiceLoader,
+          report:(code:string)=>this.controller?.log('http','speech.tts.listVoices',this.speaker+' '+code),
+          onSelect:(id:string)=>{this.modifySpeaker((draft:TtsConnection)=>{draft.voice=id;});}})
+      }
       if(ttsSpeed(this.speaker)){
         EtaOverlayDropdownPreference({controlId:'speech-tts-speed',title:$r('app.string.speech_speed'),
           items:this.cloudRates().map((speed:number):EtaDropdownItem=>new EtaDropdownItem(String(speed),speechSpeedLabel(speed))),

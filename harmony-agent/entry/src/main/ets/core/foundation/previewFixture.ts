@@ -6,6 +6,7 @@ import { CommunityCatalogRepository } from '../eta/communityCatalog';
 import { LocalMcp } from '../pang/tools/localMcp';
 import { WorkspaceFiles } from '../pang/tools/workspaceFiles';
 import { Subagents } from '../pang/tools/subagents';
+import { previewAccountVoices } from './previewVoices';
 import {CloudSpeechStore} from '../speech/cloudSpeech';
 import {VoicePreferencesRepository} from '../speech/voicePreferences';
 import { UserSkills } from '../pang/tools/userSkills';
@@ -214,7 +215,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     put:async(alias:string,value:string)=>{speechEntries.set(alias,value);},
     get:async(alias:string)=>speechEntries.get(alias)||'',
     remove:async(alias:string)=>{speechEntries.delete(alias);}
-  },()=>String(++nextSpeechEntry),profiles);
+  },()=>String(++nextSpeechEntry),profiles,previewAccountVoices);
   let scheduleNotifications=false;
   const previewProjectUri='file://docs/Projects/Garden';
   const projectGrants=new Set<string>();

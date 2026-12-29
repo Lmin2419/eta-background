@@ -40,7 +40,7 @@ export function cloudReady(engine:SpeechEngine,account:CloudAccount):boolean{
  * the replacement ASSET entry before removing the previous one. */
 export class CloudSpeechStore {
   private tail:Promise<void>=Promise.resolve();
-  constructor(private pointer:ConversationStorage,private secrets:SecretStorage,private uuid:()=>string,private profiles?:ProfileRepository){}
+  constructor(private pointer:ConversationStorage,private secrets:SecretStorage,private uuid:()=>string,private profiles?:ProfileRepository,readonly voiceLoader?:import('./accountVoices').VoiceLoader){}
   /** The native ASSET store accepts at most 1024 bytes per item. Publish
    * the manifest last, so a failed write never shadows the old alias. */
   private async writeAsset(name:string,value:string):Promise<void>{

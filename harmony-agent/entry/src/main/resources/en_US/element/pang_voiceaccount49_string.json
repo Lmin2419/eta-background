@@ -1,0 +1,96 @@
+{
+  "string": [
+    {
+      "name": "speech_account_voice_cat_all",
+      "value": "All"
+    },
+    {
+      "name": "speech_account_voice_cat_cloned",
+      "value": "Cloned"
+    },
+    {
+      "name": "speech_account_voice_cat_designed",
+      "value": "Designed"
+    },
+    {
+      "name": "speech_account_voice_cat_other",
+      "value": "Other"
+    },
+    {
+      "name": "speech_account_voice_cat_system",
+      "value": "System"
+    },
+    {
+      "name": "speech_account_voice_selected",
+      "value": "Selected"
+    },
+    {
+      "name": "speech_account_voices_action",
+      "value": "Fetch account voices"
+    },
+    {
+      "name": "speech_account_voices_empty",
+      "value": "No available voices returned by this account"
+    },
+    {
+      "name": "speech_account_voices_no_match",
+      "value": "No matching voices"
+    },
+    {
+      "name": "speech_account_voices_refresh",
+      "value": "Refresh"
+    },
+    {
+      "name": "speech_account_voices_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "speech_account_voices_search_hint",
+      "value": "Search voice name or ID"
+    },
+    {
+      "name": "speech_account_voices_summary",
+      "value": "Browse cloned, designed, and system voices under your API Key"
+    },
+    {
+      "name": "speech_account_voices_title",
+      "value": "Account voices"
+    },
+    {
+      "name": "voice_i18n_account_voices_unsupported",
+      "value": "The selected speech service does not support fetching account voices"
+    },
+    {
+      "name": "voice_i18n_field_gemini_tts_api_key",
+      "value": "Gemini TTS API Key"
+    },
+    {
+      "name": "voice_i18n_field_minimax_tts_api_key",
+      "value": "MiniMax TTS API Key"
+    },
+    {
+      "name": "voice_i18n_http_auth_failed",
+      "value": "Speech service authentication failed. Check your credentials and permissions."
+    },
+    {
+      "name": "voice_i18n_http_rate_limited",
+      "value": "Too many requests to the speech service. Please try again later."
+    },
+    {
+      "name": "voice_i18n_http_request_failed",
+      "value": "Speech service request failed (HTTP %1$d)"
+    },
+    {
+      "name": "voice_i18n_network_unavailable",
+      "value": "Unable to connect to the speech service. Check your network."
+    },
+    {
+      "name": "voice_i18n_service_timeout",
+      "value": "Speech service timed out. Please try again."
+    },
+    {
+      "name": "voice_i18n_service_unreadable_data",
+      "value": "The speech service returned unreadable data"
+    }
+  ]
+}

@@ -30,5 +30,9 @@
   {
     "file": "media49-tts-providers-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-account-voices-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

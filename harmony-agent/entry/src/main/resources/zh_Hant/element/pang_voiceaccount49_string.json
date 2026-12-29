@@ -1,0 +1,96 @@
+{
+  "string": [
+    {
+      "name": "speech_account_voice_cat_all",
+      "value": "全部"
+    },
+    {
+      "name": "speech_account_voice_cat_cloned",
+      "value": "聲音複刻"
+    },
+    {
+      "name": "speech_account_voice_cat_designed",
+      "value": "音色設計"
+    },
+    {
+      "name": "speech_account_voice_cat_other",
+      "value": "其他"
+    },
+    {
+      "name": "speech_account_voice_cat_system",
+      "value": "系統音色"
+    },
+    {
+      "name": "speech_account_voice_selected",
+      "value": "已選"
+    },
+    {
+      "name": "speech_account_voices_action",
+      "value": "從帳號取得音色"
+    },
+    {
+      "name": "speech_account_voices_empty",
+      "value": "目前帳號未傳回可用音色"
+    },
+    {
+      "name": "speech_account_voices_no_match",
+      "value": "沒有相符的音色"
+    },
+    {
+      "name": "speech_account_voices_refresh",
+      "value": "重新整理"
+    },
+    {
+      "name": "speech_account_voices_retry",
+      "value": "重試"
+    },
+    {
+      "name": "speech_account_voices_search_hint",
+      "value": "搜尋音色名稱或 ID"
+    },
+    {
+      "name": "speech_account_voices_summary",
+      "value": "取得目前 API Key 下的複刻、設計與系統音色"
+    },
+    {
+      "name": "speech_account_voices_title",
+      "value": "帳號可用音色"
+    },
+    {
+      "name": "voice_i18n_account_voices_unsupported",
+      "value": "目前語音服務不支援線上取得帳號音色"
+    },
+    {
+      "name": "voice_i18n_field_gemini_tts_api_key",
+      "value": "Gemini 播報 API Key"
+    },
+    {
+      "name": "voice_i18n_field_minimax_tts_api_key",
+      "value": "MiniMax 播報 API Key"
+    },
+    {
+      "name": "voice_i18n_http_auth_failed",
+      "value": "語音服務驗證失敗，請檢查憑據與服務權限"
+    },
+    {
+      "name": "voice_i18n_http_rate_limited",
+      "value": "語音服務請求過於頻繁，請稍後重試"
+    },
+    {
+      "name": "voice_i18n_http_request_failed",
+      "value": "語音服務請求失敗（HTTP %1$d）"
+    },
+    {
+      "name": "voice_i18n_network_unavailable",
+      "value": "無法連線語音服務，請檢查網路"
+    },
+    {
+      "name": "voice_i18n_service_timeout",
+      "value": "語音服務回應逾時，請重試"
+    },
+    {
+      "name": "voice_i18n_service_unreadable_data",
+      "value": "語音服務傳回了無法處理的資料"
+    }
+  ]
+}

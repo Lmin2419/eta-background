@@ -1,0 +1,96 @@
+{
+  "string": [
+    {
+      "name": "speech_account_voice_cat_all",
+      "value": "全部"
+    },
+    {
+      "name": "speech_account_voice_cat_cloned",
+      "value": "声音复刻"
+    },
+    {
+      "name": "speech_account_voice_cat_designed",
+      "value": "音色设计"
+    },
+    {
+      "name": "speech_account_voice_cat_other",
+      "value": "其他"
+    },
+    {
+      "name": "speech_account_voice_cat_system",
+      "value": "系统音色"
+    },
+    {
+      "name": "speech_account_voice_selected",
+      "value": "已选"
+    },
+    {
+      "name": "speech_account_voices_action",
+      "value": "从账号获取音色"
+    },
+    {
+      "name": "speech_account_voices_empty",
+      "value": "当前账号未返回可用音色"
+    },
+    {
+      "name": "speech_account_voices_no_match",
+      "value": "没有匹配的音色"
+    },
+    {
+      "name": "speech_account_voices_refresh",
+      "value": "刷新"
+    },
+    {
+      "name": "speech_account_voices_retry",
+      "value": "重试"
+    },
+    {
+      "name": "speech_account_voices_search_hint",
+      "value": "搜索音色名称或 ID"
+    },
+    {
+      "name": "speech_account_voices_summary",
+      "value": "拉取当前 API Key 下的复刻、设计与系统音色"
+    },
+    {
+      "name": "speech_account_voices_title",
+      "value": "账号可用音色"
+    },
+    {
+      "name": "voice_i18n_account_voices_unsupported",
+      "value": "当前语音服务不支持在线拉取账号音色"
+    },
+    {
+      "name": "voice_i18n_field_gemini_tts_api_key",
+      "value": "Gemini 播报 API Key"
+    },
+    {
+      "name": "voice_i18n_field_minimax_tts_api_key",
+      "value": "MiniMax 播报 API Key"
+    },
+    {
+      "name": "voice_i18n_http_auth_failed",
+      "value": "语音服务认证失败，请检查凭据和服务权限"
+    },
+    {
+      "name": "voice_i18n_http_rate_limited",
+      "value": "语音服务请求过于频繁，请稍后重试"
+    },
+    {
+      "name": "voice_i18n_http_request_failed",
+      "value": "语音服务请求失败（HTTP %1$d）"
+    },
+    {
+      "name": "voice_i18n_network_unavailable",
+      "value": "无法连接语音服务，请检查网络"
+    },
+    {
+      "name": "voice_i18n_service_timeout",
+      "value": "语音服务响应超时，请重试"
+    },
+    {
+      "name": "voice_i18n_service_unreadable_data",
+      "value": "语音服务返回了无法处理的数据"
+    }
+  ]
+}
