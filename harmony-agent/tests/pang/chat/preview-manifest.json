@@ -170,5 +170,9 @@
   {
     "file": "99-pang-home-answer-menu.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-title-picker.json",
+    "page": "pages/FoundationPreview"
   }
 ]

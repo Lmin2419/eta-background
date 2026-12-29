@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/ConversationTitleSettingsScreen.kt
 // @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import {SubagentModelPickerContent} from './SubagentModelPickerContent';
 import {FoundationController,ShellState,emptyShellState} from '../../../core/foundation/controller';
 import {AuxiliaryModel,auxiliaryModels} from '../../../core/pang/chat/conversationTitle';
 import {foundationReasoningChoices} from '../../../core/eta/foundationReasoningConfig';
@@ -7,7 +8,7 @@ import {ReasoningEffort} from '../../../core/eta/protocol/providerTypes';
 import {EtaComponentSizes as S,MiuixFontSizes as F} from '../../../core/eta/tokens';
 import {MiuixScaffoldPage} from '../../eta/components/MiuixScaffoldPage';
 import {EtaPreferenceGroup,EtaPreferenceGroupTitle,EtaPreferenceDivider} from '../../eta/components/EtaPreferenceStyle';
-import {EtaSwitchPreference,EtaRadioButtonPreference} from '../../eta/components/EtaSelectionPreferences';
+import {EtaSwitchPreference} from '../../eta/components/EtaSelectionPreferences';
 import {EtaArrowPreference} from '../../eta/components/EtaPreferenceRow';
 
 @Component
@@ -66,14 +67,10 @@ export struct AuxiliaryModelPicker {
   @Builder private picker(){
     Column(){
       Text(this.modelTitle).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).padding(S.Dp16)
-      Scroll(){Column(){
-        EtaRadioButtonPreference({title:$r('app.string.conversation_title_settings_follow_conversation'),summary:this.follow(),
-          selected:!this.selected(),onAction:()=>this.choose('')})
-        ForEach(this.choices(),(item:AuxiliaryModel)=>{
-          EtaRadioButtonPreference({title:item.model,summary:item.provider,selected:item.key===this.modelKey,onAction:()=>this.choose(item.key)})
-        },(item:AuxiliaryModel)=>JSON.stringify([item.key,item.provider,this.modelKey]))
-      }.width('100%').padding({bottom:S.Dp24})}.width('100%').layoutWeight(1).align(Alignment.Top)
-    }.width('100%').height('100%')
+      SubagentModelPickerContent({profiles:this.state.providers,modelKey:this.modelKey,primaryModel:this.state.chat.model,
+        primaryProvider:this.state.chat.provider,inheritLabel:$r('app.string.conversation_title_settings_follow_conversation'),
+        onSelect:(key:string)=>this.choose(key)})
+    }.width('100%')
   }
   @Builder private efforts(){
     Menu(){
@@ -87,7 +84,7 @@ export struct AuxiliaryModelPicker {
     Column(){
       EtaArrowPreference({controlId:'aux-model',title:this.modelTitle,summary:this.modelSummary(),
         isEnabled:this.isEnabled,onAction:()=>{this.sheet=true;}})
-        .bindSheet($$this.sheet,this.picker,{height:'78%',showClose:false,backgroundColor:$r('app.color.miuix_surface')})
+        .bindSheet($$this.sheet,this.picker,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface')})
       EtaPreferenceDivider({hasLeading:false})
       EtaArrowPreference({controlId:'aux-effort',title:$r('app.string.conversation_title_settings_reasoning_effort'),
         summary:this.effortSummary(),isEnabled:this.isEnabled&&(!this.customEffortOnly||!!this.selected())&&this.options(this.modelKey).length>0,onAction:()=>{this.menu=true;}})

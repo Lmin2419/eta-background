@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "subagent_search_models",
+      "value": "Search models or providers"
+    },
+    {
+      "name": "subagent_settings_follow_primary_current",
+      "value": "Current: %1$s"
+    },
+    {
+      "name": "subagent_settings_follow_primary_hint",
+      "value": "Uses the active conversation’s main model by default"
+    }
+  ]
+}
