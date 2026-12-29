@@ -53,6 +53,10 @@
       "value": "管理"
     },
     {
+      "name": "common_tasks_missing",
+      "value": "此任务已不可用，请到“常用任务”检查或重新添加快捷方式。"
+    },
+    {
       "name": "common_tasks_name",
       "value": "任务名称"
     },

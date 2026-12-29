@@ -1,7 +1,7 @@
 // Ported from ui/screens/tasks/CommonTasksScreen.kt and TaskParameterDialog.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
-import { SavedTask,TaskTemplate,SavedTaskSnapshot,emptySavedTasks,savedTaskLimit,savedTaskNameLength,
+import { SavedTaskLink,SavedTask,TaskTemplate,SavedTaskSnapshot,emptySavedTasks,savedTaskLimit,savedTaskNameLength,
   savedTaskInstructionLength,blankTemplate,validTemplate,renderTemplate } from '../../../core/pang/tasks/savedTasks';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
@@ -32,14 +32,22 @@ export struct SavedTaskList {
   @State private issue:ResourceStr='';
   private dialog?:CustomDialogController;
   private unsubscribe?:()=>void;
+  private readonly link=new SavedTaskLink();
+  private mounted:boolean=false;
+  private resolveLink():void{
+    if(!this.mounted)return;
+    const row=this.link.resolve(this.target,this.view);
+    if(row)this.edit(row);
+    else if(row===null)this.issue=$r('app.string.common_tasks_missing');
+  }
   aboutToAppear():void{
     const repo=this.controller?.ports.savedTasks;
     if(!repo)return;
-    this.unsubscribe=repo.observe(()=>{this.view=repo.snapshot();});
+    this.unsubscribe=repo.observe(()=>{this.view=repo.snapshot();this.resolveLink();});
     if(!this.view.failed&&!this.view.loaded)void repo.load();
   }
   aboutToDisappear():void{
-    this.dialog?.close();this.unsubscribe?.();this.unsubscribe=undefined;
+    this.mounted=false;this.dialog?.close();this.unsubscribe?.();this.unsubscribe=undefined;
   }
   private template():TaskTemplate{return {name:this.name,instruction:this.instruction,parameterized:this.ask};}
   private edit(row?:SavedTask,copy:boolean=false):void{
@@ -198,11 +206,6 @@ export struct SavedTaskList {
       .bindSheet(this.editor||this.parameters,this.form,{height:SheetSize.FIT_CONTENT,
         title:{title:this.parameters?$r('app.string.common_tasks_run'):this.saved?$r('app.string.common_tasks_edit'):$r('app.string.common_tasks_create')},
         onDisappear:()=>{this.parameters=false;this.editor=false;this.issue='';}})
-      .onAppear(()=>{
-        if(this.target){
-          const row=this.view.items.find(item=>item.id===this.target);
-          if(row)this.edit(row);else this.issue=$r('app.string.common_tasks_conflict');
-        }
-      })
+      .onAppear(()=>{this.mounted=true;this.resolveLink();})
   }
 }

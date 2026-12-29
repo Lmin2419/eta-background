@@ -34,14 +34,14 @@ test('a cold compose shortcut and tasks card use ordinary home navigation and pr
   assert.ok(await controller.launchFromDesktop('voice',''));
   assert.equal(controller.snapshot().linePages.at(-1)?.name,'SpeechSettings');
 });
-test('only the two static shortcuts and the two in-card routes can resolve',()=>{
-  for(const value of ['new_chat','voice','recent','tasks'])assert.equal(launcherIntent(value),value);
+test('only the three static shortcuts and the two in-card routes can resolve',()=>{
+  for(const value of ['new_chat','voice','common_tasks','recent','tasks'])assert.equal(launcherIntent(value),value);
   for(const value of ['send','stop','auto','',{},null,undefined])assert.equal(launcherIntent(value),undefined);
   const read=(file:string)=>readFileSync(new URL('../../../entry/src/main/'+file,import.meta.url),'utf8');
   const module=JSON.parse(read('module.json5')).module;
   assert.ok(module.abilities[0].metadata.some((entry:{name:string})=>entry.name==='ohos.ability.shortcuts'));
   const shortcuts=JSON.parse(read('resources/base/profile/shortcuts.json')).shortcuts;
-  assert.deepEqual(shortcuts.map((s:{shortcutId:string})=>s.shortcutId),['new_chat','voice']);
+  assert.deepEqual(shortcuts.map((s:{shortcutId:string})=>s.shortcutId),['new_chat','voice','common_tasks']);
   for(const shortcut of shortcuts){
     assert.equal(shortcut.wants[0].abilityName,module.mainElement);
     assert.equal(shortcut.wants[0].parameters.pangLaunch,shortcut.shortcutId);

@@ -53,6 +53,10 @@
       "value": "Manage"
     },
     {
+      "name": "common_tasks_missing",
+      "value": "This task is unavailable. Open Common tasks to check or recreate its shortcut."
+    },
+    {
       "name": "common_tasks_name",
       "value": "Task name"
     },

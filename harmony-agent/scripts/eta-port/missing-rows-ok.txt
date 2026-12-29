@@ -108,6 +108,7 @@ desktop_notice_quiet_summary 改用 pang_desktop_link_quiet。鸿蒙 CONTENT_INF
 desktop_notice_standard_summary 改用 pang_desktop_link_normal。鸿蒙 SERVICE_INFORMATION 通知可以被用户移除。
 run_indicators_desktop_entry_summary 改用 pang_desktop_link_status。Android 的流光和悬浮胶囊不是鸿蒙通知能力，由连接状态开关控制系统提醒。
 desktop_link_sound_summary 改用 pang_desktop_link_alert。鸿蒙通知响铃和振动由系统服务提醒槽位管理。
+
 # screens/settings/ThemePresetPreference.kt @ bc970716
 appearance_preset_classic 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
 appearance_preset_celadon 安卓正式入口已移除。AppearanceSettingsScreen.kt:30 明确 2026121802 合并四套主题，仅保留配色。SettingsScreen.kt:60 只导入未调用 ThemePresetPreference。
