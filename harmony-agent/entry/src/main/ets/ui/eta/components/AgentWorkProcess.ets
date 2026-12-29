@@ -7,6 +7,8 @@ import { FileActivityPreview } from '../../pang/chat/FileActivityPreview';
 import { pendingReplyId } from '../../../core/pang/chat/pendingReply';
 import { PendingReplyIndicator } from '../../pang/chat/PendingReplyIndicator';
 import { PlanStatus, PlanStep, planForWork, planDone } from '../../../core/pang/chat/planTool';
+import { SubagentActivityRow } from '../../pang/library/SubagentActivityRow';
+import { Subagents } from '../../../core/pang/tools/subagents';
 import { AgentChatMessageUi, ThinkingMessageUi, ToolActivityMessageUi } from '../../../core/eta/model/conversation';
 import { AgentWorkStep, WorkToolGroup, AgentWorkSummary, toWorkSteps, workSummary, outcomeLine } from '../../../core/eta/agentWorkSteps';
 import { MarkdownRenderStore } from '../../../core/eta/markdown/markdownRendering';
@@ -178,6 +180,8 @@ struct PlanChecklist {
 @Component
 struct WorkStepView {
   evidence?:TaskEvidence;
+  subagents:Subagents|undefined=undefined;
+  @Prop chat:string='';
   @ObjectLink slot:WorkStepSlot;
   store:MarkdownRenderStore|undefined=undefined;
   private failed():boolean {const step=this.slot.value;return step.kind==='group'?step.failedCount>0:step.message.kind==='tool'&&step.message.status==='Failed';}
@@ -185,6 +189,9 @@ struct WorkStepView {
     if(planForWork(this.slot.value).length){PlanChecklist({items:planForWork(this.slot.value)})}
     else if(this.slot.value.kind==='group'){ToolGroupRow({evidence:this.evidence,group:this.slot.value})}
     else if(this.slot.value.message.kind==='thinking'){ThinkingRow({message:this.slot.value.message as ThinkingMessageUi,store:this.store})}
+    else if(this.slot.value.message.kind==='tool'&&this.slot.value.message.toolName==='subagent'&&this.subagents){
+      SubagentActivityRow({tool:this.slot.value.message as ToolActivityMessageUi,service:this.subagents,chat:this.chat,store:this.store})
+    }
     else if(this.slot.value.message.kind==='tool'){ToolActivityRow({evidence:this.evidence,tool:this.slot.value.message as ToolActivityMessageUi})}
     else if(this.slot.value.message.kind==='toolSummary'){Text(this.slot.value.message.tools.join(' · ')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
   }
@@ -200,6 +207,8 @@ struct WorkStepView {
 @Component
 export struct AgentWorkProcess {
   evidence?:TaskEvidence;
+  subagents:Subagents|undefined=undefined;
+  @Prop chat:string='';
   @Prop @Watch('syncSteps') messages:AgentChatMessageUi[]=[];
   @State private steps:WorkStepSlot[]=[];
   @Prop active:boolean=false;
@@ -286,7 +295,7 @@ export struct AgentWorkProcess {
       }else if(this.active){Text($r('app.string.completion_thinking')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)}else{this.completedSummary()}
       Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded()?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.miuix_on_surface_variant_summary'))
     }.width('100%').constraintSize({minHeight:S.Dp48}).padding({right:S.Dp8}).id('pang-work-process-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.work_collapse'):$r('app.string.work_expand'))
-    if(this.expanded()){Column(){ForEach(this.steps,(slot:WorkStepSlot)=>{WorkStepView({evidence:this.evidence,slot,store:this.store})},(slot:WorkStepSlot)=>slot.value.key)}.padding({bottom:S.Dp6})}
+    if(this.expanded()){Column(){ForEach(this.steps,(slot:WorkStepSlot)=>{WorkStepView({subagents:this.subagents,chat:this.chat,evidence:this.evidence,slot,store:this.store})},(slot:WorkStepSlot)=>slot.value.key)}.padding({bottom:S.Dp6})}
     }
   }.width('100%').padding({left:pendingReplyId(this.active,this.messages)?0:S.Dp16,
     right:pendingReplyId(this.active,this.messages)?0:S.Dp16,top:S.Dp2,bottom:S.Dp2})}

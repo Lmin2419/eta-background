@@ -1,0 +1,128 @@
+{
+  "string": [
+    {
+      "name": "subagent_action_stop",
+      "value": "Stop"
+    },
+    {
+      "name": "subagent_completed_with_tools",
+      "value": "Completed · %1$d tool calls"
+    },
+    {
+      "name": "subagent_i18n_action_summarizing",
+      "value": "Summarizing report…"
+    },
+    {
+      "name": "subagent_i18n_step_thinking",
+      "value": "Thinking"
+    },
+    {
+      "name": "subagent_mode_fork",
+      "value": "Fork"
+    },
+    {
+      "name": "subagent_mode_fork_readonly",
+      "value": "Fork · RO"
+    },
+    {
+      "name": "subagent_mode_general",
+      "value": "Subagent"
+    },
+    {
+      "name": "subagent_mode_readonly",
+      "value": "Read-only"
+    },
+    {
+      "name": "subagent_omitted_steps",
+      "value": "%1$d earlier steps folded"
+    },
+    {
+      "name": "subagent_output_streaming_label",
+      "value": "Streaming"
+    },
+    {
+      "name": "subagent_output_summary_label",
+      "value": "Summary"
+    },
+    {
+      "name": "subagent_prompt_label",
+      "value": "Prompt"
+    },
+    {
+      "name": "subagent_prompt_resumed_label",
+      "value": "Prompt (Resumed)"
+    },
+    {
+      "name": "subagent_status_completed",
+      "value": "Completed"
+    },
+    {
+      "name": "subagent_status_incomplete",
+      "value": "Incomplete"
+    },
+    {
+      "name": "subagent_status_queued",
+      "value": "Queued…"
+    },
+    {
+      "name": "subagent_status_running",
+      "value": "Running…"
+    },
+    {
+      "name": "subagent_status_stopped",
+      "value": "Stopped"
+    },
+    {
+      "name": "subagent_step_fallback",
+      "value": "Step"
+    },
+    {
+      "name": "subagent_steps_executed",
+      "value": "%1$d steps completed"
+    },
+    {
+      "name": "subagent_stopped_with_tools",
+      "value": "Stopped · %1$d tool calls"
+    },
+    {
+      "name": "subagent_usage_cached",
+      "value": "Cached %1$s"
+    },
+    {
+      "name": "subagent_usage_input",
+      "value": "In %1$s"
+    },
+    {
+      "name": "subagent_usage_output",
+      "value": "Out %1$s"
+    },
+    {
+      "name": "subagent_view_details",
+      "value": "Inspect Subagent details"
+    },
+    {
+      "name": "pang_child_tool_denied",
+      "value": "This tool is unavailable to the subagent. Check read-only mode and enabled tools."
+    },
+    {
+      "name": "pang_child_model_unavailable",
+      "value": "The selected model is unavailable. Check the model settings."
+    },
+    {
+      "name": "pang_child_bad_arguments",
+      "value": "The model supplied invalid tool arguments."
+    },
+    {
+      "name": "pang_empty_subagent_result",
+      "value": "The subagent returned no usable reply."
+    },
+    {
+      "name": "pang_child_step_limit",
+      "value": "The subagent reached the tool call limit."
+    },
+    {
+      "name": "pang_subagent_failed",
+      "value": "The subagent failed. Please try again."
+    }
+  ]
+}

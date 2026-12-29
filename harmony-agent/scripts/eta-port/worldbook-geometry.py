@@ -54,6 +54,12 @@ for key in ("entry-0", "content", "keys", "secondary", "selective", "constant", 
     side = 32 if key == "remove" else 16
     check(key + ".left", entry[key][0], side)
     check(key + ".width", entry[key][2], width - 2 * side)
+for key in ("content", "keys", "secondary"):
+    check(key + ".height", entry[key][3], 48)
+for key in ("entry-0", "before"):
+    check(key + ".height", entry[key][3], 10 + 22 + 2 + 18 + 10)
+for key in ("remove", "add"):
+    check(key + ".height", entry[key][3], 44)
 check("remove.padding", entry["remove"][1] - entry["order"][1] - (48 + entry["order"][3]) / 2, 10)
 check("add.gap", entry["add"][1] - entry["remove"][1] - entry["remove"][3], 10 + 8 + 8)
 if differences:

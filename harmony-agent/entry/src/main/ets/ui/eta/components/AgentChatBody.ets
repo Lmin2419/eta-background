@@ -78,7 +78,7 @@ struct TimelineEntryView {
   @Prop actionsEnabled:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
-  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({evidence:this.controller?.ports.evidence,identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%').backgroundColor(this.item.highlighted?$r('app.color.pang_control_fill'):$r('app.color.eta_transparent'))
+  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({subagents:this.controller?.ports.subagents,chat:this.controller?.ports.chats.selectedId||'',evidence:this.controller?.ports.evidence,identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%').backgroundColor(this.item.highlighted?$r('app.color.pang_control_fill'):$r('app.color.eta_transparent'))
     .id(this.item.highlighted?'chat-find-highlight':'')}
 }
 @Component
