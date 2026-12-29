@@ -125,6 +125,8 @@ export struct PangSettingsHome {
       case 'speech_settings_title':return $r('app.string.speech_settings_title');
       case 'task_evidence_storage':return $r('app.string.task_evidence_storage');
       case 'data_backup_title':return $r('app.string.data_backup_title');
+      case 'assistant_overlay_settings_title':return $r('app.string.assistant_overlay_settings_title');
+      case 'assistant_test_open':return $r('app.string.assistant_test_open');
       case 'onboarding_title':return $r('app.string.onboarding_title');
       case 'ui_permission_health_3048bb':return $r('app.string.ui_permission_health_3048bb');
       case 'settings_sec_thinking':return $r('app.string.settings_sec_thinking');
@@ -158,6 +160,7 @@ export struct PangSettingsHome {
       case 'speech_settings_title':return $r('app.media.ic_rounded_mic');
       case 'task_evidence_storage':return $r('app.media.ic_rounded_delete');
       case 'data_backup_title':return $r('app.media.ic_rounded_inventory_2');
+      case 'assistant_overlay_settings_title':return $r('app.media.ic_rounded_mic');
       case 'onboarding_title':return $r('app.media.ic_rounded_verified_user');
       case 'ui_permission_health_3048bb':return $r('app.media.ic_rounded_verified_user');
       default:return $r('app.media.ic_rounded_extension');
@@ -371,6 +374,9 @@ export struct PangSettingsHome {
       EtaArrowPreference({title:$r('app.string.background_diagnostics_title'),summary:$r('app.string.background_diagnostics_summary'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_bug_report'))},onAction:()=>this.openLocalEntry('background_diagnostics_title')})
     }else if(key==='ui_about_github_star_title'){
       EtaArrowPreference({title:$r('app.string.ui_about_github_star_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_code'))},onAction:()=>this.openLocalEntry('ui_about_github_star_title')})
+    }else if(key==='assistant_test_open'){
+      EtaArrowPreference({controlId:'assistant-test',title:this.rowTitle(key),hasLeading:true,isEnabled:this.state.ready&&!this.state.busy,
+        startAction:()=>{this.glyph($r('app.media.ic_rounded_mic'))},onAction:()=>{this.controller?.openAssistant49();}})
     }else if(linePageForSettingRow(key)!==null){
       EtaArrowPreference({controlId:'pang-settings-row-'+key,title:this.rowTitle(key),summary:key==='data_backup_title'?$r('app.string.pang_import_title'):'',hasLeading:true,startAction:()=>{this.glyph(this.lineIcon(key))},onAction:()=>this.openLinePage(key)})
     }else if(key==='ui_about_version_title'){

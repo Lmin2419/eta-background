@@ -21,4 +21,5 @@
 | ask/AskSession.kt | 1→0 | 0e6bc1a08 | askSession49、incomingShare 12 项，含保存故障重试、截断、取消晚到、追问归档、文件只在确认时打开 | 卡片显示与系统入口见紧接的两笔。完成的多轮回答一起写入后再切会话，打开失败仍留原卡。 |
 | ask/AskCard.kt | 12→0 | d8f76258b | shell49-ask 36 步，shell49-ask-rewrite 25 步。从首页加号进入、解释、追问、接着聊、在历史重开、改写、替换、取消 | 对齐源码 480dp 卡片、12dp 外距、16/12dp 内距、10dp 间距。安卓没有对应图库样例。只替换仍与原文相同的可编辑选区。 |
 | ask/AskActivity.kt | 1→0 | e838cd95d | askActivity49 的原生 Want 适配器测试。三次系统分享按顺序接收，失败显示不可读，不提前复制附件。 | 使用鸿蒙系统分享和卡片，安卓 PROCESS_TEXT 只在自有编辑框提供等效改写。第三方应用实际授权仍待设备。 |
-| ask/ScreenQuestion.kt | 4→0 | 本行所在提交 | shell49-shot-prompt 23 步，onboarding 28 步，hub-bar 45 步，选图提示及问答 5 项测试 | 前台 PANG 窗口订阅系统截图、首次提示、超时和连续忽略 5 次自动关闭。系统事件无图片地址，点提示后由用户经系统相册授权一张。安装包截屏、授权、重启需设备。 |
+| ask/ScreenQuestion.kt | 4→0 | 175c6db2b | shell49-shot-prompt 23 步，onboarding 28 步，hub-bar 45 步，选图提示及问答 5 项测试 | 前台 PANG 窗口订阅系统截图、首次提示、超时和连续忽略 5 次自动关闭。系统事件无图片地址，点提示后由用户经系统相册授权一张。安装包截屏、授权、重启需设备。 |
+| screens/settings/AssistantOverlaySettingsScreen.kt | 5→0 | 本行所在提交 | shell49-assistant 48 步，shell49-assistant-gallery 20 步；重开、停用回退、网络重试、存储失败和保留主模型。25 项定向测试。 | 只在 PANG 内从设置 → 唤起与语音 → 测试唤起进入。普通应用没有系统浮窗预授权和安卓电源键助理角色。measure-assistant49.py 用 GPT-6.1 Sol 样例实测 11 个位置，最大差 1dp。 |

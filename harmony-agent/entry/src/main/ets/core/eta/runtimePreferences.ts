@@ -11,6 +11,8 @@ export interface RuntimePreferences {
   startPercent?:number;
   keepRecentTurns?:number;
   titleEnabled?:boolean;
+  assistantModel?:string;
+  assistantEffort?:ReasoningEffort|null;
   titleModel?:string;
   titleEffort?:ReasoningEffort|null;
 }
@@ -26,6 +28,8 @@ function validated(value:RuntimePreferences):RuntimePreferences {
     (value.startPercent!==undefined&&!Number.isInteger(value.startPercent))||
     (value.keepRecentTurns!==undefined&&!Number.isInteger(value.keepRecentTurns))||
     (value.titleEnabled!==undefined&&typeof value.titleEnabled!=='boolean')||
+    (value.assistantModel!==undefined&&typeof value.assistantModel!=='string')||
+    (value.assistantEffort!=null&&!REASONING_EFFORTS.includes(value.assistantEffort))||
     (value.titleModel!==undefined&&(typeof value.titleModel!=='string'||value.titleModel.length>385))||
     (value.titleEffort!=null&&!REASONING_EFFORTS.includes(value.titleEffort)))throw Error('运行偏好无效，原文件已保留');
   const result:RuntimePreferences={thinkingEnabled:value.thinkingEnabled,autoCompactionEnabled:value.autoCompactionEnabled};
@@ -36,6 +40,8 @@ function validated(value:RuntimePreferences):RuntimePreferences {
   if(value.startPercent!==undefined)result.startPercent=Math.min(80,Math.max(30,value.startPercent));
   if(value.keepRecentTurns!==undefined)result.keepRecentTurns=Math.min(10,Math.max(1,value.keepRecentTurns));
   if(value.titleEnabled!==undefined)result.titleEnabled=value.titleEnabled;
+  if(value.assistantModel!==undefined)result.assistantModel=value.assistantModel;
+  if(value.assistantEffort!==undefined)result.assistantEffort=value.assistantEffort;
   if(value.titleModel!==undefined)result.titleModel=value.titleModel;
   if(value.titleEffort!==undefined)result.titleEffort=value.titleEffort;
   return result;

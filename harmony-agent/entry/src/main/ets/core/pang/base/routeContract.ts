@@ -27,7 +27,7 @@ export const PANG_ANDROID_ROUTE_NAMES = [
 ] as const;
 // Product line pages can now include the sandboxed workspace. This leaves the
 // original handover reference inventory and its screen counts reproducible.
-export const PANG_PRODUCT_ROUTES = [...PANG_ANDROID_ROUTE_NAMES,'Workspace','EvidenceStorage'] as const;
+export const PANG_PRODUCT_ROUTES = [...PANG_ANDROID_ROUTE_NAMES,'Workspace','EvidenceStorage','AssistantOverlaySettings'] as const;
 export type PangAndroidRouteName = typeof PANG_PRODUCT_ROUTES[number];
 
 // Unregistered at the reference snapshot only. Runtime validation uses PANG_PRODUCT_ROUTES.
