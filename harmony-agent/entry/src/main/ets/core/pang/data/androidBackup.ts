@@ -69,6 +69,16 @@ function time(value:unknown,fallback:number):number{
 function ordered(value:unknown,by:string):JsonObject[]{
   return array(value).map(row).sort((a,b)=>integer(a[by],0)-integer(b[by],0));
 }
+/** Keep imported card extensions such as character_book in both restore paths.
+ * Normalize the two fields that CharacterRepository updates on export. */
+export function backupCharacter(c:JsonObject):LocalRole{
+  const cardJson=text(c.cardJson),card=row(JSON.parse(cardJson)),body=object(card.data)||card;
+  const role:LocalRole={id:text(c.id),name:text(c.name,text(body.name)),description:text(body.description),cardJson};
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(role.id)||!validLocalRoleDraft(role))invalid();
+  if(c.favorite===true||c.isFavorite===true)role.favorite=true;
+  role.cardJson=roleCard(role);
+  return role;
+}
 export function backupProvider(value:JsonObject,selected:string,models:Map<string,{id:string;model:string}>,secrets:Map<string,string>,uuid:()=>string):ModelProfile {
   const p=row(value.provider),id=text(p.id),baseUrl=text(p.baseUrl);
   const auth=text(p.authMode,'api_key');
@@ -232,13 +242,8 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
   // A normalized turn may gain defaults. Verify exactly the payload that will
   // be accepted in memory and on restart before any irreversible authority.
   parseConversationDocument(JSON.stringify(chats));
-  const roles=doc.roleplay==null?undefined:array(row(doc.roleplay).characters).map(row).map(c=>{
-    const card=row(JSON.parse(text(c.cardJson,'{}')));
-    const description=text(card.description)||text(object(card.data)?.description);
-    const role:LocalRole={id:text(c.id),name:text(c.name),description};
-    if(!/^[A-Za-z0-9_-]{1,128}$/.test(role.id)||!validLocalRoleDraft(role))invalid();
-    return role;
-  });
+  const roles=doc.roleplay==null?undefined:array(row(doc.roleplay).characters).map(row).map(c=>
+    backupCharacter({...c,cardJson:text(c.cardJson,'{}')}));
   const source=object(doc.roleplay),notes=source?notebook({
     persona:source.persona||{name:'用户',description:''},
     memories:array(source.assets).map(row).filter(a=>!!a.memoryMd).map(a=>({characterId:a.characterId,memoryMd:a.memoryMd}))

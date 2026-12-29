@@ -1,0 +1,17 @@
+{
+  "plural": [
+    {
+      "name": "character_worldbook_entry_count",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%d entry"
+        },
+        {
+          "quantity": "other",
+          "value": "%d entries"
+        }
+      ]
+    }
+  ]
+}

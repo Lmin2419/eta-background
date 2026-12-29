@@ -1,4 +1,6 @@
 // Android CharacterLibraryScreen/CharacterPortraitCard/CharacterHero/CharacterEditorScreen @ bc970716.
+import { BookDraft, editBook, writeBook } from '../../../core/pang/library/worldbook';
+import { CharacterWorldbookEditor, CharacterBookFieldPage } from './CharacterWorldbookEditor';
 import { FoundationController } from '../../../core/foundation/controller';
 import { roleThumbnail,discardPortrait,duplicatePortrait } from '../../../core/role/rolePortrait';
 import { common } from '@kit.AbilityKit';
@@ -49,10 +51,15 @@ export struct PangCharacterScreen {
  @State private name:string='';
  @State private description:string='';
  @State private portraitKey:string='';
+ @State private book:BookDraft=editBook();
+ @State private bookField:string='';
+ @State private bookEntry:number=-1;
  private portraitId:string='';
  private savingPortrait:boolean=false;
  private startPortrait():void{
    // A cancelled, untouched editor must not consume an identifier.
+   this.bookField='';this.bookEntry=-1;
+   this.book=editBook(this.selected?.cardJson);
    this.portraitId=this.selected?.id||'';
    this.portraitKey=this.selected?.avatarKey||'';
  }
@@ -103,24 +110,27 @@ export struct PangCharacterScreen {
    if(this.route==='CharacterEditor'&&!this.editing){
      this.startPortrait();this.name=this.selected?.name||'';this.description=this.selected?.description||'';this.editing=true;
    }
- }}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_unavailable');}finally{if(token===this.generation)this.busy=false;}}
+ }}catch(_){this.controller?.log('storage','character.library.read');if(token===this.generation)this.notice=$r('app.string.pang_role_unavailable');}finally{if(token===this.generation)this.busy=false;}}
  private choose(record:LocalRole):void{if(this.busy||!this.available)return;if(this.route==='Characters'&&this.controller){this.controller.openLinePage('CharacterDetail',record.id);return;}this.selected=copyLocalRole(record);this.notice=null;}
  private startEdit(record:LocalRole|null):void{if(!this.available||this.busy)return;if(this.route==='Characters'&&this.controller&&!record){this.controller.openLinePage('CharacterEditor');return;}this.selected=record?copyLocalRole(record):null;this.startPortrait();this.name=record?.name??'';this.description=record?.description??'';this.confirmingDelete=false;this.editing=true;this.descriptionEditing=false;this.reading=false;this.notice=null;}
  private cancelEdit():void{if(this.busy)return;this.replacePortrait('');this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.notice=null;}
- private consumeBack():boolean{if(this.busy)return true;if(this.confirmingDelete){this.confirmingDelete=false;return true;}if(this.descriptionEditing){this.descriptionEditing=false;return true;}if(this.reading){this.reading=false;return true;}if(this.editing){if(this.route==='CharacterEditor'&&!this.selected)return false;this.cancelEdit();return true;}if(this.route==='CharacterEditor'||this.route==='CharacterDetail')return false;if(this.selected){this.selected=null;this.notice=null;return true;}return false;}
+ private consumeBack():boolean{if(this.busy)return true;if(this.bookField){this.bookField='';return true;}if(this.confirmingDelete){this.confirmingDelete=false;return true;}if(this.descriptionEditing){this.descriptionEditing=false;return true;}if(this.reading){this.reading=false;return true;}if(this.editing){if(this.route==='CharacterEditor'&&!this.selected)return false;this.cancelEdit();return true;}if(this.route==='CharacterEditor'||this.route==='CharacterDetail')return false;if(this.selected){this.selected=null;this.notice=null;return true;}return false;}
  private back():void{if(!this.consumeBack())this.onBack();}
  private async save():Promise<void>{
   if(this.busy||!this.repository||!this.editing||this.descriptionEditing||!validLocalRoleDraft({name:this.name,description:this.description}))return;
   const token=this.generation,previous=this.selected?.avatarKey,id=this.portraitId,key=this.portraitKey;
   this.busy=true;this.savingPortrait=true;this.notice=null;
   try{
-    const saved=await this.repository.save({name:this.name,description:this.description,avatarKey:key},this.selected,id);
+    const cardJson=this.book.dirty?writeBook(this.selected?.cardJson,this.book):undefined;
+    const saved=await this.repository.save({name:this.name,description:this.description,avatarKey:key,cardJson},this.selected,id);
     if(previous!==key)this.removeUnused(id,previous);
     if(token!==this.generation)return;
     this.records=saved.records;this.selected=saved.record;this.name='';this.description='';this.editing=false;
     this.descriptionEditing=false;this.notice=$r('app.string.pang_role_saved');
-  }catch(_){
-    if(token===this.generation)this.notice=$r('app.string.pang_role_failed');
+  }catch(error){
+    const limit=(error as Error).message==='CARD_TOO_LARGE';
+    this.controller?.log('storage','character.card.save',limit?'limit':'write');
+    if(token===this.generation)this.notice=limit?$r('app.string.world_reason_limit'):$r('app.string.pang_role_failed');
     else if(previous!==key)void discardPortrait(this.controller?.ports.attachments,id,key);
   }finally{this.savingPortrait=false;if(token===this.generation)this.busy=false;}
  }
@@ -250,6 +260,8 @@ export struct PangCharacterScreen {
   TextInput({placeholder:$r('app.string.character_field_name'),text:this.name}).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).constraintSize({minHeight:48}).maxLength(512).id('character-name').enabled(!this.busy).onChange((v:string)=>{this.name=v;})
   Text($r('app.string.character_section_description')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:16})
   Column(){this.profileRow($r('app.string.character_field_description_label'),()=>{this.descriptionEditing=true;});if(this.description.length){Text(this.description).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).padding({left:16,right:16,bottom:12})}}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
+  CharacterWorldbookEditor({draft:this.book,onDraft:(draft:BookDraft)=>{this.book=draft;},active:!this.busy,largeText:this.fontScale>1.3,
+    onForm:(index:number,field:string)=>{this.bookEntry=index;this.bookField=field;}})
   Button($r('app.string.character_action_save')).width('100%').constraintSize({minHeight:48}).fontSize(T.Body).fontColor(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_tertiary')).backgroundColor(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})?$r('app.color.pang_primary_button'):$r('app.color.pang_surface_sunken')).borderRadius(R.Xl).enabled(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})).id('character-save').onClick(()=>{void this.save();})
  }
  @Builder private descriptionEditor(){TextArea({placeholder:$r('app.string.character_field_description_label'),text:this.description}).width('100%').constraintSize({minHeight:220}).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).id('character-description').enabled(!this.busy).onChange((v:string)=>{this.description=v;})}
@@ -266,5 +278,10 @@ export struct PangCharacterScreen {
    if(this.descriptionEditing){this.descriptionEditor()}else if(this.reading){this.descriptionReader()}else if(this.editing){this.editor()}else if(this.selected){this.detail()}else{this.library()}
    if(!this.controller){Text($r('app.string.pang_role_scope')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%')}
  }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:4,bottom:16})}
- build(){MiuixScaffoldPage({title:this.pageTitle(),compactTitle:!!this.selected||this.editing,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>{this.back()},actions:()=>{this.topActions()},content:()=>{this.body()},overlayContent:()=>{this.confirmationOverlay()}})}
+ build(){MiuixScaffoldPage({title:this.pageTitle(),compactTitle:!!this.selected||this.editing,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>{this.back()},actions:()=>{this.topActions()},content:()=>{this.body()},overlayContent:()=>{this.overlays()}})}
+ @Builder private overlays(){
+   if(this.bookField){
+     CharacterBookFieldPage({draft:this.book,onDraft:(draft:BookDraft)=>{this.book=draft;},editing:this.bookEntry,form:this.bookField,active:!this.busy,onBack:()=>{this.back();}})
+   }else{this.confirmationOverlay()}
+ }
 }

@@ -1,0 +1,13 @@
+{
+  "plural": [
+    {
+      "name": "character_worldbook_entry_count",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%d 个条目"
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,10 @@
 // CharacterRepository.kt / CharacterBackupData.kt @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { utf8Size } from '../eta/searchSuggestionsBudget';
 import { isChatImage } from '../pang/media/attachmentKeys';
 // Local role cards and persona/plot notes share one atomic document.
 import { StoryNotebook, StoryPersona, CharacterStory, notebook, parseStory, persona } from '../pang/library/story';
 export interface LocalRole { id: string; name: string; description: string; favorite?:boolean; avatarKey?:string; cardJson?:string }
-export interface LocalRoleDraft { name: string; description: string; avatarKey?:string }
+export interface LocalRoleDraft { name: string; description: string; avatarKey?:string; cardJson?:string }
 export interface LocalRoleWriteResult { record:LocalRole; records:LocalRole[] }
 export interface LocalRoleStorage { read():Promise<string>; write(value:string):Promise<void> }
 interface RoleDocument { version:1; roles:LocalRole[]; notebook?:StoryNotebook }
@@ -105,21 +106,26 @@ export class PangLocalRoleRepository {
     return id;
   }
   save(draft:LocalRoleDraft,expected:LocalRole|null,reservedId=''):Promise<LocalRoleWriteResult>{
-    const copy={name:draft.name,description:draft.description,avatarKey:draft.avatarKey};
+    const copy={name:draft.name,description:draft.description,avatarKey:draft.avatarKey,cardJson:draft.cardJson};
     const old=expected?{...expected}:null;
     return this.serial(async()=>{
       if(!validLocalRoleDraft(copy))throw Error('role draft invalid');
+      if(copy.cardJson!==undefined&&!plainRecord(JSON.parse(copy.cardJson)))throw Error('role card invalid');
       const doc=parse(await this.storage.read());
       let next:LocalRole;
       if(old){
         const index=doc.roles.findIndex(role=>role.id===old.id);
         if(index<0||!same(doc.roles[index],old))throw Error('role changed');
-        next=copyLocalRole({...doc.roles[index],avatarKey:copy.avatarKey??doc.roles[index].avatarKey,name:copy.name.trim(),description:copy.description,favorite:doc.roles[index].favorite});
+        next=copyLocalRole({...doc.roles[index],cardJson:copy.cardJson??doc.roles[index].cardJson,avatarKey:copy.avatarKey??doc.roles[index].avatarKey,name:copy.name.trim(),description:copy.description,favorite:doc.roles[index].favorite});
         doc.roles[index]=next;
       }else{
         const id=reservedId||this.reserveId();
         if(!validId(id)||doc.roles.some(role=>role.id===id))throw Error('role id invalid');
-        next=copyLocalRole({id,name:copy.name.trim(),description:copy.description,avatarKey:copy.avatarKey});doc.roles.push(next);
+        next=copyLocalRole({id,name:copy.name.trim(),description:copy.description,avatarKey:copy.avatarKey,cardJson:copy.cardJson});doc.roles.push(next);
+      }
+      if(copy.cardJson!==undefined){
+        next.cardJson=roleCard(next);
+        if(utf8Size(next.cardJson)>16*1024*1024)throw Error('CARD_TOO_LARGE');
       }
       await this.write(doc);
       return {record:{...next},records:doc.roles.map(role=>({...role}))};

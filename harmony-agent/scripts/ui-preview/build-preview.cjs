@@ -34,8 +34,13 @@ const variant = {zh_CN:'base', zh_TW:'zh_Hant', en_US:'en_US'}[locale];
 if (!variant) throw Error('Unsupported settings preview locale '+locale);
 const elements = path.join(moduleDir,'src/main/resources',variant,'element');
 for (const file of fs.readdirSync(elements).filter(n=>n.endsWith('.json'))) {
-  const values = JSON.parse(fs.readFileSync(path.join(elements,file),'utf8')).string || [];
-  for (const item of values) if (settingKeys.includes("'"+item.name+"'")) searchTerms[item.name]=item.value;
+  const table = JSON.parse(fs.readFileSync(path.join(elements,file),'utf8'));
+  for (const item of table.string || []) {
+    if (settingKeys.includes("'"+item.name+"'") || /^(character_worldbook_|character_list_separator_|world_reason_)/.test(item.name))
+      searchTerms[item.name]=item.value;
+  }
+  for (const item of table.plural || []) if (item.name==='character_worldbook_entry_count')
+    for (const form of item.value) searchTerms[item.name+'.'+form.quantity]=form.value;
 }
 fs.writeFileSync(path.join(src,'core/pang/shell/previewSettingLabels.ts'),
   'export const previewSettingLabels:Record<string,string>='+JSON.stringify(searchTerms)+';\n');
