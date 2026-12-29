@@ -53,6 +53,9 @@ export struct PangSettingsHome {
   @Consume('pangSettingsGallery') private gallery:boolean=false;
   @Consume('pangSettingsPreview') private simulated:boolean=false;
   @State private missing:number=-1;
+  @Builder private taskNotificationsActiveIcon(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications_active'),color:$r('app.color.eta_preference_blue')})
+  }
   aboutToAppear():void{this.refreshPermissions();}
   private refreshPermissions():void{
     if(this.gallery){this.missing=11;return;}
@@ -362,7 +365,7 @@ export struct PangSettingsHome {
       EtaSwitchPreference({controlId:this.state.appearance.taskCompletionAlertsEnabled?'task-alert-on':'task-alert-off',
         title:$r('app.string.appearance_task_completion_alerts'),summary:$r('app.string.appearance_task_completion_alerts_summary'),
         checked:this.state.appearance.taskCompletionAlertsEnabled,isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,
-        startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications_active'),color:$r('app.color.eta_preference_blue')})},
+        startAction:()=>{this.taskNotificationsActiveIcon();},
         onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({taskCompletionAlertsEnabled:enabled});}})
     }else if(key==='task37_show_locked'){
       TaskLockScreenPreference({notices:this.controller?.ports.chatNotifications})

@@ -16,6 +16,9 @@ export struct TaskScreenPreference {
   @State private pending:boolean=false;
   @State private failed:boolean=false;
   private release?:()=>void;
+  @Builder private taskLightbulbIcon(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_lightbulb'),color:$r('app.color.eta_preference_blue')})
+  }
   aboutToAppear():void{
     const service=this.screen;
     if(service)this.release=service.observe(()=>{
@@ -31,7 +34,7 @@ export struct TaskScreenPreference {
     Column(){
       EtaDropdownPreference({controlId:'task-screen-mode',title:$r('app.string.settings_keep_screen_on'),
         summary:this.summary(),isEnabled:!this.pending,hasLeading:true,separateValue:this.getUIContext().fp2px(1)>this.getUIContext().vp2px(1)*1.3,
-        startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_lightbulb'),color:$r('app.color.eta_preference_blue')})},
+        startAction:()=>{this.taskLightbulbIcon();},
         items:[new EtaDropdownItem('off',$r('app.string.keep_screen_on_mode_off')),
           new EtaDropdownItem('foreground',$r('app.string.keep_screen_on_mode_foreground')),
           new EtaDropdownItem('all',$r('app.string.keep_screen_on_mode_all'))],
@@ -57,6 +60,9 @@ export struct SystemNotificationPreference {
   @State private unknown:boolean=false;
   @State private failed:boolean=false;
   private unwatch?:()=>void;
+  @Builder private taskNotificationsIcon(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications'),color:$r('app.color.eta_preference_blue')})
+  }
   aboutToAppear():void{
     this.read();
     this.unwatch=watchSettingsReturn(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.read());
@@ -78,7 +84,7 @@ export struct SystemNotificationPreference {
       EtaArrowPreference({controlId:'task-system-notifications',title:$r('app.string.background_notifications_title'),
         summary:this.unknown?$r('app.string.pang49_unknown_permission'):this.allowed?
           $r('app.string.background_notifications_enabled'):$r('app.string.background_notifications_disabled'),
-        hasLeading:true,startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications'),color:$r('app.color.eta_preference_blue')})},
+        hasLeading:true,startAction:()=>{this.taskNotificationsIcon();},
         isEnabled:!this.pending,onAction:()=>{void this.manage();}})
       if(this.failed){
         Text($r('app.string.pang49_permission_manage_failed')).fontSize(T.Footnote).fontColor($r('app.color.miuix_error')).padding(12)
