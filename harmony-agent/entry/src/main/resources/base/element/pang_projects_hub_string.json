@@ -5,6 +5,10 @@
       "value": "还没有项目"
     },
     {
+      "name": "projects_empty_hint",
+      "value": "把相关的对话放进一个项目，它们共用项目说明和文件夹。"
+    },
+    {
       "name": "projects_show_all",
       "value": "全部 %1$d 个"
     },

@@ -5,6 +5,10 @@
       "value": "還沒有項目"
     },
     {
+      "name": "projects_empty_hint",
+      "value": "把相關的對話放進一個項目，它們共用項目說明和資料夾。"
+    },
+    {
       "name": "projects_show_all",
       "value": "全部 %1$d 個"
     },

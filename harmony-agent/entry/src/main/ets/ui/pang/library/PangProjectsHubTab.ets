@@ -1,4 +1,7 @@
 // Android ProjectsHubTab.kt @ bc970716, project metadata and guidance.
+import { common } from '@kit.AbilityKit';
+import { EtaConversations } from '../../../platform/EtaConversations';
+import { PaneDateContext, conversationTimeLabel } from '../../../core/eta/conversationDrawer';
 import { ProjectDirectory, projectDirectoryLabel } from '../../../core/pang/library/projectDirectory';
 import { ConversationDocument } from '../../../core/conversations';
 import { LocalProjectDeletionTarget,LocalProjectMoveDirection,LocalProjectOrderTarget,localProjectDeletionTarget,localProjectOrderTarget,projectOrderAfterMove } from '../../../core/eta/presentation/localProjects';
@@ -76,7 +79,24 @@ export struct PangProjectsHubTab {
     if(this.fromChat){this.fromChat=false;this.returnToChat();}
   }
   aboutToDisappear():void{this.fromChat=false;this.folder('');this.generation++;this.cards=[];this.chats=[];this.expanded=[];this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.guidance='';this.deleteTarget=null;this.orderTarget=null;}
+  private dates:PaneDateContext|undefined=undefined;
+  private timeLabel(row:ProjectHubChat):ResourceStr{
+    if(row.running)return $r('app.string.time_now');
+    if(row.updatedAt<=0)return $r('app.string.time_recent');
+    try{
+      const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
+      if(!this.dates&&context)this.dates=new EtaConversations(context).dateContext();
+      if(this.dates){
+        const label=conversationTimeLabel(row.updatedAt,this.dates);
+        if(label)return label;
+      }
+    }catch(_){}
+    // Device locale services may be unavailable while the host is attaching.
+    const date=new Date(row.updatedAt);
+    return String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');
+  }
   private refresh():void{
+    this.dates=undefined;
     const d=this.readSnapshot();this.available=d!==null;this.cards=d?projectHubCards(d):[];this.chats=d?projectHubManagementChats(d):[];
     this.expanded=this.expanded.filter(id=>this.cards.some(c=>c.id===id));
   }
@@ -135,27 +155,59 @@ export struct PangProjectsHubTab {
     try{const value=this.getUIContext().getHostContext()!.resourceManager.getIntPluralStringValueSync($r('app.plural.project_conversation_count').id,count,count);if(typeof value==='string'&&value.trim().length>0)return value;}catch(_){}
     return count===1?$r('app.string.project_conversation_count_fallback_one',count):$r('app.string.project_conversation_count_fallback_other',count);
   }
+  @Builder private circle(icon:Resource,raised:boolean){
+    Row(){
+      Image(icon).width(raised?22:20).height(raised?22:20).fillColor($r('app.color.pang_text_primary'))
+    }.width(S.Huge).height(S.Huge).justifyContent(FlexAlign.Center).borderRadius(S.Xl)
+      .backgroundColor(raised?$r('app.color.pang_surface_raised'):$r('app.color.pang_bar_button_fill'))
+      .border({width:raised?0.5:0,color:$r('app.color.pang_outline')})
+  }
   @Builder private titleRow(){Row(){Text($r('app.string.hub_tab_projects')).fontSize(T.Title2).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-      Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_add')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))}.width(48).height(48).backgroundColor($r('app.color.pang_surface')).accessibilityText($r('app.string.project_create')).id('project-hub-create').enabled(this.available&&!this.busy).onClick(()=>{this.showCreate()})
+      Button({type:ButtonType.Circle}){this.circle($r('app.media.pang_symbol_add'),true)}
+          .width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.project_create')).id('project-hub-create').enabled(this.available&&!this.busy).onClick(()=>{this.showCreate()})
     }.width('100%').padding({left:4})}
   @Builder private empty(){Column({space:8}){
       Row(){Image($r('app.media.pang_symbol_folder')).width(26).height(26).fillColor($r('app.color.pang_text_secondary'))}.width(56).height(56).justifyContent(FlexAlign.Center).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
-      Text($r('app.string.projects_empty_title')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-      Text($r('app.string.project_working_dir_none_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
-      Button($r('app.string.project_create')).fontSize(T.Body).backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button')).constraintSize({minHeight:48}).id('project-hub-empty-create').enabled(this.available&&!this.busy).onClick(()=>{this.showCreate()})
+      Text($r('app.string.projects_empty_title')).fontSize(T.Headline).lineHeight(T.HeadlineLineHeight+'fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+      Text($r('app.string.projects_empty_hint')).id('project-hub-hint').fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp').fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+      Button($r('app.string.project_create')).margin({top:4}).fontSize(T.Body).backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button')).constraintSize({minHeight:44}).padding({left:16,right:16}).id('project-hub-empty-create').enabled(this.available&&!this.busy).onClick(()=>{this.showCreate()})
     }.width('100%').padding({top:48,left:24,right:24})}
-  @Builder private chatRow(row:ProjectHubChat){Row(){Text(row.title).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})}.width('100%').constraintSize({minHeight:48}).padding({left:62,right:16,top:8,bottom:8}).id('project-hub-chat-'+row.id).onClick(()=>{if(!this.busy)void this.perform(()=>this.onOpenSource(row.id),false);})}
+  @Builder private chatRow(row:ProjectHubChat){
+    Row({space:S.Sm}){
+      Text(row.title).fontSize(T.Body).lineHeight(T.BodyLineHeight+'fp').fontColor($r('app.color.pang_text_primary'))
+        .layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+      Text(this.timeLabel(row)).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+        .fontColor($r('app.color.pang_text_tertiary')).id('project-hub-time-'+row.id)
+    }.width('100%').constraintSize({minHeight:44}).padding({left:62,right:16,top:8,bottom:8})
+      .id('project-hub-chat-'+row.id).onClick(()=>{if(!this.busy)void this.perform(()=>this.onOpenSource(row.id),false);})
+  }
   @Builder private card(card:ProjectHubCard){Column(){
-      Row({space:12}){
-        Row(){Image($r('app.media.pang_symbol_folder')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))}.width(36).height(36).justifyContent(FlexAlign.Center).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md)
-        Column(){Text(card.name).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
-          Text(this.countText(card.count)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).maxLines(1).width('100%')}.layoutWeight(1).alignItems(HorizontalAlign.Start)
-        if(this.newChatAvailable){Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_edit')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))}.width(48).height(48).backgroundColor($r('app.color.pang_surface_sunken')).accessibilityText($r('app.string.project_new_chat_desc',card.name)).enabled(!this.busy).id('project-hub-new-'+card.id).onClick(()=>{void this.perform(()=>this.onNewConversationInProject(card.id),false);})}
-        Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_more_horiz')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))}.width(48).height(48).backgroundColor($r('app.color.pang_surface_sunken')).accessibilityText($r('app.string.projects_more_actions',card.name)).enabled(!this.busy).id('project-hub-menu-'+card.id).onClick(()=>{this.showMenu(card)})
+      Row(){
+        Row(){Image($r('app.media.pang_symbol_folder')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))}
+          .width(36).height(36).justifyContent(FlexAlign.Center).backgroundColor($r('app.color.pang_surface_sunken'))
+          .borderRadius(R.Md).margin({right:S.Md})
+        Column(){
+          Text(card.name).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp').fontColor($r('app.color.pang_text_primary'))
+            .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%').id('project-hub-title-'+card.id)
+          if(card.directory){
+            Text(){
+              Span(this.countText(card.count))
+              Span(' · '+projectDirectoryLabel(card.directory))
+            }.fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').fontColor($r('app.color.pang_text_secondary'))
+              .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%').id('project-hub-path-'+card.id)
+          }else{
+            Text(this.countText(card.count)).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+              .fontColor($r('app.color.pang_text_secondary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
+          }
+        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+        if(this.newChatAvailable){Button({type:ButtonType.Circle}){this.circle($r('app.media.pang_symbol_edit_square'),false)}
+          .width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.project_new_chat_desc',card.name)).enabled(!this.busy).id('project-hub-new-'+card.id).onClick(()=>{void this.perform(()=>this.onNewConversationInProject(card.id),false);})}
+        Button({type:ButtonType.Circle}){this.circle($r('app.media.pang_symbol_more_horiz'),false)}
+          .width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.projects_more_actions',card.name)).enabled(!this.busy).id('project-hub-menu-'+card.id).onClick(()=>{this.showMenu(card)})
       }.width('100%').padding({left:14,right:4,top:6,bottom:6})
-      if(card.rows.length===0){Text($r('app.string.project_empty_topic_hint')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:62,right:16,bottom:14})}
+      if(card.rows.length===0){Text($r('app.string.project_empty_topic_hint')).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:62,right:16,bottom:14})}
       else{ForEach(projectHubVisibleRows(card,this.expanded.includes(card.id)),(row:ProjectHubChat)=>{this.chatRow(row)},(row:ProjectHubChat)=>row.id)
-        if(card.rows.length>3){Text(this.expanded.includes(card.id)?$r('app.string.project_show_less'):$r('app.string.projects_show_all',card.rows.length)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').constraintSize({minHeight:48}).padding({left:62,right:16,top:12,bottom:12}).id('project-hub-expand-'+card.id).onClick(()=>{this.toggle(card.id)})}else{Blank().height(6)}}
+        if(card.rows.length>3){Text(this.expanded.includes(card.id)?$r('app.string.project_show_less'):$r('app.string.projects_show_all',card.rows.length)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').constraintSize({minHeight:44}).lineHeight(T.FootnoteLineHeight+'fp').padding({left:62,right:16,top:12,bottom:12}).id('project-hub-expand-'+card.id).onClick(()=>{this.toggle(card.id)})}else{Blank().height(6)}}
     }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Md).id('project-card-'+card.id)}
   @Builder private segment(local:boolean){
     Button(local?$r('app.string.project_working_dir_local'):$r('app.string.project_working_dir_none_short'))
