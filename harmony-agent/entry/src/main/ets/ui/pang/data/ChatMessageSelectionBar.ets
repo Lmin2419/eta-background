@@ -127,9 +127,9 @@ export struct ChatMessageSelectionBar {
       .enabled(this.canExportSelection()).onClick(()=>{void this.exportText(share);})
   }
   @Builder private actions(){
-    Column({space:S.Dp8}){
+    Column({space:S.Dp10}){
       Button($r('app.string.longimage39_preview')).id('pang-selected-long-image-open').width('100%')
-        .constraintSize({minHeight:G.MinTouchTarget}).fontSize(T.Subhead)
+        .constraintSize({minHeight:G.MinTouchTarget}).fontSize(T.Callout).fontWeight(FontWeight.Regular)
         .fontColor(this.canExportSelection()?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
         .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.longimage39_preview'))
         .enabled(this.canExportSelection()).onClick(()=>{
@@ -146,16 +146,19 @@ export struct ChatMessageSelectionBar {
           this.icon(true)
           if(this.controller?.canDeleteSelectedMessages(this.selection.conversationId)){this.trash()}
           Button($r('app.string.action_cancel')).id('pang-message-selection-cancel')
-            .constraintSize({minHeight:G.MinTouchTarget,minWidth:G.MinTouchTarget}).fontSize(T.Subhead)
-            .padding({left:S.Dp8,right:S.Dp8}).fontColor($r('app.color.pang_text_primary'))
+            .constraintSize({minHeight:G.MinTouchTarget,minWidth:G.MinTouchTarget}).flexShrink(1).fontSize(T.Footnote).fontWeight(FontWeight.Medium)
+            .padding({left:S.Dp12,right:S.Dp12}).fontColor($r('app.color.pang_text_primary'))
             .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.action_cancel'))
             .enabled(!this.working&&!this.confirming).onClick(()=>this.controller?.cancelMessageSelection(this.mountedId,this.mountedSession))
-        }
-      }.width('100%').constraintSize({minHeight:S.Dp56}).padding({left:S.Dp12,right:S.Dp4})
-        .borderRadius(S.Dp28).backgroundColor($r('app.color.pang_surface_sunken'))
+        }.constraintSize({maxWidth:'100%'})
+      }.width('100%').constraintSize({minHeight:S.Dp56}).padding({left:S.Dp18,right:S.Dp8,top:S.Dp4,bottom:S.Dp4})
+        .borderRadius(S.Dp28).backgroundColor($r('app.color.pang_surface_raised'))
+        .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
     }.width('100%').visibility(this.failure?Visibility.Hidden:Visibility.Visible)
   }
   build(){
+    // Android nests this floating bar inside the composer insets. Keep the
+    // 48vp targets and allow the count to wrap above the actions on covers.
     Stack(){
       // Keep the original toolbar measured. A failed write is actionable in
       // the same space and cannot hide the message or discard its selection.
@@ -171,6 +174,7 @@ export struct ChatMessageSelectionBar {
             .accessibilityText($r('app.string.action_confirm')).onClick(()=>{this.failure='';})
         }.width('100%')
       }
-    }.width('100%').padding({left:S.Dp10,right:S.Dp10,bottom:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-message-selection-bar')
+    }.width('100%').constraintSize({maxWidth:720})
+      .padding({left:S.Dp24,right:S.Dp24,bottom:S.Dp24}).backgroundColor($r('app.color.pang_canvas')).id('pang-message-selection-bar')
   }
 }

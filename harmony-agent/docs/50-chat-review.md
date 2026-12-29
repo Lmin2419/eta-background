@@ -98,3 +98,9 @@
 - 安卓 DeviceModeScreensTest.kt 的 DeviceModeWideScreensTest.homeWide 样例是 900×700dp、xhdpi，单独进入 DeviceModeScreens.Home 和 AgentAppShell。ConversationSidePaneScaffold.kt 在该入口有 320dp 的列表，不经过外层自适应工作区。鸿蒙 PangConversationGallery49 使用正式 PangShellWorkspace，扣掉安卓样例 64dp 标题栏后截图 1800×1272 像素、320dpi。
 - 安卓正式首页 AgentAppRoot.kt 通过 AdaptiveWorkspace 打开 WorkspacePage.Chat。鸿蒙 Index.ets → PangShellWorkspace → PangAdaptiveWorkspace 对应 80dp 导航轨和 312dp 会话列表。92 至 94 号聊天与 63、64 号外壳场景保留这两栏的检查。两张样例仍有 72dp 的左右分界差与换行差，不能当成 2dp 内一致。
 - 会话输入框英文占位文字宽度安卓 126.5dp、鸿蒙 131.5dp。仅会话占位字按宽度比例校准，实际输入字号、光标、行高和空白首页保持原值，等待复拍。
+
+## components/MessageSelection.kt 与 ChatComposerSurface.kt
+
+- 75、77、84、85 与 chat49-share 在真实 Previewer 合计通过 179 步，覆盖剪贴板拒绝和选择器失败后保留选择、选择分享、复制公式、链接确认和会话导出。预览的模拟系统回执不能证明真机已经发出。
+- 英文双选浅色和深色各对比一次。已选计数起点相差 20dp。安卓样例的删除回调为空，鸿蒙正式记录允许删除，保留该按钮以及 78 至 81 号场景。复制、分享仍保持 48dp 中心距。
+- 对照安卓两层留白、18dp 起点和 8dp 右边距调整多选底栏，修正深色背景，计数放不下时允许换行。保留实际控件最少 48dp 的点击区和失败后原位确认。
