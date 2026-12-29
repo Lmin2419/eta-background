@@ -5,18 +5,27 @@ import { ProfileRepository } from '../../profiles';
 import { HttpTransport,modelEndpoint } from '../../model';
 import { RuntimePreferencesRepository } from '../../eta/runtimePreferences';
 import { compactFoundationHistory,etaRequestMessages } from '../../eta/protocol/foundationProviderBridge';
-import { contextSnapshot } from '../../eta/model/conversation';
+import { contextSnapshot,CompactionStats } from '../../eta/model/conversation';
 import { transcript } from '../../eta/context/conversationWireCodec';
+import { stripArchiveHeader,splitRetainedSummary,RetainedSummary,fitRetained } from '../../eta/context/criticalContext';
 import { decodeContextSnapshot } from '../../eta/context/agentContextSession';
 import { auxiliaryModels,auxiliarySettings } from './conversationTitle';
 import { RunControl } from '../../types';
 
 interface RunningCompaction {manual:boolean;cancel:()=>void}
 export type CompactionPhase='manual'|'background'|'saved'|'';
-export function savedSummary(chat?:Conversation):string{
+export interface SummaryDetails extends RetainedSummary,CompactionStats {covered:number}
+export function summaryDetails(chat?:Conversation):SummaryDetails{
   const snapshot=decodeContextSnapshot(chat?.modelCheckpoint?.snapshot);
-  const text=snapshot?.messages.find(m=>m.contextSummary)?.content||'';
-  return text.replace(/^\[随身助手 上下文摘要：[^\n]*\]\n/,'');
+  const record=snapshot?.messages.slice().reverse().find(m=>m.contextSummary);
+  const text=stripArchiveHeader(record?.content||'').trim();
+  const count=record?.compactedUserTurns||snapshot?.coveredUserTurns||0;
+  const parsed=splitRetainedSummary(text);
+  if(snapshot?.retainedBlock)parsed.lines=splitRetainedSummary(snapshot.retainedBlock).lines;
+  return {...parsed,...snapshot?.compactionStats,covered:Number.isSafeInteger(count)&&count>0?count:0};
+}
+export function savedSummary(chat?:Conversation):string{
+  return summaryDetails(chat).body;
 }
 export class ChatCompactions {
   private pending=new Map<string,RunningCompaction>();
@@ -60,10 +69,19 @@ export class ChatCompactions {
       const settings=await auxiliarySettings(this.profiles,prefs,target,custom?prefs.compactionEffort:source.reasoningOverride);
       control.check();
       const base=modelEndpoint(settings).replace(/\/chat\/completions$/,'');
-      const candidate=await compactFoundationHistory(settings,base,io,history,control,operationId,keep);
+      const started=Date.now();
       const secrets=[settings.apiKey,...Object.values(settings.extraHeaders||{})];
+      let output:number|undefined,retainedBlock='';
+      const candidate=await compactFoundationHistory(settings,base,io,history,control,operationId,keep,usage=>{
+        if(usage.outputTokens&&usage.outputTokens>0)output=usage.outputTokens;
+      },{previous:summaryDetails(source).lines,store:(lines,budget)=>{
+        retainedBlock=fitRetained(lines.filter(line=>redactSecrets(line,secrets)===line),budget);
+      }});
+      const elapsed=Date.now()-started;
       const messages=transcript(etaRequestMessages(candidate)).map(m=>({...m,content:redactSecrets(m.content,secrets)}));
       const snapshot=contextSnapshot(operationId,messages);
+      if(retainedBlock&&keep>0)snapshot.retainedBlock=retainedBlock;
+      snapshot.compactionStats={tokensBefore:last.usage?.total,summaryTokens:output,llmMs:elapsed>0?elapsed:undefined};
       snapshot.consumedUserTurns=history.reduce((n,m)=>n+(m.role==='user'?1:0)+(m._eta_compacted_users||0),0);
       snapshot.coveredUserTurns=messages.reduce((n,m)=>n+m.compactedUserTurns,0);
       if(!messages.some(m=>m.contextSummary))throw Error('未能整理摘要');

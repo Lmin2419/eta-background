@@ -6,7 +6,7 @@ import { ProfileRepository } from '../../../entry/src/main/ets/core/profiles';
 import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
 import { RuntimePreferencesRepository } from '../../../entry/src/main/ets/core/eta/runtimePreferences';
 import { WEB_TOOLS } from '../../../entry/src/main/ets/core/webTools';
-import { savedSummary } from '../../../entry/src/main/ets/core/pang/chat/contextCompaction';
+import { savedSummary,summaryDetails } from '../../../entry/src/main/ets/core/pang/chat/contextCompaction';
 
 const storage=()=>{let data='';return {read:async()=>data,write:async(raw:string)=>{data=raw;}};};
 const reply=(content:string,tokens=0)=>JSON.stringify({choices:[{message:{role:'assistant',content},finish_reason:'stop'}],
@@ -54,6 +54,9 @@ test('manual action creates no chat turn, survives restart and replaces only the
   assert.equal(f.c.compactionSummary(f.id),'Summary');
   const restored=await f.open(),after=restored.ports.chats.get(f.id)!;
   assert.deepEqual(after.turns,before.turns);
+  const details=summaryDetails(after);
+  assert.equal(details.covered,3);assert.equal(details.summaryTokens,12);
+  assert.deepEqual(details.lines,['original question 0','original question 1','original question 2']);
   assert.equal(savedSummary(after),'Summary');assert.ok(!restored.snapshot().chat.canCompact);
   assert.doesNotMatch(JSON.stringify(conversationContext(after)),/original reply/);
   restored.draft('next');await restored.send();await restored.runtime.idle();
@@ -80,6 +83,10 @@ test('background compaction uses the secondary model and preserves recent turns 
   const c=await f.open(),context=JSON.stringify(conversationContext(c.ports.chats.get(f.id)!));
   assert.match(context,/Summary/);assert.match(context,/original question 3/);assert.match(context,/latest/);
   assert.doesNotMatch(context,/original question 2/);
+  const details=summaryDetails(c.ports.chats.get(f.id));
+  assert.deepEqual(details.lines,['original question 0','original question 1','original question 2']);
+  assert.equal(details.body,'Summary');
+  assert.equal(details.summaryTokens,12);
   assert.equal(c.snapshot().runtimePreferences.keepRecentTurns,2);
 });
 test('tool boundaries compact full responses, then commit only the summary and terminal text',async()=>{

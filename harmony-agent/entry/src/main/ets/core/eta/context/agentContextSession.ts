@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentContextSession.kt,
 // AgentContextSnapshot.kt @ 3b1794d. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { splitRetainedSummary } from './criticalContext';
 import { JsonObject, ProviderModelConfig, ProviderRunControl, integer } from '../protocol/providerTypes';
 import { AgentContextSnapshot, contextSnapshot } from '../model/conversation';
 import { transcript } from './conversationWireCodec';
@@ -9,7 +10,21 @@ import { AgentModelFailure } from '../protocol/agentModelFailure';
 import { decodeTranscript, encodeTranscript } from '../storage/conversationCodec';
 export interface ContextCompactionEvent { operationId: string; phase: 'started' | 'completed' | 'failed'; before: number | null; reasonCode?: string; }
 export function encodeContextSnapshot(snapshot: AgentContextSnapshot): string { return JSON.stringify({ version: 1, ...snapshot, messages: JSON.parse(encodeTranscript(snapshot.messages)) }); }
-export function decodeContextSnapshot(raw?: string | null): AgentContextSnapshot | null { if (!raw?.trim()) return null; const value = JSON.parse(raw); if (value.version !== 1 || typeof value.operationId !== 'string' || !value.operationId.trim()) throw Error('上下文快照无效'); return { ...contextSnapshot(value.operationId, decodeTranscript(JSON.stringify(value.messages))), coveredUserTurns: value.coveredUserTurns ?? 0, consumedUserTurns: value.consumedUserTurns ?? 0, consumedSupplementCount: value.consumedSupplementCount ?? 0, consumedTranscriptMessages: value.consumedTranscriptMessages ?? null }; }
+function positiveStat(value:unknown):number|undefined{
+  return typeof value==='number'&&Number.isSafeInteger(value)&&value>0?value:undefined;
+}
+export function decodeContextSnapshot(raw?: string | null): AgentContextSnapshot | null { if (!raw?.trim()) return null; const value = JSON.parse(raw); if (value.version !== 1 || typeof value.operationId !== 'string' || !value.operationId.trim()) throw Error('上下文快照无效'); const snapshot={ ...contextSnapshot(value.operationId, decodeTranscript(JSON.stringify(value.messages))), coveredUserTurns: value.coveredUserTurns ?? 0, consumedUserTurns: value.consumedUserTurns ?? 0, consumedSupplementCount: value.consumedSupplementCount ?? 0, consumedTranscriptMessages: value.consumedTranscriptMessages ?? null };
+  if(typeof value.retainedBlock==='string'&&value.retainedBlock){
+    const parsed=splitRetainedSummary(value.retainedBlock);
+    if(parsed.lines.length&&!parsed.body)snapshot.retainedBlock=value.retainedBlock;
+  }
+  const stats=value.compactionStats;
+  if(stats){
+    const tokensBefore=positiveStat(stats.tokensBefore),summaryTokens=positiveStat(stats.summaryTokens),llmMs=positiveStat(stats.llmMs);
+    if(tokensBefore||summaryTokens||llmMs)snapshot.compactionStats={tokensBefore,summaryTokens,llmMs};
+  }
+  return snapshot;
+}
 export class AgentContextSession {
   private inputTokens: number | null = null; private compacted = false; private consumedSupplementCount = 0; private consumedUserTurns: number; private committed: AgentContextSnapshot | null = null;
   constructor(private config: ProviderModelConfig, private messages: JsonObject[], private systemCount: number, private operationId: string, private provider: ContextProvider, private control: ProviderRunControl, private sensitiveIds: () => Set<string>, private emit: (event: ContextCompactionEvent) => void, private persist: (snapshot: AgentContextSnapshot) => Promise<void>, private transcriptSize: () => number = () => 0, private uuid: () => string = () => 'compact-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2), private roleplay = false) {

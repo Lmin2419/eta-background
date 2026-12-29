@@ -3,7 +3,7 @@ import { requestBody } from '../../pang/model/customBody';
 // OpenAiResponsesProvider.kt and ResponsesEphemeralState.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import type { HttpTransport, ModelSettings } from '../../model';
-import { ContextProvider, compactContext } from '../context/agentContextCompactor';
+import { ContextProvider, compactContext, RetainedArchive } from '../context/agentContextCompactor';
 import { pendingSignedContext } from '../context/ephemeralContext';
 import { runTextContext } from '../context/textContextRunner';
 import { ProviderEventSink, ProviderRequest } from './providerTypes';
@@ -39,13 +39,18 @@ function providerFor(settings:ModelSettings,transport:HttpTransport,control:RunC
 
 /** Compact an already completed batch. Signed tool exchanges must finish before their prefix changes. */
 export async function compactFoundationHistory(settings:ModelSettings,baseUrl:string,transport:HttpTransport,
-  messages:Message[],control:RunControl,operationId:string,keepRecentTurns=0):Promise<Message[]>{
+  messages:Message[],control:RunControl,operationId:string,keepRecentTurns=0,onUsage?:(usage:ProviderUsage)=>void,archive?:RetainedArchive):Promise<Message[]>{
   const wire=etaRequestMessages(messages);
   if(pendingSignedContext(wire))return messages;
   const systemCount=wire.findIndex(m=>m.role!=='system');
   if(systemCount<0)throw Error('暂无可压缩的对话');
-  const candidate=await compactContext(etaModelConfig(settings,baseUrl),providerFor(settings,transport,control),
-    control,wire,systemCount,new Set(),operationId,false,keepRecentTurns);
+  const provider=providerFor(settings,transport,control);
+  const measured:ContextProvider=(request,run,emit)=>provider(request,run,event=>{
+    if(event.type==='Usage')onUsage?.(event.usage);
+    return emit(event);
+  });
+  const candidate=await compactContext(etaModelConfig(settings,baseUrl),measured,
+    control,wire,systemCount,new Set(),operationId,false,keepRecentTurns,archive);
   control.check();
   // Preserve the original live user goal and its image parts; no raw tools are restored from storage.
   return candidate.map(m=>{
