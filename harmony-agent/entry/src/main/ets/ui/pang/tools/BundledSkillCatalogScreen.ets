@@ -20,6 +20,19 @@ export struct BundledSkillCatalogScreen {
   registerBack:(handler:()=>boolean)=>()=>void=()=>()=>{};
   private release:()=>void=()=>{};
   @State private managing:boolean=false;
+  @State private unreadable:boolean=false;
+  @State private restoreFailed:boolean=false;
+  private async retryRead():Promise<void>{
+    if(this.busy)return;
+    this.busy=true;
+    try{
+      if(this.userStore?.unavailable)await this.userStore.load();
+      if(this.store?.readFailed)await this.store.load();
+      this.enabledIds=this.store?.snapshot()||[];this.unavailable=this.store?.unavailable()??[];
+      this.unreadable=false;
+    }catch(_){this.userStore?.record('skill registry retry');}
+    finally{this.busy=false;}
+  }
   @State private busy:boolean=false;
   private shareDialog?:CustomDialogController;
   @State private unavailable:string[]=[];
@@ -32,6 +45,7 @@ export struct BundledSkillCatalogScreen {
     this.dismissTimer=setTimeout(()=>{this.result='';this.dismissTimer=-1;},3000);
   }
   aboutToAppear():void{
+    this.unreadable=this.userStore?.unavailable===true||this.store?.readFailed===true;
     this.enabledIds=this.store?.snapshot()||[];this.unavailable=this.store?.unavailable()??[];
     this.release=this.registerBack(()=>{
       if(!this.managing)return false;
@@ -70,7 +84,8 @@ export struct BundledSkillCatalogScreen {
       await this.store.reinstall(item.id);
       this.enabledIds=this.store.snapshot();this.unavailable=this.store.unavailable();
       this.feedback($r('app.string.skill_enabled_message',item.name));
-    }catch(_){this.userStore?.record('builtin skill reinstall');this.feedback($r('app.string.state_unable_to_restore_skills_6b3d23'));}
+      this.restoreFailed=false;
+    }catch(_){this.userStore?.record('builtin skill reinstall');this.restoreFailed=true;}
     finally{this.busy=false;}
   }
   private installed():SkillDirectoryItem[]{return (this.catalog??[]).filter(item=>!this.unavailable.includes(item.id));}
@@ -99,7 +114,20 @@ export struct BundledSkillCatalogScreen {
     }
   }
   @Builder private pageContent(){
-    if(this.managing){
+    if(this.managing&&this.unreadable){
+      Column({space:12}){
+        Text($r('app.string.state_unable_to_read_skills_599082')).fontSize(F.Body1).fontColor($r('app.color.pang_text_primary'))
+        Text($r('app.string.state_the_skill_list_is_temporarily_unavailable_please_try_29b0be')).fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary'))
+        Button($r('app.string.action_retry')).id('skill-read-retry').enabled(!this.busy).onClick(()=>{void this.retryRead();})
+      }.width('100%').padding(16)
+    }else if(this.managing){
+      if(this.restoreFailed){
+        Column({space:8}){
+          Text($r('app.string.state_unable_to_restore_skills_6b3d23')).fontColor($r('app.color.miuix_error'))
+          Text($r('app.string.state_the_built_in_skills_have_not_changed_please_try_agai_34e5e3')).fontColor($r('app.color.pang_text_secondary'))
+          Button($r('app.string.action_close')).onClick(()=>{this.restoreFailed=false;})
+        }.width('100%').padding(16)
+      }
       if(this.userStore){
         UserSkillSettings({store:this.userStore,builtinCount:this.installed().length,parentBusy:this.busy,
           builtins:()=>{this.switches();},removed:()=>{this.removed();}})

@@ -71,13 +71,16 @@ export async function readSelectedSkills(bytes:Uint8Array,codec:SkillInput,roots
     if(path.split('/').pop()!=='SKILL.md')return;
     const base=path.slice(0,-'SKILL.md'.length);
     if(selected&&!selected.includes(base))return;
-    if(data.length>SKILL_LIMITS.maxSkillFileBytes||!selected&&found.size)throw Error('INVALID_SKILL_PACKAGE');
+    if(data.length>SKILL_LIMITS.maxSkillFileBytes)throw Error('ENTRY_TOO_LARGE');
+    if(!selected&&found.size)throw Error('MULTIPLE_SKILLS_FOUND');
     const raw=codec.decode(data).replace(/\r\n/g,'\n'),parsed=parseSkillText(raw);
     const {name,description}=validateSkillText(raw),id=name;
-    if(!parsed.body||BUILTIN_SKILLS.some(s=>s.id===id))throw Error('INVALID_SKILL');
+    if(BUILTIN_SKILLS.some(s=>s.id===id))throw Error('BUILTIN_CONFLICT');
+    if(!parsed.body)throw Error('INVALID_SKILL');
     found.set(base,{id,name,description,instructions:parsed.body,active:false});
   });
-  if(!found.size||found.size!==(selected?.length??1))throw Error('INVALID_SKILL_PACKAGE');
+  if(!found.size)throw Error('NO_SKILL_FOUND');
+  if(found.size!==(selected?.length??1))throw Error('INVALID_SKILL_PACKAGE');
   const items=(selected||Array.from(found.keys())).map(base=>{
     const item=found.get(base)!;
     const references=referenceNames(paths,base);
@@ -117,20 +120,61 @@ export async function skillShareZip(item:ImportedSkill,codec:SkillInput):Promise
 export class UserSkills {
   private current:ImportedSkill[]=[];
   private busy=false;
+  private blocked=false;
+  get unavailable():boolean{return this.blocked;}
   private generation=0;
   get version():number{return this.generation;}
-  constructor(private storage:ProfileStorage,readonly pick:()=>Promise<ImportedSkill|null>,readonly record:(stage:string)=>void=()=>{}){}
+  constructor(private storage:ProfileStorage,readonly pick:()=>Promise<ImportedSkill|null>,
+    readonly record:(stage:string)=>void=()=>{},private recovery?:ProfileStorage){}
+  private async save(raw:string):Promise<void>{
+    // The RDB normally rolls back the whole registry. Only keep a recovery
+    // record when even a read-back cannot establish that the old list survived.
+    try{await this.storage.write(raw);return;}
+    catch(error){
+      if(!this.recovery)throw error;
+      const original=JSON.stringify(this.current);
+      let unchanged=false;
+      try{
+        const value=await this.storage.read();
+        unchanged=(value||'[]')===original;
+      }catch(_){this.record('skill rollback read');}
+      if(unchanged)throw error;
+      this.blocked=true;
+      try{
+        await this.recovery.write(original);
+        if(await this.recovery.read()!==original)throw Error('VERIFY');
+      }catch(_){this.record('skill rollback backup');throw Error('INVALID_SKILLS');}
+      throw Error('SKILL_RECOVERY_REQUIRED');
+    }
+  }
   async load():Promise<void>{
-    const raw=await this.storage.read();if(!raw)return;
+    if(this.busy)throw Error('SKILL_CHANGED');
+    this.busy=true;
+    try{
+      await this.readRegistry();this.blocked=false;
+    }catch(error){this.blocked=true;throw error;}
+    finally{this.busy=false;}
+  }
+  private async readRegistry():Promise<void>{
+    const pending=await this.recovery?.read();
+    const raw=pending||await this.storage.read();
+    if(!raw){this.current=[];this.generation++;return;}
     const items=JSON.parse(raw) as ImportedSkill[];
-    if(!Array.isArray(items)||!items.every(i=>validSkillId(i.id)&&!BUILTIN_SKILLS.some(b=>b.id===i.id)&&
+    if(!Array.isArray(items)||new Set(items.map(i=>i?.id)).size!==items.length||!items.every(i=>i&&validSkillId(i.id)&&!BUILTIN_SKILLS.some(b=>b.id===i.id)&&
       validReferences(i)&&
       typeof i.active==='boolean'&&typeof i.name==='string'&&typeof i.description==='string'&&typeof i.instructions==='string'))throw Error('INVALID_SKILLS');
+    if(pending&&this.recovery){
+      await this.storage.write(pending);
+      if(await this.storage.read()!==pending)throw Error('SKILL_RECOVERY_REQUIRED');
+      await this.recovery.write('');
+      if(await this.recovery.read())throw Error('SKILL_RECOVERY_REQUIRED');
+    }
     this.current=items;this.generation++;
   }
   list():ImportedSkill[]{return this.current.map(clone);}
-  guidance():string{return this.current.filter(i=>i.active).map(i=>'<skill id="'+i.id+'">\n'+i.instructions+'\n</skill>').join('\n\n');}
-  async installReviewed(items:ImportedSkill[],version:number,replaceId?:string):Promise<void>{
+  guidance():string{return this.blocked?'':this.current.filter(i=>i.active).map(i=>'<skill id="'+i.id+'">\n'+i.instructions+'\n</skill>').join('\n\n');}
+  async installReviewed(items:ImportedSkill[],version:number,replaceId?:string,enableAfterReview=false):Promise<void>{
+    if(this.blocked)throw Error('INVALID_SKILLS');
     if(this.busy||version!==this.generation)throw Error('SKILL_CHANGED');
     if(!items.length||new Set(items.map(item=>item.id)).size!==items.length||items.some(item=>
       !validSkillId(item.id)||item.id!==item.name||!validReferences(item)||BUILTIN_SKILLS.some(b=>b.id===item.id)))throw Error('INVALID_SKILL');
@@ -138,11 +182,12 @@ export class UserSkills {
     if(replaceId?(items.length!==1||conflicts[0]?.id!==replaceId):conflicts.length>0)throw Error('SKILL_CONFLICT');
     this.busy=true;
     try{
-      const next=this.current.filter(row=>row.id!==replaceId).concat(items.map(item=>({...clone(item),active:false})));
-      await this.storage.write(JSON.stringify(next));this.current=next;this.generation++;
+      const next=this.current.filter(row=>row.id!==replaceId).concat(items.map(item=>({...clone(item),active:enableAfterReview})));
+      await this.save(JSON.stringify(next));this.current=next;this.generation++;
     }finally{this.busy=false;}
   }
   async change(id:string,value:ImportedSkill|boolean|null):Promise<void>{
+    if(this.blocked)throw Error('INVALID_SKILLS');
     if(this.busy||!validSkillId(id)||BUILTIN_SKILLS.some(b=>b.id===id))throw Error('INVALID_SKILL');
     if(value&&typeof value==='object'&&(value.id!==id||!validReferences(value)))throw Error('MISMATCH');
     this.busy=true;
@@ -157,7 +202,7 @@ export class UserSkills {
         if(value)items.push({...clone(value),active:false});
       }
       const raw=JSON.stringify(items);
-      await this.storage.write(raw);this.current=items;this.generation++;
+      await this.save(raw);this.current=items;this.generation++;
     }finally{this.busy=false;}
   }
 }
