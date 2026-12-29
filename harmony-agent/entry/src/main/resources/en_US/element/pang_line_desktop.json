@@ -1,6 +1,62 @@
 {
   "string": [
     {
+      "name": "desk37_choose",
+      "value": "Choose model"
+    },
+    {
+      "name": "desk37_copy",
+      "value": "Copy details"
+    },
+    {
+      "name": "desk37_details",
+      "value": "Computer response"
+    },
+    {
+      "name": "desk37_model",
+      "value": "This model is unavailable. Choose another in this session or check DSH Providers on the computer."
+    },
+    {
+      "name": "desk37_need_key",
+      "value": "This model needs an API key. Add one in DSH Providers on the computer or select an account model."
+    },
+    {
+      "name": "desk37_preset",
+      "value": "Check the agent preset in DSH on the computer or choose another preset."
+    },
+    {
+      "name": "desk37_search",
+      "value": "Session search is disabled on the computer. Titles still work."
+    },
+    {
+      "name": "desk37_workspace",
+      "value": "This folder is unavailable. Reopen the workspace on the computer and refresh the list."
+    },
+    {
+      "name": "desk39_duplicate_host",
+      "value": "The desktop connection is already in use. Check for another DSH process on the computer."
+    },
+    {
+      "name": "desk39_host_ready",
+      "value": "The desktop service is not ready. Check the DSH plugin and wait for it to finish starting."
+    },
+    {
+      "name": "desk39_login",
+      "value": "Sign in to DSH on the computer, then try again."
+    },
+    {
+      "name": "desk39_missing_session",
+      "value": "The computer did not return a new conversation. Refresh the list before trying again."
+    },
+    {
+      "name": "desk39_rate_limit",
+      "value": "The model service on the computer is rate-limited. Try again later or check the model service in DSH."
+    },
+    {
+      "name": "desk39_workspace_moved_unconfirmed",
+      "value": "This workspace folder may have moved and the conversation may already exist. Find it on the computer before creating another."
+    },
+    {
       "name": "desktop_action_branch_latest",
       "value": "Branch Session"
     },
@@ -719,6 +775,10 @@
     {
       "name": "desktop_retry",
       "value": "Retry"
+    },
+    {
+      "name": "desktop_retry_title",
+      "value": "The Last Turn Failed"
     },
     {
       "name": "desktop_running",

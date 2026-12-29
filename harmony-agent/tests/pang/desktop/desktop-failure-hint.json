@@ -1,0 +1,17 @@
+{"name":"desktop49-failure-hint","page":"pages/PangDesktopSchedulesReferencePreview","screen":{"width":822,"height":1792,"density":320},"steps":[
+  {"waitFor":{"id":"eta-composer"},"timeout":20},
+  {"tap":{"id":"pang-hub-tab-desktop"},"settle":1},
+  {"waitFor":{"id":"desktop-row-recent-s2"}},
+  {"tap":{"id":"desktop-row-recent-s2"},"settle":2},
+  {"waitFor":{"id":"desktop-failure-title","contains":"电脑端模型服务达到限流"}},
+  {"expectMissing":{"text":"rate limited: try again later"}},
+  {"expectMissing":{"id":"desktop-failure-model"}},
+  {"screenshot":"desktop-rate-limit39-light"},
+  {"tap":{"id":"desktop-failure-details"},"settle":1},
+  {"waitFor":{"id":"desktop-failure-text","text":"rate limited: try again later"}},
+  {"expect":{"id":"desktop-failure-copy","enabled":true}},
+  {"screenshot":"desktop-failure-details"},
+  {"back":true,"settle":1},
+  {"waitFor":{"id":"desktop-failure-details"}},
+  {"expectMissing":{"id":"desktop-failure-text"}}
+]}
