@@ -1,0 +1,22 @@
+{
+  "plural": [
+    {
+      "name": "catalog_i18n_importable_models_count",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%d 個可匯入模型"
+        }
+      ]
+    },
+    {
+      "name": "catalog_i18n_providers_count",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%d 家可匯入供應商"
+        }
+      ]
+    }
+  ]
+}

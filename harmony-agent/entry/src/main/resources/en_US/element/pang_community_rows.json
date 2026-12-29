@@ -1,0 +1,80 @@
+{
+  "string": [
+    {
+      "name": "catalog_i18n_community_privacy",
+      "value": "Reading the catalog never uploads your PANG API keys"
+    },
+    {
+      "name": "catalog_i18n_context_tokens",
+      "value": "%1$s tokens context"
+    },
+    {
+      "name": "catalog_i18n_empty_no_catalog",
+      "value": "No catalog available"
+    },
+    {
+      "name": "catalog_i18n_empty_no_catalog_summary",
+      "value": "Tap Refresh in the top right and try again"
+    },
+    {
+      "name": "catalog_i18n_empty_no_match_summary",
+      "value": "Try a different name or URL"
+    },
+    {
+      "name": "catalog_i18n_filter_all",
+      "value": "All (%1$d)"
+    },
+    {
+      "name": "catalog_i18n_import_count",
+      "value": "Import (%1$d)"
+    },
+    {
+      "name": "catalog_i18n_importable_providers",
+      "value": "Importable providers (%1$d)"
+    },
+    {
+      "name": "catalog_i18n_models_count",
+      "value": "Models (%1$d)"
+    },
+    {
+      "name": "catalog_i18n_no_matching_models",
+      "value": "No matching models found"
+    },
+    {
+      "name": "catalog_i18n_protocol_mixed",
+      "value": "%1$s (some models route via %2$s)"
+    },
+    {
+      "name": "catalog_i18n_provider_not_found",
+      "value": "Provider not found in catalog"
+    },
+    {
+      "name": "catalog_i18n_provider_not_found_summary",
+      "value": "The catalog may have been updated. Go back and select again"
+    },
+    {
+      "name": "catalog_i18n_reasoning_always_on",
+      "value": "Always-on reasoning"
+    },
+    {
+      "name": "catalog_i18n_reasoning_efforts",
+      "value": "Reasoning %1$s"
+    },
+    {
+      "name": "catalog_i18n_reasoning_supported",
+      "value": "Reasoning"
+    },
+    {
+      "name": "catalog_i18n_reasoning_toggle",
+      "value": "Toggleable reasoning"
+    },
+    {
+      "name": "catalog_i18n_updated_at",
+      "value": "Updated %1$s"
+    },
+    {
+      "name": "catalog_selected_of_total",
+      "value": "%1$d of %2$d models selected"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "plural": [
+    {
+      "name": "catalog_i18n_importable_models_count",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%d importable model"
+        },
+        {
+          "quantity": "other",
+          "value": "%d importable models"
+        }
+      ]
+    },
+    {
+      "name": "catalog_i18n_providers_count",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%d importable provider"
+        },
+        {
+          "quantity": "other",
+          "value": "%d importable providers"
+        }
+      ]
+    }
+  ]
+}
