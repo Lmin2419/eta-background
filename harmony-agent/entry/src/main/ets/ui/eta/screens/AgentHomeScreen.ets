@@ -92,7 +92,7 @@ export struct AgentHomeScreen {
       if(this.state.ready&&this.state.chat.messageSelection.active){ChatMessageSelectionBar({selection:this.state.chat.messageSelection,controller:this.controller})}
       else if(this.state.ready){
         // One live editor for empty and populated conversations; only the surrounding layout changes.
-        Column(){AgentChatInputBar({state:this.state,controller:this.controller})}.width('100%')
+        Column(){AgentChatInputBar({state:this.state,controller:this.controller,keyboardVisible:this.keyboardVisible})}.width('100%')
           .padding({left:S.Dp16,right:S.Dp16,top:this.idleHome()?S.Dp8:S.Dp0,bottom:this.idleHome()?S.Dp8:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-home-composer-shell')
       }
       if(this.idleHome()){

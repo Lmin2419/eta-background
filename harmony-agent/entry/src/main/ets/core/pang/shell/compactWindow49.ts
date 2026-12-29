@@ -1,0 +1,11 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppTheme.kt
+// and ui/components/AgentChatInputBar.kt @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+/** Use physical window pixels, never a vp width that was already adjusted. */
+export function compactDensity49(platform:number,windowPx:number):number{
+  if(!Number.isFinite(platform)||platform<=0)throw Error('DISPLAY_DENSITY');
+  if(!(windowPx>0)||!Number.isFinite(windowPx)||windowPx>=platform*320)return platform;
+  return Math.max(platform*0.7,windowPx/320);
+}
+export function chatInputLines49(heightVp:number,ime:boolean):number{
+  return !(heightVp>0)||heightVp>=560?8:ime?3:5;
+}
