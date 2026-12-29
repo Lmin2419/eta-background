@@ -14,6 +14,7 @@ interface SettingsWorkspaceRow {
 }
 @Component
 export struct PangWorkspaceSettingsList {
+  @Consume('pangAccentInk') private accentInk:string='';
   @Prop categories:PangSettingsCategory[]=[];
   @Prop selected:PangSettingsCategoryKey|''='';
   @Prop interactive:boolean=true;
@@ -54,8 +55,8 @@ export struct PangWorkspaceSettingsList {
   @Builder private row(row:SettingsWorkspaceRow){
     Button({type:ButtonType.Normal}){
       Row({space:G.Md}){
-        Image(row.icon).width(G.Xl).height(G.Xl).fillColor(row.selected?$r('app.color.pang_brand'):$r('app.color.pang_text_primary')).accessibilityLevel('no')
-        Text(row.title).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp').fontWeight(FontWeight.Regular).fontColor(row.selected?$r('app.color.pang_brand'):$r('app.color.pang_text_primary'))
+        Image(row.icon).width(G.Xl).height(G.Xl).fillColor(row.selected?(this.accentInk||$r('app.color.pang_brand')):$r('app.color.pang_text_primary')).accessibilityLevel('no')
+        Text(row.title).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp').fontWeight(FontWeight.Regular).fontColor(row.selected?(this.accentInk||$r('app.color.pang_brand')):$r('app.color.pang_text_primary'))
           .layoutWeight(1).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
       }.width('100%').constraintSize({minHeight:50}).padding({left:G.Md,right:G.Md,top:10,bottom:10})
     }.width('100%').padding(0).stateEffect(true).backgroundColor(row.selected?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent')).borderRadius(SH.Md)

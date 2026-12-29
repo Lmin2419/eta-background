@@ -20,6 +20,7 @@ class MarkdownRevealNode implements RevealNode {
 }
 @Component
 export struct MarkdownTextView {
+  @Consume('pangAccentInk') private accentInk:string='';
   @Prop @Watch('refresh') value:MarkdownValue=plainText('');
   @Prop fontSizeValue:number=F.Fp16;
   @Prop lineHeightValue:number=M.ANSWER_LINE_HEIGHT_SP;
@@ -114,7 +115,7 @@ export struct MarkdownTextView {
         Span(span.text).fontSize(span.code?(this.muted?F.Fp12:F.Fp13):this.fontSizeValue)
           .fontWeight(span.bold||this.bold?FontWeight.Bold:this.isLink(span)?FontWeight.Medium:FontWeight.Normal).fontStyle(span.italic?FontStyle.Italic:FontStyle.Normal)
           .fontFamily(this.code||span.code?EtaFontFamilies.Normal:'sans-serif')
-          .fontColor(!span.visible?$r('app.color.eta_transparent'):this.isLink(span)?$r('app.color.pang_accent'):this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
+          .fontColor(!span.visible?$r('app.color.eta_transparent'):this.isLink(span)?(this.accentInk||$r('app.color.pang_accent')):this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
           .decoration({type:span.strike?TextDecorationType.LineThrough:this.isLink(span)?TextDecorationType.Underline:TextDecorationType.None})
           .textBackgroundStyle({color:span.code&&span.visible?$r('app.color.eta_markdown_inline_code'):$r('app.color.eta_transparent'),radius:S.Dp2})
           .onClick(()=>{this.link(span);})
