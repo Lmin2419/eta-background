@@ -76,29 +76,36 @@ export struct DesktopModelPicker {
     Column(){
       Row({space:S.Sm}){
         Text($r('app.string.hig_reasoning')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-        Text(this.label(modelEfforts(this.state).items[this.effortIndex()])).fontSize(T.Body)
+        Text(this.label(modelEfforts(this.state).items[this.effortIndex()])).fontSize(T.Subhead)
           .fontColor($r('app.color.pang_text_secondary')).id('desktop-effort-value')
       }.width('100%')
       if(modelEfforts(this.state).items.length>1){
         Slider({min:0,max:modelEfforts(this.state).items.length-1,value:this.effortIndex(),step:1,style:SliderStyle.OutSet})
-          .width('100%').height(S.MinTouchTarget).selectedColor($r('app.color.pang_text_primary')).showSteps(true).showTips(false)
+          .width('100%').height(44).responseRegion({x:0,y:-2,width:'100%',height:S.MinTouchTarget})
+          .trackThickness(4).blockSize({width:26,height:26}).selectedColor($r('app.color.pang_text_primary')).showSteps(true).showTips(false)
           .enabled(this.ready).id('desktop-effort').accessibilityText($r('app.string.hig_reasoning'))
           .onChange((value:number,mode:SliderChangeMode)=>this.change(value,mode))
         Row(){
-          Text($r('app.string.eta_effort_faster')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_tertiary'))
-          Text($r('app.string.eta_effort_deeper')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_tertiary'))
+          Text($r('app.string.eta_effort_faster')).fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary'))
+          Text($r('app.string.eta_effort_deeper')).fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary'))
         }.width('100%').justifyContent(FlexAlign.SpaceBetween)
       }
-    }.width('100%').backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md).padding(S.Md)
+    }.width('100%').backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Lg)
+      .padding({left:16,right:16,top:14,bottom:12})
   }
   build(){
-    Column({space:S.Sm}){
-      Text($r('app.string.desktop_models')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_tertiary'))
-        .margin({top:this.overview?8:0,left:this.overview?16:0})
-      ForEach(this.state.catalog.groups,(group:DeskProvider)=>{
-        this.group(group)
-      },(group:DeskProvider)=>renderKey(group.id,group))
+    Column({space:this.overview?10:S.Sm}){
+      Column({space:this.overview?4:S.Sm}){
+        Text($r('app.string.desktop_models')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_tertiary'))
+          .margin({top:this.overview?12:0,left:this.overview?16:0})
+        Column({space:S.Sm}){
+          ForEach(this.state.catalog.groups,(group:DeskProvider)=>{
+            this.group(group)
+          },(group:DeskProvider)=>renderKey(group.id,group))
+        }.width('100%').alignItems(HorizontalAlign.Start)
+      }.width('100%').alignItems(HorizontalAlign.Start)
       if(modelEfforts(this.state).items.some((item:string)=>item!=='off')){this.slider()}
     }.width('100%').alignItems(HorizontalAlign.Start)
+      .padding({left:this.overview?16:0,right:this.overview?16:0})
   }
 }

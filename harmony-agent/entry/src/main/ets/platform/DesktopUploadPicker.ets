@@ -3,34 +3,30 @@
 import { picker,fileIo as fs,fileUri } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
-import { DesktopUpload,desktopFileBytes,desktopFileCount } from '../core/pang/desktop/desktopBranches';
+import { DesktopUpload } from '../core/pang/desktop/desktopBranches';
 
-export async function chooseDesktopUploads(context:common.UIAbilityContext,existing:DesktopUpload[]):Promise<DesktopUpload[]>{
-  const options=new picker.DocumentSelectOptions();
-  options.maxSelectNumber=desktopFileCount-existing.length;
-  if(options.maxSelectNumber<=0)return [];
-  const selected=await new picker.DocumentViewPicker(context).select(options);
-  const files:DesktopUpload[]=[];
-  let size=existing.reduce((sum:number,file:DesktopUpload)=>sum+file.data.length,0);
-  for(const uri of selected){
-    const input=await fs.open(uri,fs.OpenMode.READ_ONLY);
-    try{
-      const count=(await fs.stat(input.fd)).size;
-      if(!count)throw Error('empty');
-      size+=Math.ceil(count/3)*4;
-      if(size>desktopFileBytes)throw Error('large');
-      const bytes=new Uint8Array(count);
-      let cursor=0;
-      while(cursor<count){
-        const chunk=new ArrayBuffer(Math.min(256*1024,count-cursor));
-        const used=await fs.read(input.fd,chunk,{offset:cursor});
-        if(!used)throw Error('incomplete');
-        bytes.set(new Uint8Array(chunk,0,used),cursor);cursor+=used;
-      }
-      if((await fs.stat(input.fd)).size!==count)throw Error('changed');
-      const data=await new util.Base64Helper().encodeToString(bytes);
-      files.push({name:new fileUri.FileUri(uri).name||'file',data});
-    }finally{await fs.close(input);}
-  }
-  return files;
+
+import { DesktopInput,DesktopUploadPort,readDesktopSelection } from '../core/pang/desktop/desktopUpload';
+
+export function chooseDesktopUploads(context:common.UIAbilityContext,existing:DesktopUpload[]):Promise<DesktopUpload[]>{
+  const port:DesktopUploadPort={
+    select:async(limit:number):Promise<string[]>=>{
+      const options=new picker.DocumentSelectOptions();
+      options.maxSelectNumber=limit;
+      return new picker.DocumentViewPicker(context).select(options);
+    },
+    open:async(uri:string):Promise<DesktopInput>=>{
+      const name=new fileUri.FileUri(uri).name;
+      const input=await fs.open(uri,fs.OpenMode.READ_ONLY);
+      const reader:DesktopInput={
+        name:name,
+        size:async():Promise<number>=>(await fs.stat(input.fd)).size,
+        read:(buffer:ArrayBuffer,offset:number):Promise<number>=>fs.read(input.fd,buffer,{offset}),
+        close:():Promise<void>=>fs.close(input)
+      };
+      return reader;
+    },
+    base64:(bytes:Uint8Array):Promise<string>=>new util.Base64Helper().encodeToString(bytes)
+  };
+  return readDesktopSelection(port,existing);
 }

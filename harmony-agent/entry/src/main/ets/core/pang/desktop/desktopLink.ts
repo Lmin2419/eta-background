@@ -6,7 +6,7 @@ import { DesktopLinkPrefs, DesktopNoticeKind } from './desktopReminders';
 import { redact } from '../../diagnostics';
 
 export type LinkOption='enabled'|'showStatus'|'quiet'|'sound'|'all'|DesktopNoticeKind;
-export type LinkResult='saved'|'permission'|'storage';
+export type LinkResult='saved'|'permission'|'storage'|'service';
 export function changeLinkSetting(prefs:DesktopLinkPrefs,option:LinkOption,on:boolean):DesktopLinkPrefs{
   switch(option){
     case 'enabled':return {...prefs,enabled:on};

@@ -33,6 +33,7 @@ export struct DesktopNotificationPreferences {
       const result=await this.client.linkOption(option,on);
       if(!this.unsubscribe)return;
       if(result==='permission')this.issue=$r('app.string.pang_desktop_allow_notifications');
+      else if(result==='service')this.issue=$r('app.string.pang_desktop_notification_failure');
       else if(result==='storage')this.issue=$r('app.string.pang_desktop_link_failure');
       this.prefs=this.client.snapshot().prefs;
     }finally{this.saving=false;}

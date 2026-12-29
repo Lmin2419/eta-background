@@ -13,7 +13,7 @@ import {DeskUsage,DeskDirectory,DeskLedger,DeskPreview,directory,emptyUsage,usag
   workspaceType,workspacePath,workspacePreview} from './desktopInspect';
 import { desktopCompletion, HomeCompletion } from '../shell/homeCompletion';
 import { ChildSession, childSessions, DisplayTool, describeTool, hiddenTrigger, Trace, traceFrame, TurnData, completedTurns } from './desktopSession';
-import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession } from './desktopReminders';
+import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession, persistentGroup, toggleGroup } from './desktopReminders';
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 import {DeskCommand,commandLine,failedPrompt,readCommands} from './desktopInline';
 import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
@@ -255,6 +255,10 @@ export class DesktopClient {
     const quiet=this.state.prefs.quiet;
     this.publishing=this.publishing.then(()=>port.connection!(online,quiet,refresh))
       .catch(()=>{port.log('desktop.notifications.connection');});
+  }
+  async toggleSessionGroup(key:string):Promise<boolean>{
+    if(!persistentGroup(key)||this.busyStorage||this.linkSetting)return false;
+    return await this.reminders.save(p=>toggleGroup(p,key))==='saved';
   }
   async linkOption(option:LinkOption,on:boolean):Promise<LinkResult>{
     if(!this.ports.notices||this.busyStorage||this.linkSetting||!this.state.address)return 'storage';
@@ -581,7 +585,7 @@ export class DesktopClient {
     this.state.more=data.hasMore===true&&this.olderBefore>=0;
   }
   get supportsNotices():boolean{return !!this.ports.notices;}
-  async sessionReminder(id:string,on:boolean):Promise<'saved'|'permission'|'storage'>{
+  async sessionReminder(id:string,on:boolean):Promise<LinkResult>{
     if(this.state.sessionId!==id||!id||this.state.child)return 'storage';
     return this.reminders.save(prefs=>watchSession(prefs,id,on),on);
   }

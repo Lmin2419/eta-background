@@ -31,6 +31,30 @@
     {
       "name": "pang_desktop_link_failure",
       "value": "设置未保存，请检查存储空间后重试。"
+    },
+    {
+      "name": "pang_desktop_upload_denied",
+      "value": "没有权限读取这个文件，请重新选择允许访问的文件。"
+    },
+    {
+      "name": "pang_desktop_upload_empty",
+      "value": "文件是空的，请选择有内容的文件。"
+    },
+    {
+      "name": "pang_desktop_upload_changed",
+      "value": "文件已删除或在读取时发生变化，请重新选择。"
+    },
+    {
+      "name": "pang_desktop_upload_failed",
+      "value": "读取附件失败，请重新选择。"
+    },
+    {
+      "name": "pang_desktop_upload_cleanup",
+      "value": "未能清理临时图片，请在存储设置中清理。"
+    },
+    {
+      "name": "pang_desktop_notification_failure",
+      "value": "系统通知服务暂不可用，提醒设置未更改，请稍后再试。"
     }
   ]
 }

@@ -192,7 +192,7 @@ export struct DesktopControls {
         .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(C.SwitchHeight/2)
         .enabled(this.ready&&!model.pending).accessibilityText(model.label).onChange(model.action)
     }.width('100%').constraintSize({minHeight:model.summary?64:S.MinTouchTarget})
-      .padding(model.summary?12:0)
+      .padding(model.summary?{left:16,right:16,top:10,bottom:12}:0)
   }
   @Builder private permissionSection(){
     if(this.panel!=='permissions'){this.title($r('app.string.desktop_permission_title'))}
@@ -469,6 +469,7 @@ export struct DesktopControls {
         if(this.error){this.caption({value:$r('app.string.desktop_err_request_failed')})}
         DesktopInspect({client:this.client,usage:this.usage,features:this.features,running:this.running,
           selectTab:(part:string)=>{this.detailTab=part;}})
+          .padding({left:this.overview()?16:0,right:this.overview()?16:0})
         if(this.sessionId&&this.modelState.catalog.groups.length){
           DesktopModelPicker({overview:this.overview(),client:this.client,ready:this.ready,sessionId:this.sessionId,state:this.modelState})
         }
@@ -489,8 +490,10 @@ export struct DesktopControls {
         if(this.sessionId&&(this.features.includes('fork')||this.canCompact||this.canExport)){
           EtaPreferenceGroup({content:()=>{this.actions()}})
         }
+        // EtaSheet inner inset + list bottom + ghost button margin. The
+        // 48vp ArkUI button already contributes 2vp on either side of 44dp.
         DesktopUsageDetails({usage:this.usage})
-      }.width('100%').padding({left:16,right:16,top:this.overview()?0:16,bottom:16}).alignItems(HorizontalAlign.Start)
+      }.width('100%').padding({left:16,right:16,top:this.overview()?0:16,bottom:this.overview()?38:16}).alignItems(HorizontalAlign.Start)
     }.width('100%').constraintSize({maxHeight:this.viewport>0?this.viewport*0.8:undefined}).align(Alignment.Top).backgroundColor(this.overview()?$r('app.color.pang_surface'):$r('app.color.pang_canvas'))
   }
   build(){
