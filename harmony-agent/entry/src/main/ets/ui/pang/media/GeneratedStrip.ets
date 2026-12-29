@@ -10,6 +10,7 @@ import { PangShapes as R,PangTypography as T } from '../../../core/eta/pangToken
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { saveGenerated,shareGenerated } from '../../../platform/pang/media/GeneratedGallery';
+import { ImageConfirmation } from './ImageConfirmation';
 import { ChatImageViewer } from './ChatImageViewer';
 
 @Component
@@ -101,8 +102,9 @@ struct GeneratedBatch {
   @State private showing:boolean=false;
   @State private page:number=0;
   private mounted:boolean=false;
+  private confirmation?:CustomDialogController;
   aboutToAppear():void{this.mounted=true;}
-  aboutToDisappear():void{this.mounted=false;}
+  aboutToDisappear():void{this.mounted=false;this.confirmation?.close();this.confirmation=undefined;}
   private toast(message:Resource):void{
     if(this.mounted)this.getUIContext().getPromptAction().showToast({message});
   }
@@ -128,15 +130,17 @@ struct GeneratedBatch {
     const studio=this.controller?.ports.images,entry=this.entries[index];
     if(!studio||!entry)return;
     const ui=this.getUIContext();
-    ui.showAlertDialog({title:$r('app.string.imagegen_gallery_delete_title'),message:$r('app.string.imagegen_gallery_delete_message'),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{
+    this.confirmation=new CustomDialogController({customStyle:true,builder:ImageConfirmation({
+      title:$r('app.string.imagegen_gallery_delete_title'),summary:$r('app.string.imagegen_gallery_delete_message'),
+      accept:$r('app.string.action_delete'),destructive:true,onAccept:()=>{
         void studio.remove([entry.id]).then(()=>{
           ui.getPromptAction().showToast({message:$r('app.string.imagegen_gallery_deleted')});
         }).catch(()=>{
           ui.getPromptAction().showToast({message:$r('app.string.imagegen_gallery_delete_failed')});
         });
-      }}});
+      }
+    })});
+    this.confirmation.open();
   }
   @Builder private viewer(){
     ChatImageViewer({source:this.entries[this.page].uri,label:this.entries[this.page].prompt,

@@ -59,7 +59,7 @@ export interface ImageProgress {
   owner:string;turn:string;startedAt:number;editing:boolean;count:number;ratio:string;prompt:string;
 }
 export interface ImageEntry {batch?:string;bytes?:number;backend?:Backend;id:string;at:number;prompt:string;model:string;owner:string;turn:string;width:number;height:number;uri:string;}
-export interface StudioState {loaded:boolean;busy:boolean;error:string;settings:ImageDraft;gallery:ImageEntry[];}
+export interface StudioState {pendingDeletion?:string[];loaded:boolean;busy:boolean;error:string;settings:ImageDraft;gallery:ImageEntry[];}
 export function preset(index:number):ImageDraft{
   const item=IMAGE_PRESETS[index]||IMAGE_PRESETS[0];
   return {backend:item.backend,baseUrl:item.baseUrl,model:item.model,ratio:'auto',resolution:item.backend==='doubao'?'2K':'1K',enabled:false,key:'',hasKey:false,linkedProviderId:item.backend==='doubao'?STANDALONE:'',vertexLocation:'global',promptExtend:true};
@@ -259,7 +259,31 @@ export class ImageStudio{
   private control?:RunControl;
   private revision=0;
   constructor(private store:ProfileStorage,private secrets:SecretStorage,private files:ImagePort,private uuid:()=>string,private profiles?:ProfileRepository){}
-  snapshot():StudioState{return {...this.state,settings:{...this.state.settings},gallery:this.state.gallery.map(v=>({...v}))};}
+  private deletions=new Map<string,ReturnType<typeof setTimeout>>();
+  // Keep undo timers with the gallery. Leaving a page cannot commit an
+  // unconfirmed removal; a stopped process leaves the original intact.
+  stageRemoval(id:string,timeout:number,failed:()=>void):void{
+    const item=this.state.gallery.find(v=>v.id===id);
+    if(!item||this.state.busy||this.deletions.has(id))return;
+    const handle=setTimeout(async()=>{
+      if(this.deletions.get(id)!==handle)return;
+      this.deletions.delete(id);
+      const current=this.state.gallery.find(v=>v.id===id);
+      if(!current){this.changed();return;}
+      try{
+        if(current.uri!==item.uri)throw Error();
+        await this.remove([id]);
+        if(this.state.error===STUDIO_FAILURES.imageCleanup)failed();
+      }catch(_){this.changed();failed();}
+    },Math.max(4000,timeout));
+    this.deletions.set(id,handle);this.changed();
+  }
+  undoRemoval(id:string):boolean{
+    const handle=this.deletions.get(id);
+    if(handle===undefined)return false;
+    clearTimeout(handle);this.deletions.delete(id);this.changed();return true;
+  }
+  snapshot():StudioState{return {...this.state,pendingDeletion:[...this.deletions.keys()],settings:{...this.state.settings},gallery:this.state.gallery.map(v=>({...v}))};}
   observe(fn:()=>void):()=>void{this.listeners.add(fn);fn();return ()=>{this.listeners.delete(fn);};}
   private changed():void{for(const fn of this.listeners)fn();}
   private serialize(active:Backend,slots:Map<Backend,Slot>,gallery:ImageEntry[]):string{
@@ -407,6 +431,10 @@ export class ImageStudio{
       const kept=this.state.gallery.filter(v=>!ids.includes(v.id)),deleted=this.state.gallery.filter(v=>ids.includes(v.id));
       await this.store.write(this.serialize(this.state.settings.backend,this.slots,kept));
       this.state.gallery=kept;
+      for(const entry of deleted){
+        const handle=this.deletions.get(entry.id);
+        if(handle!==undefined){clearTimeout(handle);this.deletions.delete(entry.id);}
+      }
       for(const entry of deleted)await this.files.remove(entry.id).catch(()=>{this.state.error=STUDIO_FAILURES.imageCleanup;});
     }finally{this.end();}
   }

@@ -257,3 +257,27 @@ test('edit from a generated image stages a new private attachment; stale, foreig
  invalidate=()=>studio.remove([entry.id]);assert.equal(await controller.editGeneratedImage(entry.id),false);
  assert.equal(removed.length,2);assert.deepEqual(controller.snapshot().chat.attachments,attached);
 });
+
+test('gallery undo spans navigation but never commits before its accessibility window; errors and restart keep the original',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const f=fixture(),studio=f.open();await studio.load();await studio.save(openai);
+ const [one]=await studio.generate({prompt:'one'}),[two]=await studio.generate({prompt:'two'});
+ let failures=0;
+ const stage=(id:string,delay:number)=>studio.stageRemoval(id,delay,()=>{failures++;});
+ stage(one.id,1);stage(one.id,8000);stage(two.id,10000);
+ assert.deepEqual(studio.snapshot().pendingDeletion,[one.id,two.id]);
+ let listener=studio.observe(()=>{});listener();
+ t.mock.timers.tick(3999);assert.equal(f.byId.size,2);
+ const cold=f.open();await cold.load();assert.equal(cold.snapshot().gallery.length,2);
+ assert.deepEqual(cold.snapshot().pendingDeletion,[]);
+ assert.equal(studio.undoRemoval(one.id),true);assert.equal(studio.undoRemoval(one.id),false);
+ t.mock.timers.tick(6000);assert.equal(f.byId.size,2);
+ t.mock.timers.tick(1);await new Promise<void>(done=>setImmediate(done));
+ assert.equal(f.byId.has(two.id),false);assert.equal(f.byId.has(one.id),true);assert.equal(failures,0);
+ f.docs.fail=true;stage(one.id,1);
+ t.mock.timers.tick(4000);await new Promise<void>(done=>setImmediate(done));
+ assert.equal(failures,1);assert.equal(f.byId.size,1);assert.deepEqual(studio.snapshot().pendingDeletion,[]);
+ f.docs.fail=false;stage(one.id,1);await studio.remove([one.id]);
+ t.mock.timers.tick(4000);await new Promise<void>(done=>setImmediate(done));
+ assert.equal(f.byId.size,0);assert.deepEqual(studio.snapshot().pendingDeletion,[]);assert.equal(failures,1);
+});

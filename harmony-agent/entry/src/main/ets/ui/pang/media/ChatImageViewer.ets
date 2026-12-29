@@ -18,6 +18,8 @@ export struct ChatImageViewer {
   onDismiss:()=>void=()=>{};
   onRetry?:()=>void;
   onEdit?:()=>void;
+  onShare?:()=>void;
+  onExport?:()=>void;
   onPage?:(index:number)=>void;
   @State private showTools:boolean=true;
   @State private saving:boolean=false;
@@ -113,6 +115,18 @@ export struct ChatImageViewer {
       }.constraintSize({minHeight:44,minWidth:48}).padding(0).id('chat-image-save')
         .accessibilityText(this.saving?$r('app.string.ui_misc_saving'):$r('app.string.action_save'))
         .backgroundColor(Color.Transparent).enabled(!this.saving).onClick(()=>{void this.save();})
+      if(this.onShare){
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.pang_chat_ios_share')).width(20).height(20).fillColor(Color.White)
+        }.width(48).height(48).padding(0).id('chat-image-share').backgroundColor(Color.Transparent)
+          .accessibilityText($r('app.string.imagegen_card_action_share')).onClick(()=>this.onShare?.())
+      }
+      if(this.onExport){
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.ic_rounded_cloud_download')).width(20).height(20).fillColor(Color.White)
+        }.width(48).height(48).padding(0).id('chat-image-export').backgroundColor(Color.Transparent)
+          .accessibilityText($r('app.string.port_image_export')).onClick(()=>this.onExport?.())
+      }
       if(this.onEdit){
         Button(){
           this.actionLabel($r('app.media.ic_rounded_edit'),$r('app.string.ui_misc_continue_editing'))

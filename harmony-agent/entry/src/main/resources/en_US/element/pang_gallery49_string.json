@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "eta_undo",
+      "value": "Undo"
+    },
+    {
+      "name": "imagegen_gallery_clear_message_one",
+      "value": "Delete %1$d locally cached image (about %2$s)? Images already saved to your system gallery will not be affected."
+    },
+    {
+      "name": "imagegen_gallery_clear_message_other",
+      "value": "Delete %1$d locally cached images (about %2$s)? Images already saved to your system gallery will not be affected."
+    },
+    {
+      "name": "imagegen_gallery_clear_title",
+      "value": "Clear Generated Images"
+    },
+    {
+      "name": "imagegen_gallery_cleared_one",
+      "value": "Cleared %1$d local image"
+    },
+    {
+      "name": "imagegen_gallery_cleared_other",
+      "value": "Cleared %1$d local images"
+    },
+    {
+      "name": "imagegen_gallery_header_summary_one",
+      "value": "%1$d image · %2$s used (tap to view, save, or share)"
+    },
+    {
+      "name": "imagegen_gallery_header_summary_other",
+      "value": "%1$d images · %2$s used (tap to view, save, or share)"
+    },
+    {
+      "name": "imagegen_gallery_header_with_delete",
+      "value": "%1$s · long-press to delete"
+    },
+    {
+      "name": "imagegen_gallery_nothing_to_clear",
+      "value": "No images to clear"
+    }
+  ]
+}

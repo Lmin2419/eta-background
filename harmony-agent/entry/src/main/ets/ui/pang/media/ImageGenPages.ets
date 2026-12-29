@@ -1,7 +1,12 @@
 // Ported from ui/screens/imagegen/{ImageGenSettingsScreen,ImageGenGalleryScreen}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { common } from '@kit.AbilityKit';
+import { accessibility } from '@kit.AccessibilityKit';
+import { shareGenerated } from '../../../platform/pang/media/GeneratedGallery';
+import { ChatImageViewer } from './ChatImageViewer';
 import { RunControl } from '../../../core/types';
 import { Backend, IMAGE_CREDENTIAL_ERROR } from '../../../core/pang/media/imageGen';
+import { ImageConfirmation } from './ImageConfirmation';
 import { ImageSettingField } from './ImageSettingField';
 import { EtaArrowPreference,EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
@@ -26,6 +31,7 @@ export struct ImageGenPages{
   @State private saving:boolean=false;
   @State private revealed:boolean=false;
   private trial?:RunControl;
+  private confirmation?:CustomDialogController;
   private drafts:Map<Backend,ImageDraft>=new Map<Backend,ImageDraft>();
   private revision:number=0;
   private disposed:boolean=false;
@@ -45,6 +51,23 @@ export struct ImageGenPages{
   @State private missingKey:boolean=false;
   @State private clearKey:boolean=false;
   @State private zoom:string='';
+  @State private viewing:boolean=false;
+  @State private visible:ImageEntry[]=[];
+  @State private page:number=0;
+  private refreshGallery():void{
+    const studio=this.controller?.ports.images;
+    if(!studio)return;
+    const snapshot=studio.snapshot();
+    this.data=snapshot;
+    if(this.name!=='ImageGenGallery')return;
+    const active=this.viewing?this.visible[this.page]?.id:'';
+    const items=snapshot.gallery.filter((item:ImageEntry)=>!snapshot.pendingDeletion?.includes(item.id));
+    this.visible=items;
+    if(active){
+      const position=items.findIndex((item:ImageEntry)=>item.id===active);
+      if(position<0)this.viewing=false;else this.page=position;
+    }
+  }
   private unsubscribe?:()=>void;
   private releaseBack?:()=>void;
   private failure(message:string):Resource{
@@ -72,14 +95,16 @@ export struct ImageGenPages{
     const studio=this.controller?.ports.images;
     if(!studio){this.error=$r('app.string.pang_studio_unavailable');return;}
     this.disposed=false;this.draft=studio.pageDraft(studio.snapshot().settings.backend);
-    this.unsubscribe=studio.observe(()=>{this.data=studio.snapshot();});
+    this.unsubscribe=studio.observe(()=>this.refreshGallery());
     this.releaseBack=this.controller?.navigation.linePages.attachBack(()=>{
+      if(this.viewing){this.viewing=false;return true;}
       if(!this.zoom)return false;
       this.zoom='';return true;
     });
   }
   aboutToDisappear():void{
     this.disposed=true;this.revision++;this.unsubscribe?.();this.releaseBack?.();
+    this.confirmation?.close();this.confirmation=undefined;
     this.trial?.stop();this.draft.key='';this.drafts.clear();
   }
   private changed():void{this.error='';this.hint='';this.revision++;this.missingKey=false;}
@@ -202,43 +227,71 @@ export struct ImageGenPages{
       this.error=$r('app.string.imagegen_error_test_requires_api_key');return;
     }
     const revision=this.revision;
-    this.getUIContext().showAlertDialog({title:$r('app.string.imagegen_action_test'),
-      message:$r('app.string.port_image_cost',this.draft.model,link?.baseUrl||imageRoot(this.draft)),
-      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.action_confirm'),fontColor:$r('app.color.miuix_primary'),action:()=>{
-        if(revision!==this.revision||this.link()?.baseUrl!==link?.baseUrl||this.link()?.id!==link?.id)return;
+    this.confirmation=new CustomDialogController({customStyle:true,builder:ImageConfirmation({
+      title:$r('app.string.imagegen_action_test'),
+      summary:$r('app.string.port_image_cost',this.draft.model,link?.baseUrl||imageRoot(this.draft)),
+      onAccept:()=>{
+        if(this.disposed||revision!==this.revision||this.link()?.baseUrl!==link?.baseUrl||this.link()?.id!==link?.id)return;
         void this.generate();
-      }}});
+      }
+    })});
+    this.confirmation.open();
   }
   private async exportEntry(entry:ImageEntry):Promise<void>{
     this.error='';this.hint='';
     try{
       const studio=this.controller?.ports.images;
       if(!studio){this.error=$r('app.string.pang_studio_unavailable');return;}
-      this.hint=await studio.export(entry.id)?$r('app.string.port_image_saved'):$r('app.string.port_cancelled');
+      const result=await studio.export(entry.id)?$r('app.string.port_image_saved'):$r('app.string.port_cancelled');
+      if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:result});
     }
-    catch(_){this.error=$r('app.string.port_image_export_failed');}
+    catch(_){if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:$r('app.string.port_image_export_failed')});}
   }
-  private async remove(ids:string[]):Promise<void>{
-    this.error='';this.hint='';
+  private async shareEntry(item:ImageEntry):Promise<void>{
+    try{await shareGenerated(this.getUIContext().getHostContext() as common.UIAbilityContext,item.uri);}
+    catch(_){if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:$r('app.string.imagegen_card_share_failed')});}
+  }
+  private stageDeletion(item:ImageEntry):void{
+    const ui=this.getUIContext();
+    let timeout=4000;
+    try{if(accessibility.isScreenReaderOpenSync())timeout=10000;}catch(_){}
+    this.controller?.ports.images?.stageRemoval(item.id,timeout,()=>{
+      ui.getPromptAction().showToast({message:$r('app.string.imagegen_gallery_delete_failed')});
+    });
+  }
+  private async clearGallery(ids:string[]):Promise<void>{
+    const studio=this.controller?.ports.images;
+    if(!studio||this.disposed)return;
     try{
-      const studio=this.controller?.ports.images;
-      if(!studio){this.error=$r('app.string.pang_studio_unavailable');return;}
-      await studio.remove(ids);this.hint=$r('app.string.port_deleted');
-    }
-    catch(_){this.error=$r('app.string.port_delete_failed');}
+      const current=studio.snapshot().gallery.filter((v:ImageEntry)=>ids.includes(v.id));
+      if(current.length)await studio.remove(current.map((v:ImageEntry)=>v.id));
+      const count=current.length;
+      if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:count<1?$r('app.string.imagegen_gallery_nothing_to_clear'):
+        count===1?$r('app.string.imagegen_gallery_cleared_one',count):$r('app.string.imagegen_gallery_cleared_other',count)});
+    }catch(_){if(!this.disposed)this.error=$r('app.string.imagegen_gallery_delete_failed');}
   }
-  private confirmRemove(ids:string[]):void{
-    this.getUIContext().showAlertDialog({title:ids.length===1?$r('app.string.imagegen_gallery_delete_title'):$r('app.string.port_gallery_clear'),
-      message:$r('app.string.port_image_delete',String(ids.length)),
-      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.remove(ids);}}});
+  private totalSize():string{return formatImageBytes(this.data.gallery.reduce((sum:number,item:ImageEntry):number=>sum+(item.bytes||0),0));}
+  private header():Resource{
+    const count=this.data.gallery.length;
+    const summary=count===1?settingText(this.getUIContext(),'imagegen_gallery_header_summary_one'):settingText(this.getUIContext(),'imagegen_gallery_header_summary_other');
+    return $r('app.string.imagegen_gallery_header_with_delete',summary.replace('%1$d',String(count)).replace('%2$s',this.totalSize()));
+  }
+  private confirmClear():void{
+    const count=this.data.gallery.length,ids=this.data.gallery.map((v:ImageEntry)=>v.id);
+    this.confirmation=new CustomDialogController({customStyle:true,builder:ImageConfirmation({
+      title:$r('app.string.imagegen_gallery_clear_title'),
+      summary:count===1?$r('app.string.imagegen_gallery_clear_message_one',count,this.totalSize()):$r('app.string.imagegen_gallery_clear_message_other',count,this.totalSize()),
+      accept:$r('app.string.imagegen_action_clear'),destructive:true,onAccept:()=>{void this.clearGallery(ids);}
+    })});
+    this.confirmation.open();
   }
   @Builder private actions(){
     if(this.name==='ImageGenGallery'){
       if(this.data.gallery.length){
-        Button($r('app.string.imagegen_action_clear')).constraintSize({minHeight:P.MinTouchTarget,minWidth:P.MinTouchTarget}).backgroundColor(Color.Transparent).fontColor($r('app.color.miuix_error'))
-          .enabled(!this.data.busy).onClick(()=>this.confirmRemove(this.data.gallery.map((v:ImageEntry)=>v.id)))
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.ic_rounded_delete_outline')).width(24).height(24).fillColor($r('app.color.pang_text_primary'))
+        }.width(48).height(48).padding(0).id('image-gallery-clear').backgroundColor(Color.Transparent)
+          .accessibilityText($r('app.string.imagegen_gallery_clear_title')).enabled(!this.data.busy).onClick(()=>this.confirmClear())
       }
     }else{
       Button({type:ButtonType.Circle}){
@@ -468,29 +521,63 @@ export struct ImageGenPages{
     }
   }
   @Builder private emptyGallery(){
-    Column({space:P.Md}){
-      Image($r('app.media.pang_paw')).width(P.Jumbo).height(P.Jumbo).objectFit(ImageFit.Contain).accessibilityLevel('no')
-      Text($r('app.string.imagegen_gallery_empty_title')).fontSize(T.Headline).fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
-      EtaTextButton({text:$r('app.string.image_gen_settings_title'),controlId:'image-gallery-settings',
-        isEnabled:!!this.controller?.ports.images&&!this.data.busy,onAction:()=>this.openGenerationSettings()})
-    }.width('100%').padding(P.Xxxl)
+    Column(){
+      Image($r('app.media.pang_paw_done')).width(56).height(56).objectFit(ImageFit.Contain).accessibilityLevel('no')
+      Text($r('app.string.imagegen_gallery_empty_title')).fontSize(T.Headline).lineHeight(T.BodyLineHeight+'fp').fontWeight(600)
+        .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).margin({top:16})
+      Button({type:ButtonType.Normal}){
+        Text($r('app.string.image_gen_settings_title')).fontSize(T.Callout).lineHeight(T.CalloutLineHeight+'fp')
+          .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+      }.id('image-gallery-settings').constraintSize({minWidth:48,minHeight:44}).borderRadius(22)
+        .padding({left:16,right:16,top:8,bottom:8}).margin({top:20})
+        .responseRegion([{x:0,y:0,width:'100%',height:'100%'},{x:0,y:-2,width:'100%',height:48}])
+        .backgroundColor($r('app.color.pang_control_fill')).enabled(!!this.controller?.ports.images&&!this.data.busy)
+        .onClick(()=>this.openGenerationSettings())
+    }.width('100%').padding({left:24,right:24,top:27,bottom:32})
   }
-  @Builder private entry(item:ImageEntry){
-    Column({space:10}){
-      Image(item.uri).width('100%').aspectRatio(item.width/item.height).constraintSize({maxHeight:420,minHeight:P.MinTouchTarget})
-        .objectFit(ImageFit.Contain).borderRadius(R.Sm).accessibilityText(item.prompt).onClick(()=>{this.zoom=item.uri;})
-      Text(item.prompt).copyOption(CopyOptions.LocalDevice).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary')).width('100%')
-      if(item.backend){Text(this.channel(item.backend,true)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')}
-      Text(item.model+' · '+String(item.width)+' × '+String(item.height)+' · '+new Date(item.at).toLocaleString())
-        .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
-      Row({space:8}){
-        EtaTextButton({text:$r('app.string.port_image_export'),isEnabled:!this.data.busy,
-          onAction:()=>{void this.exportEntry(item);}}).layoutWeight(1)
-        Button($r('app.string.action_delete')).constraintSize({minHeight:P.MinTouchTarget,minWidth:P.MinTouchTarget}).accessibilityText($r('app.string.imagegen_gallery_delete_image_desc')).layoutWeight(1).enabled(!this.data.busy).fontColor($r('app.color.miuix_error'))
-          .backgroundColor($r('app.color.pang_surface_sunken')).onClick(()=>this.confirmRemove([item.id]))
-      }.width('100%')
-    }.width('100%').padding(14).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
+  @Builder private galleryViewer(){
+    if(this.visible[this.page]){
+      ChatImageViewer({source:this.visible[this.page].uri,label:this.visible[this.page].prompt,count:this.visible.length,index:this.page,
+        onPage:(index:number)=>{this.page=index;},onDismiss:()=>{this.viewing=false;},
+        onShare:()=>{void this.shareEntry(this.visible[this.page]);},onExport:()=>{void this.exportEntry(this.visible[this.page]);}})
+    }
+  }
+  @Builder private thumbnail(index:number){
+    Column(){
+      if(this.visible[index]){
+        Image(this.visible[index].uri).width('100%').aspectRatio(1).objectFit(ImageFit.Cover)
+          .sourceSize({width:480,height:480}).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md)
+          .id('gallery-tile-'+String(index)).accessibilityText(this.visible[index].prompt.slice(0,60))
+          .gesture(GestureGroup(GestureMode.Exclusive,
+            LongPressGesture().onActionEnd(()=>this.stageDeletion(this.visible[index])),
+            TapGesture().onAction(()=>{this.page=index;this.viewing=true;})))
+      }
+    }.layoutWeight(1)
+  }
+  @Builder private gallery(){
+    if(!this.visible.length){this.emptyGallery()}
+    else{
+      Text(this.header()).fontSize(T.Caption).lineHeight(T.CaptionLineHeight+'fp').width('100%')
+        .fontColor($r('app.color.pang_text_secondary')).padding({left:32,right:32,top:8,bottom:8}).id('image-gallery-header')
+      ForEach(this.visible.filter((_item:ImageEntry,index:number)=>index%3===0),(item:ImageEntry,row:number)=>{
+        Row({space:8}){
+          this.thumbnail(row*3)
+          this.thumbnail(row*3+1)
+          this.thumbnail(row*3+2)
+        }.width('100%').padding({left:16,right:16,top:4,bottom:4})
+      },(item:ImageEntry,row:number)=>String(row)+':'+this.visible.slice(row*3,row*3+3).map((v:ImageEntry)=>v.id).join(','))
+    }
+  }
+  @Builder private undo(){
+    Column({space:6}){
+      ForEach(this.data.pendingDeletion||[],(id:string)=>{
+        Row({space:12}){
+          Text($r('app.string.imagegen_gallery_deleted')).layoutWeight(1).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
+          EtaTextButton({text:$r('app.string.eta_undo'),controlId:'gallery-undo-'+id,
+            onAction:()=>{this.controller?.ports.images?.undoRemoval(id);}})
+        }.width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface_raised')).padding({left:16,right:8,top:4,bottom:4})
+      },(id:string)=>id)
+    }.width('100%').constraintSize({maxWidth:420}).padding(16)
   }
   @Builder private body(){
     if(!this.data.loaded){
@@ -498,8 +585,7 @@ export struct ImageGenPages{
         .fontColor($r('app.color.pang_text_secondary')).padding(P.Xxl).width('100%')
     }else if(this.name==='ImageGenGallery'){
       if(this.error||this.hint||this.data.error){this.notice()}
-      if(!this.data.gallery.length){this.emptyGallery()}
-      ForEach(this.data.gallery,(item:ImageEntry)=>{this.entry(item)},(item:ImageEntry)=>item.id)
+      this.gallery()
     }else{
       this.settings()
     }
@@ -507,12 +593,14 @@ export struct ImageGenPages{
   build(){
     Stack({alignContent:Alignment.Bottom}){
       MiuixScaffoldPage({title:this.name==='ImageGenGallery'?$r('app.string.image_gen_gallery_title'):$r('app.string.image_gen_settings_title'),
-        chevronBack:true,tightTitle:true,tightTitleBottom:6,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();}})
+        chevronBack:true,settingsInsets:this.name==='ImageGenGallery',capLargeHeading:true,tightTitle:true,tightTitleBottom:6,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();}})
       if(this.data.loaded&&this.name!=='ImageGenGallery'&&!this.noticeInView&&(this.error||this.data.error||this.hint)){
         Column(){this.notice()}.width('100%').padding({bottom:P.Lg}).hitTestBehavior(HitTestMode.None)
       }
+      if(this.name==='ImageGenGallery'&&this.data.pendingDeletion?.length){this.undo()}
       if(this.zoom){Image(this.zoom).width('100%').height('100%').backgroundColor(Color.Black).objectFit(ImageFit.Contain)
         .accessibilityText($r('app.string.port_image_close')).onClick(()=>{this.zoom='';})}
     }.width('100%').height('100%')
+      .bindSheet($$this.viewing,this.galleryViewer,{height:SheetSize.LARGE,showClose:false,backgroundColor:Color.Black})
   }
 }
