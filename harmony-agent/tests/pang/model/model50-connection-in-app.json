@@ -338,6 +338,50 @@
     },
     {
       "screenshot": "reopened"
+    },
+    {
+      "swipe": {
+        "on": {
+          "id": "provider-tabs"
+        },
+        "direction": "right",
+        "distance": 0.57,
+        "duration": 0.46
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-model-list-empty",
+        "text": "暂无模型，请从远端拉取或手动添加"
+      },
+      "timeout": 18
+    },
+    {
+      "swipe": {
+        "on": {
+          "id": "provider-tabs"
+        },
+        "direction": "left",
+        "distance": 0.57,
+        "duration": 0.46
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "endpoint50"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-inference-url",
+        "text": "POST https://example.invalid/v1/chat/completions"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "tabs-roundtrip"
     }
   ]
 }

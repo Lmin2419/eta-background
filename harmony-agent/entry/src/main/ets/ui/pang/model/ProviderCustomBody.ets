@@ -59,17 +59,24 @@ export struct ProviderCustomBody{
     Column({space:S.Dp8}){
       Row(){
         Column({space:S.Dp4}){
-          Text($r('app.string.provider_i18n_custom_body')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
-          Text(this.statusLabel()).id(this.fieldId()+'-status').fontSize(F.Footnote1)
-            .fontColor(this.summary().issue?$r('app.color.miuix_error'):$r('app.color.miuix_on_surface_variant_summary'))
+          if(this.forModel){
+            Text($r('app.string.provider_i18n_custom_body')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+          }
+          Text(this.statusLabel()).id(this.fieldId()+'-status').fontSize(this.forModel?F.Footnote1:F.Body1)
+            .fontColor(this.summary().issue?$r('app.color.miuix_error'):this.forModel?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
+          if(!this.forModel){
+            Text($r('app.string.provider_i18n_custom_body_summary')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          }
         }.alignItems(HorizontalAlign.Start).layoutWeight(1)
         Image($r('app.media.ic_rounded_expand_more')).width(S.Dp24).height(S.Dp24)
           .accessibilityText(this.expanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand'))
           .fillColor($r('app.color.miuix_on_surface_variant_summary')).rotate({angle:this.expanded?180:0})
           .animation({duration:200,curve:Curve.EaseInOut})
       }.width('100%').constraintSize({minHeight:S.Dp48}).enabled(this.isEnabled).id(this.fieldId()+'-toggle').onClick(()=>{this.expanded=!this.expanded;})
-      Text(this.forModel?$r('app.string.provider_i18n_custom_body_model_summary'):$r('app.string.provider_i18n_custom_body_summary'))
-        .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      if(this.forModel){
+        Text($r('app.string.provider_i18n_custom_body_model_summary'))
+          .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      }
       if(this.expanded){
         if(!this.forModel){
           EtaTextButton({controlId:'provider-body-revert',text:$r('app.string.pang_model_body_revert'),

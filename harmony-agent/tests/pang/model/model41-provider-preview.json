@@ -244,6 +244,15 @@
       "expectChange": false
     },
     {
+      "expect": {
+        "id": "provider-name",
+        "text": "fixture created"
+      }
+    },
+    {
+      "key": "End"
+    },
+    {
       "type": " x",
       "delay": 0.08
     },
