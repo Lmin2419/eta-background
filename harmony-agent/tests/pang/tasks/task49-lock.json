@@ -1,0 +1,19 @@
+{"name":"task49-lock","page":"pages/PangLaunchHomePreview","screen":{"width":822,"height":1792,"density":320},"steps":[
+  {"waitFor":{"id":"eta-composer"},"timeout":20},
+  {"tap":{"a11y":"会话历史"}},
+  {"waitFor":{"a11y":"设置"}},
+  {"tap":{"a11y":"设置"}},
+  {"waitFor":{"id":"pang-settings-category-PhoneTasks"}},
+  {"tap":{"id":"pang-settings-category-PhoneTasks"}},
+  {"waitFor":{"id":"task-lock-details-off","enabled":true}},
+  {"expect":{"text":"锁屏显示任务详情"}},
+  {"screenshot":"task-settings-locked-off"},
+  {"tap":{"id":"task-lock-details-off"},"settle":1},
+  {"waitFor":{"id":"task-lock-details-on","enabled":true}},
+  {"back":true,"settle":1},
+  {"waitFor":{"id":"pang-settings-category-PhoneTasks"}},
+  {"tap":{"id":"pang-settings-category-PhoneTasks"}},
+  {"waitFor":{"id":"task-lock-details-on","enabled":true}},
+  {"tap":{"id":"task-lock-details-on"},"settle":1},
+  {"waitFor":{"id":"task-lock-details-off","enabled":true}}
+]}

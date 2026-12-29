@@ -22,6 +22,7 @@ import { SettingsActivity,settingsActivity,defaultModelPresentation } from '../.
 import { common } from '@kit.AbilityKit';
 import { openEtaLink } from '../../../platform/EtaTextActions';
 
+import { TaskLockScreenPreference } from '../tasks/TaskLockScreenPreference';
 import { HubBarEditor,barSummary } from './HubBarEditor';
 
 @Component
@@ -76,6 +77,7 @@ export struct PangSettingsHome {
       completionReview:!!this.controller?.ports.appearance,
       defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
       workspace:!!this.controller?.ports.workspace,
+      taskVisibility:this.controller?.ports.chatNotifications?.canChooseVisibility,
       storageCleanup:!!this.controller?.ports.storageCleanup,
       localImport:this.state.ready&&!!this.onOpenLocalImport&&!!this.controller?.ports.chats,
       localBackup:this.state.ready&&!!this.onOpenBackupInventory&&!!this.controller,
@@ -129,6 +131,7 @@ export struct PangSettingsHome {
       case 'settings_sec_web':return $r('app.string.settings_sec_web');
       case 'settings_sec_files':return $r('app.string.settings_sec_files');
       case 'settings_sec_speed':return $r('app.string.settings_sec_speed');
+      case 'task37_show_locked':return $r('app.string.task37_show_locked');
       case 'settings_sec_running':return $r('app.string.settings_sec_running');
       case 'settings_sec_notify':return $r('app.string.settings_sec_notify');
       case 'settings_sec_overlay':return $r('app.string.settings_sec_overlay');
@@ -346,6 +349,8 @@ export struct PangSettingsHome {
         checked:this.state.appearance.completionReviewEnabled,isEnabled:this.state.ready&&!this.state.busy,
         hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_checklist'))},
         onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({completionReviewEnabled:enabled});}})
+    }else if(key==='task37_show_locked'){
+      TaskLockScreenPreference({notices:this.controller?.ports.chatNotifications})
     }else if(key==='settings_language'){
       EtaDropdownPreference({controlId:'pang-settings-language',title:$r('app.string.settings_language'),summary:$r('app.string.eta_language_restart'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_language'))},
         items:[new EtaDropdownItem('default',$r('app.string.settings_language_system')),new EtaDropdownItem('en',$r('app.string.eta_language_english')),new EtaDropdownItem('zh-Hans',$r('app.string.eta_language_hans')),new EtaDropdownItem('zh-Hant',$r('app.string.eta_language_hant'))],selectedIndex:preferredLanguageIndex(this.state.language),onSelectedIndexChange:(index:number)=>{const choice=languageChoiceAt(index);if(choice!==null)void this.controller?.setLanguage(choice);}})

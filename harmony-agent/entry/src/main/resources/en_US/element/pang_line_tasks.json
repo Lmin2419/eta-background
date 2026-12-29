@@ -797,6 +797,14 @@
       "value": "Could not measure this category. Tap to retry."
     },
     {
+      "name": "task37_locked_summary",
+      "value": "Allow task names, steps and results when locked. System privacy settings still apply."
+    },
+    {
+      "name": "task37_show_locked",
+      "value": "Show task details on the lock screen"
+    },
+    {
       "name": "task_card_completed",
       "value": "Task completed"
     },
@@ -887,6 +895,14 @@
     {
       "name": "task_parameters_too_long",
       "value": "The completed instruction is too long. Shorten the values before running."
+    },
+    {
+      "name": "task_public_done",
+      "value": "PANG finished a task"
+    },
+    {
+      "name": "task_public_running",
+      "value": "PANG is working on a task"
     },
     {
       "name": "turn_no_prompt",

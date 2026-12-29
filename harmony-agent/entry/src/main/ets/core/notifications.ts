@@ -1,7 +1,7 @@
 import { TaskLedger, TaskRecord, TaskState, terminal, taskLabel } from './runtime';
 
 export interface NoticeAction {name:string;label:string;input:boolean}
-export interface NoticeView {id:number;runId:string;conversationId:string;token:string;title:string;text:string;terminal:boolean;actions:NoticeAction[];updateOnly:boolean;alert:boolean}
+export interface NoticeView {showOnLockScreen?:boolean;id:number;runId:string;conversationId:string;token:string;title:string;text:string;terminal:boolean;actions:NoticeAction[];updateOnly:boolean;alert:boolean}
 export interface NotificationDriver {enabled():Promise<boolean>;activeIds():Promise<number[]>;publish(view:NoticeView):Promise<void>;cancel(id:number):Promise<void>;canAlert():Promise<boolean>}
 export function notificationView(task:TaskRecord):NoticeView {
   if(task.chatRunId){
@@ -31,6 +31,7 @@ export class TaskNotifications {
   private signatures:Map<string,string>=new Map();
   private restored:Set<string>=new Set();
   private initialized=false;
+  showOnLockScreen=false;
   alertsEnabled=true;
   inlineReplyEnabled=false; // Device verification / explicit opt-in, exact-conversation fallback is always available.
   constructor(private ledger:TaskLedger,private driver:NotificationDriver,private warning:(message:string)=>void=()=>{}){}
@@ -59,7 +60,8 @@ export class TaskNotifications {
       }
       if(this.restored.has(task.id)&&!task.posted)continue;
       const view=notificationView(task);if(!this.inlineReplyEnabled)for(const a of view.actions)a.input=false;
-      const signature=JSON.stringify([view.title,view.text,view.actions,view.terminal]);
+      if(task.chatRunId)view.showOnLockScreen=this.showOnLockScreen;
+      const signature=JSON.stringify([view.title,view.text,view.actions,view.terminal,view.showOnLockScreen]);
       if(this.signatures.get(task.id)===signature)continue;
       if(!task.posted){
         // Commit identity before the OS side effect. A crash cannot republish an old card on restart.

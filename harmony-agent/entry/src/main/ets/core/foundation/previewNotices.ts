@@ -23,7 +23,7 @@ export async function preparePreviewNotices(controller:FoundationController):Pro
     canAlert:async()=>false,
     publish:async(view:NoticeView)=>{cards.set(view.id,view);},
     cancel:async(id:number)=>{cards.delete(id);}
-  },()=>controller.changed());
+  },()=>controller.changed(),memory());
   await notices.load();
   controller.ports.chatNotifications=notices;
 }
