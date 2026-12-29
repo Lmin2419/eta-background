@@ -79,3 +79,8 @@ bg_screen_main_wake_always_summary 手机操作组排除。保持当前窗口常
 bg_screen_main_wake_never 手机操作组排除。无后台虚拟屏唤醒失败后切换主屏的功能。
 bg_screen_main_wake_scheduled 手机操作组排除。定时任务不操作手机，不会唤醒主屏。
 bg_screen_main_wake_always 手机操作组排除。普通应用不得为手机操作自动唤醒主屏。
+
+# BackgroundReadiness.kt · 安卓生产调用点只接 Root 和 ADB 引擎诊断。
+eta_ready_accessibility 手机操作组排除。该文案只出现在 readinessItems 的代操作权限列表，安卓仅测试调用这张卡。
+eta_ready_overlay 手机操作组排除。仅 readinessItems 使用的代操作悬浮窗列表项。PANG 的通知状态由 SettingsPermissions 读取，无需其他应用上层显示权限。
+eta_ready_engine 手机操作组排除。Android 的 ShadowTools 引擎、Root 与 ADB 部署不能作为普通鸿蒙应用功能。
