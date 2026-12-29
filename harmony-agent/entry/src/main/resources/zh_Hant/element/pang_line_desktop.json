@@ -929,6 +929,10 @@
       "value": "取消置頂"
     },
     {
+      "name": "desktop_when_date_pattern",
+      "value": "M月d日 HH:mm"
+    },
+    {
       "name": "desktop_when_today",
       "value": "今天 %1$s"
     },

@@ -28,7 +28,7 @@ class LinkedPreview extends DesktopClient {
   private reports=new Map<string,DeskFrame[]>();
   private firstHistory=true;
   private sequence=0;
-  constructor(){
+  constructor(exampleSchedules:boolean=false){
     super({read:unavailable,save:unavailable,clear:unavailable,tls:unavailable,uuid:unavailable,
       codec:{encode:unavailable,decode:unavailable,base64:unavailable,random:unavailable,sha1:unavailable}});
     this.threads.set('s1',[itemMessage(1,'user','检查登录页的空值处理。'),
@@ -38,6 +38,22 @@ class LinkedPreview extends DesktopClient {
       features:['reading','pin','archive','titles','schedule','plan','queue-by-request','browse','context-breakdown','ledger'],scheduleReady:true,
       rows:desktopReferenceRows().map(row=>({...row,updatedAt:Date.now()-(510-row.updatedAt)*60000})),workspaces:desktopReferenceWorkspaces(),workPaths:['/example/web'],
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
+    if(exampleSchedules){
+      // DesktopScreensRenderTest.kt / deskSchedules. Use the local date so
+      // the fixture preserves the screenshot's relative day across time zones.
+      const day=new Date();day.setHours(11,54,0,0);
+      const now=day.getTime(),timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+      this.tasks.set('a',{id:'a',title:'早报',prompt:'总结昨天合并的提交和还开着的 PR',status:'active',kind:'weekly',
+        scheduledAt:new Date(now+3600000).toISOString(),updatedAt:'1',target:{kind:'session',sessionId:'s2'},
+        rule:{kind:'weekly',time:'09:00:00.000',timeZone,weekdays:[1,2,3,4,5]}});
+      this.tasks.set('b',{id:'b',title:'盯 CI',prompt:'看一眼主分支 CI，失败就把原因写下来',status:'active',kind:'every',
+        scheduledAt:new Date(now+600000).toISOString(),running:true,updatedAt:'2',rule:{kind:'every',everySeconds:1800}});
+      this.tasks.set('c',{id:'c',title:'周报',prompt:'生成本周周报',status:'paused',kind:'cron',updatedAt:'3',
+        rule:{kind:'cron',expression:'0 17 * * 5',timeZone}});
+      this.tasks.set('d',{id:'d',title:'发版提醒',prompt:'提醒我检查发版清单',status:'ended',kind:'at',updatedAt:'4',
+        lastDelivery:{messageId:'x',deliveredAt:new Date(now-86400000).toISOString(),targetSessionId:'s4'}});
+      this.sequence=4;this.listSchedules();
+    }
   }
   override observe(fn:()=>void):()=>void{
     this.observers.add(fn);fn();return ()=>this.observers.delete(fn);
@@ -93,7 +109,7 @@ class LinkedPreview extends DesktopClient {
     if(item&&previous?.updatedAt!==item.updatedAt)return 'conflict';
     const fields=checked.fields,rule=object(fields.timing||previous?.rule);
     this.tasks.set(id,{...previous,...fields,id,kind:rule.kind,rule,
-      scheduledAt:rule.at,updatedAt:String(++this.sequence)});
+      scheduledAt:fields.timing?rule.at:previous?.scheduledAt,updatedAt:String(++this.sequence)});
     this.listSchedules();
     return '';
   }
@@ -287,8 +303,8 @@ class LinkedPreview extends DesktopClient {
   }
 }
 
-export function linkedDesktopPreview():FoundationController{
+export function linkedDesktopPreview(exampleSchedules:boolean=false):FoundationController{
   const controller=previewController();
-  controller.ports.desktop=new LinkedPreview();
+  controller.ports.desktop=new LinkedPreview(exampleSchedules);
   return controller;
 }

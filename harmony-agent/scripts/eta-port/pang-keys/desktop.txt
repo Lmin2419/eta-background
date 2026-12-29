@@ -241,3 +241,4 @@ desktop_schedule_deleted
 desktop_schedule_saved
 scheduled_editor_trigger_time
 scheduled_editor_section_content
+desktop_when_date_pattern
