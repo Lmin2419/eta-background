@@ -82,5 +82,9 @@
   {
     "file": "data49-diagnostics.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-share.json",
+    "page": "pages/PangLocalLibraryPreview"
   }
 ]

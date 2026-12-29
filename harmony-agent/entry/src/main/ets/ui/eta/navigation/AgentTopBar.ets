@@ -55,14 +55,14 @@ export struct AgentTopBar {
   // Use a short fade: the default spring can leave an invisible touch mask.
   // Keep the current page in place until the native menu mask has gone.
   // Back and outside-tap dismissals have no pending choice.
-  private menuChoice:'new'|'select'|'compact'|'find'|''='';
+  private menuChoice:'new'|'select'|'compact'|'find'|'share'|''='';
   private openMenu():void{
     if(this.menuOpen||this.menuChoice||!this.isEnabled)return;
     this.openedSelectionToken=this.selectionPageToken;
     this.openedSelectionConversation=this.selectionConversationId;
     this.menuOpen=true;
   }
-  private choose(choice:'new'|'select'|'compact'|'find'):void{
+  private choose(choice:'new'|'select'|'compact'|'find'|'share'):void{
     if(!this.menuOpen||this.menuChoice||!this.isEnabled)return;
     this.menuChoice=choice;
     this.menuOpen=false;
@@ -76,6 +76,12 @@ export struct AgentTopBar {
     if(choice==='new')this.onNewConversation();
     else if(choice==='select'&&this.canSelectMessages)this.onSelectMessages(this.openedSelectionToken,this.openedSelectionConversation);
     else if(choice==='compact'&&this.canCompact)this.onCompact();
+    else if(choice==='share'){
+      const prompt=this.getUIContext().getPromptAction();
+      void this.controller?.shareConversation(this.openedSelectionConversation).then(opened=>{
+        if(!opened)prompt.showToast({message:$r('app.string.hig_share_chat_failed')});
+      });
+    }
     else if(choice==='find'&&this.canFind)this.controller?.openChatFind(this.selectionConversationId);
   }
   aboutToDisappear():void{this.menuChoice='';}
@@ -104,6 +110,10 @@ export struct AgentTopBar {
         .enabled(this.isEnabled).onClick(() => { this.choose('new'); })
       if(this.canSelectMessages){MenuItem({content:$r('app.string.message_selection_start'),startIcon:$r('app.media.ic_rounded_checklist')}).id('pang-select-messages-more')
         .enabled(this.isEnabled).onClick(()=>{this.choose('select');})}
+      if(this.conversationTitle&&this.controller?.canShareConversation()){
+        MenuItem({content:$r('app.string.hig_share_conversation'),startIcon:$r('app.media.pang_chat_ios_share')})
+          .id('chat-share-document').enabled(this.isEnabled).onClick(()=>this.choose('share'))
+      }
       if(this.canFind&&this.conversationTitle){
         MenuItem({content:$r('app.string.find_chat_messages'),startIcon:$r('app.media.ic_rounded_search')})
           .id('chat-find-open').enabled(this.isEnabled).onClick(()=>{this.choose('find');})

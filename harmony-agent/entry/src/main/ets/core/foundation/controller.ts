@@ -152,7 +152,7 @@ export interface FoundationDependencies {
   mcp?:McpServerRepository;mcpTransport?:()=>McpTransport;
   approveMemory?:(id:string,label:string,args:Record<string,unknown>)=>Promise<boolean>;
   memory?:AgentMemoryRepository;localRoles?:PangLocalRoleRepository;runtimePreferences?:RuntimePreferencesRepository;communityCatalog?:CommunityCatalogRepository;language?:()=>string; setLanguage?:(language:string)=>void; appearance?:AppearanceSettingsRepository;
-  paneDate?:()=>PaneDateContext; exportLabels?:()=>ExportLabels; exportName?:(title:string)=>string; exportMarkdown?:(fileName:string,markdown:string)=>Promise<boolean>; noticeSearch?:(query:string)=>import('../eta/model/conversation').SystemNoticeCode[];
+  paneDate?:()=>PaneDateContext; exportLabels?:()=>ExportLabels; exportName?:(title:string)=>string; shareMarkdown?:(fileName:string,markdown:string)=>Promise<void>; exportMarkdown?:(fileName:string,markdown:string)=>Promise<boolean>; noticeSearch?:(query:string)=>import('../eta/model/conversation').SystemNoticeCode[];
   elapsed?:()=>number; diagnostics?: DiagnosticLog; environment?: () => Promise<DiagnosticEnvironment>;
   /** Foreground lifecycle may let only an already-issued text request finish. */
   continueCurrentTextInBackground?: boolean;
@@ -585,6 +585,20 @@ export class FoundationController {
       }
       this.paneMutation=null;
     });
+  }
+  canShareConversation():boolean{return !!(this.ports.shareMarkdown&&this.ports.exportLabels);}
+  async shareConversation(id:string):Promise<boolean>{
+    const port=this.ports.shareMarkdown,labels=this.ports.exportLabels;
+    if(!port||!labels||!id||this.busy||id!==this.ports.chats.selectedId)return false;
+    const c=this.ports.chats.get(id);
+    if(!c)return false;
+    try{
+      // Take a coherent snapshot before awaiting the chooser. UI dismissal is not delivery.
+      const markdown=ConversationMarkdownExporter.export(c.title,this.etaState(id).messages,labels());
+      const name=this.ports.exportName?.(c.title)||ConversationMarkdownExporter.defaultFileName(c.title,'conversation');
+      await port(name,markdown);
+      return true;
+    }catch(_){return false;} // Never log receiver details, local paths or message content.
   }
   canExportConversation():boolean{return Boolean(this.ports.exportMarkdown&&this.ports.exportLabels);}
   async exportConversation(id:string):Promise<'saved'|'cancelled'|'failed'|'unavailable'>{

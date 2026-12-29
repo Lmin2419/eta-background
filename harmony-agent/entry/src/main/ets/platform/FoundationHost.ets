@@ -36,6 +36,7 @@ import { ExportLabels } from '../core/eta/conversationMarkdownExporter';
 import { SystemNoticeCode } from '../core/eta/model/conversation';
 import { EtaAppearance } from './EtaAppearance';
 import { HarmonyBackup } from './HarmonyBackup';
+import { shareConversationDocument } from './ShareDevice';
 import { EtaConversations } from './EtaConversations';
 import { bundleManager, common, Want } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
@@ -206,6 +207,7 @@ export class FoundationHost {
       paneDate:():PaneDateContext=>etaConversations.dateContext(),exportLabels:():ExportLabels=>etaConversations.labels(),
       noticeSearch:(query:string):SystemNoticeCode[]=>etaConversations.noticeSearch(query),
       backup:new HarmonyBackup(context,db),
+      shareMarkdown:(name:string,markdown:string):Promise<void>=>shareConversationDocument(context,name,markdown),
       exportMarkdown:(name:string,markdown:string):Promise<boolean>=>etaConversations.exportMarkdown(name,markdown),
       projectDirectory:new ProjectDirectories(context,diagnostics),
       chats, profiles, drafts, uuid, diagnostics,runtimePreferences:this.runtimePreferences,appearance:this.appearance.repository,
