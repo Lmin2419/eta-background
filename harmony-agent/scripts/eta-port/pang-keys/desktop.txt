@@ -464,3 +464,14 @@ desktop_workflow_empty_phase
 desktop_workflow_empty_member
 desktop_workflow_no_members
 desktop_workflow_open_member
+desktop_team_off
+desktop_team_on_empty
+desktop_team_counts
+desktop_ledger_model
+hig_desk_team
+hig_desk_context
+hig_desktop_workbench
+desktop_ledger_running
+hig_desk_timing
+desktop_ledger_tools
+desktop_ledger_ttft
