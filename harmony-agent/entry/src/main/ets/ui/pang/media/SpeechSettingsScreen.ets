@@ -1,3 +1,4 @@
+import { SpeechModelField,speechPresets } from './SpeechModelFields';
 import { DoubaoAsrConfig,QwenAsrConfig,doubaoDefaults,qwenDefaults,copyDoubao,copyQwen,realtime,
   doubaoAsrModel,doubaoAsrResource,doubaoConcurrent,qwenRealtimeModel,flashModel,fileModel,sentenceSilenceValues } from '../../../core/speech/realtimeAsr';
 import { SpeechCredentialsLost } from '../../../core/speech/cloudSpeech';
@@ -48,6 +49,7 @@ export struct SpeechSettingsScreen {
   @State private speaker:TtsEngine='system';
   @State private tts:TtsConnections=ttsDefaults();
   @State private editingVoice:boolean=false;
+  @State private customSpeaker:boolean=false;
   @State private advancedSpeaker:boolean=false;
   private speakers:TtsEngine[]=['system','qwen','doubao','gemini','minimax','mimo','deepseek','openai'];
   @State private speed:number=1;
@@ -289,8 +291,8 @@ export struct SpeechSettingsScreen {
         SpeechField({controlId:'speech-provider-url',label:$r('app.string.speech_base_url'),value:this.connection().baseUrl,
           change:(text:string)=>this.editConnection(value=>{value.baseUrl=text;})})
         if(this.engine==='mimo'||this.engine==='openai'){
-          SpeechField({controlId:'speech-provider-model',label:$r('app.string.speech_asr_model'),value:this.connection().model,
-            change:(text:string)=>this.editConnection(value=>{value.model=text;})})
+          SpeechModelField({engine:this.engine,value:this.connection().model,custom:this.customAsr,
+            change:(text:string,manual:boolean)=>{this.customAsr=manual;this.editConnection(value=>{value.model=text;});}})
         }
         if(this.engine==='openai'){
           SpeechField({controlId:'speech-provider-language',label:$r('app.string.speech_language_hint'),value:this.connection().language,
@@ -512,7 +514,7 @@ export struct SpeechSettingsScreen {
   }
   private chooseSpeaker(index:number):void{
     this.modified();
-    this.advancedSpeaker=false;this.editingVoice=false;
+    this.advancedSpeaker=false;this.editingVoice=false;this.customSpeaker=false;
     this.synthesis=index>0;
     this.speaker=index>0?this.speakers[index-1]:'system';
   }
@@ -536,11 +538,29 @@ export struct SpeechSettingsScreen {
       }
     }
   }
+  private hasCustomModel():boolean{
+    const item=this.speechConfig();
+    return this.customSpeaker||!!item.subModel?.trim()||!!item.streamModel?.trim()||
+      !speechPresets(this.speaker,true).some((entry:EtaDropdownItem)=>entry.id===item.model);
+  }
+  @Builder private speakerModelPicker(){
+    SpeechModelField({engine:this.speaker,synthesis:true,value:this.speechConfig().model,custom:this.hasCustomModel(),
+      change:(text:string,manual:boolean)=>{
+        this.customSpeaker=manual;
+        this.modifySpeaker((draft:TtsConnection)=>{
+          draft.model=text;
+          if(!manual&&this.speaker==='qwen')draft.streamModel='';
+          if(!manual&&this.speaker==='doubao')draft.subModel='';
+        });
+      }})
+  }
   @Builder private speechModel(){
     Column({space:S.Dp12}){
-      SpeechField({controlId:'speech-tts-model',label:this.speaker==='qwen'?
-        $r('app.string.speech_model_id'):$r('app.string.speech_resource_id_hint'),value:this.speechConfig().model,
-        change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.model=text;})})
+      this.speakerModelPicker()
+      if(this.speaker==='qwen'&&this.hasCustomModel()){
+        SpeechField({controlId:'speech-tts-stream-model',label:$r('app.string.speech_qwen_stream_model_hint'),
+          value:this.speechConfig().streamModel||'',change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.streamModel=text;})})
+      }
       if(this.speaker==='doubao'){
         SpeechField({controlId:'speech-tts-sub-model',label:$r('app.string.speech_doubao_tts_sub_model_hint'),
           value:this.speechConfig().subModel||'',change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.subModel=text;})})
@@ -587,8 +607,7 @@ export struct SpeechSettingsScreen {
       SpeechField({controlId:'speech-tts-url',label:$r('app.string.speech_base_url'),value:this.speechConfig().baseUrl,
         change:(value:string)=>{this.modifySpeaker((draft:TtsConnection)=>{draft.baseUrl=value;});}})
       if(this.speaker!=='deepseek'){
-        SpeechField({controlId:'speech-tts-model',label:$r('app.string.speech_model_id'),value:this.speechConfig().model,
-          change:(value:string)=>{this.modifySpeaker((draft:TtsConnection)=>{draft.model=value;});}})
+        this.speakerModelPicker()
       }
     }.width('100%').padding(S.Dp16)
   }

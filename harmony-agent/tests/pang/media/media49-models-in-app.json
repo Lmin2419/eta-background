@@ -1,0 +1,306 @@
+{
+  "name": "media49-models-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Assistant"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Assistant"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-speech_settings_title"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-speech_settings_title"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-recognition"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "speech-open-synthesis"
+      }
+    },
+    {
+      "tap": {
+        "id": "speech-open-synthesis"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-engine"
+      },
+      "timeout": 20
+    },
+    {
+      "scrollTo": {
+        "id": "speech-tts-engine"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-tts-engine"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-engine-qwen"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-tts-engine-qwen"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-region"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-model",
+        "text": "qwen3-tts-flash"
+      },
+      "timeout": 20
+    },
+    {
+      "scrollTo": {
+        "id": "speech-tts-model-picker"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-tts-model-picker"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-model-custom"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-tts-model-custom"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-stream-model"
+      },
+      "timeout": 20
+    },
+    {
+      "scrollTo": {
+        "id": "speech-tts-stream-model"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-tts-stream-model"
+      },
+      "settle": 1,
+      "expectChange": false
+    },
+    {
+      "type": "myrealtime",
+      "delay": 0.12
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-stream-model",
+        "text": "myrealtime"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "RealtimeOverride"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-tts-model-picker"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-tts-model-picker"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-model-qwen3-tts-instruct-flash"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-tts-model-qwen3-tts-instruct-flash"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-model",
+        "text": "qwen3-tts-instruct-flash"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "speech-tts-stream-model"
+      }
+    },
+    {
+      "screenshot": "InstructPreset"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-tts-model-picker"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-tts-model-picker"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-model-custom"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-tts-model-custom"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-stream-model",
+        "text": ""
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-model",
+        "text": "qwen3-tts-instruct-flash"
+      },
+      "timeout": 20
+    },
+    {
+      "scrollTo": {
+        "id": "speech-tts-engine"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-tts-engine"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-engine-doubao"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-tts-engine-doubao"
+      },
+      "settle": 1.3
+    },
+    {
+      "scrollTo": {
+        "id": "speech-tts-model-picker"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-tts-model-picker"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-model-seed-tts-3.0"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-tts-model-seed-tts-3.0"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-tts-model",
+        "text": "seed-tts-3.0"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "SeedPreset"
+    }
+  ]
+}

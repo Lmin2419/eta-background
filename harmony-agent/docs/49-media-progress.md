@@ -10,4 +10,5 @@
 | SpeechVoiceFields.kt 反馈 | 界面本地化 | f859e7e7f | check-ui-language.cjs、voiceCatalog49.test.ts | 云检 52500933064 发现 4 个 MiMo 中文音色 ID 直接在页面判定。统一从协议目录引用固定 ID，所有语言的可见名称与说明继续从资源读取。原检查与音色测试通过。 |
 | SpeechSettingsStore.kt | 1 → 0 | 41a722ca5 | media49-speech-recovery-in-app、media48-oss-fields-in-app | 加密凭据损坏时可重试、取消，或确认后重新填写。恢复前再次验证原记录，阻止覆盖已恢复或被其他页面更新的配置。写入失败保留原指针，模型服务凭据不动。32 项测试、98 步预览和类型检查通过。预览使用模拟损坏的系统存储，真机加密服务待验。现有 media48-voice-read-in-app 第 38–49 步明确要求未保存返回时放弃语速草稿，因此设置仍保留手动保存。 |
 | SpeechSettingsFields.kt | 2 → 0 | 199b014de | media49-realtime-in-app、media49-asr-providers-in-app、media48-oss-fields-in-app | 千问实时与豆包流式识别已接入服务菜单、连接、自定义模型、语言、计费资源与停顿选项，按账号分开保存。前台按手势才开麦，服务器断句只可结束连续对话，普通听写和按住说话仍由用户结束。41 项断言与 87 步首页预览通过，模拟 WebSocket、gzip 帧和断流，真实账号与真机音频待验。凭据恢复云检 52503982920 通过。 |
-| SpeechSettingsFields.kt 反馈 | 原作出处 | 本行所在提交 | componentContracts.test.ts | 云检 52509395094 指出输入栏 import 在来源注释前。恢复首行原作出处，保留版权、测试和所有功能。 |
+| SpeechSettingsFields.kt 反馈 | 原作出处 | 9f2a2002d | componentContracts.test.ts | 云检 52509395094 指出输入栏 import 在来源注释前。恢复首行原作出处，保留版权、测试和所有功能。 |
+| SpeechModelFields.kt | 4 → 0 | 本行所在提交 | media49-models-in-app、media49-voice-presets-in-app、media49-tts-providers-in-app | 识别与播报预设、手动 ID、豆包分支和千问实时模型，换预设会清理自定义覆盖并核对音色组。千问整篇单会话输出 24kHz PCM，收到第一帧后失败不重读。四项协议与音频断言、52 步选择预览、原有音色预览通过。播报菜单在并跑时两次未响应，独占同一编译产物后原 105 步通过。在线播放待真机。 |
