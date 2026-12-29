@@ -7,6 +7,7 @@ export type AppearanceThemeMode='system'|'light'|'dark';
 export type AppearanceTopBarBlurStyle='gaussian'|'progressive';
 export interface AppearanceSettings {
   barSlots?:string;
+  runtimeGlowShape?:'edge'|'top_bar';desktopGlowEnabled?:boolean;desktopGlowShape?:'edge'|'top_bar';
   customAccentArgb?:number;glowPalette?:string;themePreset?:string;
   themeMode:AppearanceThemeMode;monetEnabled:boolean;paletteStyle:string;accentColor:string;pureBlackEnabled:boolean;
   blurEnabled:boolean;runtimeGlowEnabled:boolean;taskCompletionAlertsEnabled:boolean;topBarBlurStyle:AppearanceTopBarBlurStyle;
@@ -26,6 +27,11 @@ export function normalizeAppearance(value:Partial<AppearanceSettings>):Appearanc
   const argb=next.customAccentArgb;
   if (argb===undefined||!Number.isInteger(argb)||argb<0xff000000||argb>0xffffffff) next.customAccentArgb=INITIAL_ACCENT;
   if(typeof next.blurEnabled!=='boolean')next.blurEnabled=true;
+  if(typeof next.swipeDismissEnabled!=='boolean')next.swipeDismissEnabled=true;
+  if(typeof next.runtimeGlowEnabled!=='boolean')next.runtimeGlowEnabled=true;
+  if(next.runtimeGlowShape!==undefined&&next.runtimeGlowShape!=='top_bar')next.runtimeGlowShape='edge';
+  if(next.desktopGlowShape!==undefined&&next.desktopGlowShape!=='edge'&&next.desktopGlowShape!=='top_bar')delete next.desktopGlowShape;
+  if(next.desktopGlowEnabled!==undefined&&typeof next.desktopGlowEnabled!=='boolean')delete next.desktopGlowEnabled;
   if(typeof next.hapticsEnabled!=='boolean')next.hapticsEnabled=true;
   if(typeof next.completionReviewEnabled!=='boolean')next.completionReviewEnabled=true;
   if(typeof next.showTurnStats!=='boolean')next.showTurnStats=true;return next;

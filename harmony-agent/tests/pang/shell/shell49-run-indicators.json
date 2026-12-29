@@ -1,0 +1,245 @@
+{
+  "name": "shell49-run-indicators",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-search"
+      },
+      "timeout": 12
+    },
+    {
+      "scrollTo": {
+        "id": "pang-settings-category-General"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General",
+        "enabled": true
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "eta-appearance-open"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "eta-appearance-open",
+        "enabled": true
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "appearance-glow-local"
+      },
+      "timeout": 12
+    },
+    {
+      "scrollTo": {
+        "id": "appearance-glow-local"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
+        "text": "整圈边框",
+        "within": {
+          "id": "appearance-glow-local"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "先在「设置 › 电脑」里打开电脑同步"
+      }
+    },
+    {
+      "dump": "RunIndicators"
+    },
+    {
+      "tap": {
+        "id": "appearance-glow-local"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "text": "顶部光条"
+      },
+      "timeout": 8
+    },
+    {
+      "tap": {
+        "text": "顶部光条"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "text": "顶部光条",
+        "within": {
+          "id": "appearance-glow-local"
+        }
+      }
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.58,
+        "duration": 0.44
+      },
+      "settle": 1.3,
+      "only": "preview"
+    },
+    {
+      "scrollTo": {
+        "id": "appearance-swipe"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "appearance-swipe"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "appearance-swipe"
+      },
+      "settle": 1.2
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "false"
+        },
+        "within": {
+          "id": "appearance-swipe"
+        }
+      }
+    },
+    {
+      "back": true,
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "eta-appearance-open"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "eta-appearance-open"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "appearance-glow-local"
+      },
+      "timeout": 12
+    },
+    {
+      "expect": {
+        "text": "顶部光条",
+        "within": {
+          "id": "appearance-glow-local"
+        }
+      }
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.58,
+        "duration": 0.44
+      },
+      "settle": 1.3,
+      "only": "preview"
+    },
+    {
+      "scrollTo": {
+        "id": "appearance-swipe"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "false"
+        },
+        "within": {
+          "id": "appearance-swipe"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "appearance-swipe"
+      },
+      "settle": 1.2
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "true"
+        },
+        "within": {
+          "id": "appearance-swipe"
+        }
+      }
+    },
+    {
+      "swipe": {
+        "direction": "right",
+        "distance": 0.62,
+        "duration": 0.45
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "eta-appearance-open"
+      },
+      "timeout": 12
+    }
+  ]
+}

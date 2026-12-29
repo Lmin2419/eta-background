@@ -146,5 +146,9 @@
   {
     "file": "shell49-search-large.json",
     "page": "pages/PangSearchGallery49"
+  },
+  {
+    "file": "shell49-run-indicators.json",
+    "page": "pages/FoundationPreview"
   }
 ]

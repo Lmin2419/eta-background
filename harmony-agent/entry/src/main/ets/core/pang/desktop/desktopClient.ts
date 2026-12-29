@@ -186,6 +186,21 @@ export class DesktopClient {
       questions:s.questions.filter(q=>q.sessionId===s.sessionId),approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
   }
   // Watching a badge must never start a connection or restore a session.
+  observePassive(listener:()=>void):()=>void{
+    this.listeners.add(listener);listener();
+    return ()=>this.listeners.delete(listener);
+  }
+  observeRunIndicators(listener:(enabled:boolean,running:boolean)=>void):()=>void{
+    let previous='';
+    const sync=():void=>{
+      const s=this.state,enabled=!!s.address&&s.prefs.enabled;
+      const running=enabled&&s.online&&(s.running||s.subagentsRunning>0||s.rows.some(row=>row.busy));
+      const key=String(enabled)+String(running);
+      if(key!==previous){previous=key;listener(enabled,running);}
+    };
+    this.listeners.add(sync);sync();
+    return ()=>this.listeners.delete(sync);
+  }
   observePendingActions(listener:(count:number)=>void):()=>void{
     let previous=-1;
     const sync=():void=>{

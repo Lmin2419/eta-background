@@ -1,5 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/AppearanceSettingsScreen.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { glowIndex,glowPatch } from '../../../core/pang/shell/runIndicators';
+import { DesktopNotificationPreferences } from '../../pang/desktop/DesktopLinkSettings';
 import { AppearanceColorSection } from './AppearanceColorSection';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { AppearanceSettings, AppearanceThemeMode, AppearanceTopBarBlurStyle } from '../../../core/eta/appearanceSettings';
@@ -37,8 +39,13 @@ export struct AppearanceSettingsScreen {
   @State private scaleDraft:number=A.DEFAULT_INTERFACE_SCALE*A.Percent;
   private dragging:boolean=false;
   private scaleDialog?:CustomDialogController;
-  aboutToAppear():void{this.refreshScale();}
-  aboutToDisappear():void{this.scaleDialog?.close();}
+  @State private syncEnabled:boolean=false;
+  private releaseLink?:()=>void;
+  aboutToAppear():void{
+    this.refreshScale();
+    this.releaseLink=this.controller?.ports.desktop?.observeRunIndicators((enabled:boolean)=>{this.syncEnabled=enabled;});
+  }
+  aboutToDisappear():void{this.releaseLink?.();this.scaleDialog?.close();}
   private refreshScale():void{if(!this.dragging)this.scaleDraft=this.state.appearance.interfaceScale*A.Percent;}
   private commitScale(percent:number):void{this.dragging=false;void this.controller?.updateAppearance({interfaceScale:Math.round(percent)/A.Percent});}
   private showScale():void{
@@ -58,6 +65,20 @@ export struct AppearanceSettingsScreen {
         if(mode===SliderChangeMode.End||mode===SliderChangeMode.Click){this.scaleDraft=value;EtaHaptics.perform(EtaHaptic.TextHandleMove);this.commitScale(value);}
       })
   }
+  @Builder private glowRow(desktop:boolean){
+    EtaOverlayDropdownPreference({
+      controlId:desktop?'appearance-glow-desktop':'appearance-glow-local',
+      title:$r('app.string.run_indicators_glow'),
+      summary:desktop?(this.syncEnabled?$r('app.string.run_indicators_desktop_glow_summary'):$r('app.string.run_indicators_desktop_off')):$r('app.string.shell_local_run_glow_summary'),
+      items:[new EtaDropdownItem('edge',$r('app.string.appearance_runtime_glow_shape_edge')),
+        new EtaDropdownItem('top_bar',$r('app.string.appearance_runtime_glow_shape_top')),
+        new EtaDropdownItem('off',$r('app.string.run_indicators_glow_off'))],
+      selectedIndex:glowIndex(this.state.appearance,desktop),isEnabled:!this.state.busy&&(!desktop||this.syncEnabled),
+      onSelectedIndexChange:(index:number)=>{
+        if(!desktop||this.syncEnabled)void this.controller?.updateAppearance(glowPatch(index,desktop));
+      }
+    })
+  }
   @Builder private interfaceGroup(){Column(){
     EtaSwitchPreference({title:$r('app.string.appearance_blur'),summary:$r('app.string.appearance_blur_summary'),checked:this.state.appearance.blurEnabled,onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({blurEnabled:enabled});}})
     if(this.state.appearance.blurEnabled){
@@ -66,6 +87,10 @@ export struct AppearanceSettingsScreen {
     }
     EtaPreferenceDivider({hasLeading:false})
     EtaArrowPreference({controlId:'pang-interface-scale-open',title:$r('app.string.appearance_interface_scale'),summary:$r('app.string.appearance_interface_scale_summary'),hasBottom:true,hasEndActions:true,endActions:() => { this.scaleLabel(); },bottomAction:() => { this.slider(); },onAction:()=>this.showScale()})
+    EtaPreferenceDivider({hasLeading:false})
+    EtaSwitchPreference({controlId:'appearance-swipe',title:$r('app.string.appearance_swipe_dismiss'),
+      checked:this.state.appearance.swipeDismissEnabled,isEnabled:!this.state.busy,
+      onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({swipeDismissEnabled:enabled});}})
     // Fixed Android AppearanceSettingsScreen.kt @ bc970716 puts theme mode
     // in Interface & Effects. Keep Harmony's working scale/blur controls above it.
     EtaPreferenceDivider({hasLeading:false})
@@ -73,6 +98,13 @@ export struct AppearanceSettingsScreen {
   }}
   @Builder private content(){Column(){
     AppearanceColorSection({settings:this.state.appearance,busy:this.state.busy,update:(patch:Partial<AppearanceSettings>)=>{void this.controller?.updateAppearance(patch);}})
+    EtaPreferenceGroupTitle({title:$r('app.string.run_indicators_phone_group')})
+    EtaPreferenceGroup(){this.glowRow(false)}
+    EtaPreferenceGroupTitle({title:$r('app.string.run_indicators_desktop_group')})
+    EtaPreferenceGroup(){this.glowRow(true)}
+    if(this.syncEnabled){
+      DesktopNotificationPreferences({client:this.controller?.ports.desktop,passive:true})
+    }
     EtaPreferenceGroupTitle({title:$r('app.string.appearance_group_interface')});EtaPreferenceGroup({content:() => { this.interfaceGroup(); }})
   }}
   build(){MiuixScaffoldPage({settingsInsets:true,title:$r('app.string.appearance_title'),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
