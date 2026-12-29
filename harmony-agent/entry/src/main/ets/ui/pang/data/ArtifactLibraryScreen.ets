@@ -437,7 +437,9 @@ export struct ArtifactLibraryScreen {
       }else if(!this.available){
         Text($r('app.string.pang_gallery_unavailable')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
       }else{
-        TextInput({placeholder:this.catalog.entries.length?$r('app.string.library39_search'):$r('app.string.pang_gallery_search'),
+        // Keep the search hint stable while a scan fills or empties the list.
+        // The field label below mirrors LibraryScreen's library39_search.
+        TextInput({placeholder:$r('app.string.pang_gallery_search'),
           text:this.queryEdit.show(this.query)})
           .accessibilityText($r('app.string.library39_search')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
           .backgroundColor($r('app.color.miuix_surface_container')).height(57).borderRadius(R.Md).padding({left:16,right:16})
