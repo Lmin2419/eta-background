@@ -4,6 +4,7 @@ import { TtsEngine, TtsConnection, validTts } from '../speech/providerTts';
 import { detailedUsage } from '../usage';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
+import { storyGreeting } from '../pang/library/story';
 import { roleThumbnail } from '../role/rolePortrait';
 import { normalizeSharedContent,ShareRecord } from '../pang/shell/incomingShare';
 import { voiceReply } from '../speech/voiceConversation';
@@ -123,6 +124,7 @@ export interface FoundationDependencies {
   voice?:VoiceDevice;
   cloudSpeech?:CloudSpeechStore;
   projectDirectory?:ProjectDirectory;
+  pickCharacterFile?:()=>Promise<Uint8Array|string|undefined>;
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
@@ -997,12 +999,12 @@ export class FoundationController {
     return navigated;
   }
   restoreNavigation(encoded: string): void { this.navigation.restore(encoded); this.changed(); }
-  async startCharacterChat(role:LocalRole,usePersona:boolean):Promise<boolean>{
+  async startCharacterChat(role:LocalRole,usePersona:boolean,greetingIndex=0):Promise<boolean>{
     const roles=this.ports.localRoles,pages=this.navigation.linePages.snapshot();
     if(!this.localPanelAllowed()||!roles||!pages.length||!pages[pages.length-1].name.startsWith('Character'))return false;
     return this.action(async()=>{
       const choice=this.selection(),story=await roles.story(role,usePersona);
-      await this.ports.chats.create(choice?.profileId||'','chat',story,choice?.model||'');
+      await this.ports.chats.create(choice?.profileId||'','chat',story,choice?.model||'',storyGreeting(story,greetingIndex));
       this.navigation.clearLocalPanel();this.search='';this.inputVersion++;this.navigation.push('chat');
     });
   }

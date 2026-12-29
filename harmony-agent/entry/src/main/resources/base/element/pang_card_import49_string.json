@@ -1,0 +1,120 @@
+{
+  "string": [
+    {
+      "name": "card_import_byline",
+      "value": "%1$s · 作者 %2$s"
+    },
+    {
+      "name": "card_import_preview",
+      "value": "预览角色卡"
+    },
+    {
+      "name": "card_import_same_name",
+      "value": "库中已有同名角色。导入后将分别保留。"
+    },
+    {
+      "name": "card_note_assets",
+      "value": "应用使用角色卡主图，额外资源清单会保留。"
+    },
+    {
+      "name": "card_note_depth",
+      "value": "深度备注的参数未受支持，这条备注会被跳过。"
+    },
+    {
+      "name": "card_note_group_greetings",
+      "value": "群聊专用开场白会保留在导出的角色卡中，单人对话使用单人开场白。"
+    },
+    {
+      "name": "card_note_html",
+      "value": "HTML 和交互界面标记按文本展示。"
+    },
+    {
+      "name": "card_note_macros",
+      "value": "未支持的宏按原文保留。"
+    },
+    {
+      "name": "card_note_regex",
+      "value": "正则替换扩展仅作为角色卡数据保留。"
+    },
+    {
+      "name": "card_note_script",
+      "value": "脚本扩展仅作为角色卡数据保留。"
+    },
+    {
+      "name": "card_note_worldbook",
+      "value": "有 %1$d 条世界书条目的触发条件未受支持，将跳过这些条目。"
+    },
+    {
+      "name": "character_action_import_card",
+      "value": "导入卡片或二维码"
+    },
+    {
+      "name": "character_detail_compatibility_title",
+      "value": "兼容说明"
+    },
+    {
+      "name": "character_error_import_generic",
+      "value": "导入失败，请确认文件是完整的 PNG 或 JSON 角色卡，且未超过大小限制"
+    },
+    {
+      "name": "character_import_error_invalid_data",
+      "value": "角色卡字段格式无效，请检查名称、文本、开场白及内嵌世界书数据。"
+    },
+    {
+      "name": "character_import_error_invalid_json",
+      "value": "角色卡 JSON 格式无效，请检查文件是否完整。"
+    },
+    {
+      "name": "character_import_error_invalid_png",
+      "value": "PNG 文件损坏或结构不完整，请重新下载原始角色卡。"
+    },
+    {
+      "name": "character_import_error_invalid_utf8",
+      "value": "角色卡文本编码无效，需要 UTF-8 编码的 JSON 文件。"
+    },
+    {
+      "name": "character_import_error_metadata_missing",
+      "value": "没有找到角色卡信息或可识别的二维码，请选择原始角色卡或清晰的二维码图片。"
+    },
+    {
+      "name": "character_import_error_too_large",
+      "value": "角色卡超出大小限制，请简化设定或选择更小的文件。"
+    },
+    {
+      "name": "character_import_error_unsupported_spec",
+      "value": "暂不支持这份角色卡声明的格式，请导出为 V2 或 V3 角色卡后重试。"
+    },
+    {
+      "name": "character_import_error_v3_invalid",
+      "value": "PNG 中优先使用的 V3 角色数据损坏，未回退到 V2。请重新下载原始角色卡。"
+    },
+    {
+      "name": "role_link_import",
+      "value": "从链接导入"
+    },
+    {
+      "name": "role_link_invalid",
+      "value": "请输入完整的 PANG 角色链接。"
+    },
+    {
+      "name": "role_link_large",
+      "value": "角色卡太大，请使用文件分享。"
+    },
+    {
+      "name": "role_link_paste",
+      "value": "粘贴 PANG 角色链接，预览后即可导入。"
+    },
+    {
+      "name": "role_link_preview",
+      "value": "预览"
+    },
+    {
+      "name": "role_qr_foreign",
+      "value": "这个二维码不是 PANG 角色卡。"
+    },
+    {
+      "name": "role_qr_missing",
+      "value": "未找到可识别的二维码，请选择清晰的原图。"
+    }
+  ]
+}

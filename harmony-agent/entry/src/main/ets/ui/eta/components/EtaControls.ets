@@ -19,10 +19,11 @@ export struct EtaTextButton {
   @Prop destructive: boolean = false;
   /** 撑满一整行；默认按文字宽度。 */
   @Prop fill: boolean = false;
+  @Prop minHeight: number = C.ButtonMinHeight;
   onAction: () => void = () => {};
   // Android draws a 44 dp button, with the clickable region reaching the 48 dp touch target.
   private buttonHitArea(): Rectangle[] {
-    const extend = Math.max(G.MinTouchTarget - C.ButtonMinHeight, 0);
+    const extend = Math.max(G.MinTouchTarget - this.minHeight, 0);
     // responseRegion does not evaluate calc(). The first rectangle also
     // keeps the entire surface touchable if a larger font wraps its label.
     return [{ x: 0, y: 0, width: '100%', height: '100%' },
@@ -45,7 +46,7 @@ export struct EtaTextButton {
       Text(this.text).fontSize(this.small ? T.Footnote : T.Callout)
         .fontWeight(this.small ? FontWeight.Bold : FontWeight.Normal)
         .lineHeight((this.small ? T.FootnoteLineHeight : T.CalloutLineHeight) + 'fp').fontColor(this.foreground()).textAlign(TextAlign.Center)
-    }.constraintSize({ minWidth: Math.max(B.MinWidth, G.MinTouchTarget), minHeight: C.ButtonMinHeight })
+    }.constraintSize({ minWidth: Math.max(B.MinWidth, G.MinTouchTarget), minHeight: this.minHeight })
       .responseRegion(this.buttonHitArea()).borderRadius(C.ButtonCornerRadius)
       .padding({ left: this.small ? G.Md : C.ButtonPadding.horizontal, right: this.small ? G.Md : C.ButtonPadding.horizontal,
         top: this.small ? G.Xs + G.Xxs : C.ButtonPadding.vertical, bottom: this.small ? G.Xs + G.Xxs : C.ButtonPadding.vertical })

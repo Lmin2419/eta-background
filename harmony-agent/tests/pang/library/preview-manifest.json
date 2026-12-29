@@ -70,5 +70,17 @@
   {
     "file": "library49-subagent-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "library49-character-editor-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "library49-character-hero-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "library49-character-import-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
   }
 ]

@@ -8,7 +8,7 @@ import { foundationReasoningConfig } from '../eta/foundationReasoningConfig';
 import { FoundationRunProjection } from '../eta/foundationRunProjection';
 import { AgentChatMessageUi } from '../eta/model/conversation';
 import { ConversationRepository, MAX_ACTIVE_CHAT_RUNS, redactSecrets } from '../conversations';
-import { storyGuidance } from '../pang/library/story';
+import { storyGuidance,storyProjection } from '../pang/library/story';
 import { directoryGuide, ProjectDirectory } from '../pang/library/projectDirectory';
 import { projectGuidance } from '../eta/presentation/localProjects';
 import { ConversationRun } from '../conversationRun';
@@ -166,7 +166,7 @@ export class FoundationChatRuntime {
           ]),local,()=>childMessageId,secrets):local;
         const tools=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
         if (stopped) throw new Error('CANCELLED');
-        loop = new AgentLoop(new OpenAIClient({ ...snapshot, elapsedClock:this.clock, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, tools?.definitions||[]),
+        loop = new AgentLoop(new OpenAIClient({ ...snapshot, elapsedClock:this.clock, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, tools?.definitions||[],storyProjection(conversation.story)),
           tools?.device||new ChatDevice(), (event: RunEvent) => {
             if (stopped) return;
             if(event.kind==='tool'){

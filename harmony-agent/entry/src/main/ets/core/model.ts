@@ -124,7 +124,8 @@ export async function testModel(settings: ModelSettings, transport: HttpTranspor
 }
 export class OpenAIClient implements ModelClient {
   private sessionId = 'request-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-  constructor(private settings: ModelSettings, private transport: HttpTransport, private tools: Record<string,unknown>[] = TOOLS) {}
+  constructor(private settings: ModelSettings, private transport: HttpTransport, private tools: Record<string,unknown>[] = TOOLS,
+    private projectMessages?:(messages:Message[])=>Message[]) {}
   cancel(): void { this.transport.cancel(); }
   async compactAfterTools(messages:Message[],inputTokens:number,control:RunControl):Promise<Message[]>{
     const config=this.settings,context=config.contextCompaction;
@@ -148,6 +149,9 @@ export class OpenAIClient implements ModelClient {
   async complete(messages: Message[], control: RunControl, onText?: (text:string)=>void,onReasoning?:(text:string)=>void): Promise<ModelReply> {
     control.check();
     if(this.settings.systemPrompt?.trim())messages=[{role:'system',content:this.settings.systemPrompt.trim()},...messages.filter(m=>m.role!=='system')];
+    // Project the role card only for the outward request. Never retain its
+    // depth or post-history instructions in the mutable tool loop / checkpoints.
+    if(this.projectMessages)messages=this.projectMessages(messages);
     if (!this.settings.model.trim()) throw new Error('请填写模型名称');
     const base=modelEndpoint(this.settings).replace(/\/chat\/completions$/,'');
     if(this.settings.protocol==='gemini'&&(this.settings.geminiGenerateContent||this.settings.geminiVertex)){

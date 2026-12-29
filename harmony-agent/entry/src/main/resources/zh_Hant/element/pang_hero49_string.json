@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "character_action_change_avatar",
+      "value": "更換頭像"
+    },
+    {
+      "name": "character_detail_creator_byline",
+      "value": "作者 %1$s"
+    },
+    {
+      "name": "character_greeting_empty",
+      "value": "沒有預設開場白，由你先開口"
+    },
+    {
+      "name": "character_greeting_read_full",
+      "value": "閱讀全文"
+    },
+    {
+      "name": "character_greeting_selected",
+      "value": "已選取"
+    }
+  ]
+}
