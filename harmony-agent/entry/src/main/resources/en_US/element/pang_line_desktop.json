@@ -1,6 +1,30 @@
 {
   "string": [
     {
+      "name": "desktop_action_branch_latest",
+      "value": "Branch Session"
+    },
+    {
+      "name": "desktop_action_branch_latest_summary",
+      "value": "Copy everything up to the last finished turn into a new session; this one stays as it is"
+    },
+    {
+      "name": "desktop_action_compact",
+      "value": "Compact Context"
+    },
+    {
+      "name": "desktop_action_compact_summary",
+      "value": "Run /compact on the computer to summarize earlier history"
+    },
+    {
+      "name": "desktop_action_export",
+      "value": "Export as Markdown"
+    },
+    {
+      "name": "desktop_action_export_summary",
+      "value": "Save the whole session, including earlier history, as a file"
+    },
+    {
       "name": "desktop_address",
       "value": "Address"
     },
@@ -25,6 +49,18 @@
       "value": "Archive"
     },
     {
+      "name": "desktop_attachment",
+      "value": "Attachment"
+    },
+    {
+      "name": "desktop_branched",
+      "value": "Branched into a new session"
+    },
+    {
+      "name": "desktop_cache_hit",
+      "value": "Cache hit %1$d%%"
+    },
+    {
       "name": "desktop_changes_binary",
       "value": "Binary file, not shown"
     },
@@ -47,6 +83,22 @@
     {
       "name": "desktop_changes_oversized",
       "value": "File too large to show"
+    },
+    {
+      "name": "desktop_command_done",
+      "value": "%1$s · done"
+    },
+    {
+      "name": "desktop_command_error",
+      "value": "%1$s · failed"
+    },
+    {
+      "name": "desktop_command_failed",
+      "value": "The command didn't finish: %1$s"
+    },
+    {
+      "name": "desktop_command_running",
+      "value": "%1$s · running"
     },
     {
       "name": "desktop_context_breakdown_missing",
@@ -369,6 +421,18 @@
       "value": "Connected to computer"
     },
     {
+      "name": "desktop_link_remind_approval",
+      "value": "Needs approval"
+    },
+    {
+      "name": "desktop_link_remind_error",
+      "value": "Errors"
+    },
+    {
+      "name": "desktop_link_remind_question",
+      "value": "Agent asks a question"
+    },
+    {
       "name": "desktop_load_older",
       "value": "Load earlier"
     },
@@ -387,6 +451,10 @@
     {
       "name": "desktop_mark_unread",
       "value": "Mark as unread"
+    },
+    {
+      "name": "desktop_model_line",
+      "value": "Model: %1$s"
     },
     {
       "name": "desktop_models",
@@ -487,6 +555,10 @@
     {
       "name": "desktop_refresh",
       "value": "Refresh"
+    },
+    {
+      "name": "desktop_remind_done_empty",
+      "value": "The task finished on the computer."
     },
     {
       "name": "desktop_rename",
@@ -797,8 +869,24 @@
       "value": "Session actions"
     },
     {
+      "name": "desktop_session_remind",
+      "value": "Remind me about this session"
+    },
+    {
+      "name": "desktop_session_remind_summary",
+      "value": "Notify when it finishes, needs approval or asks a question"
+    },
+    {
       "name": "desktop_session_settings",
       "value": "Session settings"
+    },
+    {
+      "name": "desktop_speed_tools",
+      "value": "Tools %1$s"
+    },
+    {
+      "name": "desktop_speed_ttft",
+      "value": "First token %1$s"
     },
     {
       "name": "desktop_stat_time",
@@ -877,6 +965,34 @@
       "value": "Avg time to first token"
     },
     {
+      "name": "desktop_subagent_done",
+      "value": "Finished"
+    },
+    {
+      "name": "desktop_subagent_external",
+      "value": "External task"
+    },
+    {
+      "name": "desktop_subagent_idle",
+      "value": "Idle"
+    },
+    {
+      "name": "desktop_subagent_readonly",
+      "value": "This one-shot subagent is read-only"
+    },
+    {
+      "name": "desktop_subagent_running",
+      "value": "Running"
+    },
+    {
+      "name": "desktop_subagents",
+      "value": "Subagents"
+    },
+    {
+      "name": "desktop_subagents_empty",
+      "value": "No subagents in this session yet"
+    },
+    {
       "name": "desktop_team_blocked",
       "value": "waiting on %1$s"
     },
@@ -917,8 +1033,160 @@
       "value": "Team Board"
     },
     {
+      "name": "desktop_time_line",
+      "value": "Started %1$s · %2$d steps"
+    },
+    {
       "name": "desktop_token",
       "value": "Token"
+    },
+    {
+      "name": "desktop_tool_create",
+      "value": "Create %1$s"
+    },
+    {
+      "name": "desktop_tool_edit",
+      "value": "Edit %1$s"
+    },
+    {
+      "name": "desktop_tool_fetch",
+      "value": "Fetch %1$s"
+    },
+    {
+      "name": "desktop_tool_glob",
+      "value": "Find files %1$s"
+    },
+    {
+      "name": "desktop_tool_grep",
+      "value": "Search for “%1$s”"
+    },
+    {
+      "name": "desktop_tool_job",
+      "value": "Background job %1$s"
+    },
+    {
+      "name": "desktop_tool_patch",
+      "value": "Patch %1$s"
+    },
+    {
+      "name": "desktop_tool_present",
+      "value": "Present %1$s"
+    },
+    {
+      "name": "desktop_tool_read",
+      "value": "Read %1$s"
+    },
+    {
+      "name": "desktop_tool_schedule",
+      "value": "Scheduled task %1$s"
+    },
+    {
+      "name": "desktop_tool_search",
+      "value": "Search the web for “%1$s”"
+    },
+    {
+      "name": "desktop_tool_skill",
+      "value": "Use skill %1$s"
+    },
+    {
+      "name": "desktop_tool_terminal",
+      "value": "Terminal %1$s"
+    },
+    {
+      "name": "desktop_tool_todo",
+      "value": "To-dos · %1$d/%2$d done"
+    },
+    {
+      "name": "desktop_tool_write",
+      "value": "Write %1$s"
+    },
+    {
+      "name": "desktop_trigger_agent_message",
+      "value": "Message from a subagent"
+    },
+    {
+      "name": "desktop_trigger_approval",
+      "value": "Approval result"
+    },
+    {
+      "name": "desktop_trigger_auto_resume",
+      "value": "Auto resume"
+    },
+    {
+      "name": "desktop_trigger_cwd",
+      "value": "Working directory"
+    },
+    {
+      "name": "desktop_trigger_goal",
+      "value": "Goal continuation"
+    },
+    {
+      "name": "desktop_trigger_hook",
+      "value": "Hook message"
+    },
+    {
+      "name": "desktop_trigger_im",
+      "value": "Chat message"
+    },
+    {
+      "name": "desktop_trigger_instructions",
+      "value": "Project instructions"
+    },
+    {
+      "name": "desktop_trigger_jobs",
+      "value": "Background jobs"
+    },
+    {
+      "name": "desktop_trigger_model",
+      "value": "Model changed"
+    },
+    {
+      "name": "desktop_trigger_other",
+      "value": "System message"
+    },
+    {
+      "name": "desktop_trigger_plan_mode",
+      "value": "Plan mode"
+    },
+    {
+      "name": "desktop_trigger_plugin_reference",
+      "value": "Plugin reference"
+    },
+    {
+      "name": "desktop_trigger_question_reply",
+      "value": "Question answered"
+    },
+    {
+      "name": "desktop_trigger_schedule",
+      "value": "Scheduled task"
+    },
+    {
+      "name": "desktop_trigger_session_reference",
+      "value": "Session reference"
+    },
+    {
+      "name": "desktop_trigger_skill",
+      "value": "Skill loaded"
+    },
+    {
+      "name": "desktop_trigger_skill_catalog",
+      "value": "Skill catalog"
+    },
+    {
+      "name": "desktop_trigger_subagent_settled",
+      "value": "Subagent finished"
+    },
+    {
+      "name": "desktop_trigger_team",
+      "value": "Team message"
+    },
+    {
+      "name": "desktop_trigger_webhook",
+      "value": "Webhook"
+    },
+    {
+      "name": "desktop_turn",
+      "value": "Turn"
     },
     {
       "name": "desktop_unarchive",
@@ -927,6 +1195,26 @@
     {
       "name": "desktop_unpin",
       "value": "Unpin"
+    },
+    {
+      "name": "desktop_usage_cache_read",
+      "value": "cache read %1$s"
+    },
+    {
+      "name": "desktop_usage_cache_write",
+      "value": "cache write %1$s"
+    },
+    {
+      "name": "desktop_usage_input",
+      "value": "Uncached input %1$s"
+    },
+    {
+      "name": "desktop_usage_output",
+      "value": "output %1$s"
+    },
+    {
+      "name": "desktop_usage_reasoning",
+      "value": "(reasoning %1$s)"
     },
     {
       "name": "desktop_when_date_pattern",
@@ -943,6 +1231,10 @@
     {
       "name": "desktop_when_yesterday",
       "value": "Yesterday %1$s"
+    },
+    {
+      "name": "desktop_workflow_tool",
+      "value": "Run workflow · %1$s"
     },
     {
       "name": "desktop_working_hint",

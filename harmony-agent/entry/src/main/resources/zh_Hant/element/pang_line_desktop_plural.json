@@ -1,6 +1,15 @@
 {
   "plural": [
     {
+      "name": "desktop_changes_files",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "改動了 %1$d 個檔案"
+        }
+      ]
+    },
+    {
       "name": "desktop_schedule_every_days",
       "value": [
         {

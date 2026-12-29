@@ -1,6 +1,30 @@
 {
   "string": [
     {
+      "name": "desktop_action_branch_latest",
+      "value": "分支会话"
+    },
+    {
+      "name": "desktop_action_branch_latest_summary",
+      "value": "把到最近一轮结束为止的内容复制成新会话，原会话不变"
+    },
+    {
+      "name": "desktop_action_compact",
+      "value": "压缩上下文"
+    },
+    {
+      "name": "desktop_action_compact_summary",
+      "value": "在电脑上执行 /compact，把较早的记录总结成摘要"
+    },
+    {
+      "name": "desktop_action_export",
+      "value": "导出为 Markdown"
+    },
+    {
+      "name": "desktop_action_export_summary",
+      "value": "把整个会话（含更早的记录）存成文件"
+    },
+    {
       "name": "desktop_address",
       "value": "地址"
     },
@@ -25,6 +49,18 @@
       "value": "归档"
     },
     {
+      "name": "desktop_attachment",
+      "value": "附件"
+    },
+    {
+      "name": "desktop_branched",
+      "value": "已分支到新会话"
+    },
+    {
+      "name": "desktop_cache_hit",
+      "value": "缓存命中 %1$d%%"
+    },
+    {
       "name": "desktop_changes_binary",
       "value": "二进制文件，不显示内容"
     },
@@ -47,6 +83,22 @@
     {
       "name": "desktop_changes_oversized",
       "value": "文件太大，不显示内容"
+    },
+    {
+      "name": "desktop_command_done",
+      "value": "%1$s · 已完成"
+    },
+    {
+      "name": "desktop_command_error",
+      "value": "%1$s · 失败"
+    },
+    {
+      "name": "desktop_command_failed",
+      "value": "命令没有完成：%1$s"
+    },
+    {
+      "name": "desktop_command_running",
+      "value": "%1$s · 执行中"
     },
     {
       "name": "desktop_context_breakdown_missing",
@@ -369,6 +421,18 @@
       "value": "已连接电脑"
     },
     {
+      "name": "desktop_link_remind_approval",
+      "value": "需要审批"
+    },
+    {
+      "name": "desktop_link_remind_error",
+      "value": "出错"
+    },
+    {
+      "name": "desktop_link_remind_question",
+      "value": "PANG 提问 / 计划审阅"
+    },
+    {
       "name": "desktop_load_older",
       "value": "加载更早的"
     },
@@ -387,6 +451,10 @@
     {
       "name": "desktop_mark_unread",
       "value": "标为未读"
+    },
+    {
+      "name": "desktop_model_line",
+      "value": "模型：%1$s"
     },
     {
       "name": "desktop_models",
@@ -487,6 +555,10 @@
     {
       "name": "desktop_refresh",
       "value": "刷新"
+    },
+    {
+      "name": "desktop_remind_done_empty",
+      "value": "电脑上的任务已完成。"
     },
     {
       "name": "desktop_rename",
@@ -797,8 +869,24 @@
       "value": "会话操作"
     },
     {
+      "name": "desktop_session_remind",
+      "value": "提醒此会话"
+    },
+    {
+      "name": "desktop_session_remind_summary",
+      "value": "完成、需要审批或提问时通知"
+    },
+    {
       "name": "desktop_session_settings",
       "value": "会话设置"
+    },
+    {
+      "name": "desktop_speed_tools",
+      "value": "工具用时 %1$s"
+    },
+    {
+      "name": "desktop_speed_ttft",
+      "value": "首字 %1$s"
     },
     {
       "name": "desktop_stat_time",
@@ -877,6 +965,34 @@
       "value": "首 token 平均（TTFT）"
     },
     {
+      "name": "desktop_subagent_done",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_subagent_external",
+      "value": "外部任务"
+    },
+    {
+      "name": "desktop_subagent_idle",
+      "value": "未运行"
+    },
+    {
+      "name": "desktop_subagent_readonly",
+      "value": "一次性子代理只能查看，不能继续发消息"
+    },
+    {
+      "name": "desktop_subagent_running",
+      "value": "运行中"
+    },
+    {
+      "name": "desktop_subagents",
+      "value": "子代理"
+    },
+    {
+      "name": "desktop_subagents_empty",
+      "value": "这个会话还没有子代理"
+    },
+    {
       "name": "desktop_team_blocked",
       "value": "等 %1$s"
     },
@@ -917,8 +1033,160 @@
       "value": "团队看板"
     },
     {
+      "name": "desktop_time_line",
+      "value": "开始于 %1$s · 共 %2$d 步"
+    },
+    {
       "name": "desktop_token",
       "value": "Token"
+    },
+    {
+      "name": "desktop_tool_create",
+      "value": "新建 %1$s"
+    },
+    {
+      "name": "desktop_tool_edit",
+      "value": "编辑 %1$s"
+    },
+    {
+      "name": "desktop_tool_fetch",
+      "value": "打开网页 %1$s"
+    },
+    {
+      "name": "desktop_tool_glob",
+      "value": "查找文件 %1$s"
+    },
+    {
+      "name": "desktop_tool_grep",
+      "value": "搜索「%1$s」"
+    },
+    {
+      "name": "desktop_tool_job",
+      "value": "后台任务 %1$s"
+    },
+    {
+      "name": "desktop_tool_patch",
+      "value": "修改 %1$s"
+    },
+    {
+      "name": "desktop_tool_present",
+      "value": "展示 %1$s"
+    },
+    {
+      "name": "desktop_tool_read",
+      "value": "读取 %1$s"
+    },
+    {
+      "name": "desktop_tool_schedule",
+      "value": "定时任务 %1$s"
+    },
+    {
+      "name": "desktop_tool_search",
+      "value": "搜索网页「%1$s」"
+    },
+    {
+      "name": "desktop_tool_skill",
+      "value": "调用技能 %1$s"
+    },
+    {
+      "name": "desktop_tool_terminal",
+      "value": "终端 %1$s"
+    },
+    {
+      "name": "desktop_tool_todo",
+      "value": "待办 · 完成 %1$d/%2$d"
+    },
+    {
+      "name": "desktop_tool_write",
+      "value": "写入 %1$s"
+    },
+    {
+      "name": "desktop_trigger_agent_message",
+      "value": "子代理发来消息"
+    },
+    {
+      "name": "desktop_trigger_approval",
+      "value": "审批结果"
+    },
+    {
+      "name": "desktop_trigger_auto_resume",
+      "value": "自动继续"
+    },
+    {
+      "name": "desktop_trigger_cwd",
+      "value": "工作目录"
+    },
+    {
+      "name": "desktop_trigger_goal",
+      "value": "目标续跑"
+    },
+    {
+      "name": "desktop_trigger_hook",
+      "value": "钩子消息"
+    },
+    {
+      "name": "desktop_trigger_im",
+      "value": "聊天消息"
+    },
+    {
+      "name": "desktop_trigger_instructions",
+      "value": "项目说明"
+    },
+    {
+      "name": "desktop_trigger_jobs",
+      "value": "后台任务状态"
+    },
+    {
+      "name": "desktop_trigger_model",
+      "value": "切换模型"
+    },
+    {
+      "name": "desktop_trigger_other",
+      "value": "系统消息"
+    },
+    {
+      "name": "desktop_trigger_plan_mode",
+      "value": "计划模式"
+    },
+    {
+      "name": "desktop_trigger_plugin_reference",
+      "value": "引用插件"
+    },
+    {
+      "name": "desktop_trigger_question_reply",
+      "value": "提问的回答"
+    },
+    {
+      "name": "desktop_trigger_schedule",
+      "value": "定时任务"
+    },
+    {
+      "name": "desktop_trigger_session_reference",
+      "value": "引用会话"
+    },
+    {
+      "name": "desktop_trigger_skill",
+      "value": "调用技能"
+    },
+    {
+      "name": "desktop_trigger_skill_catalog",
+      "value": "技能目录"
+    },
+    {
+      "name": "desktop_trigger_subagent_settled",
+      "value": "子代理已结束"
+    },
+    {
+      "name": "desktop_trigger_team",
+      "value": "团队消息"
+    },
+    {
+      "name": "desktop_trigger_webhook",
+      "value": "Webhook"
+    },
+    {
+      "name": "desktop_turn",
+      "value": "本轮"
     },
     {
       "name": "desktop_unarchive",
@@ -927,6 +1195,26 @@
     {
       "name": "desktop_unpin",
       "value": "取消置顶"
+    },
+    {
+      "name": "desktop_usage_cache_read",
+      "value": "缓存读取 %1$s"
+    },
+    {
+      "name": "desktop_usage_cache_write",
+      "value": "缓存写入 %1$s"
+    },
+    {
+      "name": "desktop_usage_input",
+      "value": "未缓存输入 %1$s"
+    },
+    {
+      "name": "desktop_usage_output",
+      "value": "输出 %1$s"
+    },
+    {
+      "name": "desktop_usage_reasoning",
+      "value": "（其中推理 %1$s）"
     },
     {
       "name": "desktop_when_date_pattern",
@@ -943,6 +1231,10 @@
     {
       "name": "desktop_when_yesterday",
       "value": "昨天 %1$s"
+    },
+    {
+      "name": "desktop_workflow_tool",
+      "value": "运行工作流 · %1$s"
     },
     {
       "name": "desktop_working_hint",

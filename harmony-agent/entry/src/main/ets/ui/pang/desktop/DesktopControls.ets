@@ -1,4 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/desktop/DesktopSessionControls.kt @ bc97071
+import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
+import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
+import { EtaPreferenceGroup, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { DesktopModelPicker } from './DesktopModelPicker';
 import { DeskModelState, readCatalog } from '../../../core/pang/desktop/desktopModels';
@@ -24,6 +27,15 @@ export struct DesktopControls {
   @Prop usage:DeskUsage=emptyUsage();
   @Prop ready:boolean=false;
   @Prop error:boolean=false;
+  @Prop canRemind:boolean=false;
+  @Prop reminder:boolean=false;
+  @Prop canExport:boolean=false;
+  @Prop canCompact:boolean=false;
+  @Prop running:boolean=false;
+  chooseReminder:(on:boolean)=>void=()=>{};
+  onExport:()=>void=()=>{};
+  onFork:()=>void=()=>{};
+  onCompact:()=>void=()=>{};
   @State private permissions:boolean=false;
   @State private editing:boolean=false;
   @State private objective:string='';
@@ -213,6 +225,27 @@ export struct DesktopControls {
       }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md)
     },(task:DeskTask)=>renderKey(task.id,task))
   }
+  @Builder private notifications(){
+    EtaSwitchPreference({controlId:'desktop-session-remind',title:$r('app.string.desktop_session_remind'),
+      summary:$r('app.string.desktop_session_remind_summary'),checked:this.reminder,isEnabled:this.ready,
+      onCheckedChange:(on:boolean)=>this.chooseReminder(on)})
+  }
+  @Builder private actions(){
+    if(this.features.includes('fork')){
+      EtaArrowPreference({controlId:'desktop-fork',title:$r('app.string.desktop_action_branch_latest'),
+        summary:$r('app.string.desktop_action_branch_latest_summary'),isEnabled:this.ready,onAction:()=>this.onFork()})
+    }
+    if(this.canCompact){
+      if(this.features.includes('fork')){EtaPreferenceDivider({hasLeading:false})}
+      EtaArrowPreference({controlId:'desktop-compact',title:$r('app.string.desktop_action_compact'),
+        summary:$r('app.string.desktop_action_compact_summary'),isEnabled:this.ready&&!this.running,onAction:()=>this.onCompact()})
+    }
+    if(this.canExport){
+      if(this.features.includes('fork')||this.canCompact){EtaPreferenceDivider({hasLeading:false})}
+      EtaArrowPreference({controlId:'desktop-export',title:$r('app.string.desktop_action_export'),
+        summary:$r('app.string.desktop_action_export_summary'),isEnabled:this.ready,onAction:()=>this.onExport()})
+    }
+  }
   build(){
     Scroll(){
       Column({space:S.Sm}){
@@ -230,6 +263,10 @@ export struct DesktopControls {
         if(this.features.includes('goal')){this.goalSection()}
         if(this.features.includes('jobs')){this.jobsSection()}
         if(this.features.includes('team')){this.teamSection()}
+        if(this.sessionId&&this.canRemind){EtaPreferenceGroup({content:()=>{this.notifications()}})}
+        if(this.sessionId&&(this.features.includes('fork')||this.canCompact||this.canExport)){
+          EtaPreferenceGroup({content:()=>{this.actions()}})
+        }
         DesktopUsageDetails({usage:this.usage})
       }.width('100%').padding(S.Lg).alignItems(HorizontalAlign.Start)
     }.width('100%').constraintSize({maxHeight:this.viewport>0?this.viewport*0.8:undefined}).align(Alignment.Top).backgroundColor($r('app.color.pang_canvas'))

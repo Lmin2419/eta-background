@@ -9,6 +9,11 @@ import { DeskQueued } from '../../../core/pang/desktop/desktopQueue';
 import { scheduleEntry } from '../../../core/pang/desktop/desktopSchedules';
 import { scheduleDateText } from './DesktopScheduleText';
 import { DesktopSchedules } from './DesktopSchedules';
+import { DesktopTurn, desktopToolLabel, desktopTrigger } from './DesktopMarkers';
+import { DesktopChildren } from './DesktopChildren';
+import { ChildSession, DisplayTool, sessionMarkdown } from '../../../core/pang/desktop/desktopSession';
+import { reminds } from '../../../core/pang/desktop/desktopReminders';
+import { ConversationMarkdownExporter } from '../../../core/eta/conversationMarkdownExporter';
 import { DesktopControls } from './DesktopControls';
 import { DesktopSessionMenu } from './DesktopSessionMenu';
 import { conversationTimeLabel } from '../../../core/eta/conversationDrawer';
@@ -36,6 +41,8 @@ export struct DesktopPages {
   @State private unavailable:boolean=false;
   @State private projected:DesktopReferenceProjection=projectDesktopReference([],[],'',[]);
   @State private showControls:boolean=false;
+  @State private openingChildren:boolean=false;
+  @State private busySession:boolean=false;
   @State private viewport:number=0;
   @State private menuSession:string='';
   @State private showSessionMenu:boolean=false;
@@ -62,6 +69,9 @@ export struct DesktopPages {
     this.unsubscribe=this.client()?.observe(()=>{
       const next=this.client()?.snapshot();
       if(!next)return;
+      // A NavDestination underneath a child stays mounted. Keep its view
+      // anchored to its own conversation while the child is active.
+      if(this.name==='DesktopChat'&&next.sessionId!==this.argument)return;
       const scroll=this.name==='DesktopChat'&&(!this.desk.loaded||this.desk.live!==next.live||
         this.desk.items[this.desk.items.length-1]?.seq!==next.items[next.items.length-1]?.seq);
       const changedConnection=this.desk.online!==next.online||this.desk.address!==next.address;
@@ -77,7 +87,11 @@ export struct DesktopPages {
   aboutToDisappear():void{
     this.forgetDialog?.close();this.forgetDialog=undefined;
     this.unsubscribe?.();this.unsubscribe=undefined;this.sessionSearch.clear();this.photos=[];this.request++;
-    if(this.name==='DesktopChat'&&this.client()?.snapshot().sessionId===this.argument)this.client()?.select('');
+    if(this.name==='DesktopChat'&&this.client()?.snapshot().sessionId===this.argument){
+      const pages=this.controller?.navigation.linePages.snapshot()||[];
+      const next=pages[pages.length-1];
+      this.client()?.select(next?.name==='DesktopChat'&&next.argument!==this.argument?next.argument:'');
+    }
   }
   private refresh():void{
     const projected=projectDesktopReference(this.desk.rows,this.desk.workspaces,this.query,this.toggled);
@@ -359,7 +373,7 @@ export struct DesktopPages {
     Text(model.value).width('100%').fontSize(T.Mono).copyOption(CopyOptions.InApp).fontColor($r('app.color.pang_text_secondary'))
   }
   @Builder private toolDetails(item:DeskMessage){
-    Button(item.tool||(item.kind==='changes'?$r('app.string.desktop_files_title'):$r('app.string.desktop_full_result_title')))
+    Button(item.tools?.length===1?desktopToolLabel(item.tools[0]):item.tool||(item.kind==='changes'?$r('app.string.desktop_files_title'):$r('app.string.desktop_full_result_title')))
       .fontSize(T.Footnote).constraintSize({minHeight:48}).backgroundColor($r('app.color.pang_surface_sunken'))
       .fontColor(item.failed?$r('app.color.miuix_error'):$r('app.color.pang_text_secondary'))
       .id('desktop-detail-'+item.seq).onClick(()=>{void this.expand(item);})
@@ -404,12 +418,37 @@ export struct DesktopPages {
   }
   @Builder private message(item:DeskMessage){
     Column({space:S.Sm}){
-      if(item.text){
+      if(item.trigger){
+        Text(){
+          Span(desktopTrigger(item.trigger))
+          if(item.heading){Span(' · '+item.heading)}
+        }.width('100%').fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-trigger-'+item.seq)
+      }
+      if(item.command){
+        Text(item.command==='command'?$r('app.string.desktop_command_running',item.text):
+          item.status==='error'?$r('app.string.desktop_command_error',item.heading||'/'):$r('app.string.desktop_command_done',item.heading||'/'))
+          .fontSize(T.Footnote).fontColor(item.status==='error'?$r('app.color.miuix_error'):$r('app.color.pang_text_secondary'))
+          .width('100%').id('desktop-command-'+item.seq)
+      }
+      if(item.turn){
+        DesktopTurn({turn:item.turn,sequence:item.seq,canFork:!this.desk.child&&this.desk.features.includes('fork')&&this.desk.online&&!this.busySession,
+          fork:(at:number)=>{void this.fork(at);}})
+      }
+      if(item.text&&item.command!=='command'&&item.text!==item.heading){
         Text(item.text).fontSize(T.Body).lineHeight(T.BodyLineHeight).fontColor($r('app.color.pang_text_primary'))
           .copyOption(CopyOptions.InApp).padding(S.Md).borderRadius(R.Md)
           .backgroundColor(item.kind==='user'?$r('app.color.pang_surface_sunken'):$r('app.color.pang_canvas'))
       }
+      if(item.tools&&item.tools.length>1){
+        ForEach(item.tools,(tool:DisplayTool)=>{
+          Text(desktopToolLabel(tool)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            .constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>{void this.expand(item);})
+        },(tool:DisplayTool,index:number)=>renderKey(index,tool))
+      }
       if(item.detail||item.kind==='changes'||item.kind==='tool_result'){this.toolDetails(item)}
+      if(item.images.length>0){
+        Text($r('app.string.desktop_attachment')).fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary'))
+      }
       ForEach(item.images,(ref:string)=>{
         Button($r('app.string.desktop_image')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(this.desk.online).onClick(()=>{void this.client()?.image(ref);})
       },(ref:string)=>renderKey(item.seq,ref))
@@ -426,16 +465,80 @@ export struct DesktopPages {
       }.width('100%').enabled(this.desk.online&&!this.desk.pending)
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
   }
+  private notifyUser(message:Resource):void{
+    if(!this.unsubscribe)return;
+    try{this.getUIContext().getPromptAction().showToast({message});}
+    catch(_){this.controller?.log('ui','desktop.session.toast');}
+  }
+  private async reminder(on:boolean):Promise<void>{
+    if(this.busySession)return;
+    this.busySession=true;
+    try{
+      const result=await this.client()?.sessionReminder(this.argument,on);
+      if(result==='permission')this.notifyUser($r('app.string.pang_desktop_allow_notifications'));
+      else if(result!=='saved')this.notifyUser($r('app.string.desktop_err_request_failed'));
+    }finally{this.busySession=false;}
+  }
+  private async fork(at?:number):Promise<void>{
+    if(this.busySession)return;
+    this.showControls=false;this.busySession=true;
+    try{
+      const id=await this.client()?.fork(at);
+      if(!this.unsubscribe)return;
+      if(!id){this.controller?.log('ui','desktop.fork');this.notifyUser($r('app.string.desktop_err_request_failed'));return;}
+      this.notifyUser($r('app.string.desktop_branched'));this.open(id);
+    }finally{this.busySession=false;}
+  }
+  private async compact():Promise<void>{
+    if(this.busySession)return;
+    this.showControls=false;this.busySession=true;
+    try{
+      if(!await this.client()?.compactSession()){
+        this.controller?.log('ui','desktop.compact');this.notifyUser($r('app.string.desktop_command_failed','/compact'));
+      }
+    }finally{this.busySession=false;}
+  }
+  private async exportSession():Promise<void>{
+    const ports=this.controller?.ports;
+    if(this.busySession||!ports?.exportMarkdown||!ports.exportLabels)return;
+    this.showControls=false;this.busySession=true;
+    let stage='desktop.export.history';
+    try{
+      const title=this.desk.title||this.getUIContext().getHostContext()?.resourceManager.getStringSync($r('app.string.desktop_untitled').id)||'PANG';
+      const rows=await this.client()?.transcript();
+      if(!this.unsubscribe||this.desk.sessionId!==this.argument)return;
+      if(!rows)throw Error('history');
+      stage='desktop.export.format';
+      const text=sessionMarkdown(title,rows,ports.exportLabels());
+      const file=ports.exportName?.(title)||ConversationMarkdownExporter.defaultFileName(title,'PANG');
+      stage='desktop.export.document';
+      if(await ports.exportMarkdown(file,text))this.notifyUser($r('app.string.pang_markdown_export_saved'));
+    }catch(_){
+      this.controller?.log('ui',stage);
+      this.notifyUser(stage==='desktop.export.history'?$r('app.string.desktop_err_request_failed'):$r('app.string.pang_markdown_export_failed'));
+    }finally{this.busySession=false;}
+  }
+  @Builder private childrenPanel(){
+    DesktopChildren({client:this.client(),viewport:this.viewport,onOpen:(child:ChildSession)=>{
+      this.openingChildren=false;this.open(child.id);
+    }})
+  }
   private modelSession():string{
-    return this.desk.rows.some((row:DesktopReferenceRow)=>row.id===this.desk.sessionId&&!row.subagent)?this.desk.sessionId:'';
+    return this.desk.child||this.desk.rows.some((row:DesktopReferenceRow)=>row.id===this.desk.sessionId&&row.subagent)?'':this.desk.sessionId;
   }
   private modelState():DeskModelState{return {catalog:this.desk.catalog,model:this.desk.model};}
   private hasControls():boolean{
-    return !!this.modelSession()&&this.desk.catalog.groups.length>0||this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
+    if(this.desk.child)return false;
+    return !!this.modelSession()&&(this.desk.catalog.groups.length>0||!!this.client()?.supportsNotices||!!this.controller?.canExportConversation()||
+      this.desk.features.includes('fork')||this.desk.compact)||this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
   }
   @Builder private controlsPanel(){
     DesktopControls({viewport:this.viewport,client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
-      ready:this.desk.loaded&&this.desk.online&&!this.desk.pending,error:!!this.desk.error})
+      ready:this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.busySession,error:!!this.desk.error,
+      canRemind:!!this.client()?.supportsNotices,reminder:reminds(this.desk.prefs,this.argument),
+      canExport:!!this.controller?.canExportConversation(),canCompact:this.desk.compact,running:this.desk.running,
+      chooseReminder:(on:boolean)=>{void this.reminder(on);},onExport:()=>{void this.exportSession();},
+      onFork:()=>{void this.fork();},onCompact:()=>{void this.compact();}})
   }
   private queued():DeskQueued[]{return this.desk.queue.filter((row:DeskQueued)=>!row.steering);}
   private steering():DeskQueued[]{return this.desk.queue.filter((row:DeskQueued)=>row.steering);}
@@ -496,6 +599,12 @@ export struct DesktopPages {
           .accessibilityText($r('app.string.action_back')).accessibilityRole(AccessibilityRoleType.BACK_BUTTON)
           .onClick(()=>this.controller?.back())
         this.conversationTitle()
+        if(this.desk.hasChildren&&!this.desk.child){
+          Button($r('app.string.desktop_subagents')).constraintSize({minHeight:S.MinTouchTarget})
+            .fontSize(T.Footnote).fontColor($r('app.color.pang_text_primary')).backgroundColor(Color.Transparent)
+            .enabled(this.desk.online&&this.desk.loaded).id('desktop-children').onClick(()=>{this.openingChildren=true;})
+            .bindSheet($$this.openingChildren,this.childrenPanel,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.desktop_subagents')}})
+        }
         if(this.hasControls()){
           Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
             .width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface_sunken'))
@@ -509,7 +618,7 @@ export struct DesktopPages {
         Column({space:S.Md}){
           if(this.desk.online&&!this.desk.loaded&&!this.desk.error){Text($r('app.string.desktop_loading')).fontSize(T.Footnote)}
           if(this.desk.more){Button($r('app.string.desktop_load_older')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(this.desk.online).onClick(()=>{void this.client()?.older();})}
-          ForEach(this.desk.items,(item:DeskMessage)=>{this.message(item)},(item:DeskMessage)=>renderKey(item.seq,item))
+          ForEach(this.desk.items.filter((item:DeskMessage)=>!item.hidden),(item:DeskMessage)=>{this.message(item)},(item:DeskMessage)=>renderKey(item.seq,item))
           if(this.desk.thinking){Text(this.desk.thinking).width('100%').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))}
           if(this.desk.live){Text(this.desk.live).width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))}
           ForEach(this.steering(),(item:DeskQueued)=>{
@@ -543,13 +652,19 @@ export struct DesktopPages {
           }
         }.scrollable(ScrollDirection.Horizontal).width('100%').height(80)
       }
+      if(this.desk.child&&this.desk.child.mode!=='continuable'){
+        Text($r('app.string.desktop_subagent_readonly')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
+          .width('100%').padding(S.Lg).textAlign(TextAlign.Center).id('desktop-child-readonly')
+      }else{
       Column(){
         Row({space:S.Sm}){
+          if(!this.desk.child){
           Button({type:ButtonType.Circle}){
             Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
           }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
             .enabled(!this.attaching&&!this.desk.pending).id('desktop-attach').accessibilityText($r('app.string.desktop_image'))
             .onClick(()=>{void this.attach();})
+          }
           TextArea({text:this.draft,placeholder:this.desk.running?$r('app.string.desktop_working_hint'):$r('app.string.desktop_idle_hint')})
             .layoutWeight(1).fontSize(T.Body).maxLines(5).backgroundColor(Color.Transparent)
             .constraintSize({minHeight:S.MinTouchTarget}).fontColor($r('app.color.pang_text_primary'))
@@ -564,6 +679,7 @@ export struct DesktopPages {
         }.width('100%').padding(S.Xs).borderRadius(R.Xl).backgroundColor($r('app.color.pang_surface'))
           .border({width:1,color:$r('app.color.pang_outline')})
       }.width('100%').constraintSize({maxWidth:S.ConversationMaxWidth}).padding(S.Md)
+      }
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
   }
   // An inline component in a scaffold slot is emitted as a direct class

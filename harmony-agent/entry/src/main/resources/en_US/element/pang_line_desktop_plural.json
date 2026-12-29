@@ -1,6 +1,19 @@
 {
   "plural": [
     {
+      "name": "desktop_changes_files",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%1$d file changed"
+        },
+        {
+          "quantity": "other",
+          "value": "%1$d files changed"
+        }
+      ]
+    },
+    {
       "name": "desktop_schedule_every_days",
       "value": [
         {

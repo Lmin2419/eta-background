@@ -10,10 +10,14 @@ import {DeskQueued,DESK_HANDOFF_MS,desktopQueue} from './desktopQueue';
 import {DeskDraft,DeskHistory,DeskSchedule,checkDraft,readSchedule,readHistory} from './desktopSchedules';
 import {DeskUsage,DeskDirectory,DeskLedger,DeskPreview,directory,emptyUsage,usageProjection,readLedger,
   workspaceType,workspacePath,workspacePreview} from './desktopInspect';
+import { ChildSession, childSessions, DisplayTool, describeTool, hiddenTrigger, Trace, traceFrame, TurnData, completedTurns } from './desktopSession';
+import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession } from './desktopReminders';
 type Frame=DeskFrame;
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
   seq:number;kind:string;text:string;detail:string;images:string[];
+  trace?:Trace;trigger?:string;heading?:string;tools?:DisplayTool[];turn?:TurnData;hidden?:boolean;
+  command?:string;noticeId?:string;status?:string;operation?:string;files?:string[];
   tool:string;metadata:string;truncated:boolean;failed:boolean;omitted:number;exit?:number;signal:string;
 }
 export interface DesktopImage {mediaType:string;data:string}
@@ -38,6 +42,7 @@ function metadata(meta:Frame):string{
   return lines.filter(Boolean).join('\n');
 }
 export interface DeskState extends DeskModelState {
+  prefs:DesktopLinkPrefs;child?:ChildSession;hasChildren:boolean;compact:boolean;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
   schedules:DeskSchedule[];scheduleReady:boolean;scheduleFailed:boolean;workPaths:string[];requestError:string;
   usage:DeskUsage;controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
@@ -45,10 +50,11 @@ export interface DeskState extends DeskModelState {
   queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
-  return {catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
+  return {prefs:linkPrefs(),hasChildren:false,compact:false,catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
     running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
+  notices?:DesktopNoticePort;
   read():Promise<string>;save(value:string):Promise<void>;clear():Promise<void>;
   tls():DesktopTls;codec:DesktopCodec;uuid():string;
 }
@@ -81,7 +87,14 @@ function message(f:Frame):DeskMessage{
   else if(f.k==='turn_end'&&f.reason==='error')text.push(str(f.message));
   else if(['user','trigger','notice'].includes(str(f.k)))text.push(str(f.text));
   if(Array.isArray(f.files))text.push(...f.files.map(str));
-  return {seq:seq(f.seq),kind:str(f.k),text:text.join('\n').trim(),detail:detail.join('\n').trim(),
+  const meta=object(f.meta),trace=['turn_start','step_start','tool_call','tool_result','assistant','turn_end'].includes(str(f.k))?traceFrame(f):undefined;
+  const hidden=['turn_start','step_start','tool_call'].includes(str(f.k));
+  const trigger=f.k==='trigger'?str(f.kind)||'other':undefined;
+  const display=f.k==='assistant'?list(f.blocks).filter(b=>b.type==='tool').map(describeTool):undefined;
+  const command=f.k==='notice'&&['command','command_done'].includes(str(f.code))?str(f.code):undefined;
+  return {trace,hidden,trigger,tools:display,operation:str(meta.operation),files:list(meta.diffs).map(file=>str(file.path)).filter(Boolean),
+    command,noticeId:str(f.id),status:str(f.kind),heading:str(f.summary)||str(f.name)||str(f.sender),
+    seq:seq(f.seq),kind:str(f.k),text:text.join('\n').trim(),detail:detail.join('\n').trim(),
     tool:tools.join(' · '),metadata:metadata(object(f.meta)),truncated:f.truncated===true,failed:f.isError===true,
     omitted:Math.max(0,seq(f.omitted)),exit:typeof f.exitCode==='number'?f.exitCode:undefined,signal:str(f.signal),
     images:list(f.imageRefs).filter(x=>str(x.attachmentId)).map(x=>JSON.stringify(x))};
@@ -90,9 +103,34 @@ export function mergeDesktopMessages(existing:DeskMessage[],frames:Frame[]):Desk
   const bySeq=new Map(existing.map(item=>[item.seq,item]));
   for(const frame of frames){
     const item=message(frame);
-    if(item.seq>=0&&!bySeq.has(item.seq)&&(item.text||item.detail||item.images.length||item.kind==='changes'||item.kind==='tool_result'))bySeq.set(item.seq,item);
+    if(item.trigger&&hiddenTrigger(item.trigger))continue;
+    if(item.seq>=0&&!bySeq.has(item.seq)&&(item.trace||item.text||item.detail||item.command||item.trigger||item.images.length||item.kind==='changes'))bySeq.set(item.seq,item);
   }
-  return Array.from(bySeq.values()).sort((a,b)=>a.seq-b.seq);
+  const all=Array.from(bySeq.values()).sort((a,b)=>a.seq-b.seq),turns=completedTurns(all);
+  const results=new Map<string,DeskMessage>(),finished=new Map<string,DeskMessage>(),lines=new Map<string,DeskMessage>();
+  for(const row of all){
+    if(row.kind==='tool_result'&&row.trace?.call)results.set(row.trace.call,row);
+    if(row.noticeId&&row.command==='command_done')finished.set(row.noticeId,row);
+    if(row.noticeId&&row.command==='command')lines.set(row.noticeId,row);
+  }
+  return all.map(row=>{
+    if(row.kind==='turn_end')return {...row,turn:turns.get(row.seq),hidden:!turns.has(row.seq)&&!row.text};
+    if(row.kind==='assistant'&&row.tools?.length){
+      const tools=row.tools.map(tool=>{
+        const result=results.get(tool.id);
+        if(tool.kind==='write'&&result?.operation==='create')return {...tool,kind:'create'};
+        if(tool.kind==='patch'&&!tool.count&&result?.files?.length){
+          const files=Array.from(new Set(result.files));
+          return {...tool,target:files[0].split('/').slice(-2).join('/'),count:files.length};
+        }
+        return tool;
+      });
+      return {...row,tools};
+    }
+    if(row.command==='command'&&row.noticeId&&finished.has(row.noticeId))return {...row,hidden:true};
+    if(row.command==='command_done')return {...row,heading:lines.get(row.noticeId||'')?.text||'/'};
+    return row;
+  });
 }
 
 /** A single foreground link. Only subscriptions are re-established. Mutating requests are never replayed. */
@@ -124,7 +162,12 @@ export class DesktopClient {
   private selected=0;
   private preview=0;
   private scheduleVersion=0;
-  constructor(private ports:DesktopPorts){}
+  private children=new Map<string,ChildSession>();
+  private reminders:DesktopReminders;
+  private asked=new Set<string>();
+  constructor(private ports:DesktopPorts){
+    this.reminders=new DesktopReminders(ports.notices,prefs=>{this.state.prefs=prefs;this.emit();});
+  }
   get online():boolean{return this.state.online;}
   snapshot():DeskState{
     const s=this.state;
@@ -142,6 +185,7 @@ export class DesktopClient {
     this.busyStorage=true;this.state.loading=true;this.emit();
     try{
       const code=await this.ports.read();
+      await this.reminders.load();
       if(version!==this.generation)return;
       this.loaded=true;
       if(code)this.start(code);
@@ -154,7 +198,8 @@ export class DesktopClient {
     this.busyStorage=true;this.state.loading=true;this.emit();
     try{
       if(code)await this.ports.save(code.trim());else await this.ports.clear();
-      this.stop();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
+      if(this.ports.notices)await this.reminders.save(()=>linkPrefs());
+      this.stop();this.children.clear();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
       this.loaded=true;this.failures=0;this.turns.clear();this.manual.clear();this.readingOnOpen=false;
       if(code)this.start(code);
       return true;
@@ -229,7 +274,7 @@ export class DesktopClient {
     if(!link||(!this.state.online&&op!=='hello'))return Promise.resolve(null);
     const id=this.ports.uuid();
     return new Promise(resolve=>{
-      const limit=['hello','ping'].includes(op)?10000:op==='workspace.bytes'?120000:['attachments.image','team.set','workspace.read'].includes(op)||op.startsWith('schedule.')?60000:
+      const limit=op==='commands.run'?300000:op==='sessions.fork'?60000:['hello','ping'].includes(op)?10000:op==='workspace.bytes'?120000:['attachments.image','team.set','workspace.read'].includes(op)||op.startsWith('schedule.')?60000:
         op==='sessions.prompt'&&fields.images?120000:20000;
       const timer=setTimeout(()=>this.drop('timeout'),limit);
       this.calls.set(id,{done:resolve,timer,quiet});
@@ -255,6 +300,7 @@ export class DesktopClient {
     this.pulse();
     void this.loadCatalog(version);
     if(this.state.features.includes('schedule'))void this.schedules();
+    this.asked.clear();
     this.state.approvals=list(data.approvals).map(approval).filter(a=>a.id&&a.sessionId);
     this.readingEnabled=this.state.features.includes('reading');
     this.applyReading(list(data.reading),true);
@@ -372,7 +418,8 @@ export class DesktopClient {
     this.readingOnOpen=!!id;
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
-    this.state={...old,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
+    const child=this.children.get(id);if(id&&!child)this.children.clear();
+    this.state={...old,child,hasChildren:false,compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
       queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
@@ -390,6 +437,56 @@ export class DesktopClient {
     const first=seq(data.firstSeq);
     this.olderBefore=first>=0?first:seq(frames[0]?.seq);
     this.state.more=data.hasMore===true&&this.olderBefore>=0;
+  }
+  get supportsNotices():boolean{return !!this.ports.notices;}
+  async sessionReminder(id:string,on:boolean):Promise<'saved'|'permission'|'storage'>{
+    if(this.state.sessionId!==id||!id||this.state.child)return 'storage';
+    return this.reminders.save(prefs=>watchSession(prefs,id,on),on);
+  }
+  async childrenOfSession():Promise<ChildSession[]|null>{
+    const current=this.selected,sessionId=this.state.sessionId;
+    if(!this.online||!this.state.loaded||!sessionId)return null;
+    const response=await this.call('sessions.subagents',{sessionId});
+    if(!response||this.selected!==current)return null;
+    const rows=childSessions(response);
+    this.children.clear();
+    for(const child of rows)if(child.mode!=='external'&&child.id!==sessionId)this.children.set(child.id,child);
+    return rows;
+  }
+  async fork(atSeq?:number):Promise<string>{
+    if(this.state.child||!this.can('fork')||atSeq!==undefined&&!this.state.items.some(item=>item.seq===atSeq&&item.kind==='turn_end'))return '';
+    const selected=this.selected,sessionId=this.state.sessionId;
+    const result=await this.mutate('sessions.fork',{sessionId,atSeq});
+    const id=str(result?.sessionId);
+    if(id&&selected===this.selected){void this.refresh();return id;}
+    return '';
+  }
+  async compactSession():Promise<boolean>{
+    if(this.state.child||!this.can('commands')||!this.state.compact||this.state.running)return false;
+    const result=await this.mutate('commands.run',{sessionId:this.state.sessionId,line:'/compact'});
+    return !!result&&result.kind!=='error';
+  }
+  private async discoverCommands():Promise<void>{
+    if(!this.can('commands')||this.state.child)return;
+    const selected=this.selected;
+    const data=await this.call('commands.list',{sessionId:this.state.sessionId},true);
+    if(selected!==this.selected)return;
+    this.state.compact=list(data?.commands).some(command=>command.name==='compact');
+    this.emit();
+  }
+  async transcript():Promise<DeskMessage[]|null>{
+    const selected=this.selected;
+    if(!this.online||!this.state.loaded||!this.state.sessionId||this.state.child)return null;
+    let before=this.olderBefore,rows=this.state.items,more=this.state.more;
+    while(more){
+      if(before<0)return null;
+      const data=await this.call('sessions.older',{sessionId:this.state.sessionId,beforeSeq:before});
+      if(!data||selected!==this.selected)return null;
+      const frames=list(data.items),first=seq(data.firstSeq)>=0?seq(data.firstSeq):seq(frames[0]?.seq);
+      if(first<0||first>=before)return null;
+      rows=mergeDesktopMessages(rows,frames);before=first;more=data.hasMore===true;
+    }
+    return rows.filter(row=>!row.hidden);
   }
   async create(workspaceId=''):Promise<string>{
     const response=await this.mutate('sessions.create',{workspaceId:workspaceId||undefined});
@@ -543,7 +640,14 @@ export class DesktopClient {
     }
   }
   async send(text:string,urls:string[]=[]):Promise<boolean>{
+    if(this.state.child&&this.state.child.mode!=='continuable')return false;
     if(!this.state.sessionId||(!text.trim()&&!urls.length)||!this.state.loaded)return false;
+    if(this.state.child){
+      if(urls.length)return false;
+      const response=await this.mutate('subagents.prompt',{childSessionId:this.state.sessionId,text:text.trim(),mode:'queue',
+        requestId:this.ports.uuid(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+      return response?.accepted===true;
+    }
     const images:DesktopImage[]=[];
     for(const url of urls){
       const image=desktopImage(url);
@@ -561,6 +665,7 @@ export class DesktopClient {
     if(data?.accepted!==true&&s===this.state){
       s.queue=s.queue.filter(row=>!row.echo||row.rpcId!==requestId);this.emit();
     }
+    if(data?.accepted===true&&!s.child)await this.reminders.sent(s.sessionId);
     return data?.accepted===true;
   }
   private updateQueue(frame:Frame):void{
@@ -593,7 +698,13 @@ export class DesktopClient {
     this.emit();
     return accepted;
   }
-  async cancel():Promise<void>{if(this.state.sessionId)await this.mutate('sessions.cancel',{sessionId:this.state.sessionId});}
+  async cancel():Promise<void>{
+    if(this.state.child){
+      if(this.state.child.mode==='continuable')await this.mutate('subagents.interrupt',{childSessionId:this.state.sessionId});
+      return;
+    }
+    if(this.state.sessionId)await this.mutate('sessions.cancel',{sessionId:this.state.sessionId});
+  }
   async answer(id:string,allow:boolean):Promise<void>{
     if(!this.state.approvals.some(a=>a.sessionId===this.state.sessionId&&a.id===id))return;
     const response=await this.mutate('approval.answer',{approvalId:id,outcome:allow?'allowed-once':'rejected'});
@@ -650,9 +761,21 @@ export class DesktopClient {
       call.done(frame.ok?object(frame.data):null);this.emit();return;
     }
     if(frame.t==='schedule')void this.schedules();
+    const visible=this.foregrounded?this.followed:'';
+    if(frame.t==='turn')void this.reminders.event(frame,visible);
+    if(frame.t==='question'){
+      const q=object(frame.question),key=str(q.id);
+      if(key&&!this.asked.has(key)){
+        this.asked.add(key);
+        void this.reminders.event({t:'question',sessionId:q.sessionId},visible);
+      }
+    }
+    if(frame.t==='question-done')this.asked.delete(str(frame.questionId));
     if(frame.t==='approval'){
       const next=approval(object(frame.approval));
-      if(next.id&&next.sessionId&&!s.approvals.some(a=>a.id===next.id))s.approvals=s.approvals.concat(next);
+      if(next.id&&next.sessionId&&!s.approvals.some(a=>a.id===next.id)){
+        s.approvals=s.approvals.concat(next);void this.reminders.event({t:'approval',sessionId:next.sessionId},visible);
+      }
     }
     if(frame.t==='approval-done')this.dismissApproval(str(frame.approvalId));
     if(frame.t==='reading'){
@@ -676,11 +799,15 @@ export class DesktopClient {
         if(!frame.resumed){s.items=[];this.history(frame);}
         else s.items=mergeDesktopMessages(s.items,list(frame.items));
         this.cursor=seq(frame.cursor);s.loaded=true;s.running=frame.running===true;
+        s.hasChildren=list(frame.subagents).length>0||seq(frame.subagentsRunning)>0;
+        void this.discoverCommands();
         if(typeof frame.title==='string')s.title=frame.title;
         this.updateQueue(frame);
         const live=object(frame.live);
         this.resetLive(str(live.attemptId));this.delta(list(live.blocks));
       }
+      if(Array.isArray(frame.subagents))s.hasChildren=frame.subagents.length>0;
+      if(seq(frame.subagentsRunning)>0)s.hasChildren=true;
       if(frame.t==='projection'&&Array.isArray(frame.queue))this.updateQueue(frame);
       if(frame.t==='status'&&!s.running)this.updateQueue(frame);
       if(frame.t==='projection'){
