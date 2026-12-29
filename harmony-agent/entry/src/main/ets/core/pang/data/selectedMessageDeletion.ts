@@ -98,7 +98,7 @@ export function selectedMessageDeletion(c:Conversation,selected:readonly string[
     if(user){revised.request='';revised.deletedUser=true;}
     if(assistant){
       revised.reply='';revised.deletedAssistant=true;
-      delete revised.usage;delete revised.contextUsageSource;
+      delete revised.sources;delete revised.usage;delete revised.contextUsageSource;
     }
     retained.add(t.id);
     turns.push(revised);

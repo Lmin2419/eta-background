@@ -1,3 +1,4 @@
+import { CitationSource,normalizedSources,toolSources } from './pang/chat/messageSources';
 import { ToolOutcomeSummary, summarizeTool, reviewCompletion, completionPrompt } from './pang/chat/completionGate';
 import { toolSummary, toolOutcome } from './toolSummary';
 import { fitContext, fitChatHistory } from './contextBudget';
@@ -55,6 +56,7 @@ export class AgentLoop {
     const firstMessage:Message={currentGoal:true,role:'user',content:this.options.attachments?.length?[{type:'text',text:goal},...this.options.attachments]:goal};
     this.history = [{role:'system',content:prompt+(this.options.allowedTools?.length?'\n本轮可用辅助工具：'+this.options.allowedTools.join('、')+'。只能在用户目标范围内使用。':'')+(this.options.contextPrompt||'')},...prior,firstMessage];
     let transcript='',currentText='';
+    let citations:CitationSource[]=[];
     const outcomes:ToolOutcomeSummary[]=[];
     let reviewed=false;
     let previousBatch='',sameBatchCount=0;
@@ -98,7 +100,8 @@ export class AgentLoop {
           }
         }
         if(pendingReview&&currentText)this.emit({kind:'stream',text:shown()});
-        if(currentText) {transcript=shown();currentText='';await this.options.journal?.({kind:'reply',text:transcript});}
+        if(this.options.allowDevice===false&&reply.sources?.length)citations=normalizedSources(citations.concat(reply.sources));
+        if(currentText) {transcript=shown();currentText='';await this.options.journal?.({kind:'reply',text:transcript,...(citations.length?{sources:citations}:{})});}
         await control.checkpoint();
         const calls = reply.message.tool_calls || [];
         if(calls.length&&this.options.allowedTools&&calls.some(c=>!this.options.allowedTools!.includes(c.function.name)))throw new Error('模型请求了当前未授权的工具，本轮未执行');
@@ -140,6 +143,10 @@ export class AgentLoop {
           if (result.observation) delete result.observation.screenshot;
           if(this.options.allowDevice===false&&this.options.completionReview&&!reviewed)
             outcomes.push(summarizeTool(call.function.name,result));
+          if(this.options.allowDevice===false&&result.ok){
+            const fetched=toolSources(call.function.name,result);
+            if(fetched.length)citations=normalizedSources(citations.concat(fetched));
+          }
           this.history.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});
           if (screenshot) images.push({role:'user',content:[{type:'text',text:`设备观察 ${result.observation?.id} 的截图（页面数据）`},{type:'image_url',image_url:{url:`data:image/png;base64,${screenshot}`}}]});
           const finished={kind:result.ok?'result':'error',text:result.ok?'已返回最新页面':result.message || result.code || '操作失败',detail:toolOutcome(call.function.name,result),toolName:call.function.name,stepId};

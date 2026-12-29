@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatMessageItem.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { MessageSourcesPill } from '../../pang/chat/MessageSourcesSheet';
 import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
 import { capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { FoundationController } from '../../../core/foundation/controller';
@@ -329,6 +330,9 @@ export struct ChatMessageItem {
           onDismiss:()=>{this.citation=undefined;}})
       }
       if(!this.replyPage?.prefix&&this.revealed&&!(this.message as AgentMessageUi).isStreaming){
+        if((this.message as AgentMessageUi).sources?.length){
+          MessageSourcesPill({sources:(this.message as AgentMessageUi).sources||[]})
+        }
         if(this.timing()){
           Text(this.timing()).id('pang-message-timing').fontSize(PangTypography.Micro).fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})
         }

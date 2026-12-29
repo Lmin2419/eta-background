@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/data/repository/EtaBackupRepository.kt,
 // EtaBackupValidation.kt and CharacterBackupData.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { normalizedSources,sourceListFromJson } from '../chat/messageSources';
 import { androidModelFields, exportModelFields, stageBodies, encodeBody, OVERRIDE_FAILURE, BODY_FAILURE } from './androidModelFields';
 import { bodyChunks, readBodies } from '../model/customBody';
 import { JsonObject, array, object, integer } from '../../eta/protocol/providerTypes';
@@ -143,6 +144,8 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
     if(type==='user')turn.request=content;
     else if(type==='assistant'){
       turn.reply+=(turn.reply?'\n':'')+content;
+      const sources=sourceListFromJson(message.sourcesJson??message.sources_json);
+      if(sources.length)turn.sources=normalizedSources([...(turn.sources||[]),...sources]);
       turn.usage=usageOf({input:message.inputTokens,output:message.outputTokens})||turn.usage;
     }else if(type==='thinking'||type==='reasoning')turn.reasoning=(turn.reasoning||'')+content;
     else if(type==='tool'||type==='tool_call'){
@@ -359,7 +362,7 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
       if(!t.deletedUser)await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images)},!!t.deletedAssistant);
       if(t.reasoning)await append('thinking',t.reasoning);
       for(const step of t.steps)await append('tool','',{toolName:step.tool,toolStatus:step.status,resultSummary:step.detail});
-      if(t.reply&&!t.deletedAssistant)await append('assistant',t.reply,{inputTokens:t.usage?.input,outputTokens:t.usage?.output},!!t.deletedUser);
+      if(t.reply&&!t.deletedAssistant)await append('assistant',t.reply,{inputTokens:t.usage?.input,outputTokens:t.usage?.output,...(t.sources?.length?{sourcesJson:JSON.stringify(t.sources)}:{})},!!t.deletedUser);
       if(t.notice)await append('system',t.notice);
     }
   }

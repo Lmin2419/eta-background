@@ -136,6 +136,15 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
           const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
           if(systemCall){chunk(systemCall);return;}
         }
+        if(last?.role==='user'&&(last.content==='sources-49'||object(array(last.content)[0])?.text==='sources-49')){
+          const call={index:0,id:'source-search-49',type:'function',function:{name:'web_search',arguments:JSON.stringify({query:'sources-49'})}};
+          chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
+          return;
+        }
+        if(last?.role==='tool'&&last.tool_call_id==='source-search-49'){
+          chunk('data: '+JSON.stringify({choices:[{delta:{content:'天气晴朗 [1]。明天有风 [2]。'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');
+          return;
+        }
         if(last?.role==='user'&&(last.content==='search-fixture-45'||object(array(last.content)[0])?.text==='search-fixture-45')){
           const call={index:0,id:'fixture-45',type:'function',function:{name:'web_search',arguments:JSON.stringify({query:'Fixture weather'})}};
           chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
@@ -249,6 +258,10 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       execute:async(_name,_args,control)=>{
         await new Promise(resolve=>setTimeout(resolve,2200));
         control.check();
+        if(_args.query==='sources-49')return {ok:true,data:{results:[
+          {title:'今日天气',url:'https://www.weather.example/today'},
+          {title:'明日风力',url:'https://wind.example/preview'}
+        ]}};
         return {ok:true,data:{results:[{title:'Fixture forecast: sunny'}]}};
       }
     }}),

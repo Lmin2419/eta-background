@@ -307,6 +307,12 @@ export class FoundationController {
       // The live text projection does not carry the durable turn journal counters.
       return m.kind==='assistant'&&live?.kind==='assistant'?{...live,usage:m.usage||live.usage,elapsedMs:m.elapsedMs,decodeMs:m.decodeMs,decodeTokens:m.decodeTokens}:live||m;
     });}
+    const references=new Map((presented?.turns||[]).filter(t=>t.sources?.length&&!t.deletedAssistant)
+      .map(t=>[t.id+'-assistant',t.sources!]));
+    if(references.size)messages=messages.map(message=>{
+      const sources=references.get(message.id);
+      return message.kind==='assistant'&&sources?{...message,sources}:message;
+    });
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
     for(const key of this.messageCache.keys()) if(key!==id)this.messageCache.delete(key);

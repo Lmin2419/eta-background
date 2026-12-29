@@ -1,5 +1,6 @@
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentContextSession.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { CitationSource,normalizedSources } from './pang/chat/messageSources';
 import { copyTurnView, requestPreview } from './eta/storage/runtimeMessagePages';
 import { selectedMessageDeletion,DeleteSelectedResult } from './pang/data/selectedMessageDeletion';
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
@@ -30,7 +31,7 @@ export interface ChatTurn {
   deletedUser?:boolean;deletedAssistant?:boolean;
   supplements?:ChatSupplement[];
   id: string; request: string; reply: string; status: TurnStatus; mode: ConversationMode;
-  modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource;
+  sources?:CitationSource[];modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource;
 }
 export interface Conversation {
   story?:CharacterStory;
@@ -135,7 +136,8 @@ export function parseConversationValue(value:unknown):ConversationDocument {
           t.deletedUser&&(t.request!==''||!t.reply||supplements?.length||Array.isArray(t.attachments)&&t.attachments.length)||
           t.deletedAssistant&&(t.reply!==''||!t.request||t.reasoning||t.usage||t.contextUsageSource))throw Error('消息缺失标记与内容不符');
       }
-      turns.push({...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
+      const sources=t.deletedAssistant?[]:normalizedSources(t.sources);
+      turns.push({...(sources.length?{sources}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
         mode:mode(t.mode),modelLabel:string(t.modelLabel),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),...(t.usage===undefined?{}:{usage:usageOf(t.usage)}),contextNote:t.contextNote===undefined?'':string(t.contextNote),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
     }
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
@@ -171,7 +173,7 @@ export function conversationContext(conversation:Conversation,contextWindow:numb
 }
 
 function copyTurn(t:ChatTurn):ChatTurn{
-  return {...t,steps:t.steps.map(s=>({...s})),...(t.attachments?{attachments:t.attachments.slice()}:{}),
+  return {...t,...(t.sources?{sources:t.sources.map(s=>({...s}))}:{}),steps:t.steps.map(s=>({...s})),...(t.attachments?{attachments:t.attachments.slice()}:{}),
     ...(t.supplements?{supplements:t.supplements.map(item=>({...item}))}:{}),...(t.usage?{usage:{...t.usage}}:{}),
     ...(t.contextUsageSource?{contextUsageSource:{...t.contextUsageSource}}:{})};
 }
@@ -637,11 +639,13 @@ export class ConversationRepository {
     });
   }
   async saveModelCheckpoint(id:string,runId:string,snapshot:AgentContextSnapshot,check:()=>void):Promise<void>{return this.queue(async()=>{check();const next=this.edit(id),c=this.find(next,id);c.modelCheckpoint=checkpointFor(c,runId,snapshot);await this.commit(next);});}
-  async progress(id:string,turnId:string,reply:string,reasoning?:string):Promise<void> {
+  async progress(id:string,turnId:string,reply:string,reasoning?:string,sources?:CitationSource[]):Promise<void> {
     return this.queue(async()=>{
       this.requireLoaded();const next=this.edit(id,turnId),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
       if(!t||t.status!=='running')throw new Error('运行记录已经结束，拒绝迟到回复');
-      t.reply=reply;if(reasoning!==undefined)t.reasoning=reasoning;await this.commit(next);
+      t.reply=reply;if(reasoning!==undefined)t.reasoning=reasoning;
+      if(sources?.length&&t.mode==='chat')t.sources=normalizedSources(sources);
+      await this.commit(next);
     });
   }
   async finish(id:string,turnId:string,status:Exclude<TurnStatus,'running'|'interrupted'>,reply='',notice=''):Promise<void> {
