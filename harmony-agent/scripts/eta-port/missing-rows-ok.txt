@@ -136,3 +136,15 @@ eta_engine_not_ready 安卓 vdrive 控制引擎状态，45 号排除操作手机
 eta_task_paused_user 接管安卓应用后台屏时 AgentExecutionService 暂停；45 号排除手机控制。
 eta_task_return 将安卓后台屏交回自动操作引擎；原生鸿蒙没有 TaskPreviewRegistry 手机后台屏。
 eta_task_handle 介入安卓 targetPackage 的操作任务；原生鸿蒙不接管其他应用的屏幕。
+# app/hub/OnboardingScreen.kt 和 app/AgentAppRoot.kt。保留可用的模型、通知和麦克风两步。
+harmony_link_title 45 号第 8 节排除操作手机。此处的调试通道用于读取和点按手机屏幕。
+onboarding_step_harmony_summary 同上，不引导用户连接自动点按手机的调试通道。
+onboarding_step_try_title 安卓试跑专用于操作手机打开系统设置，属于排除范围。
+onboarding_step_try_harmony_summary 同上，鸿蒙不执行自动操作手机的示例。
+onboarding_action_try 同上，未提供操作手机的试跑按钮。
+onboarding_step_permissions_summary 安卓无障碍、Root 及无线调试一键授权不适用。鸿蒙显示逐项通知和麦克风权限管理。
+onboarding_step_engine_title Root 和后台虚拟屏是安卓专用的手机操作通道。
+onboarding_step_engine_summary 鸿蒙普通应用无安卓 Root 和后台虚拟屏。
+onboarding_step_try_summary 读取设备型号的后台屏示例属于排除范围。
+onboarding_sample_task_background 后台屏试跑指令要求自动操控系统设置，按 45 号排除。
+onboarding_sample_task 试跑指令要求自动操控系统设置，按 45 号排除。

@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "onboarding_intro",
+      "value": "Set up a model and choose permissions. Skip any step and come back in Settings."
+    },
+    {
+      "name": "onboarding_step_permissions_harmony_summary",
+      "value": "Manage notifications and microphone access in Permissions."
+    }
+  ]
+}

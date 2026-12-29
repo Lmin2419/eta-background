@@ -1,3 +1,4 @@
+import { firstGuide } from '../core/pang/shell/onboarding49';
 import { RuntimeHealth } from '../platform/RuntimeHealth';
 import { preferences } from '@kit.ArkData';
 import { WorkspaceMetrics as W } from '../core/pang/shell/workspaceSizing';
@@ -51,7 +52,20 @@ struct Index {
       this.timer = setTimeout((): void => { this.timer = -1; if (this.controller) this.state = this.controller.shellProperties(); }, 32);
     });
     this.state = this.controller.shellProperties();
-    void this.controller.initialize();
+    void this.controller.initialize().then(()=>this.guideOnce());
+  }
+  private guideOnce():void{
+    if(!this.attached||!this.controller||!this.layoutStore||!StartupGuard.plainLaunch)return;
+    const current=this.controller.shellProperties();
+    if(current.screen!=='chat'||current.sheet!=='none'||current.localPanel||current.linePages.length||current.drawer)return;
+    try{
+      const seen=this.layoutStore.getSync('onboarding_seen',false)===true;
+      const guide=firstGuide(seen,StartupGuard.plainLaunch,current.ready,this.controller.ports.profiles.document.profiles);
+      if(!guide.remember)return;
+      if(guide.show&&!this.controller.openLinePage('Onboarding'))return;
+      this.layoutStore.putSync('onboarding_seen',true);
+      this.layoutStore.flushSync();
+    }catch(_){this.controller.log('app','onboarding.seen','Could not save first launch status');}
   }
   aboutToDisappear(): void { this.attached=false;this.keyboardWindow?.off('keyboardHeightChange',this.keyboardChanged);this.keyboardWindow=undefined; this.unsubscribe?.(); clearTimeout(this.timer); this.timer = -1; this.controller?.editor.close(); void this.controller?.flush(); }
   onBackPress(): boolean { if(this.diagnostics){this.diagnostics=false;return true;} return this.controller?.back() || false; }

@@ -1,0 +1,144 @@
+{
+  "name": "shell49-onboarding",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Permissions"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Permissions"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-onboarding_title"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "onboarding-provider"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "onboarding-intro"
+      }
+    },
+    {
+      "screenshot": "Guide"
+    },
+    {
+      "tap": {
+        "id": "onboarding-provider"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "示例模型服务"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "onboarding-permissions"
+      }
+    },
+    {
+      "tap": {
+        "id": "onboarding-permissions"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "permission-notifications"
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "onboarding-finish"
+      }
+    },
+    {
+      "tap": {
+        "id": "onboarding-finish"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Permissions"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Permissions"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-onboarding_title"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "onboarding-provider"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "onboarding-intro"
+      }
+    },
+    {
+      "tap": {
+        "id": "onboarding-finish"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      }
+    }
+  ]
+}
