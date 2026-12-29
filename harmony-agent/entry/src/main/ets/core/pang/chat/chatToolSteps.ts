@@ -23,7 +23,10 @@ export function chatToolSteps(chat:Conversation|undefined,history:Conversation|u
       if (!name || split===undefined || split>detail.length || (step.status==='running' && turn.status!=='running')) continue;
       const status=statuses[step.status];
       const summary=detail.slice(split ? split+1 : 0);
-      cards.push(toolActivityMessage(turn.id+'-tool-0-'+step.id,name,status,detail.slice(0,split),null,summary||null));
+      const card=toolActivityMessage(turn.id+'-tool-0-'+step.id,name,status,detail.slice(0,split),null,summary||null);
+      if(name.startsWith('file_')&&status==='Success'&&/^step_\d+_\d+$/.test(step.id))
+        card.workspace={owner:chat.id,turn:turn.id,step:step.id};
+      cards.push(card);
     }
     if (cards.length) result.set(turn.id,cards);
   }

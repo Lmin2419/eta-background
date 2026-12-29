@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "file_activity_title_append",
+      "value": "追加 %1$s"
+    },
+    {
+      "name": "file_activity_title_edit",
+      "value": "編輯 %1$s"
+    },
+    {
+      "name": "file_activity_title_glob",
+      "value": "尋找 %1$s"
+    },
+    {
+      "name": "file_activity_title_grep",
+      "value": "搜尋 \"%1$s\""
+    },
+    {
+      "name": "file_activity_title_list",
+      "value": "列出 %1$s"
+    },
+    {
+      "name": "file_activity_title_read",
+      "value": "讀取 %1$s"
+    },
+    {
+      "name": "file_activity_title_stat",
+      "value": "檢視 %1$s"
+    },
+    {
+      "name": "file_activity_title_write",
+      "value": "寫入 %1$s"
+    },
+    {
+      "name": "trace_file_dir_empty",
+      "value": "目錄為空"
+    },
+    {
+      "name": "trace_file_no_files",
+      "value": "未找到符合的檔案"
+    }
+  ]
+}

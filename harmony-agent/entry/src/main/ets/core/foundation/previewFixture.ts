@@ -1,3 +1,5 @@
+import { TaskEvidence } from '../pang/tasks/taskEvidence';
+import { WorkspaceTools,WORKSPACE_TOOLS } from '../workspace';
 import { combineChatTools } from './chatTools';
 import { planTools } from '../pang/chat/planTool';
 import { scheduleSamples } from './scheduleSamples';
@@ -133,6 +135,19 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     model:services.settingsGallery?'GPT-6.1 Sol':'示例模型',models:services.settingsGallery?['GPT-6.1 Sol']:['示例模型','示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
   const profiles = new ProfileRepository(profileData, services.profileSecrets??{ put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
+  const document=Array.from({length:14},(_,i)=>'Preview row '+(i+1)).join('\n');
+  const workspace=new WorkspaceTools({
+    list:async()=>[{name:'Notes.md',size:document.length,modifiedAt:1}],
+    read:async name=>{if(name!=='Notes.md')throw Error('missing');return document;},
+    write:async()=>{throw Error('read only');},remove:async()=>{throw Error('read only');}
+  });
+  let evidenceId=0;
+  const copies=new Map<string,string>();
+  const evidence=new TaskEvidence(memory(),{
+    select:async()=>undefined,write:async(id,content)=>{copies.set(id,String(content));},
+    discard:async id=>{copies.delete(id);},read:async id=>copies.get(id)||'',
+    photo:async()=>'',open:async()=> 'unavailable'
+  },()=> '00000000-0000-4000-8000-'+String(++evidenceId).padStart(12,'0'));
   const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), MAX_ACTIVE_CHAT_RUNS), drafts = new DraftRepository(draftData);
   const transport = (): HttpTransport => {
     let cancelled = false;
@@ -144,6 +159,11 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(last?.role==='user'){
           const payload=typeof last.content==='string'?last.content:object(array(last.content)[0])?.text;
           const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
+          if(payload==='file-fixture-49'){
+            const call={index:0,id:'file-49',type:'function',function:{name:'file_read',arguments:JSON.stringify({name:'Notes.md'})}};
+            chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
+            return;
+          }
           if(payload==='plan-fixture-49'||payload==='notice-fixture-49'){
             const steps=[{text:'Map',status:'done'},{text:'Draft',status:'doing'},{text:'Record',status:'skipped'},{text:'Review',status:'todo'}];
             const call={index:0,id:'plan-49',type:'function',function:{name:'update_plan',arguments:JSON.stringify({steps})}};
@@ -279,7 +299,11 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     mcpTransport:services.mcpTransport||(()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}})),
     backup:previewBackup(chatData,profileData,draftData),
     attachments:attachmentPreviewShelf(),
-    chatTools:()=>combineChatTools([planTools(),{definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
+    evidence,
+    chatTools:(owner:string)=>combineChatTools([planTools(),evidence.attach({
+      definitions:WORKSPACE_TOOLS.filter(item=>(item.function as {name:string}).name==='file_read'&&!toolSettings.disabledTools().includes('file_read')),
+      device:workspace},owner,()=>controller.runtime.activity(owner)?.id||'',()=>[],()=>controller.log('ui','task.evidence.store')),
+    {definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
       invalidate(){},
       execute:async(_name,_args,control)=>{
         await new Promise(resolve=>setTimeout(resolve,2200));

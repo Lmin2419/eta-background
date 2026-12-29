@@ -1,5 +1,6 @@
 // Ported from agent/runtime/TaskEvidence.kt and TaskEvidenceContent.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ActivityRef, SavedActivity, WorkspaceActivity, activitySnapshot, currentToolStep, isFileOperation, readReceipt, validActivity } from '../chat/fileActivity';
 import type {ProfileStorage} from '../../profiles';
 import type {ChatTools} from '../../foundation/chatTools';
 import type {ImageEntry} from '../media/imageGen';
@@ -16,7 +17,7 @@ export interface EvidenceDoc {name:string;copy:string;bytes:number;}
 export interface EvidenceSource {title:string;url:string;}
 export interface Evidence {
   owner:string;turn:string;photo:string;photoBytes:number;documents:EvidenceDoc[];
-  generated:string[];opened:string;sources:EvidenceSource[];
+  generated:string[];opened:string;sources:EvidenceSource[];activity?:SavedActivity[];
 }
 export function emptyEvidence(owner='',turn=''):Evidence{
   return {owner,turn,photo:'',photoBytes:0,documents:[],generated:[],opened:'',sources:[]};
@@ -30,7 +31,7 @@ export interface EvidenceDevice {
   open(doc:EvidenceDoc):Promise<'opened'|'choose'|'unavailable'>;
 }
 function files(row:Evidence):string[]{
-  return [row.photo,...row.documents.map(doc=>doc.copy)].filter(Boolean);
+  return [row.photo,...row.documents.map(doc=>doc.copy),...(row.activity||[]).map(item=>item.copy)].filter(Boolean);
 }
 function documentName(name:unknown):string{
   if(typeof name!=='string'||/^MEMORY(?:-role-.*)?\.md$/i.test(name))return '';
@@ -48,6 +49,9 @@ function verified(rows:Evidence[]):Evidence[]{
       !Array.isArray(row.documents)||!Array.isArray(row.sources)||!Array.isArray(row.generated)||
       row.generated.some(id=>typeof id!=='string')||!Number.isSafeInteger(row.photoBytes)||row.photoBytes<0||
       row.sources.some(item=>typeof item.title!=='string'||!item.url||evidenceLink(item.url)!==item.url)||
+      (row.activity!==undefined&&(!Array.isArray(row.activity)||row.activity.some(item=>
+        !item||typeof item.copy!=='string'||!item.copy||typeof item.step!=='string'||!/^step_\d+_\d+$/.test(item.step)||
+        !isFileOperation(item.kind)||!Number.isSafeInteger(item.bytes)||item.bytes<=0||item.bytes>evidenceBytes)))||
       row.documents.some(doc=>!documentName(doc.name)||typeof doc.copy!=='string'||!Number.isSafeInteger(doc.bytes)||doc.bytes<0))
       throw Error('Invalid evidence');
     for(const id of files(row)){
@@ -58,7 +62,7 @@ function verified(rows:Evidence[]):Evidence[]{
   return rows;
 }
 function bytes(row:Evidence):number{
-  return utf8Size(JSON.stringify(row))+row.photoBytes+row.documents.reduce((n,doc)=>n+doc.bytes,0);
+  return utf8Size(JSON.stringify(row))+row.photoBytes+row.documents.reduce((n,doc)=>n+doc.bytes,0)+(row.activity||[]).reduce((n,item)=>n+item.bytes,0);
 }
 function sources(data:unknown):EvidenceSource[]{
   const result:EvidenceSource[]=[];
@@ -98,7 +102,7 @@ export class TaskEvidence {
   async usage():Promise<{items:number;bytes:number}>{
     return this.serialize(async()=>{
       const rows=await this.all();
-      return {items:rows.reduce((n,r)=>n+Number(!!r.photo)+r.documents.length+r.generated.length+Number(!!r.opened)+r.sources.length,0),
+      return {items:rows.reduce((n,r)=>n+Number(!!r.photo)+r.documents.length+r.generated.length+Number(!!r.opened)+r.sources.length+(r.activity?.length||0),0),
         bytes:rows.length?utf8Size(JSON.stringify(rows)):0};
     });
   }
@@ -153,6 +157,16 @@ export class TaskEvidence {
     if(!doc.copy||utf8Size(text)!==doc.bytes)throw Error('Incomplete snapshot');
     return text;
   }
+  async activity(ref:ActivityRef):Promise<WorkspaceActivity|undefined>{
+    const epoch=this.epoch;
+    const find=async()=> (await this.list(ref.owner,ref.turn)).activity?.find(item=>item.step===ref.step);
+    const item=await find();if(!item)return undefined;
+    const raw=await this.device.read(item.copy);
+    if(utf8Size(raw)!==item.bytes||epoch!==this.epoch||(await find())?.copy!==item.copy)return undefined;
+    const body=JSON.parse(raw) as WorkspaceActivity;
+    if(!validActivity(body)||body.kind!==item.kind||epoch!==this.epoch)return undefined;
+    return body;
+  }
   async open(row:Evidence,doc:EvidenceDoc):Promise<'opened'|'choose'|'unavailable'>{
     await this.verify(row,doc);return this.device.open(doc);
   }
@@ -169,7 +183,7 @@ export class TaskEvidence {
           if(name==='file_write'||name==='file_edit'){
             const file=documentName(args.name);
             if(!file)return result;
-            const body=name==='file_write'&&typeof args.text==='string'&&utf8Size(args.text)<=evidenceBytes?args.text:undefined;
+            const body=name==='file_write'&&!args.append&&typeof args.text==='string'&&utf8Size(args.text)<=evidenceBytes?args.text:undefined;
             await this.save(owner,turn,epoch,(row,id)=>{
               const docs=row.documents.filter(doc=>doc.name!==file);
               row.documents=docs.concat({name:file,copy:id,bytes:body===undefined?0:utf8Size(body)}).slice(-perRun);
@@ -185,6 +199,16 @@ export class TaskEvidence {
             if(links.length)await this.save(owner,turn,epoch,row=>{
               for(const item of links)if(!row.sources.some(old=>old.url===item.url))row.sources.push(item);
             });
+          }
+          // Only a verified local executor result may supply an activity.
+          // Its content lives alongside private evidence, never in tool summaries.
+          const receipt=readReceipt(result),step=currentToolStep(args);
+          if(receipt&&/^step_\d+_\d+$/.test(step)){
+            const encoded=activitySnapshot(receipt,evidenceBytes);
+            await this.save(owner,turn,epoch,(row,id)=>{
+              const activity=(row.activity||[]).filter(item=>item.step!==step);
+              row.activity=activity.concat({step,copy:id,bytes:utf8Size(encoded),kind:receipt.kind});
+            },encoded);
           }
         }catch(_){failure();}
         return result;

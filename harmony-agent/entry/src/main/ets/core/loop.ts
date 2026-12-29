@@ -1,3 +1,4 @@
+import { identifyToolStep } from './pang/chat/fileActivity';
 import { ToolOutcomeSummary, summarizeTool, reviewCompletion, completionPrompt } from './pang/chat/completionGate';
 import { toolSummary, toolOutcome } from './toolSummary';
 import { fitContext, fitChatHistory } from './contextBudget';
@@ -128,6 +129,7 @@ export class AgentLoop {
           try {
             const args: unknown = JSON.parse(call.function.arguments);
             if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('工具参数必须为对象');
+            if(call.function.name.startsWith('file_'))identifyToolStep(args,stepId);
             result = await this.device.execute(call.function.name, args as Record<string, unknown>, control);
           } catch (error) {
             control.check(); this.device.invalidate();

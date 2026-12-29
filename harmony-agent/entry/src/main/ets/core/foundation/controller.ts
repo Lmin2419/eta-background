@@ -333,7 +333,7 @@ export class FoundationController {
       if(m.completion)return m;
       const live=byId.get(m.id);
       // A completed step can reach the journal before its matching UI event.
-      if(m.kind==='tool'&&live?.kind==='tool'&&m.status!==live.status)return m;
+      if(m.kind==='tool'&&live?.kind==='tool'&&(m.status!==live.status||m.workspace))return m;
       // The live text projection does not carry the durable turn journal counters.
       return m.kind==='assistant'&&live?.kind==='assistant'?{...live,usage:m.usage||live.usage,performance:m.performance,elapsedMs:m.elapsedMs,decodeMs:m.decodeMs,decodeTokens:m.decodeTokens}:live||m;
     });}

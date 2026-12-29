@@ -1,6 +1,9 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentWorkProcess.kt,
 // AgentWorkSteps.kt and AgentToolActivity.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { TaskEvidence } from '../../../core/pang/tasks/taskEvidence';
+import { WorkspaceActivity } from '../../../core/pang/chat/fileActivity';
+import { FileActivityPreview } from '../../pang/chat/FileActivityPreview';
 import { pendingReplyId } from '../../../core/pang/chat/pendingReply';
 import { PendingReplyIndicator } from '../../pang/chat/PendingReplyIndicator';
 import { PlanStatus, PlanStep, planForWork, planDone } from '../../../core/pang/chat/planTool';
@@ -75,10 +78,31 @@ class ToolCallSlot {
 }
 @Component
 struct ToolActivityRow {
-  @Prop tool:ToolActivityMessageUi={kind:'tool',id:'',toolName:'',status:'Unknown',argumentsSummary:'',command:null,resultSummary:null,imageCount:0};
+  evidence?:TaskEvidence;
+  @State private activity:WorkspaceActivity|undefined=undefined;
+  private release?:()=>void;
+  private serial:number=0;
+  private owner:string='';
+  aboutToAppear():void{this.syncActivity();}
+  private syncActivity():void{
+    const ref=this.tool.workspace,next=ref?JSON.stringify([ref.owner,ref.turn,ref.step]):'';
+    if(this.owner===next)return;
+    this.serial++;this.owner=next;this.release?.();this.release=undefined;this.activity=undefined;
+    if(ref)this.release=this.evidence?.observe(()=>{void this.loadActivity();});
+  }
+  aboutToDisappear():void{this.serial++;this.owner='';this.release?.();this.release=undefined;this.activity=undefined;}
+  private async loadActivity():Promise<void>{
+    const n=++this.serial,ref=this.tool.workspace;
+    if(!ref||!this.evidence)return;
+    try{const item=await this.evidence.activity(ref);if(this.serial===n)this.activity=item;}
+    catch(_){if(this.serial===n)this.activity=undefined;}
+  }
+  @Prop @Watch('syncActivity') tool:ToolActivityMessageUi={kind:'tool',id:'',toolName:'',status:'Unknown',argumentsSummary:'',command:null,resultSummary:null,imageCount:0};
   @State private expanded:boolean=false;
   private details():boolean {return !!this.tool.command||!!this.tool.resultSummary&&this.tool.resultSummary.trim()!==outcomeLine(this.tool);}
-  build(){Column(){Row(){Column(){Text(this.tool.argumentsSummary||workToolLabel(this.tool.toolName)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'));if(outcomeLine(this.tool)){Text(outcomeLine(this.tool)||'').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}else if(localTimeStatus(this.tool)){Text(localTimeStatus(this.tool)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}}.layoutWeight(1).alignItems(HorizontalAlign.Start)
+  build(){
+    if(this.activity){FileActivityPreview({entry:this.activity})}
+    else{Column(){Row(){Column(){Text(this.tool.argumentsSummary||workToolLabel(this.tool.toolName)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'));if(outcomeLine(this.tool)){Text(outcomeLine(this.tool)||'').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}else if(localTimeStatus(this.tool)){Text(localTimeStatus(this.tool)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}}.layoutWeight(1).alignItems(HorizontalAlign.Start)
     if(this.details()){Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.eta_message_chevron'))}
   }.width('100%').constraintSize({minHeight:S.Dp48}).padding({top:S.Dp6,bottom:S.Dp6,right:S.Dp8}).accessibilityGroup(true)
       .accessibilityDescription(this.details()?
@@ -86,9 +110,11 @@ struct ToolActivityRow {
       .onClick(this.details()?()=>{this.expanded=!this.expanded;}:undefined)
     if(this.expanded){Column({space:S.Dp8}){if(this.tool.command){Column(){Row(){Text(this.tool.argumentsSummary||$r('app.string.shell_command')).fontSize(F.Footnote2).layoutWeight(1);MarkdownCopyButton({text:this.tool.command})};Scroll(){Text(this.tool.command).fontFamily(EtaFontFamilies.Normal).fontSize(F.Footnote2).copyOption(CopyOptions.LocalDevice)}.scrollable(ScrollDirection.Horizontal)}.padding(S.Dp12).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}if(this.tool.resultSummary){Text(this.tool.resultSummary).fontColor($r('app.color.miuix_on_surface_variant_summary')).fontSize(F.Footnote2).maxLines(S.Dp12).textOverflow({overflow:TextOverflow.Ellipsis}).copyOption(CopyOptions.LocalDevice).width('100%').padding({left:S.Dp12,right:S.Dp12,top:S.Dp10,bottom:S.Dp10}).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}}.width('100%').alignItems(HorizontalAlign.Start).padding({top:S.Dp2,bottom:S.Dp8,right:S.Dp4})}
   }.width('100%')}
+  }
 }
 @Component
 struct ToolGroupRow {
+  evidence?:TaskEvidence;
   @Prop @Watch('syncCalls') group:WorkToolGroup={kind:'group',key:'',toolName:'',calls:[],running:false,failedCount:0};
   @State private expanded:boolean=false;
   @State private calls:ToolCallSlot[]=[];
@@ -103,13 +129,14 @@ struct ToolGroupRow {
   }.width('100%').constraintSize({minHeight:S.Dp48}).padding({top:S.Dp6,bottom:S.Dp6}).accessibilityGroup(true)
       .accessibilityDescription(this.expanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand'))
       .onClick(()=>{this.expanded=!this.expanded;})
-    if(this.expanded){Column(){ForEach(this.calls,(slot:ToolCallSlot)=>{ToolCallView({slot})},(slot:ToolCallSlot)=>slot.value.id)}.padding({bottom:S.Dp4})}
+    if(this.expanded){Column(){ForEach(this.calls,(slot:ToolCallSlot)=>{ToolCallView({evidence:this.evidence,slot})},(slot:ToolCallSlot)=>slot.value.id)}.padding({bottom:S.Dp4})}
   }.width('100%')}
 }
 @Component
 struct ToolCallView {
+  evidence?:TaskEvidence;
   @ObjectLink slot:ToolCallSlot;
-  build(){Row(){Row(){}.width(S.Dp5).height(S.Dp5).borderRadius(S.Dp5/2).backgroundColor(this.slot.value.status==='Failed'?$r('app.color.miuix_error'):$r('app.color.miuix_primary')).margin({top:S.Dp13,right:S.Dp8});ToolActivityRow({tool:this.slot.value}).layoutWeight(1)}.alignItems(VerticalAlign.Top)}
+  build(){Row(){Row(){}.width(S.Dp5).height(S.Dp5).borderRadius(S.Dp5/2).backgroundColor(this.slot.value.status==='Failed'?$r('app.color.miuix_error'):$r('app.color.miuix_primary')).margin({top:S.Dp13,right:S.Dp8});ToolActivityRow({evidence:this.evidence,tool:this.slot.value}).layoutWeight(1)}.alignItems(VerticalAlign.Top)}
 }
 @Component
 struct PlanChecklist {
@@ -150,14 +177,15 @@ struct PlanChecklist {
 }
 @Component
 struct WorkStepView {
+  evidence?:TaskEvidence;
   @ObjectLink slot:WorkStepSlot;
   store:MarkdownRenderStore|undefined=undefined;
   private failed():boolean {const step=this.slot.value;return step.kind==='group'?step.failedCount>0:step.message.kind==='tool'&&step.message.status==='Failed';}
   @Builder private content(){
     if(planForWork(this.slot.value).length){PlanChecklist({items:planForWork(this.slot.value)})}
-    else if(this.slot.value.kind==='group'){ToolGroupRow({group:this.slot.value})}
+    else if(this.slot.value.kind==='group'){ToolGroupRow({evidence:this.evidence,group:this.slot.value})}
     else if(this.slot.value.message.kind==='thinking'){ThinkingRow({message:this.slot.value.message as ThinkingMessageUi,store:this.store})}
-    else if(this.slot.value.message.kind==='tool'){ToolActivityRow({tool:this.slot.value.message as ToolActivityMessageUi})}
+    else if(this.slot.value.message.kind==='tool'){ToolActivityRow({evidence:this.evidence,tool:this.slot.value.message as ToolActivityMessageUi})}
     else if(this.slot.value.message.kind==='toolSummary'){Text(this.slot.value.message.tools.join(' · ')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
   }
   build(){
@@ -171,6 +199,7 @@ struct WorkStepView {
 }
 @Component
 export struct AgentWorkProcess {
+  evidence?:TaskEvidence;
   @Prop @Watch('syncSteps') messages:AgentChatMessageUi[]=[];
   @State private steps:WorkStepSlot[]=[];
   @Prop active:boolean=false;
@@ -257,7 +286,7 @@ export struct AgentWorkProcess {
       }else if(this.active){Text($r('app.string.completion_thinking')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)}else{this.completedSummary()}
       Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded()?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.miuix_on_surface_variant_summary'))
     }.width('100%').constraintSize({minHeight:S.Dp48}).padding({right:S.Dp8}).id('pang-work-process-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.work_collapse'):$r('app.string.work_expand'))
-    if(this.expanded()){Column(){ForEach(this.steps,(slot:WorkStepSlot)=>{WorkStepView({slot,store:this.store})},(slot:WorkStepSlot)=>slot.value.key)}.padding({bottom:S.Dp6})}
+    if(this.expanded()){Column(){ForEach(this.steps,(slot:WorkStepSlot)=>{WorkStepView({evidence:this.evidence,slot,store:this.store})},(slot:WorkStepSlot)=>slot.value.key)}.padding({bottom:S.Dp6})}
     }
   }.width('100%').padding({left:pendingReplyId(this.active,this.messages)?0:S.Dp16,
     right:pendingReplyId(this.active,this.messages)?0:S.Dp16,top:S.Dp2,bottom:S.Dp2})}

@@ -132,3 +132,7 @@ eta_example_notifications 总结所有应用未读通知需 ohos.permission.SUBS
 eta_prompt_notifications 无系统级 ohos.permission.SUBSCRIBE_NOTIFICATION，不能读取其他应用的未读通知。
 eta_example_battery 安卓示例要求操作系统设置应用，45 号排除手机控制。
 eta_prompt_battery 指令需代操作系统设置查看电池健康，原生鸿蒙不接管设置应用。
+
+# FileActivityPresentation.kt 的唯一引用来自安卓 Linux 文件类型识别。
+trace_file_kind_symlink 原生鸿蒙工作区没有 Android TerminalRuntime 的 Linux 环境，WorkspaceStore.list 只列应用沙箱中的普通文件，不能选符号链接。
+trace_file_kind_other 原生鸿蒙 WorkspaceStore.list 以 stat.isFile() 筛选，不能把设备节点或管道交给普通文本文件工具。
