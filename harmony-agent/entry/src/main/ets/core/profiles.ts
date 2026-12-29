@@ -14,7 +14,7 @@ export interface ModelProfile extends RequestBodies,ProviderDeployment {
   screenshots: boolean; allowInsecureHttp: boolean; secretRef?: string; models?: string[]; streaming?: boolean; protocol?:ModelProtocol; maxOutputTokens?:number; reasoningEffort?:string;metadata?:ModelMetadata[];extraHeaders?:Record<string,string>;
 }
 export function validProtocol(value:unknown):ModelProtocol{if(value===undefined)return 'chat_completions';if(!['chat_completions','responses','anthropic','gemini'].includes(String(value)))throw new Error('不支持的模型协议');return value as ModelProtocol;}
-export function outputBudget(value:unknown):number|undefined{if(value===undefined)return undefined;if(typeof value!=='number'||!Number.isInteger(value)||value<256||value>65536)throw new Error('输出上限应为 256–65536');return value;}
+export function outputBudget(value:unknown):number|undefined{if(value===undefined)return undefined;if(typeof value!=='number'||!Number.isInteger(value)||value<1||value>2147483647)throw new Error('最大输出长度必须是正整数');return value;}
 export function reasoningEffort(value:unknown):string|undefined{if(value===undefined||value==='')return undefined;if(!['none','off','default','minimal','low','medium','high','xhigh','max'].includes(String(value)))throw new Error('推理档位无效');return String(value);}
 function headerReference(value:unknown):string|undefined{if(value===undefined)return undefined;if(typeof value!=='string'||!value.startsWith('model-headers-'))throw Error('请求头安全引用无效');return value;}
 function providerPrompt(value:unknown):string|undefined{if(value===undefined)return undefined;if(typeof value!=='string')throw Error('服务提示词过长');return value.trim()||undefined;}
@@ -124,6 +124,37 @@ export class ProfileRepository {
       if(!committed)for(const ref of bodyRefs)await this.cleanup(ref);
       throw e;
     } finally { this.busy = false; }
+  }
+  /** Persist only the confirmed catalog. Connection fields and the selected provider
+   * must remain untouched even when the configuration tab has incomplete edits. */
+  async saveModelCatalog(draft:ModelProfile):Promise<void>{
+    if(this.busy)throw Error('模型配置正在保存');
+    const old=this.document.profiles.find(row=>row.id===draft.id);
+    if(!old||old.baseUrl!==draft.baseUrl||old.protocol!==draft.protocol||
+      JSON.stringify(providerDeployment(old))!==JSON.stringify(providerDeployment(draft)))throw Error('请先保存服务连接设置');
+    const models=modelCatalog(draft.models,draft.model),ids=new Set(models);
+    const metadata=parseMetadata(draft.metadata).filter(m=>ids.has(m.id));
+    const modelBodies=draft.modelBodies?.filter(row=>ids.has(row.id)&&row.json.trim()).map(row=>({id:row.id,json:row.json.trim()}));
+    const replaceBodies=JSON.stringify(old.modelBodies||[])!==JSON.stringify(modelBodies||[]);
+    const release=this.gate?.enter(),refs:string[]=[];
+    this.busy=true;this.warning='';
+    try{
+      if(replaceBodies){
+        for(const text of bodyChunks({customBody:old.customBody,modelBodies})){
+          const alias='model-body-'+this.newId()+'-'+refs.length;
+          await this.secrets.put(alias,text);refs.push(alias);
+        }
+      }
+      const saved:ModelProfile={...old,models,model:draft.model,metadata,modelBodies,
+        bodyRefs:replaceBodies?(refs.length?refs:undefined):old.bodyRefs};
+      const next={...this.document,profiles:this.document.profiles.map(p=>p===old?saved:p)};
+      await this.metadata.write(durableProfiles(next));
+      this.document=next;
+      if(replaceBodies)for(const ref of old.bodyRefs||[])await this.cleanup(ref);
+    }catch(error){
+      for(const ref of refs)await this.cleanup(ref);
+      throw error;
+    }finally{this.busy=false;release?.();}
   }
   /** An explicit user reorder is a complete permutation of stable provider IDs.
    * Never recreate profiles (or touch their secure references/session keys). */

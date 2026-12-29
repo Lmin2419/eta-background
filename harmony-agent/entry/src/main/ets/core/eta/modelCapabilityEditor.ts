@@ -12,10 +12,37 @@ export function capabilityDraft(m?:ModelMetadata):CapabilityDraft {const cap=eff
 export function toggleReasoning(d:CapabilityDraft,enabled:boolean):CapabilityDraft{return {...d,overrideActive:true,enabled};}
 export function toggleEffort(d:CapabilityDraft,e:ReasoningEffort):CapabilityDraft{return {...d,overrideActive:true,efforts:d.efforts.includes(e)?d.efforts.filter(v=>v!==e):d.efforts.concat(e)};}
 export function resetAutomaticReasoning(m?:ModelMetadata):CapabilityDraft {return capabilityDraft(m?{...m,reasoningOverride:undefined,reasoningCapabilitiesOverride:undefined}:undefined);}
-export function updatedCapabilities(d:CapabilityDraft,m?:ModelMetadata,nativeGemini=false):ModelCapabilityEdit {
+export function updatedCapabilities(d:CapabilityDraft,m?:ModelMetadata,nativeGemini:boolean|NativeGeminiMode=false,id=''):ModelCapabilityEdit {
+  if(typeof nativeGemini==='string')return geminiEdit(d,id,nativeGemini,m);
   if(!d.overrideActive||nativeGemini)return {reasoningOverride:undefined,reasoningCapabilitiesOverride:undefined};
   const prior=effective(m),canDisable=d.efforts.includes('off');
   return {reasoningOverride:d.enabled,reasoningCapabilitiesOverride:d.enabled?{...prior,supportedEfforts:editableReasoningEfforts.filter(e=>e!=='off'&&d.efforts.includes(e)),defaultEffort:prior?.defaultEffort&&d.efforts.includes(prior.defaultEffort)?prior.defaultEffort:undefined,defaultEnabled:true,mandatory:!canDisable,canDisable}:undefined};
 }
 export function editorEfforts(d:CapabilityDraft,modelId:string,nativeGemini:boolean):ReasoningEffort[]{return nativeGemini?geminiRequestReasoningCapabilities(modelId).supportedEfforts:editableReasoningEfforts;}
 export function compactModelTokens(count:number):string {return count>=1000000?(count/1000000).toLocaleString('en-US',{maximumFractionDigits:2})+'M':count>=1000?(count/1000).toLocaleString('en-US',{maximumFractionDigits:1})+'K':String(count);}
+
+/** ProviderModelsTab.kt and GeminiModelCapabilities.kt. Native thinking remains
+ * available on the server when the UI effort selector is switched off. */
+export type NativeGeminiMode='interactions'|'vertex';
+export const configurableGeminiEfforts:ReasoningEffort[]=['minimal','low','medium','high','xhigh'];
+export function nativeGeminiCapabilities(id:string,mode:NativeGeminiMode,m?:ModelMetadata):ModelReasoningCapabilities{
+  const documented:ModelReasoningCapabilities=geminiRequestReasoningCapabilities(id);
+  if(mode==='vertex'){
+    if(m?.reasoningOverride===undefined)return documented;
+    const supportedEfforts=m.reasoningOverride?documented.supportedEfforts.filter(e=>m.reasoningCapabilitiesOverride?.supportedEfforts.includes(e)):[];
+    return {...documented,supportedEfforts,defaultEffort:documented.defaultEffort&&supportedEfforts.includes(documented.defaultEffort)?documented.defaultEffort:undefined};
+  }
+  if(m?.reasoningOverride===false||m?.reasoningOverride===undefined&&m?.reasoning===false)return {supportedEfforts:[]};
+  const resolved=m?.reasoningOverride?m.reasoningCapabilitiesOverride:m?.reasoningCapabilities||documented;
+  return {...resolved,supportedEfforts:configurableGeminiEfforts.filter(e=>resolved?.supportedEfforts.includes(e)),mandatory:true,canDisable:false};
+}
+export function geminiDraft(id:string,mode:NativeGeminiMode,m?:ModelMetadata,reset=false):CapabilityDraft{
+  const metadata=reset&&m?{...m,reasoningOverride:undefined,reasoningCapabilitiesOverride:undefined}:m;
+  const cap=nativeGeminiCapabilities(id,mode,metadata);
+  return {overrideActive:metadata?.reasoningOverride!==undefined||!!metadata?.reasoningCapabilitiesOverride,
+    enabled:metadata?.reasoningOverride??cap.supportedEfforts.length>0,efforts:['default',...cap.supportedEfforts]};
+}
+export function geminiEdit(d:CapabilityDraft,id:string,mode:NativeGeminiMode,m?:ModelMetadata):ModelCapabilityEdit{
+  const available=mode==='vertex'?geminiRequestReasoningCapabilities(id).supportedEfforts:configurableGeminiEfforts;
+  return updatedCapabilities({...d,efforts:d.efforts.filter(e=>available.includes(e))},m);
+}

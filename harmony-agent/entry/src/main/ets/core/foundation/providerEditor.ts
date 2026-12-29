@@ -15,7 +15,9 @@ import { foundationReasoningConfig } from '../eta/foundationReasoningConfig';
 import { RunControl } from '../types';
 import { redactSecrets } from '../conversations';
 
+export type ModelEditNotice='saved'|'deleted'|'current'|'empty'|'syncError';
 export interface ProviderEditorState {
+  modelNotice?:ModelEditNotice;modelNoticeName?:string;
   draft: ModelDraft; persistedName?:string; busy: boolean; working: string; error: string; message: string;
   headersExpanded:boolean;modelQuery:string;selectionMode:boolean;modelSelection:string[];connection: string; catalog: string[]; selected: string[]; query: string; tab: 'config' | 'models';
 }
@@ -70,7 +72,7 @@ export class ProviderEditor {
     if (this.state.working === '保存' || this.state.working === '删除' || this.state.working === '载入' || value === this.state.draft[field]) return;
     this.cancelRequest();
     this.state.draft = field === 'baseUrl' ? editModelAddress(this.state.draft, value) : { ...this.state.draft, [field]: value };
-    this.state.catalog = []; this.state.selected = []; this.state.error = ''; this.state.message = ''; this.state.connection = '';
+    this.state.modelNotice=undefined;this.state.catalog = []; this.state.selected = []; this.state.error = ''; this.state.message = ''; this.state.connection = '';
     this.cache(); this.publish();
   }
   private savedRequestBody():string {
@@ -163,6 +165,7 @@ export class ProviderEditor {
   }
   removeModel(id: string): void {
     if (this.state.busy) return;
+    this.state.draft.metadata=this.state.draft.metadata?.filter(m=>m.id!==id);
     this.state.draft.models = this.state.draft.models.filter(m => m !== id);
     this.state.draft.modelBodies=this.state.draft.modelBodies?.filter(row=>row.id!==id);
     if (this.state.draft.model === id) this.state.draft.model = this.state.draft.models[0] || '';
@@ -174,10 +177,39 @@ export class ProviderEditor {
     if (!this.state.draft.model) this.state.draft.model = value;
     this.cache(); this.publish();
   }
+  /** Called by an explicit model confirmation. The generic draft API stays staged. */
+  async persistModels(notice?:ModelEditNotice,label?:string):Promise<boolean>{
+    const draft=copyModelDraft(this.state.draft);
+    if(!draft.id||this.state.busy)return false;
+    const epoch=++this.epoch;
+    this.state.busy=true;this.state.modelNotice=undefined;this.state.error='';this.state.message='';this.publish();
+    try{
+      await this.profiles.saveModelCatalog(draft);
+      if(epoch!==this.epoch)return false;
+      this.state.modelNotice=notice;
+      this.state.modelNoticeName=label;
+      this.state.message=this.profiles.warning;
+      this.cache();return true;
+    }catch(error){
+      if(epoch===this.epoch){
+        const committed=this.profiles.document.profiles.find(p=>p.id===draft.id);
+        if(committed){
+          const restored=profileDraft(committed,'');
+          this.state.draft={...this.state.draft,models:restored.models,model:restored.model,metadata:restored.metadata,
+            modelBodies:committed.baseUrl===draft.baseUrl?restored.modelBodies:undefined};
+          this.cache();
+        }
+        this.state.error=redactSecrets((error as Error).message,[draft.apiKey,...Object.values(draft.extraHeaders||{})]);
+      }
+      return false;
+    }finally{
+      if(epoch===this.epoch){this.state.busy=false;this.publish();}
+    }
+  }
   async probe(testFirst: boolean): Promise<boolean> {
     if (this.state.busy||!this.prepareHeaders()) return false;
     this.cancelRequest(); const epoch = this.epoch, snapshot = modelSnapshot(this.state.draft), io = this.transport(), control = new RunControl();
-    this.io = io; this.control = control; this.state.busy = true; this.state.working = '连接'; this.state.error = ''; this.state.message = ''; this.state.connection = ''; this.publish();
+    this.state.modelNotice=undefined;this.io = io; this.control = control; this.state.busy = true; this.state.working = '连接'; this.state.error = ''; this.state.message = ''; this.state.connection = ''; this.publish();
     try {
       if (testFirst && snapshot.model.trim()) {
         const routed=modelRoute(this.state.draft,snapshot.model);
@@ -189,12 +221,25 @@ export class ProviderEditor {
       }
       const result = await fetchModels(snapshot, io);
       if (epoch !== this.epoch) return false;
-      const previous=this.state.draft.metadata||[];this.state.draft.metadata=[...previous,...enrichOfficialModels(this.state.draft,result.metadata||[]).filter(m=>!previous.some(p=>p.id===m.id))];
+      const previous=this.state.draft.metadata||[];
+      const updates=new Map(enrichOfficialModels(this.state.draft,result.metadata||[]).map(m=>[m.id,m]));
+      const refreshed=previous.map(prior=>{
+        const fresh=updates.get(prior.id);if(!fresh)return prior;
+        updates.delete(prior.id);
+        // Keep explicit names, protocol, context and effort overrides during a catalog refresh.
+        return {...prior,catalogContextWindow:fresh.contextWindow??prior.catalogContextWindow,
+          contextWindow:prior.contextWindowOverride??prior.contextWindow??fresh.contextWindow,
+          maxOutputTokens:fresh.maxOutputTokens??prior.maxOutputTokens,vision:prior.vision??fresh.vision,
+          reasoning:fresh.reasoning??prior.reasoning,reasoningCapabilities:fresh.reasoningCapabilities??prior.reasoningCapabilities};
+      });
+      this.state.draft.metadata=[...refreshed,...updates.values()];
       this.state.catalog = result.ids.filter(id => !this.state.draft.models.includes(id)); this.state.selected = []; this.state.query = '';
       this.state.message = '已获取 ' + result.ids.length + ' 个模型' + (result.partial ? '（部分目录）' : '') + (this.state.catalog.length ? '，请选择要添加的模型' : '，均已添加');
+      if(!this.state.catalog.length)this.state.modelNotice=result.ids.length?'current':'empty';
       if (!this.state.connection) this.state.connection = '模型目录连接成功';
       return this.state.catalog.length > 0;
     } catch (e) {
+      if(epoch===this.epoch)this.state.modelNotice=(e as Error).message==='没有可选模型，请手动输入模型 ID'?'empty':'syncError';
       if (epoch === this.epoch) this.state.error = (this.state.connection ? this.state.connection + '；目录获取未完成，可手动添加模型。' : '') + redactSecrets((e as Error).message, [snapshot.apiKey,...Object.values(snapshot.extraHeaders||{})]);
       return false;
     } finally {
@@ -205,7 +250,7 @@ export class ProviderEditor {
   async save(): Promise<boolean> {
     if (this.state.busy||!this.prepareHeaders()) return false;
     const draft = copyModelDraft(this.state.draft), epoch = ++this.epoch;
-    this.state.busy = true; this.state.working = '保存'; this.state.error = ''; this.publish();
+    this.state.busy = true; this.state.modelNotice=undefined;this.state.working = '保存'; this.state.error = ''; this.publish();
     try {
       const profile: ModelProfile = { ...draft };
       const saved = await this.profiles.save(profile, draft.apiKey, draft.rememberKey);

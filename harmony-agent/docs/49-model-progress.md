@@ -26,3 +26,7 @@
 - `pages/providers/ProviderConnectionFields.kt` 提供密钥显示和隐藏，离开或更换服务商自动重置。Responses 与 Gemini Interactions 的托管搜索按选择写入对话请求，非对话任务不继承，导入和重开保留开关。
 - `model49-hosted-search-in-app` 从首页进入，用空输入框走显隐、选择协议、启用、保存、返回重开和关闭。63 步通过，原 103 步协议场景也通过。80 条相关单测及类型检查通过。
 - `missing-rows.py` 此文件 4 → 0。真实外部搜索未联网验证，账号登录及认证方式选择仍跟随 `ProviderAccountControls.kt` 和 `ProviderLoginStore.kt` 单列。
+
+- `pages/providers/ProviderModelsTab.kt` 增加总数与匹配数、空列表、同步结果、单条删除确认，批量操作限筛选后的可见集。模型确认独立落盘，不覆盖其他连接设置，写入失败回退目录。按 Gemini 原生和 Vertex 区分可选档位，关闭档位仍保留 Default，移除输出 256–65536 和远端窗口 1000–10000000 的自定义限制。
+- `model49-tab-in-app` 从首页进入空服务、填名称和 ID、新增模型、过滤到无匹配、返回再重开，67 步通过。原 `model41-context-preview` 也通过。两批 74、66 条相关单测和类型检查通过，覆盖 SQLite 以外的配置存储失败回退、密钥隔离和重开。
+- `missing-rows.py` 此文件 16 → 0。按原 `foundation.test.ts` 保留远端勾选导入后显式保存，未把测试约束改成自动生效。真实服务返回值未联网验证。

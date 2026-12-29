@@ -130,5 +130,9 @@
   {
     "file": "model49-hosted-search-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model49-tab-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
