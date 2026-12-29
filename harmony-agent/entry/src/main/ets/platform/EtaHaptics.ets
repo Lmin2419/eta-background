@@ -9,11 +9,11 @@ export class EtaHaptics {
   static enabled:boolean=true;
   static perform(kind: EtaHaptic): void {
     if(!EtaHaptics.enabled)return;
-    const effect = kind === EtaHaptic.LongPress ? vibrator.HapticFeedback.EFFECT_HARD :
-      kind === EtaHaptic.Confirm ? vibrator.HapticFeedback.EFFECT_NOTICE_SUCCESS :
-      kind === EtaHaptic.ToggleOn ? vibrator.HapticFeedback.EFFECT_SHARP : vibrator.HapticFeedback.EFFECT_SOFT;
     try {
-      if (!vibrator.isSupportEffectSync(effect)) return;
+      const effect = kind === EtaHaptic.LongPress ? vibrator.HapticFeedback.EFFECT_HARD :
+        kind === EtaHaptic.Confirm ? vibrator.HapticFeedback.EFFECT_NOTICE_SUCCESS :
+        kind === EtaHaptic.ToggleOn ? vibrator.HapticFeedback.EFFECT_SHARP : vibrator.HapticFeedback.EFFECT_SOFT;
+      if (!effect || !vibrator.isSupportEffectSync(effect)) return;
       vibrator.startVibration({ type: 'preset', effectId: effect, count: 1 }, { usage: 'touch' }).catch(() => {});
     } catch (_) { /* Device without a supported vibrator: preserve the action. */ }
   }

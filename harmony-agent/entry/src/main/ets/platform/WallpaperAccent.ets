@@ -5,8 +5,7 @@ import wallpaper from '@ohos.wallpaper';
 // Only query the system's public color swatches. Do not request permission
 // to read a wallpaper bitmap. Unsupported devices simply lack this choice.
 export class WallpaperAccent {
-  private listening:boolean=false;
-  private live:boolean=false;
+  private session:number=0;
   private generation:number=0;
   private changed:(value:number)=>void=()=>{};
   private failed:(step:string)=>void=()=>{};
@@ -17,26 +16,31 @@ export class WallpaperAccent {
     }
     this.changed(0xff000000+color.red*65536+color.green*256+color.blue);
   }
-  private listener=(colors:wallpaper.RgbaColor[],type:wallpaper.WallpaperType):void=>{
-    if(this.live&&type===wallpaper.WallpaperType.WALLPAPER_SYSTEM){
+  private listener:((colors:wallpaper.RgbaColor[],type:wallpaper.WallpaperType)=>void)|undefined;
+  async start(changed:(value:number)=>void,failed:(step:string)=>void):Promise<void>{
+    this.stop();
+    this.changed=changed;this.failed=failed;
+    const session=this.session;
+    try{if(!canIUse('SystemCapability.MiscServices.Wallpaper'))return;}
+    catch(_){failed('wallpaper.capability');return;}
+    const ticket=++this.generation;
+    const listener=(colors:wallpaper.RgbaColor[],type:wallpaper.WallpaperType):void=>{
+      if(this.session!==session||type!==wallpaper.WallpaperType.WALLPAPER_SYSTEM)return;
       this.generation++;
       this.accept(colors);
-    }
-  };
-  async start(changed:(value:number)=>void,failed:(step:string)=>void):Promise<void>{
-    this.changed=changed;this.failed=failed;this.live=true;
-    if(!canIUse('SystemCapability.MiscServices.Wallpaper'))return;
-    const ticket=++this.generation;
-    try{wallpaper.on('colorChange',this.listener);this.listening=true;}catch(_){failed('wallpaper.subscribe');}
+    };
+    try{wallpaper.on('colorChange',listener);this.listener=listener;}
+    catch(_){failed('wallpaper.subscribe');}
     try{
       const colors=await wallpaper.getColors(wallpaper.WallpaperType.WALLPAPER_SYSTEM);
-      if(this.live&&ticket===this.generation)this.accept(colors);
-    }catch(_){if(this.live&&ticket===this.generation)failed('wallpaper.read');}
+      if(ticket===this.generation)this.accept(colors);
+    }catch(_){if(ticket===this.generation)failed('wallpaper.read');}
   }
   stop():void{
-    this.live=false;this.generation++;
-    if(!this.listening)return;
-    try{wallpaper.off('colorChange',this.listener);}catch(_){this.failed('wallpaper.unsubscribe');}
-    this.listening=false;
+    this.session++;this.generation++;
+    const listener=this.listener;
+    this.listener=undefined;
+    if(!listener)return;
+    try{wallpaper.off('colorChange',listener);}catch(_){this.failed('wallpaper.unsubscribe');}
   }
 }
