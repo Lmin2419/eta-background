@@ -127,3 +127,33 @@ test('export while streaming first checkpoints the live text, write failures nev
    assert.doesNotMatch(c.snapshot().error,/private|path/);
  }finally{fail=false;c.runtime.stop(id);release();await c.runtime.idle();}
 });
+
+test('retrying the latest failed answer uses one explicit new request, leaves a draft intact and cannot replay a stale button',async()=>{
+ let requests=0;
+ const c=previewController(false,undefined,{beforeStream:()=>{requests++;}});
+ await c.initialize();
+ const id=c.snapshot().chat.id;
+ c.draft('review-fixture-49');await c.send();await c.runtime.idle();
+ const turn=c.ports.chats.get(id)!.turns[0],message=turn.id+'-assistant';
+ assert.equal(turn.steps[0].status,'failed');
+ assert.equal(requests,3);
+ c.draft('my unsent note');
+ await c.recheckAnswer(id,message,'  ');
+ await c.recheckAnswer(id,'older-assistant','review the last error');
+ await c.newConversation();
+ await c.recheckAnswer(id,message,'review the last error');
+ assert.equal(requests,3);
+ await c.selectConversation(id);
+ assert.equal(c.snapshot().chat.input,'my unsent note');
+ await Promise.all([c.recheckAnswer(id,message,'review the last error'),c.recheckAnswer(id,message,'duplicate tap')]);
+ await c.runtime.idle();
+ assert.equal(requests,4);
+ assert.equal(c.snapshot().chat.input,'my unsent note');
+ assert.deepEqual(c.ports.chats.get(id)!.turns.map(t=>t.request),['review-fixture-49','review the last error']);
+ await c.newConversation();await c.selectConversation(id);
+ await c.recheckAnswer(id,message,'stale answer');
+ await c.runtime.idle();
+ assert.equal(requests,4);
+ assert.equal(c.snapshot().chat.input,'my unsent note');
+ assert.equal(c.ports.chats.get(id)!.turns.length,2);
+});
