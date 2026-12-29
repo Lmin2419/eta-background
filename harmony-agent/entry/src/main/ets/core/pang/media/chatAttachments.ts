@@ -31,7 +31,7 @@ export interface AttachmentPage {
 export interface AttachmentShelf {
   receive?(owner:string,files:import('../shell/incomingShare').ShareFile[]):Promise<string[]>;
   portrait?(owner:string):Promise<string>;
-  select(owner:string,kind:AttachmentKind):Promise<string[]>;
+  select(owner:string,kind:AttachmentKind,directory?:string):Promise<string[]>;
   thumbnail(owner:string,key:string):string;
   read(owner:string,key:string,offset:number,budget:number,imageLimit:number,query?:DocumentQuery):Promise<AttachmentPage>;
   remove(owner:string,key:string):Promise<void>;

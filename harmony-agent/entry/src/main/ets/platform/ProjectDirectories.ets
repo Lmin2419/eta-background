@@ -1,0 +1,101 @@
+// Native adapter for ProjectEditorSheet.kt and ProjectRunContext.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { fileIo as fs, fileShare, picker } from '@kit.CoreFileKit';
+import { common } from '@kit.AbilityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { util } from '@kit.ArkTS';
+import { DiagnosticLog } from '../core/diagnostics';
+import { ProjectDirectory, ProjectGuide, projectGuide, projectGuideBytes, projectGuideCandidates, projectUri } from '../core/pang/library/projectDirectory';
+
+export class ProjectDirectories implements ProjectDirectory {
+  private context:common.UIAbilityContext;
+  private diagnostics:DiagnosticLog;
+  private picked:string='';
+  constructor(context:common.UIAbilityContext,diagnostics:DiagnosticLog){
+    this.context=context;this.diagnostics=diagnostics;
+  }
+  private policy(uri:string):fileShare.PolicyInfo[]{
+    return [{uri:projectUri(uri),operationMode:fileShare.OperationMode.READ_MODE}];
+  }
+  async choose():Promise<string>{
+    try{
+      const options:picker.DocumentSelectOptions={maxSelectNumber:1,selectMode:picker.DocumentSelectMode.FOLDER};
+      const uris=await new picker.DocumentViewPicker(this.context).select(options);
+      if(!uris?.length)return '';
+      this.picked=projectUri(uris[0].replace(/\/+$/,''));
+      return this.picked;
+    }catch(e){
+      this.diagnostics.record('storage','project.directory.choose',String((e as BusinessError).code));
+      throw Error('project picker');
+    }
+  }
+  async retain(uri:string):Promise<boolean>{
+    const policies=this.policy(uri);
+    let fresh=false;
+    try{
+      if(!(await fileShare.checkPersistentPermission(policies))[0]){
+        if(this.picked!==uri)throw Error('project directory revoked');
+        await fileShare.persistPermission(policies);
+        fresh=true;
+      }
+      this.picked='';
+      await fileShare.activatePermission(policies);
+      const stat=await fs.lstat(uri);
+      if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('project directory');
+      return fresh;
+    }catch(e){
+      if(fresh)await this.release(uri).catch(()=>{});
+      this.diagnostics.record('storage','project.directory.retain',String((e as BusinessError).code));
+      throw Error('project permission');
+    }
+  }
+  async release(uri:string):Promise<void>{
+    const policies=this.policy(uri);
+    if(this.picked===uri)this.picked='';
+    try{
+      await fileShare.deactivatePermission(policies).catch(()=>{});
+      await fileShare.revokePermission(policies);
+    }catch(e){
+      this.diagnostics.record('storage','project.directory.revoke',String((e as BusinessError).code));
+      throw Error('project permission');
+    }
+  }
+  private async read(uri:string,name:string):Promise<ProjectGuide|null>{
+    const target=uri+'/'+name;
+    const before=await fs.lstat(target);
+    if(!before.isFile()||before.isSymbolicLink())throw Error('project guide');
+    const file=await fs.open(target,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+    try{
+      const current=await fs.stat(file.fd);
+      if(!current.isFile()||current.ino!==before.ino)throw Error('project guide');
+      const size=Math.min(current.size,projectGuideBytes);
+      if(!size)return null;
+      const data=new Uint8Array(size);
+      let pos=0;
+      while(pos<size){
+        const part=new ArrayBuffer(size-pos);
+        const read=await fs.read(file.fd,part);
+        if(read<=0)break;
+        data.set(new Uint8Array(part,0,read),pos);pos+=read;
+      }
+      return projectGuide(name,util.TextDecoder.create('utf-8').decodeToString(data.subarray(0,pos)),current.size>size);
+    }finally{await fs.close(file);}
+  }
+  async load(uri:string):Promise<ProjectGuide|null>{
+    try{
+      const policies=this.policy(uri);
+      if(!(await fileShare.checkPersistentPermission(policies))[0])throw Error('project directory revoked');
+      await fileShare.activatePermission(policies);
+      const root=await fs.lstat(uri);
+      if(!root.isDirectory()||root.isSymbolicLink())throw Error('project directory');
+      for(const name of projectGuideCandidates){
+        try{return await this.read(uri,name);}
+        catch(e){if((e as BusinessError).code!==13900002)throw Error('project guide read');}
+      }
+      return null;
+    }catch(e){
+      this.diagnostics.record('storage','project.directory.guide',String((e as BusinessError).code));
+      throw Error('project guide unavailable');
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "project_working_dir_label",
+      "value": "Working directory"
+    },
+    {
+      "name": "project_working_dir_none_short",
+      "value": "None"
+    },
+    {
+      "name": "project_instructions_hint",
+      "value": "Sent at the start of every chat in this project, together with AGENTS.md from the bound folder."
+    },
+    {
+      "name": "directory_shortcut_system_picker",
+      "value": "System picker"
+    },
+    {
+      "name": "project_hub_guide_detected",
+      "value": "%1$s active"
+    },
+    {
+      "name": "project_working_dir_local",
+      "value": "Device folder"
+    },
+    {
+      "name": "project_working_dir_hint",
+      "value": "The file picker starts here. Each chat reads AGENTS.md or CLAUDE.md from the selected folder. Only read access is requested."
+    },
+    {
+      "name": "project_working_dir_browse_local",
+      "value": "Choose a device folder"
+    },
+    {
+      "name": "project_directory_required",
+      "value": "Choose a folder to continue"
+    },
+    {
+      "name": "project_folder_grant_lost",
+      "value": "Folder access was revoked. Select the folder again or unlink it."
+    }
+  ]
+}

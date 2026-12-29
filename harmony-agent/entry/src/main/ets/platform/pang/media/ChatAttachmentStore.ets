@@ -119,10 +119,11 @@ export class ChatAttachmentStore implements AttachmentShelf {
   }
   private path(owner:string,key:string):string{return this.root(owner)+'/'+attachmentAlias(key);}
   thumbnail(owner:string,key:string):string{return fileUri.getUriFromPath(this.path(owner,key));}
-  private async selectedUris(kind:AttachmentKind,capture:string):Promise<string[]>{
+  private async selectedUris(kind:AttachmentKind,capture:string,directory?:string):Promise<string[]>{
     try{
       if(kind==='file'){
         const options=new picker.DocumentSelectOptions();
+        if(directory)options.defaultFilePathUri=directory;
         // DocumentSelectOptions defaults to unlimited on our API 23+ targets.
         return await new picker.DocumentViewPicker(this.context).select(options);
       }
@@ -152,10 +153,10 @@ export class ChatAttachmentStore implements AttachmentShelf {
     const keys=await this.copyFiles(owner,[selected],false);
     return keys[0]||'';
   }
-  async select(owner:string,kind:AttachmentKind):Promise<string[]>{
+  async select(owner:string,kind:AttachmentKind,directory?:string):Promise<string[]>{
     const capture=kind==='camera'?this.context.cacheDir+'/'+util.generateRandomUUID()+'.jpg':'';
     return stageAttachmentSelection(async():Promise<string[]>=>{
-      const uris=await this.selectedUris(kind,capture);
+      const uris=await this.selectedUris(kind,capture,directory);
       if(!uris.length)return [];
       const files:ShareFile[]=uris.map((uri:string):ShareFile=>({uri,image:kind!=='file'}));
       return this.copyFiles(owner,files,kind==='camera');

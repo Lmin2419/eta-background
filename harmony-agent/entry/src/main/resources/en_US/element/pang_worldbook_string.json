@@ -1,0 +1,180 @@
+{
+  "string": [
+    {
+      "name": "character_worldbook_section",
+      "value": "Worldbook"
+    },
+    {
+      "name": "character_worldbook_embedded",
+      "value": "Embedded worldbook"
+    },
+    {
+      "name": "character_worldbook_collapse",
+      "value": "Collapse"
+    },
+    {
+      "name": "character_worldbook_expand_edit",
+      "value": "Expand to edit"
+    },
+    {
+      "name": "character_worldbook_summary_format",
+      "value": "%1$s · %2$s"
+    },
+    {
+      "name": "character_worldbook_name_label",
+      "value": "Worldbook name"
+    },
+    {
+      "name": "character_worldbook_scan_depth_label",
+      "value": "Recent messages to scan (leave blank for default)"
+    },
+    {
+      "name": "character_worldbook_token_budget_label",
+      "value": "Token budget (leave blank for automatic)"
+    },
+    {
+      "name": "character_worldbook_recursive_title",
+      "value": "Recursive Scanning"
+    },
+    {
+      "name": "character_worldbook_recursive_summary",
+      "value": "Scan matched entries to trigger additional related entries"
+    },
+    {
+      "name": "character_worldbook_entries_section",
+      "value": "Entries"
+    },
+    {
+      "name": "character_worldbook_entry_default_title",
+      "value": "Entry %1$d"
+    },
+    {
+      "name": "character_worldbook_entry_disabled",
+      "value": "Disabled"
+    },
+    {
+      "name": "character_worldbook_entry_skipped",
+      "value": "Skipped: %1$s"
+    },
+    {
+      "name": "character_worldbook_entry_always_in_context",
+      "value": "Always in context"
+    },
+    {
+      "name": "character_worldbook_entry_no_keys",
+      "value": "No trigger keywords set"
+    },
+    {
+      "name": "character_worldbook_add_entry",
+      "value": "Add entry"
+    },
+    {
+      "name": "character_worldbook_entry_unsupported_notice",
+      "value": "This entry is currently not used for matching: %1$s"
+    },
+    {
+      "name": "character_worldbook_field_content",
+      "value": "Content"
+    },
+    {
+      "name": "character_worldbook_entry_title_label",
+      "value": "Entry title"
+    },
+    {
+      "name": "character_worldbook_group_trigger",
+      "value": "Trigger"
+    },
+    {
+      "name": "character_worldbook_primary_keys_label",
+      "value": "Primary keywords (one per line)"
+    },
+    {
+      "name": "character_worldbook_secondary_keys_label",
+      "value": "Secondary keywords (one per line)"
+    },
+    {
+      "name": "character_worldbook_selective_title",
+      "value": "Require Secondary Keywords"
+    },
+    {
+      "name": "character_worldbook_group_insertion",
+      "value": "Insertion"
+    },
+    {
+      "name": "character_worldbook_constant_title",
+      "value": "Always Active"
+    },
+    {
+      "name": "character_worldbook_before_char_title",
+      "value": "Place Before Character Definition"
+    },
+    {
+      "name": "character_worldbook_before_char_summary",
+      "value": "When off, placed after character definition"
+    },
+    {
+      "name": "character_worldbook_insertion_order_label",
+      "value": "Insertion order"
+    },
+    {
+      "name": "character_worldbook_remove_entry",
+      "value": "Remove entry"
+    },
+    {
+      "name": "character_list_separator_semicolon",
+      "value": "; "
+    },
+    {
+      "name": "character_list_separator_comma",
+      "value": ", "
+    },
+    {
+      "name": "world_reason_regex",
+      "value": "Regular expression keyword"
+    },
+    {
+      "name": "world_reason_decorator",
+      "value": "Worldbook decorator"
+    },
+    {
+      "name": "world_reason_position",
+      "value": "Special insertion position"
+    },
+    {
+      "name": "world_reason_selective",
+      "value": "Advanced secondary matching"
+    },
+    {
+      "name": "world_reason_probability",
+      "value": "Probability trigger"
+    },
+    {
+      "name": "world_reason_group",
+      "value": "Entry grouping"
+    },
+    {
+      "name": "world_reason_timing",
+      "value": "Timed trigger"
+    },
+    {
+      "name": "world_reason_extended",
+      "value": "Extended matching conditions"
+    },
+    {
+      "name": "world_reason_trigger",
+      "value": "Generation type filter"
+    },
+    {
+      "name": "world_reason_script",
+      "value": "Script automation"
+    },
+    {
+      "name": "world_reason_limit",
+      "value": "Character card exceeds the 16 MiB limit"
+    },
+    {
+      "name": "world_reason_number",
+      "value": "Enter a whole number from 0 to 2147483647"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "project_working_dir_label",
+      "value": "工作目录"
+    },
+    {
+      "name": "project_working_dir_none_short",
+      "value": "不绑定"
+    },
+    {
+      "name": "project_instructions_hint",
+      "value": "这个项目里的每次对话都会带上这段说明，以及绑定目录里的 AGENTS.md。"
+    },
+    {
+      "name": "directory_shortcut_system_picker",
+      "value": "系统文件选择器"
+    },
+    {
+      "name": "project_hub_guide_detected",
+      "value": "已识别 %1$s"
+    },
+    {
+      "name": "project_working_dir_local",
+      "value": "本机目录"
+    },
+    {
+      "name": "project_working_dir_hint",
+      "value": "绑定后，选择附件会从此目录打开。每次对话会读取所选目录中的 AGENTS.md 或 CLAUDE.md。只申请所选目录的读取权限。"
+    },
+    {
+      "name": "project_working_dir_browse_local",
+      "value": "选择本机目录"
+    },
+    {
+      "name": "project_directory_required",
+      "value": "请选择要绑定的目录"
+    },
+    {
+      "name": "project_folder_grant_lost",
+      "value": "目录访问权限已失效，请重新选择目录或取消绑定。"
+    }
+  ]
+}

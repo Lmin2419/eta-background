@@ -206,7 +206,22 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     get:async(alias:string)=>speechEntries.get(alias)||'',
     remove:async(alias:string)=>{speechEntries.delete(alias);}
   },()=>String(++nextSpeechEntry));
-  controller = new FoundationController({ elapsed:Date.now,cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
+  const previewProjectUri='file://docs/Projects/Garden';
+  const projectGrants=new Set<string>();
+  controller = new FoundationController({ elapsed:Date.now,cloudSpeech,
+    projectDirectory:{
+      async choose(){return previewProjectUri;},
+      async retain(uri:string){
+        if(uri!==previewProjectUri)throw Error('preview directory');
+        const fresh=!projectGrants.has(uri);projectGrants.add(uri);return fresh;
+      },
+      async release(uri:string){projectGrants.delete(uri);},
+      async load(uri:string){
+        if(!projectGrants.has(uri))throw Error('preview directory');
+        return {name:'AGENTS.md',content:'Garden',truncated:false};
+      }
+    },
+    selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
     voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     // The home journey must have the same route as the app, with predictable
     // offline refresh and no credentials or HTTP in the preview environment.

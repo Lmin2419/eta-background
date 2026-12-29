@@ -5,7 +5,7 @@ import { LocalProject, parseLocalProjects } from '../../eta/presentation/localPr
 import { JsonObject, object, integer } from '../../eta/protocol/providerTypes';
 import { BackupInventory } from '../../import/backupInventory';
 import { ModelProfile, parseProfileDocument } from '../../profiles';
-import { LocalRole, validLocalRoleDraft } from '../../role/localRoleLibrary';
+import { LocalRole } from '../../role/localRoleLibrary';
 import { utf8Size } from '../../eta/searchSuggestionsBudget';
 import { parseLegacyCheckpoint, textCheckpointJournal } from '../../eta/context/legacyContextCheckpoint';
 import { encodeContextSnapshot } from '../../eta/context/agentContextSession';
@@ -13,7 +13,7 @@ import { contextSnapshot } from '../../eta/model/conversation';
 import { decodeTranscript } from '../../eta/storage/conversationCodec';
 import { notebook, parseStory } from '../library/story';
 import { attachmentKey } from '../media/attachmentKeys';
-import { BackupIssue, BackupMedia, BackupPlan, SkipKind, androidPinDate, appendBackupMessages, backupProfiles, backupProvider, backupSubagents } from './androidBackup';
+import { BackupIssue, BackupMedia, BackupPlan, SkipKind, androidPinDate, appendBackupMessages, backupCharacter, backupProfiles, backupProvider, backupSubagents } from './androidBackup';
 import { MAX_AVATAR_BYTES } from './backupImage';
 import { BackupRecordIds } from './backupRecordIds';
 import { BackupJsonStream } from './backupJsonStream';
@@ -331,11 +331,9 @@ class Stage {
     for(const item of this.characters){
       const c=await this.read(item);
       try{
-        const key=characterId(c.id),cardJson=str(c.cardJson),card=row(JSON.parse(cardJson));
-        const body=object(card.data)||card;
-        const role:LocalRole={id:key,name:str(c.name,str(body.name)),description:str(body.description),cardJson};
-        if(!validLocalRoleDraft(role)||byId.has(key))invalid();
-        if(c.favorite===true||c.isFavorite===true)role.favorite=true;
+        const key=characterId(c.id);
+        if(byId.has(key))invalid();
+        const role=backupCharacter(c);
         roles.push(role);byId.set(key,role);
       }catch(_){this.skip('role',item.idx);}
     }

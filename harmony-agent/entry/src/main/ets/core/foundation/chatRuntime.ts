@@ -9,6 +9,7 @@ import { FoundationRunProjection } from '../eta/foundationRunProjection';
 import { AgentChatMessageUi } from '../eta/model/conversation';
 import { ConversationRepository, MAX_ACTIVE_CHAT_RUNS, redactSecrets } from '../conversations';
 import { storyGuidance } from '../pang/library/story';
+import { directoryGuide, ProjectDirectory } from '../pang/library/projectDirectory';
 import { projectGuidance } from '../eta/presentation/localProjects';
 import { ConversationRun } from '../conversationRun';
 import { ProfileRepository, modelCatalog } from '../profiles';
@@ -93,7 +94,8 @@ export class FoundationChatRuntime {
     private plotMemory:(characterId:string)=>Promise<string>=async()=>'',
     private skills:()=>string=()=>'',
     private children?:import('../pang/tools/subagents').Subagents,
-    private memory?:(id:string,window:number|null,tools:boolean,characterId:string)=>Promise<MemoryForChat|undefined>) {}
+    private memory?:(id:string,window:number|null,tools:boolean,characterId:string)=>Promise<MemoryForChat|undefined>,
+    private projectDirectory?:ProjectDirectory) {}
   acceptsSupplement(id:string):boolean{return Boolean(this.executions.get(id)?.acceptsSupplement&&this.active(id));}
   publishProgress(send:(row:import('../notices/chatNotifications').ChatProgress)=>void):void {
     for(const {activity:a} of this.executions.values()){
@@ -119,7 +121,7 @@ export class FoundationChatRuntime {
     if(!implementedProtocol(profile.protocol))throw Error('鸿蒙版尚未接入此协议');
     const preferences=this.preferences();
     const snapshot = { ...modelRoute(profile,model), ...foundationReasoningConfig(profile,model,preferences,conversation.profileId===profileId&&conversation.preferredModel===model?conversation.reasoningOverride:undefined), model, extraHeaders: { ...profile.extraHeaders } };
-    const project=projectGuidance(this.chats.projectFor(conversation.projectId||''));
+    const projectRecord=this.chats.projectFor(conversation.projectId||'');
     const secrets: string[] = [];
     const activity: ChatActivity = { id: queueId||this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
     let loop: AgentLoop | undefined, stopped = false, admitted = false;
@@ -143,7 +145,12 @@ export class FoundationChatRuntime {
         // A failed local memory read must not block the message or offer a write against an unknown version.
         const memory=await this.memory?.(conversationId,snapshot.contextWindow??null,enabled,conversation.story?.characterId||'').catch(()=>undefined);
         const local=memory?.tools?combineChatTools(provided?[provided,memory.tools]:[memory.tools]):provided;
-        const character=conversation.story?storyGuidance(conversation.story,await this.plotMemory(conversation.story.characterId).catch(()=>'')):'';
+        const character=conversation.story?storyGuidance(conversation.story,await this.plotMemory(conversation.story.characterId).catch(()=>''),
+          context.messages,text,snapshot.contextWindow??undefined):'';
+        if(stopped)throw new Error('CANCELLED');
+        const project=projectGuidance(projectRecord)+await directoryGuide(projectRecord,this.projectDirectory).catch(()=>{
+          this.diagnostics?.record('storage','project.directory.read','');return '';
+        });
         if(stopped)throw new Error('CANCELLED');
         const guidance=[project,character,memory?.guidance,this.skills()].filter(Boolean).join('\n\n');
         if(guidance&&snapshot.systemPrompt?.trim())snapshot.systemPrompt=snapshot.systemPrompt.trim()+'\n\n'+guidance;

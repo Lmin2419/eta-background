@@ -1,5 +1,6 @@
 import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, TRASH_RETENTION_MS } from '../pang/chat/conversationManagement';
 import { ChatFindSession,ChatFindView } from '../pang/chat/chatFind';
+import { ProjectDirectory } from '../pang/library/projectDirectory';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
@@ -87,7 +88,7 @@ type CompactionProblem='stopped'|'failed';
 interface ManualCompaction {id:string;turnId:string;cancelled:boolean;problem?:CompactionProblem}
 export interface ChatView {
   earlierTurns?:number;find?:ChatFindView;
-  portrait?:string; characterName?:string;
+  portrait?:string; characterName?:string; projectId?:string; projectName?:string;
   canCompact?:boolean;
   compaction?:CompactionPhase;
   compactionProblem?:CompactionProblem;
@@ -117,6 +118,7 @@ export interface FoundationDependencies {
   shareSelectionText?:(text:string)=>Promise<void>;
   voice?:VoiceDevice;
   cloudSpeech?:CloudSpeechStore;
+  projectDirectory?:ProjectDirectory;
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
@@ -253,7 +255,7 @@ export class FoundationController {
     async (id,window,enabled,characterId)=>ports.memory&&ports.approveMemory?prepareMemory(ports.memory,window,enabled,characterId,ports.localRoles,
       async (label,args)=>await ports.approveMemory?.(id,label,args)===true,
       ()=>this.canConfirmTool(id)&&!this.navigation.linePages.size&&!this.navigation.localPanel&&this.navigation.sheet==='none'&&!this.localSelection.active(),
-      name=>ports.toolSettings?.snapshot().disabled.includes(name)===true):undefined);
+      name=>ports.toolSettings?.snapshot().disabled.includes(name)===true):undefined,ports.projectDirectory);
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   private mcpPage():boolean {
@@ -355,7 +357,8 @@ export class FoundationController {
       browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       paneSelected:this.paneSelection.slice(),paneArchived:this.paneArchived,conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
-      chat: { earlierTurns,find:this.findInChat?.snapshot(),portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
+      chat: { earlierTurns,find:this.findInChat?.snapshot(),projectId:selected?.projectId,
+        projectName:selected?.projectId?this.ports.chats.projectFor(selected.projectId)?.name:undefined,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
         compactionProblem:this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction.problem:undefined,
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
         attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:current.ordinary?ordinaryFailedRetryNoticeIds(presented,id,rows,messages):[], model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
@@ -876,7 +879,9 @@ export class FoundationController {
     return this.action(async()=>{
       const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
       if(!shelf||!id||this.edits.has(id)||this.localSelection.active())throw Error('当前无法添加附件');
-      const keys=await shelf.select(id,kind);
+      const selected=kind==='file'?this.ports.chats.get(id):undefined;
+      const directory=selected?.projectId?this.ports.chats.projectFor(selected.projectId)?.directory:undefined;
+      const keys=await shelf.select(id,kind,directory);
       if(!keys.length)return;
       const old=this.pendingKeys(id);
       try{
@@ -1076,6 +1081,17 @@ export class FoundationController {
       if (choice) await this.ports.chats.preferences(conversation, choice.profileId, 'chat', choice.model);
       if(this.navigation.localPanel)this.search='';this.inputVersion++; this.navigation.push('chat');
     });
+  }
+  private requestedProject='';
+  editChatProject(id:string):void{
+    if(this.navigation.screen!=='chat'||!id||this.ports.chats.get(this.ports.chats.selectedId)?.projectId!==id||
+        !this.ports.chats.projectFor(id)||!this.localPanelAllowed())return;
+    this.requestedProject=id;this.navigate('projects');
+    if(this.navigation.screen==='chat')this.requestedProject='';
+  }
+  takeProjectEditor():string{
+    const id=this.requestedProject;this.requestedProject='';
+    return this.navigation.screen==='projects'&&this.ports.chats.get(this.ports.chats.selectedId)?.projectId===id?id:'';
   }
   /** User tapped the compose icon on one local project. Only create a blank local draft; never send. */
   async newConversationInLocalProject(projectId:string):Promise<boolean>{

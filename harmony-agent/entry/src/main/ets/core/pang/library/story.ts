@@ -1,7 +1,9 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/roleplay/RoleplayRunContext.kt
 // and data/model/Character.kt @ bc97071. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { isChatImage } from '../media/attachmentKeys';
-import { personaMessage } from '../../eta/context/roleplayRequestProjection';
+import { Message } from '../../types';
+import { editBook, resolveBook, entryTokens, dialogueLines } from './worldbook';
+import { personaMessage, expandRoleplayText } from '../../eta/context/roleplayRequestProjection';
 import { object, string } from '../../eta/protocol/providerTypes';
 import { utf8Size } from '../../eta/searchSuggestionsBudget';
 
@@ -41,16 +43,20 @@ export function parseStory(value:unknown):CharacterStory{
   const data=object(value);
   if(!data||typeof data.characterId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(data.characterId)||
      typeof data.characterName!=='string'||!data.characterName.trim()||data.characterName.length>512)throw Error('CHARACTER_INVALID');
-  const cardSnapshotJson=validText(data.cardSnapshotJson);
+  const cardSnapshotJson=data.cardSnapshotJson;
+  if(typeof cardSnapshotJson!=='string'||utf8Size(cardSnapshotJson)>16*1024*1024)throw Error('CARD_TOO_LARGE');
   if(!object(JSON.parse(cardSnapshotJson)))throw Error('CHARACTER_INVALID');
   const user=persona({name:data.userName??'用户',description:data.userDescription??''});
   const avatar=data.avatarKey;
   if(avatar!==undefined&&(typeof avatar!=='string'||!isChatImage(avatar)))throw Error('CHARACTER_INVALID');
   return {...(avatar?{avatarKey:avatar as string}:{}),characterName:data.characterName,characterId:data.characterId,cardSnapshotJson,userName:user.name,userDescription:user.description};
 }
-export function storyGuidance(story:CharacterStory,memory:string):string{
+export function storyGuidance(story:CharacterStory,memory:string,history:Message[]=[],current='',window=128000):string{
   const data=object(JSON.parse(story.cardSnapshotJson))!;
   const card={...(object(data.data)||data),name:story.characterName};
-  const prompt=string(personaMessage({card,userName:story.userName,userDescription:story.userDescription}).content);
+  const input={card,userName:story.userName,userDescription:story.userDescription};
+  const projection=resolveBook(editBook(story.cardSnapshotJson),dialogueLines(history,current),window,
+    value=>entryTokens(expandRoleplayText(input,value)));
+  const prompt=string(personaMessage({...input,...projection}).content);
   return memory.trim()?prompt+'\n<character_memory_core>\n'+memory.slice(0,12000)+'\n</character_memory_core>':prompt;
 }

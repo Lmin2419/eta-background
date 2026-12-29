@@ -1,0 +1,180 @@
+{
+  "string": [
+    {
+      "name": "character_worldbook_section",
+      "value": "世界书"
+    },
+    {
+      "name": "character_worldbook_embedded",
+      "value": "内嵌世界书"
+    },
+    {
+      "name": "character_worldbook_collapse",
+      "value": "收起"
+    },
+    {
+      "name": "character_worldbook_expand_edit",
+      "value": "展开编辑"
+    },
+    {
+      "name": "character_worldbook_summary_format",
+      "value": "%1$s · %2$s"
+    },
+    {
+      "name": "character_worldbook_name_label",
+      "value": "世界书名称"
+    },
+    {
+      "name": "character_worldbook_scan_depth_label",
+      "value": "扫描最近消息数（留空使用默认值）"
+    },
+    {
+      "name": "character_worldbook_token_budget_label",
+      "value": "Token 预算（留空自动分配）"
+    },
+    {
+      "name": "character_worldbook_recursive_title",
+      "value": "递归匹配"
+    },
+    {
+      "name": "character_worldbook_recursive_summary",
+      "value": "使用已匹配条目的内容继续寻找相关条目"
+    },
+    {
+      "name": "character_worldbook_entries_section",
+      "value": "条目"
+    },
+    {
+      "name": "character_worldbook_entry_default_title",
+      "value": "条目 %1$d"
+    },
+    {
+      "name": "character_worldbook_entry_disabled",
+      "value": "已停用"
+    },
+    {
+      "name": "character_worldbook_entry_skipped",
+      "value": "已跳过：%1$s"
+    },
+    {
+      "name": "character_worldbook_entry_always_in_context",
+      "value": "始终参与上下文"
+    },
+    {
+      "name": "character_worldbook_entry_no_keys",
+      "value": "尚未设置触发关键词"
+    },
+    {
+      "name": "character_worldbook_add_entry",
+      "value": "添加条目"
+    },
+    {
+      "name": "character_worldbook_entry_unsupported_notice",
+      "value": "此条目暂不参与匹配：%1$s"
+    },
+    {
+      "name": "character_worldbook_field_content",
+      "value": "内容"
+    },
+    {
+      "name": "character_worldbook_entry_title_label",
+      "value": "条目标题"
+    },
+    {
+      "name": "character_worldbook_group_trigger",
+      "value": "触发"
+    },
+    {
+      "name": "character_worldbook_primary_keys_label",
+      "value": "主关键词（每行一个）"
+    },
+    {
+      "name": "character_worldbook_secondary_keys_label",
+      "value": "次级关键词（每行一个）"
+    },
+    {
+      "name": "character_worldbook_selective_title",
+      "value": "同时匹配次级关键词"
+    },
+    {
+      "name": "character_worldbook_group_insertion",
+      "value": "插入"
+    },
+    {
+      "name": "character_worldbook_constant_title",
+      "value": "常驻上下文"
+    },
+    {
+      "name": "character_worldbook_before_char_title",
+      "value": "放在角色设定之前"
+    },
+    {
+      "name": "character_worldbook_before_char_summary",
+      "value": "关闭时放在角色设定之后"
+    },
+    {
+      "name": "character_worldbook_insertion_order_label",
+      "value": "插入顺序"
+    },
+    {
+      "name": "character_worldbook_remove_entry",
+      "value": "移除条目"
+    },
+    {
+      "name": "character_list_separator_semicolon",
+      "value": "；"
+    },
+    {
+      "name": "character_list_separator_comma",
+      "value": "、"
+    },
+    {
+      "name": "world_reason_regex",
+      "value": "正则关键字"
+    },
+    {
+      "name": "world_reason_decorator",
+      "value": "世界书装饰器"
+    },
+    {
+      "name": "world_reason_position",
+      "value": "特殊插入位置"
+    },
+    {
+      "name": "world_reason_selective",
+      "value": "高级次级匹配"
+    },
+    {
+      "name": "world_reason_probability",
+      "value": "概率触发"
+    },
+    {
+      "name": "world_reason_group",
+      "value": "条目分组"
+    },
+    {
+      "name": "world_reason_timing",
+      "value": "时序触发"
+    },
+    {
+      "name": "world_reason_extended",
+      "value": "扩展匹配条件"
+    },
+    {
+      "name": "world_reason_trigger",
+      "value": "指定生成类型"
+    },
+    {
+      "name": "world_reason_script",
+      "value": "脚本自动化"
+    },
+    {
+      "name": "world_reason_limit",
+      "value": "角色卡超过 16 MiB 限制"
+    },
+    {
+      "name": "world_reason_number",
+      "value": "请输入不超过 2147483647 的非负整数"
+    }
+  ]
+}

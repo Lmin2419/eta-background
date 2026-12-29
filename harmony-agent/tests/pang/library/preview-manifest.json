@@ -54,5 +54,17 @@
   {
     "file": "library48-memory-save-in-app.json",
     "page": "pages/PangMemoryInAppPreview"
+  },
+  {
+    "file": "library49-worldbook-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "library49-project-folder-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "library49-project-empty-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
