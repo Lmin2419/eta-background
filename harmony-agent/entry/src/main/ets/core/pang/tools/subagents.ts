@@ -7,12 +7,27 @@ import { ChatTools,chatToolNames,combineChatTools } from '../../foundation/chatT
 import { ModelProfile,ProfileRepository,ProfileStorage,modelCatalog } from '../../profiles';
 import { HttpTransport,OpenAIClient,field,tool } from '../../model';
 import { Message,RunControl,ToolResult,UnknownToolOutcomeError } from '../../types';
+import { foundationReasoningChoices } from '../../eta/foundationReasoningConfig';
+import { REASONING_EFFORTS } from '../../eta/protocol/providerTypes';
 import { modelRoute } from '../../eta/catalogRouting';
 import { redactSecrets } from '../../conversations';
 
 export interface ChildSettings {enabled:boolean;profile:string;model:string;effort:string;maxConcurrent:number;maxSteps:number;}
 export const childDefaults=():ChildSettings=>({enabled:false,profile:'',model:'',effort:'',maxConcurrent:4,maxSteps:24});
-export const efforts=['','low','medium','high'];
+export const efforts=['',...REASONING_EFFORTS];
+export function childEfforts(profile:ModelProfile|undefined,model:string):string[]{
+  if(!profile||!model)return [''];
+  const metadata=profile.metadata?.find(m=>m.id===model);
+  if(metadata?.reasoningOverride===false||(metadata?.reasoningOverride!==true&&metadata?.reasoning===false))return [''];
+  const options=foundationReasoningChoices(profile,model);
+  if(options.length||metadata?.reasoningCapabilities||metadata?.reasoningCapabilitiesOverride)return ['',...options];
+  // Providers with no published capability record retain the existing wire choices.
+  return ['','low','medium','high'];
+}
+function available(profile:ModelProfile|undefined,model:string):boolean{
+  return !!profile&&profile.isEnabled!==false&&modelCatalog(profile.models,profile.model).includes(model)&&
+    !profile.metadata?.some(m=>m.id===model&&m.enabled===false);
+}
 export interface ChildUsageTotals {count:number;input:number;cached:number;output:number}
 interface ChildSession {usage?:TokenUsage;chat:string;name:string;readonly:boolean;history:Message[];}
 interface Document {settings:ChildSettings;sessions:ChildSession[];activities?:ChildActivity[];}
@@ -119,9 +134,13 @@ export class Subagents {
     const previous=sessions.find(s=>s.name===name);
     if(!!args.resume!==!!previous)return error(previous?'DUPLICATE_SUBAGENT':'UNKNOWN_SUBAGENT');
     if(this.running.has(key))return error('SUBAGENT_BUSY');
-    const inherit=args.fork===true||!cfg.profile;
-    const profile=profiles.document.profiles.find(p=>p.id===(inherit?parent.id:cfg.profile));
+    const catalog=profiles.document.profiles;
+    const configured=catalog.find(p=>p.id===cfg.profile);
+    const inherit=args.fork===true||!cfg.profile||!available(configured,cfg.model);
+    const profile=inherit?catalog.find(p=>p.id===parent.id):configured;
     const model=inherit?parent.model:cfg.model;
+    if(!profile||!available(profile,model))return error('CHILD_MODEL_UNAVAILABLE');
+    const effectiveEffort=childEfforts(profile,model).includes(cfg.effort)?cfg.effort:'';
     this.running.add(key);
     const readonly=previous?.readonly===true||args.readonly===true;
     const child=new RunControl();
@@ -171,7 +190,7 @@ export class Subagents {
       if(messageId)await persist(undefined,false);
       await checkpoint();
       client=new OpenAIClient({...modelRoute(profile,model),model,apiKey,screenshots:false,sessionId:chat+'-child-'+name,
-        reasoningEffort:cfg.effort||profile.reasoningEffort},transport(),defs);
+        reasoningEffort:effectiveEffort||profile.reasoningEffort},transport(),defs);
       clients.add(client);
       release=child.onStop(()=>client?.cancel());
       const user:Message={role:'user',content:scrub((previous?'':'['+activity.description+']\n')+args.prompt.trim())};

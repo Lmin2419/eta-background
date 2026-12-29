@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "answer_source_count_one",
+      "value": "1 source"
+    },
+    {
+      "name": "answer_source_count_other",
+      "value": "%1$d sources"
+    },
+    {
+      "name": "chat_sources_open_desc",
+      "value": "Open in browser"
+    },
+    {
+      "name": "chat_sources_open_failed",
+      "value": "Unable to open link"
+    },
+    {
+      "name": "chat_sources_sheet_title",
+      "value": "Sources (%1$d)"
+    }
+  ]
+}

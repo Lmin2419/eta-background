@@ -1,0 +1,368 @@
+{
+  "name": "media49-bound-in-app",
+  "page": "pages/PangBoundSpeechPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Assistant"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Assistant"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-speech_settings_title"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-speech_settings_title"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-recognition"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-recognition"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-open-recognition"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-input-value",
+        "text": "我的语音服务 · 语音转写"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "BoundInput"
+    },
+    {
+      "tap": {
+        "id": "speech-bound-input"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-input-0",
+        "text": "我的语音服务 · API · whisper-1"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-bound-input-0"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-input-value",
+        "text": "我的语音服务 · API · whisper-1"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-save"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-save-feedback",
+        "text": "已保存"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-recognition"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-open-recognition"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-input-value",
+        "text": "我的语音服务 · API · whisper-1"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-bound-input"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-input-1",
+        "text": "我的语音服务 · 语音转写"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-bound-input-1"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-input-value",
+        "text": "我的语音服务 · 语音转写"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-save"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-save-feedback",
+        "text": "已保存"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-synthesis"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-open-synthesis"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-output-value",
+        "text": "我的语音服务 · 朗读"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "BoundOutput"
+    },
+    {
+      "tap": {
+        "id": "speech-bound-output"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-output-0",
+        "text": "我的语音服务 · API · tts-1"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-bound-output-0"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-output-value",
+        "text": "我的语音服务 · API · tts-1"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-save"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-save-feedback",
+        "text": "已保存"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-synthesis"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-open-synthesis"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-output-value",
+        "text": "我的语音服务 · API · tts-1"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-bound-output"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-output-1",
+        "text": "我的语音服务 · 朗读"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-bound-output-1"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-output-value",
+        "text": "我的语音服务 · 朗读"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-save"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-save-feedback",
+        "text": "已保存"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-recognition"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-open-recognition"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-input-value",
+        "text": "我的语音服务 · 语音转写"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-bound-input"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-bound-input-none"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-bound-input-none"
+      },
+      "settle": 1.4
+    },
+    {
+      "tap": {
+        "id": "speech-save"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-save-feedback",
+        "text": "请选择已绑定且支持这项语音功能的服务或模型。"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "MissingBinding"
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320
+  }
+}

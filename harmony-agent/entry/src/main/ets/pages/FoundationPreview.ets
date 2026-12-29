@@ -98,7 +98,7 @@ struct FoundationPreview {
   aboutToDisappear(): void { RuntimeHealth.current=undefined;EngineDocuments.select=readEngineReport;this.prompt?.close();this.finishDecision(false);this.unsubscribe?.(); }
   onBackPress(): boolean { return this.controller.back(); }
   // Dedicated Previewer synthetic input, exact light tokens from existing bitmap fixture.
-  private longImagePalette():LongImagePaletteInput{return {paperArgb:0xFFFFFFFF,inkArgb:0xFF1A1A19,secondaryArgb:0xFF555450,questionArgb:0xFFF0EFEC,userLabel:'我'};}
+  private longImagePalette():LongImagePaletteInput{return {paperArgb:0xFFFFFFFF,inkArgb:0xFF1A1A19,secondaryArgb:0xFF555450,questionArgb:0xFFF0EFEC,userLabel:'我',imagesOmitted:(count:number):string=>'未包含图片：'+count+' 张'};}
   @State private preferredVp:number=W.DefaultListWidth;
   build() {
     Column() {

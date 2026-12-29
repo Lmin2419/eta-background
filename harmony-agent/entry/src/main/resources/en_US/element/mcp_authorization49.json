@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "mcp_oauth_scope_optional",
+      "value": "Scope (optional, space-separated)"
+    },
+    {
+      "name": "mcp_oauth_discovering",
+      "value": "Looking up how to sign in…"
+    },
+    {
+      "name": "mcp_oauth_status_authorized_scope",
+      "value": "Authorized · %1$s"
+    },
+    {
+      "name": "mcp_oauth_status_reauth",
+      "value": "Authorization expired. Authorize again."
+    },
+    {
+      "name": "mcp_oauth_status_unauthorized",
+      "value": "Not authorized yet"
+    },
+    {
+      "name": "mcp_oauth_status_title",
+      "value": "Authorization"
+    },
+    {
+      "name": "mcp_oauth_action_authorize",
+      "value": "Authorize"
+    },
+    {
+      "name": "mcp_oauth_advanced_summary",
+      "value": "Only needed if the server can\\'t register clients automatically or you need specific scopes"
+    }
+  ]
+}

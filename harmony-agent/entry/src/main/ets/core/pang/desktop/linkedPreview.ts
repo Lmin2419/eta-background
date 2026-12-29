@@ -1,4 +1,6 @@
 import {BranchResult,rewindPoint} from './desktopBranches';
+import {DeskCard,CardAnswer,canActCard} from './desktopToolDetail';
+import {toolExample} from './desktopToolExample';
 import {workflowExample} from './desktopWorkflowExample';
 import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
 // Test fixture for PangDesktopLinkedPreview only. No device, socket, credentials,
@@ -37,9 +39,12 @@ class LinkedPreview extends DesktopClient {
   private tasks=new Map<string,DeskFrame>();
   private reports=new Map<string,DeskFrame[]>();
   private firstHistory=true;
+  private firstLogRead=true;
+  private terminalLogs=false;
   private example=false;
   private sequence=0;
-  constructor(exampleSchedules:boolean=false){
+  private suggestions:DeskCard[]=[];
+  constructor(exampleSchedules:boolean=false,tools:boolean=false){
     super({read:unavailable,save:unavailable,clear:unavailable,tls:unavailable,uuid:unavailable,
       codec:{encode:unavailable,decode:unavailable,base64:unavailable,random:unavailable,sha1:unavailable}});
     this.threads.set('s1',[itemMessage(1,'user','检查登录页的空值处理。'),
@@ -50,6 +55,13 @@ class LinkedPreview extends DesktopClient {
       features:['reading','pin','archive','titles','schedule','plan','queue-by-request','browse','context-breakdown','ledger'],scheduleReady:true,
       rows:desktopReferenceRows().map(row=>({...row,updatedAt:Date.now()-(510-row.updatedAt)*60000})),workspaces:desktopReferenceWorkspaces(),workPaths:['/example/web'],
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
+    this.terminalLogs=tools;
+    if(tools){
+      const rows=mergeDesktopMessages([],toolExample);
+      this.threads.set('s2',rows);
+      this.suggestions=rows.map(r=>r.card).filter((c):c is DeskCard=>!!c);
+      this.view.features.push('action-cards');
+    }
     if(exampleSchedules){
       this.example=true;this.view.approvals=[];
       this.threads.set('s6',mergeDesktopMessages([],workflowExample));
@@ -90,7 +102,7 @@ class LinkedPreview extends DesktopClient {
   override snapshot():DeskState{
     const state=this.view;
     const extra=this.example&&state.sessionId==='s1'?['fork','commands','file-references']:state.sessionId==='s6'?['permissions','goal']:state.sessionId==='s4'?['jobs','team']:[];
-    return {...state,features:state.features.concat(extra),rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)||state.questions.some(q=>q.sessionId===row.id)})),
+    return {...state,cards:state.sessionId==='s2'?this.suggestions:[],features:state.features.concat(extra),rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)||state.questions.some(q=>q.sessionId===row.id)})),
       questions:state.questions.filter(q=>q.sessionId===state.sessionId),approvals:state.approvals.filter(a=>a.sessionId===state.sessionId),items:this.threads.get(state.sessionId)||[]};
   }
   private publish():void{for(const fn of this.observers)fn();}
@@ -144,6 +156,13 @@ class LinkedPreview extends DesktopClient {
       {k:'notice',id:'compact',seq:thread.length+2,code:'command_done',kind:'success',text:'已压缩上下文'}
     ]));
     this.publish();return true;
+  }
+  override async actOnCard(card:DeskCard,verb:string,confirmed=false):Promise<CardAnswer|null>{
+    const current=this.suggestions.find(c=>c.id===card.id);
+    if(this.view.sessionId!=='s2'||!current||!canActCard(current,verb,confirmed))return null;
+    const phase=verb==='dismiss'?'dismissed':'restart_required';
+    this.suggestions=this.suggestions.map(c=>c.id===card.id?{...c,phase}:c);
+    this.publish();return {phase,reason:'',status:'settled'};
   }
   override async branchPrompt(seq:number,edit?:string):Promise<BranchResult|null>{
     if(!this.example||this.view.sessionId!=='s1')return null;
@@ -402,11 +421,17 @@ class LinkedPreview extends DesktopClient {
   }
   override async jobs():Promise<void>{
     if(this.view.online&&this.view.sessionId==='s4'&&!this.view.controls.jobs.length){
-      this.sampleControls({jobs:[{id:'report',label:'Weekly report',status:'completed',exitCode:0}]});
+      if(this.terminalLogs)this.sampleControls({jobs:[{id:'term',kind:'terminal',label:'Release log',status:'completed',startedAt:1,exitCode:0}]});
+      else this.sampleControls({jobs:[{id:'report',label:'Weekly report',status:'completed',exitCode:0}]});
     }
   }
   override async jobOutput(id:string):Promise<DeskJobOutput|null>{
-    if(!this.view.online||this.view.sessionId!=='s4'||id!=='report')return null;
+    if(!this.view.online||this.view.sessionId!=='s4')return null;
+    if(this.terminalLogs&&id==='term'){
+      if(this.firstLogRead){this.firstLogRead=false;return null;}
+      return {text:'  ',next:2,running:false,gap:false};
+    }
+    if(id!=='report')return null;
     return {text:'Report ready',next:12,running:false,gap:false};
   }
   override async team(enabled:boolean):Promise<void>{
@@ -421,8 +446,8 @@ class LinkedPreview extends DesktopClient {
   }
 }
 
-export function linkedDesktopPreview(exampleSchedules:boolean=false):FoundationController{
+export function linkedDesktopPreview(exampleSchedules:boolean=false,tools:boolean=false):FoundationController{
   const controller=previewController();
-  controller.ports.desktop=new LinkedPreview(exampleSchedules);
+  controller.ports.desktop=new LinkedPreview(exampleSchedules,tools);
   return controller;
 }

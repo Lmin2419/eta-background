@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "speech_bound_choose",
+      "value": "Choose a saved service or model"
+    },
+    {
+      "name": "speech_bound_empty",
+      "value": "No compatible connection is available. Add an API-key provider in Model providers, or choose another speech service."
+    },
+    {
+      "name": "speech_bound_hint",
+      "value": "An API entry uses the named speech service with the saved connection. A model entry sends audio or text to the selected model."
+    },
+    {
+      "name": "speech_bound_source",
+      "value": "Saved models and APIs"
+    },
+    {
+      "name": "speech_bound_unavailable",
+      "value": "Select a saved service or model that supports this voice feature."
+    }
+  ]
+}

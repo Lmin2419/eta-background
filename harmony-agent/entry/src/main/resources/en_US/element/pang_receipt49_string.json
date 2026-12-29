@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "browser_stage_receipt_strip",
+      "value": "Recent browser actions"
+    },
+    {
+      "name": "browser_stage_sensitive_hidden",
+      "value": "Sensitive input hidden"
+    }
+  ]
+}

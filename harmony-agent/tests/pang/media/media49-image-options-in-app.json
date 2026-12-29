@@ -1,0 +1,480 @@
+{
+  "name": "media49-image-options-in-app",
+  "page": "pages/FoundationPreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 2.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Tools"
+      },
+      "settle": 2.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-image_gen_settings_title"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-image_gen_settings_title"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "image-gallery"
+      }
+    },
+    {
+      "expect": {
+        "id": "image-enable"
+      }
+    },
+    {
+      "expect": {
+        "id": "image-provider"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "image-provider-value",
+        "text": "Google Gemini（Nano Banana）"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "image-link-value",
+        "text": "自动匹配已有服务商"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "image-presets-value",
+        "text": "Nano Banana 2.1"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "image-platform-value",
+        "text": "Google AI Studio"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "ImageGenSettings"
+    },
+    {
+      "tap": {
+        "id": "image-platform"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-platform-vertex"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-platform-vertex"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-project"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "image-location",
+        "text": "global"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Vertex"
+    },
+    {
+      "tap": {
+        "id": "image-presets"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-presets-4"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-presets-4"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-model",
+        "text": "gemini-2.5-flash-image"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-platform"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-platform-studio"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-platform-studio"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-resolution-fixed"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-provider"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-provider-openai_compatible"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-provider-openai_compatible"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-model",
+        "text": "gpt-image-2.6-flare"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "image-resolution-value",
+        "text": "标准画质（自动）"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-resolution"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-resolution-2K"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-resolution-2K"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-resolution-value",
+        "text": "高清画质（High）"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "OpenAiQuality"
+    },
+    {
+      "tap": {
+        "id": "image-provider"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-provider-doubao"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-provider-doubao"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-model",
+        "text": "doubao-seedream-5-5-261028"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "image-link-value",
+        "text": "独立填写 API Key"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-presets"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-presets-3"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-presets-3"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-model",
+        "text": "doubao-seedream-5-0-lite-260128"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "image-resolution-value",
+        "text": "2K 高清"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-provider"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-provider-qwen"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-provider-qwen"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-region"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-region"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-region-singapore"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-region-singapore"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-region-value",
+        "text": "新加坡（国际站）"
+      },
+      "timeout": 20
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.42
+      },
+      "settle": 1.3,
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "image-watermark"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "image-extend"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "image-watermark"
+      },
+      "settle": 1.4
+    },
+    {
+      "tap": {
+        "id": "image-extend"
+      },
+      "settle": 1.4
+    },
+    {
+      "screenshot": "RegionWatermark"
+    },
+    {
+      "tap": {
+        "id": "image-test"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "请先填写 API Key 或关联已配置 Key 的服务商后再试画"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "MissingTrialKey"
+    },
+    {
+      "tap": {
+        "id": "image-save"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "配置已保存"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-image_gen_settings_title"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-image_gen_settings_title"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "image-provider-value",
+        "text": "千问（百炼 Qwen-Image）"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "image-region-value",
+        "text": "新加坡（国际站）"
+      },
+      "timeout": 20
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.42
+      },
+      "settle": 1.3,
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "true"
+        },
+        "within": {
+          "id": "image-watermark"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "false"
+        },
+        "within": {
+          "id": "image-extend"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "ReopenedImageOptions"
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320
+  }
+}

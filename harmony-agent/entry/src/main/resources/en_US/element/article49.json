@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "longimage39_gallery_cancel",
+      "value": "Cancel save"
+    },
+    {
+      "name": "longimage39_gallery_cleanup_incomplete",
+      "value": "Some newly created gallery entries could not be removed. Check your gallery."
+    }
+  ]
+}

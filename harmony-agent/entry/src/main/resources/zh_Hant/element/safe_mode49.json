@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "safe_mode_privacy",
+      "value": "當機記錄只存在這支手機上，不會上傳。需要求助時，可以在「本機診斷」頁「匯出執行診斷」，再自己傳給開發者。"
+    },
+    {
+      "name": "safe_mode_resume_failed",
+      "value": "暫時無法恢復，請再試一次。"
+    }
+  ]
+}

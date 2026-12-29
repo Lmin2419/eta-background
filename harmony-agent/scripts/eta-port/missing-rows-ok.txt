@@ -179,3 +179,20 @@ mcp_tier_credentials_summary 安全限制，不实现向外部客户端提取短
 mcp_tier_system_modify_summary 全局设置、冻结应用等需要系统权限，且属手机操作。
 mcp_tier_terminal_summary 安卓 Shell 与任意路径读写不适用于鸿蒙普通应用的沙箱。
 mcp_tier_web_summary tests/eta/mcpServerToolPolicy.test.ts 对 web_search、web_fetch、browser_use 等逐项要求 private，保留聊天内工具。
+# McpOAuthControls.kt — 鸿蒙走原生公共客户端 PKCE。mcpOAuthMetadata 测试要求拒绝需要机密客户端的服务，不收集或持久化 Client Secret。
+mcp_oauth_client_secret_optional
+
+# LocalNetworkPermissionUi.kt · Android 37 的单独局域网权限。
+permission_local_network_title 安卓 LocalNetworkPermission.kt:16 在无此权限的系统返回 NOT_REQUIRED，界面隐藏该项。鸿蒙 SDK 26 套接字使用已声明的 ohos.permission.INTERNET。
+permission_local_network_summary 鸿蒙 HTTP 和 Socket API 无 Android ACCESS_LOCAL_NETWORK 授权入口，不宣称终端或其他应用访问能力。
+state_ui_go_to_settings_1f2998 本处仅用于跳转 Android 附近设备设置。鸿蒙没有对应局域网授权设置。
+state_ui_to_authorize_762ec4 鸿蒙无 ACCESS_LOCAL_NETWORK 对应用户授权 API，不请求无关的设备发现或位置权限。
+permission_local_network_denied 鸿蒙不请求 Android 37 的 ACCESS_LOCAL_NETWORK，故不会进入该授权拒绝分支。
+permission_local_network_settings_unavailable 对应的 Android 系统权限设置入口在鸿蒙不存在，无法触发该跳转失败提示。
+
+# DeviceCapabilitiesUi.kt · RootAccess 与 Xposed 仅适用于安卓增强服务。
+capability_root_checking 手机操作排除。普通鸿蒙应用不请求 Android Root 或 Xposed 授权。
+capability_root_granted 无 Android RootAccess 和 Xposed 服务，不能报告已授权。
+capability_root_unavailable 不检测 Root。设备能力由鸿蒙应用已有执行端和实际权限状态确定。
+capability_root_timeout 不请求 Root 授权，没有相应的等待和超时分支。
+capability_root_not_granted 无 Root 授权流程，不会把鸿蒙通知、网络或其他普通权限误报为 Root 授权失败。

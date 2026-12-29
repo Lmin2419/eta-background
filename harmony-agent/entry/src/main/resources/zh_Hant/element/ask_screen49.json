@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "ask_capture",
+      "value": "問這張圖"
+    },
+    {
+      "name": "ask_capture_hint",
+      "value": "問這張圖\n可以在設定裡關閉"
+    },
+    {
+      "name": "ask_capture_setting",
+      "value": "截圖後顯示「問這張圖」"
+    },
+    {
+      "name": "ask_capture_detail",
+      "value": "僅在 PANG 前景提示。點選提示後選擇螢幕截圖，不會自動讀取相簿。連續忽略五次後自動停用。"
+    }
+  ]
+}

@@ -67,7 +67,17 @@ export default class EntryAbility extends UIAbility {
   onWindowStageCreate(stage: window.WindowStage): void { RuntimeHealth.windowStarted();void this.prepare(stage); }
   private async prepare(stage: window.WindowStage): Promise<void> {
     await this.startup.load(async () => {
-      if(StartupGuard.blocked)return;
+      if(StartupGuard.blocked){
+        // Keep startup services dormant until the user leaves the recovery screen.
+        StartupGuard.deferWindow(async():Promise<void>=>{
+          const host=FoundationHost.get(this.context);
+          try{await host.appearance.prepare(stage);}
+          catch(_){host.diagnostics.record('app','recovery.appearance','prepare');}
+          try{await host.appearance.afterContent();}
+          catch(_){host.diagnostics.record('app','recovery.appearance','apply');}
+        });
+        return;
+      }
       const started=RuntimeHealth.time();
       const host=FoundationHost.get(this.context);
       RuntimeHealth.step('root',started);

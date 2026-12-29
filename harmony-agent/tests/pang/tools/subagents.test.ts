@@ -24,7 +24,7 @@ async function setup(){
   const s=new Subagents(store);
   assert.equal(connect(s).definitions.length,2);
   await s.save({...childDefaults(),enabled:true,maxSteps:8});
-  return {store,s,bodies,calls,answers,connect,execute:(args:object)=>connect(s).device.execute('subagent',{...args},new RunControl())};
+  return {profiles,store,s,bodies,calls,answers,connect,execute:(args:object)=>connect(s).device.execute('subagent',{...args},new RunControl())};
 }
 test('subagent uses local tools, returns to parent and resumes only in the same chat after restart',async()=>{
   const f=await setup();
@@ -71,4 +71,23 @@ test('F5 Android history begins at a complete user boundary, sessions survive be
     {description:'next',prompt:'long'.repeat(7000),resume:'agent-1'},new RunControl())).ok);
   assert.match(f.bodies.at(-1)!,/Outline/);
   assert.ok(f.bodies.at(-1)!.includes('long'.repeat(7000)));
+});
+
+test('subagent uses the saved model when present, a fork follows its parent, a disabled choice falls back without data loss',async()=>{
+  const f=await setup();
+  const option=await f.profiles.save({id:'',name:'Secondary',baseUrl:'https://secondary.example/v1',
+    model:'alternate',models:['alternate'],streaming:false,screenshots:false,allowInsecureHttp:false},'secondary-key',false);
+  const saved={...childDefaults(),profile:option.id,model:option.model,enabled:true};
+  await f.s.save(saved);
+  assert.equal((await f.execute({...task,name:'first'})).ok,true);
+  assert.equal(JSON.parse(f.bodies.at(-1)!).model,'alternate');
+  assert.equal((await f.execute({...task,name:'second',fork:true})).ok,true);
+  assert.equal(JSON.parse(f.bodies.at(-1)!).model,'example');
+  await f.profiles.save({...option,isEnabled:false},'',false);
+  assert.equal((await f.execute({...task,name:'third'})).ok,true);
+  assert.equal(JSON.parse(f.bodies.at(-1)!).model,'example');
+  assert.deepEqual(f.s.snapshot(),saved);
+  await f.profiles.save({...option,isEnabled:true},'',false);
+  assert.equal((await f.execute({...task,name:'fourth'})).ok,true);
+  assert.equal(JSON.parse(f.bodies.at(-1)!).model,'alternate');
 });

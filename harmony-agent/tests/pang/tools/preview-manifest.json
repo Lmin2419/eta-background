@@ -114,5 +114,21 @@
   {
     "file": "tools49-basic-tier.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools49-host-calls.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools49-oauth-scope.json",
+    "page": "pages/PangMcpSavedPreview"
+  },
+  {
+    "file": "tools49-server-groups.json",
+    "page": "pages/PangMcpSavedPreview"
+  },
+  {
+    "file": "tools49-subagent-model.json",
+    "page": "pages/FoundationPreview"
   }
 ]

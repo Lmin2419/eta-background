@@ -14,11 +14,12 @@ type McpAddField = 'name' | 'url' | 'token';
 @Component
 export struct McpServerAddPage {
   @Provide('etaPreferenceTheme') preferenceTheme: boolean = true;
-  @Prop view: McpUiState = emptyMcpState();
+  @Prop @Watch('detected') view: McpUiState = emptyMcpState();
   owner: FoundationController | undefined = undefined;
   @State private mode: McpAddAuth = 'none';
   @State private expanded: boolean = false;
   @State private clientId: string = '';
+  @State private scope: string = '';
 
   // Publishing the entire navigation state on each onChange can replace
   // the focused native field between key events. Commit one draft on submit.
@@ -30,6 +31,10 @@ export struct McpServerAddPage {
     this.name = this.view.draft.name;
     this.url = this.view.draft.url;
     this.token = this.view.draft.token;
+  }
+
+  private detected():void{
+    if(this.view.notice==='oauth_detected'&&!this.edited&&this.mode==='none')this.mode='oauth';
   }
 
   private update(kind: McpAddField, value: string): void {
@@ -44,7 +49,7 @@ export struct McpServerAddPage {
     this.edited = false;
     this.owner?.mcp?.stageAdd({ name: this.name, url: this.url, token: this.mode === 'bearer' ? this.token : '' });
     if (this.mode === 'oauth') {
-      void this.owner?.mcp?.login(this.clientId);
+      void this.owner?.mcp?.login(this.clientId,this.scope);
     } else {
       void this.owner?.mcp?.add(this.mode);
     }
@@ -104,16 +109,20 @@ export struct McpServerAddPage {
     if (this.mode === 'bearer') {
       this.field($r('app.string.mcp_bearer_token'), 'token')
     } else if (this.mode === 'oauth') {
-      Text(this.view.working ? $r('app.string.mcp_oauth_waiting_browser') : $r('app.string.mcp_oauth_add_hint'))
+      Text(this.view.working ? (this.view.waitingBrowser ? $r('app.string.mcp_oauth_waiting_browser') : $r('app.string.mcp_oauth_discovering')) : $r('app.string.mcp_oauth_add_hint'))
         .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
       EtaArrowPreference({ controlId: 'mcp-add-advanced', title: $r('app.string.mcp_oauth_advanced_options'),
-        summary: $r('app.string.mcp_oauth_client_id_optional'), isEnabled: !this.view.working, holding: this.expanded,
+        summary: $r('app.string.mcp_oauth_advanced_summary'), isEnabled: !this.view.working, holding: this.expanded,
         onAction: () => { this.expanded = !this.expanded; } })
       if (this.expanded) {
         TextInput({ placeholder: $r('app.string.mcp_oauth_client_id_optional'), text: this.clientId })
           .id('mcp-add-client').width('100%').constraintSize({ minHeight: S.Dp56 }).borderRadius(S.Dp16)
           .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary_variant'))
           .enabled(!this.view.working).enableAutoFill(false).onChange((value: string) => { this.clientId = value; })
+        TextInput({ placeholder: $r('app.string.mcp_oauth_scope_optional'), text: this.scope })
+          .id('mcp-add-scope').width('100%').fontSize(F.Body1).borderRadius(S.Dp16)
+          .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary_variant'))
+          .enabled(!this.view.working).enableAutoFill(false).onChange((value:string)=>{this.scope=value;})
       }
     }
   }
@@ -130,10 +139,6 @@ export struct McpServerAddPage {
           this.field($r('app.string.mcp_server_name'), 'name')
           this.field($r('app.string.mcp_server_url'), 'url')
           this.auth()
-          if (this.view.notice && !this.edited) {
-            Text(mcpNotice(this.view.notice, this.view.noticeCount)).id('mcp-add-error').width('100%')
-              .fontSize(F.Body2).fontColor($r('app.color.miuix_error'))
-          }
         }.width('100%').padding({ left: S.Dp16, right: S.Dp16 })
       }.width('100%').flexShrink(1).scrollBar(BarState.Auto)
       Row({ space: S.Dp8 }) {
@@ -147,6 +152,17 @@ export struct McpServerAddPage {
           onAction: () => this.confirm()
         }).layoutWeight(1)
       }.width('100%').padding(S.Dp16)
+      // Keep the action row at the same position when validation or the
+      // connection fails. A longer translated notice scrolls independently.
+      Scroll() {
+        Column() {
+          if (this.view.notice && !this.edited) {
+            Text(mcpNotice(this.view.notice, this.view.noticeCount)).id('mcp-add-error').width('100%')
+              .fontSize(F.Body2).fontColor($r('app.color.miuix_error'))
+          }
+        }.width('100%')
+      }.width('100%').height('48fp').align(Alignment.Top).scrollBar(BarState.Auto)
+        .padding({ left: S.Dp16, right: S.Dp16 })
     }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background'))
   }
 }

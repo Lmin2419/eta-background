@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "mcp_group_local_service",
+      "value": "对外开放"
+    },
+    {
+      "name": "mcp_group_external_servers",
+      "value": "外部服务器"
+    },
+    {
+      "name": "mcp_server_row_summary_reauth",
+      "value": "需要授权"
+    },
+    {
+      "name": "mcp_catalog_mode_hint",
+      "value": "已启用 %1$d 个 MCP 工具，超过 %2$d 个。对话时模型会先按名字查找再调用，所有已启用的工具都能用。"
+    },
+    {
+      "name": "mcp_oauth_detected_hint",
+      "value": "这个服务器要求浏览器授权，已切到「浏览器授权」。点下面的按钮继续。"
+    },
+    {
+      "name": "mcp_oauth_authorized_toast",
+      "value": "授权完成，已同步 %1$d 个工具"
+    },
+    {
+      "name": "mcp_oauth_cleared_toast",
+      "value": "已清除授权"
+    }
+  ]
+}

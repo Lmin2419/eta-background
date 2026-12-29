@@ -1,0 +1,161 @@
+{
+  "name": "shell49-ask-rewrite",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "settle": 1.2,
+      "expectChange": false
+    },
+    {
+      "type": "hello"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "hello"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-preview-add"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "ask-draft"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "ask-draft"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "ask-quotation",
+        "text": "hello"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "ask-quick-3"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "ask-main",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "ask-quick-3"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "within": {
+          "id": "ask-reply"
+        },
+        "contains": "列表第二项"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "替换原文",
+        "within": {
+          "id": "ask-main"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "ask-continue"
+      }
+    },
+    {
+      "screenshot": "AskRewrite"
+    },
+    {
+      "tap": {
+        "id": "ask-main"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "ask-card"
+      }
+    },
+    {
+      "screenshot": "Replaced"
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-preview-add"
+      },
+      "settle": 1.5
+    },
+    {
+      "tap": {
+        "id": "ask-draft"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "ask-quotation",
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "ask-close"
+      },
+      "settle": 1.5
+    },
+    {
+      "expectMissing": {
+        "id": "ask-card"
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-composer",
+        "contains": "这是预览数据"
+      }
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  }
+}

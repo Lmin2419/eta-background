@@ -6,6 +6,7 @@ import { deepSeekAsrKey, speechRoot } from './providerAsr';
 
 export type TtsProvider='qwen'|'doubao'|'gemini'|'minimax'|'mimo'|'deepseek'|'openai';
 export type TtsEngine='system'|TtsProvider;
+export type SpeechRenderer=TtsEngine|'bound';
 // The five profiles required by the first version of the encrypted TTS record.
 export const ttsProviders:TtsProvider[]=['gemini','minimax','mimo','deepseek','openai'];
 export const allTtsProviders:TtsProvider[]=['qwen','doubao',...ttsProviders];
@@ -83,7 +84,7 @@ export function ttsChunks(text:string):string[]{
   }
   return result;
 }
-export interface TtsRequest {url:string; headers:Record<string,string>; body:string; sse:boolean; ndjson?:boolean}
+export interface TtsRequest {chatAudio?:boolean;url:string; headers:Record<string,string>; body:string; sse:boolean; ndjson?:boolean}
 export function ttsRequest(provider:TtsProvider,config:TtsConnection,text:string,requestId='',connectId=''):TtsRequest{
   if(!validTts(provider,config)||!text.trim())throw Error('tts configuration');
   const base=ttsRoot(provider,config),key=config.key,model=ttsModel(provider,config),voice=config.voice.trim(),style=config.style.trim();

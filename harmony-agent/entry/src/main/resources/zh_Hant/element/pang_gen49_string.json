@@ -1,0 +1,316 @@
+{
+  "string": [
+    {
+      "name": "imagegen_action_saving",
+      "value": "儲存中…"
+    },
+    {
+      "name": "imagegen_aspect_ratio_16_9",
+      "value": "16:9 橫螢幕"
+    },
+    {
+      "name": "imagegen_aspect_ratio_1_1",
+      "value": "1:1 正方形"
+    },
+    {
+      "name": "imagegen_aspect_ratio_2_3",
+      "value": "2:3 海報直圖"
+    },
+    {
+      "name": "imagegen_aspect_ratio_3_2",
+      "value": "3:2 相機橫圖"
+    },
+    {
+      "name": "imagegen_aspect_ratio_3_4",
+      "value": "3:4 直圖"
+    },
+    {
+      "name": "imagegen_aspect_ratio_4_3",
+      "value": "4:3 橫圖"
+    },
+    {
+      "name": "imagegen_aspect_ratio_9_16",
+      "value": "9:16 直螢幕"
+    },
+    {
+      "name": "imagegen_aspect_ratio_auto",
+      "value": "自動"
+    },
+    {
+      "name": "imagegen_backend_doubao",
+      "value": "豆包（火山方舟 Seedream）"
+    },
+    {
+      "name": "imagegen_backend_gemini",
+      "value": "Google Gemini（Nano Banana）"
+    },
+    {
+      "name": "imagegen_backend_openai",
+      "value": "OpenAI 及相容介面"
+    },
+    {
+      "name": "imagegen_backend_qwen",
+      "value": "千問（百煉 Qwen-Image）"
+    },
+    {
+      "name": "imagegen_backend_short_doubao",
+      "value": "豆包 Seedream"
+    },
+    {
+      "name": "imagegen_backend_short_gemini",
+      "value": "Gemini"
+    },
+    {
+      "name": "imagegen_backend_short_openai",
+      "value": "OpenAI 相容"
+    },
+    {
+      "name": "imagegen_backend_short_qwen",
+      "value": "千問 Qwen-Image"
+    },
+    {
+      "name": "imagegen_backend_short_siliconflow",
+      "value": "矽基流動"
+    },
+    {
+      "name": "imagegen_backend_short_xai",
+      "value": "xAI Grok"
+    },
+    {
+      "name": "imagegen_backend_siliconflow",
+      "value": "矽基流動（SiliconFlow）"
+    },
+    {
+      "name": "imagegen_backend_xai",
+      "value": "xAI（Grok Imagine）"
+    },
+    {
+      "name": "imagegen_credential_source",
+      "value": "憑據來源"
+    },
+    {
+      "name": "imagegen_default_aspect_ratio",
+      "value": "預設畫面比例"
+    },
+    {
+      "name": "imagegen_default_quality_tier",
+      "value": "預設畫質檔位"
+    },
+    {
+      "name": "imagegen_default_resolution",
+      "value": "預設清晰度"
+    },
+    {
+      "name": "imagegen_deprecation_gpt_image_1",
+      "value": "OpenAI 官方已下線 gpt-image-1，請改用 gpt-image-2.6-flare / gpt-image-2.5-flare 或 gpt-image-1.5"
+    },
+    {
+      "name": "imagegen_doubao_watermark_summary",
+      "value": "預設關閉，開啟後在圖片右下角顯示火山方舟浮水印"
+    },
+    {
+      "name": "imagegen_doubao_watermark_title",
+      "value": "加入 AI 生成浮水印"
+    },
+    {
+      "name": "imagegen_enable_summary",
+      "value": "開啟後任何對話模型都能自動呼叫生圖與改圖工具，生成的圖片直接顯示在聊天串流中"
+    },
+    {
+      "name": "imagegen_error_decrypt_failed",
+      "value": "歷史獨立 API Key 解密失敗，如需獨立設定請重新輸入並儲存"
+    },
+    {
+      "name": "imagegen_error_enable_requires_api_key",
+      "value": "開啟 AI 生圖前，請填寫 API Key 或關聯已設定 Key 的模型供應商"
+    },
+    {
+      "name": "imagegen_error_model_id_empty",
+      "value": "模型 ID 不能為空"
+    },
+    {
+      "name": "imagegen_error_save_failed",
+      "value": "儲存失敗"
+    },
+    {
+      "name": "imagegen_error_test_failed",
+      "value": "試畫失敗：%1$s"
+    },
+    {
+      "name": "imagegen_error_test_requires_api_key",
+      "value": "請先填寫 API Key 或關聯已設定 Key 的供應商後再試畫"
+    },
+    {
+      "name": "imagegen_field_base_url_optional",
+      "value": "介面位址（留空使用官方預設）"
+    },
+    {
+      "name": "imagegen_field_doubao_base_url",
+      "value": "火山方舟 Base URL"
+    },
+    {
+      "name": "imagegen_field_model_or_endpoint_id",
+      "value": "模型 ID 或 Endpoint ID"
+    },
+    {
+      "name": "imagegen_field_openai_base_url",
+      "value": "介面 Base URL（OpenAI 或相容中轉）"
+    },
+    {
+      "name": "imagegen_field_qwen_base_url",
+      "value": "專屬業務空間網域（選填，留空使用所選地域官方網域）"
+    },
+    {
+      "name": "imagegen_field_siliconflow_base_url",
+      "value": "矽基流動 Base URL"
+    },
+    {
+      "name": "imagegen_field_vertex_location_default",
+      "value": "Vertex Location（預設 global）"
+    },
+    {
+      "name": "imagegen_field_vertex_project",
+      "value": "Vertex Project（Express 模式留空）"
+    },
+    {
+      "name": "imagegen_gallery_summary_empty",
+      "value": "暫無本機圖片"
+    },
+    {
+      "name": "imagegen_gallery_summary_one",
+      "value": "%1$d 張 · %2$s"
+    },
+    {
+      "name": "imagegen_gallery_summary_other",
+      "value": "%1$d 張 · %2$s"
+    },
+    {
+      "name": "imagegen_gemini_platform",
+      "value": "接入平台"
+    },
+    {
+      "name": "imagegen_link_auto_match",
+      "value": "自動匹配現有供應商"
+    },
+    {
+      "name": "imagegen_link_provider_no_key",
+      "value": "%1$s（未填 Key）"
+    },
+    {
+      "name": "imagegen_link_standalone",
+      "value": "獨立填寫 API Key"
+    },
+    {
+      "name": "imagegen_linked_provider_footer_with_url",
+      "value": "目前完整複用「%1$s」的 API Key 與連線位址（%2$s）。如需指定其他位址或地域，請將「憑據來源」切換為「獨立填寫 API Key」。"
+    },
+    {
+      "name": "imagegen_loading",
+      "value": "載入中…"
+    },
+    {
+      "name": "imagegen_model_presets",
+      "value": "常用模型預設"
+    },
+    {
+      "name": "imagegen_official_default",
+      "value": "官方預設"
+    },
+    {
+      "name": "imagegen_preset_custom_model",
+      "value": "自訂模型 ID"
+    },
+    {
+      "name": "imagegen_preset_label_kolors",
+      "value": "可圖 Kolors"
+    },
+    {
+      "name": "imagegen_provider_channel",
+      "value": "供應商管道"
+    },
+    {
+      "name": "imagegen_quality_high",
+      "value": "高畫質（High）"
+    },
+    {
+      "name": "imagegen_quality_standard_auto",
+      "value": "標準畫質（自動）"
+    },
+    {
+      "name": "imagegen_qwen_prompt_extend_summary",
+      "value": "開啟後由千問模型自動補充畫面細節（建議開啟）"
+    },
+    {
+      "name": "imagegen_qwen_prompt_extend_title",
+      "value": "提示詞智慧潤飾"
+    },
+    {
+      "name": "imagegen_qwen_region",
+      "value": "百煉地域"
+    },
+    {
+      "name": "imagegen_qwen_region_beijing",
+      "value": "華北2（北京）"
+    },
+    {
+      "name": "imagegen_qwen_region_singapore",
+      "value": "新加坡（國際站）"
+    },
+    {
+      "name": "imagegen_qwen_watermark_title",
+      "value": "加入 Qwen-Image 浮水印"
+    },
+    {
+      "name": "imagegen_resolution_1k",
+      "value": "1K 標準"
+    },
+    {
+      "name": "imagegen_resolution_2k",
+      "value": "2K 高畫質"
+    },
+    {
+      "name": "imagegen_resolution_4k",
+      "value": "4K 超高畫質"
+    },
+    {
+      "name": "imagegen_resolution_fixed_by_model",
+      "value": "%1$s（目前模型固定）"
+    },
+    {
+      "name": "imagegen_section_connection",
+      "value": "連線與模型參數"
+    },
+    {
+      "name": "imagegen_status_saved",
+      "value": "設定已儲存"
+    },
+    {
+      "name": "imagegen_status_saved_enabled",
+      "value": "已儲存並啟用 AI 生圖"
+    },
+    {
+      "name": "imagegen_status_test_success",
+      "value": "試畫成功（%1$d×%2$d）"
+    },
+    {
+      "name": "imagegen_test_preview_desc",
+      "value": "試畫預覽"
+    },
+    {
+      "name": "imagegen_test_preview_title",
+      "value": "試畫成功，點按檢視大圖"
+    },
+    {
+      "name": "imagegen_test_saved_prompt",
+      "value": "連線測試 · 戴藍色圍巾的橘貓"
+    },
+    {
+      "name": "imagegen_toggle_api_key_visibility",
+      "value": "切換 API Key 可見性"
+    },
+    {
+      "name": "pang_imagegen_xai_base_url",
+      "value": "xAI Base URL"
+    }
+  ]
+}

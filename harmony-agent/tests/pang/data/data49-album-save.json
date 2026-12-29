@@ -1,0 +1,198 @@
+{
+  "name": "data49-album-save",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "settle": 1.6,
+      "expectChange": false
+    },
+    {
+      "type": "image report"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "image report"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "a11y": "复制"
+      },
+      "timeout": 20
+    },
+    {
+      "wait": 2
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "id": "pang-select-messages-more"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-select-messages-more"
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "id": "pang-message-selection-bar"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "pang-message-selection-count",
+        "contains": "0"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-selected-long-image-open",
+        "enabled": false
+      }
+    },
+    {
+      "tap": {
+        "text": "image report",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "settle": 1.6,
+      "offset": [
+        -52,
+        0
+      ]
+    },
+    {
+      "waitFor": {
+        "id": "pang-message-selection-count",
+        "contains": "1"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-selected-long-image-open",
+        "enabled": true
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "id": "pang-long-image-native-rendered"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-long-image-native-bitmap"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-long-image-save",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-long-image-share",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "long-image-before-output"
+    },
+    {
+      "tap": {
+        "id": "pang-long-image-save",
+        "enabled": true
+      },
+      "settle": 1,
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "pang-long-image-output-status",
+        "contains": "保存失败，未确认已成功保存"
+      },
+      "timeout": 15,
+      "only": "preview"
+    },
+    {
+      "screenshot": "SaveResult"
+    },
+    {
+      "expect": {
+        "id": "pang-long-image-save",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-long-image-share",
+        "enabled": true
+      }
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pang-message-selection-count",
+        "contains": "1"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-selected-long-image-open",
+        "enabled": true
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pang-long-image-save",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "pang-long-image-output-status"
+      }
+    }
+  ]
+}

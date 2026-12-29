@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "chat_image_remote_failed",
+      "value": "Couldn't load this image from the computer. Check the connection and try again."
+    },
+    {
+      "name": "image_hide_controls",
+      "value": "Hide Controls"
+    },
+    {
+      "name": "image_show_controls",
+      "value": "Show Controls"
+    },
+    {
+      "name": "ui_misc_continue_editing",
+      "value": "Continue editing"
+    },
+    {
+      "name": "ui_misc_image_saved_gallery",
+      "value": "Saved to Gallery"
+    },
+    {
+      "name": "ui_misc_save_failed_retry",
+      "value": "Save failed. Please try again"
+    },
+    {
+      "name": "ui_misc_saving",
+      "value": "Saving…"
+    }
+  ]
+}

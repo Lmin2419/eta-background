@@ -1,0 +1,175 @@
+{
+  "name": "media49-browser-companion-in-app",
+  "page": "pages/FoundationPreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-chat-browser"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-browser-companion"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-address"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-companion-control",
+        "text": "接管"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-fullscreen",
+        "a11y": "全屏打开浏览器"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-close",
+        "a11y": "隐藏浏览器预览"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Companion"
+    },
+    {
+      "tap": {
+        "id": "browser-companion-control"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-companion-status",
+        "text": "你正在接管浏览器"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-companion-control",
+        "text": "交还 PANG"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "Controlled"
+    },
+    {
+      "tap": {
+        "id": "browser-companion-control"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-companion-control",
+        "text": "接管"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "browser-viewport-quick"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-viewport-quick",
+        "a11y": "移动版视图"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "browser-fullscreen"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-stage-exit"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "tap": {
+        "id": "browser-stage-exit"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "browser-viewport-quick",
+        "a11y": "移动版视图"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "browser-viewport-quick"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "browser-viewport-quick",
+        "a11y": "桌面版视图"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "browser-close"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "pang-browser-companion"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    }
+  ],
+  "screen": {
+    "width": 2560,
+    "height": 1600,
+    "density": 320
+  }
+}

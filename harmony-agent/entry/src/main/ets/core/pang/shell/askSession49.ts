@@ -1,0 +1,104 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/ask/AskSession.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { RunControl } from '../../types';
+import { IncomingShare } from './incomingShare';
+
+export interface AskEdit { chat:string; original:string; start:number; end:number }
+export interface AskInput { selection:string; share?:IncomingShare; self?:string; unreadable?:boolean; edit?:AskEdit }
+export interface Asked { command:string; body:string }
+export interface AskReply extends Asked { busy:boolean; failed:boolean; replace:boolean }
+export interface AskState {
+  serial:number; selection:string; files:number; unreadable:boolean; reply?:AskReply; opening:boolean; openError:boolean;
+}
+export interface AskRequest {
+  prompt:string; policy:string; control:RunControl; delta:(value:string)=>void;
+}
+export interface AskPorts {
+  complete:(request:AskRequest)=>Promise<string>;
+  open:(input:AskInput,question:string,turns:Asked[])=>Promise<boolean>;
+  replace:(edit:AskEdit,body:string)=>Promise<boolean>;
+  changed:()=>void;
+}
+
+// AskSession.kt deliberately budgets only the short answer and prompt. The
+// transcript kept for Continue Chat includes the full ordered successful turns.
+const answerLimit=24000, earlierTurns=4, earlierText=4000;
+export function askPrompt(command:string,selection:string,previous:Asked[]):string{
+  const earlier=previous.slice(-earlierTurns).map(t=>({asked:t.command,answered:t.body.slice(0,earlierText)}));
+  return command+'\n'+JSON.stringify(earlier.length?{quotation:selection,earlier}:{quotation:selection});
+}
+function complete(reply:AskReply|undefined):boolean{
+  return !!reply&&!reply.busy&&!reply.failed&&!!reply.body.trim();
+}
+
+export class AskSession49 {
+  private serial=0;
+  private pending:AskInput[]=[];
+  private input?:AskInput;
+  private earlier:Asked[]=[];
+  private run?:RunControl;
+  private reply?:AskReply;
+  private opening=false;
+  private openError=false;
+  constructor(private ports:AskPorts){}
+  present(input:AskInput):void{
+    if(this.input){this.pending.push(input);return;}
+    this.serial++;this.input=input;
+    this.ports.changed();
+  }
+  snapshot():AskState|undefined{
+    const input=this.input;
+    if(!input)return;
+    return {serial:this.serial,selection:input.selection,files:input.share?.files.length??0,unreadable:!!input.unreadable,
+      reply:this.reply?{...this.reply}:undefined,opening:this.opening,openError:this.openError};
+  }
+  close():boolean{
+    if(!this.input)return false;
+    if(this.opening)return true;
+    const active=this.run;
+    this.run=undefined;this.reply=undefined;this.earlier=[];this.openError=false;
+    this.serial++;this.input=this.pending.shift();
+    active?.stop();this.ports.changed();return true;
+  }
+  async submit(command:string,rewrite:boolean,policy:string):Promise<void>{
+    const input=this.input, prior=this.reply;
+    command=command.trim();
+    if(!input||input.unreadable||!input.selection||input.share?.files.length||!command||this.run||this.opening)return;
+    if(prior&&complete(prior))this.earlier.push({command:prior.command,body:prior.body});
+    const control=this.run=new RunControl();
+    const reply=this.reply={command,body:'',busy:true,failed:false,replace:false} as AskReply;
+    this.openError=false;this.ports.changed();
+    try{
+      if(!policy.trim())throw Error('Missing quotation policy');
+      const answer=await this.ports.complete({prompt:askPrompt(command,input.selection,this.earlier),policy,control,delta:value=>{
+        if(this.run!==control||control.cancelled||reply.body.length>=answerLimit)return;
+        reply.body+=value.slice(0,answerLimit-reply.body.length);
+        this.ports.changed();
+      }});
+      if(this.run!==control)return;
+      const result=answer.slice(0,answerLimit).replace(/[\uD800-\uDBFF]$/,'');
+      reply.failed=!result.trim();
+      if(!reply.failed)reply.body=result;
+      reply.replace=!!input.edit&&rewrite&&!reply.failed&&answer===result;
+    }catch(_){
+      if(this.run===control)reply.failed=true;
+    }finally{
+      if(this.run===control){this.run=undefined;reply.busy=false;this.ports.changed();}
+    }
+  }
+  async prepare(question:string,replace=false):Promise<boolean>{
+    const input=this.input,r=this.reply;
+    if(!input||input.unreadable||this.opening||this.run)return false;
+    if(replace&&(!input.edit||!r?.replace||!complete(r)||(question.trim()&&question.trim()!==r.command)))return false;
+    this.openError=false;this.opening=true;this.ports.changed();
+    let ok=false;
+    try{
+      const transcript=r&&complete(r)?[...this.earlier,{command:r.command,body:r.body}]:[];
+      ok=replace?await this.ports.replace(input.edit!,r!.body):await this.ports.open(input,question.trim(),transcript);
+    }catch(_){ok=false;}
+    this.opening=false;
+    if(ok)this.close();
+    else{this.openError=true;this.ports.changed();}
+    return ok;
+  }
+}

@@ -54,5 +54,41 @@
   {
     "file": "media49-probe-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-bound-in-app.json",
+    "page": "pages/PangBoundSpeechPreview"
+  },
+  {
+    "file": "media49-image-options-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-generated-in-app.json",
+    "page": "pages/PangGeneratedPreview"
+  },
+  {
+    "file": "media49-gallery-in-app.json",
+    "page": "pages/PangGeneratedPreview"
+  },
+  {
+    "file": "media49-browser-stage-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-browser-dock-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-browser-address-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-browser-companion-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-browser-receipts-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

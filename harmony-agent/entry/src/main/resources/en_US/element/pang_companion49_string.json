@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "browser_stage_dismiss",
+      "value": "Hide browser preview"
+    },
+    {
+      "name": "browser_stage_fullscreen",
+      "value": "Open full browser"
+    }
+  ]
+}

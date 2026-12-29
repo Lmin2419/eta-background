@@ -6,7 +6,7 @@ import { validateMcpEndpoint } from './mcpHttpClient';
 
 export const oauthRedirect='harmonyagent://assistant/mcp/oauth';
 export interface OAuthGrant {
-  resource:string;issuer:string;tokenUrl:string;clientId:string;access:string;refresh:string;expiresAt:number;
+  resource:string;issuer:string;tokenUrl:string;clientId:string;access:string;refresh:string;expiresAt:number;scope?:string;
 }
 export interface OAuthPort {
   random():string;
@@ -18,6 +18,12 @@ function invalid():never{throw Error('MCP_OAUTH_FAILED');}
 function field(value:unknown):string{
   if(typeof value!=='string'||!value.trim()||/[\r\n\0]/.test(value))invalid();
   return value.trim();
+}
+// RFC 6749 §3.3. Keep scope order and reject control characters rather than
+// changing the permission requested by the user.
+function normalizeScope(value:unknown):string{
+  if(typeof value!=='string'||/[^\x20\x21\x23-\x5b\x5d-\x7e]/.test(value))invalid();
+  return Array.from(new Set(value.split(' ').filter(Boolean))).join(' ');
 }
 function secure(value:unknown):string{
   const url=field(value);
@@ -66,7 +72,11 @@ export class McpOAuthClient {
     if(field(result.token_type).toLowerCase()!=='bearer')invalid();
     const lifetime=result.expires_in===undefined?0:Number(result.expires_in);
     if(!Number.isFinite(lifetime)||lifetime<0)invalid();
-    return {...grant,access:field(result.access_token),refresh:result.refresh_token===undefined?grant.refresh:field(result.refresh_token),
+    const scope=result.scope===undefined?grant.scope:normalizeScope(result.scope);
+    const access=field(result.access_token);
+    const refresh=result.refresh_token===undefined?grant.refresh:field(result.refresh_token);
+    if(scope&&(scope.includes(access)||(refresh&&scope.includes(refresh))))invalid();
+    return {...grant,scope,access,refresh,
       expiresAt:result.expires_in===undefined?0:this.now()+lifetime*1000};
   }
   async renew(grant:OAuthGrant):Promise<OAuthGrant>{
@@ -74,7 +84,7 @@ export class McpOAuthClient {
     if(!grant.refresh){if(grant.expiresAt>this.now())return grant;invalid();}
     return this.exchange(grant,{grant_type:'refresh_token',refresh_token:grant.refresh});
   }
-  async authorize(url:string,configuredId=''):Promise<OAuthGrant>{
+  async authorize(url:string,configuredId='',requestedScope='',waiting?:()=>void):Promise<OAuthGrant>{
     this.cancel();
     const generation=this.generation,check=()=>{if(generation!==this.generation)invalid();};
     const resource=secure(url).split('?')[0],where=parts(resource);
@@ -112,8 +122,10 @@ export class McpOAuthClient {
     check();
     const args:Record<string,string>={response_type:'code',client_id:clientId,redirect_uri:oauthRedirect,state,resource,
       code_challenge:challenge,code_challenge_method:'S256'};
+    const scope=normalizeScope(requestedScope);
     const scopes=protectedMeta?.scopes_supported;
-    if(Array.isArray(scopes)&&scopes.length)args.scope=scopes.map(field).join(' ');
+    if(scope)args.scope=scope;
+    else if(Array.isArray(scopes)&&scopes.length)args.scope=normalizeScope(scopes.map(field).join(' '));
     const link=auth+(auth.includes('?')?'&':'?')+params(args);
     let timer:ReturnType<typeof setTimeout>|undefined;
     try{
@@ -121,11 +133,13 @@ export class McpOAuthClient {
         const fail=()=>reject(Error('MCP_OAUTH_CANCELLED'));
         this.waiting={resolve,reject:fail};
         timer=setTimeout(fail,300000);
+        waiting?.();
+        if(!this.waiting)return;
         void this.io.open(link).catch(fail);
       });
       check();
       const code=callback(uri,state,issuer,issuerSupport===true);
-      const result=await this.exchange({resource,issuer,tokenUrl,clientId,access:'',refresh:'',expiresAt:0},
+      const result=await this.exchange({resource,issuer,tokenUrl,clientId,access:'',refresh:'',expiresAt:0,scope:args.scope},
         {grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:oauthRedirect});
       check();return result;
     }finally{clearTimeout(timer);if(this.generation===generation)this.waiting=undefined;}

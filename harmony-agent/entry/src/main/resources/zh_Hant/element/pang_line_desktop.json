@@ -153,6 +153,10 @@
       "value": "桌面會話暫只支援圖片附件"
     },
     {
+      "name": "desktop_background_command",
+      "value": "在背景執行"
+    },
+    {
       "name": "desktop_branch_files_not_resent",
       "value": "附帶的檔案沒有重發，需要的話在新分支裡重新加入。"
     },
@@ -167,6 +171,78 @@
     {
       "name": "desktop_cache_hit",
       "value": "快取命中 %1$d%%"
+    },
+    {
+      "name": "desktop_card_dismiss",
+      "value": "暫不需要"
+    },
+    {
+      "name": "desktop_card_enable",
+      "value": "啟用"
+    },
+    {
+      "name": "desktop_card_enable_confirm_body",
+      "value": "啟用後，「%1$s」在電腦上的所有會話裡都能用。"
+    },
+    {
+      "name": "desktop_card_enable_confirm_title",
+      "value": "在電腦上啟用這個外掛？"
+    },
+    {
+      "name": "desktop_card_failed",
+      "value": "操作沒成功"
+    },
+    {
+      "name": "desktop_card_on_computer",
+      "value": "請到電腦上繼續"
+    },
+    {
+      "name": "desktop_card_phase_cancelled",
+      "value": "已取消"
+    },
+    {
+      "name": "desktop_card_phase_created",
+      "value": "已建立"
+    },
+    {
+      "name": "desktop_card_phase_creating",
+      "value": "正在建立…"
+    },
+    {
+      "name": "desktop_card_phase_dismissed",
+      "value": "已忽略"
+    },
+    {
+      "name": "desktop_card_phase_enabled",
+      "value": "已啟用"
+    },
+    {
+      "name": "desktop_card_phase_failed",
+      "value": "沒成功，可以重試"
+    },
+    {
+      "name": "desktop_card_phase_removed",
+      "value": "已移除"
+    },
+    {
+      "name": "desktop_card_phase_restart",
+      "value": "已儲存，重新啟動 DSH 後生效"
+    },
+    {
+      "name": "desktop_card_phase_unconfirmed",
+      "value": "無法確認結果，可以重試"
+    },
+    {
+      "name": "desktop_card_refused",
+      "value": "沒有執行：%1$s"
+    },
+    {
+      "name": "desktop_card_retry",
+      "value": "重試啟用"
+    },
+    {
+      "name": "desktop_card_working",
+      "value": "正在處理…"
     },
     {
       "name": "desktop_cert_pin",
@@ -187,6 +263,10 @@
     {
       "name": "desktop_changes_fallback",
       "value": "電腦上已沒有這一輪的完整對比，下面是檔案工具改動的部分。"
+    },
+    {
+      "name": "desktop_changes_loading",
+      "value": "正在讀取改動…"
     },
     {
       "name": "desktop_changes_more",
@@ -261,6 +341,10 @@
       "value": "%1$s / %2$s（%3$d%%）"
     },
     {
+      "name": "desktop_created_lines",
+      "value": "新建檔案 · %1$d 行"
+    },
+    {
       "name": "desktop_diag_dsh",
       "value": "DSH %1$s"
     },
@@ -287,6 +371,10 @@
     {
       "name": "desktop_diag_tunnel",
       "value": "通道：%1$s"
+    },
+    {
+      "name": "desktop_diff_more",
+      "value": "還有 %1$d 行"
     },
     {
       "name": "desktop_diff_truncated",
@@ -1355,6 +1443,10 @@
     {
       "name": "desktop_setup_note",
       "value": "先在電腦上安裝 dsh-bridge 外掛，再用 frp 把 127.0.0.1:7788 映射到伺服器並設定好 HTTPS，詳見倉庫裡的 deploy/README.md。"
+    },
+    {
+      "name": "desktop_sources_title",
+      "value": "來源"
     },
     {
       "name": "desktop_speed_tools",

@@ -1,6 +1,7 @@
 import { image } from '@kit.ImageKit';
 import { util } from '@kit.ArkTS';
 import { webview } from '@kit.ArkWeb';
+import { BrowserReceiptHistory } from '../core/eta/browser/browserStrip';
 import { BrowserPort, BrowserTools } from '../core/browser';
 import { BrowserPanels, captureVisiblePage, uniformBlank } from '../core/eta/browser/browserPanelState';
 
@@ -10,6 +11,19 @@ export class BrowserHost implements BrowserPort {
   controller:webview.WebviewController=new webview.WebviewController();
   constructor(){try{webview.WebviewController.enableWholeWebPageDrawing();}catch(_){}}
   attached=false;
+  private paused=false;
+  onAgentUse?:()=>void;
+  setPaused(value:boolean):void{
+    if(this.paused===value)return;
+    if(value)this.receipts.protect();
+    this.paused=value;this.invalidate();
+  }
+  frameReady():boolean{return this.attached&&this.visible()&&BrowserHost.panels.owns(this,this.owner);}
+  private agentOperation():void{
+    if(!this.ready())return;
+    this.onAgentUse?.();
+  }
+  readonly receipts:BrowserReceiptHistory=new BrowserReceiptHistory();
   owner='';
   tools:BrowserTools=new BrowserTools(this);
   private revision=0;
@@ -24,23 +38,23 @@ export class BrowserHost implements BrowserPort {
     this.width=x;this.height=y;this.invalidate();
   }
   activate(id:string,onDetach?:()=>void):void{
-    this.owner=id;this.visible=()=>true;
+    this.receipts.clear();this.owner=id;this.paused=false;this.visible=()=>true;
     BrowserHost.panels.attach(this,id,()=>{this.invalidate();onDetach?.();});
   }
-  ready():boolean{return this.attached&&this.visible()&&BrowserHost.panels.owns(this,this.owner);}
+  ready():boolean{return !this.paused&&this.frameReady();}
   release(id:string):void{
     BrowserHost.panels.release(this,id);
-    if(this.owner===id){this.attached=false;this.owner='';this.visible=()=>false;}
+    if(this.owner===id){this.receipts.clear();this.attached=false;this.owner='';this.visible=()=>false;}
   }
   invalidate():void{this.revision++;this.tools.invalidate();}
   async navigate(url:string):Promise<void>{
     if(!this.ready())throw new Error('浏览器已关闭');
-    this.invalidate();
+    this.agentOperation();this.invalidate();
     try{this.controller.loadUrl(url);}
     catch(_){throw new Error('BROWSER_NAVIGATION_FAILED');}
   }
   async snapshot():Promise<string>{
-    const expected=this.revision;
+    this.agentOperation();const expected=this.revision;
     return captureVisiblePage(()=>this.capture(),()=>this.ready()&&this.revision===expected);
   }
   private async releasePixel(pixel?:image.PixelMap):Promise<void>{
@@ -82,7 +96,7 @@ export class BrowserHost implements BrowserPort {
   }
   async script(code:string):Promise<string>{
     if(!this.ready())throw new Error('浏览器不可用');
-    const revision=this.revision;
+    this.agentOperation();const revision=this.revision;
     let result:string;
     try{result=await this.controller.runJavaScript(code);}
     catch(_){

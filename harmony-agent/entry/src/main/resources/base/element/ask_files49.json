@@ -1,0 +1,13 @@
+{
+  "plural": [
+    {
+      "name": "ask_files",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%1$d 个分享项目，进入会话后核对"
+        }
+      ]
+    }
+  ]
+}

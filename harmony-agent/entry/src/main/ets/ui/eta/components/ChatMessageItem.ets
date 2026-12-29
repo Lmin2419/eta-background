@@ -1,10 +1,12 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatMessageItem.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { Revisions } from '../../../core/pang/data/artifactHistory49';
+import { MessageSourcesPill } from '../../pang/chat/MessageSourcesSheet';
 import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
 import { capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { TaskCompletionCard } from '../../pang/tasks/TaskCompletionCard';
 import { FoundationController } from '../../../core/foundation/controller';
+import { CitationSource } from '../../../core/pang/chat/messageSources';
 import { CitationHost,CitationPreview,resolveDocumentCitation } from '../../../core/pang/media/documentCitation';
 import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
 import { AgentChatMessageUi, UserMessageUi, AgentMessageUi, ThinkingMessageUi, SystemNoticeMessageUi, userMessage } from '../../../core/eta/model/conversation';
@@ -51,13 +53,21 @@ export struct ChatMessageItem {
   @Prop revisions:Revisions|undefined=undefined;
   controller:FoundationController|undefined=undefined;
   @Prop replyPage:ReplyPage|undefined=undefined;
-  @Prop message:AgentChatMessageUi=userMessage('','');
-  @Prop selection:ChatSelectionRow={active:false,selectable:false,selected:false,pageToken:0,session:0,conversationId:''};
+  @Prop @Watch('synchronizeSources') message:AgentChatMessageUi=userMessage('','');
+  @Prop @Watch('synchronizeSources') selection:ChatSelectionRow={active:false,selectable:false,selected:false,pageToken:0,session:0,conversationId:''};
   @Prop actionsEnabled:boolean=true;
   @Prop showTurnStats:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
   @State private citation:CitationPreview|undefined=undefined;
+  @Provide('pangAnswerSources') private answerSources:CitationSource[]=[];
+  private synchronizeSources():void {
+    const sources=this.message.kind==='assistant'&&!this.message.isStreaming&&!this.selection.active?this.message.sources:undefined;
+    if(!this.answerSources.length&&!sources?.length)return;
+    if(sources&&this.answerSources.length===sources.length&&sources.every((source:CitationSource,index:number)=>
+      this.answerSources[index].url===source.url&&this.answerSources[index].title===source.title))return;
+    this.answerSources=sources||[];
+  }
   @Provide('pangCitationHost') private citations:CitationHost={open:(link:string):void=>this.openCitation(link)};
   private openCitation(link:string):void{
     if(this.selection.active||this.message.kind!=='assistant'||this.message.isStreaming||this.citation)return;
@@ -82,6 +92,7 @@ export struct ChatMessageItem {
   private menuText:string='';
   private tappedSelection:ChatSelectionRow|null=null;
   aboutToAppear():void {
+    this.synchronizeSources();
     if(this.replyPage&&!this.replyPage.prefix&&this.message.kind==='assistant'&&!this.message.isStreaming){
       const state=this.store?.get(this.message.id).state;
       this.revealed=!!state?.snapshot?.completedDocumentFor(this.message.content)&&state.revealCoordinator.drained;
@@ -318,7 +329,7 @@ export struct ChatMessageItem {
           transition:TransitionEffect.opacity(0).animation({duration:PangMotion.Micro,curve:Curve.EaseOut}),
           onDisappear:()=>this.finishMenu(),onWillAppear:()=>{this.captureSelectionMenu();EtaHaptics.perform(EtaHaptic.LongPress);}})
       }.width('100%').justifyContent(FlexAlign.End)
-      if(this.controller?.ports.images){GeneratedStrip({controller:this.controller,messageId:this.message.id})}
+      if(this.controller?.ports.images){GeneratedStrip({controller:this.controller,messageId:this.message.id,statuses:(this.message as UserMessageUi).generated||[]})}
     }else if(this.message.kind==='assistant'){
       Column(){
         if(this.replyPage?.prefix){
@@ -339,6 +350,9 @@ export struct ChatMessageItem {
           onDismiss:()=>{this.citation=undefined;}})
       }
       if(!this.replyPage?.prefix&&this.revealed&&!(this.message as AgentMessageUi).isStreaming){
+        if((this.message as AgentMessageUi).sources?.length){
+          MessageSourcesPill({sources:(this.message as AgentMessageUi).sources||[]})
+        }
         if(this.showTurnStats&&this.message.kind==='assistant'&&!this.message.isStreaming&&this.message.performance){
           TurnStatsLine({stats:this.message.performance,interactive:!this.selection.active&&this.actionsEnabled})
         }else if(this.timing()){

@@ -1,3 +1,4 @@
+import { BoundConnection,BoundOutput,SpeechBinding,bindSpeech,boundOutput,boundTranscript,copyBinding,validBindings } from './boundSpeech';
 import { RealtimeEngine,QwenAsrConfig,DoubaoAsrConfig,realtime,qwenEndpoint,readyStream,validRealtimeFields,flashModel,fileModel } from './realtimeAsr';
 import { TtsConnection, TtsConnections, TtsProvider, ttsDefaults, allTtsProviders, ttsProviders, activeTts, validTts } from './providerTts';
 // Adapted from agent/voice/{FileSpeechRecognition,OssSpeechSigner,SpeechOssUpload}.kt @ bc97071.
@@ -7,7 +8,7 @@ import { utf8Size } from '../eta/searchSuggestionsBudget';
 import { ProfileRepository, SecretStorage } from '../profiles';
 import { ConversationStorage } from '../conversations';
 
-export type SpeechEngine='system'|'flash'|'file'|AsrProvider|RealtimeEngine;
+export type SpeechEngine='system'|'bound'|'flash'|'file'|AsrProvider|RealtimeEngine;
 export interface OssConfig {
   region:string;
   endpoint:string;
@@ -25,6 +26,8 @@ export interface CloudAccount {
   qwenAsr?:QwenAsrConfig;
   doubaoAsr?:DoubaoAsrConfig;
   silenceMs?:number;
+  asrBinding?:SpeechBinding;
+  ttsBinding?:SpeechBinding;
 }
 export const emptyCloud=():CloudAccount=>({international:false,key:'',oss:{region:'cn-beijing',
   endpoint:'https://oss-cn-beijing.aliyuncs.com',bucket:'',prefix:'eta-speech/',accessId:'',accessSecret:''}});
@@ -36,6 +39,7 @@ export function validOss(oss:OssConfig):boolean{
     /^[A-Za-z0-9_-]+$/.test(oss.accessId)&&validHeader(oss.accessSecret);
 }
 export function cloudReady(engine:SpeechEngine,account:CloudAccount):boolean{
+  if(engine==='bound')return !!account?.asrBinding&&validBindings(account);
   if(realtime(engine))return !!account&&readyStream(engine,account);
   if(isProviderEngine(engine))return !!account?.asr&&validConnection(engine,account.asr[engine]);
   return engine==='system'||!!account&&validRealtimeFields(account)&&typeof account.international==='boolean'&&validHeader(account.key)&&(engine==='flash'||engine==='file'&&validOss(account.oss));
@@ -90,8 +94,16 @@ export class CloudSpeechStore {
     if(remove)await this.secrets.remove(name);
     return data;
   }
+  async boundInput(account:CloudAccount):Promise<BoundConnection>{
+    return bindSpeech(this.profiles,account.asrBinding,false);
+  }
+  async boundSpeaker(binding?:SpeechBinding):Promise<BoundOutput>{
+    const account=await this.read();
+    return boundOutput(await bindSpeech(this.profiles,binding||account.ttsBinding,true),account);
+  }
   async effective(engine:SpeechEngine,account?:CloudAccount):Promise<CloudAccount>{
     const saved=account||await this.read();
+    if(engine==='bound')await this.boundInput(saved);
     if(!isProviderEngine(engine))return saved;
     const asr=saved.asr||asrDefaults();
     const result=await activeConnection(engine,asr[engine],this.profiles);
@@ -115,7 +127,7 @@ export class CloudSpeechStore {
     let account:CloudAccount;
     try{account=JSON.parse(await this.readAsset(name)) as CloudAccount;}
     catch(_){throw Error('speech credentials');}
-    if(!account||!validRealtimeFields(account)||typeof account.key!=='string'||typeof account.international!=='boolean'||!account.oss)throw Error('speech credentials');
+    if(!account||!validBindings(account)||!validRealtimeFields(account)||typeof account.key!=='string'||typeof account.international!=='boolean'||!account.oss)throw Error('speech credentials');
     if(account.asr&&(!validConnection('mimo',account.asr.mimo,false)||!validConnection('deepseek',account.asr.deepseek,false)||
       !validConnection('openai',account.asr.openai,false)))throw Error('speech credentials');
     // Old vault records lack both additions. Never repair partially missing
@@ -148,11 +160,12 @@ export class CloudSpeechStore {
     return next;
   }
   save(change:Partial<CloudAccount>):Promise<void>{
-    const patch={...change,...(change.qwenAsr?{qwenAsr:{...change.qwenAsr}}:{}),
+    const patch={...change,...(change.asrBinding?{asrBinding:copyBinding(change.asrBinding)}:{}),
+      ...(change.ttsBinding?{ttsBinding:copyBinding(change.ttsBinding)}:{}),...(change.qwenAsr?{qwenAsr:{...change.qwenAsr}}:{}),
       ...(change.doubaoAsr?{doubaoAsr:{...change.doubaoAsr}}:{}),...(change.tts?{tts:JSON.parse(JSON.stringify(change.tts)) as TtsConnections}:{}),...(change.asr?{asr:JSON.parse(JSON.stringify(change.asr)) as AsrConnections}:{}),...(change.oss?{oss:{...change.oss}}:{})};
     const next=this.tail.then(async()=>{
       const old=await this.alias(),account={...await this.read(),...patch};
-      if(!validRealtimeFields(account)||(account.key&&!validHeader(account.key))||typeof account.international!=='boolean'||patch.oss&&!validOss(patch.oss))throw Error('speech credentials');
+      if(!validBindings(account)||!validRealtimeFields(account)||(account.key&&!validHeader(account.key))||typeof account.international!=='boolean'||patch.oss&&!validOss(patch.oss))throw Error('speech credentials');
       if(account.asr&&(!validConnection('mimo',account.asr.mimo,false)||!validConnection('deepseek',account.asr.deepseek,false)||
         !validConnection('openai',account.asr.openai,false)))throw Error('speech credentials');
       if(account.tts&&allTtsProviders.some(provider=>!validTts(provider,account.tts![provider],false)))throw Error('speech credentials');
@@ -237,7 +250,7 @@ export class CloudSpeech {
       for(const row of (await this.pending()).filter(r=>r.account===owner).slice(0,20))await this.cleanup(http,oss,row,true);
     }finally{this.working=false;}
   }
-  async transcribe(engine:SpeechEngine,account:CloudAccount,pcm:Uint8Array,http:SpeechHttp,alive:()=>boolean):Promise<string>{
+  async transcribe(engine:SpeechEngine,account:CloudAccount,pcm:Uint8Array,http:SpeechHttp,alive:()=>boolean,bound?:BoundConnection):Promise<string>{
     if(this.working||engine==='system'||realtime(engine)||!cloudReady(engine,account)||!alive())throw Error('speech configuration');
     this.working=true;
     const check=()=>{if(!alive())throw Error('speech cancelled');};
@@ -245,6 +258,13 @@ export class CloudSpeech {
     const auth={Authorization:'Bearer '+account.key};
     try{
       const wav=asWav(pcm);
+      if(engine==='bound'){
+        try{
+          if(!bound)throw Error('speech binding');
+          const text=await boundTranscript(bound,account,wav,this.crypto,http,this.uuid);
+          check();return text;
+        }finally{wav.fill(0);}
+      }
       if(isProviderEngine(engine)){
         try{
           const text=await providerTranscript(engine,account.asr![engine],wav,this.crypto,http,this.uuid);

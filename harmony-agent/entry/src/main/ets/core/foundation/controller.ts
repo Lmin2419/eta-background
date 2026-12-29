@@ -1,11 +1,12 @@
 import { GlobalMatches,GlobalRow,SearchReturn,emptyMatches,matchingCreations,searchCommands,resolveSearchCommand } from '../pang/shell/globalSearch';
 import { CatalogResult,localArtifactCatalog } from '../eta/presentation/localArtifactCatalog';
 import { schedulePreset } from '../pang/tasks/schedulePresets';
+import type { SpeechBinding } from '../speech/boundSpeech';
 import type { ProbeResult } from '../speech/systemSpeechProbe';
 import { SpeechRefinement } from '../speech/speechRefinement';
 import { auxiliaryModels,auxiliarySettings } from '../pang/chat/conversationTitle';
 import { realtime } from '../speech/realtimeAsr';
-import { TtsEngine, TtsConnection, validTts } from '../speech/providerTts';
+import { SpeechRenderer, TtsConnection, validTts } from '../speech/providerTts';
 import { detailedUsage } from '../usage';
 import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, TRASH_RETENTION_MS } from '../pang/chat/conversationManagement';
 import { ChatFindSession,ChatFindView } from '../pang/chat/chatFind';
@@ -16,6 +17,8 @@ import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../spe
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { storyGreeting } from '../pang/library/story';
 import { roleThumbnail } from '../role/rolePortrait';
+import { AskSession49, AskState, AskEdit, AskInput, Asked } from '../pang/shell/askSession49';
+import { answerQuestion, quotedText, shareQuestion } from '../pang/shell/askActivity49';
 import { normalizeSharedContent,ShareRecord } from '../pang/shell/incomingShare';
 import { voiceReply } from '../speech/voiceConversation';
 import { VoicePreferencesRepository, VoicePreferences } from '../speech/voicePreferences';
@@ -114,6 +117,7 @@ export interface ChatView {
 }
 export interface DiagnosticView { facts: DiagnosticFact[]; lines: string[]; total: number }
 export interface ShellState {
+  ask?:AskState;
   runningCount?:number; pendingDesktopCount?:number; greetingHour?:number;
   browserOpen?:boolean;
   voice:VoiceState;
@@ -364,6 +368,22 @@ export class FoundationController {
       // The live text projection does not carry the durable turn journal counters.
       return m.kind==='assistant'&&live?.kind==='assistant'?{...live,usage:m.usage||live.usage,performance:m.performance,elapsedMs:m.elapsedMs,decodeMs:m.decodeMs,decodeTokens:m.decodeTokens}:live||m;
     });}
+    const references=new Map((presented?.turns||[]).filter(t=>t.sources?.length&&!t.deletedAssistant)
+      .map(t=>[t.id+'-assistant',t.sources!]));
+    if(references.size)messages=messages.map(message=>{
+      const sources=references.get(message.id);
+      return message.kind==='assistant'&&sources?{...message,sources}:message;
+    });
+    // Successes without local files and failed calls survive a restart in the
+    // regular turn journal. Avoid a second copy of prompts or service errors.
+    if(this.ports.images&&this.projectedSteps.value.size){
+      messages=messages.map(message=>{
+        if(message.kind!=='user'||!message.id.endsWith('-user'))return message;
+        const generated=this.projectedSteps!.value.get(message.id.slice(0,-5))
+          ?.filter(step=>step.toolName==='generate_image').map(step=>step.status);
+        return generated?.length?{...message,generated}:message;
+      });
+    }
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
     for(const key of this.messageCache.keys()) if(key!==id)this.messageCache.delete(key);
@@ -389,7 +409,7 @@ export class FoundationController {
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
-      runningCount:this.runtime.activeCount(),browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
+      ask:this.ask.snapshot(),runningCount:this.runtime.activeCount(),browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       paneSelected:this.paneSelection.slice(),paneArchived:this.paneArchived,conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { earlierTurns,find:this.findInChat?.snapshot(),projectId:selected?.projectId,
@@ -836,6 +856,7 @@ export class FoundationController {
     this.navigate('localRoles');return this.navigation.screen==='localRoles';
   }
   back(): boolean {
+    if(this.ask.close())return true;
     if(this.paneSelection.length){this.selectPaneRows([],false);return true;}
     if(this.findInChat){this.closeChatFind();return true;}
     if(this.savingSelection&&this.localSelection.active())return true;
@@ -970,6 +991,55 @@ export class FoundationController {
     return operation;
   }
   /** Receive grants in launch order. Native sharing never starts a model request. */
+  readonly ask=new AskSession49({
+    changed:()=>this.changed(),
+    complete:request=>answerQuestion(request,this.ports.profiles,this.selection(),()=>this.ports.transport(),()=>this.ports.uuid()),
+    open:(input,question,turns)=>this.openAsked(input,question,turns),
+    replace:(edit,body)=>this.replaceAsked(edit,body)
+  });
+  async askShared(rows:ShareRecord[],self:string):Promise<void>{
+    if(!await this.launcherReady())return;
+    this.promptOnForeground='';
+    this.ask.present(shareQuestion(rows,self));
+  }
+  askDraft(chat:string,start:number,end:number):boolean{
+    if(!this.ready||this.busy||chat!==this.ports.chats.selectedId||this.edits.has(chat)||this.localSelection.active()||this.ask.snapshot())return false;
+    const original=this.ports.drafts.message(chat).text;
+    if(start===end){start=0;end=original.length;}
+    if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<=start||end>original.length)return false;
+    const raw=original.slice(start,end),selection=quotedText(raw);
+    if(!selection)return false;
+    this.voice.stop();
+    this.ask.present({selection,edit:selection===raw?{chat,original,start,end}:undefined});
+    return true;
+  }
+  private async replaceAsked(edit:AskEdit,body:string):Promise<boolean>{
+    const drafts=this.ports.drafts;
+    if(this.busy||this.edits.has(edit.chat)||this.ports.chats.selectedId!==edit.chat||drafts.message(edit.chat).text!==edit.original)return false;
+    const next=edit.original.slice(0,edit.start)+body+edit.original.slice(edit.end);
+    try{
+      drafts.setMessage(edit.chat,next);drafts.rememberText(edit.chat);
+      await drafts.flush();this.inputVersion++;return true;
+    }catch(_){
+      if(drafts.message(edit.chat).text===next)drafts.setMessage(edit.chat,edit.original);
+      return false;
+    }
+  }
+  private async openAsked(input:AskInput,question:string,turns:Asked[]):Promise<boolean>{
+    if(!turns.length){
+      const rows:ShareRecord[]=(input.share?.files??[]).map(file=>({uri:file.uri,type:file.image?'general.image':'general.file'}));
+      rows.push({text:[input.selection,question].filter(Boolean).join('\n\n')});
+      return this.receiveShare(rows,input.self||'');
+    }
+    return this.action(async()=>{
+      const previous=this.ports.chats.selectedId,choice=this.selection();
+      if(!this.ports.chats.get(previous)?.turns.length)this.ports.drafts.rememberText(previous);
+      await this.ports.drafts.flush();
+      await this.ports.chats.openAskedConversation(input.selection,turns,choice?.profileId||'',choice?.model||'');
+      this.localSelection.clear();this.pickerSession.cancel();this.mutation=null;this.paneMutation=null;
+      this.navigation.clearLocalPanel();this.search='';this.inputVersion++;this.navigation.push('chat');
+    });
+  }
   receiveShare(rows:ShareRecord[],selfBundle:string):Promise<boolean>{
     const operation=this.incoming.then(async()=>{
       if(!await this.launcherReady())return false;
@@ -1012,6 +1082,26 @@ export class FoundationController {
     });
     this.incoming=operation.then(()=>{},()=>{});
     return operation;
+  }
+  async editGeneratedImage(imageId:string):Promise<boolean>{
+    return this.action(async()=>{
+      const {chats,attachments:shelf,images,drafts}=this.ports;
+      const owner=chats.selectedId,entry=images?.chatImage(owner,imageId);
+      const current=()=>!!entry&&owner===chats.selectedId&&this.navigation.screen==='chat'&&
+        !this.edits.has(owner)&&!this.localSelection.active()&&images?.chatImage(owner,imageId)?.turn===entry.turn&&
+        chats.get(owner)?.turns.some(t=>t.id===entry.turn&&!t.deletedUser);
+      if(!shelf?.receive||!entry||!current())throw Error('当前无法添加附件');
+      const keys=await shelf.receive(owner,[{uri:entry.uri,image:true}]);
+      const previous=this.pendingKeys(owner);
+      try{
+        if(!current()||keys.length!==1||!isChatImage(keys[0]))throw Error('当前无法添加附件');
+        const next=previous.concat(keys);checkAttachmentKeys(next);
+        drafts.setAttachments(owner,next);
+        try{await drafts.flush();}catch(e){drafts.setAttachments(owner,previous);throw e;}
+      }catch(e){
+        await this.discardUnused(owner,keys);throw e;
+      }
+    });
   }
   async pickAttachment(kind:AttachmentKind):Promise<boolean>{
     return this.action(async()=>{
@@ -1067,7 +1157,9 @@ export class FoundationController {
     }
     if((patch.tts!==undefined||patch.synthesis===true)&&next.synthesis&&next.tts&&next.tts!=='system'){
       const store=this.ports.cloudSpeech;
-      if(!store||!validTts(next.tts,await store.effectiveTts(next.tts)))throw Error('speech credentials');
+      if(!store)throw Error('speech credentials');
+      if(next.tts==='bound')await store.boundSpeaker();
+      else if(!validTts(next.tts,await store.effectiveTts(next.tts)))throw Error('speech credentials');
     }
     await this.ports.voicePreferences.save(patch);
     this.changed();
@@ -1081,10 +1173,10 @@ export class FoundationController {
     const scope=this.speechScope();
     if(scope==='preview-SpeechRecognition')void this.voice.listen(scope,false,result,false,engine,preview,refine);
   }
-  previewSpeech(text:string,speed:number,engine:TtsEngine='system',preview?:TtsConnection):void{
+  previewSpeech(text:string,speed:number,engine:SpeechRenderer='system',preview?:TtsConnection,binding?:SpeechBinding):void{
     const scope=this.speechScope();
     const validSpeed=engine==='openai'?speed>=0.25&&speed<=4:speed>=0.5&&speed<=2;
-    if(scope==='preview-SpeechSynthesis'&&text.trim()&&text.length<=500&&validSpeed)void this.voice.read(scope,text,speed,undefined,engine,preview);
+    if(scope==='preview-SpeechSynthesis'&&text.trim()&&text.length<=500&&validSpeed)void this.voice.read(scope,text,speed,undefined,engine,preview,binding);
   }
   canReadReply():boolean{
     const prefs=this.ports.voicePreferences;

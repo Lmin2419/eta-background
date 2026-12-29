@@ -8,7 +8,7 @@ export function num(x:unknown):number{return Math.max(0,seq(x));}
 
 export interface DeskOption {value:string;name:string;description:string}
 export interface DeskGoal {objective:string;phase:string;rounds:number;maxRounds:number;reason:string}
-export interface DeskJob {id:string;label:string;status:string;detail:string;progress:string;exit?:number}
+export interface DeskJob {id:string;kind?:string;startedAt?:number;label:string;status:string;detail:string;progress:string;exit?:number}
 export interface DeskJobOutput {text:string;gap:boolean;next:number;running:boolean}
 export interface DeskTask {ready?:boolean;id:string;label:string;description:string;owner:string;blockedBy:string[];status:string}
 export interface DeskControls {
@@ -23,8 +23,22 @@ export function needsPermissionConfirmation(value:string):boolean{
   return value.includes('full-access')||value.startsWith('danger');
 }
 export function deskJob(job:DeskFrame):DeskJob{
-  return {id:str(job.id),label:str(job.label)||str(job.id),status:str(job.status)||'running',detail:str(job.detail),
+  const value:DeskJob={id:str(job.id),label:str(job.label)||str(job.id),status:str(job.status)||'running',detail:str(job.detail),
     progress:str(job.progress),exit:typeof job.exitCode==='number'?job.exitCode:undefined};
+  if(str(job.kind))value.kind=str(job.kind);
+  if(num(job.startedAt))value.startedAt=num(job.startedAt);
+  return value;
+}
+// Only a job explicitly reported as a terminal has terminal session semantics.
+// Never infer a type from user-provided labels, command lines or the log body.
+export function terminalJob(job:DeskJob):boolean{return job.kind==='terminal'||job.kind==='pty';}
+export function terminalClosed(job:DeskJob):boolean{
+  if(!terminalJob(job))return false;
+  if(job.status==='closed'||job.status==='exited')return true;
+  return Number.isInteger(job.exit)&&['stopped','killed','completed','failed'].includes(job.status);
+}
+export function sameJobRun(first:DeskJob,other:DeskJob|undefined):boolean{
+  return !!other&&first.id===other.id&&first.startedAt===other.startedAt;
 }
 export function projectControls(previous:DeskControls,frame:DeskFrame):DeskControls{
   const state={...previous};

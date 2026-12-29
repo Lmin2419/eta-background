@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "browser_stage_companion_title",
+      "value": "Browser workspace"
+    },
+    {
+      "name": "browser_stage_resume_ai",
+      "value": "Hand back to PANG"
+    }
+  ]
+}

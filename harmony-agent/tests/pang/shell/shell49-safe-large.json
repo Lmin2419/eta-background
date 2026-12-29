@@ -1,0 +1,27 @@
+{
+  "name": "shell49-safe-large",
+  "page": "pages/PangSafeModePreview49",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "safe-paused"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "safe-summary",
+        "contains": "2"
+      }
+    },
+    {
+      "screenshot": "SafeMode"
+    }
+  ]
+}
