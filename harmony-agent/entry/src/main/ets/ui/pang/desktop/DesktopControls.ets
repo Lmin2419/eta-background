@@ -4,25 +4,31 @@ import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreference
 import { EtaPreferenceGroup, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { permissionName,permissionSummary } from './DesktopPresetDialog';
+import { goalPhase } from './DesktopModeStrip';
 import { DesktopModelPicker } from './DesktopModelPicker';
 import { DeskModelState, readCatalog } from '../../../core/pang/desktop/desktopModels';
 import { DesktopUsageDetails } from './DesktopUsageDetails';
 import { DesktopInspect } from './DesktopInspect';
 import { DeskUsage, emptyUsage } from '../../../core/pang/desktop/desktopInspect';
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
-import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermissionConfirmation, terminalJob, terminalClosed, sameJobRun } from '../../../core/pang/desktop/desktopControls';
+import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermissionConfirmation, terminalJob, terminalClosed, sameJobRun, jobResult, activeJob, appendJobLog, desktopOverview } from '../../../core/pang/desktop/desktopControls';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaControlDefaults as C } from '../../../core/eta/tokens';
 import { renderKey } from '../../../core/eta/renderKey';
 
 interface ControlCaption {value:ResourceStr}
-interface ControlToggle {label:Resource;value:boolean;pending:boolean;action:(on:boolean)=>void}
+interface ControlToggle {label:Resource;summary?:Resource;value:boolean;pending:boolean;action:(on:boolean)=>void}
 @Component
 export struct DesktopControls {
   client:DesktopClient|undefined=undefined;
   @Prop modelState:DeskModelState={catalog:readCatalog(),model:null};
   @Prop @Watch('resetOutput') sessionId:string='';
   @Prop viewport:number=0;
+  @Prop panel:string='';
+  close:()=>void=()=>{};
+  private logs:Scroller=new Scroller();
+  private follow:boolean=true;
+  @State private stopping:boolean=false;
   @Prop @Watch('observeJobs') controls:DeskControls=emptyControls();
   @Prop @Watch('observeLink') online:boolean=false;
   @Prop features:string[]=[];
@@ -40,6 +46,7 @@ export struct DesktopControls {
   onFork:()=>void=()=>{};
   onCompact:()=>void=()=>{};
   @State private permissions:boolean=false;
+  @State private permissionLoading:boolean=false;
   @State private editing:boolean=false;
   @State private objective:string='';
   @State private selected:string='';
@@ -51,13 +58,23 @@ export struct DesktopControls {
   private generation:number=0;
   private changeDialog:CustomDialogController|undefined;
 
-  aboutToAppear():void{if(this.features.includes('jobs'))void this.client?.jobs();}
+  aboutToAppear():void{if(this.panel!=='goal'&&this.features.includes('jobs'))void this.client?.jobs();}
   aboutToDisappear():void{
     this.changeDialog?.close();this.changeDialog=undefined;
     clearTimeout(this.poll);this.generation++;
   }
+  private async permissionCatalog():Promise<void>{
+    if(this.permissionLoading)return;
+    this.permissionLoading=true;
+    try{await this.client?.permissions();}
+    finally{this.permissionLoading=false;}
+  }
+  private async changePermission(value:string,confirmed:boolean=false):Promise<void>{
+    if(!this.ready||this.permissionLoading)return;
+    if(await this.client?.permission(value,confirmed)&&this.panel==='permissions')this.close();
+  }
   private selectPermission(value:string):void{
-    if(!needsPermissionConfirmation(value)){void this.client?.permission(value);return;}
+    if(!needsPermissionConfirmation(value)){void this.changePermission(value);return;}
     this.confirmChange(value);
   }
   private confirmChange(preset?:string):void{
@@ -72,8 +89,8 @@ export struct DesktopControls {
         action:preset!==undefined?$r('app.string.desktop_permission_full_confirm'):$r('app.string.desktop_goal_clear'),
         confirm:():void=>{
         if(this.client!==client||!this.ready||client.snapshot().sessionId!==id)return;
-        if(preset!==undefined)void client.permission(preset,true);
-        else void client.goal('clear');
+        if(preset!==undefined)void this.changePermission(preset,true);
+        else void client.goal('clear').then((ok:boolean)=>{if(ok&&this.panel==='goal')this.close();});
       }}),
       customStyle:true,closeAnimation:{duration:0}
     });
@@ -81,10 +98,12 @@ export struct DesktopControls {
   }
   private async saveGoal():Promise<void>{
     const action=this.controls.goal&&this.controls.goal.phase!=='complete'?'edit':'create';
-    if(await this.client?.goal(action,this.objective)){this.editing=false;this.objective='';}
+    const close=this.panel==='goal'&&!this.controls.goal;
+    if(await this.client?.goal(action,this.objective)){this.editing=false;this.objective='';if(close)this.close();}
   }
   private resetOutput():void{
     clearTimeout(this.poll);this.generation++;
+    this.follow=true;this.stopping=false;
     this.reading=undefined;this.selected='';this.output='';this.gap=false;this.logState='';
   }
   private observeJobs():void{
@@ -125,21 +144,32 @@ export struct DesktopControls {
     if(generation!==this.generation||!this.reading||id!==this.selected)return;
     if(!page){this.logState=this.online?'failed':'offline';return;}
     this.logState='ready';
-    if(page.gap){this.output='';this.gap=true;}
-    this.output+=page.text;
+    const tail=appendJobLog({text:this.output,gap:this.gap},page);
+    this.gap=tail.gap;
+    this.output=tail.text;
+    if(this.panel==='jobs'&&this.follow){
+      setTimeout(()=>{if(this.generation===generation)this.logs.scrollEdge(Edge.Bottom);},0);
+    }
     if(page.running)this.poll=setTimeout(()=>{void this.readOutput(id,generation,page.next);},1000);
   }
-  private phase(phase:string):ResourceStr{
-    if(phase==='active')return $r('app.string.desktop_goal_active');
-    if(phase==='paused')return $r('app.string.desktop_goal_paused');
-    if(phase==='blocked')return $r('app.string.desktop_goal_blocked');
-    return $r('app.string.desktop_goal_complete');
+  private async stopJob(job:DeskJob):Promise<void>{
+    if(!this.ready||this.stopping||job.status!=='running'||
+      !sameJobRun(job,this.client?.snapshot().controls.jobs.find(item=>item.id===job.id)))return;
+    const generation=this.generation;
+    this.stopping=true;
+    try{await this.client?.killJob(job.id);}
+    finally{if(this.generation===generation)this.stopping=false;}
+  }
+  private listedJobs():DeskJob[]{
+    const rows=this.controls.jobs.slice().reverse();
+    return this.panel==='jobs'&&this.selected?rows.filter(job=>job.id===this.selected):rows;
   }
   private status(job:DeskJob):ResourceStr{
-    if(job.status==='running')return $r('app.string.desktop_job_running');
+    if(job.status==='running')return job.progress.trim()||$r('app.string.desktop_job_running');
     if(job.status==='stopping')return $r('app.string.desktop_job_stopping');
-    if(job.status==='failed')return $r('app.string.desktop_job_failed');
+    if(job.status==='failed')return job.detail.trim()||$r('app.string.desktop_job_failed');
     if(job.status==='killed')return $r('app.string.desktop_job_killed');
+    if(job.status!=='completed'&&job.exit===undefined)return job.status;
     if(job.exit!==undefined)return $r('app.string.desktop_job_exit',job.exit);
     return $r('app.string.desktop_job_completed');
   }
@@ -151,24 +181,36 @@ export struct DesktopControls {
   }
   @Builder private toggle(model:ControlToggle){
     Row(){
-      Text(model.label).fontSize(T.Body).layoutWeight(1).fontColor($r('app.color.pang_text_primary'))
-      Toggle({type:ToggleType.Switch,isOn:model.value}).width(C.SwitchWidth).height(C.SwitchHeight)
+      Column({space:2}){
+        Text(model.label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+        if(model.summary){Text(model.summary).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))}
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      Toggle({type:ToggleType.Switch,isOn:model.value}).width(C.SwitchWidth).height(C.SwitchHeight).margin(0)
         .responseRegion({x:(C.SwitchWidth-S.MinTouchTarget)/2,y:(C.SwitchHeight-S.MinTouchTarget)/2,
           width:S.MinTouchTarget,height:S.MinTouchTarget})
         .selectedColor($r('app.color.eta_status_success')).switchPointColor(Color.White)
         .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(C.SwitchHeight/2)
         .enabled(this.ready&&!model.pending).accessibilityText(model.label).onChange(model.action)
-    }.width('100%').constraintSize({minHeight:S.MinTouchTarget})
+    }.width('100%').constraintSize({minHeight:model.summary?64:S.MinTouchTarget})
+      .padding(model.summary?12:0)
   }
   @Builder private permissionSection(){
-    this.title($r('app.string.desktop_permission_title'))
+    if(this.panel!=='permissions'){this.title($r('app.string.desktop_permission_title'))}
     this.caption({value:$r('app.string.desktop_permission_dialog_summary')})
-    Button(this.controls.permission||$r('app.string.desktop_permission_title')).id('desktop-permission')
+    if(this.panel!=='permissions'){
+      Button(this.controls.permission||$r('app.string.desktop_permission_title')).id('desktop-permission')
       .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
       .enabled(this.ready)
-      .onClick(()=>{this.permissions=!this.permissions;if(this.permissions)void this.client?.permissions();})
-    if(this.permissions){
-      if(!this.controls.permissions.length){this.caption({value:$r('app.string.desktop_permission_unavailable')})}
+      .onClick(()=>{this.permissions=!this.permissions;if(this.permissions)void this.permissionCatalog();})
+    }
+    if(this.permissionLoading){
+      LoadingProgress().width(24).height(24).alignSelf(ItemAlign.Center)
+    }else if(this.permissions||this.panel==='permissions'){
+      if(!this.controls.permissions.length){
+        this.caption({value:$r('app.string.desktop_permission_unavailable')})
+        Button($r('app.string.desktop_retry')).id('desktop-permission-retry').enabled(this.ready)
+          .onClick(()=>{void this.permissionCatalog();})
+      }
       ForEach(this.controls.permissions,(option:DeskOption)=>{
         Column({space:S.Sm}){
           Text(permissionName(option)).fontSize(T.Body).fontColor(option.value===this.controls.permission?$r('app.color.pang_accent'):$r('app.color.pang_text_primary'))
@@ -184,89 +226,159 @@ export struct DesktopControls {
       },(option:DeskOption)=>renderKey(option.value,option))
     }
   }
+  @Builder private goalAction(label:Resource,action:string,ghost:boolean=false){
+    Button({type:ButtonType.Capsule}){
+      Text(label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_primary')).padding({top:8,bottom:8})
+    }.layoutWeight(1).constraintSize({minHeight:34}).height('auto').padding(0).backgroundColor(ghost?Color.Transparent:$r('app.color.pang_control_fill'))
+      .enabled(this.ready).onClick(()=>{
+        if(action==='clear')this.confirmChange();
+        else if(action==='edit'){this.editing=true;this.objective=this.controls.goal?.objective||'';}
+        else void this.client?.goal(action);
+      })
+  }
   @Builder private goalSection(){
-    this.title($r('app.string.desktop_goal_title'))
+    if(this.panel!=='goal'){this.title($r('app.string.desktop_goal_title'))}
     if(this.controls.goal&&!this.editing){
-      Text(this.controls.goal.objective).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-      this.caption({value:this.phase(this.controls.goal.phase)})
-      if(this.controls.goal.reason){this.caption({value:this.controls.goal.reason})}
-      if(this.controls.goal.maxRounds>0){
-        this.caption({value:$r('app.string.desktop_goal_rounds',this.controls.goal.rounds,this.controls.goal.maxRounds)})
+      Column({space:4}){
+        Text(this.controls.goal.objective).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+        Row({space:4}){
+          Text(goalPhase(this.controls.goal.phase)).fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary'))
+          if(this.controls.goal.maxRounds>0){
+            Text('·').fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary'))
+            Text($r('app.string.desktop_goal_rounds',this.controls.goal.rounds,this.controls.goal.maxRounds))
+              .fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary'))
+          }
+        }.width('100%')
+        if(this.controls.goal.reason){this.caption({value:this.controls.goal.reason})}
+      }.width('100%').constraintSize({minHeight:67}).justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding(12).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
+      if(this.controls.goal.phase!=='complete'){
+        Row({space:8}){
+          if(this.controls.goal.phase==='active'){this.goalAction($r('app.string.desktop_goal_pause'),'pause')}
+          else if(this.controls.goal.phase==='paused'||this.controls.goal.phase==='blocked'){
+            this.goalAction($r('app.string.desktop_goal_resume'),'resume')
+          }
+          this.goalAction($r('app.string.desktop_goal_mark_complete'),'complete')
+        }.width('100%')
       }
-      Flex({wrap:FlexWrap.Wrap}){
-        if(this.controls.goal.phase==='active'){
-          Button($r('app.string.desktop_goal_pause'))
-            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
-            .onClick(()=>{void this.client?.goal('pause');})
-        }else if(this.controls.goal.phase==='paused'||this.controls.goal.phase==='blocked'){
-          Button($r('app.string.desktop_goal_resume'))
-            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
-            .onClick(()=>{void this.client?.goal('resume');})
-        }
-        if(this.controls.goal.phase!=='complete'){
-          Button($r('app.string.desktop_goal_mark_complete'))
-            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
-            .onClick(()=>{void this.client?.goal('complete');})
-        }
-        Button($r('app.string.desktop_goal_edit'))
-          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
-          .onClick(()=>{this.editing=true;this.objective=this.controls.goal?.objective||'';})
-        Button($r('app.string.desktop_goal_clear'))
-          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.miuix_error')).constraintSize({minHeight:S.MinTouchTarget})
-          .onClick(()=>this.confirmChange())
-      }.enabled(this.ready)
+      Row({space:8}){
+        this.goalAction($r('app.string.desktop_goal_edit'),'edit',true)
+        this.goalAction($r('app.string.desktop_goal_clear'),'clear',true)
+      }.width('100%')
     }else{
-      this.caption({value:$r('app.string.desktop_goal_summary')})
+      if(!this.controls.goal){
+        Text($r('app.string.desktop_goal_summary')).width('100%').textAlign(TextAlign.Center)
+          .fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
+      }
       TextArea({text:this.objective,placeholder:$r('app.string.desktop_goal_hint')}).id('desktop-goal-input')
-        .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_goal_hint')).onChange((text:string)=>{this.objective=text;})
-      Row({space:S.Md}){
-        if(this.editing){Button($r('app.string.action_cancel'))
-          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+        .constraintSize({minHeight:52}).backgroundColor($r('app.color.pang_control_fill')).borderRadius(R.Md)
+        .accessibilityText($r('app.string.desktop_goal_hint')).onChange((text:string)=>{this.objective=text;})
+      Row({space:8}){
+        if(this.editing){Button($r('app.string.action_cancel')).layoutWeight(1)
+          .backgroundColor(Color.Transparent).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
           .onClick(()=>{this.editing=false;this.objective='';})}
         Button(this.controls.goal&&this.controls.goal.phase!=='complete'?$r('app.string.action_save'):$r('app.string.desktop_goal_set'))
-          .backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget})
-          .enabled(this.ready&&!!this.objective.trim()).onClick(()=>{void this.saveGoal();})
-      }
+          .layoutWeight(1).backgroundColor(this.objective.trim()?$r('app.color.pang_accent'):$r('app.color.pang_control_fill'))
+          .fontColor(this.objective.trim()?$r('app.color.pang_on_accent'):$r('app.color.pang_text_secondary'))
+          .constraintSize({minHeight:S.MinTouchTarget}).enabled(this.ready&&!!this.objective.trim()).onClick(()=>{void this.saveGoal();})
+      }.width('100%')
     }
   }
   private countJobs(active:boolean):number{
-    return this.controls.jobs.filter(item=>(item.status==='running')===active).length;
+    return this.controls.jobs.filter(item=>activeJob(item)===active).length;
+  }
+  @Builder private jobStatus(job:DeskJob){
+    if(jobResult(job)==='running'){
+      LoadingProgress().width(16).height(16).color($r('app.color.pang_accent'))
+    }else if(jobResult(job)==='paused'){
+      Image($r('app.media.ic_rounded_pause')).width(16).height(16).padding(2)
+        .fillColor($r('app.color.pang_text_secondary')).borderRadius(8)
+        .border({width:1.5,color:$r('app.color.pang_text_secondary')})
+    }else{
+      Image(jobResult(job)==='failed'?$r('app.media.ic_rounded_close'):$r('app.media.ic_rounded_check'))
+        .width(16).height(16).padding(2).fillColor($r('app.color.pang_on_accent')).borderRadius(8)
+        .backgroundColor(jobResult(job)==='failed'?$r('app.color.miuix_error'):$r('app.color.pang_success'))
+    }
+  }
+  @Builder private jobRow(job:DeskJob){
+    Row({space:12}){
+      this.jobStatus(job)
+      Column({space:2}){
+        Text(job.label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).maxLines(2)
+          .textOverflow({overflow:TextOverflow.Ellipsis})
+        Text(this.status(job)).fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+    }.width('100%').constraintSize({minHeight:56}).padding({left:16,right:16,top:10,bottom:10})
+      .borderRadius(R.Md).accessibilityGroup(true).accessibilityText(job.label)
+      .id('desktop-job-'+job.id).onClick(()=>this.selectJob(job))
+  }
+  @Builder private outputContent(job:DeskJob){
+    if(terminalClosed(job)){this.caption({value:$r('app.string.terminal_session_closed')})}
+    if(this.gap){this.caption({value:$r('app.string.desktop_job_output_gap')})}
+    if(this.output&&(this.output.trim()||!terminalJob(job))){
+      Text(this.output).width('100%').fontFamily('monospace').fontSize(T.Mono)
+        .fontColor($r('app.color.pang_text_secondary')).copyOption(CopyOptions.InApp)
+    }else if(this.logState==='ready'){
+      this.caption({value:terminalJob(job)?$r('app.string.terminal_daemon_logs_empty'):$r('app.string.desktop_job_output_empty')})
+    }
+    if(this.logState==='loading'){this.caption({value:$r('app.string.desktop_loading')})}
+    if(this.logState==='failed'||this.logState==='offline'){
+      this.caption({value:this.logState==='failed'?$r('app.string.desktop_err_request_failed'):
+        (terminalJob(job)?$r('app.string.terminal_session_restarted'):$r('app.string.desktop_err_disconnected'))})
+      Button($r('app.string.desktop_retry')).id('desktop-job-log-retry').constraintSize({minHeight:S.MinTouchTarget})
+        .onClick(()=>{if(this.online)this.retryOutput();else this.client?.reconnect();})
+    }
+  }
+  @Builder private jobActions(job:DeskJob){
+    Row({space:8}){
+      if(this.panel==='jobs'){
+        Button($r('app.string.desktop_jobs_back')).id('desktop-jobs-back').layoutWeight(1)
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+          .constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>this.resetOutput())
+      }
+      if(activeJob(job)){
+        Button($r('app.string.action_stop')).id('desktop-stop-job').layoutWeight(1)
+          .backgroundColor($r('app.color.miuix_error')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget})
+          .enabled(this.ready&&!this.stopping&&job.status==='running').onClick(()=>{void this.stopJob(job);})
+      }
+    }.width('100%')
   }
   @Builder private jobsSection(){
-    this.title($r('app.string.desktop_jobs_title'))
-    if(this.countJobs(true)){this.caption({value:$r('app.string.desktop_jobs_running',this.countJobs(true))})}
-    if(this.countJobs(false)){this.caption({value:$r('app.string.desktop_jobs_finished',this.countJobs(false))})}
+    if(this.panel!=='jobs'){
+      this.title($r('app.string.desktop_jobs_title'))
+      if(this.countJobs(true)){this.caption({value:$r('app.string.desktop_jobs_running',this.countJobs(true))})}
+      if(this.countJobs(false)){this.caption({value:$r('app.string.desktop_jobs_finished',this.countJobs(false))})}
+    }
     if(!this.controls.jobs.length){this.caption({value:$r('app.string.desktop_jobs_empty')})}
-    ForEach(this.controls.jobs,(job:DeskJob)=>{
-      Column({space:S.Sm}){
-        Text(job.label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-        this.caption({value:this.status(job)})
-        if(job.progress){this.caption({value:job.progress})}
-        if(job.detail){this.caption({value:job.detail})}
-      }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_surface_sunken'))
-        .constraintSize({minHeight:S.MinTouchTarget}).accessibilityGroup(true).accessibilityText(job.label)
-        .borderRadius(R.Md).onClick(()=>this.selectJob(job))
+    ForEach(this.listedJobs(),(job:DeskJob)=>{
+      this.jobRow(job)
       if(this.selected===job.id){
-        if(terminalClosed(job)){this.caption({value:$r('app.string.terminal_session_closed')})}
-        if(this.gap){this.caption({value:$r('app.string.desktop_job_output_gap')})}
-        if(this.output&&(this.output.trim()||!terminalJob(job))){this.caption({value:this.output})}
-        else if(this.logState==='ready'){
-          this.caption({value:terminalJob(job)?$r('app.string.terminal_daemon_logs_empty'):$r('app.string.desktop_job_output_empty')})
-        }
-        if(this.logState==='loading'){this.caption({value:$r('app.string.desktop_loading')})}
-        if(this.logState==='failed'||this.logState==='offline'){
-          this.caption({value:this.logState==='failed'?$r('app.string.desktop_err_request_failed'):
-            (terminalJob(job)?$r('app.string.terminal_session_restarted'):$r('app.string.desktop_err_disconnected'))})
-          Button($r('app.string.desktop_retry')).id('desktop-job-log-retry').constraintSize({minHeight:S.MinTouchTarget})
-            .onClick(()=>{if(this.online)this.retryOutput();else this.client?.reconnect();})
-        }
-        if(job.status==='running'){
-          Button($r('app.string.action_stop'))
-            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.miuix_error')).constraintSize({minHeight:S.MinTouchTarget})
-            .enabled(this.ready).onClick(()=>{void this.client?.killJob(job.id);})
-        }
+        if(this.panel==='jobs'){
+          Scroll(this.logs){
+            Column({space:8}){this.outputContent(job)}.width('100%').alignItems(HorizontalAlign.Start).padding(10)
+          }.width('100%').constraintSize({minHeight:120,maxHeight:380}).align(Alignment.TopStart)
+            .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md)
+            .onDidScroll(()=>{this.follow=this.logs.isAtEnd();})
+        }else{this.outputContent(job)}
+        if(this.panel==='jobs'||activeJob(job)){this.jobActions(job)}
       }
     },(job:DeskJob)=>renderKey(job.id,job))
+  }
+  @Builder private panelTitle(){
+    Column(){
+      Row().width(40).height(4).borderRadius(2).backgroundColor($r('app.color.pang_outline')).margin({top:9,bottom:7})
+      Stack({alignContent:Alignment.End}){
+        Text(this.panel==='jobs'?$r('app.string.desktop_jobs_title'):this.panel==='goal'?$r('app.string.desktop_goal_title'):
+          this.panel==='permissions'?$r('app.string.desktop_permission_title'):$r('app.string.desktop_session_settings'))
+          .width('100%').textAlign(TextAlign.Center).fontSize(T.Body).fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.pang_text_primary')).padding({left:48,right:48})
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.pang_symbol_close')).width(14).height(14).fillColor($r('app.color.pang_text_secondary'))
+        }.width(30).height(30).padding(0).margin({right:6}).backgroundColor($r('app.color.pang_control_fill'))
+          .responseRegion({x:-9,y:-9,width:48,height:48}).accessibilityText($r('app.string.action_close'))
+          .id('desktop-panel-close').onClick(this.close)
+      }.width('100%').constraintSize({minHeight:52})
+    }.width('100%').padding({left:16,right:16,bottom:12.5})
   }
   private teamSummary():Resource{
     if(!this.controls.team)return $r('app.string.desktop_team_off');
@@ -318,30 +430,89 @@ export struct DesktopControls {
         summary:$r('app.string.desktop_action_export_summary'),isEnabled:this.ready,onAction:()=>this.onExport()})
     }
   }
-  build(){
+  private overview():boolean{return !!this.sessionId&&desktopOverview(this.modelState.catalog.groups.length,this.features);}
+  private permissionLabel():ResourceStr{
+    const value=this.controls.permission;
+    if(!value)return $r('app.string.desktop_permission_unavailable');
+    const current=this.controls.permissions.find(item=>item.value===value);
+    return permissionName(current||{value,name:value,description:''});
+  }
+  @Builder private controlRows(){
+    Column(){
+      if(this.features.includes('permissions')){
+        EtaArrowPreference({controlId:'desktop-permission-open',title:$r('app.string.desktop_permission_title'),
+          summary:this.permissionLabel(),isEnabled:this.ready,onAction:()=>{this.panel='permissions';void this.permissionCatalog();}})
+      }
+      if(this.features.includes('plan')){
+        this.toggle({label:$r('app.string.desktop_plan_mode'),value:this.controls.plan,pending:this.controls.planPending,
+          summary:this.controls.planPending?$r('app.string.desktop_plan_pending'):$r('app.string.desktop_plan_mode_summary'),
+          action:(on:boolean)=>{void this.client?.plan(on);}})
+        if(this.controls.planReply){this.caption({value:this.controls.planReply})}
+      }
+      if(this.features.includes('goal')){
+        EtaArrowPreference({controlId:'desktop-goal-open',title:$r('app.string.desktop_goal_title'),
+          summary:this.controls.goal?.objective||$r('app.string.desktop_goal_none'),isEnabled:this.ready,
+          onAction:()=>{this.panel='goal';}})
+      }
+      if(this.features.includes('jobs')&&this.controls.jobs.length){
+        EtaArrowPreference({controlId:'desktop-jobs-open',title:$r('app.string.desktop_jobs_title'),
+          summary:this.countJobs(true)?$r('app.string.desktop_jobs_running',this.countJobs(true)):
+            $r('app.string.desktop_jobs_finished',this.controls.jobs.length),
+          onAction:()=>{this.panel='jobs';void this.client?.jobs();}})
+      }
+    }.width('100%').alignItems(HorizontalAlign.Start).borderRadius(R.Lg)
+      .backgroundColor($r('app.color.miuix_surface_container'))
+  }
+  @Builder private settings(){
     Scroll(){
       Column({space:S.Sm}){
         if(this.error){this.caption({value:$r('app.string.desktop_err_request_failed')})}
         DesktopInspect({client:this.client,usage:this.usage,features:this.features,running:this.running,
           selectTab:(part:string)=>{this.detailTab=part;}})
         if(this.sessionId&&this.modelState.catalog.groups.length){
-          DesktopModelPicker({client:this.client,ready:this.ready,sessionId:this.sessionId,state:this.modelState})
+          DesktopModelPicker({overview:this.overview(),client:this.client,ready:this.ready,sessionId:this.sessionId,state:this.modelState})
         }
-        if(this.features.includes('permissions')){this.permissionSection()}
-        if(this.features.includes('plan')){
-          this.toggle({label:$r('app.string.desktop_plan_mode'),value:this.controls.plan,pending:this.controls.planPending,action:(on:boolean)=>{void this.client?.plan(on);}})
-          this.caption({value:this.controls.planPending?$r('app.string.desktop_plan_pending'):$r('app.string.desktop_plan_mode_summary')})
-          if(this.controls.planReply){this.caption({value:this.controls.planReply})}
+        if(this.overview()){
+          this.controlRows()
+        }else{
+          if(this.features.includes('permissions')){this.permissionSection()}
+          if(this.features.includes('plan')){
+            this.toggle({label:$r('app.string.desktop_plan_mode'),value:this.controls.plan,pending:this.controls.planPending,action:(on:boolean)=>{void this.client?.plan(on);}})
+            this.caption({value:this.controls.planPending?$r('app.string.desktop_plan_pending'):$r('app.string.desktop_plan_mode_summary')})
+            if(this.controls.planReply){this.caption({value:this.controls.planReply})}
+          }
+          if(this.features.includes('goal')){this.goalSection()}
+          if(this.features.includes('jobs')){this.jobsSection()}
         }
-        if(this.features.includes('goal')){this.goalSection()}
-        if(this.features.includes('jobs')){this.jobsSection()}
         if(this.features.includes('team')&&(!this.detailTab||this.detailTab==='team')){this.teamSection()}
         if(this.sessionId&&this.canRemind){EtaPreferenceGroup({content:()=>{this.notifications()}})}
         if(this.sessionId&&(this.features.includes('fork')||this.canCompact||this.canExport)){
           EtaPreferenceGroup({content:()=>{this.actions()}})
         }
         DesktopUsageDetails({usage:this.usage})
-      }.width('100%').padding(S.Lg).alignItems(HorizontalAlign.Start)
-    }.width('100%').constraintSize({maxHeight:this.viewport>0?this.viewport*0.8:undefined}).align(Alignment.Top).backgroundColor($r('app.color.pang_canvas'))
+      }.width('100%').padding({left:16,right:16,top:this.overview()?0:16,bottom:16}).alignItems(HorizontalAlign.Start)
+    }.width('100%').constraintSize({maxHeight:this.viewport>0?this.viewport*0.8:undefined}).align(Alignment.Top).backgroundColor(this.overview()?$r('app.color.pang_surface'):$r('app.color.pang_canvas'))
+  }
+  build(){
+    Column(){
+      if(this.panel||this.overview()){
+        Column(){
+          this.panelTitle()
+          if(!this.panel){this.settings()}
+          else{
+            Scroll(){
+              Column({space:this.panel==='goal'?12:this.selected?10:0}){
+                if(this.error){this.caption({value:$r('app.string.desktop_err_request_failed')})}
+                if(this.panel==='jobs'){this.jobsSection()}
+                else if(this.panel==='permissions'){this.permissionSection()}
+                else{this.goalSection()}
+              }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,bottom:16})
+            }.width('100%').align(Alignment.Top).constraintSize({maxHeight:this.viewport?Math.min(520,this.viewport*0.8):520})
+          }
+        }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(28).clip(true)
+      }else{
+        this.settings()
+      }
+    }.width('100%').padding({left:this.panel||this.overview()?8:0,right:this.panel||this.overview()?8:0,bottom:this.panel||this.overview()?8:0})
   }
 }

@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "refine37_bad_frame",
+      "value": "服務傳回的資料不完整，請檢查模型介面再重試。"
+    },
+    {
+      "name": "refine37_balance",
+      "value": "服務商額度不足，請檢查餘額或換模型。"
+    },
+    {
+      "name": "refine37_busy",
+      "value": "請求太頻繁，請稍後重試。"
+    },
+    {
+      "name": "refine37_config",
+      "value": "模型設定"
+    },
+    {
+      "name": "refine37_context",
+      "value": "對話過長，請壓縮上下文或新增對話。"
+    },
+    {
+      "name": "refine37_continue",
+      "value": "接著做"
+    },
+    {
+      "name": "refine37_copy",
+      "value": "複製詳細資訊"
+    },
+    {
+      "name": "refine37_details",
+      "value": "詳細資訊"
+    },
+    {
+      "name": "refine37_key",
+      "value": "驗證失敗，請更新服務商金鑰或登入。"
+    },
+    {
+      "name": "refine37_missing",
+      "value": "找不到模型或介面，請檢查設定。"
+    },
+    {
+      "name": "refine37_network",
+      "value": "連線中斷，請檢查網路後重試。"
+    },
+    {
+      "name": "refine37_outage",
+      "value": "服務商暫時無法使用，請稍後重試。"
+    },
+    {
+      "name": "refine37_payload",
+      "value": "請求過大，請縮小圖片或減少附件。"
+    },
+    {
+      "name": "refine37_permission",
+      "value": "服務商拒絕存取，請檢查模型權限。"
+    },
+    {
+      "name": "refine37_resume_prompt",
+      "value": "先核對上次中斷的任務，告訴我剩餘步驟。請勿重複已執行的操作，結果不明的先向我確認。"
+    }
+  ]
+}

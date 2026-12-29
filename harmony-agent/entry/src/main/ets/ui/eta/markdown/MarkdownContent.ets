@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/markdown/MarkdownContent.kt,
 // MarkdownStyle.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { conversationLength, conversationSize } from '../../pang/chat/ConversationSize';
 import { MarkdownBlock, MarkdownText, MarkdownCode, MarkdownQuote, MarkdownAlert, MarkdownList, MarkdownListItem, MarkdownTable, MarkdownTableCell, plainText } from '../../../core/eta/markdown/markdownModel';
 import { MarkdownTone, markdownBlockGap, markdownCompactGap, listMarkerVisible } from '../../../core/eta/markdown/markdownStylePolicy';
 import { SmoothTextRevealCoordinator, revealAnimating } from '../../../core/eta/markdown/smoothTextReveal';
@@ -18,13 +19,14 @@ import { WebArtifactCard } from '../../pang/media/WebArtifactCard';
 import { PangCodeCopyButton } from '../../pang/chat/PangCodeCopyButton';
 @Component
 export struct MarkdownCopyButton {
+  @Prop command:boolean=false;
   @Prop formula:boolean=false;
   @Prop text:string='';
   @State private copied:boolean=false;
   private timer:number=-1;
   aboutToDisappear():void {clearTimeout(this.timer);}
   private copy():void {void copyEtaText(this.text).then(()=>{this.copied=true;clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});});}
-  build(){Button({type:ButtonType.Normal}){Image(this.copied?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_content_copy')).width(S.Dp14).height(S.Dp14).fillColor(this.copied?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface_variant_summary'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).id(this.formula?'pang-markdown-formula-copy':'').accessibilityText(this.copied?$r('app.string.copy_copied'):this.formula?$r('app.string.pang_copy_formula_source'):$r('app.string.copy_code')).onClick(()=>this.copy())}
+  build(){Button({type:ButtonType.Normal}){Image(this.copied?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_content_copy')).width(S.Dp14).height(S.Dp14).fillColor(this.copied?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface_variant_summary'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).id(this.formula?'pang-markdown-formula-copy':'').accessibilityText(this.copied?$r('app.string.copy_copied'):this.command?$r('app.string.copy_command'):this.formula?$r('app.string.pang_copy_formula_source'):$r('app.string.copy_code')).onClick(()=>this.copy())}
 }
 // One observed slot per block offset: a streamed block keeps its view (and reveal progress) while its
 // content changes in place. Keying the ForEach by offset alone froze each block at its first text.
@@ -71,8 +73,13 @@ struct MarkdownListView {
   reveal:SmoothTextRevealCoordinator|undefined=undefined;
   aboutToAppear():void {this.sync();}
   private sync():void {this.slots=syncSlots<MarkdownListItem,MarkdownListItemSlot>(this.slots,this.list.items,(item:MarkdownListItem)=>String(item.offset),(item:MarkdownListItem)=>new MarkdownListItemSlot(item));}
-  private markerWidth():number {return this.list.ordered?String(this.list.items[this.list.items.length-1]?.number??1).length*M.ListMarkerDigitWidth+S.Dp8:S.Dp14;}
-  private listGap():number {return this.list.loose?(this.tone==='Answer'?S.Dp10:S.Dp8):(this.tone==='Answer'?S.Dp4:S.Dp2);}
+  private markerWidth():number {
+    if(!this.list.ordered)return S.Dp14;
+    const context=this.getUIContext();
+    const digit=this.tone==='Answer'?conversationLength(context,F.Fp17)*0.62:M.ListMarkerDigitWidth;
+    return String(this.list.items[this.list.items.length-1]?.number??1).length*digit+S.Dp8;
+  }
+  private listGap():number {return this.tone==='Answer'?5:this.list.loose?S.Dp8:S.Dp2;}
   build(){Column({space:this.listGap()}){ForEach(this.slots,(slot:MarkdownListItemSlot)=>{
     MarkdownListItemView({slot,markerWidth:this.markerWidth(),compact:!this.list.loose,tone:this.tone,muted:this.muted,depth:this.depth,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.reveal})
   },(slot:MarkdownListItemSlot)=>String(slot.value.offset))}.width('100%')}
@@ -92,7 +99,7 @@ struct MarkdownListItemView {
   private markerShown():boolean {return listMarkerVisible(revealAnimating(this.reveal),this.slot.value.markerRevealKey,new Set(this.startedKeys));}
   build(){Row(){
     if(this.slot.value.checked!==null){Image(this.slot.value.checked?$r('app.media.ic_rounded_check_box'):$r('app.media.ic_rounded_check_box_outline_blank')).width(S.Dp18).height(S.Dp18).fillColor(this.slot.value.checked?$r('app.color.miuix_primary'):$r('app.color.eta_markdown_marker')).margin({right:S.Dp8}).opacity(this.markerShown()?1:0)}
-    else {Text(this.marker()).fontSize(this.tone==='Answer'?F.Fp16:F.Fp14).lineHeight(this.tone==='Answer'?M.ANSWER_LINE_HEIGHT_SP:M.THINKING_LINE_HEIGHT_SP).fontColor($r('app.color.eta_markdown_marker')).textAlign(TextAlign.End).constraintSize({minWidth:this.markerWidth}).margin({right:S.Dp8}).opacity(this.markerShown()?1:0)}
+    else {Text(this.marker()).fontSize(this.tone==='Answer'?conversationSize(this.getUIContext(),F.Fp17):F.Fp14).lineHeight(this.tone==='Answer'?conversationSize(this.getUIContext(),M.ANSWER_LINE_HEIGHT_SP):M.THINKING_LINE_HEIGHT_SP).fontColor($r('app.color.eta_markdown_marker')).textAlign(TextAlign.End).constraintSize({minWidth:this.markerWidth}).margin({right:S.Dp8}).opacity(this.markerShown()?1:0)}
     MarkdownBlocks({blocks:this.slot.value.blocks,tone:this.tone,muted:this.muted,compact:this.compact,depth:this.depth+1,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.reveal}).layoutWeight(1)
   }.width('100%').alignItems(VerticalAlign.Top)}
 }
@@ -204,7 +211,7 @@ struct MarkdownBlockView {
   private alertColor():Resource {const kind=(this.slot.value as MarkdownAlert).alertKind;return kind==='Tip'?$r('app.color.eta_status_success'):kind==='Important'?$r('app.color.eta_markdown_important'):kind==='Warning'?$r('app.color.eta_status_warning'):kind==='Caution'?$r('app.color.miuix_error'):$r('app.color.miuix_primary');}
   build(){Column(){
     if(this.slot.value.kind==='paragraph'||this.slot.value.kind==='heading'){
-      MarkdownTextView({value:this.text(),mathSources:this.mathSources(),fontSizeValue:this.slot.value.kind==='heading'?this.headingSize():this.tone==='Answer'?F.Fp16:F.Fp14,lineHeightValue:this.lineHeight(),bold:this.slot.value.kind==='heading',muted:this.muted||this.tone==='Thinking',blockKey:this.slot.value.offset,reveal:this.reveal})
+      MarkdownTextView({value:this.text(),mathSources:this.mathSources(),fontSizeValue:this.slot.value.kind==='heading'?this.headingSize():this.tone==='Answer'?F.Fp17:F.Fp14,lineHeightValue:this.lineHeight(),bold:this.slot.value.kind==='heading',muted:this.muted||this.tone==='Thinking',blockKey:this.slot.value.offset,reveal:this.reveal})
     }else if(this.slot.value.kind==='code'&&!this.slot.value.isMath){
       if(this.tone==='Answer'&&replyArtifact((this.slot.value as MarkdownCode).language,this.text().text,!this.mathLayoutReady)){
         WebArtifactCard({language:(this.slot.value as MarkdownCode).language||'',body:this.text().text,

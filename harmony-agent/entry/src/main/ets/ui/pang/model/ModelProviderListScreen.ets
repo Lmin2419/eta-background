@@ -10,7 +10,8 @@ import { EtaComponentSizes as S, EtaProviderDefaults as P, MiuixFontSizes as F }
 import { ProviderSection } from '../../eta/pages/providers/ProviderComponents';
 import { modelBrandResource } from '../../eta/components/ModelBrandResources';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
-import { EtaPreferenceRow, EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
+import { ProviderWindow } from './ProviderWindow';
+import { EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
 import { EtaPreferenceDivider, EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
@@ -21,6 +22,7 @@ import { providerVisibleRowKey, providerVisibleListKey } from '../../../core/pan
 
 @Component
 export struct ModelProviderListScreen {
+  @Provide('pangSettingsRows49') private useSettingsStyle:boolean=true;
   @Prop state: ShellState=emptyShellState();
   controller: FoundationController|undefined=undefined;
   onBack: () => void=()=>{};
@@ -88,15 +90,21 @@ export struct ModelProviderListScreen {
         .onClick(()=>{this.ordering=!this.ordering;this.orderFailed=false;})
     }
   }
+  private scaled(base:number,large:number):number{
+    const ui=this.getUIContext();
+    const scale=ui.px2vp(ui.fp2px(base))/base;
+    return scale<=1.3?scale*base:scale>=2?large*scale/2:base*1.3+(large-base*1.3)*(scale-1.3)/0.7;
+  }
+  private searchHeight():number{return Math.max(44,20+this.scaled(20,40));}
   @Builder private search() {
     Row(){
       Row({space:S.Dp8}){
         Image($r('app.media.pang_symbol_search')).width(S.Dp20).height(S.Dp20)
           .fillColor($r('app.color.pang_text_tertiary')).accessibilityLevel('no')
         TextInput({text:this.query,placeholder:$r('app.string.ui_search_provider_74e049')})
-          .fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).caretColor($r('app.color.pang_text_primary'))
-          .placeholderColor($r('app.color.pang_text_tertiary')).enterKeyType(EnterKeyType.Search)
-          .backgroundColor($r('app.color.eta_transparent')).layoutWeight(1).padding({top:S.Dp10,bottom:S.Dp10})
+          .fontSize(this.scaled(T.Subhead,27)+'vp').fontColor($r('app.color.pang_text_primary')).caretColor($r('app.color.pang_text_primary'))
+          .height(this.searchHeight()).placeholderColor($r('app.color.pang_text_tertiary')).enterKeyType(EnterKeyType.Search)
+          .backgroundColor($r('app.color.eta_transparent')).layoutWeight(1).padding({left:0,right:0,top:S.Dp10,bottom:S.Dp10})
           .accessibilityText($r('app.string.ui_search_provider_74e049')).id('provider-search')
           .onFocus(()=>{this.searchFocused=true;}).onBlur(()=>{this.searchFocused=false;})
           .onChange((v:string)=>{this.query=v;})
@@ -107,8 +115,8 @@ export struct ModelProviderListScreen {
             .focusOnTouch(false).id('provider-search-clear').accessibilityText($r('app.string.eta_clear_search'))
             .onClick(()=>{this.query='';this.getUIContext().getFocusController().requestFocus('provider-search');})
         }
-      }.layoutWeight(1).constraintSize({minHeight:S.Dp48}).borderRadius(S.Dp24)
-        .backgroundColor($r('app.color.miuix_secondary')).padding({left:S.Dp14,right:S.Dp4})
+      }.layoutWeight(1).constraintSize({minHeight:44}).borderRadius(this.searchHeight()/2)
+        .backgroundColor($r('app.color.pang_control_fill')).padding({left:S.Dp14,right:S.Dp4})
       if(this.searchFocused){
         Button($r('app.string.action_cancel')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
           .backgroundColor($r('app.color.eta_transparent')).padding({left:S.Dp8,right:S.Dp8})
@@ -119,40 +127,60 @@ export struct ModelProviderListScreen {
   }
   @Builder private addIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_add'),color:$r('app.color.eta_preference_blue')})}
   @Builder private catalogIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_storefront'),color:$r('app.color.eta_preference_blue')})}
+  @Builder private addArrow(){
+    Image($r('app.media.ic_rounded_chevron_right')).width(14).height(14)
+      .fillColor($r('app.color.pang_text_secondary')).matchTextDirection(true).accessibilityLevel('no')
+  }
+  @Builder private actionTitle(title:Resource,summary:Resource){
+    Column({space:2}){
+      Text(title).fontSize(this.scaled(T.RowTitle,29)+'vp').lineHeight(this.titleHeight())
+        .fontColor($r('app.color.pang_text_primary')).width('100%')
+      Text(summary).fontSize(this.scaled(T.Footnote,25)+'vp').lineHeight(this.summaryHeight())
+        .fontColor($r('app.color.pang_text_secondary')).width('100%')
+    }.width('100%').alignItems(HorizontalAlign.Start)
+      .padding({top:this.scaled(2,4),bottom:this.scaled(2,4)})
+  }
   @Builder private create() {
     Column(){
-      EtaArrowPreference({controlId:'provider-add-custom',title:$r('app.string.provider_i18n_add_custom'),
-        summary:$r('app.string.provider_i18n_add_custom_summary'),hasLeading:true,
-        startAction:()=>{this.addIcon();},
+      EtaPreferenceRow({controlId:'provider-add-custom',hasCustomTitle:true,hasLeading:true,hasActions:true,
+        titleAction:()=>{this.actionTitle($r('app.string.provider_i18n_add_custom'),$r('app.string.provider_i18n_add_custom_summary'));},
+        startAction:()=>{this.addIcon();},endActions:()=>{this.addArrow();},
         onAction:()=>{void this.controller?.openLinePage('ModelProviderNew','chat_completions');}})
       EtaPreferenceDivider()
-      EtaArrowPreference({controlId:'provider-catalog',title:$r('app.string.catalog_add_from_catalog'),
-        summary:$r('app.string.catalog_add_from_catalog_summary'),hasLeading:true,
-        startAction:()=>{this.catalogIcon();},
+      EtaPreferenceRow({controlId:'provider-catalog',hasCustomTitle:true,hasLeading:true,hasActions:true,
+        titleAction:()=>{this.actionTitle($r('app.string.catalog_add_from_catalog'),$r('app.string.catalog_add_from_catalog_summary'));},
+        startAction:()=>{this.catalogIcon();},endActions:()=>{this.addArrow();},
         onAction:()=>this.controller?.openLinePage('CommunityCatalog')})
     }
+  }
+  @Builder private heading(text:Resource){
+    Text(text).fontSize(this.scaled(T.Footnote,25)+'vp').lineHeight(this.summaryHeight())
+      .width('100%').fontColor($r('app.color.pang_text_secondary'))
+      .padding({left:32,right:32,top:4,bottom:6})
   }
   private modelCountLabel(p:ModelProfile):Resource{
     const n=p.models?.length||0;
     return n===1?$r('app.string.pang_model_count_one',n):$r('app.string.pang_model_count_other',n);
   }
+  private titleHeight():string{return this.scaled(T.RowTitleLineHeight,37.5)+'vp';}
+  private summaryHeight():string{return this.scaled(T.FootnoteLineHeight,34.5)+'vp';}
   @Builder private listSummary(p:ModelProfile){
     // Keep Android's summary order. Wrap whole fields on a narrow screen
     // instead of ellipsizing the default, count and host independently.
     Flex({direction:FlexDirection.Row,wrap:FlexWrap.Wrap,alignItems:ItemAlign.Center}){
       if(p.id===this.state.selectedProviderId){
         Row(){
-          Text($r('app.string.pang_model_provider_default')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
-          Text('·').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+          Text($r('app.string.pang_model_provider_default')).fontSize(this.scaled(T.Footnote,25)+'vp').lineHeight(this.summaryHeight()).fontColor($r('app.color.pang_text_secondary'))
+          Text('·').fontSize(this.scaled(T.Footnote,25)+'vp').lineHeight(this.summaryHeight()).fontColor($r('app.color.pang_text_secondary'))
             .margin({left:S.Dp4,right:S.Dp4})
         }
       }
-      Text(this.modelCountLabel(p)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+      Text(this.modelCountLabel(p)).fontSize(this.scaled(T.Footnote,25)+'vp').lineHeight(this.summaryHeight()).fontColor($r('app.color.pang_text_secondary'))
       if(providerCustomHost(p)){
         Row(){
-          Text('·').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+          Text('·').fontSize(this.scaled(T.Footnote,25)+'vp').lineHeight(this.summaryHeight()).fontColor($r('app.color.pang_text_secondary'))
             .margin({left:S.Dp4,right:S.Dp4})
-          Text(providerCustomHost(p)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+          Text(providerCustomHost(p)).fontSize(this.scaled(T.Footnote,25)+'vp').lineHeight(this.summaryHeight()).fontColor($r('app.color.pang_text_secondary'))
             .wordBreak(WordBreak.BREAK_ALL).flexShrink(1)
         }.constraintSize({maxWidth:'100%'})
       }
@@ -183,13 +211,16 @@ export struct ModelProviderListScreen {
   }
   @Builder private title(p:ModelProfile) {
     Column({space:S.Dp2}){
-      Text(p.name).fontSize(T.RowTitle).fontColor(p.isEnabled!==false?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
+      Text(p.name).fontSize(this.scaled(T.RowTitle,29)+'vp').lineHeight(this.titleHeight()).fontColor(p.isEnabled!==false?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
         .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
       if(!this.ordering){
         this.listSummary(p)
-        // Keep the existing product's protocol status visible in the replacement.
-        Text(this.type(p)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).maxLines(1)
-          .textOverflow({overflow:TextOverflow.Ellipsis})
+        // Android built-ins have a fixed protocol shown in the editor. Custom
+        // providers also identify their protocol in this list for disambiguation.
+        if(!p.isBuiltIn){
+          Text(this.type(p)).fontSize(this.scaled(T.Footnote,25)+'vp').lineHeight(this.summaryHeight()).fontColor($r('app.color.pang_text_secondary')).maxLines(1)
+            .textOverflow({overflow:TextOverflow.Ellipsis})
+        }
         if(!implementedProtocol(p.protocol)){Text($r('app.string.eta_port_unavailable')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
       }else if(p.isEnabled===false){
         Text($r('app.string.ui_disabled_0fe5a9')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
@@ -300,7 +331,8 @@ export struct ModelProviderListScreen {
       }else{
         Column(){this.search()}.padding({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp12})
         if(!this.sections().searching){
-          ProviderSection({title:$r('app.string.ui_add_new_provider_74df54'),content:()=>{this.create();}})
+          this.heading($r('app.string.ui_add_new_provider_74df54'))
+          ProviderSection({content:()=>{this.create();}})
         }
         if(this.sections().enabled.length===0&&this.sections().disabled.length===0){this.empty()}
         if(this.sections().enabled.length){
@@ -308,8 +340,8 @@ export struct ModelProviderListScreen {
           // Native navigation keeps the list mounted below Detail. Rebuild the captured group
           // when displayed data or selected status changes; key never includes secrets.
           ForEach([this.sections().enabled],(group:ModelProfile[])=>{
-            ProviderSection({title:$r('app.string.provider_i18n_enabled_count',group.length),
-              content:()=>{this.rows(group);}})
+            this.heading($r('app.string.provider_i18n_enabled_count',group.length))
+            ProviderSection({content:()=>{this.rows(group);}})
           },(group:ModelProfile[])=>providerVisibleListKey(group,this.state.selectedProviderId,this.sections().searching))
         }
         if(this.sections().disabled.length){
@@ -320,9 +352,11 @@ export struct ModelProviderListScreen {
       }
     }.width('100%')
   }
-  build(){
+  @Builder private page(){
     MiuixScaffoldPage({title:$r('app.string.ui_model_provider_e8c7f5'),alignContentTop:true,
+      tightTitle:true,tightTitleBottom:7,chevronBack:true,capLargeHeading:true,
       blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',
       actions:()=>{this.action();},content:()=>{this.content();},onBack:()=>this.back()})
   }
+  build(){ProviderWindow({body:()=>{this.page();}})}
 }

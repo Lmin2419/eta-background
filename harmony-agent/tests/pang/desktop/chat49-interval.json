@@ -1,0 +1,189 @@
+{
+  "name": "chat49-interval",
+  "page": "pages/PangDesktopLinkedPreview",
+  "screen": {
+    "width": 1264,
+    "height": 2200
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-desktop"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "desktop-schedules"
+      }
+    },
+    {
+      "tap": {
+        "id": "desktop-schedules"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "desktop-schedule-create"
+      }
+    },
+    {
+      "tap": {
+        "id": "desktop-schedule-create"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "desktop-schedule-title"
+      }
+    },
+    {
+      "tap": {
+        "id": "desktop-schedule-title"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "recap"
+    },
+    {
+      "waitFor": {
+        "id": "desktop-schedule-title",
+        "text": "recap"
+      }
+    },
+    {
+      "tap": {
+        "id": "desktop-schedule-prompt"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "report"
+    },
+    {
+      "waitFor": {
+        "id": "desktop-schedule-prompt",
+        "text": "report"
+      }
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "desktop-schedule-kind"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "desktop-schedule-kind-every"
+      }
+    },
+    {
+      "tap": {
+        "text": "间隔"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "desktop-schedule-interval",
+        "text": "1"
+      }
+    },
+    {
+      "expect": {
+        "id": "desktop-schedule-less",
+        "a11y": "减少间隔",
+        "enabled": false
+      }
+    },
+    {
+      "tap": {
+        "id": "desktop-schedule-more",
+        "a11y": "增加间隔"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "desktop-schedule-interval",
+        "text": "2"
+      }
+    },
+    {
+      "tap": {
+        "id": "desktop-schedule-more",
+        "a11y": "增加间隔"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "desktop-schedule-interval",
+        "text": "3"
+      }
+    },
+    {
+      "tap": {
+        "id": "desktop-schedule-less",
+        "a11y": "减少间隔"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "desktop-schedule-interval",
+        "text": "2"
+      }
+    },
+    {
+      "screenshot": "step"
+    },
+    {
+      "tap": {
+        "id": "desktop-schedule-save"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "recap"
+      }
+    },
+    {
+      "expect": {
+        "text": "每 2 小时"
+      }
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "desktop-schedules"
+      }
+    },
+    {
+      "tap": {
+        "id": "desktop-schedules"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "每 2 小时"
+      }
+    },
+    {
+      "screenshot": "reopen"
+    }
+  ]
+}

@@ -14,3 +14,9 @@ export async function showTextShare(context:common.UIAbilityContext,text:string)
   const sheet=new systemShare.ShareController(data);
   await sheet.show(context,{selectionMode:systemShare.SelectionMode.SINGLE,previewMode:systemShare.SharePreviewMode.DETAIL});
 }
+
+export async function showMarkdownShare(context:common.UIAbilityContext,uri:string):Promise<void>{
+  const data=new systemShare.SharedData({utd:uniformTypeDescriptor.UniformDataType.MARKDOWN,uri:uri});
+  const sheet=new systemShare.ShareController(data);
+  await sheet.show(context,{selectionMode:systemShare.SelectionMode.SINGLE,previewMode:systemShare.SharePreviewMode.DETAIL});
+}

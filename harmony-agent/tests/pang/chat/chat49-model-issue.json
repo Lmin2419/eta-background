@@ -1,0 +1,125 @@
+{
+  "name": "chat49-model-issue",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "model-failure-402-fixture"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "model-failure-402-fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "服务商额度不足，请检查余额或换模型。"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "contains": "不会自动重复执行。"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "SYNTHETIC PRIVATE BODY MUST NOT DISPLAY"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-issue-details"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "chat-issue-details"
+      },
+      "settle": 1.35
+    },
+    {
+      "waitFor": {
+        "id": "chat-issue-safe-details",
+        "contains": "服务商额度不足"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "复制详情"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "模型设置"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "contains": "SYNTHETIC PRIVATE BODY MUST NOT DISPLAY"
+      }
+    },
+    {
+      "screenshot": "billing-details"
+    },
+    {
+      "tap": {
+        "id": "chat-issue-action"
+      },
+      "settle": 1.35
+    },
+    {
+      "waitFor": {
+        "placeholder": "搜索提供商"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "provider-settings"
+    },
+    {
+      "back": true,
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "chat-issue-details"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    }
+  ]
+}

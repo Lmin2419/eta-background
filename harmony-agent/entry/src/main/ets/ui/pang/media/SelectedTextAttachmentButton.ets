@@ -1,6 +1,7 @@
 // Attachment entry pattern from AgentChatFileAttachments.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // The preview-only text reader is a separate choice below the three attachment actions.
+import { EtaDialogContent, MiuixDialogActions } from '../../eta/components/EtaDialogs';
 import { FoundationController } from '../../../core/foundation/controller';
 import { AttachmentKind } from '../../../core/pang/media/chatAttachments';
 import { common } from '@kit.AbilityKit';
@@ -82,8 +83,55 @@ struct AttachmentEffortSlider {
   }
 }
 
+@CustomDialog
+struct AttachmentPathDialog {
+  controller?:CustomDialogController;
+  choose:(path:string)=>void=()=>{};
+  @State private pathValue:string='';
+  @Builder private body(){
+    Column({space:12}){
+      TextInput({text:this.pathValue,placeholder:$r('app.string.ui_absolute_path_9ac6fc')})
+        .id('attachment-absolute-path').constraintSize({minHeight:48}).onChange((value:string)=>{this.pathValue=value;})
+      MiuixDialogActions({cancelId:'attachment-cancel-path',confirmId:'attachment-confirm-path',
+        confirmText:$r('app.string.attachment_add'),confirmEnabled:this.pathValue.trim().startsWith('/'),
+        onCancel:():void=>{this.controller?.close();},onConfirm:():void=>{
+          const value=this.pathValue.trim();this.controller?.close();this.choose(value);
+        }})
+    }.width('100%')
+  }
+  build(){
+    EtaDialogContent({title:$r('app.string.ui_input_file_path_36d474'),
+      summary:$r('app.string.pang_attachment_selected_only'),content:()=>{this.body();}})
+  }
+}
+
 @Component
 export struct SelectedTextAttachmentButton {
+  onCommand?:()=>void;
+  private commandOwner:string='';
+  private pathOwner:string='';
+  private dialog?:CustomDialogController;
+  private async addPath(kind:'folder'|'path',value:string=''):Promise<void>{
+    const controller=this.controller;
+    if(!controller||this.owner!==controller.snapshot().chat.id)return;
+    const before=controller.snapshot().chat.attachments?.length||0;
+    if(await controller.pickAttachment(kind,value)&&this.mounted&&this.owner===controller.snapshot().chat.id&&
+      (controller.snapshot().chat.attachments?.length||0)>before){
+      this.getUIContext().getPromptAction().showToast({message:$r('app.string.state_ui_the_selected_path_has_been_added_42b432')});
+    }
+  }
+  private closed():void{
+    const owner=this.commandOwner,pathOwner=this.pathOwner;
+    this.pathOwner='';
+    if(this.mounted&&pathOwner&&pathOwner===this.owner){
+      this.dialog=new CustomDialogController({builder:AttachmentPathDialog({choose:(value:string)=>{
+        if(this.mounted&&this.owner===pathOwner)void this.addPath('path',value);
+      }}),customStyle:true,alignment:DialogAlignment.Center,autoCancel:true});
+      this.dialog.open();
+    }
+    this.commandOwner='';this.reset();
+    if(this.mounted&&owner&&owner===this.owner)this.onCommand?.();
+  }
   controller:FoundationController|undefined=undefined;
   @Prop canAsk:boolean=false;
   onAsk:()=>void=()=>{};
@@ -96,8 +144,8 @@ export struct SelectedTextAttachmentButton {
   private generation:number=0;
   private reading:boolean=false;
   aboutToAppear():void{this.mounted=true;}
-  aboutToDisappear():void{this.mounted=false;this.reset();}
-  private ownerChanged():void{this.dismiss();}
+  aboutToDisappear():void{this.mounted=false;this.dialog?.close();this.reset();}
+  private ownerChanged():void{this.dialog?.close();this.dismiss();}
   private reset():void{this.generation++;this.pages=[];this.failed=false;this.pending=false;}
   private dismiss():void{this.reset();this.sheetVisible=false;}
   private async choose():Promise<void>{
@@ -116,7 +164,22 @@ export struct SelectedTextAttachmentButton {
       }
     }finally{this.reading=false;if(this.mounted){this.pending=false;}}
   }
-  @Builder private pick(kind:AttachmentKind,label:Resource,icon:Resource) {
+  @Builder private tile(kind:AttachmentKind|'folder',label:Resource,icon:Resource){
+    Button({type:ButtonType.Normal}){
+      Column({space:8}){
+        Image(icon).width(24).height(24).fillColor($r('app.color.pang_text_primary'))
+        Text(label).fontSize(F.Footnote1).lineHeight(18).fontColor($r('app.color.pang_text_secondary')).maxLines(1)
+          .textOverflow({overflow:TextOverflow.Ellipsis})
+      }.width('100%').padding({left:4,right:4,top:16,bottom:16})
+    }.layoutWeight(1).padding(0).borderRadius(16).backgroundColor($r('app.color.pang_control_fill'))
+      .id('pang-attachment-pick-'+kind).accessibilityText(label).enabled(!this.pending&&!!this.controller&&!!this.owner)
+      .onClick(()=>{
+        this.dismiss();
+        if(kind==='folder')void this.addPath('folder');
+        else void this.controller?.pickAttachment(kind);
+      })
+  }
+  @Builder private pick(kind:'commands'|'path',label:Resource,icon:Resource) {
     Button({type:ButtonType.Normal}){
       Row({space:S.Dp12}){
         Image(icon).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface'))
@@ -124,7 +187,8 @@ export struct SelectedTextAttachmentButton {
       }.width('100%').padding(S.Dp12)
     }.id('pang-attachment-pick-'+kind).width('100%').accessibilityText(label)
       .constraintSize({minHeight:S.Dp48}).enabled(!this.pending&&!!this.controller&&!!this.owner).backgroundColor($r('app.color.eta_transparent')).onClick(()=>{
-      this.dismiss();void this.controller?.pickAttachment(kind);
+      if(kind==='commands'){this.commandOwner=this.owner;this.dismiss();return;}
+      this.pathOwner=this.owner;this.dismiss();
     })
   }
   @Builder private content(){
@@ -149,10 +213,17 @@ export struct SelectedTextAttachmentButton {
                 .fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
                 .onClick(()=>{this.dismiss();this.onAsk();})
             }
-            this.pick('image',$r('app.string.attachment_image'),$r('app.media.pang_symbol_image'))
-            this.pick('camera',$r('app.string.attachment_camera'),$r('app.media.ic_rounded_photo_camera'))
-            this.pick('file',$r('app.string.attachment_file'),$r('app.media.pang_symbol_description'))
+            Row({space:8}){
+              this.tile('camera',$r('app.string.attachment_camera'),$r('app.media.ic_rounded_photo_camera'))
+              this.tile('image',$r('app.string.attachment_image'),$r('app.media.pang_symbol_image'))
+              this.tile('file',$r('app.string.attachment_file'),$r('app.media.pang_symbol_description'))
+              this.tile('folder',$r('app.string.attachment_folder'),$r('app.media.ic_rounded_folder'))
+            }.width('100%').margin({bottom:12})
+            Text($r('app.string.chat50_folder_purpose')).id('pang-attachment-folder-purpose').width('100%')
+              .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({bottom:S.Dp8})
             AttachmentEffortSlider({controller:this.controller,owner:this.owner})
+            if(this.onCommand){this.pick('commands',$r('app.string.hig_commands'),$r('app.media.ic_rounded_keyboard_command_key'))}
+            this.pick('path',$r('app.string.attachment_enter_path'),$r('app.media.ic_rounded_insert_drive_file'))
             Divider().margin({top:S.Dp8,bottom:S.Dp12})
             Row(){
               Button({type:ButtonType.Normal}){
@@ -177,6 +248,6 @@ export struct SelectedTextAttachmentButton {
     }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .id('pang-attachment-preview-add').accessibilityText($r('app.string.ui_add_attachment_dba9e8'))
       .enabled(!!this.owner&&!this.reading).onClick(()=>{hideKeyboard(this.getUIContext());this.reset();this.sheetVisible=true;})
-      .bindSheet($$this.sheetVisible,this.content,{height:this.pages.length?SheetSize.LARGE:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.reset()})
+      .bindSheet($$this.sheetVisible,this.content,{height:this.pages.length?SheetSize.LARGE:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.closed()})
   }
 }

@@ -524,7 +524,9 @@ export class RuntimeConversations {
         else if (row.type === 'tool') {
           const step = turn.steps.find(step => 'step:' + step.id === key[2]);
           verify(!!step && step.tool === row.toolName && (step.detail || null) === row.resultSummary);
-        } else verify(row.type === 'system_notice' && (turn.notice || null) === row.resultSummary);
+        }else if(row.type==='system_notice'&&row.content==='model_retry'){
+          verify(row.resultSummary===null&&turn.retryRounds?.some(round=>'retry:'+round===key[2])===true);
+        }else verify(row.type === 'system_notice' && (turn.notice || null) === row.resultSummary);
       }
     }
   }

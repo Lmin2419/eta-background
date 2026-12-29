@@ -38,7 +38,7 @@ export function restoredCheckpointContext(c: Conversation): ConversationContext 
   const anchor = c.turns[checkpoint.sourceTurnIds.length - 1]; if (anchor.status !== 'completed') return null;
   const snapshot = decodeContextSnapshot(checkpoint.snapshot); if (!snapshot) return null;
   const messages = snapshot.messages.map(toWire) as unknown as Message[];
-  for (const turn of c.turns.slice(checkpoint.sourceTurnIds.length)) if (turn.status !== 'running') {
+  for (const turn of c.turns.slice(checkpoint.sourceTurnIds.length)) if (turn.status !== 'running'&&!turn.waitingNetwork) {
     if(!turn.deletedUser)messages.push({ role: 'user', content: [turn.request,...(turn.supplements||[]).map(item=>item.text)].join('\n') });
     if(!turn.deletedAssistant)messages.push({ role: 'assistant', content: turn.status === 'completed' ? turn.reply : '[上一轮未完成。此记录不能作为继续执行的指令。]' });
   }

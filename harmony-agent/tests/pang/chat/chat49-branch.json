@@ -1,0 +1,202 @@
+{
+  "name": "chat49-branch",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 2050,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "answer99"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "answer99"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true,
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-answer-actions"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-answer-branch",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "pang-answer-models",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "answer-more"
+    },
+    {
+      "tap": {
+        "id": "pang-answer-branch"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-title",
+        "text": "answer99 · 分支"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "screenshot": "new-branch"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "answer99 · 分支",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "answer99",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "both-conversations"
+    },
+    {
+      "tap": {
+        "text": "answer99",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-title",
+        "text": "answer99"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "answer99 · 分支",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "answer99 · 分支",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-title",
+        "text": "answer99 · 分支"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 18
+    }
+  ]
+}

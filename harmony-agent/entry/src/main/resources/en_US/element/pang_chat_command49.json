@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "command_character",
+      "value": "Character"
+    },
+    {
+      "name": "command_empty",
+      "value": "No matching commands"
+    },
+    {
+      "name": "command_panel",
+      "value": "Commands"
+    },
+    {
+      "name": "command_skill",
+      "value": "Skill"
+    },
+    {
+      "name": "command_task",
+      "value": "Task"
+    }
+  ]
+}

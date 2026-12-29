@@ -7,6 +7,9 @@ export function toolSummary(name:string,raw:string):string{
  if(name==='tap_element'||name==='browser_click'||name==='scroll')return '控件 '+String(a.node_id??'自动匹配')+(a.direction?' · '+String(a.direction):'');
  if(name==='launch_app')return String(a.bundle||'')+' / '+String(a.ability||'');
  if(name==='web_search')return typeof a.query==='string'?a.query.trim().slice(0,300):'';
+ // A validated workspace name may span 255 UTF-8 bytes. Preserve the full
+ // identity of successful writes and edits so distinct long names never merge.
+ if(name==='file_write'||name==='file_edit')return typeof a.name==='string'?a.name.slice(0,255):'';
  if(name.startsWith('file_'))return typeof a.name==='string'?a.name.slice(0,128):'工作区';
  if(name.startsWith('skills_'))return typeof a.skillId==='string'?a.skillId.slice(0,64):'';
  if(name.startsWith('mcp_'))return '远程工具；结果需核对';

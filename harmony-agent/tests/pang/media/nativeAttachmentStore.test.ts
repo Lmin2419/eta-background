@@ -12,12 +12,20 @@ import type { OfficeCodec } from '../../../entry/src/main/ets/core/pang/media/of
 
 const code = transpileModule(readFileSync('entry/src/main/ets/platform/pang/media/ChatAttachmentStore.ets','utf8'),
   {compilerOptions:{target: ScriptTarget.ES2022, module: ModuleKind.CommonJS}}).outputText;
+const utf8Code=transpileModule(readFileSync('entry/src/main/ets/platform/Utf8.ets','utf8'),
+  {compilerOptions:{target:ScriptTarget.ES2022,module:ModuleKind.CommonJS}}).outputText;
+const utf8={};
+runInNewContext(utf8Code,{exports:utf8,require:(id:string)=>{
+  assert.equal(id,'@kit.ArkTS');
+  return {util:{TextEncoder:class {encodeInto(text:string){return text?new TextEncoder().encode(text):undefined;}}}};
+}});
 const uuid='aaaabbbb-cccc-dddd-eeee-ffffffffffff';
 const fail=()=>{throw Error('file://private-fixture');};
 function adapter(ports:Record<string,object>={}){
   const modules:Record<string,object>={
     '@kit.ArkTS':{util:{generateRandomUUID:()=>uuid}}, '@kit.CameraKit':{}, '@kit.MediaLibraryKit':{},
     '@kit.ImageKit':{}, '@kit.BasicServicesKit':{}, '@kit.CoreFileKit':{}, '../../PdfDevice':{},
+    '../../Utf8':utf8,
     '../../../core/pang/media/attachmentBatch':batch, '../../../core/pang/media/attachmentKeys':keys,
     '../../../core/pang/media/chatAttachments':attachments, '../../../core/pang/media/tableReader':{},
     '../../../core/pang/media/officeReader':{}, ...ports
@@ -30,7 +38,7 @@ function adapter(ports:Record<string,object>={}){
     assert.ok(Object.hasOwn(modules,id),id);
     return modules[id];
   }});
-  return {shelf:new target.ChatAttachmentStore({filesDir:'private',cacheDir:'temporary'}),codec:new target.DocumentCodec()};
+  return {shelf:new target.ChatAttachmentStore({filesDir:'private',cacheDir:'temporary',resourceManager:{getStringByNameSync:(key:string)=>key}}),codec:new target.DocumentCodec()};
 }
 const stat=async()=>({size:3,isFile:()=>true});
 
@@ -105,4 +113,47 @@ test('a ZIP view submits just its compressed member and ends every initialized s
   await assert.rejects(codec.inflateRaw(view,3),{message:'文档解压失败'});
   assert.deepEqual(seen,[[1,2],[1,2]]);
   assert.equal(closed,2);
+});
+
+test('folder import is opt-in, handles picker cancellation, denial and SDK failures without exposing paths',async()=>{
+  let calls=0;
+  const {shelf}=adapter({'@kit.CoreFileKit':{picker:{
+    DocumentSelectMode:{FOLDER:1},DocumentSelectOptions:class {},
+    DocumentViewPicker:class { async select(options:{selectMode:number,maxSelectNumber:number}){
+      assert.equal(options.selectMode,1);assert.equal(options.maxSelectNumber,1);
+      calls++;
+      if(calls===1)return [];
+      throw Object.assign(Error('file://docs/Private'),{code:calls===2?201:13900000});
+    }}
+  }}});
+  assert.equal(calls,0);
+  assert.equal((await shelf.selectPath('a',null)).length,0);
+  await assert.rejects(shelf.selectPath('a',null),{message:'capability_import_denied'});
+  await assert.rejects(shelf.selectPath('a',null),{message:'capability_import_failed'});
+  assert.equal(calls,3);
+});
+
+test('an empty folder on first use creates one complete UTF-8 snapshot without reading file contents',async()=>{
+  const opened:string[]=[],made:string[]=[];
+  let written=new Uint8Array(0),synced=0,closed=0;
+  const {shelf}=adapter({'@kit.CoreFileKit':{
+    fileUri:{FileUri:class {name='空目录';}},
+    picker:{
+      DocumentSelectMode:{FOLDER:1},DocumentSelectOptions:class {},
+      DocumentViewPicker:class {async select(){return ['file://docs/Empty'];}}
+    },
+    fileIo:{
+      OpenMode:{},lstat:async()=>({isSymbolicLink:()=>false,isFile:()=>false,isDirectory:()=>true}),
+      listFile:async()=>[],access:async()=>false,mkdir:async (path:string)=>{made.push(path);},
+      open:async(path:string)=>{opened.push(path);return {fd:12};},
+      write:async(_fd:number,buffer:ArrayBuffer)=>{written=new Uint8Array(buffer);return written.length;},
+      stat:async()=>({size:written.length}),fsync:async()=>{synced++},close:async()=>{closed++}
+    }
+  }});
+  const selected=await shelf.selectPath('a',null);
+  assert.equal(selected.length,1);assert.ok(attachments.isFolderReference(selected[0]));
+  assert.deepEqual(made,['private/chat-attachments/a']);
+  assert.equal(opened.length,1);assert.match(opened[0],/^private\/chat-attachments\/a\//);
+  assert.equal(synced,1);assert.equal(closed,1);
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(written)),{directory:'空目录',entries:[]});
 });

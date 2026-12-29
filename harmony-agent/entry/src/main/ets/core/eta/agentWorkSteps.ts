@@ -13,7 +13,7 @@ export function toWorkSteps(messages: AgentChatMessageUi[]): AgentWorkStep[] {
     run = [];
   };
   for (const message of messages) {
-    if (message.kind === 'tool' && message.toolName !== 'browser_use' && message.toolName !== 'subagent') {
+    if (message.kind === 'tool' && message.toolName !== 'browser_use') {
       if (run.length > 0 && run[0].toolName !== message.toolName) flush();
       run.push(message);
     } else { flush(); result.push({ kind: 'single', key: message.id, message }); }

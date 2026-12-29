@@ -54,12 +54,23 @@ export struct PangShellWorkspace {
     this.ink=classic?'':accentInk(accentSample(key,cfg,sample,dark),dark);
     this.ring=glowColors(cfg,sample);
   }
+  private unbindFeedback?:()=>void;
   @State private remoteActive:boolean=false;
   private releaseGlow?:()=>void;
   private glowShape():number{return activeGlow(this.state.appearance,this.state.runningCount??0,this.remoteActive);}
-  aboutToDisappear():void{this.wallpaper.stop();this.releaseGlow?.();this.releaseGlow=undefined;}
+  aboutToDisappear():void{this.wallpaper.stop();this.unbindFeedback?.();this.unbindFeedback=undefined;this.releaseGlow?.();this.releaseGlow=undefined;}
   aboutToAppear():void{
     this.releaseGlow=this.controller?.ports.desktop?.observeRunIndicators((_:boolean,active:boolean)=>{this.remoteActive=active;});
+    this.unbindFeedback=this.controller?.feedback.subscribe((key:string,value:string)=>{
+      const message:Resource=key==='conversation_model_unavailable'?$r('app.string.conversation_model_unavailable',value):
+        key==='eta_model_queued_next_turn'?$r('app.string.eta_model_queued_next_turn',value):
+        key==='chat_queue_steer_images_deferred'?$r('app.string.chat_queue_steer_images_deferred'):
+        key==='conversation_load_turn_start'?$r('app.string.conversation_load_turn_start'):
+        key==='ui_misc_compaction_interrupted'?$r('app.string.ui_misc_compaction_interrupted'):
+        key==='ui_misc_compaction_stopped'?$r('app.string.ui_misc_compaction_stopped'):
+        $r('app.string.state_ui_the_earlier_context_has_been_compressed_and_will_cf6c86');
+      this.getUIContext().getPromptAction().showToast({message});
+    });
     this.simulated=this.preview;
     this.gallery=this.preview&&this.gallerySettings;
     // Android appearance-30 screenshot fixture uses system_accent1_500.
@@ -137,6 +148,7 @@ export struct PangShellWorkspace {
   @Builder private detail(){
     AgentAppShell({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller,
       preview:this.preview,readLongImagePreviewFixturePalette:this.readLongImagePreviewFixturePalette,
+      externalWorkspaceList:workspacePaneSizes(this.viewport,this.preferredVp,this.workspacePage()!=='none').listVp>0,
       externalWorkspaceRail:workspacePaneSizes(this.viewport,this.preferredVp,this.workspacePage()!=='none').railVp>0})
   }
   build(){

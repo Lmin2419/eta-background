@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "attachment_camera_failed",
+      "value": "Couldn't prepare the photo. Check free storage and try again."
+    },
+    {
+      "name": "attachment_camera_missing",
+      "value": "No camera app found"
+    },
+    {
+      "name": "capability_import_insufficient_storage",
+      "value": "Not enough available storage space to import this file"
+    },
+    {
+      "name": "doc_bytes",
+      "value": "%1$s read"
+    },
+    {
+      "name": "doc_ready",
+      "value": "Ready"
+    },
+    {
+      "name": "pang_attachment_selected_only",
+      "value": "Enter a file under /workspace. Confirm other paths in the system picker. Folders include the immediate listing only, without file contents."
+    }
+  ]
+}

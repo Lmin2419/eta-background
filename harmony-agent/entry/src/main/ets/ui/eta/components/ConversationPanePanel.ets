@@ -1,9 +1,10 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ConversationPanePanel.kt,
 // ui/app/AgentAppRoot.kt (rename/delete dialogs) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { StatusRing } from './StatusRing';
 import { PaneGroupPicker, PaneGroupDialog } from '../../pang/chat/ConversationGroupDialogs';
 import { ConversationSelectionControls } from '../../pang/chat/ConversationSelectionControls';
-import { ConversationChangeResult } from '../../../core/pang/chat/conversationManagement';
+import { ConversationChangeResult,TrashIdentity } from '../../../core/pang/chat/conversationManagement';
 import { ownsPaneMutation } from '../../../core/eta/etaShellNavigation';
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -77,18 +78,7 @@ struct DeleteConversationDialog {
 @Component
 struct ConversationPaneRow {
   @Consume('pangRunColors') private runColors:string[]=[];
-  @Builder private runningRing(){
-    Stack(){
-      Circle().width(S.Dp14).height(S.Dp14).fill($r('app.color.eta_transparent'))
-        .stroke(this.runColors[2]||$r('app.color.pang_brand')).strokeWidth(S.Dp2)
-      if(this.runColors.length===4){
-        ForEach(this.runColors,(color:string,index:number)=>{
-          Circle().width(S.Dp14).height(S.Dp14).fill($r('app.color.eta_transparent'))
-            .stroke(color).strokeWidth(S.Dp2).strokeDashArray([9.5,40]).rotate({angle:index*90})
-        },(color:string,index:number)=>index+color)
-      }
-    }.width(S.Dp14).height(S.Dp14)
-  }
+  @Builder private runningRing(){StatusRing({diameter:14,announce:false})}
   @Prop item:ConversationSummaryUi={id:'',title:'',preview:'',updatedAtMillis:0,timeLabel:'',isActiveRun:false,runStatus:null,isPinned:false};
   @Prop selectedId:string='';
   @Prop busy:boolean=false;
@@ -163,9 +153,30 @@ struct ConversationPaneRow {
 export struct ConversationPanePanel {
   @State private feedback:ConversationChangeResult|undefined=undefined;
   @State private unarchived:boolean=false;
+  @State private deleted:TrashIdentity[]=[];
+  private notifyDeleted(ids:string[]):void{
+    clearTimeout(this.toastTimer);this.feedback=undefined;
+    this.deleted=(this.controller?.trashRows()||[]).filter(row=>ids.includes(row.id))
+      .map((row):TrashIdentity=>({id:row.id,deletedAt:row.deletedAt}));
+    this.toastTimer=setTimeout(()=>{this.deleted=[];},4500);
+  }
+  private undoDelete():void{
+    const previous=this.deleted.slice();
+    if(!previous.length||!this.controller||this.state.busy)return;
+    this.deleted=[];
+    void this.controller.restoreTrash(previous);
+  }
+  @Builder private deleteStatus(){
+    Row({space:S.Dp8}){
+      Text($r('app.string.eta_deleted_count',this.deleted.length))
+        .fontSize(F.Footnote1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+      Button($r('app.string.eta_undo')).id('pane-undo-delete').onClick(()=>this.undoDelete())
+    }.width('94%').padding(S.Dp12).backgroundColor($r('app.color.miuix_surface_container_high')).borderRadius(S.Dp16)
+      .margin({bottom:S.Dp64})
+  }
   private toastTimer:number=-1;
   private notifyChange(archived:boolean,result:ConversationChangeResult):void{
-    clearTimeout(this.toastTimer);this.unarchived=!archived;this.feedback=result;
+    clearTimeout(this.toastTimer);this.deleted=[];this.unarchived=!archived;this.feedback=result;
     this.toastTimer=setTimeout(()=>{this.feedback=undefined;},4500);
   }
   private undoArchive():void{
@@ -265,11 +276,13 @@ export struct ConversationPanePanel {
     Stack({alignContent:Alignment.Bottom}){
       if(this.state.paneSelected?.length){
         ConversationSelectionControls({state:this.state,controller:this.controller,
+          onDeleted:(ids:string[])=>this.notifyDeleted(ids),
           onArchived:(archived:boolean,result:ConversationChangeResult)=>this.notifyChange(archived,result)})
       }else{
         this.pane()
       }
       if(this.feedback){this.status(this.feedback)}
+      else if(this.deleted.length){this.deleteStatus()}
     }.width('100%').height('100%')
   }
 }

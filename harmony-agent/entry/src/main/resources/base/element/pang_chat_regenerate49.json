@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "regenerate_with_model",
+      "value": "换模型重答"
+    },
+    {
+      "name": "regenerate_with_model_ellipsis",
+      "value": "换模型重答…"
+    }
+  ]
+}

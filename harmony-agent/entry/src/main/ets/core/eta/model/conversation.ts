@@ -16,7 +16,7 @@ export function queuedMessage(id: string, content: string, pendingImages: Pendin
   return { id, content, pendingImages, pendingFileReferences, immediateInterrupt };
 }
 export type ToolActivityStatusUi = 'Running' | 'Success' | 'Failed' | 'Unknown';
-export type SystemNoticeCode = 'Stopped' | 'EmptyResult' | 'RuntimeFailed' | 'ModelRetry' | 'ContextCompaction' | 'Interrupted';
+export type SystemNoticeCode = 'Marker' | 'Stopped' | 'EmptyResult' | 'RuntimeFailed' | 'ModelRetry' | 'ContextCompaction' | 'Interrupted';
 export interface TokenUsageUi { contextTokens: number | null; inputTokens: number | null; outputTokens: number | null; reasoningTokens: number | null; cachedTokens: number | null; }
 export interface MessageBase { id: string; kind: string; completion?:import('../../pang/tasks/taskCompletion').TaskCompletion; }
 export interface UserMessageUi extends MessageBase { generated?:ToolActivityStatusUi[]; attachments?:string[]; kind: 'user'; content: string; images: string[]; isEdited: boolean; }
@@ -28,11 +28,12 @@ export interface AgentMessageUi extends MessageBase {
   elapsedMs?:number|null; decodeMs?:number; decodeTokens?:number;
   usage: TokenUsageUi | null; characterEditable: boolean; candidateCount: number;
   selectedCandidate: number; searchSuggestionsHtml: string[];
+  savingsModelName?:string;savingsDefaultModelId?:string;recheck?:boolean;rewriteInterrupted?:boolean;
 }
 export interface ThinkingMessageUi extends MessageBase { kind: 'thinking'; content: string; isStreaming: boolean; elapsedSeconds: number | null; collapsed: boolean; }
-export interface ToolActivityMessageUi extends MessageBase { kind: 'tool'; toolName: string; status: ToolActivityStatusUi; argumentsSummary: string; command: string | null; resultSummary: string | null; imageCount: number; }
+export interface ToolActivityMessageUi extends MessageBase { workspace?:import('../../pang/chat/fileActivity').ActivityRef; kind: 'tool'; toolName: string; status: ToolActivityStatusUi; argumentsSummary: string; command: string | null; resultSummary: string | null; imageCount: number; }
 export interface ToolSummaryMessageUi extends MessageBase { kind: 'toolSummary'; tools: string[]; }
-export interface SystemNoticeMessageUi extends MessageBase { kind: 'notice'; code: SystemNoticeCode; detail: string | null; contextTokens: number | null; running: boolean; }
+export interface SystemNoticeMessageUi extends MessageBase { keepVisible?:boolean;reviewFailures?:number;retrySeconds?:number;kind: 'notice'; code: SystemNoticeCode; detail: string | null; contextTokens: number | null; running: boolean; }
 export interface CapabilityUi { title: string; items: string[]; }
 export interface RunTraceMessageUi extends MessageBase { kind: 'trace'; capabilities: CapabilityUi[]; }
 export interface SuggestionChipsMessageUi extends MessageBase { kind: 'suggestions'; prompts: string[]; }

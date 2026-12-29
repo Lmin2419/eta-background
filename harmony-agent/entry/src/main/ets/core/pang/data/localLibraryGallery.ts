@@ -1,7 +1,7 @@
 // Android LibraryScreen.kt @ bc970716: title search, Web includes graphics,
 // local calendar grouping and responsive columns. Only already-loaded local catalog.
 import type { ConversationDocument } from '../../conversations';
-import { CatalogEntry, CatalogResult, LocalPreview, localArtifactCatalog, previewLocalArtifact } from '../../eta/presentation/localArtifactCatalog';
+import { CatalogEntry, CatalogResult, LocalPreview, selectedLibraryCards, previewLocalArtifact } from '../../eta/presentation/localArtifactCatalog';
 import { GALLERY_PAGE_SIZE } from '../../eta/presentation/localGalleryView';
 import { SelectedCsvArtifact, openSelectedCsvArtifact } from './selectedCsvArtifact';
 export type LibraryFilter = 'all'|'web'|'chart'|'table'|'image'|'file';
@@ -13,7 +13,9 @@ export function libraryColumns(width: number): number { return !Number.isFinite(
  * entry IDs remain stable; renderer keys change only when visible row metadata
  * or column membership changes, so a filter cannot keep an old captured row. */
 export function libraryRowRenderKey(row:readonly CatalogEntry[]):string {
-  return JSON.stringify(row.map(e=>e.graphicPreview===true?[e.id,e.title,e.time,true]:[e.id,e.title,e.time]));
+  return JSON.stringify(row.map(e=>e.versions||e.asset?
+    [e.id,e.title,e.time,e.asset,e.versions?.map(v=>[v.id,v.title,v.time,v.graphicPreview])]:
+    e.graphicPreview===true?[e.id,e.title,e.time,true]:[e.id,e.title,e.time]));
 }
 export function libraryDayRenderKey(day:LibraryDay):string {
   return JSON.stringify([day.key,day.rows.map(row=>libraryRowRenderKey(row))]);
@@ -24,10 +26,9 @@ function dateKey(time:number):string {
 }
 export function projectLocalLibrary(catalog:CatalogResult,query:string,filter:LibraryFilter,pages:number,width:number):LibraryGallery {
   const term=query.trim().toLowerCase();
-  // Image/file are honest empty types: current catalog only admits closed text artifacts.
   const entries=catalog.entries.filter(e=>(filter==='all'||(filter==='web'&&(e.reference.kind==='page'||e.reference.kind==='graphic'))||e.reference.kind===filter)&&(!term||e.title.toLowerCase().includes(term)))
     .sort((a,b)=>{const av=dateKey(a.time)==='unknown'?-1:a.time,bv=dateKey(b.time)==='unknown'?-1:b.time;return bv-av||a.id.localeCompare(b.id);});
-  const count=Math.max(1,Math.min(50,Number.isFinite(pages)?Math.floor(pages):1))*GALLERY_PAGE_SIZE;
+  const count=Math.max(1,Number.isFinite(pages)?Math.floor(pages):1)*GALLERY_PAGE_SIZE;
   const columns=libraryColumns(width);const groups:LibraryDay[]=[];
   for(const entry of entries.slice(0,count)){
     const key=dateKey(entry.time);let group=groups[groups.length-1];
@@ -44,7 +45,7 @@ export function resolveLibrarySelection(document:ConversationDocument|null,selec
   const conversations=document.conversations.filter(c=>c.id===ref.conversationId);if(conversations.length!==1)return null;
   const conversation=conversations[0],turns=conversation.turns.filter(t=>t.id===ref.turnId);if(turns.length!==1||turns[0].status!=='completed')return null;
   const slice:ConversationDocument={version:1,selectedId:conversation.id,conversations:[{...conversation,turns}]};
-  const current=localArtifactCatalog(slice),entry=current.entries.find(e=>e.id===selected.id);
+  const current=selectedLibraryCards(slice),entry=current.entries.find(e=>e.id===selected.id);
   if(!current.complete||!entry||entry.title!==selected.title||entry.time!==selected.time)return null;
   const preview=previewLocalArtifact(slice,entry.reference);if(preview.kind==='missing')return null;
   return {entry,preview,fullTable:ref.kind==='table'?openSelectedCsvArtifact(conversation,entry):null};

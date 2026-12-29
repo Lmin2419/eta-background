@@ -4,7 +4,7 @@ import { RunEvent } from './types';
 import { terminalModelFailureNotice } from './pang/chat/terminalModelFailureNotice';
 
 export type RunJournal = (event:RunEvent)=>Promise<void>;
-export interface TurnRequest { conversationId:string; text:string; modelLabel:string; profileId:string; mode:ConversationMode; secrets:string[]; runId?:string;reviseFromTurnId?:string;onAdmitted?:()=>void;revisionOf?:string;attachments?:string[];contextUsageSource?:ContextUsageSource }
+export interface TurnRequest { conversationId:string; text:string; modelLabel:string; profileId:string; mode:ConversationMode; secrets:string[]; runId?:string;reviseFromTurnId?:string;rewrite?:boolean;onAdmitted?:()=>void;disconnected?:()=>boolean;revisionOf?:string;attachments?:string[];contextUsageSource?:ContextUsageSource }
 
 /** One-shot lifetime: durable user turn first, then execution, then durable outcome. */
 export class ConversationRun {
@@ -64,11 +64,15 @@ export class ConversationRun {
     let turnId='',partial='';
     try {
       if(this.cancelled) throw new Error('CANCELLED');
-      const begun=await this.repository.begin(this.request.conversationId,this.clean(this.request.text),this.clean(this.request.modelLabel),this.request.profileId,this.request.mode,this.request.runId,this.request.reviseFromTurnId,this.request.attachments,this.request.contextUsageSource?.contextWindow);
+      const begun=await this.repository.begin(this.request.conversationId,this.clean(this.request.text),this.clean(this.request.modelLabel),this.request.profileId,this.request.mode,this.request.runId,this.request.reviseFromTurnId,this.request.attachments,this.request.contextUsageSource?.contextWindow,this.request.rewrite);
       turnId=begun.turnId;this.turnId=turnId;this.request.onAdmitted?.();
       if(this.request.revisionOf)await this.repository.annotate(this.request.conversationId,turnId,{revisionOf:this.request.revisionOf});
       if(this.cancelled) throw new Error('CANCELLED');
       this.task=this.factory(begun.context,async event=>{
+        if(event.kind==='completionReview'&&event.reviewFailures){
+          await this.repository.annotate(this.request.conversationId,turnId,{reviewFailures:event.reviewFailures});
+          return;
+        }
         if(event.kind==='usage'&&event.usage){await this.repository.annotate(this.request.conversationId,turnId,{usage:event.usage,contextUsageSource:this.request.contextUsageSource});return;}
         if(event.kind==='context'){await this.repository.annotate(this.request.conversationId,turnId,{contextNote:event.text});return;}
         this.stopThinking();
@@ -95,7 +99,8 @@ export class ConversationRun {
       const detail=!cancelled&&this.request.mode==='chat'?terminalModelFailureNotice(e):'';
       const notice=cancelled?this.reason:'本轮未完成。请检查连接和配置后再发送；不会自动重复执行。'+(detail?' '+detail:'');
       if(turnId) {
-        try {await this.repository.finish(this.request.conversationId,turnId,cancelled?'stopped':'failed',partial,this.clean(notice)+(partial?' 已保留收到的部分内容，不代表任务已完成。':''));}
+        try {await this.repository.finish(this.request.conversationId,turnId,cancelled?'stopped':'failed',partial,this.clean(notice)+(partial?' 已保留收到的部分内容，不代表任务已完成。':''),
+          !cancelled&&!this.storageError&&!partial&&!this.reasoning&&this.request.disconnected?.()===true);}
         catch (_) {throw new Error('本轮已停止，但最终记录未能保存。重启后会标为中断；请先检查设备状态。');}
       }
       if(cancelled) throw new Error(this.clean(this.reason));

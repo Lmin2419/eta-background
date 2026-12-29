@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "subagent_group_active_count",
+      "value": "%1$d 个运行中"
+    },
+    {
+      "name": "subagent_group_completed",
+      "value": "并行运行了 %1$d 个子智能体"
+    },
+    {
+      "name": "subagent_group_running",
+      "value": "正在并行执行 %1$d 个子智能体"
+    },
+    {
+      "name": "terminal_exit_code_badge",
+      "value": "退出 %1$d"
+    }
+  ]
+}

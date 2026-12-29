@@ -6,6 +6,7 @@ import { BrowserHost } from '../../../platform/BrowserHost';
 import { BrowserReceipt,BrowserReceiptOwner,recordedBrowserReceipts } from '../../../core/eta/browser/browserStrip';
 import { BrowserPanel } from '../../../components/BrowserPanel';
 import { ConversationPanePanel } from '../components/ConversationPanePanel';
+import { productChatModelId } from '../../../platform/ChatProduct';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { localPanelDestination, destinationSettingsCategory } from '../../../core/eta/etaShellNavigation';
 import { AppRouteName, encodeRoute } from '../../../core/eta/routes';
@@ -65,6 +66,7 @@ export struct AgentAppShell {
   // The candidate outer workspace owns the rail when explicitly supplied.
   // The normal product and all existing entry points keep the default false.
   @Prop externalWorkspaceRail:boolean=false;
+  @Prop externalWorkspaceList:boolean=false;
   private pathStack: NavPathStack = new NavPathStack();
   private pathKey: string = '';
   private syncing: boolean = false;
@@ -252,6 +254,7 @@ export struct AgentAppShell {
         AgentTopBar({find:this.state.chat.find,canFind:!this.state.chat.messageEdit,portrait:this.state.chat.rows.length?this.state.chat.portrait||'':'',onBrowser:()=>this.openBrowser(),conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage,
           controller:this.controller,statsConversationId:this.state.chat.id,backgroundCompacting:this.state.chat.compaction==='background'||this.state.chat.compaction==='manual',route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy&&!this.state.chat.messageSelection.active,
           conversationModel:this.state.picker.selectedModel?.displayName||this.state.chat.model,
+          currentModelName:this.state.chat.model,modelButtonId:productChatModelId(this.state),
           queuedModel:!!this.state.chat.queuedModel,changedModel:this.state.chat.changedModel||'',
           canChooseModel:(!this.state.chat.active||!!this.state.chat.nextTurnModel)&&this.state.chat.compaction!=='manual'&&this.state.chat.compaction!=='background'&&modelCount(this.state.picker)>0,
           onChooseModel:()=>{hideKeyboard(this.getUIContext());this.controller?.openTitleModelPicker();},
@@ -442,6 +445,12 @@ export struct AgentAppShell {
     return 'chat';
   }
   private showHub(): boolean {
+    // Keep project navigation reachable from the active project and use the
+    // existing tablet navigation rail. A normal phone chat has its own header.
+    // In a two-pane workspace widthVp is the detail width, not the window.
+    // Keep navigation in the detail pane unless the outer rail already owns it.
+    if(!this.externalWorkspaceList&&this.state.screen==='chat'&&this.state.chat.rows.length&&
+      !this.state.chat.projectId&&this.widthVp<P.WideScreenMinWidth)return false;
     return !(this.state.browserOpen&&this.browserFull) && !this.externalWorkspaceRail && !this.state.chat.messageSelection.active && this.state.ready && !this.state.localPanel && !this.state.linePages.length && !this.keyboardVisible && !(this.state.screen === 'chat' && this.state.drawer) &&
       (this.state.screen === 'chat' || this.state.screen === 'projects' || this.state.screen === 'gallery' || this.state.screen === 'tasks');
   }

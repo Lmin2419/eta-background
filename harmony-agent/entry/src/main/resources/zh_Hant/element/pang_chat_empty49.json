@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "eta_example_phones",
+      "value": "比較手機"
+    },
+    {
+      "name": "eta_prompt_phones",
+      "value": "搜尋並比較兩款手機"
+    },
+    {
+      "name": "eta_tasks_view_all",
+      "value": "查看全部"
+    },
+    {
+      "name": "home_workbench_recent",
+      "value": "接著做"
+    },
+    {
+      "name": "home_workbench_running",
+      "value": "正在進行"
+    }
+  ]
+}

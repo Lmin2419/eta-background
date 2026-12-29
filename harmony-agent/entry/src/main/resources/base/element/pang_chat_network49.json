@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "refine37_send",
+      "value": "确认发送"
+    },
+    {
+      "name": "refine37_send_question",
+      "value": "网络已恢复，发送这条消息吗？"
+    },
+    {
+      "name": "refine37_wait_net",
+      "value": "等网络，尚未发送"
+    }
+  ]
+}

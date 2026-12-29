@@ -7,8 +7,8 @@ function writeComplete(fd: number, text: string): void {
   const bytes = utf8Bytes(text);
   let offset = 0;
   while (offset < bytes.byteLength) {
-    const count = fs.writeSync(fd,bytes.buffer.slice(offset));
-    if (count <= 0) throw new Error('会话写入不完整');
+    const count = fs.writeSync(fd,bytes.buffer.slice(bytes.byteOffset+offset,bytes.byteOffset+bytes.byteLength));
+    if (!Number.isInteger(count) || count <= 0 || count > bytes.byteLength-offset) throw new Error('会话写入不完整');
     offset += count;
   }
 }

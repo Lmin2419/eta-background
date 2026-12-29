@@ -1,7 +1,7 @@
 // Android Artifact.read / ArtifactViewer @ bc970716, explicit selected local CSV/TSV only.
 // No filesystem, URL, interpreted content, formula execution, model or export capability.
 import type { Conversation, ConversationDocument } from '../../conversations';
-import { ArtifactReference, CatalogEntry, localArtifactCatalog } from '../../eta/presentation/localArtifactCatalog';
+import { ArtifactReference, CatalogEntry, selectedLibraryCards } from '../../eta/presentation/localArtifactCatalog';
 import { fenceMarker, sourceLines } from '../../eta/markdown/sourceLines';
 export interface SelectedCsvArtifact {id:string;reference:ArtifactReference;title:string;body:string;format:'csv'|'tsv';}
 
@@ -18,7 +18,7 @@ export function openSelectedCsvArtifact(conversation:Conversation|null,selected:
   if(turns.length!==1||turns[0].status!=='completed')return null;
   const turn=turns[0];
   const doc:ConversationDocument={version:1,selectedId:conversation.id,conversations:[{...conversation,turns:[turn]}]};
-  const current=localArtifactCatalog(doc);
+  const current=selectedLibraryCards(doc);
   const entry=current.entries.find(e=>e.id===exactId);
   // Do not open a disappeared/replaced reference, nor use an obsolete catalog title/time.
   if(!current.complete||!entry||entry.title!==selected.title||entry.time!==selected.time)return null;
@@ -26,7 +26,7 @@ export function openSelectedCsvArtifact(conversation:Conversation|null,selected:
   if(index<0||index+1>=lines.length)return null;
   const opening=lines[index],marker=fenceMarker(opening.text);
   if(!marker||opening.text!==opening.text.trimStart())return null;
-  const language=opening.text.slice(marker.length).trim().toLowerCase();
+  const language=opening.text.slice(marker.length).trim().split(/\s+/,1)[0].toLowerCase();
   if(language!=='csv'&&language!=='tsv')return null;
   for(let i=index+1;i<lines.length;i++){
     const closing=fenceMarker(lines[i].text);

@@ -69,8 +69,9 @@ export function legacyRows(c: Conversation): MessageRow[] {
       const row = append(t, 'step:' + s.id, 'tool', ''); row.toolName = s.tool;
       row.toolStatus = s.status === 'completed' ? 'Success' : s.status === 'failed' ? 'Failed' : 'Unknown'; row.resultSummary = s.detail || null;
     }
+    for(const round of t.retryRounds||[])append(t,'retry:'+round,'system_notice','model_retry');
     if (t.reply) { const row = append(t, 'assistant', 'assistant', t.reply); row.renderMarkdown = true; row.inputTokens = t.usage?.input ?? null; row.outputTokens = t.usage?.output ?? null; }
-    const notice = t.status === 'running' || t.status === 'interrupted' ? 'interrupted' : t.status === 'stopped' ? 'stopped' : t.status === 'failed' ? 'runtime_failed' : null;
+    const notice = t.waitingNetwork?'marker':t.status === 'running' || t.status === 'interrupted' ? 'interrupted' : t.status === 'stopped' ? 'stopped' : t.status === 'failed' ? 'runtime_failed' : null;
     if (notice) { const row = append(t, 'notice', 'system_notice', notice); row.resultSummary = t.notice || null; }
   }
   return rows;

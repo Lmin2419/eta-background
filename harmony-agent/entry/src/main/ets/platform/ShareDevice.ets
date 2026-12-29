@@ -5,7 +5,10 @@ import { util } from '@kit.ArkTS';
 import { fileIo as fs,fileUri } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
-import { showPngShare,showTextShare } from '../../../default/ets/platform/ShareService';
+import { utf8Bytes } from './Utf8';
+import { writeMarkdownBytes } from '../core/eta/markdownExportWriter';
+import { canShareMarkdownName, expiredShareFolder } from '../core/pang/chat/conversationShare';
+import { showPngShare,showTextShare,showMarkdownShare } from '../../../default/ets/platform/ShareService';
 import { ImageOutputPort,LongImageBitmap } from '../core/pang/data/longImageOutput';
 import { AlbumPort,GallerySource } from '../core/pang/data/gallerySave49';
 
@@ -116,4 +119,40 @@ export function articleAlbum(context:common.UIAbilityContext):AlbumPort{
       await photoAccessHelper.MediaAssetChangeRequest.deleteAssets(context,targets);
     }
   };
+}
+
+// ConversationShare.kt. Give only the selected recipient a single file, never a directory.
+async function clearSharedConversation(folder:string):Promise<void>{
+  try{
+    for(const name of await fs.listFile(folder)){
+      if(canShareMarkdownName(name)&&(await fs.lstat(folder+'/'+name)).isFile())await fs.unlink(folder+'/'+name);
+    }
+    await fs.rmdir(folder);
+  }catch(_){}
+}
+
+export async function shareConversationDocument(context:common.UIAbilityContext,name:string,markdown:string):Promise<void>{
+  if(!canShareMarkdownName(name)||!markdown)throw Error('Invalid Markdown snapshot');
+  const root=context.cacheDir+'/shared_conversations';
+  if(!await fs.access(root))await fs.mkdir(root,true);
+  const now=Date.now();
+  for(const entry of await fs.listFile(root)){
+    const folder=root+'/'+entry;
+    if(expiredShareFolder(entry,now)&&(await fs.lstat(folder)).isDirectory())await clearSharedConversation(folder);
+  }
+  const folder=root+'/'+String(now)+'-'+util.generateRandomUUID(), path=folder+'/'+name;
+  await fs.mkdir(folder);
+  try{
+    const bytes=utf8Bytes(markdown);
+    const file=await fs.open(path,fs.OpenMode.WRITE_ONLY|fs.OpenMode.CREATE|fs.OpenMode.NOFOLLOW);
+    try{
+      await writeMarkdownBytes(bytes,(chunk:Uint8Array):Promise<number>=>fs.write(file.fd,chunk.buffer),'Write failed');
+      await fs.fsync(file.fd);
+      if((await fs.stat(file.fd)).size!==bytes.byteLength)throw Error('Incomplete document');
+    }finally{await fs.close(file);}
+    await showMarkdownShare(context,fileUri.getUriFromPath(path));
+  }catch(_){
+    await clearSharedConversation(folder);
+    throw Error('Document share unavailable');
+  }
 }
