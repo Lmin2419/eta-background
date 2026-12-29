@@ -2,6 +2,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { previewCatalog } from '../core/pang/model/previewCatalogAsset';
 import { util } from '@kit.ArkTS';
+import { SkillCodec } from '../platform/ImportSkill';
+import { reviewSkillLink } from '../core/pang/tools/userSkills';
 import { previewController } from '../core/foundation/previewFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { PangShellWorkspace } from '../ui/pang/shell/PangShellWorkspace';
@@ -34,7 +36,10 @@ struct PreviewCalendarConfirmation {
 @Component
 struct FoundationPreview {
   @Provide('pangWorkspaceState') private state: ShellState = emptyShellState();
-  private controller = previewController(false,undefined,{readCatalog:async()=>{
+  private controller = previewController(false,undefined,{
+    // Deterministic ZIP selected by the Linux previewer's file picker.
+    pickSkill:async()=>reviewSkillLink('etax://skill/v1#UEsDBBQAAAAAAAAAIQAtXWpveAAAAHgAAAAOAAAAdGltZXIvU0tJTEwubWQtLS0KbmFtZTogdGltZXIKZGVzY3JpcHRpb246IOaPkOmGkuaIkeWkhOeQhuaXpeW4uOS6i-mhueOAggotLS0KCiMg5pel56iL5o-Q6YaSCgrmlbTnkIbmuIXljZXlubblkJHnlKjmiLfnoa7orqTml6XmnJ_jgIJQSwMEFAAAAAAAAAAhACO_aZYOAAAADgAAABgAAAB0aW1lci9hc3NldHMvZXhhbXBsZS50eHRvZmZsaW5lIHNhbXBsZVBLAQIUAxQAAAAAAAAAIQAtXWpveAAAAHgAAAAOAAAAAAAAAAAAAACAAQAAAAB0aW1lci9TS0lMTC5tZFBLAQIUAxQAAAAAAAAAIQAjv2mWDgAAAA4AAAAYAAAAAAAAAAAAAACAAaQAAAB0aW1lci9hc3NldHMvZXhhbXBsZS50eHRQSwUGAAAAAAIAAgCCAAAA6AAAAAAA',new SkillCodec()),
+    readCatalog:async()=>{
     if(previewCatalog)return previewCatalog;
     const context=this.getUIContext().getHostContext();
     if(!context)throw Error('Bundled catalog unavailable');

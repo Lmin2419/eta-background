@@ -173,8 +173,16 @@
       "value": "粘贴技能链接"
     },
     {
+      "name": "skill_transfer_qr",
+      "value": "分享二维码"
+    },
+    {
       "name": "skill_transfer_share",
       "value": "分享技能"
+    },
+    {
+      "name": "skill_transfer_zip",
+      "value": "保存 ZIP 文件"
     },
     {
       "name": "subagent_default_model",

@@ -1,0 +1,179 @@
+{
+  "name": "tools49-skill-share",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Tools"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-route_skills"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-route_skills"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "skill-manage"
+      }
+    },
+    {
+      "tap": {
+        "id": "skill-manage"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "skill-import-zip"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "skill-import-zip"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "skill-accept-review",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "expect": {
+        "text": "timer"
+      }
+    },
+    {
+      "expect": {
+        "contains": "提醒我处理日常事项。"
+      }
+    },
+    {
+      "dump": "ReviewSkill"
+    },
+    {
+      "tap": {
+        "id": "skill-accept-review"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "skill-share-timer",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "skill-share-timer"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "skill-save-zip",
+        "enabled": true
+      },
+      "timeout": 12
+    },
+    {
+      "waitFor": {
+        "id": "skill-qr-preview"
+      },
+      "timeout": 12
+    },
+    {
+      "expect": {
+        "id": "skill-share-qr",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "id": "skill-share-link",
+        "enabled": true
+      }
+    },
+    {
+      "dump": "ShareSkill"
+    },
+    {
+      "tap": {
+        "id": "skill-link-dismiss"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "skill-save-zip"
+      }
+    },
+    {
+      "tap": {
+        "id": "skill-share-timer"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "skill-qr-preview"
+      },
+      "timeout": 12
+    },
+    {
+      "expectMissing": {
+        "id": "skill-link-error"
+      }
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "skill-share-timer"
+      },
+      "timeout": 12
+    }
+  ]
+}

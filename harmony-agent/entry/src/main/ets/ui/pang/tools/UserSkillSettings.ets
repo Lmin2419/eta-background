@@ -22,9 +22,11 @@ export struct UserSkillSettings {
     if(!this.store||this.busy)return;
     this.notice='';this.deleting=false;
     this.reviewedAt=this.store.version;
+    const version=this.reviewedAt;
     this.dialog=new CustomDialogController({
-      customStyle:true,closeAnimation:{duration:0},
-      builder:SkillTransferDialog({source:source,onReview:(item:ImportedSkill):void=>{this.review=item;}})
+      customStyle:true,alignment:source?DialogAlignment.Bottom:DialogAlignment.Center,closeAnimation:{duration:0},
+      builder:SkillTransferDialog({source:source,isCurrent:()=>this.store?.version===version,
+        record:(stage:string)=>this.store?.record(stage),onReview:(item:ImportedSkill):void=>{this.review=item;}})
     });
     this.dialog.open();
   }
@@ -71,7 +73,7 @@ export struct UserSkillSettings {
         Text(item.loadedReferences.join('\n')).fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary'))
           .copyOption(CopyOptions.InApp).width('100%').padding(S.Dp8)
       }
-      if(item.transferLink){
+      if(item.transferLink||item.archiveParts){
         EtaTextButton({text:$r('app.string.skill_transfer_share'),controlId:'skill-share-'+item.id,
           onAction:()=>{this.transfer(item);}})
       }
@@ -96,11 +98,11 @@ export struct UserSkillSettings {
         }
         Row(){
           EtaTextButton({text:$r('app.string.action_cancel'),onAction:()=>{this.review=null;}})
-          EtaTextButton({text:!this.deleting&&this.rows.some((i:ImportedSkill)=>i.id===this.review?.id)?$r('app.string.skills_replace'):$r('app.string.action_confirm'),
+          EtaTextButton({controlId:'skill-accept-review',text:!this.deleting&&this.rows.some((i:ImportedSkill)=>i.id===this.review?.id)?$r('app.string.skills_replace'):$r('app.string.action_confirm'),
             primary:true,onAction:()=>{if(this.review)void this.change(this.review.id,this.deleting?null:this.review);}})
         }
       }else{
-        EtaTextButton({text:$r('app.string.skills_import_zip'),onAction:()=>{void this.selectFile();}})
+        EtaTextButton({text:$r('app.string.skills_import_zip'),controlId:'skill-import-zip',onAction:()=>{void this.selectFile();}})
         EtaTextButton({text:$r('app.string.skill_transfer_paste'),controlId:'skill-paste-link',onAction:()=>this.transfer()})
         ForEach(this.rows,(item:ImportedSkill)=>{this.row(item)},(item:ImportedSkill)=>renderKey(item.id,item))
       }

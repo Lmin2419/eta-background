@@ -173,8 +173,16 @@
       "value": "Paste a skill link"
     },
     {
+      "name": "skill_transfer_qr",
+      "value": "Share QR code"
+    },
+    {
       "name": "skill_transfer_share",
       "value": "Share skill"
+    },
+    {
+      "name": "skill_transfer_zip",
+      "value": "Save ZIP file"
     },
     {
       "name": "subagent_default_model",

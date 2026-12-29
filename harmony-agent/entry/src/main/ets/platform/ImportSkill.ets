@@ -1,4 +1,4 @@
-import { util } from '@kit.ArkTS';
+import { skillUtf8 } from '../core/eta/skills/skillUtf8';
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs,picker } from '@kit.CoreFileKit';
 import { SKILL_LIMITS } from '../core/eta/skills/skillTypes';
@@ -6,7 +6,7 @@ import { readSkill,ImportedSkill } from '../core/pang/tools/userSkills';
 import { DocumentCodec } from './pang/media/ChatAttachmentStore';
 
 export class SkillCodec extends DocumentCodec {
-  decode(bytes:Uint8Array):string{return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(bytes);}
+  decode(bytes:Uint8Array):string{return skillUtf8(bytes);}
 }
 
 export async function importSkill(context:common.UIAbilityContext):Promise<ImportedSkill|null>{
