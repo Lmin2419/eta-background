@@ -7,7 +7,7 @@ export const savedTaskNameLength=60;
 export const savedTaskInstructionLength=8000;
 const maxFileBytes=2*1024*1024;
 export interface TaskTemplate {name:string;instruction:string;parameterized:boolean;}
-export interface SavedTask extends TaskTemplate {id:string;revision:number;parameters:string[];}
+export interface SavedTask extends TaskTemplate {homeOrder?:number;id:string;revision:number;parameters:string[];}
 export interface SavedTaskSnapshot {loaded:boolean;failed:boolean;busy:boolean;items:SavedTask[];}
 export function emptySavedTasks():SavedTaskSnapshot{return {loaded:false,failed:false,busy:false,items:[]};}
 export function blankTemplate():TaskTemplate{return {name:'',instruction:'',parameterized:false};}
@@ -65,7 +65,11 @@ export class SavedTasks {
       if(utf8Length(raw)>maxFileBytes)throw Error('too-large');
       const tasks:SavedTask[]=raw?JSON.parse(raw):[];
       if(!Array.isArray(tasks)||tasks.length>savedTaskLimit||new Set(tasks.map(t=>t.id)).size!==tasks.length)throw Error('invalid');
-      this.state={items:tasks.map(t=>saved(t,t.id,t.revision)),loaded:true,failed:false,busy:false};
+      this.state={items:tasks.map(t=>{
+        const task=saved(t,t.id,t.revision);
+        if(Number.isInteger(t.homeOrder)&&t.homeOrder!==undefined&&t.homeOrder>=1&&t.homeOrder<=20)task.homeOrder=t.homeOrder;
+        return task;
+      }),loaded:true,failed:false,busy:false};
     }catch(_){this.state={...emptySavedTasks(),failed:true};}
     finally{this.changed();}
   }
@@ -73,7 +77,7 @@ export class SavedTasks {
     if(!this.state.loaded||this.state.busy||tasks.length>savedTaskLimit)throw Error('busy');
     this.state.busy=true;this.changed();
     try{
-      const raw=JSON.stringify(tasks.map(t=>({id:t.id,name:t.name,instruction:t.instruction,revision:t.revision,parameterized:t.parameterized})));
+      const raw=JSON.stringify(tasks.map(t=>({id:t.id,name:t.name,instruction:t.instruction,revision:t.revision,parameterized:t.parameterized,...(t.homeOrder?{homeOrder:t.homeOrder}:{})})));
       if(utf8Length(raw)>maxFileBytes)throw Error('too-large');
       await this.store.write(raw);this.state.items=tasks;
     }finally{this.state.busy=false;this.changed();}
@@ -88,11 +92,22 @@ export class SavedTasks {
     const index=id?this.index(id,revision):items.length;
     const next=saved(task,id||this.uuid(),id?revision+1:1);
     if(!id&&items.some(row=>row.id===next.id))throw Error('conflict');
+    if(id&&items[index].homeOrder)next.homeOrder=items[index].homeOrder;
     items[index]=next;await this.persist(items);return next.id;
   }
   async remove(id:string,revision:number):Promise<void>{
     const items=this.state.items.slice();
     items.splice(this.index(id,revision),1);await this.persist(items);
+  }
+  // AgentAppRoot.recentTaskIds keeps twenty entries. Store only the relative
+  // rank with the task so deletion and restore cannot leave identifiers behind.
+  async markRun(id:string,revision:number):Promise<void>{
+    const items=this.snapshot().items;
+    const selected=items[this.index(id,revision)];
+    const recent=items.filter(t=>t.id!==id&&t.homeOrder).sort((a,b)=>(a.homeOrder||0)-(b.homeOrder||0));
+    for(const task of items)delete task.homeOrder;
+    [selected,...recent].slice(0,20).forEach((task,index)=>{task.homeOrder=index+1;});
+    await this.persist(items);
   }
   instruction(id:string,revision:number,values:string[]):string|null{
     if(!this.state.loaded||this.state.busy)return null;

@@ -90,7 +90,7 @@ export interface MessageMutation { conversationId:string; messageId:string; turn
 type CompactionProblem='stopped'|'failed';
 interface ManualCompaction {id:string;turnId:string;cancelled:boolean;problem?:CompactionProblem}
 export interface ChatView {
-  earlierTurns?:number;find?:ChatFindView;
+  earlierTurns?:number;find?:ChatFindView;explicitBlank?:boolean;
   portrait?:string; characterName?:string; projectId?:string; projectName?:string;
   canCompact?:boolean;
   compaction?:CompactionPhase;
@@ -365,7 +365,7 @@ export class FoundationController {
       runningCount:this.runtime.activeCount(),browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       paneSelected:this.paneSelection.slice(),paneArchived:this.paneArchived,conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
-      chat: { earlierTurns,find:this.findInChat?.snapshot(),projectId:selected?.projectId,
+      chat: { earlierTurns,explicitBlank:id===this.explicitBlankId,find:this.findInChat?.snapshot(),projectId:selected?.projectId,
         projectName:selected?.projectId?this.ports.chats.projectFor(selected.projectId)?.name:undefined,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
         compactionProblem:this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction.problem:undefined,
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
@@ -1103,12 +1103,14 @@ export class FoundationController {
       this.navigation.clearLocalPanel();this.search='';this.inputVersion++;this.navigation.push('chat');
     });
   }
+  private explicitBlankId='';
   async newConversation(): Promise<void> {
     await this.action(async () => {
       const choice = this.selection();
       const existing=this.ports.chats.get(this.ports.chats.selectedId);
-      if(existing?.turns.length===0&&!existing.story&&!existing.projectId&&!this.ports.drafts.message(existing.id).text&&!this.pendingKeys(existing.id).length){if(this.navigation.localPanel)this.search='';this.navigation.push('chat');this.changed();return;}
+      if(existing?.turns.length===0&&!existing.story&&!existing.projectId&&!this.ports.drafts.message(existing.id).text&&!this.pendingKeys(existing.id).length){this.explicitBlankId=existing.id;if(this.navigation.localPanel)this.search='';this.navigation.push('chat');this.changed();return;}
       const conversation = await this.ports.chats.create(choice?.profileId || '', 'chat');
+      this.explicitBlankId=conversation;
       if (choice) await this.ports.chats.preferences(conversation, choice.profileId, 'chat', choice.model);
       if(this.navigation.localPanel)this.search='';this.inputVersion++; this.navigation.push('chat');
     });
@@ -1390,6 +1392,8 @@ export class FoundationController {
       await this.submit(conversation,instruction);
       if(this.ports.drafts.message(conversation).text===instruction)this.ports.drafts.setMessage(conversation,'');
       this.inputVersion++;await this.flush();started=true;
+      // A failed shortcut-order write must never make a started task look retryable.
+      try{await this.ports.savedTasks?.markRun(id,revision);}catch(_){this.log('ui','recent order unavailable');}
     });
     return started;
   }

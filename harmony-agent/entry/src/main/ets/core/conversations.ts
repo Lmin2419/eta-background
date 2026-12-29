@@ -42,7 +42,7 @@ export interface Conversation {
   id: string; title: string; createdAt: number; updatedAt: number;
   profileId: string; mode: ConversationMode; turns: ChatTurn[]; preferredModel?:string; reasoningOverride?:ReasoningEffort; pinned?:boolean; archived?:boolean; pinnedAt?:number; archivedAt?:number; manualTitle?:boolean; projectId?:string;
 }
-export interface ConversationSummary { projectId?:string; id: string; title: string; preview: string; updatedAt: number; count: number; pinned?:boolean; archived?:boolean }
+export interface ConversationSummary { isCharacter?:boolean; projectId?:string; id: string; title: string; preview: string; updatedAt: number; count: number; pinned?:boolean; archived?:boolean }
 export interface ConversationDocument { recentlyDeleted?:TrashedConversation[]; version: 1; selectedId: string; conversations: Conversation[]; projects?:LocalProject[] }
 export interface CompletedLocalChatMetadata {
   conversationId:string;runId:string;title:string;mode:'chat';status:Exclude<TurnStatus,'running'>;
@@ -279,7 +279,7 @@ export class ConversationRepository {
   list(query='',scope:'all'|'active'|'archived'='all'):ConversationSummary[] {
     const q=query.trim().toLocaleLowerCase();
     return this.state.conversations.filter(c=>!this.skipEmpty||c.turns.length>0||this.hasAttachments(c.id)).filter(c=>scope==='all'||Boolean(c.archived)===(scope==='archived')).filter(c=>!q || c.title.toLocaleLowerCase().includes(q) || c.turns.some(t=>(t.request+'\n'+t.reply).toLocaleLowerCase().includes(q)))
-      .map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.turns.length,preview:requestPreview(c.turns[c.turns.length-1])||'还没有消息',...(c.projectId?{projectId:c.projectId}:{}),...(c.pinned!==undefined?{pinned:c.pinned}:{}),...(c.archived!==undefined?{archived:c.archived}:{})}))
+      .map(c=>({...(c.story?{isCharacter:true}:{}),id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.turns.length,preview:requestPreview(c.turns[c.turns.length-1])||'还没有消息',...(c.projectId?{projectId:c.projectId}:{}),...(c.pinned!==undefined?{pinned:c.pinned}:{}),...(c.archived!==undefined?{archived:c.archived}:{})}))
       .sort((a,b)=>Number(Boolean(a.archived))-Number(Boolean(b.archived)) || (!a.archived&&!b.archived?Number(Boolean(b.pinned))-Number(Boolean(a.pinned)):0) || b.updatedAt-a.updatedAt);
   }
   /** Retained local-model-marked terminal chat metadata, not proof of an

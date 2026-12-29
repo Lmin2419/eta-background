@@ -122,3 +122,13 @@ scheduled_health_battery_action 安卓 ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIO
 scheduled_health_exact_alarm_title 安卓 ACTION_REQUEST_SCHEDULE_EXACT_ALARM 在鸿蒙不存在；此处按系统 ReminderAgent 的通知授权处理。
 layout_scheduled_ed_health_exact_alarm_summary 安卓 ACTION_REQUEST_SCHEDULE_EXACT_ALARM 在鸿蒙不存在；此处按系统 ReminderAgent 的通知授权处理。
 scheduled_ed_health_exact_alarm_action 安卓 ACTION_REQUEST_SCHEDULE_EXACT_ALARM 在鸿蒙不存在；此处按系统 ReminderAgent 的通知授权处理。
+
+# HomeEmptyState.kt 只保留原生可执行的示例和常用任务。
+eta_setup_remaining 安卓 root、AccessibilityService 和 SYSTEM_ALERT_WINDOW 控制前置条件，按 45 号不做手机控制。
+eta_setup_complete 打开安卓手机控制授权配置，鸿蒙普通通知仍在通知设置页独立授权。
+eta_example_coffee 指令依赖自动操作第三方点单应用，45 号排除手机控制。
+eta_prompt_coffee 需要后台屏打开第三方点单应用，原生鸿蒙不接管其他应用。
+eta_example_notifications 总结所有应用未读通知需 ohos.permission.SUBSCRIBE_NOTIFICATION，普通应用无此系统权限。
+eta_prompt_notifications 无系统级 ohos.permission.SUBSCRIBE_NOTIFICATION，不能读取其他应用的未读通知。
+eta_example_battery 安卓示例要求操作系统设置应用，45 号排除手机控制。
+eta_prompt_battery 指令需代操作系统设置查看电池健康，原生鸿蒙不接管设置应用。

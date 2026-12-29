@@ -214,5 +214,9 @@
   {
     "file": "chat49-all-conversations.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-workbench.json",
+    "page": "pages/FoundationPreview"
   }
 ]

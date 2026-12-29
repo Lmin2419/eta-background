@@ -91,3 +91,7 @@
 - `app/hub/ChatHubTab.kt` 与 `PangDrawer.kt` 的「全部对话」接到空侧栏「查看全部」操作的读屏标签，保留可见文字。点按打开有检索和返回操作的全部会话。
 - 首页按安卓 390dp 与字体倍率选择短、长提示。长提示改用 `pang_chat_home_prompt` 引导提问、查资料，不承诺代操作手机。
 - `missing-rows.py` 2 → 0。18 项定向测试及原生 `chat49-all-conversations`、`13-sidebar`、`shell49-home-running` 通过。
+
+- `components/HomeEmptyState.kt` 新对话显示最近三条对话、运行记录、已连接电脑会话与常用任务。两枚快捷任务按最近使用排序，参数先填写，示例「比较手机」只填草稿。角色空态补 64dp 头像和故事提示。手机控制与读取他人应用通知八条单列排除。
+- 实测 411dp 下最近行 52dp、示例 44dp，点击前后编辑框 y=455dp。合入任务卡后发现空通知 overlay 会吞点击，命中日志只见 Stack。改为仅在有通知时挂实际按钮，任务卡恢复可点。
+- `missing-rows.py` 此文件 12 → 0。56 项跨线测试、10 项定向测试、类型与 SDK 检查，原生 `chat49-workbench`、`chat49-done`、`task49-completion`、`87-pang-home-tool-reopen` 通过。桌面运行项用协议对端测。

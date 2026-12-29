@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "eta_example_phones",
+      "value": "Compare phones"
+    },
+    {
+      "name": "eta_prompt_phones",
+      "value": "Search for and compare two phones"
+    },
+    {
+      "name": "eta_tasks_view_all",
+      "value": "View all tasks"
+    },
+    {
+      "name": "home_workbench_recent",
+      "value": "Pick up where you left off"
+    },
+    {
+      "name": "home_workbench_running",
+      "value": "In progress"
+    }
+  ]
+}
