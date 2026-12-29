@@ -67,7 +67,12 @@ export struct McpServersScreen {
  // in a retained preference slot or clearing the scroll position on refresh.
  private authSummary():Resource{
   const type=this.server()?.authorizationType;
-  if(type==='oauth')return $r('app.string.mcp_oauth_status_authorized');
+  if(type==='oauth'){
+    const authorization=this.state.mcp.authorization?.find(a=>a.id===this.state.mcp.selectedId);
+    if(!authorization)return $r('app.string.mcp_oauth_status_unauthorized');
+    if(authorization.reauth)return $r('app.string.mcp_oauth_status_reauth');
+    return authorization.scope?$r('app.string.mcp_oauth_status_authorized_scope',authorization.scope):$r('app.string.mcp_oauth_status_authorized');
+  }
   return type==='bearer'?$r('app.string.mcp_token_configured'):$r('app.string.mcp_no_authentication');
  }
  private selectedTools():McpTool[]{return this.server()?.tools||[];}
@@ -78,7 +83,7 @@ export struct McpServersScreen {
     checked:this.server()?.enabled===true,isEnabled:!this.state.mcp.working,
     onCheckedChange:(value:boolean)=>{void this.controller?.mcp?.setEnabled(value);}})
    EtaPreferenceDivider({hasLeading:false})
-   EtaArrowPreference({title:$r('app.string.mcp_update_token'),summary:this.authSummary(),
+   EtaArrowPreference({title:this.server()?.authorizationType==='oauth'?$r('app.string.mcp_oauth_status_title'):$r('app.string.mcp_update_token'),summary:this.authSummary(),
     isEnabled:!this.state.mcp.working,onAction:()=>{this.controller?.mcp?.show('token');}})
   }
  }

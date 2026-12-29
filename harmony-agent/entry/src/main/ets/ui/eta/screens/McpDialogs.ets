@@ -24,6 +24,7 @@ export struct McpFormDialog {
  @State private view:McpUiState=emptyMcpState();
  @State private browser:boolean=false;
  @State private clientId:string='';
+ @State private scope:string='';
  private unsubscribe:(()=>void)|undefined=undefined;
  aboutToAppear():void{this.unsubscribe=this.owner?.subscribe(()=>this.sync());this.sync();}
  aboutToDisappear():void{this.unsubscribe?.();this.unsubscribe=undefined;}
@@ -31,12 +32,13 @@ export struct McpFormDialog {
  private title():Resource{switch(this.target){case 'token':return $r('app.string.mcp_update_token');case 'risk':return $r('app.string.mcp_enable_risky_tool');default:return $r('app.string.mcp_delete_server');}}
  private summary():ResourceStr{const server=this.view.servers.find(s=>s.id===this.view.selectedId);switch(this.target){case 'token':return $r('app.string.mcp_update_token_summary');case 'risk':return $r('app.string.mcp_enable_risky_tool_summary',this.view.riskyToolName,server?.name||'');case 'delete':return $r('app.string.mcp_delete_confirm',server?.name||'');default:return '';}}
  private confirmText():Resource{
-   if(this.browser)return $r('app.string.mcp_oauth_action_reauthorize');
+   if(this.browser)return this.view.servers.find(s=>s.id===this.view.selectedId)?.authorizationType==='oauth'?
+     $r('app.string.mcp_oauth_action_reauthorize'):$r('app.string.mcp_oauth_action_authorize');
    if(this.target==='token'&&!this.view.draft.token&&this.view.servers.find(s=>s.id===this.view.selectedId)?.authorizationType==='oauth')
      return $r('app.string.mcp_oauth_action_clear');
    switch(this.target){case 'token':return $r('app.string.action_save');case 'risk':return $r('app.string.mcp_enable_tool');default:return $r('app.string.ui_delete_3755f5');}}
  private confirm():void{
-   if(this.browser){void this.owner?.mcp?.login(this.clientId);return;}
+   if(this.browser){void this.owner?.mcp?.login(this.clientId,this.scope);return;}
    switch(this.target){case 'token':void this.owner?.mcp?.saveToken();break;case 'risk':void this.owner?.mcp?.confirmRisk();break;case 'delete':void this.owner?.deleteMcp();break;}}
  @Builder private fields(){Column({space:S.Dp12}){
   if(this.target==='token'){
@@ -48,10 +50,12 @@ export struct McpFormDialog {
     }.width('100%')
    }
    if(this.browser){
-    Text(this.view.working?$r('app.string.mcp_oauth_waiting_browser'):$r('app.string.mcp_oauth_add_hint'))
+    Text(this.view.working?(this.view.waitingBrowser?$r('app.string.mcp_oauth_waiting_browser'):$r('app.string.mcp_oauth_discovering')):$r('app.string.mcp_oauth_add_hint'))
       .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
     TextInput({placeholder:$r('app.string.mcp_oauth_client_id_optional'),text:this.clientId})
       .enabled(!this.view.working).onChange((value:string)=>{this.clientId=value;})
+    TextInput({placeholder:$r('app.string.mcp_oauth_scope_optional'),text:this.scope})
+      .id('mcp-change-scope').enabled(!this.view.working).enableAutoFill(false).onChange((value:string)=>{this.scope=value;})
    }else{
     Column({space:S.Dp4}){
      Text($r('app.string.mcp_bearer_token')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')

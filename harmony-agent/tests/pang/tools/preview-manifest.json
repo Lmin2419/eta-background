@@ -118,5 +118,9 @@
   {
     "file": "tools49-host-calls.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools49-oauth-scope.json",
+    "page": "pages/PangMcpSavedPreview"
   }
 ]
