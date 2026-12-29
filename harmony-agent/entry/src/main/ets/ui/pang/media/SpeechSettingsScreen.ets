@@ -1,3 +1,5 @@
+import { PangTypography as T } from '../../../core/eta/pangTokens';
+import { SpeechSystemProbe } from './SpeechSystemProbe';
 import { SpeechModelField,speechPresets } from './SpeechModelFields';
 import { DoubaoAsrConfig,QwenAsrConfig,doubaoDefaults,qwenDefaults,copyDoubao,copyQwen,realtime,
   doubaoAsrModel,doubaoAsrResource,doubaoConcurrent,qwenRealtimeModel,flashModel,fileModel,sentenceSilenceValues } from '../../../core/speech/realtimeAsr';
@@ -17,7 +19,7 @@ import { EtaOverlayDropdownPreference, EtaDropdownItem } from '../../eta/compone
 import { speechSpeedChoices, speechSpeedLabel } from '../../../core/speech/voicePreferences';
 import { VoiceState, emptyVoice } from '../../../core/speech/voiceSession';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
-import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
+import { EtaArrowPreference,EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
 import { EtaSwitchPreference, EtaRadioButtonPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
 import { EtaTextButton } from '../../eta/components/EtaControls';
@@ -29,6 +31,7 @@ export struct SpeechSettingsScreen {
   controller:FoundationController|undefined=undefined;
   route:string='';
   @State private recognition:boolean=true;
+  @State private refine:boolean=false;
   @State private engine:SpeechEngine='system';
   @State private keyText:string='';
   @State private international:boolean=false;
@@ -62,7 +65,7 @@ export struct SpeechSettingsScreen {
 
   aboutToAppear():void{
     const pref=this.voice.preferences;
-    this.recognition=pref.recognition;
+    this.recognition=pref.recognition;this.refine=pref.refineTranscript===true;
     this.engine=pref.engine;this.disposed=false;
     if(this.route!=='SpeechSettings'&&this.controller?.ports.cloudSpeech)void this.loadAccount();
     this.speaker=pref.tts||'system';
@@ -153,7 +156,7 @@ export struct SpeechSettingsScreen {
           }else await this.controller.ports.cloudSpeech?.save({key:account.key,international:account.international,
             qwenAsr:account.qwenAsr,silenceMs:account.silenceMs});
         }
-        await this.controller.saveVoiceSettings({recognition:this.recognition,engine:this.engine});
+        await this.controller.saveVoiceSettings({recognition:this.recognition,engine:this.engine,refineTranscript:this.refine});
       }
       else{
         this.controller.voice.stop();
@@ -190,7 +193,7 @@ export struct SpeechSettingsScreen {
         try{account=await this.account();}catch(_){this.controller?.log('storage','speech.asr.test.load');this.feedback=-1;}
         if(!account||this.disposed||this.saving)return;
       }
-      this.controller?.previewRecognition((text:string)=>{this.result=text;},this.engine,account);
+      this.controller?.previewRecognition((text:string)=>{this.result=text;},this.engine,account,this.refine);
     }
     else if(this.speaker==='system')this.controller?.previewSpeech(this.sample,this.speed);
     else{
@@ -204,9 +207,9 @@ export struct SpeechSettingsScreen {
     if(this.voice.phase==='idle'||this.voice.phase==='error')return this.route==='SpeechRecognition'?$r('app.string.speech_test_recognition'):$r('app.string.speech_preview_voice');
     return this.voice.phase==='listening'?$r('app.string.speech_test_finish'):$r('app.string.speech_preview_stop');
   }
-  @Builder private note(text:ResourceStr){
-    Text(text).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
-      .padding({left:S.Dp32,right:S.Dp32,top:S.Dp8,bottom:S.Dp8})
+  @Builder private note(text:ResourceStr,bottom:number=S.Dp8){
+    Text(text).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
+      .padding({left:S.Dp32,right:S.Dp32,top:S.Dp8,bottom:bottom})
   }
   @Builder private micIcon(){
     EtaPreferenceIcon({icon:$r('app.media.ic_rounded_mic'),color:$r('app.color.eta_preference_blue')})
@@ -244,7 +247,7 @@ export struct SpeechSettingsScreen {
   @Builder private recognitionService(){
     EtaSwitchPreference({controlId:'speech-recognition-enabled',title:$r('app.string.speech_recognition_enabled'),
       summary:$r('app.string.speech_recognition_enabled_summary'),checked:this.recognition,isEnabled:!this.saving,
-      onCheckedChange:(value:boolean)=>{this.recognition=value;this.modified();}})
+      onCheckedChange:(value:boolean)=>{this.recognition=value;this.modified();}}).padding({top:S.Dp2,bottom:S.Dp2})
   }
   @Builder private engineChoice(){
     EtaOverlayDropdownPreference({controlId:'speech-engine',title:$r('app.string.speech_service_and_model'),
@@ -414,9 +417,23 @@ export struct SpeechSettingsScreen {
       $r('app.string.speech_auto_send_off'):$r('app.string.speech_auto_send_seconds',String(ms/1000))));
   }
   @Builder private resultSettings(){
-    EtaOverlayDropdownPreference({controlId:'speech-silence',title:$r('app.string.speech_auto_send_title'),
-      items:this.silenceItems(),selectedIndex:sentenceSilenceValues.indexOf(this.silenceMs),
-      onSelectedIndexChange:(index:number)=>{if(index>=0&&index<sentenceSilenceValues.length){this.modified();this.silenceMs=sentenceSilenceValues[index];}}})
+    Column(){
+      if(realtime(this.engine)){
+        EtaOverlayDropdownPreference({controlId:'speech-silence',title:$r('app.string.speech_auto_send_title'),
+          items:this.silenceItems(),selectedIndex:sentenceSilenceValues.indexOf(this.silenceMs),
+          onSelectedIndexChange:(index:number)=>{if(index>=0&&index<sentenceSilenceValues.length){this.modified();this.silenceMs=sentenceSilenceValues[index];}}})
+      }
+      EtaSwitchPreference({controlId:'speech-refine',title:$r('app.string.speech_refine_title'),summary:$r('app.string.speech_refine_summary'),
+        checked:this.refine,onCheckedChange:(enabled:boolean)=>{this.modified();this.refine=enabled;}}).padding({top:S.Dp2,bottom:S.Dp2})
+    }.width('100%')
+  }
+  @Builder private systemRecognition(){
+    Column(){
+      EtaOverlayDropdownPreference({title:$r('app.string.speech_system_service'),controlId:'speech-system-service',isEnabled:false,
+        items:[new EtaDropdownItem('auto',this.voice.available?$r('app.string.speech_system_auto_with',$r('app.string.speech_system_on_device')):
+          $r('app.string.speech_system_auto'))],selectedIndex:0})
+      SpeechSystemProbe({controller:this.controller,available:this.voice.available}).padding({top:S.Dp2,bottom:S.Dp2})
+    }.width('100%')
   }
   @Builder private asrService(){
     Column(){
@@ -426,8 +443,11 @@ export struct SpeechSettingsScreen {
   }
   @Builder private cloudSettings(){
     EtaPreferenceGroup({content:()=>{this.asrService();}})
-    if(this.engine!=='system'){
-      this.note($r('app.string.microphone_reason'))
+    if(this.engine==='system'){
+      this.note($r('app.string.speech_asr_note_system'),S.Dp10)
+      EtaPreferenceGroup({content:()=>{this.systemRecognition();}})
+      this.note(this.voice.available?$r('app.string.speech_system_only_on_device'):$r('app.string.speech_system_none'))
+    }else{
       this.note(this.asrNote())
       if(this.lost){
       SpeechCredentialWarning({controller:this.controller,failure:this.credentialFailure,retry:()=>this.loadAccount()})
@@ -441,13 +461,26 @@ export struct SpeechSettingsScreen {
           EtaPreferenceGroup({content:()=>{this.credentials();}})
         }
         if(this.engine==='file'){this.note($r('app.string.speech_oss_note'))}
-        if(realtime(this.engine)){
-          EtaPreferenceGroupTitle({title:$r('app.string.speech_group_result')})
-          EtaPreferenceGroup({content:()=>{this.resultSettings();}})
-          this.note($r('app.string.speech_auto_send_note'))
-        }
-        this.note($r('app.string.speech_test_note'))
       }
+    }
+    EtaPreferenceGroupTitle({title:$r('app.string.speech_group_result')})
+    EtaPreferenceGroup({content:()=>{this.resultSettings();}})
+    if(realtime(this.engine)){this.note($r('app.string.speech_auto_send_note'))}
+    if(this.engine==='system'){
+      EtaPreferenceGroupTitle({title:$r('app.string.speech_test_recognition')})
+      EtaPreferenceGroup({content:()=>{this.systemTest();}})
+      this.note($r('app.string.speech_test_note'))
+    }else if(this.canTest()){
+      EtaPreferenceGroupTitle({title:$r('app.string.speech_test_recognition')})
+      this.note($r('app.string.speech_test_note'))
+    }else{this.note($r('app.string.microphone_reason'))}
+  }
+  @Builder private systemTest(){
+    if(this.canTest()){
+      EtaPreferenceRow({controlId:'speech-test',title:this.testLabel(),onAction:()=>{void this.test();}})
+    }else{
+      EtaPreferenceRow({controlId:'speech-test-unavailable',title:$r('app.string.speech_test_recognition'),isEnabled:false,
+        summary:$r('app.string.voice_speech_no_service')})
     }
   }
   private canTest():boolean{
@@ -708,9 +741,11 @@ export struct SpeechSettingsScreen {
         this.note($r('app.string.speech_overview_note'))
       }else{
         if(this.route==='SpeechRecognition'){
-          EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
           EtaPreferenceGroup({content:()=>{this.recognitionService();}})
-          if(this.recognition&&this.controller?.ports.cloudSpeech){this.cloudSettings()}
+          if(this.recognition){
+            EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
+            if(this.controller?.ports.cloudSpeech){this.cloudSettings()}
+          }else{this.note($r('app.string.speech_recognition_disabled_note'))}
         }else{
           EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
           EtaPreferenceGroup({content:()=>{this.synthesisService();}})
@@ -726,9 +761,11 @@ export struct SpeechSettingsScreen {
             if(this.voice.phase==='error'){this.note(this.voice.text||$r('app.string.voice_no_speech'))}
             else if(this.result||this.voice.text){this.note($r('app.string.speech_test_result',this.result||this.voice.text))}
             if(this.route==='SpeechSynthesis'){this.note($r('app.string.speech_preview_note'))}
-            EtaTextButton({text:this.testLabel(),controlId:'speech-test',isEnabled:this.route==='SpeechRecognition'?(this.engine==='system'||this.accountLoaded):!!this.sample.trim(),
-              onAction:()=>{void this.test();}}).padding(S.Dp12)
-          }else{
+            if(this.route!=='SpeechRecognition'||this.engine!=='system'){
+              EtaTextButton({text:this.testLabel(),controlId:'speech-test',isEnabled:this.route==='SpeechRecognition'?this.accountLoaded:!!this.sample.trim(),
+                onAction:()=>{void this.test();}}).padding(S.Dp12)
+            }
+          }else if(this.route!=='SpeechRecognition'||this.engine!=='system'){
             this.note(this.route==='SpeechRecognition'?$r('app.string.voice_speech_no_service'):$r('app.string.pang_speech_synthesis_unavailable'))
           }
         }
@@ -746,6 +783,7 @@ export struct SpeechSettingsScreen {
   build(){
     MiuixScaffoldPage({title:this.route==='SpeechRecognition'?$r('app.string.speech_recognition_title'):
       this.route==='SpeechSynthesis'?$r('app.string.speech_synthesis_title'):$r('app.string.speech_settings_title'),
+      tightTitle:this.route==='SpeechRecognition',tightTitleBottom:6,chevronBack:true,
       content:()=>{this.content();},onBack:()=>{this.controller?.back();}})
   }
 }

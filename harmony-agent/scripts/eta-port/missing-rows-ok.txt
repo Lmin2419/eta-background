@@ -1,3 +1,9 @@
 # 安卓有、鸿蒙确认不用做的文字。每行：名字 空格 原因。
 # 原因只能是：系统不给做（写明是哪个接口或权限）、换了说法（写鸿蒙用的名字）、安卓自己也没用到。
 # 「暂时不做」「以后再说」不是原因，不要写进来。
+voice_download_model 系统不给做：CoreSpeechKit 的语音识别服务没有 android.speech.SpeechRecognizer.triggerModelDownload 接口，PANG 不能代系统安装语音包。
+voice_use_system_dialog 系统不给做：CoreSpeechKit 没有 android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH 对应的系统输入框，保留键盘输入和云端服务选择。
+speech_system_none_dialog 系统不给做：鸿蒙不能检测或拉起 Android RecognizerIntent 的语音输入框，不向用户展示此路径。
+speech_probe_hint_dialog 系统不给做：鸿蒙没有可拉起的 Android RecognizerIntent 语音输入框，失败时只引导使用键盘或云端识别。
+speech_probe_pinned 系统不给做：CoreSpeechKit.createEngine 不能枚举或指定 Android RecognitionService 的 ComponentName，系统自动选择内置服务。
+speech_probe_hint_pick 系统不给做：CoreSpeechKit.createEngine 不支持固定到第三方 RecognitionService 组件，不提示用户点选不存在的应用。

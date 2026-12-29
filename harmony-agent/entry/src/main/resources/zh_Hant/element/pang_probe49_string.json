@@ -1,0 +1,112 @@
+{
+  "string": [
+    {
+      "name": "speech_probe_audio",
+      "value": "拿不到麥克風"
+    },
+    {
+      "name": "speech_probe_busy",
+      "value": "正被別的應用佔用"
+    },
+    {
+      "name": "speech_probe_copied",
+      "value": "已複製"
+    },
+    {
+      "name": "speech_probe_copy",
+      "value": "複製結果"
+    },
+    {
+      "name": "speech_probe_failed",
+      "value": "連不上"
+    },
+    {
+      "name": "speech_probe_failed_code",
+      "value": "連不上（錯誤 %1$d）"
+    },
+    {
+      "name": "speech_probe_hint_none",
+      "value": "這些服務都不給 PANG 用。可以用輸入法鍵盤上的麥克風，或者在上面換成雲端辨識（DeepSeek、豆包、通義等）。"
+    },
+    {
+      "name": "speech_probe_hint_on_device",
+      "value": "系統離線辨識能用，選「自動」就會用它。"
+    },
+    {
+      "name": "speech_probe_in_use",
+      "value": "正在用"
+    },
+    {
+      "name": "speech_probe_language",
+      "value": "不支援目前語言，或者缺語言包"
+    },
+    {
+      "name": "speech_probe_network",
+      "value": "要連網，但連不上"
+    },
+    {
+      "name": "speech_probe_no_mic",
+      "value": "PANG 沒有麥克風權限，所有服務都會拒絕它。"
+    },
+    {
+      "name": "speech_probe_none",
+      "value": "這台手機沒有對其他應用開放的辨識服務。"
+    },
+    {
+      "name": "speech_probe_ready",
+      "value": "能用"
+    },
+    {
+      "name": "speech_probe_refused",
+      "value": "拒絕了 PANG（多半只給自家應用用）"
+    },
+    {
+      "name": "speech_probe_result_title",
+      "value": "檢測結果"
+    },
+    {
+      "name": "speech_probe_running",
+      "value": "正在試第 %1$d 個，共 %2$d 個…"
+    },
+    {
+      "name": "speech_probe_silent",
+      "value": "5 秒沒有反應"
+    },
+    {
+      "name": "speech_probe_starting",
+      "value": "正在準備…"
+    },
+    {
+      "name": "speech_probe_summary",
+      "value": "把手機上的辨識服務逐個試一遍，看哪個肯給 PANG 用"
+    },
+    {
+      "name": "speech_probe_title",
+      "value": "檢測辨識服務"
+    },
+    {
+      "name": "speech_system_auto",
+      "value": "自動"
+    },
+    {
+      "name": "speech_system_auto_with",
+      "value": "自動（%1$s）"
+    },
+    {
+      "name": "speech_system_none",
+      "value": "這支手機沒有給其他應用程式用的辨識服務，請在上面換成雲端辨識（DeepSeek、豆包、通義等）。"
+    },
+    {
+      "name": "speech_system_on_device",
+      "value": "系統離線辨識"
+    },
+    {
+      "name": "speech_system_only_on_device",
+      "value": "沒有別的應用程式提供辨識服務，會用系統的離線辨識。"
+    },
+    {
+      "name": "speech_system_service",
+      "value": "辨識服務"
+    }
+  ]
+}

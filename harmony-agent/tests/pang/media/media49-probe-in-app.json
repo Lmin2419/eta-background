@@ -1,0 +1,238 @@
+{
+  "name": "media49-probe-in-app",
+  "page": "pages/FoundationPreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Assistant"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Assistant"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-speech_settings_title"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-speech_settings_title"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-recognition"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "speech-open-synthesis"
+      }
+    },
+    {
+      "tap": {
+        "id": "speech-open-recognition"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "speech-recognition-enabled"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "speech-engine"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "speech-system-service"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "speech-refine"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "speech-probe-open"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "SpeechRecognition"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-probe-open"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-probe-open"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-probe-outcome"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "SystemServiceResult"
+    },
+    {
+      "tap": {
+        "id": "speech-probe-close"
+      },
+      "settle": 1.3
+    },
+    {
+      "expectMissing": {
+        "id": "speech-probe-outcome"
+      }
+    },
+    {
+      "scrollTo": {
+        "id": "speech-refine"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-refine"
+      },
+      "settle": 1.3
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.44
+      },
+      "settle": 1.2,
+      "only": "preview"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-save"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-save"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-save-feedback",
+        "text": "已保存"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "speech-open-recognition"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-open-recognition"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "speech-refine"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "true"
+        },
+        "within": {
+          "id": "speech-refine"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "RefinementRestored"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-recognition-enabled"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-recognition-enabled"
+      },
+      "settle": 1.3
+    },
+    {
+      "expectMissing": {
+        "id": "speech-probe-open"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "speech-refine"
+      }
+    },
+    {
+      "screenshot": "RecognitionDisabled"
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320
+  }
+}

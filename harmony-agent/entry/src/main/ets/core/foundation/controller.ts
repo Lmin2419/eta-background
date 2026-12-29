@@ -1,3 +1,6 @@
+import type { ProbeResult } from '../speech/systemSpeechProbe';
+import { SpeechRefinement } from '../speech/speechRefinement';
+import { auxiliaryModels,auxiliarySettings } from '../pang/chat/conversationTitle';
 import { realtime } from '../speech/realtimeAsr';
 import { TtsEngine, TtsConnection, validTts } from '../speech/providerTts';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
@@ -213,7 +216,13 @@ export class FoundationController {
   private manualCompaction?:ManualCompaction;
   private readonly titles?:ConversationTitles;
   constructor(readonly ports: FoundationDependencies) {
-    this.voice=new VoiceSession(ports.voice,()=>this.changed());
+    this.voice=new VoiceSession(ports.voice,()=>this.changed(),new SpeechRefinement(async()=>{
+      const choice=this.selection();
+      if(!choice)return;
+      const target=auxiliaryModels(ports.profiles.document.profiles).find(item=>item.profile.id===choice.profileId&&item.model===choice.model);
+      if(!target)return;
+      return auxiliarySettings(ports.profiles,ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),target,'off');
+    },()=>ports.transport(),reason=>this.log('http','speech.refine',reason)));
     if(ports.runtimePreferences)this.compactions=new ChatCompactions(ports.chats,ports.profiles,ports.runtimePreferences,()=>ports.transport(),()=>ports.uuid(),()=>this.changed());
     if(ports.runtimePreferences&&ports.titleTransport)this.titles=new ConversationTitles(ports.chats,ports.profiles,ports.runtimePreferences,()=>ports.titleTransport!());
     ports.chats.useEtaEmptyConversationPolicy(id=>{
@@ -839,9 +848,14 @@ export class FoundationController {
     await this.ports.voicePreferences.save(patch);
     this.changed();
   }
-  previewRecognition(result:(text:string)=>void,engine:SpeechEngine='system',preview?:CloudAccount):void{
+  async probeRecognition(progress:()=>void):Promise<ProbeResult|undefined>{
     const scope=this.speechScope();
-    if(scope==='preview-SpeechRecognition')void this.voice.listen(scope,false,result,false,engine,preview);
+    if(scope==='preview-SpeechRecognition')return this.voice.probe(scope,progress);
+    return undefined;
+  }
+  previewRecognition(result:(text:string)=>void,engine:SpeechEngine='system',preview?:CloudAccount,refine=false):void{
+    const scope=this.speechScope();
+    if(scope==='preview-SpeechRecognition')void this.voice.listen(scope,false,result,false,engine,preview,refine);
   }
   previewSpeech(text:string,speed:number,engine:TtsEngine='system',preview?:TtsConnection):void{
     const scope=this.speechScope();
@@ -879,7 +893,7 @@ export class FoundationController {
       this.reuse(text);
       if(reply==='confirm')this.rememberDictation(id);
       else void this.sendVoice(true);
-    },true,settings.engine);
+    },true,settings.engine,undefined,settings.refineTranscript);
   }
   private rememberDictation(id:string):void{
     this.ports.drafts.rememberText(id);
@@ -919,7 +933,7 @@ export class FoundationController {
       this.reuse(next);
       if(hold)void this.sendVoice(false);
       else this.rememberDictation(id);
-    },false,this.voiceView().preferences.engine);
+    },false,this.voiceView().preferences.engine,undefined,this.voiceView().preferences.refineTranscript);
   }
   draft(text: string): void {
     if (!this.ready||this.localSelection.active()) return;
