@@ -92,3 +92,9 @@
 - chat49-review 的安装版也从正式首页提问。补上假服务原先不认识的复核口令，首次返回读不存在的示例文档，后续由产品流程产生复核请求。重开前后均须恰好有三次对话请求，展开发现、关闭、回看历史均不得额外发送。
 - 原生场景框架 17 项检查通过，尚未装机执行。单独复扫聊天子线的五个缺口分别在外壳 EtaSheet 和资料库 MessageSourcesSheet、MarkdownText，已核对联调代码中的实现，没有调整豁免。
 - 411dp 浅色与深色稳定帧逐张比对 23 处，共用的 22 处误差在 1.5dp 内，输入框占位文字右端差 5.5dp。200% 字号正文换行一致。900dp 宽屏的侧边导航轨与安卓不同，右栏换行也有差异。鸿蒙仍有单独的删除按钮。早期抓帧会取到上一张或空白帧，保留首帧和稳定帧两份记录，不把过渡帧表现算过关。
+
+## 正式宽屏路由与占位文字
+
+- 安卓 DeviceModeScreensTest.kt 的 DeviceModeWideScreensTest.homeWide 样例是 900×700dp、xhdpi，单独进入 DeviceModeScreens.Home 和 AgentAppShell。ConversationSidePaneScaffold.kt 在该入口有 320dp 的列表，不经过外层自适应工作区。鸿蒙 PangConversationGallery49 使用正式 PangShellWorkspace，扣掉安卓样例 64dp 标题栏后截图 1800×1272 像素、320dpi。
+- 安卓正式首页 AgentAppRoot.kt 通过 AdaptiveWorkspace 打开 WorkspacePage.Chat。鸿蒙 Index.ets → PangShellWorkspace → PangAdaptiveWorkspace 对应 80dp 导航轨和 312dp 会话列表。92 至 94 号聊天与 63、64 号外壳场景保留这两栏的检查。两张样例仍有 72dp 的左右分界差与换行差，不能当成 2dp 内一致。
+- 会话输入框英文占位文字宽度安卓 126.5dp、鸿蒙 131.5dp。仅会话占位字按宽度比例校准，实际输入字号、光标、行高和空白首页保持原值，等待复拍。

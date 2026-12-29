@@ -429,7 +429,9 @@ export struct AgentChatInputBar {
           })
           .id('eta-composer').layoutWeight(1).fontSize(this.home()?F.Body1:conversationSize(this.getUIContext(),PangTypography.Body))
           .lineHeight(this.home()?C.InputLineHeight:conversationSize(this.getUIContext(),PangTypography.BodyLineHeight)).fontColor($r('app.color.miuix_on_surface'))
-          .placeholderFont({size:this.home()?F.Body1:conversationSize(this.getUIContext(),PangTypography.Body)})
+          // ArkUI's hint face measures 131.5dp versus 126.5dp in Android's 17sp sample.
+          // Match the hint while leaving the typed text, caret and line metrics alone.
+          .placeholderFont({size:this.home()?F.Body1:conversationSize(this.getUIContext(),PangTypography.Body*0.962)})
           .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
           .minLines(1).maxLines(C.InputMaxLines).constraintSize({minHeight:S.Dp48})
           .padding({left:this.home()?S.Dp14:S.Dp4,right:this.home()?S.Dp14:S.Dp4,top:this.home()?S.Dp12:this.textInset(),bottom:this.home()?S.Dp12:this.textInset()}).backgroundColor($r('app.color.eta_transparent'))
