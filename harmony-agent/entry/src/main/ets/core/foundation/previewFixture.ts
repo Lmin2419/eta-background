@@ -101,6 +101,9 @@ export function previewTerminalChunk(body:string):string{
 
 /** Preview-only data and transport. The production entry does not import this module. */
 export interface PreviewServices {
+  localMemory?:import('../eta/memory/agentMemoryRepository').AgentMemoryRepository;
+  settingsGallery?:boolean;
+  voice?:import('../speech/voiceSession').VoiceDevice;
   beforeLoad?:()=>void;
   profileSecrets?:SecretStorage;
   observeChatRequest?:(prompt:string)=>void;
@@ -122,7 +125,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     const write=chatData.write;
     chatData.write=async(document:string)=>{beforeChatWrite(document);await write(document);};
   }
-  const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
+  const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview',
+    name:services.settingsGallery?'OpenAI':'示例模型服务',baseUrl:'https://preview.example/v1',
+    model:services.settingsGallery?'GPT-6.1 Sol':'示例模型',models:services.settingsGallery?['GPT-6.1 Sol']:['示例模型','示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
   const profiles = new ProfileRepository(profileData, services.profileSecrets??{ put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
   const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), MAX_ACTIVE_CHAT_RUNS), drafts = new DraftRepository(draftData);
@@ -136,7 +141,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(last?.role==='user'){
           const payload=typeof last.content==='string'?last.content:object(array(last.content)[0])?.text;
           const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
-          if(payload==='plan-fixture-49'){
+          if(payload==='plan-fixture-49'||payload==='notice-fixture-49'){
             const steps=[{text:'Map',status:'done'},{text:'Draft',status:'doing'},{text:'Record',status:'skipped'},{text:'Review',status:'todo'}];
             const call={index:0,id:'plan-49',type:'function',function:{name:'update_plan',arguments:JSON.stringify({steps})}};
             chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
@@ -183,6 +188,14 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(prompt==='work-48'||prompt==='stop-48'||prompt==='lost-48'){
           chunk('data: '+JSON.stringify({choices:[{delta:{reasoning_content:'Recorded thought 48.'},finish_reason:null}]})+'\n\n');
         }
+        if(last?.role==='tool'&&messages.some(m=>object(m)?.role==='user'&&
+          (object(m)?.content==='notice-fixture-49'||object(array(object(m)?.content)[0])?.text==='notice-fixture-49'))){
+          for(let i=0;i<55&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
+        }
+        if(prompt==='running-strip-49'){
+          chunk('data: '+JSON.stringify({choices:[{delta:{content:'Preparing\nCollecting sources'},finish_reason:null}]})+'\n\n');
+          for(let i=0;i<240&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
+        }
         for (const text of previewReplyChunks(_body)) {
           if(prompt==='switch-49'&&text===' First response complete.'){
             for(let i=0;i<80&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
@@ -216,7 +229,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   },()=>String(++nextSpeechEntry));
   const previewProjectUri='file://docs/Projects/Garden';
   const projectGrants=new Set<string>();
-  controller = new FoundationController({ elapsed:Date.now,cloudSpeech,
+  controller = new FoundationController({ elapsed:Date.now,cloudSpeech,memory:services.localMemory,voice:services.voice,
     projectDirectory:{
       async choose(){return previewProjectUri;},
       async retain(uri:string){

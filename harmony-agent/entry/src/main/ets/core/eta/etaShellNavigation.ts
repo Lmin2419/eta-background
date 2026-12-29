@@ -86,9 +86,17 @@ export class EtaShellNavigation {
   /** Android AdaptiveWorkspace category list replaces the current category.
    * The old root/search category action above remains unchanged. This is a
    * separate explicit local UI intent; never open from a child or modal. */
-  selectWorkspaceSettingsCategory(key:PangSettingsCategoryKey):boolean {
-    if(!workspaceSettingsCategoryAllowed(key)||this.sheet!=='none'||this.screen!=='settings'||this.linePages.size!==0)return false;
+  selectWorkspaceSettingsCategory(key:PangSettingsCategoryKey,available?:readonly PangSettingsCategoryKey[]):boolean {
+    // The standalone workspace only supplies core routes. The application passes
+    // the visible destinations backed by its current stores and registered pages.
+    if(!isPangSettingsCategoryKey(key)||!(available?available.includes(key):workspaceSettingsCategoryAllowed(key)))return false;
+    if(this.sheet!=='none'||this.screen!=='settings'||this.linePages.size!==0)return false;
     if(this.panel&&(this.panel.kind!=='settingsCategory'||this.panel.category===key))return false;
+    if(key==='Computer'){
+      if(!this.linePages.open('DesktopBridgeSettings'))return false;
+      this.panel=null;
+      return true;
+    }
     this.panel={kind:'settingsCategory',category:key};
     return true;
   }

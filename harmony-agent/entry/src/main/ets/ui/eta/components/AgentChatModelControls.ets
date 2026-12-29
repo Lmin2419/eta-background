@@ -28,6 +28,7 @@ struct CompactSignal {
 }
 @Component
 export struct AgentContextUsageButton {
+  @Consume('pangAccentInk') private accentInk:string='';
   @Prop usage: AgentContextUsageUi = {contextTokens:null,contextWindow:null};
   @Prop canCompact:boolean=false;
   @Prop conversationId:string='';
@@ -80,7 +81,7 @@ export struct AgentContextUsageButton {
       Button({type:ButtonType.Normal}) {
         Stack(){
           Progress({value:this.progress()*100,total:100,type:ProgressType.Ring}).width(S.Dp16).height(S.Dp16)
-          .style({strokeWidth:S.Dp2}).color(this.progress()>=0.95?$r('app.color.pang_danger'):$r('app.color.pang_brand'))
+          .style({strokeWidth:S.Dp2}).color(this.progress()>=0.95?$r('app.color.pang_danger'):(this.accentInk||$r('app.color.pang_brand')))
             .backgroundColor($r('app.color.pang_outline'))
           if(this.backgroundCompacting){CompactSignal()}
         }.width(S.Dp40).height(S.Dp40)

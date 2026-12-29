@@ -90,5 +90,45 @@
   {
     "file": "shell48-subagent-choices.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-settings-unfolded.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-appearance-colors.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-settings-gallery.json",
+    "page": "pages/PangSettingsGallery49"
+  },
+  {
+    "file": "shell49-settings-summary.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-hub-bar.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-hub-gallery.json",
+    "page": "pages/PangSettingsGallery49"
+  },
+  {
+    "file": "shell49-sidebar.json",
+    "page": "pages/PangSidebarPreview49"
+  },
+  {
+    "file": "shell49-sidebar-gallery.json",
+    "page": "pages/PangSettingsGallery49"
+  },
+  {
+    "file": "shell49-home-running.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell49-home-gallery.json",
+    "page": "pages/PangHomeGallery49"
   }
 ]

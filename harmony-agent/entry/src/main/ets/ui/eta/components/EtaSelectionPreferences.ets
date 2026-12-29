@@ -8,6 +8,7 @@ import { EtaSwitch } from './EtaControls';
 // Miuix RadioButton is a checkmark, not a circular Android RadioButton.
 @Component
 export struct EtaSelectionIndicator {
+  @Consume('pangAccentInk') private accentInk:string='';
   @Consume('etaPreferenceTheme') preferenceTheme: boolean = false;
   @Prop selected: boolean = false;
   @Prop isEnabled: boolean = true;
@@ -17,10 +18,10 @@ export struct EtaSelectionIndicator {
       if (this.selected) {
         Image(this.checkbox ? $r('app.media.ic_miuix_checkbox_check') : $r('app.media.ic_miuix_radio_check'))
           .width(S.Dp26).height(S.Dp26)
-          .fillColor(this.checkbox ? (this.isEnabled ? $r('app.color.miuix_on_primary') : $r('app.color.miuix_disabled_on_primary')) : this.isEnabled ? (this.preferenceTheme ? $r('app.color.eta_settings_primary') : $r('app.color.miuix_primary')) : $r('app.color.miuix_disabled_primary'))
+          .fillColor(this.checkbox ? (this.isEnabled ? $r('app.color.miuix_on_primary') : $r('app.color.miuix_disabled_on_primary')) : this.isEnabled ? (this.preferenceTheme ? (this.accentInk||$r('app.color.eta_settings_primary')) : $r('app.color.miuix_primary')) : $r('app.color.miuix_disabled_primary'))
       }
     }.width(S.Dp26).height(S.Dp26).borderRadius(S.Dp26)
-      .backgroundColor(this.checkbox ? (this.selected ? (this.isEnabled ? (this.preferenceTheme ? $r('app.color.eta_settings_primary') : $r('app.color.miuix_primary')) : $r('app.color.miuix_disabled_primary')) : (this.isEnabled ? $r('app.color.miuix_secondary') : $r('app.color.miuix_disabled_secondary'))) : $r('app.color.eta_transparent'))
+      .backgroundColor(this.checkbox ? (this.selected ? (this.isEnabled ? (this.preferenceTheme ? (this.accentInk||$r('app.color.eta_settings_primary')) : $r('app.color.miuix_primary')) : $r('app.color.miuix_disabled_primary')) : (this.isEnabled ? $r('app.color.miuix_secondary') : $r('app.color.miuix_disabled_secondary'))) : $r('app.color.eta_transparent'))
       .accessibilityLevel('no').hitTestBehavior(HitTestMode.None)
   }
 }

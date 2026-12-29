@@ -1,13 +1,15 @@
 // Ported from AdaptiveWorkspace.kt and ui/app/AgentAppRoot.kt
 // @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { accentInk, accentSample, chosenAccent, glowColors } from '../../../core/eta/appearanceColors';
+import { WallpaperAccent } from '../../../platform/WallpaperAccent';
 import { window } from '@kit.ArkUI';
 import { WorkspaceMetrics as W, workspacePaneSizes } from '../../../core/pang/shell/workspaceSizing';
 import { PangAdaptiveWorkspace } from './PangAdaptiveWorkspace';
 import { PangWorkspaceConversationList } from './PangWorkspaceConversationList';
 import { PangWorkspaceSettingsList } from './PangWorkspaceSettingsList';
 import { PangSettingsCategory, PangSettingsCategoryKey, availableSettingsCategories, availableShellSettingRows } from '../../../core/pang/shell/settingsCategories';
-import { WorkspaceListPage, workspaceListPage, workspaceSettingsCategoryAllowed } from '../../../core/pang/shell/workspaceRouting';
+import { WorkspaceListPage, workspaceListPage } from '../../../core/pang/shell/workspaceRouting';
 import { PangHomeTabs, PangHubTab } from '../../eta/components/PangHomeTabs';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { AgentAppShell } from '../../eta/navigation/AgentAppShell';
@@ -19,14 +21,45 @@ import { LongImagePaletteInput } from '../data/PangLongImageMemoryPreview';
 export struct PangShellWorkspace {
   // Subscribe to the window's existing projection, avoiding a second deep
   // copy of long replies at every streaming update.
-  @Consume('pangWorkspaceState') private state:ShellState=emptyShellState();
+  @Consume('pangWorkspaceState') @Watch('refreshColors') private state:ShellState=emptyShellState();
   @Prop keyboardVisible:boolean=false;
   @Prop preview:boolean=false;
+  @Prop gallerySettings:boolean=false;
+  @Provide('pangSettingsGallery') private gallery:boolean=false;
+  @Provide('pangSettingsPreview') private simulated:boolean=false;
   @Prop preferredVp:number=W.DefaultListWidth;
   controller:FoundationController|undefined=undefined;
   readLongImagePreviewFixturePalette:()=>LongImagePaletteInput|null=()=>null;
   onResizeEnd:(width:number)=>void=()=>{};
+  @Provide('pangAccentInk') private ink:string='';
+  @Provide('pangRunColors') private ring:string[]=[];
+  @Provide('pangWallpaperSeed') private seed:number=-1;
+  @StorageProp('darkTheme') @Watch('refreshColors') private darkTheme:boolean=false;
+  private colorsKey:string='';
+  private wallpaper:WallpaperAccent=new WallpaperAccent();
+  private refreshColors():void{
+    const cfg=this.state.appearance;
+    const dark=cfg.themeMode==='dark'||(cfg.themeMode==='system'&&this.darkTheme);
+    const signature=[dark,cfg.accentColor,cfg.monetEnabled,cfg.customAccentArgb,cfg.glowPalette,cfg.themePreset,this.seed].join('/');
+    if(signature===this.colorsKey)return;
+    this.colorsKey=signature;
+    const sample=this.seed<0?null:this.seed;
+    const key=chosenAccent(cfg);
+    const classic=key==='caramel'&&cfg.themePreset==='classic';
+    this.ink=classic?'':accentInk(accentSample(key,cfg,sample,dark),dark);
+    this.ring=glowColors(cfg,sample);
+  }
+  aboutToDisappear():void{this.wallpaper.stop();}
   aboutToAppear():void{
+    this.simulated=this.preview;
+    this.gallery=this.preview&&this.gallerySettings;
+    // Android appearance-30 screenshot fixture uses system_accent1_500.
+    if(this.preview)this.seed=0xff007fac;
+    this.refreshColors();
+    if(!this.preview){
+      void this.wallpaper.start((v:number)=>{this.seed=v;this.refreshColors();},
+        (step:string)=>this.controller?.log('app',step,'Appearance palette unavailable'));
+    }
     // Seed the first measure before onAreaChange. A real area change takes
     // precedence when a window is resized or the device is folded.
     const ui=this.getUIContext();
@@ -43,7 +76,7 @@ export struct PangShellWorkspace {
       else if(media.matchMediaSync('(min-width: 600vp)').matches)this.viewport=this.preferredVp+W.DetailMinWidth;
     }catch(_){this.viewport=0;}
   }
-  @State private viewport:number=0;
+  @Provide('pangViewportVp') private viewport:number=0;
   private active():PangHubTab{
     if(this.state.screen==='projects')return 'projects';
     if(this.state.screen==='gallery')return 'gallery';
@@ -53,7 +86,8 @@ export struct PangShellWorkspace {
   // A sheet, drawer or message selection is still the same route. Keep its
   // editor, list and divider in place while the overlay owns input.
   private unobstructed():boolean{
-    return !this.state.drawer&&this.state.sheet==='none'&&!this.state.chat.messageSelection.active;
+    // Only the chat route displays the conversation pane and selection bar.
+    return this.state.sheet==='none'&&(this.state.screen!=='chat'||(!this.state.drawer&&!this.state.chat.messageSelection.active));
   }
   private interactive():boolean{
     return this.state.ready&&this.unobstructed()&&!this.state.busy;
@@ -71,10 +105,10 @@ export struct PangShellWorkspace {
     const rows=availableShellSettingRows({memory:!!c.memory,appearance:!!c.ports.appearance,language:!!c.ports.setLanguage,
       localImport:ready&&!!c.ports.chats.selectedId,localBackup:ready,localDiagnostics:ready,localRoles:ready&&!!c.ports.localRoles,
       harmonyEntries:true,runtimePreferences:!!c.ports.runtimePreferences,sourceLink:true,linePages:ready});
-    return availableSettingsCategories(rows).filter(category=>!category.direct&&workspaceSettingsCategoryAllowed(category.key));
+    return availableSettingsCategories(rows);
   }
   private selectCategory(key:PangSettingsCategoryKey):void{
-    if(this.settingsCategories().some(category=>category.key===key))this.controller?.selectWorkspaceSettingsCategory(key);
+    if(this.interactive())this.controller?.selectWorkspaceSettingsCategory(key,this.settingsCategories().map(category=>category.key));
   }
   @Builder private list(){
     if(this.workspacePage()==='settings'){
@@ -88,7 +122,8 @@ export struct PangShellWorkspace {
     }
   }
   @Builder private rail(){
-    PangHomeTabs({active:this.active(),vertical:true,galleryInSidebar:true,onSelectDesktop:()=>{this.controller?.openLinePage('DesktopSessions');},interactive:this.interactive(),onSelect:(tab:PangHubTab)=>this.controller?.navigateHub(tab)})
+    PangHomeTabs({controller:this.controller,running:this.state.runningCount??0,
+      pending:this.state.pendingDesktopCount??-1,configured:this.state.appearance.barSlots,active:this.active(),vertical:true,galleryInSidebar:true,onSelectDesktop:()=>{this.controller?.openLinePage('DesktopSessions');},interactive:this.interactive(),onSelect:(tab:PangHubTab)=>this.controller?.navigateHub(tab)})
   }
   @Builder private detail(){
     AgentAppShell({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller,
@@ -97,7 +132,7 @@ export struct PangShellWorkspace {
   }
   build(){
     PangAdaptiveWorkspace({showList:this.workspacePage()!=='none',preferredListVp:this.preferredVp,
-      initialViewportVp:this.viewport,canResize:this.unobstructed(),onResizeEnd:this.onResizeEnd,
+      initialViewportVp:Number(this.viewport),canResize:this.unobstructed(),onResizeEnd:this.onResizeEnd,
       onMeasureWidth:(width:number)=>{if(this.viewport!==width)this.viewport=width;},
       listContent:()=>{this.list();},railContent:()=>{this.rail();},detailContent:()=>{this.detail();}})
   }

@@ -10,6 +10,7 @@ import {DeskQueued,DESK_HANDOFF_MS,desktopQueue} from './desktopQueue';
 import {DeskDraft,DeskHistory,DeskSchedule,checkDraft,readSchedule,readHistory} from './desktopSchedules';
 import {DeskUsage,DeskDirectory,DeskLedger,DeskPreview,directory,emptyUsage,usageProjection,readLedger,
   workspaceType,workspacePath,workspacePreview} from './desktopInspect';
+import { desktopCompletion, HomeCompletion } from '../shell/homeCompletion';
 type Frame=DeskFrame;
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
@@ -130,6 +131,22 @@ export class DesktopClient {
     const s=this.state;
     return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)})),
       approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
+  }
+  // Listen only to new authenticated turn events. A home banner must not create a session or start a connection.
+  private completions=new Set<(notice:HomeCompletion)=>void>();
+  observeCompletions(listener:(notice:HomeCompletion)=>void):()=>void{
+    this.completions.add(listener);return ()=>this.completions.delete(listener);
+  }
+  pendingActionCount():number{return this.state.approvals.length;}
+  // Watching a badge must never start a connection or restore a session.
+  observePendingActions(listener:(count:number)=>void):()=>void{
+    let previous=-1;
+    const sync=():void=>{
+      const current=this.pendingActionCount();
+      if(previous!==current){previous=current;listener(current);}
+    };
+    this.listeners.add(sync);sync();
+    return ()=>this.listeners.delete(sync);
   }
   observe(listener:()=>void):()=>void{
     this.listeners.add(listener);listener();
@@ -660,6 +677,10 @@ export class DesktopClient {
     if(frame.t==='session'||frame.t==='session-removed'||frame.t==='workspaces')void this.refresh();
     if(frame.t==='session-removed'&&current){s.loaded=false;s.error='request';}
     const r=s.rows.find(candidate=>candidate.id===id);
+    if(frame.t==='turn'&&id&&this.completions.size){
+      const notice=desktopCompletion(id,seq(frame.turn),str(frame.reason)||'completed',seq(frame.subagentsRunning),r);
+      if(notice)for(const listener of this.completions){try{listener(notice);}catch(_){}}
+    }
     if(r&&frame.t==='session-flags'){r.archived=frame.archived===true;r.pinned=frame.pinned===true;}
     if(r&&frame.t==='activity')r.updatedAt=seq(frame.updatedAt);
     if(frame.t==='projection'&&typeof frame.title==='string'){if(r)r.title=frame.title;if(current)s.title=frame.title;}

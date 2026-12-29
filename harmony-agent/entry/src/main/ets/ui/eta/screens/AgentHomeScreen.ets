@@ -2,6 +2,9 @@
 // ui/components/AgentChatBody.kt (EmptyChatState/SuggestionCard) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ChatFindControls } from '../../pang/chat/ChatFind';
+import { HomeCompletion, completionTitle, showCompletion } from '../../../core/pang/shell/homeCompletion';
+import { HomeRun, runningAtHome } from '../../../core/pang/shell/homeRunning';
+import { HomeRunningStrip } from '../../pang/shell/HomeRunningStrip';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { homeGreetingPeriod } from '../../../core/eta/homeGreeting';
@@ -24,7 +27,53 @@ export struct AgentHomeScreen {
   private selecting:boolean=false;
   private selectionViewport:SelectionViewport=new SelectionViewport();
   @State private selectionHeight:number=0;
+  @State private notice:HomeCompletion|null=null;
+  private noticeTimer:number=-1;
+  private releaseLocal?:()=>void;
+  private releaseDesktop?:()=>void;
+  aboutToAppear():void{
+    this.releaseLocal=this.controller?.runtime.observeCompletions(notice=>this.receive(notice));
+    this.releaseDesktop=this.controller?.ports.desktop?.observeCompletions(notice=>this.receive(notice));
+  }
+  aboutToDisappear():void{
+    clearTimeout(this.noticeTimer);this.releaseLocal?.();this.releaseDesktop?.();
+  }
+  private receive(item:HomeCompletion):void{
+    if(!showCompletion(item,this.state,this.notice))return;
+    clearTimeout(this.noticeTimer);this.notice=item;
+    this.noticeTimer=setTimeout(()=>{this.notice=null;},6000);
+  }
+  private openNotice():void{
+    const item=this.notice,controller=this.controller;
+    if(!item||!controller||this.state.busy)return;
+    clearTimeout(this.noticeTimer);this.notice=null;
+    if(item.desktop)controller.openLinePage('DesktopChat',item.target);
+    else if(controller.ports.chats.get(item.target))void controller.selectConversation(item.target);
+  }
+  private noticeText():Resource{
+    const title=completionTitle(this.notice?.title||'')||$r('app.string.desktop_untitled');
+    return this.notice?.failed?$r('app.string.eta_task_failed_notice',title):$r('app.string.eta_task_done_notice',title);
+  }
+  @Builder private noticeCapsule(){
+    if(this.notice){
+      Button({type:ButtonType.Capsule}){
+        Row({space:6}){
+          Image(this.notice.failed?$r('app.media.ic_rounded_error_outline'):$r('app.media.pang_symbol_check_circle'))
+            .width(12).height(12).fillColor(this.notice.failed?$r('app.color.eta_status_error'):$r('app.color.eta_status_success'))
+          if(this.notice.desktop){Image($r('app.media.pang_symbol_computer')).width(14).height(14).fillColor($r('app.color.pang_text_secondary'))}
+          Text(this.noticeText()).fontSize(T.Footnote).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+            .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+          Text($r('app.string.eta_task_notice_open')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).maxLines(1)
+        }.padding({left:10,right:12})
+      }.id('home-done-notice').constraintSize({maxWidth:300,minHeight:32}).padding(0).backgroundColor($r('app.color.pang_surface_raised'))
+        .accessibilityText(this.noticeText()).enabled(!this.state.busy).onClick(()=>this.openNotice())
+        .transition(TransitionEffect.OPACITY.animation({duration:160}))
+    }
+  }
   private syncChat():void{
+    if(this.notice&&!this.notice.desktop&&this.notice.target===this.state.chat.id){
+      clearTimeout(this.noticeTimer);this.notice=null;
+    }
     this.showMutation();
     const selection=this.state.chat.messageSelection;
     this.selectionHeight=this.selectionViewport.update(selection.active,selection.pageToken,this.keyboardVisible);
@@ -44,7 +93,7 @@ export struct AgentHomeScreen {
       cancel:()=>this.controller?.dismissMessageMutation()});
   }
   private greeting(): Resource {
-    switch(homeGreetingPeriod(new Date().getHours())){
+    switch(homeGreetingPeriod(this.state.greetingHour??new Date().getHours())){
       case 'morning':return $r('app.string.eta_good_morning');
       case 'afternoon':return $r('app.string.eta_good_afternoon');
       case 'evening':return $r('app.string.eta_good_evening');
@@ -69,11 +118,11 @@ export struct AgentHomeScreen {
           Image(this.state.chat.portrait).width(88).height(88).objectFit(ImageFit.Cover).borderRadius(44)
             .accessibilityText(this.state.chat.characterName||'').id('pang-role-chat-avatar')
         }else{
-        Image($r('app.media.pang_paw')).width(S.Dp52).height(S.Dp52).objectFit(ImageFit.Contain).id('pang-home-paw')
+        Stack(){Image($r('app.media.pang_paw')).width(42).height(42).objectFit(ImageFit.Contain).id('pang-home-paw')}.width(S.Dp52).height(S.Dp52)
         }
-        Text(this.state.chat.characterName||this.greeting()).fontSize(T.Greeting).lineHeight(T.GreetingLineHeight).fontFamily(EtaFontFamilies.BrandRegular)
+        Text(this.state.chat.characterName||this.greeting()).padding({top:S.Dp2}).fontSize(T.Greeting).lineHeight(T.GreetingLineHeight).fontFamily(EtaFontFamilies.BrandRegular)
           .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).width('100%').id('pang-home-greeting-title')
-      }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp16}).id('pang-home-greeting')
+      }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp14}).id('pang-home-greeting')
     }
   }
   build() {
@@ -89,6 +138,7 @@ export struct AgentHomeScreen {
           else {AgentChatBody({chat:this.state.chat,controller:this.controller,mutationPending:!!(this.state.mutation||this.state.paneMutation),failedRetryAllowed:this.failedRetryAllowed(),showTurnStats:this.state.appearance.showTurnStats})
             .height(this.selectionHeight>0?this.selectionHeight:'100%').constraintSize({maxHeight:'100%'})}
         }.width('100%').layoutWeight(1)
+          .overlay(this.noticeCapsule(),{align:Alignment.Bottom})
           .onAreaChange((_old,area)=>{this.selectionHeight=this.selectionViewport.measure(Number(area.width),Number(area.height));})
       }
       if(this.state.ready&&this.state.chat.messageSelection.active){ChatMessageSelectionBar({selection:this.state.chat.messageSelection,controller:this.controller})}
@@ -99,8 +149,21 @@ export struct AgentHomeScreen {
           .padding({left:S.Dp16,right:S.Dp16,top:this.idleHome()?S.Dp8:S.Dp0,bottom:this.idleHome()?S.Dp8:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-home-composer-shell')
       }
       if(this.idleHome()){
-        Blank().layoutWeight(1)
+        // Keep the lower spacer independent of the running/finished slot's height.
+        Column(){
+          if(this.notice){this.noticeCapsule()}
+          else{this.running(runningAtHome(this.controller,this.state,this.keyboardVisible))}
+        }.layoutWeight(1).width('100%')
       }
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas')).id('pang-home-layout')
+  }
+  @Builder private running(rows:HomeRun[]){
+        if(rows.length>0){
+          Column(){
+            HomeRunningStrip({item:rows[0],busy:this.state.busy,onOpen:()=>{
+              if(runningAtHome(this.controller,this.state,this.keyboardVisible).length)this.controller?.navigate('tasks');
+            }})
+          }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp10}).id('home-running-strip')
+        }
   }
 }
