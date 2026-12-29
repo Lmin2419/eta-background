@@ -2150,7 +2150,7 @@
     },
     {
       "name": "mcp_configured_servers",
-      "value": "伺服器 · %1$d"
+      "value": "外部伺服器 · %1$d"
     },
     {
       "name": "mcp_connecting",

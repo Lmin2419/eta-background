@@ -158,3 +158,27 @@ test('history group menu opens only the chosen project, keeps membership on canc
   assert.equal(chats.get(chats.selectedId)?.projectId,second);
   assert.equal(chats.get(chats.selectedId)?.turns.length,0);
 });
+
+test('批量删除前无法读取分身时保留两条对话、选择、草稿，读回后可重试',async()=>{
+  const c=previewController();await c.initialize();
+  c.draft('first50');await c.send();await c.runtime.idle();
+  const first=c.snapshot().chat.id;
+  await c.newConversation();c.draft('second50');await c.send();await c.runtime.idle();
+  const second=c.snapshot().chat.id;
+  c.draft('draft50');await c.flush();
+  c.drawer(true);c.selectPaneRows([first,second],false);
+  const subagents=c.ports.subagents!;
+  const check=subagents.ensureReadable.bind(subagents);
+  let denied=true;
+  subagents.ensureReadable=async()=>{if(denied)throw Error('SUBAGENTS_UNAVAILABLE');await check();};
+  assert.equal(await c.deletePaneRows([first,second]),false);
+  assert.equal(c.snapshot().error,'SUBAGENTS_UNAVAILABLE');
+  assert.deepEqual(c.snapshot().paneSelected,[first,second]);
+  assert.equal(c.trashRows().length,0);
+  assert.equal(c.ports.chats.get(first)?.title,'first50');
+  assert.equal(c.ports.chats.get(second)?.title,'second50');
+  assert.equal(c.ports.drafts.message(second).text,'draft50');
+  denied=false;
+  assert.equal(await c.deletePaneRows([first,second]),true);
+  assert.equal(c.trashRows().length,2);
+});

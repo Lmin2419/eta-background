@@ -1,6 +1,22 @@
 {
   "string": [
     {
+      "name": "mcp_host_inactive",
+      "value": "The local service is not running. Check the settings and try again."
+    },
+    {
+      "name": "mcp_external_tools_title",
+      "value": "MCP Servers"
+    },
+    {
+      "name": "mcp_host_read_failed",
+      "value": "Could not read local MCP settings and call history."
+    },
+    {
+      "name": "mcp_servers_read_failed",
+      "value": "Could not read the MCP server list"
+    },
+    {
       "name": "mcp_group_local_service",
       "value": "Host on device"
     },

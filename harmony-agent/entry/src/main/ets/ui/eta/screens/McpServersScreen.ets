@@ -16,17 +16,21 @@ import { McpServerAddPage } from './McpServerAddPage';
 import { renderKey } from '../../../core/eta/renderKey';
 @Component
 export struct McpServersScreen {
+  @Provide('pangSettingsRows49') private useSettingsStyle:boolean=true;
  @Prop @Watch('sync') state:ShellState=emptyShellState();
  @Prop isDetail:boolean=false;
  controller:FoundationController|undefined=undefined;
  private dialog:CustomDialogController|undefined=undefined;
  private shown:McpModal='';private lastNotice:string='';
+ @State private retries:number=0;
  @State private inlineNotice:ResourceStr='';
  @State private hostActive:boolean=false;
+ @State private hostReadFailed:boolean=false;
  private stopHost:(()=>void)|undefined;
  aboutToAppear():void{
   const host=this.controller?.ports.localMcp;
   if(host&&!this.isDetail){
+    this.hostReadFailed=host.settingsUnavailable;
     this.hostActive=host.active();
     this.stopHost=host.observeActivity(()=>{this.hostActive=host.active();});
   }
@@ -55,9 +59,25 @@ export struct McpServersScreen {
  @Builder private icon(resource:Resource){Image(resource).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface'))}
  @Builder private actions(){Button({type:ButtonType.Normal}){this.icon(this.isDetail?$r('app.media.ic_rounded_refresh'):$r('app.media.ic_rounded_add'))}
   .width(I.MinWidth).height(I.MinHeight).padding(S.Dp0).borderRadius(I.CornerRadius).backgroundColor($r('app.color.eta_transparent'))
-  .enabled(!this.state.mcp.loading&&!this.state.mcp.working&&(!this.isDetail||!!this.server()))
+  .enabled(!this.state.mcp.readFailed&&!this.state.mcp.loading&&!this.state.mcp.working&&(!this.isDetail||!!this.server()))
   .accessibilityText(this.isDetail?$r('app.string.mcp_refresh_tools'):$r('app.string.mcp_add_server'))
   .onClick(()=>{if(this.isDetail)void this.controller?.mcp?.refreshTools();else this.controller?.mcp?.show('add');})}
+ private async retryRead():Promise<void>{
+  const store=this.controller?.mcp;
+  if(!store||this.state.mcp.loading||this.state.mcp.working)return;
+  await store.open(this.isDetail?this.state.mcp.selectedId:'');
+  this.retries=store.snapshot().readFailed?this.retries+1:0;
+ }
+ @Builder private retryButton(){
+  EtaTextButton({text:$r('app.string.action_retry'),controlId:'mcp-read-retry',
+   onAction:()=>{void this.retryRead();}})
+ }
+ @Builder private readFailure(){
+  ListEmptyState({title:$r('app.string.mcp_servers_read_failed'),
+   summary:this.retries>0?$r('app.string.tool_settings_retry_failed',this.retries):'',
+   hasIcon:true,icon:()=>{this.emptyIcon();},
+   hasAction:true,action:()=>{this.retryButton();}})
+ }
  @Builder private addButton(){EtaTextButton({text:$r('app.string.mcp_add_server'),onAction:()=>this.controller?.mcp?.show('add')})}
  @Builder private emptyIcon(){this.icon($r('app.media.ic_rounded_hub'))}
  @Builder private refreshButton(){
@@ -79,8 +99,9 @@ export struct McpServersScreen {
    return this.state.mcp.authorization?.some(item=>item.id===id&&item.reauth)===true;
  }
  @Builder private hostState(){
-      Text(this.hostActive?$r('app.string.mcp_host_status_running'):$r('app.string.status_disabled'))
-        .id('mcp-host-state').onVisibleAreaChange([0,1],(visible:boolean)=>{if(visible)this.hostActive=this.controller?.ports.localMcp?.active()===true;}).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      Text(this.hostReadFailed?$r('app.string.mcp_host_read_failed'):this.hostActive?$r('app.string.mcp_host_status_running'):$r('app.string.status_disabled'))
+        .width('100%').padding({left:40,top:3}).fontSize(16).lineHeight('22fp')
+        .id('mcp-host-state').onVisibleAreaChange([0,1],(visible:boolean)=>{if(visible){this.hostActive=this.controller?.ports.localMcp?.active()===true;this.hostReadFailed=this.controller?.ports.localMcp?.settingsUnavailable===true;}}).fontColor($r('app.color.miuix_on_surface_variant_summary'))
     }
  @Builder private host(){
   EtaArrowPreference({controlId:'mcp-local-host',title:$r('app.string.mcp_host_title'),
@@ -88,7 +109,8 @@ export struct McpServersScreen {
     hasBottom:true,bottomAction:()=>{this.hostState();},onAction:()=>{this.controller?.openLinePage('McpServerHost');}})
  }
  @Builder private list(){Column(){
-  if(this.state.mcp.servers.length===0){ListEmptyState({title:$r('app.string.mcp_empty_title'),summary:$r('app.string.mcp_empty_summary'),hasIcon:true,icon:() => { this.emptyIcon(); },hasAction:true,action:() => { this.addButton(); }})}
+  if(this.state.mcp.readFailed){this.readFailure()}
+  else if(this.state.mcp.servers.length===0){ListEmptyState({title:$r('app.string.mcp_empty_title'),summary:$r('app.string.mcp_empty_summary'),hasIcon:true,icon:() => { this.emptyIcon(); },hasAction:true,action:() => { this.addButton(); }})}
   else{ForEach(this.state.mcp.servers,(server:McpServer,index:number)=>{if(index>0){EtaPreferenceDivider({hasLeading:false})}EtaArrowPreference({title:server.name,summary:this.reauth(server.id)?$r('app.string.mcp_server_row_summary_reauth'):server.discoveryTruncation?$r('app.string.mcp_server_row_summary_truncated',activeMcpTools(server).length,server.tools.length):$r('app.string.mcp_server_row_summary',activeMcpTools(server).length,server.tools.length),onAction:()=>this.controller?.openMcp(server.id)})},(server:McpServer)=>renderKey(server.id+String(this.reauth(server.id)),server))}
  }.width('100%')}
  // The selected server is replaced after discovery and edits. Reading the
@@ -156,10 +178,12 @@ export struct McpServersScreen {
     .fontColor($r('app.color.miuix_on_surface')).padding(S.Dp12)
   }
   if(this.state.mcp.loading){LoadingProgress().width(S.Dp24).height(S.Dp24).color($r('app.color.miuix_primary'))}
-  else if(this.isDetail){if(this.server()){this.detail()}else{ListEmptyState({title:$r('app.string.mcp_server_missing')})}}
+  else if(this.isDetail){if(this.state.mcp.readFailed){this.readFailure()}else if(this.server()){this.detail()}else{ListEmptyState({title:$r('app.string.mcp_server_missing')})}}
   else{
    if(this.controller?.ports.localMcp){
-    EtaPreferenceGroupTitle({title:$r('app.string.mcp_group_local_service')})
+    Text($r('app.string.mcp_group_local_service')).width('100%').fontSize(F.Subtitle)
+     .fontColor($r('app.color.miuix_on_surface_variant_summary'))
+     .padding({left:S.Dp32,right:S.Dp32,top:S.Dp4,bottom:S.Dp4})
     EtaPreferenceGroup({content:()=>{this.host();}})
    }
    EtaPreferenceGroupTitle({title:this.state.mcp.servers.length?$r('app.string.mcp_configured_servers',this.state.mcp.servers.length):$r('app.string.mcp_group_external_servers')})
@@ -174,7 +198,7 @@ export struct McpServersScreen {
   if(!this.isDetail&&this.state.mcp.modal==='add'){
    McpServerAddPage({view:this.state.mcp,owner:this.controller})
   }else{
-   MiuixScaffoldPage({title:this.isDetail?(this.server()?.name||$r('app.string.route_mcp_server_detail')):$r('app.string.route_mcp_servers'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',actions:() => { this.actions(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})
+   MiuixScaffoldPage({chevronBack:true,settingsInsets:true,capLargeHeading:true,title:this.isDetail?(this.server()?.name||$r('app.string.route_mcp_server_detail')):$r('app.string.mcp_external_tools_title'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',actions:() => { this.actions(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})
   }
  }
 }

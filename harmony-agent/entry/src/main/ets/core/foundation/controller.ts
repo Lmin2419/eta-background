@@ -702,6 +702,7 @@ export class FoundationController {
         attachments.set(id,this.attachmentSet(id));
         const pending=this.queueStates.get(id);if(pending)queues.set(id,pending);
       }
+      await this.ports.subagents?.ensureReadable();
       try{
         for(const id of targets){this.queueStates.delete(id);if(this.runtime.active(id))this.runtime.stop(id);}
         await Promise.all(targets.map(id=>this.runtime.idleConversation(id)));
@@ -739,6 +740,7 @@ export class FoundationController {
       if(!this.ports.chats.get(target.id))throw new Error('会话不存在');
       if(target.kind==='rename')await this.ports.chats.rename(target.id,this.paneMutation?.input||'');
       else{
+        await this.ports.subagents?.ensureReadable();
         const keys=this.attachmentSet(target.id);
         // Block the automatic handoff while stopping an active reply. A
         // failed durable delete must leave both the editor and queue intact.
@@ -1532,6 +1534,7 @@ export class FoundationController {
   async removeConversation(id: string): Promise<void> {
     await this.action(async () => {
       if (this.runtime.active(id)) throw new Error('请先停止此会话的回复');
+      await this.ports.subagents?.ensureReadable();
       const keys=this.attachmentSet(id);
       await this.ports.chats.remove(id);
       this.runtime.forget(id);await this.ports.subagents?.forget(id);this.queueStates.delete(id);this.edits.delete(id);await this.forgetAttachments(id,keys);

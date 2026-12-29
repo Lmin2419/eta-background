@@ -62,6 +62,7 @@ export class Subagents {
   acceptRestore(settings?:ChildSettings):void{
     this.activity.clear();
     this.state=emptyChildDocument();
+    this.readFailed=false;
     if(settings&&validSettings(settings))this.state.settings={...settings,enabled:false};
   }
   private state:Document=emptyChildDocument();
@@ -70,7 +71,15 @@ export class Subagents {
   readonly activity=new ChildActivityFeed(()=>this.state.activities||[],()=>this.state.settings.maxConcurrent);
   constructor(private storage:ProfileStorage,private onError:(step:string)=>void=()=>{}){}
   hasActiveRuns():boolean{return this.running.size>0;}
-  snapshot():ChildSettings{return {...this.state.settings};}
+  private readFailed=false;
+  get unavailable():boolean{return this.readFailed;}
+  private requireReadable():void{
+    if(this.readFailed)throw Error('SUBAGENTS_UNAVAILABLE');
+  }
+  snapshot():ChildSettings{
+    this.requireReadable();
+    return {...this.state.settings};
+  }
   usageForChat(chat:string):ChildUsageTotals{
     const totals:ChildUsageTotals={count:0,input:0,cached:0,output:0};
     for(const session of this.state.sessions){
@@ -81,35 +90,54 @@ export class Subagents {
     }
     return totals;
   }
-  private update(change:(doc:Document)=>Document):Promise<void>{
-    const task=this.queue.then(async()=>{
-      const next=change(this.state);
-      await this.storage.write(JSON.stringify(next));this.state=next;
-    });
+  // Reads and writes share one queue. A failed read must not turn an existing
+  // document into an empty one on the next settings change or chat deletion.
+  private enqueue(run:()=>Promise<void>):Promise<void>{
+    const task=this.queue.then(run);
     this.queue=task.catch(()=>{});return task;
   }
-  async load():Promise<void>{
-    const raw=await this.storage.read();
-    if(!raw)return;
-    const doc=JSON.parse(raw) as Document;
-    if(!validSettings(doc.settings)||!Array.isArray(doc.sessions)||!doc.sessions.every(s=>typeof s.chat==='string'&&validName(s.name)&&
-      typeof s.readonly==='boolean'&&Array.isArray(s.history)&&s.history.every((m:Message)=>['assistant','user'].includes(m.role)&&typeof m.content==='string'&&!m.tool_calls)))
-      throw Error('INVALID_SUBAGENTS');
-    for(const session of doc.sessions)session.usage=usageOf(session.usage);
-    if(doc.activities!==undefined)doc.activities=doc.activities.map(loadActivity);
-    this.state=doc;
+  private update(change:(doc:Document)=>Document):Promise<void>{
+    return this.enqueue(async()=>{
+      this.requireReadable();
+      const next=change(this.state);
+      if(next===this.state)return;
+      await this.storage.write(JSON.stringify(next));this.state=next;
+    });
+  }
+  load():Promise<void>{
+    return this.enqueue(async()=>{
+      try{
+        const raw=await this.storage.read();
+        const doc=raw===''?emptyChildDocument():JSON.parse(raw) as Document;
+        if(!validSettings(doc.settings)||!Array.isArray(doc.sessions)||!doc.sessions.every(s=>typeof s.chat==='string'&&typeof s.name==='string'&&validName(s.name)&&
+          typeof s.readonly==='boolean'&&Array.isArray(s.history)&&s.history.every((m:Message)=>['assistant','user'].includes(m.role)&&typeof m.content==='string'&&!m.tool_calls)))
+          throw Error('INVALID_SUBAGENTS');
+        for(const session of doc.sessions)session.usage=usageOf(session.usage);
+        if(doc.activities!==undefined)doc.activities=doc.activities.map(loadActivity);
+        this.state=doc;
+        this.readFailed=false;
+      }catch(e){this.readFailed=true;throw e;}
+    });
+  }
+  async ensureReadable():Promise<void>{
+    await this.queue;
+    if(this.readFailed){
+      try{await this.load();}
+      catch(_){throw Error('SUBAGENTS_UNAVAILABLE');}
+    }
   }
   async save(s:ChildSettings):Promise<void>{
     if(!validSettings(s))throw Error('INVALID_SETTINGS');
     const settings={...s};await this.update(doc=>({...doc,settings}));this.activity.drain();
   }
   async forget(chat:string):Promise<void>{
+    await this.update(doc=>doc.sessions.some(s=>s.chat===chat)||doc.activities?.some(a=>a.chat===chat)?
+      {...doc,sessions:doc.sessions.filter(s=>s.chat!==chat),activities:doc.activities?.filter(a=>a.chat!==chat)}:doc);
     this.activity.clear(chat);
-    await this.update(doc=>({...doc,sessions:doc.sessions.filter(s=>s.chat!==chat),activities:doc.activities?.filter(a=>a.chat!==chat)}));
   }
   connect(chat:string,parent:ModelProfile,profiles:ProfileRepository,transport:()=>HttpTransport,history:()=>Message[],
     local?:ChatTools,messageId:()=>string=()=>'',parentSecrets:string[]=[]):ChatTools|undefined{
-    if(!this.state.settings.enabled)return local;
+    if(this.readFailed||!this.state.settings.enabled)return local;
     const clients=new Set<OpenAIClient>();
     const children:ChatTools={definitions:[declaration],device:{
       invalidate:()=>clients.forEach(c=>c.cancel()),
@@ -120,6 +148,7 @@ export class Subagents {
   private async run(chat:string,parent:ModelProfile,profiles:ProfileRepository,transport:()=>HttpTransport,history:()=>Message[],
     local:ChatTools|undefined,args:Record<string,unknown>,control:RunControl,clients:Set<OpenAIClient>,
     messageId:string,parentSecrets:string[]):Promise<ToolResult>{
+    if(this.readFailed)return error('SUBAGENTS_UNAVAILABLE');
     const cfg=this.snapshot();
     if(!cfg.enabled)return error('DISABLED');
     if(typeof args.description!=='string'||!args.description.trim()||

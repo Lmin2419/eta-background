@@ -2170,7 +2170,7 @@
     },
     {
       "name": "mcp_configured_servers",
-      "value": "服务器 · %1$d"
+      "value": "外部服务器 · %1$d"
     },
     {
       "name": "mcp_connecting",
