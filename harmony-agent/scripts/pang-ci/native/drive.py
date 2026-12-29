@@ -297,7 +297,9 @@ def do(phone, scene, step, report):
         phone.field = target if 'tap' in step else None
         before = json.dumps(phone.tree, sort_keys=True); command = act(phone, step, scale)
         phone.look(f'{command} >/dev/null; sleep {step.get("settle", 0.8)}; ')
-        if step.get('expectChange', True) and json.dumps(phone.tree, sort_keys=True) == before: raise Stop('做完这一步，界面没有任何变化')
+        if step.get('expectChange', True) and json.dumps(phone.tree, sort_keys=True) == before:
+            phone.look('sleep 0.8; ')  # 机器忙时界面会晚一点才变，再看一眼；还是没变才算没反应
+            if json.dumps(phone.tree, sort_keys=True) == before: raise Stop('做完这一步，界面没有任何变化')
         return note
     elif 'type' in step:
         phone.look()
