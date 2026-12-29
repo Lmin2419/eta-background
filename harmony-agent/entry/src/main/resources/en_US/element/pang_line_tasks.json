@@ -21,6 +21,10 @@
       "value": "Scheduled Tasks"
     },
     {
+      "name": "schedule_trigger_kind",
+      "value": "Trigger"
+    },
+    {
       "name": "scheduled_action_delete_task",
       "value": "Delete Scheduled Task"
     },
@@ -37,12 +41,48 @@
       "value": "All tasks · %1$d/%2$d on"
     },
     {
+      "name": "scheduled_cap_short_browser",
+      "value": "Web & browser"
+    },
+    {
+      "name": "scheduled_chain_hint",
+      "value": "The next task starts only after this one succeeds, with its result passed along. Up to %1$d steps."
+    },
+    {
       "name": "scheduled_chain_none",
       "value": "Nothing"
     },
     {
       "name": "scheduled_chain_then",
       "value": "Then run"
+    },
+    {
+      "name": "scheduled_charging_hint",
+      "value": "If the device is unplugged at the scheduled time, skip this run. You can still run it manually."
+    },
+    {
+      "name": "scheduled_cooldown_hours",
+      "value": "%1$d h"
+    },
+    {
+      "name": "scheduled_cooldown_minutes",
+      "value": "%1$d min"
+    },
+    {
+      "name": "scheduled_date_time_short",
+      "value": "%1$d/%2$d %3$s"
+    },
+    {
+      "name": "scheduled_delivery_option_always",
+      "value": "Notify after every run"
+    },
+    {
+      "name": "scheduled_delivery_option_on_change",
+      "value": "Notify only on changes"
+    },
+    {
+      "name": "scheduled_delivery_option_silent",
+      "value": "Archive silently"
     },
     {
       "name": "scheduled_detail_enable_schedule_title",
@@ -61,8 +101,20 @@
       "value": "No runs yet. Tap \"Run now\" above to test this task."
     },
     {
+      "name": "scheduled_ed_cap_mcp",
+      "value": "MCP tools"
+    },
+    {
       "name": "scheduled_ed_cron_label",
       "value": "Cron: minute hour day month weekday (e.g. 0 9 * * 1-5)"
+    },
+    {
+      "name": "scheduled_ed_field_conversation",
+      "value": "Conversation"
+    },
+    {
+      "name": "scheduled_ed_field_notify",
+      "value": "Notification"
     },
     {
       "name": "scheduled_ed_misfire",
@@ -77,12 +129,92 @@
       "value": "Night quiet hours"
     },
     {
+      "name": "scheduled_ed_quiet_hours_summary",
+      "value": "Recurring runs between 23:00 and 07:30 are skipped"
+    },
+    {
+      "name": "scheduled_ed_reasoning_effort",
+      "value": "Thinking effort"
+    },
+    {
+      "name": "scheduled_ed_section_advanced",
+      "value": "Advanced"
+    },
+    {
+      "name": "scheduled_ed_section_delivery",
+      "value": "How you get the result"
+    },
+    {
+      "name": "scheduled_ed_section_model",
+      "value": "Model"
+    },
+    {
+      "name": "scheduled_ed_section_tools",
+      "value": "Allowed tools (also limited by the global switches)"
+    },
+    {
+      "name": "scheduled_ed_session_dedicated",
+      "value": "One fixed chat"
+    },
+    {
       "name": "scheduled_ed_timeout",
       "value": "Max run time"
     },
     {
+      "name": "scheduled_ed_timeout_30m",
+      "value": "30 minutes"
+    },
+    {
       "name": "scheduled_editor_name_label",
       "value": "Task name"
+    },
+    {
+      "name": "scheduled_editor_name_label_with_example",
+      "value": "Task name (e.g. Daily evening briefing)"
+    },
+    {
+      "name": "scheduled_editor_prompt_label",
+      "value": "What should PANG do"
+    },
+    {
+      "name": "scheduled_editor_section_content",
+      "value": "Task content"
+    },
+    {
+      "name": "scheduled_editor_section_schedule",
+      "value": "Schedule"
+    },
+    {
+      "name": "scheduled_editor_show_progress_title",
+      "value": "Show Progress Notification While Running"
+    },
+    {
+      "name": "scheduled_editor_trigger_time",
+      "value": "Trigger time"
+    },
+    {
+      "name": "scheduled_effort_follow_default",
+      "value": "Follow global default"
+    },
+    {
+      "name": "scheduled_effort_model_default",
+      "value": "Model default"
+    },
+    {
+      "name": "scheduled_error_cooldown_range",
+      "value": "The gap must be between 0 and 24 hours"
+    },
+    {
+      "name": "scheduled_error_wifi_required",
+      "value": "Enter the Wi-Fi name to watch for"
+    },
+    {
+      "name": "scheduled_event_cooldown",
+      "value": "At most once every"
+    },
+    {
+      "name": "scheduled_event_preview",
+      "value": "%1$s, at most once every %2$s"
     },
     {
       "name": "scheduled_field_model",
@@ -91,6 +223,150 @@
     {
       "name": "scheduled_field_prompt",
       "value": "Instruction"
+    },
+    {
+      "name": "scheduled_misfire_option_catchup",
+      "value": "Catch up within 3 hrs"
+    },
+    {
+      "name": "scheduled_misfire_option_skip",
+      "value": "Skip if missed"
+    },
+    {
+      "name": "scheduled_model_follow_default",
+      "value": "Follow global default model"
+    },
+    {
+      "name": "scheduled_model_follow_default_named",
+      "value": "Follow default (%1$s)"
+    },
+    {
+      "name": "scheduled_next_run_day_after_tomorrow",
+      "value": "In 2 days, %1$s"
+    },
+    {
+      "name": "scheduled_next_run_prefix",
+      "value": "Next run: %1$s"
+    },
+    {
+      "name": "scheduled_next_run_soon",
+      "value": "Starting soon"
+    },
+    {
+      "name": "scheduled_next_run_today",
+      "value": "Today %1$s"
+    },
+    {
+      "name": "scheduled_next_run_tomorrow",
+      "value": "Tomorrow %1$s"
+    },
+    {
+      "name": "scheduled_notification_failed_fallback",
+      "value": "Execution failed. Tap to inspect details."
+    },
+    {
+      "name": "scheduled_only_charging",
+      "value": "Run only while charging"
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_name",
+      "value": "Daily evening briefing"
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_prompt",
+      "value": "Prepare a concise evening briefing for today:\n1. Review today's important notifications and highlight items I may have missed that need follow-up (ignore ads and routine system prompts).\n2. Check tomorrow's calendar for key times and anything that needs preparation in advance.\n3. Briefly summarize today's app usage distribution (if permission is available).\nKeep the output concise enough to read on one screen, with key points first."
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_subtitle",
+      "value": "Summarize missed important notifications, app usage, and tomorrow's schedule"
+    },
+    {
+      "name": "scheduled_preset_evening_briefing_title",
+      "value": "Daily Evening Briefing"
+    },
+    {
+      "name": "scheduled_preset_morning_digest_name",
+      "value": "Weekday morning digest"
+    },
+    {
+      "name": "scheduled_preset_morning_digest_prompt",
+      "value": "Prepare today's morning digest for me:\n1. Check today's calendar events and reminders.\n2. Look up today's weather for my current location or usual city, with clothing and commute tips.\n3. If my long-term memory lists ongoing projects or topics I'm tracking, remind me of key updates.\nKeep the tone natural and concise, getting straight to the point."
+    },
+    {
+      "name": "scheduled_preset_morning_digest_subtitle",
+      "value": "Morning highlights combining today's schedule, local weather, and tracked topics"
+    },
+    {
+      "name": "scheduled_preset_morning_digest_title",
+      "value": "Weekday Morning Digest"
+    },
+    {
+      "name": "scheduled_preset_web_watcher_name",
+      "value": "Web change radar"
+    },
+    {
+      "name": "scheduled_preset_web_watcher_prompt",
+      "value": "Monitor the latest updates on my target web page (replace this with the URL or topic you want to watch):\n- Read the current page content and compare it against the previous state saved in the task memo.\n- If there are no meaningful updates, call scheduled_task_report with no_change to stay silent.\n- If you spot new announcements, price changes, or status updates, update the memo and briefly report what changed."
+    },
+    {
+      "name": "scheduled_preset_web_watcher_subtitle",
+      "value": "Check a web page on schedule; notify immediately on changes, stay silent otherwise"
+    },
+    {
+      "name": "scheduled_preset_web_watcher_title",
+      "value": "Web Change Radar"
+    },
+    {
+      "name": "scheduled_preset_weekly_review_name",
+      "value": "Weekly phone review"
+    },
+    {
+      "name": "scheduled_preset_weekly_review_prompt",
+      "value": "Create a lightweight weekly review for me:\n1. Summarize this week's app usage changes and top time-consuming apps.\n2. Check device storage space and notable large files or unusual usage (if permissions allow).\n3. Suggest 3 concrete, actionable improvements for next week.\nStick strictly to observed facts without speculation."
+    },
+    {
+      "name": "scheduled_preset_weekly_review_subtitle",
+      "value": "Sunday evening summary of weekly app time, storage usage, and memory cleanup"
+    },
+    {
+      "name": "scheduled_preset_weekly_review_title",
+      "value": "Weekly phone & habit review"
+    },
+    {
+      "name": "scheduled_quick_start",
+      "value": "Quick start"
+    },
+    {
+      "name": "scheduled_schedule_wifi",
+      "value": "When joining Wi-Fi \"%1$s\""
+    },
+    {
+      "name": "scheduled_session_option_isolated",
+      "value": "New chat per run"
+    },
+    {
+      "name": "scheduled_status_running",
+      "value": "Running"
+    },
+    {
+      "name": "scheduled_timeout_10m",
+      "value": "10 minutes"
+    },
+    {
+      "name": "scheduled_timeout_15m",
+      "value": "15 minutes"
+    },
+    {
+      "name": "scheduled_timeout_2m",
+      "value": "2 minutes"
+    },
+    {
+      "name": "scheduled_timeout_5m_recommended",
+      "value": "5 minutes (Recommended)"
+    },
+    {
+      "name": "scheduled_toast_save_failed",
+      "value": "Failed to save scheduled task"
     },
     {
       "name": "scheduled_trigger_cron",
@@ -115,6 +391,18 @@
     {
       "name": "scheduled_trigger_weekly",
       "value": "Weekly"
+    },
+    {
+      "name": "scheduled_trigger_wifi",
+      "value": "Joins Wi-Fi"
+    },
+    {
+      "name": "scheduled_wifi_ssid_label",
+      "value": "Wi-Fi name"
+    },
+    {
+      "name": "scheduled_wifi_use_current",
+      "value": "Use current Wi-Fi"
     },
     {
       "name": "task_notice_failed",

@@ -1,3 +1,4 @@
+import { schedulePreset } from '../pang/tasks/schedulePresets';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
@@ -564,7 +565,8 @@ export class FoundationController {
     if(name==='Workspace'&&!this.ports.workspace)return false;
     if(name.startsWith('ScheduledTask')){
       const plan=this.ports.scheduled?.snapshot();
-      if(!plan?.loaded||argument&&!plan.tasks.some(t=>t.id===argument))return false;
+      const template=name==='ScheduledTaskEditor'&&schedulePreset(argument);
+      if(!plan?.loaded||argument&&!template&&!plan.tasks.some(t=>t.id===argument))return false;
     }
     if((name==='McpServers'||name==='McpServerDetail')&&!this.mcp)return false;
     if(name==='McpServerDetail'&&!this.mcp?.snapshot().servers.some(s=>s.id===argument))return false;

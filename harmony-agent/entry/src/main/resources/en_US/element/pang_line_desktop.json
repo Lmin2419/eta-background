@@ -945,14 +945,6 @@
       "value": "The computer is working…"
     },
     {
-      "name": "scheduled_editor_section_content",
-      "value": "Task content"
-    },
-    {
-      "name": "scheduled_editor_trigger_time",
-      "value": "Trigger time"
-    },
-    {
       "name": "speech_list_separator",
       "value": ", "
     }

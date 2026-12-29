@@ -3,7 +3,7 @@
 import { EtaDropdownItem, EtaOverlayDropdownPreference } from '../../eta/components/EtaDropdownPreference';
 import { EtaRadioButtonPreference } from '../../eta/components/EtaSelectionPreferences';
 import { intervalStep } from '../../../core/pang/desktop/desktopSchedulePicker';
-import { DesktopInlineDateTime } from './DesktopInlineDateTime';
+import { ScheduleInlineDateTime } from '../base/ScheduleInlineDateTime';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { scheduleLocale, scheduleDateText, scheduleSeparator, scheduleDayLabel, scheduleDayGlyph } from './DesktopScheduleText';
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
@@ -244,7 +244,7 @@ export struct DesktopSchedules {
     }else if(this.draft.kind==='keep'){
       this.caption({label:$r('app.string.desktop_schedule_keep_timing',this.original?.expression||this.original?.kind||'')})
     }else{
-      DesktopInlineDateTime({clock:this.draft.time,date:this.draft.kind==='at'?this.draft.date:'',
+      ScheduleInlineDateTime({clock:this.draft.time,date:this.draft.kind==='at'?this.draft.date:'',
         onClock:(value:string)=>{this.draft.time=value;},onDate:(value:string)=>{this.draft.date=value;}})
     }
   }

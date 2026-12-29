@@ -945,14 +945,6 @@
       "value": "電腦正在執行…"
     },
     {
-      "name": "scheduled_editor_section_content",
-      "value": "任務內容"
-    },
-    {
-      "name": "scheduled_editor_trigger_time",
-      "value": "觸發時間"
-    },
-    {
       "name": "speech_list_separator",
       "value": "、"
     }

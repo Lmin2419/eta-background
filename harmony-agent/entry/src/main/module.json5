@@ -90,6 +90,9 @@
     ],
     "requestPermissions": [
       {
+        "name": "ohos.permission.GET_WIFI_INFO"
+      },
+      {
         "name": "ohos.permission.MICROPHONE",
         "reason": "$string:microphone_reason",
         "usedScene": { "abilities": ["EntryAbility"], "when": "inuse" }
