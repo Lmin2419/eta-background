@@ -15,6 +15,7 @@ export class ProjectDirectories implements ProjectDirectory {
     this.context=context;this.diagnostics=diagnostics;
   }
   private policy(uri:string):fileShare.PolicyInfo[]{
+    if(!uri)throw Error('empty directory');
     return [{uri:projectUri(uri),operationMode:fileShare.OperationMode.READ_MODE}];
   }
   async choose(initial:string=''):Promise<string>{
@@ -30,6 +31,7 @@ export class ProjectDirectories implements ProjectDirectory {
       }
       const uris=await new picker.DocumentViewPicker(this.context).select(options);
       if(!uris?.length)return '';
+      if(uris.length!==1||!uris[0])throw Error('project picker');
       this.picked=projectUri(uris[0].replace(/\/+$/,''));
       return this.picked;
     }catch(e){
@@ -38,15 +40,18 @@ export class ProjectDirectories implements ProjectDirectory {
     }
   }
   async retain(uri:string):Promise<boolean>{
+    const selected=this.picked;
+    this.picked='';
     const policies=this.policy(uri);
     let fresh=false;
     try{
-      if(!(await fileShare.checkPersistentPermission(policies))[0]){
-        if(this.picked!==uri)throw Error('project directory revoked');
+      const granted=await fileShare.checkPersistentPermission(policies);
+      if(granted.length!==1)throw Error('project permission');
+      if(!granted[0]){
+        if(selected!==uri)throw Error('project directory revoked');
         await fileShare.persistPermission(policies);
         fresh=true;
       }
-      this.picked='';
       await fileShare.activatePermission(policies);
       const stat=await fs.lstat(uri);
       if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('project directory');
@@ -83,7 +88,7 @@ export class ProjectDirectories implements ProjectDirectory {
       while(pos<size){
         const part=new ArrayBuffer(size-pos);
         const read=await fs.read(file.fd,part);
-        if(read<=0)break;
+        if(read<=0)throw Error('project guide incomplete');
         data.set(new Uint8Array(part,0,read),pos);pos+=read;
       }
       return projectGuide(name,util.TextDecoder.create('utf-8').decodeToString(data.subarray(0,pos)),current.size>size);

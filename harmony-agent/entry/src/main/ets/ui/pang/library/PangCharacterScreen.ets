@@ -24,7 +24,7 @@ import { common } from '@kit.AbilityKit';
 import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
 import { i18n } from '@kit.LocalizationKit';
 import { LocalRole,PangLocalRoleRepository,validLocalRoleDraft,copyLocalRole } from '../../../core/role/localRoleLibrary';
-import { CharacterTile,CharacterTileRow,characterColumns,characterMonogram,characterMonogramColor,characterMonogramFont,characterTileRows,filteredLocalCharacters,characterDuplicateCopyName } from '../../../core/pang/library/characterPresentation';
+import { CharacterTile,CharacterTileRow,characterTags,characterColumns,characterMonogram,characterMonogramColor,characterMonogramFont,characterTileRows,filteredLocalCharacters,characterDuplicateCopyName } from '../../../core/pang/library/characterPresentation';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -300,7 +300,7 @@ export struct PangCharacterScreen {
  private cardWidth():number{return this.measuredWidth>0?(this.measuredWidth-(this.columns()-1)*12)/this.columns():160;}
  @Builder private topActions(){if(!this.editing&&!this.selected&&this.route!=='CharacterEditor'){
    Row(){
-     Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_add')).width(22).height(22).id(this.available&&!this.records.length?'character-create-empty':'character-create-icon').fillColor($r('app.color.pang_text_primary'))}.width(44).height(44).backgroundColor($r('app.color.pang_surface')).accessibilityText($r('app.string.character_action_create')).id('character-create-top').enabled(this.available&&!this.busy).onClick(()=>{this.startEdit(null);})
+     Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_add')).width(22).height(22).id(this.available&&!this.records.length?'character-create-empty':'character-create-icon').fillColor($r('app.color.pang_text_primary'))}.width(48).height(48).padding(0).backgroundColor(Color.Transparent).accessibilityText($r('app.string.character_action_create')).id('character-create-top').enabled(this.available&&!this.busy).onClick(()=>{this.startEdit(null);})
      if(this.controller?.ports.pickCharacterFile){
        CharacterImportActions({controller:this.controller,selection:this.importSelection,isEnabled:this.available&&!this.busy,
          names:this.records.map((row:LocalRole)=>row.name),
@@ -310,7 +310,7 @@ export struct PangCharacterScreen {
            if(this.activeRoute&&!this.controller?.openLinePage('CharacterDetail',record.id))this.selected=record;
          }})
      }
-   }
+   }.borderRadius(24).backgroundColor($r('app.color.pang_surface'))
  }
  else if(this.descriptionEditing){Button($r('app.string.action_done')).height(44).fontSize(T.Subhead).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).id('character-description-done').enabled(!this.busy).onClick(()=>{this.descriptionEditing=false;})}
  else if(this.editing){Button({type:ButtonType.Normal}){Image($r('app.media.ic_rounded_check')).width(24).height(24).fillColor(validLocalRoleDraft({name:this.name,description:this.description})&&!this.busy?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))}.width(44).height(44).backgroundColor(Color.Transparent).enabled(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})).accessibilityText($r('app.string.character_action_save')).id('character-save-top').onClick(()=>{void this.save();})}
@@ -318,6 +318,23 @@ export struct PangCharacterScreen {
    Text(this.notice).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).maxLines(2)
      .constraintSize({maxWidth:'75%'}).textOverflow({overflow:TextOverflow.Ellipsis})
  }}
+ @Builder private portraitCaption(record:LocalRole,tags:string[]){
+   Column({space:6}){
+     Blank().layoutWeight(1)
+     Text(record.name).fontSize(T.Body).fontWeight(600).lineHeight(T.BodyLineHeight+'fp').fontColor(Color.White)
+       .width('100%').maxLines(tags.length?1:2).textOverflow({overflow:TextOverflow.Ellipsis})
+     if(tags.length){
+       Row({space:4}){
+         ForEach(tags.slice(0,2),(tag:string,index:number)=>{
+           Text(tag).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor(Color.White)
+             .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+             .padding({left:8,right:8,top:2,bottom:2}).borderRadius(100)
+             .backgroundColor($r('app.color.pang_portrait_tag')).id('character-portrait-tag-'+record.id+'-'+String(index))
+         },(tag:string,index:number)=>String(index)+tag)
+       }.width('100%').clip(true)
+     }
+   }.width('100%').height('100%').alignItems(HorizontalAlign.Start).padding(12)
+ }
  @Builder private portrait(record:LocalRole){Stack({alignContent:Alignment.TopEnd}){
    // The portrait action and favorite action are sibling hit targets: star taps
    // must never open the record. The center retains the existing card action ID.
@@ -328,7 +345,7 @@ export struct PangCharacterScreen {
        .maxFontScale(1.05).translate({y:5}).fontWeight(FontWeight.Medium)
        .fontColor(this.dark?$r('app.color.pang_text_primary'):Color.White).maxLines(1)
      if(record.avatarKey){Image(this.thumbnail(record.id,record.avatarKey)).width('100%').height('100%').objectFit(ImageFit.Cover).id('character-portrait-'+record.id)}
-     Column(){Blank().layoutWeight(1);Text(record.name).fontSize(T.Body).fontWeight(FontWeight.Medium).fontColor(Color.White).width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})}.width('100%').height('100%').alignItems(HorizontalAlign.Start).padding(12)
+     this.portraitCaption(record,characterTags(record))
    }.width('100%').height('100%').accessibilityText(record.name).id('character-card-'+record.id).enabled(!this.busy).onClick(()=>{this.choose(record);})
    Button({type:ButtonType.Circle}){
      Row(){Image(record.favorite===true?$r('app.media.ic_rounded_star'):$r('app.media.ic_rounded_star_outline')).width(16).height(16).fillColor(record.favorite===true?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary'))}.width(28).height(28).justifyContent(FlexAlign.Center).borderRadius(14).backgroundColor($r('app.color.pang_surface_raised'))

@@ -201,7 +201,7 @@ export struct CharacterImportActions {
       if(this.waiting){LoadingProgress().width(24).height(24).id('card-import-progress')}
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_more_horiz')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
-      }.width(44).height(44).padding(0).backgroundColor($r('app.color.pang_surface')).id('character-import-more')
+      }.width(48).height(48).padding(0).backgroundColor(Color.Transparent).id('character-import-more')
         .enabled(this.isEnabled&&!this.waiting&&!this.saving).accessibilityText($r('app.string.action_more'))
         .onClick(()=>{this.menuOpen=true;})
         .bindMenu(this.menuOpen,this.choices,{backgroundColor:$r('app.color.pang_surface'),

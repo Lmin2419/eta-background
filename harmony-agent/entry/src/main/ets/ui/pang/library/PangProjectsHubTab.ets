@@ -40,11 +40,12 @@ export struct PangProjectsHubTab {
   @State private bound:boolean=false;
   @State private folderError:boolean=false;
   @State private pickerError:boolean=false;
+  @State private pickerCancelled:boolean=false;
   @State private guideName:string='';
   private operation:number=0;
   private folder(uri:string):void{
     this.operation++;this.uri=uri;this.bound=!!uri;
-    this.folderError=false;this.pickerError=false;this.guideName='';
+    this.folderError=false;this.pickerError=false;this.pickerCancelled=false;this.guideName='';
   }
   private async editFolder():Promise<void>{
     this.sheetMode='editor';
@@ -58,12 +59,12 @@ export struct PangProjectsHubTab {
   private async chooseFolder():Promise<void>{
     if(this.busy||!this.folders)return;
     const token=++this.operation;
-    this.busy=true;this.pickerError=false;
+    this.busy=true;this.pickerError=false;this.pickerCancelled=false;
     try{
       const choice=await this.folders.choose(this.folderError?'':this.uri);
-      if(token===this.operation&&choice&&this.sheetVisible&&this.sheetMode==='editor'){
-        this.uri=choice;this.guideName='';this.folderError=false;
-      }
+      if(token!==this.operation||!this.sheetVisible||this.sheetMode!=='editor')return;
+      if(!choice){this.pickerCancelled=true;return;}
+      this.uri=choice;this.guideName='';this.folderError=false;
     }catch(_){if(token===this.operation)this.pickerError=true;}
     finally{if(token===this.operation)this.busy=false;}
   }
@@ -215,7 +216,7 @@ export struct PangProjectsHubTab {
       .fontColor($r('app.color.pang_text_primary'))
       .backgroundColor(this.bound===local?$r('app.color.pang_surface'):$r('app.color.eta_transparent'))
       .borderRadius(R.Sm).enabled(!this.busy).id(local?'project-directory-bind':'project-directory-clear')
-      .onClick(()=>{this.bound=local;this.failed=false;if(!local)this.operation++;})
+      .onClick(()=>{this.bound=local;this.failed=false;this.pickerError=false;this.pickerCancelled=false;if(!local)this.operation++;})
   }
   @Builder private directoryFields(){
     Column({space:S.Xs}){
@@ -223,7 +224,7 @@ export struct PangProjectsHubTab {
         .width('100%').padding({left:S.Lg,bottom:S.Xxs})
       Row(){this.segment(false);this.segment(true)}.width('100%').padding(S.Xxs)
         .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md)
-      Text(this.bound?$r('app.string.project_working_dir_hint'):$r('app.string.project_working_dir_none_hint'))
+      Text(this.bound?$r('app.string.project_working_dir_hint'):$r('app.string.project_working_dir_none_hint')).id('project-directory-purpose')
         .width('100%').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
         .padding({left:S.Lg,right:S.Lg,top:S.Xxs})
       if(this.bound){
@@ -239,10 +240,12 @@ export struct PangProjectsHubTab {
           .enabled(!this.busy).id('project-directory-picker').accessibilityText($r('app.string.project_working_dir_browse_local'))
           .onClick(()=>{void this.chooseFolder();})
         if(this.pickerError){
-          Text($r('app.string.shared_folders_browse_unavailable')).fontSize(T.Footnote).fontColor($r('app.color.pang_danger')).width('100%')
+          Text(){Span($r('app.string.shared_folders_browse_unavailable'));Span($r('app.string.project_picker_unavailable'))}.fontSize(T.Footnote).fontColor($r('app.color.pang_danger')).width('100%').id('project-directory-error')
         }else if(this.folderError){
           Text(this.uri?$r('app.string.project_folder_grant_lost'):$r('app.string.project_directory_required'))
             .fontSize(T.Footnote).fontColor($r('app.color.pang_danger')).width('100%').id('project-directory-error')
+        }else if(this.pickerCancelled){
+          Text($r('app.string.project_picker_cancelled')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').id('project-directory-cancelled')
         }else if(this.guideName){
           Text($r('app.string.project_hub_guide_detected',this.guideName)).fontSize(T.Footnote)
             .fontColor($r('app.color.pang_text_secondary')).id('project-directory-guide').width('100%')

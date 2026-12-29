@@ -26,7 +26,7 @@
     },
     {
       "name": "project_working_dir_hint",
-      "value": "綁定後，選取附件會從此目錄開啟。每次對話會讀取所選目錄中的 AGENTS.md 或 CLAUDE.md。只申請所選目錄的讀取權限。"
+      "value": "儲存專案後，PANG 只保留所選目錄的讀取權限。重新開啟後，選擇附件從這裡開始，對話會讀取這裡的 AGENTS.md 或 CLAUDE.md。解除綁定即可停止使用。"
     },
     {
       "name": "project_working_dir_browse_local",
@@ -39,6 +39,14 @@
     {
       "name": "project_folder_grant_lost",
       "value": "目錄存取權限已失效，請重新選取目錄或取消綁定。"
+    },
+    {
+      "name": "project_picker_cancelled",
+      "value": "未選擇新目錄，原設定不變。"
+    },
+    {
+      "name": "project_picker_unavailable",
+      "value": "。請允許讀取所選目錄，或重新選擇。"
     }
   ]
 }

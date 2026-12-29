@@ -114,5 +114,9 @@
   {
     "file": "library49-sheet-scroll-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "library50-card-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
   }
 ]

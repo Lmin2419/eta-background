@@ -26,7 +26,7 @@
     },
     {
       "name": "project_working_dir_hint",
-      "value": "绑定后，选择附件会从此目录打开。每次对话会读取所选目录中的 AGENTS.md 或 CLAUDE.md。只申请所选目录的读取权限。"
+      "value": "保存项目后，PANG 只保留所选目录的读取权限。重开后，选择附件从此处开始，对话会读取这里的 AGENTS.md 或 CLAUDE.md。取消绑定可停止使用。"
     },
     {
       "name": "project_working_dir_browse_local",
@@ -39,6 +39,14 @@
     {
       "name": "project_folder_grant_lost",
       "value": "目录访问权限已失效，请重新选择目录或取消绑定。"
+    },
+    {
+      "name": "project_picker_cancelled",
+      "value": "未选择新目录，原设置不变。"
+    },
+    {
+      "name": "project_picker_unavailable",
+      "value": "。请允许读取所选目录，或重新选择。"
     }
   ]
 }

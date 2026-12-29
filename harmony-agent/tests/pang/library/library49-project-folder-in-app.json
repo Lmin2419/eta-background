@@ -14,6 +14,7 @@
   {"waitFor":{"id":"project-directory-bind"},"timeout":15},
   {"tap":{"id":"project-directory-bind"},"settle":1},
   {"waitFor":{"id":"project-directory-picker"},"timeout":15},
+  {"expect":{"id":"project-directory-purpose","contains":"只保留所选目录的读取权限"}},
   {"scrollTo":{"id":"project-hub-save"},"only":"device"},
   {"tap":{"id":"project-hub-save"},"settle":1},
   {"waitFor":{"id":"project-directory-error"},"timeout":15},
