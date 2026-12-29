@@ -168,6 +168,16 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
           }
           if(systemCall){chunk(systemCall);return;}
         }
+        const sourcesQuery=last?.role==='user'?(typeof last.content==='string'?last.content:object(array(last.content)[0])?.text):'';
+        if(sourcesQuery==='sources-49'||sourcesQuery==='many-sources-49'){
+          const call={index:0,id:'source-search-49',type:'function',function:{name:'web_search',arguments:JSON.stringify({query:sourcesQuery})}};
+          chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
+          return;
+        }
+        if(last?.role==='tool'&&last.tool_call_id==='source-search-49'){
+          chunk('data: '+JSON.stringify({choices:[{delta:{content:'天气晴朗 [1]。明天有风 [2]。'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');
+          return;
+        }
         if(last?.role==='user'&&(last.content==='search-fixture-45'||object(array(last.content)[0])?.text==='search-fixture-45')){
           const call={index:0,id:'fixture-45',type:'function',function:{name:'web_search',arguments:JSON.stringify({query:'Fixture weather'})}};
           chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
@@ -317,6 +327,13 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       execute:async(_name,_args,control)=>{
         await new Promise(resolve=>setTimeout(resolve,2200));
         control.check();
+        if(_args.query==='many-sources-49')return {ok:true,data:{results:Array.from({length:16},(_,i)=>({
+          title:'气象报告 '+(i+1),url:'https://weather.example/forecast/'+(i+1)
+        }))}};
+        if(_args.query==='sources-49')return {ok:true,data:{results:[
+          {title:'今日天气',url:'https://www.weather.example/today'},
+          {title:'明日风力',url:'https://wind.example/preview'}
+        ]}};
         return {ok:true,data:{results:[{title:'Fixture forecast: sunny'}]}};
       }
     }}]),

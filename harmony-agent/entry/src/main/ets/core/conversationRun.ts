@@ -74,7 +74,8 @@ export class ConversationRun {
         this.stopThinking();
         if(event.kind==='reply') {
           partial=this.clean(event.text);this.partial=partial;
-          await this.flush();await this.repository.progress(this.request.conversationId,turnId,partial,this.reasoning,this.thinkingSeconds());return;
+          const sources=event.sources?.filter(s=>this.clean(s.url)===s.url).map(s=>({url:s.url,title:this.clean(s.title)}));
+          await this.flush();await this.repository.progress(this.request.conversationId,turnId,partial,this.reasoning,this.thinkingSeconds(),sources);return;
         }
         if(this.cancelled) throw new Error('CANCELLED');
         await this.flush();await this.repository.step(this.request.conversationId,turnId,{...event,detail:event.detail?this.clean(event.detail):undefined});

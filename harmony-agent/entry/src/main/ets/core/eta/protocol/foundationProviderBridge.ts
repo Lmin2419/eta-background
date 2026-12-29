@@ -8,6 +8,7 @@ import { ContextProvider, compactContext, RetainedArchive } from '../context/age
 import { pendingSignedContext } from '../context/ephemeralContext';
 import { runTextContext } from '../context/textContextRunner';
 import { ProviderEventSink, ProviderRequest } from './providerTypes';
+import { providerSources } from '../../pang/chat/messageSources';
 import { Message, ModelReply, RunControl, ToolCall } from '../../types';
 import { ProviderModelConfig, JsonObject, ProviderUsage, string, ReasoningEffort } from './providerTypes';
 import { completeOpenAiChatCompletions } from './openAiChatCompletionsProvider';
@@ -106,7 +107,8 @@ export async function completeFoundationProvider(settings: ModelSettings, baseUr
     ...(anthropic&&validCounter(usage?.contextTokens)&&usage!.contextTokens!>input?{promptTokens:usage!.contextTokens!,
       cacheWriteTokens:Math.max(0,usage!.contextTokens!-input-(usage?.cachedTokens||0))}:{}),
     ...(validCounter(usage?.reasoningTokens)?{reasoningTokens:usage!.reasoningTokens!}:{})}:undefined;
-  return { message: { role: 'assistant', content: finalText, ...(Array.isArray(result.tool_calls) ? { tool_calls: result.tool_calls as ToolCall[] } : {}), ...(parts ? { providerProtocol: gemini?'gemini':anthropic?'anthropic':'responses', providerParts: parts as JsonObject[],...(gemini?{providerSuggestions:pendingGeminiSuggestions(result) as string[]}:{}) } : {}) },
+  const sources=providerSources(parts||[{type:'message',content:[result]}]);
+  return { ...(sources.length?{sources}:{}),message: { role: 'assistant', content: finalText, ...(Array.isArray(result.tool_calls) ? { tool_calls: result.tool_calls as ToolCall[] } : {}), ...(parts ? { providerProtocol: gemini?'gemini':anthropic?'anthropic':'responses', providerParts: parts as JsonObject[],...(gemini?{providerSuggestions:pendingGeminiSuggestions(result) as string[]}:{}) } : {}) },
     finishReason: foundationFinishReason(string(result.finish_reason)), reasoning: finalReasoning,
     ...(durableUsage ? { usage: durableUsage } : {}) };
 }
