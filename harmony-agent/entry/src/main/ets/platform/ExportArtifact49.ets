@@ -34,8 +34,8 @@ export async function exportArtifact(ui:UIContext,item:ReplyArtifact,share:boole
     try{
       let pos=0;
       while(pos<bytes.byteLength){
-        const n=await fs.write(file.fd,bytes.buffer.slice(pos));
-        if(n<=0)throw Error('short artifact share');
+        const n=await fs.write(file.fd,bytes.buffer.slice(bytes.byteOffset+pos,bytes.byteOffset+bytes.byteLength));
+        if(!Number.isInteger(n)||n<=0||n>bytes.byteLength-pos)throw Error('short artifact share');
         pos+=n;
       }
       await fs.fsync(file.fd);

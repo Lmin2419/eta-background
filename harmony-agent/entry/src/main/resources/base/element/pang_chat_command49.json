@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "command_character",
+      "value": "角色"
+    },
+    {
+      "name": "command_empty",
+      "value": "没有匹配的命令"
+    },
+    {
+      "name": "command_panel",
+      "value": "命令"
+    },
+    {
+      "name": "command_skill",
+      "value": "技能"
+    },
+    {
+      "name": "command_task",
+      "value": "任务"
+    }
+  ]
+}

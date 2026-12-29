@@ -1,0 +1,230 @@
+{
+  "name": "chat50-network",
+  "page": "pages/PangNetworkPreview49",
+  "screen": {
+    "width": 822,
+    "height": 2060,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "preview-no-route"
+      },
+      "expectChange": false
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "offline-50"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "offline-50"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "等网络，尚未发送"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "chat-confirm-waiting",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "tap": {
+        "id": "chat-check-waiting",
+        "enabled": true
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "暂时无法确认连接，请检查网络和模型地址。"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "chat-confirm-waiting",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "waiting"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "offline-50",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "offline-50",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "id": "chat-confirm-waiting",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "preview-network-toggle"
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "消息尚未发出，请确认网络和模型地址无误后再发送。"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "chat-confirm-waiting",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "这是预览数据。"
+      }
+    },
+    {
+      "screenshot": "online-not-sent"
+    },
+    {
+      "tap": {
+        "id": "chat-confirm-waiting",
+        "enabled": true
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "chat-confirm-waiting"
+      }
+    },
+    {
+      "screenshot": "sent-after-confirm"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "offline-50",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "offline-50",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "chat-confirm-waiting"
+      }
+    },
+    {
+      "screenshot": "reopened"
+    }
+  ]
+}

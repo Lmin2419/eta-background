@@ -12,10 +12,10 @@ export class ScreenQuestion49{
   private prompt:ShotPrompt='';
   private timer:ReturnType<typeof setTimeout>|undefined;
   constructor(private settings:ScreenQuestionPreferences,
-    private save:(next:ScreenQuestionPreferences)=>void,private update:(next:ShotPrompt)=>void,
+    private save:(next:ScreenQuestionPreferences)=>boolean|void,private update:(next:ShotPrompt)=>void,
     private schedule:(f:()=>void,delay:number)=>ReturnType<typeof setTimeout>=setTimeout){}
   private commit(next:ScreenQuestionPreferences):void{
-    this.save(next);
+    if(this.save(next)===false)return;
     this.settings=next;
   }
   configure(on:boolean):void{

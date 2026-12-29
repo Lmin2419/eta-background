@@ -1,4 +1,6 @@
 [
+  {"file":"desktop-overview.json","page":"pages/PangDesktopToolsReferencePreview"},
+  {"file":"desktop-mode-strip.json","page":"pages/PangDesktopToolsReferencePreview"},
   {"file":"desktop-terminal-exit.json","page":"pages/PangDesktopToolsReferencePreview"},
   {"file":"desktop-job-logs.json","page":"pages/PangDesktopToolsReferencePreview"},
   {"file":"desktop-tool-details.json","page":"pages/PangDesktopToolsReferencePreview"},
@@ -36,5 +38,7 @@
   {"file":"desktop-manual.json","page":"pages/FoundationPreview"},
   {"file":"desktop-setup.json","page":"pages/FoundationPreview"},
   {"file":"desktop-unconfigured-preview.json","page":"pages/PangDesktopUnconfiguredReferencePreview"},
-  {"file":"desktop-grouped-preview.json","page":"pages/PangDesktopGroupedReferencePreview"}
+  {"file":"desktop-grouped-preview.json","page":"pages/PangDesktopGroupedReferencePreview"},
+  {"file":"chat49-interval.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"chat49-pull.json","page":"pages/PangDesktopLinkedPreview"}
 ]

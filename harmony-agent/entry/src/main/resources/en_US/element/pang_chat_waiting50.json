@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "chat50_check_send",
+      "value": "Message not sent. Check your connection and model address before sending."
+    },
+    {
+      "name": "chat50_recheck",
+      "value": "Check network"
+    },
+    {
+      "name": "chat50_problem",
+      "value": "Could not verify the connection. Check your network and model address."
+    }
+  ]
+}

@@ -1,0 +1,244 @@
+{
+  "name": "chat49-commands",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-tasks"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-tasks"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "tasks-open-saved"
+      }
+    },
+    {
+      "expect": {
+        "text": "没有正在执行的任务"
+      }
+    },
+    {
+      "screenshot": "tasks-running-empty"
+    },
+    {
+      "tap": {
+        "id": "tasks-open-saved"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "还没有常用任务"
+      }
+    },
+    {
+      "tap": {
+        "id": "saved-create"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "saved-name"
+      }
+    },
+    {
+      "expect": {
+        "id": "saved-save",
+        "enabled": false
+      }
+    },
+    {
+      "tap": {
+        "id": "saved-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "digest"
+    },
+    {
+      "tap": {
+        "id": "saved-instruction"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "daily summary"
+    },
+    {
+      "expect": {
+        "id": "saved-save",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "saved-editor"
+    },
+    {
+      "tap": {
+        "id": "saved-save"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "digest"
+      }
+    },
+    {
+      "expect": {
+        "text": "daily summary"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-chat"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "settle": 1.1,
+      "expectChange": false
+    },
+    {
+      "type": "/nosuchcandidate",
+      "delay": 0.13
+    },
+    {
+      "waitFor": {
+        "id": "chat-command-none"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "none"
+    },
+    {
+      "tap": {
+        "text": "关闭",
+        "within": {
+          "id": "chat-command-panel"
+        }
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "chat-command-panel"
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-composer",
+        "text": "/nosuchcandidate"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-preview-add"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-pick-commands"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-pick-commands"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "/"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-command-0"
+      },
+      "timeout": 10
+    },
+    {
+      "type": "dgs",
+      "delay": 0.14
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "/dgs"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-command-0"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "text": "digest",
+        "within": {
+          "id": "chat-command-panel"
+        }
+      }
+    },
+    {
+      "screenshot": "matched"
+    },
+    {
+      "tap": {
+        "id": "chat-command-0"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "daily summary"
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "id": "chat-command-panel"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "daily summary",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "screenshot": "draft"
+    }
+  ]
+}

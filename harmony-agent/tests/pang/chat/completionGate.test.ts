@@ -125,3 +125,13 @@ test('the persisted model settings switch governs real controller turns after re
     assert.doesNotMatch(await history.read(),/交卷前复核/);
   }
 });
+test('cancelled or invalid calendar drafts cannot trigger a new guessed appointment, service errors remain reviewable',()=>{
+  for(const code of ['CANCELLED','INVALID_CALENDAR_DRAFT']){
+    const failure=summarizeTool('calendar_draft',{ok:false,code});
+    assert.equal(reviewCompletion([failure],'未能创建',false),null);
+  }
+  for(const [tool,code] of [['calendar_draft','TOOL_ERROR'],['file_write','INVALID_CALENDAR_DRAFT']]){
+    const failure=summarizeTool(tool,{ok:false,code});
+    assert.equal(reviewCompletion([failure],'failed',false)?.reason,'last_tool_failed');
+  }
+});

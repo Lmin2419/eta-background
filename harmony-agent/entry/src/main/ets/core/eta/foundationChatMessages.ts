@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatBody.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { waitingMarker } from '../pang/chat/network';
 import { completionFor } from '../pang/tasks/taskCompletion';
 import { MessageRow } from '../foundation/controller';
 import { AgentChatMessageUi, ToolActivityMessageUi, agentMessage, thinkingMessage, userMessage, noticeMessage } from './model/conversation';
@@ -12,13 +13,19 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
     const user=userMessage(row.id+'-user',row.request);
     if(row.attachments?.length)user.attachments=row.attachments;
     if(!row.deletedUser)add(user);
+    if(row.waitingNetwork){add(noticeMessage(waitingMarker(row.id),'Marker'));continue;}
     for(const item of row.supplements||[])add(userMessage(row.id+'-supplement-'+item.id,item.text));
     if(row.reasoning||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add({...thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply),elapsedSeconds:row.reasoningSeconds??null});
     // Optional display-only metadata; all execution/queue projections continue using the default empty map.
     for(const step of toolSteps?.get(row.id)||[])add({...step});
+    if(row.reviewFailures)add({...noticeMessage('assistant-'+row.id+'-review-1','Marker'),reviewFailures:row.reviewFailures});
+    if(!row.active)for(const round of row.retryRounds||[])add(noticeMessage('assistant-'+row.id+'-retry-'+round,'ModelRetry'));
     const completion=completionFor(row,toolSteps?.get(row.id));
     const card=completion?{completion}:{};
-    if(!row.deletedAssistant&&row.reply)add({...(completion?.outcome==='success'||!row.notice?card:{}),...agentMessage(row.id+'-assistant',row.reply,row.active),...(row.deletedUser?{unpaired:true}:{}),usage:row.usage||null,...(row.elapsedMs!=null?{elapsedMs:row.elapsedMs,performance:row.performance,decodeMs:row.decodeMs,decodeTokens:row.decodeTokens}:{})});
+    if(!row.deletedAssistant&&row.reply)add({...(completion?.outcome==='success'||!row.notice?card:{}),...agentMessage(row.id+'-assistant',row.reply,row.active),
+      ...(row.roleReply?{characterEditable:true,candidateCount:row.candidateCount||1,selectedCandidate:row.selectedCandidate||0,rewriteInterrupted:row.rewriteInterrupted}:{}),
+      ...(row.recheck?{recheck:true}:{}),
+      ...(row.savingsModelName?{savingsModelName:row.savingsModelName,savingsDefaultModelId:row.savingsDefaultModelId}:{}),...(row.deletedUser?{unpaired:true}:{}),usage:row.usage||null,...(row.elapsedMs!=null?{elapsedMs:row.elapsedMs,performance:row.performance,decodeMs:row.decodeMs,decodeTokens:row.decodeTokens}:{})});
     if(row.notice)add({...(completion?.outcome==='success'?{}:card),...noticeMessage(row.id+'-notice',row.resultStatus==='stopped'?'Stopped':row.resultStatus==='interrupted'?'Interrupted':'RuntimeFailed',row.notice)});
     else if(!row.active&&!row.reply&&!row.deletedAssistant)add({...noticeMessage(row.id+'-notice','EmptyResult'),...card});
   }

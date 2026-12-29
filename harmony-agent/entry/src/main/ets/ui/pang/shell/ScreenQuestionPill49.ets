@@ -2,8 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
-import { preferences } from '@kit.ArkData';
-import { photoAccessHelper } from '@kit.MediaLibraryKit';
+import { ScreenQuestionSettings, pickQuestionImage } from '../../../platform/ScreenQuestionSettings';
 import { ScreenQuestion49, ScreenQuestionPreferences, ShotPrompt, shotPreferences } from '../../../core/pang/shell/screenQuestion49';
 import { FoundationController } from '../../../core/foundation/controller';
 import { PangSpacing as G, PangTypography as T } from '../../../core/eta/pangTokens';
@@ -17,7 +16,8 @@ export struct ScreenQuestionPill49 {
   @State private prompt:ShotPrompt='';
   private settings:ScreenQuestionPreferences=shotPreferences();
   private model?:ScreenQuestion49;
-  private prefs?:preferences.Preferences;
+  private prefs?:ScreenQuestionSettings;
+  private epoch:number=0;
   private win?:window.Window;
   private mounted:boolean=false;
   private active:boolean=true;
@@ -35,29 +35,30 @@ export struct ScreenQuestionPill49 {
   private toggle():void{
     if(this.model&&this.settings.enabled!==this.shotEnabled)this.model.configure(this.shotEnabled);
   }
-  private persist(next:ScreenQuestionPreferences):void{
+  private persist(next:ScreenQuestionPreferences):boolean{
     try{
-      if(this.prefs){
-        this.prefs.putSync('enabled',next.enabled);
-        this.prefs.putSync('ignored',next.ignored);
-        this.prefs.putSync('hint',next.hinted);
-        this.prefs.flushSync();
+      if(!this.preview){
+        if(!this.prefs)throw Error('missing capture settings');
+        this.prefs.save(next);
       }
     }catch(_){
+      this.shotEnabled=this.settings.enabled;
       this.controller?.log('app','capture.preference','write');
       this.getUIContext().getPromptAction().showToast({message:$r('app.string.page_save_failed_40525a')});
+      return false;
     }
     this.settings=next;
     if(this.shotEnabled!==next.enabled)this.shotEnabled=next.enabled;
+    return true;
   }
   aboutToAppear():void{
-    this.mounted=true;
+    const epoch=++this.epoch;
+    this.mounted=true;this.picking=false;this.active=true;
     const ctx=this.getUIContext().getHostContext() as common.UIAbilityContext;
     if(!this.preview){
       try{
-        this.prefs=preferences.getPreferencesSync(ctx,{name:'screen_question'});
-        this.settings=shotPreferences(this.prefs.getSync('enabled',true)===true,
-          Number(this.prefs.getSync('ignored',0)),this.prefs.getSync('hint',false)===true);
+        this.prefs=new ScreenQuestionSettings(ctx);
+        this.settings=this.prefs.read();
       }catch(_){
         this.controller?.log('app','capture.preference','read');
         this.settings=shotPreferences(false);
@@ -68,35 +69,42 @@ export struct ScreenQuestionPill49 {
       (value:ShotPrompt)=>{this.prompt=value;});
     if(this.preview)return;
     window.getLastWindow(ctx).then((main:window.Window)=>{
-      if(!this.mounted)return;
+      if(!this.mounted||this.epoch!==epoch)return;
       this.win=main;
       main.on('windowEvent',this.event);
       main.on('screenshot',this.captured);
-    }).catch(()=>{this.controller?.log('app','capture.listener','unavailable');});
+    }).catch(()=>{
+      if(!this.mounted||this.epoch!==epoch)return;
+      this.unsubscribe();
+      this.controller?.log('app','capture.listener','unavailable');
+    });
   }
   aboutToDisappear():void{
-    this.mounted=false;
+    this.mounted=false;this.epoch++;
     this.model?.dismiss();
-    this.model=undefined;
+    this.model=undefined;this.prefs=undefined;
+    this.unsubscribe();
+  }
+  private unsubscribe():void{
     try{this.win?.off('screenshot',this.captured);}catch(_){}
     try{this.win?.off('windowEvent',this.event);}catch(_){}
     this.win=undefined;
   }
   private async choose():Promise<void>{
     if(!this.eligible||!this.active||this.picking||!this.model?.accept())return;
+    const epoch=this.epoch;
     this.picking=true;
     try{
-      const options=new photoAccessHelper.PhotoSelectOptions();
-      options.MIMEType=photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
-      options.maxSelectNumber=1;
-      const selected=await new photoAccessHelper.PhotoViewPicker().select(options);
-      const uri=selected.photoUris[0];
-      if(!uri||!this.mounted)return;
+      const uri=await pickQuestionImage();
+      if(!uri||!this.mounted||this.epoch!==epoch||!this.eligible||!this.shotEnabled)return;
       const ctx=this.getUIContext().getHostContext() as common.UIAbilityContext;
       await this.controller?.askShared([{uri,type:'general.image'}],ctx.applicationInfo.name);
     }catch(_){
-      if(this.mounted)this.getUIContext().getPromptAction().showToast({message:$r('app.string.ask_unreadable')});
-    }finally{this.picking=false;}
+      if(this.mounted&&this.epoch===epoch){
+        this.controller?.log('app','capture.image','unavailable');
+        this.getUIContext().getPromptAction().showToast({message:$r('app.string.ask_unreadable')});
+      }
+    }finally{if(this.epoch===epoch)this.picking=false;}
   }
   build(){
     if(this.prompt){

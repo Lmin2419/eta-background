@@ -1,5 +1,5 @@
 import type { ConversationDocument, ConversationRepository } from '../../conversations';
-import { CatalogResult, CatalogEntry, ArtifactKind, localArtifactCatalog, filterLocalArtifacts, previewLocalArtifact } from './localArtifactCatalog';
+import { CatalogResult, CatalogEntry, ArtifactKind, localArtifactCatalog, selectedLibraryCards, filterLocalArtifacts, previewLocalArtifact } from './localArtifactCatalog';
 
 export interface GalleryView {
   entries: CatalogEntry[];
@@ -17,7 +17,7 @@ export function readLocalGallery(repository: Pick<ConversationRepository, 'snaps
 
 export function localGalleryView(catalog: CatalogResult, query: string, kind: ArtifactKind | null, pages: number): GalleryView {
   const matches = filterLocalArtifacts(catalog.entries, query, kind);
-  const count = Math.max(1, Math.min(50, Number.isFinite(pages) ? Math.floor(pages) : 1)) * GALLERY_PAGE_SIZE;
+  const count = Math.max(1, Number.isFinite(pages) ? Math.floor(pages) : 1) * GALLERY_PAGE_SIZE;
   return {entries: matches.slice(0,count), total:matches.length, more:matches.length>count, complete:catalog.complete};
 }
 
@@ -31,7 +31,7 @@ export function localGallerySourceId(document: ConversationDocument, entry: Cata
   const source=conversations[0],turns=source.turns.filter(t=>t.id===ref.turnId);
   if(turns.length!==1||turns[0].status!=='completed')return null;
   const exact:ConversationDocument={version:1,selectedId:source.id,conversations:[{...source,turns}]};
-  const catalog=localArtifactCatalog(exact),current=catalog.entries.find(row=>row.id===entry.id);
+  const catalog=selectedLibraryCards(exact),current=catalog.entries.find(row=>row.id===entry.id);
   if(!catalog.complete||!current||current.title!==entry.title||current.time!==entry.time)return null;
   return previewLocalArtifact(exact,current.reference).kind==='missing'?null:source.id;
 }

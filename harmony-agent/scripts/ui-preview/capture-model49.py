@@ -1,0 +1,56 @@
+"""Supplemental 1:1 Android provider samples via the same Previewer as UI tests.
+Run under the normal Previewer environment with BUILD MODE REPORT.
+Modes: light, dark, cover, unfolded, font200, new, presets, catalog.
+"""
+import asyncio
+import json
+import os
+from pathlib import Path
+import sys
+
+from uitest import Preview, run
+
+
+def scene(mode):
+    sizes={'cover':(600,1428),'unfolded':(1560,1672)}
+    width,height=sizes.get(mode,(822,1680))
+    page='pages/PangModelGallery49'
+    dark=mode=='dark'
+    steps=[]
+    if mode=='catalog':
+        page='pages/PangModelCatalogPreview'
+        steps=[dict(waitFor=dict(text='302.AI'),timeout=20),dict(tap=dict(text='302.AI'),settle=4),
+               dict(waitFor=dict(id='catalog41-protocol-row'),timeout=20),
+               dict(screenshot='page-CommunityCatalogProvider')]
+    elif mode=='presets':
+        steps=[dict(waitFor=dict(id='model-gallery-presets',enabled=True),timeout=20),
+               dict(tap=dict(id='model-gallery-presets'),settle=4),
+               dict(waitFor=dict(text='深度'),timeout=20),dict(screenshot='model-presets-light')]
+    else:
+        steps=[dict(waitFor=dict(id='model-gallery-providers',enabled=True),timeout=20)]
+        if dark: steps.append(dict(tap=dict(id='model-gallery-theme'),settle=0.5))
+        steps += [dict(tap=dict(id='model-gallery-providers'),settle=5),
+                  dict(waitFor=dict(id='provider-row-builtin-openai'),timeout=20)]
+        if mode=='new':
+            steps += [dict(tap=dict(id='provider-add-custom'),settle=4),dict(screenshot='page-ModelProviderNew')]
+        else:
+            steps += [dict(screenshot='k10-ModelProviders-'+mode),
+                      dict(tap=dict(id='provider-row-builtin-openai'),settle=5),
+                      dict(waitFor=dict(id='provider-config-tab'),timeout=20),
+                      dict(screenshot='k10-ModelProviderDetail-'+mode)]
+    return dict(name='models-'+mode,page=page,
+                screen=dict(width=width,height=height,density=320,color='dark' if dark else 'light'),steps=steps)
+
+
+if __name__=='__main__':
+    build,mode,root=sys.argv[1:4]
+    Preview.locale='en_US' if mode=='presets' else 'zh_CN'
+    out=Path(root)
+    out.mkdir(parents=True,exist_ok=True)
+    config=out/('models-'+mode+'.json')
+    config.write_text(json.dumps(scene(mode),indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+    if mode=='font200':
+        library=Path(os.environ['REVIEW_FONT_LIBRARY']).resolve(strict=True)
+        os.environ['PREVIEWER_SHIM']=str(library)+':'+os.environ['PREVIEWER_SHIM']
+        os.environ['PREVIEW_FONT_200']='1'
+    sys.exit(0 if asyncio.run(run(build,config,out)) else 1)

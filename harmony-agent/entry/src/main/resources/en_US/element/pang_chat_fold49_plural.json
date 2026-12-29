@@ -1,0 +1,17 @@
+{
+  "plural": [
+    {
+      "name": "work_summary_steps",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%d step"
+        },
+        {
+          "quantity": "other",
+          "value": "%d steps"
+        }
+      ]
+    }
+  ]
+}

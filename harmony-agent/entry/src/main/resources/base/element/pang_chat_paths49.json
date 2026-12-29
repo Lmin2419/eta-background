@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "attachment_camera_failed",
+      "value": "没能准备好照片，看看手机存储空间后再试"
+    },
+    {
+      "name": "attachment_camera_missing",
+      "value": "没有找到相机应用"
+    },
+    {
+      "name": "capability_import_insufficient_storage",
+      "value": "设备可用存储空间不足，无法导入该文件"
+    },
+    {
+      "name": "doc_bytes",
+      "value": "已读 %1$s"
+    },
+    {
+      "name": "doc_ready",
+      "value": "已读好"
+    },
+    {
+      "name": "pang_attachment_selected_only",
+      "value": "可输入 /workspace 下的文件。其他路径需在系统选择器中确认。文件夹只附当前层的清单，不读取其中的文件内容。"
+    }
+  ]
+}

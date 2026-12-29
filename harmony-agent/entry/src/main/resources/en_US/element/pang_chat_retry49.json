@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "refine37_countdown",
+      "value": "Retrying in %1$d s"
+    },
+    {
+      "name": "refine37_now",
+      "value": "Retry now"
+    }
+  ]
+}

@@ -14,6 +14,7 @@ import { parseMetadata, safeHeaders } from '../../modelMetadata';
 import type { ImportTextPreview } from '../../import/conversationPreview';
 import { restoreInventory, BackupInventory } from '../../import/backupInventory';
 import { parseBoundedLocalJson, exceedsLocalJsonByteLimit } from '../../import/boundedLocalJson';
+import { BackupRevisionIndex,exportStoryRevisions } from './storyRevisions';
 import { BackupRecordIds } from './backupRecordIds';
 import { MAX_BACKUP_BYTES } from './backupEncryption';
 import { ChildSettings, childDefaults, efforts } from '../tools/subagents';
@@ -134,7 +135,8 @@ export function androidPinDate(c:JsonObject,schema:number):number|undefined{
   return schema>=6&&c.archived_at==null&&c.pinned_at!=null?time(c.pinned_at,0):undefined;
 }
 
-export function appendBackupMessages(messages:JsonObject[],created:number,result:ChatTurn[]=[]):ChatTurn[]{
+export function appendBackupMessages(messages:JsonObject[],created:number,result:ChatTurn[]=[],
+  models?:ReadonlyMap<string,{id:string;model:string}>,revisions?:BackupRevisionIndex):ChatTurn[]{
   for(const message of messages){
     const type=text(message.type).toLowerCase(),content=text(message.content);
     let turn=result[result.length-1];
@@ -144,17 +146,46 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
     // into a preceding answer even when there are several orphaned messages.
     const singleAnswer=type==='assistant'&&!!content&&(!turn||turn.deletedAssistant||/^pang-single-assistant-[0-9]+$/.test(text(message.id)));
     const singleQuestion=type==='user'&&!!content&&/^pang-single-user-[0-9]+$/.test(text(message.id));
+    let reviewFailures=0;
+    if(type==='system_notice'&&content==='marker'&&typeof message.resultSummary==='string'){
+      try{
+        const info=object(JSON.parse(message.resultSummary));
+        if(info?.icon==='review'){
+          const failures=typeof info.failures==='number'?info.failures:Number(typeof info.details==='string'?info.details.match(/[0-9]+/)?.[0]:'');
+          if(Number.isSafeInteger(failures)&&failures>0)reviewFailures=failures;
+        }
+      }catch(_){/* Unrecognized markers are plain notices. */}
+    }
+    const waiting=type==='system_notice'&&content==='marker'&&text(message.id).startsWith('offline37-');
+    if(waiting&&(!turn||text(message.id)!=='offline37-'+turn.id||!turn.request.trim()||turn.reply||turn.notice||
+      turn.steps.length||turn.deletedUser||turn.deletedAssistant||turn.waitingNetwork))invalid();
     if(type==='user'||!turn||singleAnswer){
       turn={id:text(message.id),request:'',reply:'',modelLabel:'',status:'completed',startedAt:created,endedAt:created,steps:[],notice:'',mode:'chat'};
       if(singleAnswer)turn.deletedUser=true;
       if(singleQuestion)turn.deletedAssistant=true;
       result.push(turn);
     }
-    if(type==='user')turn.request=content;
+    revisions?.add(text(message.id),turn,type,content);
+    if(waiting){
+      turn.waitingNetwork=true;turn.status='interrupted';
+    }else if(reviewFailures&&turn&&!turn.waitingNetwork){
+      turn.reviewFailures=reviewFailures;
+    }else if(type==='system_notice'&&content==='model_retry'){
+      if(turn.waitingNetwork)invalid();
+      const rounds=turn.retryRounds??=[];
+      rounds.push(rounds.length+1);
+    }else if(type==='user')turn.request=content;
     else if(type==='assistant'){
       turn.reply+=(turn.reply?'\n':'')+content;
       const sources=sourceListFromJson(message.sourcesJson??message.sources_json);
       if(sources.length)turn.sources=normalizedSources([...(turn.sources||[]),...sources]);
+      // The router was retired upstream. Only historical answers can have
+      // these fields, and only a known enabled profile is actionable in UI.
+      const savings=text(message.savingsModelName),fallback=models?.get(text(message.savingsDefaultModelId));
+      if(savings){
+        turn.savingsModelName=savings;
+        if(fallback)turn.savingsDefaultModelId=fallback.id+':'+fallback.model;
+      }
       turn.usage=usageOf({input:message.inputTokens,output:message.outputTokens})||turn.usage;
     }else if(type==='thinking'||type==='reasoning'){
       turn.reasoning=(turn.reasoning||'')+content;
@@ -249,10 +280,13 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
     const story=text(c.roleplayJson).trim()?parseStory({...row(JSON.parse(text(c.roleplayJson))),avatarKey:undefined}):undefined;
     const projectId=inventory.schema>=6?text(c.group_id)||undefined:undefined;
     const pinnedAt=androidPinDate(c,inventory.schema);
+    const revisions=story&&c.revisionsJson?new BackupRevisionIndex(id=>local.messageId(id)):undefined;
+    const turns=appendBackupMessages(perChat.get(id)||[],createdAt,[],models,revisions);
+    if(revisions)revisions.apply(text(c.revisionsJson));
     return {id,title:text(c.title),createdAt,updatedAt:time(c.updatedAt,createdAt),mode:'chat',pinned:pinnedAt!==undefined,
       archived:c.archived_at!=null,...(pinnedAt!==undefined?{pinnedAt}:{}),
       ...(c.archived_at!=null?{archivedAt:time(c.archived_at,createdAt)}:{}),story,projectId,profileId:model?.id||profiles.selectedId,preferredModel:model?.model,
-      turns:appendBackupMessages(perChat.get(id)||[],createdAt)};
+      turns};
   });
   if(!conversations.length)conversations.push({id:uuid(),title:'',createdAt:now,updatedAt:now,profileId:profiles.selectedId,mode:'chat',turns:[]});
   const selectedId=text(object(doc.conversationState)?.selectedConversationId)||conversations[0].id;
@@ -357,10 +391,19 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
   const header={conversationGroups,subagentSettings,selectedProviderId:selected?.id,selectedModelId:selected?modelIds.get(JSON.stringify([selected.id,selected.model])):null,
     memoryMd:memory,conversationState:chats.selectedId?{selectedConversationId:chats.selectedId}:null,catalogRevision:profiles.officialCatalogRevision||0};
   await out.write('],'+JSON.stringify(header).slice(1,-1)+',"conversations":[');
-  let count=0;
+  let count=0,nextMessage=0;
+  const roleOffsets=new Map<string,number>();
+  const legacyModels=new Map<string,string>();
+  for(const profile of profiles.profiles)for(const name of profile.models||[]){
+    const id=modelIds.get(JSON.stringify([profile.id,name]));
+    if(id)legacyModels.set(profile.id+':'+name,id);
+  }
   for(const c of chats.conversations){
+    const body=exportStoryRevisions(c,nextMessage);
+    if(body.json)roleOffsets.set(c.id,nextMessage);
+    nextMessage=body.next;
     const model=c.preferredModel||profiles.profiles.find(p=>p.id===c.profileId)?.model;
-    await out.write((count++?',':'')+JSON.stringify({id:c.id,title:c.title,roleplayJson:c.story?JSON.stringify({...c.story,avatarKey:undefined}):'',thinkingEnabled:true,createdAt:c.createdAt,updatedAt:c.updatedAt,
+    await out.write((count++?',':'')+JSON.stringify({id:c.id,title:c.title,revisionsJson:body.json,roleplayJson:c.story?JSON.stringify({...c.story,avatarKey:undefined}):'',thinkingEnabled:true,createdAt:c.createdAt,updatedAt:c.updatedAt,
       modelId:modelIds.get(JSON.stringify([c.profileId,model]))||null,group_id:c.projectId,archived_at:c.archived?c.archivedAt??c.updatedAt:null,
       pinned_at:c.pinned?c.pinnedAt??c.updatedAt:null}));
   }
@@ -375,14 +418,21 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
     for(const t of c.turns){
       const images:string[]=[];
       if(out.image)for(const key of t.attachments||[])if(isChatImage(key))images.push(await out.image(c.id,key,false));
+      const question='message_'+String(messages);
       if(!t.deletedUser)await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images)},!!t.deletedAssistant);
+      if(t.waitingNetwork){await append('system_notice','marker',{id:'offline37-'+question});continue;}
+      if(t.reviewFailures)await append('system_notice','marker',{resultSummary:JSON.stringify({
+        icon:'review',failures:t.reviewFailures,title:'已自动复核',details:'回答前还有 '+t.reviewFailures+' 个失败没解决，已让它先排查、能修就修，再给结论。'
+      })});
+      for(const _round of t.retryRounds||[])await append('system_notice','model_retry');
       if(t.reasoning)await append('thinking',t.reasoning,{elapsedSeconds:t.reasoningSeconds});
       for(const step of t.steps){
         const split=step.tool==='update_plan'?step.argsLength:undefined;
         await append('tool','',{toolName:step.tool,toolStatus:step.status,argumentsSummary:split?step.detail?.slice(0,split):undefined,
           resultSummary:split?step.detail?.slice(split+1):step.detail});
       }
-      if(t.reply&&!t.deletedAssistant)await append('assistant',t.reply,{inputTokens:t.usage?.input,outputTokens:t.usage?.output,...(t.sources?.length?{sourcesJson:JSON.stringify(t.sources)}:{})},!!t.deletedUser);
+      if(t.reply&&!t.deletedAssistant)await append('assistant',t.reply,{inputTokens:t.usage?.input,outputTokens:t.usage?.output,
+        ...(t.sources?.length?{sourcesJson:JSON.stringify(t.sources)}:{}),savingsModelName:t.savingsModelName,savingsDefaultModelId:legacyModels.get(t.savingsDefaultModelId||'')},!!t.deletedUser);
       if(t.notice)await append('system',t.notice);
     }
   }
@@ -390,6 +440,15 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
   count=0;
   for(const c of chats.conversations){
     const checkpoint=c.modelCheckpoint;
+    const offset=roleOffsets.get(c.id);
+    if(offset!==undefined&&!checkpoint){
+      const messages=exportStoryRevisions(c,offset).history;
+      if(messages?.length){
+        const historyJson=encodeTranscript(messages);
+        await out.write((count++?',':'')+JSON.stringify({conversationId:c.id,historyJson,journalJson:historyJson}));
+      }
+      continue;
+    }
     if(!checkpoint||checkpoint.sourceTurnIds.length!==c.turns.length||checkpoint.sourceTurnIds.some((id,i)=>id!==c.turns[i].id))continue;
     const snapshot=decodeContextSnapshot(checkpoint.snapshot);
     if(snapshot)await out.write((count++?',':'')+JSON.stringify({conversationId:c.id,historyJson:encodeTranscript(snapshot.messages),

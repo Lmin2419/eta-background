@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "task_visual_attention",
+      "value": "需要你處理"
+    },
+    {
+      "name": "task_visual_paused",
+      "value": "已暫停"
+    },
+    {
+      "name": "task_visual_queued",
+      "value": "排隊中"
+    },
+    {
+      "name": "task_visual_running",
+      "value": "正在執行"
+    }
+  ]
+}

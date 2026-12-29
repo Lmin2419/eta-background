@@ -60,6 +60,12 @@ struct PangLocalLibraryPreview {
   private openExportFlow():void{
     if(this.shown||this.importShown||this.exportShown||!this.ready)return;
     const fixture=createMarkdownExportFlowFixture();this.exportFixture=fixture;
+    fixture.controller.ports.shareMarkdown=async(file:string,body:string):Promise<void>=>{
+      if(file.includes('Selected source B')&&file.endsWith('.md')&&body.includes('Synthetic selected answer B')&&
+        !body.includes('Synthetic 中文 question A')&&fixture.attempts()===0){
+        this.exportReceipt='Test-only Markdown share B, no filesystem or destination';
+      }else throw Error('Wrong document');
+    };
     this.exportState=fixture.controller.snapshot();
     this.exportReceipt='Test-only Markdown destination calls: 0; no filesystem';
     this.exportUnsubscribe=fixture.controller.subscribe(()=>{

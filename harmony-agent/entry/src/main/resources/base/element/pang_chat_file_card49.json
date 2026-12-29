@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "file_activity_copy_content",
+      "value": "复制内容"
+    },
+    {
+      "name": "file_activity_kind_file",
+      "value": "文件"
+    },
+    {
+      "name": "file_activity_meta_env",
+      "value": "环境"
+    },
+    {
+      "name": "file_activity_meta_kind",
+      "value": "类型"
+    },
+    {
+      "name": "file_activity_meta_path",
+      "value": "路径"
+    },
+    {
+      "name": "file_activity_meta_size",
+      "value": "大小"
+    },
+    {
+      "name": "file_activity_open_all_items",
+      "value": "查看全部条目"
+    },
+    {
+      "name": "file_activity_open_all_matches",
+      "value": "查看全部匹配"
+    },
+    {
+      "name": "file_activity_open_full_content",
+      "value": "查看完整内容"
+    },
+    {
+      "name": "file_activity_open_full_diff",
+      "value": "查看完整 Diff"
+    },
+    {
+      "name": "file_activity_truncated_notice",
+      "value": "内容较长，仅保留头尾摘要片段"
+    },
+    {
+      "name": "file_activity_wrap_off",
+      "value": "横向滑动"
+    },
+    {
+      "name": "file_activity_wrap_on",
+      "value": "自动换行"
+    },
+    {
+      "name": "trace_file_kind_dir",
+      "value": "目录"
+    },
+    {
+      "name": "trace_res_truncated",
+      "value": "已截断"
+    }
+  ]
+}

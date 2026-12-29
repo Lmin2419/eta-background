@@ -1,4 +1,5 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/desktop/{DesktopSessionsScreen,DesktopBridgeSettingsScreen,DesktopChatScreen}.kt @ bc97071
+import { ChatImageViewer } from '../media/ChatImageViewer';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceWorkspace, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
   referenceGroupStatus,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
@@ -23,6 +24,7 @@ import { DesktopChildren } from './DesktopChildren';
 import { ChildSession, DisplayTool, sessionMarkdown } from '../../../core/pang/desktop/desktopSession';
 import { reminds } from '../../../core/pang/desktop/desktopReminders';
 import { ConversationMarkdownExporter } from '../../../core/eta/conversationMarkdownExporter';
+import { DesktopModeStrip } from './DesktopModeStrip';
 import { DesktopControls } from './DesktopControls';
 import { DesktopSessionMenu } from './DesktopSessionMenu';
 import { conversationTimeLabel } from '../../../core/eta/conversationDrawer';
@@ -40,7 +42,7 @@ import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../c
 import { renderKey } from '../../../core/eta/renderKey';
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
-import { needsPermissionConfirmation } from '../../../core/pang/desktop/desktopControls';
+import { needsPermissionConfirmation, desktopOverview } from '../../../core/pang/desktop/desktopControls';
 
 interface DetailText {value:ResourceStr}
 
@@ -66,6 +68,8 @@ export struct DesktopPages {
   @State private unavailable:boolean=false;
   @State private projected:DesktopReferenceProjection=projectDesktopReference([],[],'',[]);
   @State private showControls:boolean=false;
+  @State private modeOpen:boolean=false;
+  @State private modePanel:string='';
   @State private openingChildren:boolean=false;
   @State private busySession:boolean=false;
   @State private presetList:AgentPreset[]=[];
@@ -113,7 +117,10 @@ export struct DesktopPages {
       if(!next.online||!next.features.includes('file-references'))this.showReferences=false;
       if(!next.online){this.showAttachments=false;this.showRewind=false;}
       if(this.desk.address&&this.desk.address!==next.address){this.uploads=[];this.photos=[];}
+      const loadJobs=this.name==='DesktopChat'&&next.online&&next.loaded&&!next.child&&next.features.includes('jobs')&&
+        (changedConnection||!this.desk.loaded||!this.desk.features.includes('jobs'));
       this.desk=next;
+      if(loadJobs)void this.client()?.jobs();
       if(this.name==='DesktopSessions'){
         if(changedConnection&&this.query.trim())this.search(this.query);
         else this.refresh();
@@ -765,8 +772,14 @@ export struct DesktopPages {
     return !!this.modelSession()&&(this.desk.catalog.groups.length>0||!!this.client()?.supportsNotices||!!this.controller?.canExportConversation()||
       this.desk.features.includes('fork')||this.desk.compact)||this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
   }
+  @Builder private modeSheet(){
+    DesktopControls({panel:this.modePanel,close:()=>{this.modeOpen=false;},online:this.desk.online,viewport:this.viewport,
+      client:this.client(),sessionId:this.argument,controls:this.desk.controls,features:this.desk.features,
+      ready:this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.busySession,error:!!this.desk.error})
+  }
+  private overview():boolean{return !!this.modelSession()&&desktopOverview(this.desk.catalog.groups.length,this.desk.features);}
   @Builder private controlsPanel(){
-    DesktopControls({online:this.desk.online,viewport:this.viewport,client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
+    DesktopControls({close:()=>{this.showControls=false;},online:this.desk.online,viewport:this.viewport,client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
       ready:this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.busySession,error:!!this.desk.error,
       canRemind:!!this.client()?.supportsNotices,reminder:reminds(this.desk.prefs,this.argument),
       canExport:!!this.controller?.canExportConversation(),canCompact:this.desk.compact,running:this.desk.running,
@@ -843,9 +856,13 @@ export struct DesktopPages {
             .width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface_sunken'))
             .accessibilityText($r('app.string.desktop_session_settings')).id('desktop-controls')
             .onClick(()=>{this.showControls=true;})
-            .bindSheet($$this.showControls,this.controlsPanel,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.desktop_session_settings')}})
+            .bindSheet($$this.showControls,this.controlsPanel,{height:SheetSize.FIT_CONTENT,
+              title:this.overview()?undefined:{title:$r('app.string.desktop_session_settings')},showClose:!this.overview(),
+              backgroundColor:this.overview()?Color.Transparent:$r('app.color.pang_canvas')})
         }else{Blank().width(S.MinTouchTarget)}
       }.width('100%').padding(S.Sm)
+        .bindSheet($$this.modeOpen,this.modeSheet,{height:SheetSize.FIT_CONTENT,showClose:false,
+          backgroundColor:Color.Transparent})
       if(!this.desk.prefs.enabled&&this.desk.address){
         Column({space:S.Xs}){
           Text($r('app.string.desktop_link_disabled')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
@@ -927,6 +944,12 @@ export struct DesktopPages {
             }})
         }.width('100%').padding({left:16,right:16,bottom:6})
       }
+      if(!this.desk.child){
+        DesktopModeStrip({controls:this.desk.controls,supportsJobs:this.desk.features.includes('jobs'),open:(panel:string)=>{
+          if(panel==='plan'){this.showControls=true;}
+          else{this.modePanel=panel;this.modeOpen=true;}
+        }})
+      }
       Column(){
         Row({space:S.Sm}){
           if(!this.desk.child){
@@ -971,6 +994,10 @@ export struct DesktopPages {
         .onClick(()=>{void this.client()?.schedules();})
     }
   }
+  private photoGroup():string[]{
+    const ref=this.desk.imageRef||'';
+    return this.desk.items.find(item=>item.images.includes(ref))?.images||[];
+  }
   @Builder private schedulesPage(){
     DesktopSchedules({client:this.client(),desk:this.desk,log:(stage:string)=>{this.controller?.log('ui',stage);},open:(id:string)=>this.open(id),configure:()=>{this.configure();}})
   }
@@ -978,22 +1005,26 @@ export struct DesktopPages {
     Stack(){
       if(this.name==='DesktopSessions'){
         MiuixScaffoldPage({title:$r('app.string.desktop_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
+          refreshEnabled:this.desk.online&&!this.desk.refreshing&&!this.desk.pending,
+          onRefresh:async():Promise<void>=>{await this.client()?.refreshList();},
           actions:()=>{this.actions()},content:()=>{this.sessions()}})
           .bindSheet($$this.showPresets,this.presetsPanel,{height:SheetSize.FIT_CONTENT,showClose:false})
       }else if(this.name==='DesktopSchedules'){
         MiuixScaffoldPage({title:$r('app.string.desktop_schedule_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
+          refreshEnabled:this.desk.online&&this.desk.features.includes('schedule')&&!this.desk.pending,
+          onRefresh:async():Promise<void>=>{await this.client()?.schedules();},
           actions:()=>{this.scheduleActions()},content:()=>{this.schedulesPage()}})
       }else if(this.name==='DesktopBridgeSettings'){
         MiuixScaffoldPage({tightTitle:true,tightTitleBottom:0,title:$r('app.string.desktop_settings_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           content:()=>{this.settings()}})
       }else if(this.name==='DesktopChat'){
         this.chat()
-        if(this.desk.image||this.desk.imagePending){
-          Column(){
-            Button($r('app.string.action_close')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).onClick(()=>{void this.client()?.image('');})
-            if(this.desk.imagePending){LoadingProgress().width(40).height(40)}
-            else{Image(this.desk.image).objectFit(ImageFit.Contain).layoutWeight(1).width('100%')}
-          }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
+        if(this.desk.image||this.desk.imagePending||this.desk.imageRef){
+          ChatImageViewer({source:this.desk.image,label:this.desk.title||'',pending:this.desk.imagePending,remote:true,
+            closeId:'desktop-image-close',onDismiss:()=>{void this.client()?.image('');},
+            onRetry:()=>{void this.client()?.image(this.desk.imageRef||'');},
+            index:this.photoGroup().indexOf(this.desk.imageRef||''),count:this.photoGroup().length,
+            onPage:(index:number)=>{const ref=this.photoGroup()[index];if(ref)void this.client()?.image(ref);}})
         }
       }
     }.width('100%').height('100%').onAreaChange((_old,area)=>{

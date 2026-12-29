@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "conversation_branch",
+      "value": "在新對話中分支"
+    },
+    {
+      "name": "conversation_branch_failed",
+      "value": "建立分支失敗，原對話已保留，請重試。"
+    },
+    {
+      "name": "conversation_branch_title",
+      "value": "%1$s · 分支"
+    },
+    {
+      "name": "conversation_branch_unavailable",
+      "value": "無法從此處分支：僅支援上下文完整且工具呼叫已結束的輪次。"
+    },
+    {
+      "name": "eta_message_actions",
+      "value": "訊息操作"
+    },
+    {
+      "name": "eta_recheck_prompt",
+      "value": "先別放棄。複核最後一條真實報錯，按排錯規則修：先查引號與轉義、空格與縮排、換行符這類小錯，針對這個具體報錯至少再試三次，然後告訴我結果。"
+    },
+    {
+      "name": "eta_recheck_retry",
+      "value": "複核報錯再試"
+    },
+    {
+      "name": "savings_answer_model",
+      "value": "省錢模式 · %1$s"
+    },
+    {
+      "name": "savings_retry_default",
+      "value": "用預設模型重新回答"
+    },
+    {
+      "name": "ui_misc_rewrite_interrupted",
+      "value": "重新產生已中斷，原回覆已保留。"
+    }
+  ]
+}

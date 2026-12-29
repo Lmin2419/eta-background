@@ -1,0 +1,99 @@
+{
+  "name": "chat49-file-preview",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 2280,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "file-fixture-49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "file-fixture-49"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-send"
+      },
+      "settle": 1.0
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 40
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "workspace-activity-title",
+        "text": "读取 Notes.md"
+      },
+      "timeout": 18
+    },
+    {
+      "expect": {
+        "text": "Preview row 1",
+        "within": {
+          "id": "workspace-activity-preview"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "Preview row 14",
+        "within": {
+          "id": "workspace-activity-preview"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Preview row 7",
+        "within": {
+          "id": "workspace-activity-preview"
+        }
+      }
+    },
+    {
+      "screenshot": "read-activity"
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      },
+      "settle": 1
+    },
+    {
+      "expectMissing": {
+        "id": "workspace-activity-preview"
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@ export struct DesktopModelPicker {
   client:DesktopClient|undefined=undefined;
   @Prop sessionId:string='';
   @Prop ready:boolean=false;
+  @Prop overview:boolean=false;
   @Prop state:DeskModelState={catalog:readCatalog(),model:null};
   @State private draft:number=-1;
   private dragSession:string='';
@@ -65,7 +66,7 @@ export struct DesktopModelPicker {
     }
     EtaOverlayDropdownPreference({title:group.name,controlId:'desktop-model-'+group.id,
       items:group.models.map((item:DeskModel)=>new EtaDropdownItem(item.id,item.name)),
-      hasLeading:modelBrandResource('',desktopProviderSource(group.id))!==null,startAction:()=>{this.logo(group.id);},
+      hasLeading:!this.overview&&modelBrandResource('',desktopProviderSource(group.id))!==null,startAction:()=>{this.logo(group.id);},
       isEnabled:this.ready,selectedIndex:this.index(group),onSelectedIndexChange:(index:number):void=>{
         const item=group.models[index];
         if(this.ready&&item&&index!==this.index(group))void this.client?.selectModel(this.sessionId,{provider:group.id,model:item.id});
@@ -93,6 +94,7 @@ export struct DesktopModelPicker {
   build(){
     Column({space:S.Sm}){
       Text($r('app.string.desktop_models')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_tertiary'))
+        .margin({top:this.overview?8:0,left:this.overview?16:0})
       ForEach(this.state.catalog.groups,(group:DeskProvider)=>{
         this.group(group)
       },(group:DeskProvider)=>renderKey(group.id,group))

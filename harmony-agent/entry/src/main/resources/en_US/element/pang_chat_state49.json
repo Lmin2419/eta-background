@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "chat_queue_steer_images_deferred",
+      "value": "Messages with images will be sent next after the current task finishes"
+    },
+    {
+      "name": "completion_review_marker",
+      "value": "Self-checked before answering"
+    },
+    {
+      "name": "eta_deleted_count",
+      "value": "Deleted %1$d conversations"
+    },
+    {
+      "name": "eta_model_queued_next_turn",
+      "value": "Switches to %1$s after this reply"
+    },
+    {
+      "name": "system_notice_run_performance",
+      "value": "Execution details"
+    },
+    {
+      "name": "ui_misc_character_prepare_failed",
+      "value": "Could not load or save character settings. Please try again."
+    },
+    {
+      "name": "ui_misc_character_save_failed",
+      "value": "Could not save character conversation settings"
+    },
+    {
+      "name": "ui_misc_compaction_interrupted",
+      "value": "Context compaction interrupted"
+    },
+    {
+      "name": "ui_misc_compaction_stopped",
+      "value": "Context compaction stopped"
+    }
+  ]
+}

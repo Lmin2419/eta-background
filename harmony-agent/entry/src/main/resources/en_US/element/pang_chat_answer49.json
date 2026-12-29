@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "conversation_branch",
+      "value": "Branch into a new conversation"
+    },
+    {
+      "name": "conversation_branch_failed",
+      "value": "Could not create a branch. The original conversation has been kept. Please try again."
+    },
+    {
+      "name": "conversation_branch_title",
+      "value": "%1$s · Branch"
+    },
+    {
+      "name": "conversation_branch_unavailable",
+      "value": "Cannot branch here: only turns with complete context and finished tool calls are supported."
+    },
+    {
+      "name": "eta_message_actions",
+      "value": "Message actions"
+    },
+    {
+      "name": "eta_recheck_prompt",
+      "value": "Don’t give up yet. Recheck the last real error message and fix it following the debugging rules: first look for small mistakes such as quotes and escaping, spaces and indentation, and line endings; make at least three more attempts aimed at that specific error, then tell me the result."
+    },
+    {
+      "name": "eta_recheck_retry",
+      "value": "Recheck error and retry"
+    },
+    {
+      "name": "savings_answer_model",
+      "value": "Savings mode · %1$s"
+    },
+    {
+      "name": "savings_retry_default",
+      "value": "Answer again with the default model"
+    },
+    {
+      "name": "ui_misc_rewrite_interrupted",
+      "value": "Regeneration was interrupted. The original reply has been kept."
+    }
+  ]
+}

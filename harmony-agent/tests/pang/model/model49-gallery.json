@@ -1,0 +1,104 @@
+{
+  "name": "model49-gallery",
+  "page": "pages/PangModelGallery49",
+  "screen": {
+    "width": 822,
+    "height": 1680,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "model-gallery-providers",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "model-gallery-providers"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "provider-row-builtin-openai"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "provider-row-builtin-anthropic"
+      }
+    },
+    {
+      "expect": {
+        "id": "provider-row-builtin-gemini"
+      }
+    },
+    {
+      "expect": {
+        "text": "3 个模型",
+        "within": {
+          "id": "provider-row-builtin-openai"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "OpenAI Compatible",
+        "within": {
+          "id": "provider-row-builtin-openai"
+        }
+      }
+    },
+    {
+      "screenshot": "k10-ModelProviders-light"
+    },
+    {
+      "tap": {
+        "id": "provider-row-builtin-openai"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "provider-config-tab"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "provider-models-tab"
+      }
+    },
+    {
+      "screenshot": "k10-ModelProviderDetail-light"
+    },
+    {
+      "tap": {
+        "id": "provider-models-tab"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "provider-config-tab"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "provider-config-tab"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "text": "API Key"
+      },
+      "timeout": 20
+    }
+  ]
+}

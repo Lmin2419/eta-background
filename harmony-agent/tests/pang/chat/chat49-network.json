@@ -1,0 +1,156 @@
+{
+  "name": "chat49-network",
+  "page": "pages/PangNetworkPreview49",
+  "screen": {
+    "width": 822,
+    "height": 2060,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "offline-49"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "offline-49"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "等网络，尚未发送"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "chat-confirm-waiting",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "screenshot": "waiting"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "offline-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "offline-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "id": "chat-confirm-waiting",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "preview-network-toggle"
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "text": "网络已恢复，发送这条消息吗？"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "chat-confirm-waiting",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "这是预览数据。"
+      }
+    },
+    {
+      "screenshot": "online-not-sent"
+    },
+    {
+      "tap": {
+        "id": "chat-confirm-waiting",
+        "enabled": true
+      },
+      "settle": 1.45
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "chat-confirm-waiting"
+      }
+    },
+    {
+      "screenshot": "sent-after-confirm"
+    }
+  ]
+}

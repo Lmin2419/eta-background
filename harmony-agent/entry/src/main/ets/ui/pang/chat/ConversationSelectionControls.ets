@@ -43,6 +43,7 @@ export struct PaneDeleteDialog {
 export struct ConversationSelectionControls {
   @Prop @Watch('refresh') state:ShellState=emptyShellState();
   controller:FoundationController|undefined=undefined;
+  onDeleted:(ids:string[])=>void=()=>{};
   onArchived:(archived:boolean,result:ConversationChangeResult)=>void=()=>{};
   @State private more:boolean=false;
   @State private groups:boolean=false;
@@ -91,9 +92,14 @@ export struct ConversationSelectionControls {
   private confirmDelete():void{
     const ids=this.ids().slice(),owner=this.controller;
     if(!ids.length||!owner||this.state.busy)return;
+    const deleted=this.onDeleted;
     const active=this.visible().some(c=>ids.includes(c.id)&&owner.runtime.active(c.id));
     this.deleteDialog=new CustomDialogController({builder:PaneDeleteDialog({count:ids.length,active,
-      confirm:()=>owner.deletePaneRows(ids)}),customStyle:true,onDidDisappear:()=>{this.deleteDialog=undefined;}});
+      confirm:async():Promise<boolean>=>{
+        const saved=await owner.deletePaneRows(ids);
+        if(saved)deleted(ids);
+        return saved;
+      }}),customStyle:true,onDidDisappear:()=>{this.deleteDialog=undefined;}});
     this.deleteDialog.open();
   }
   @Builder private extra(){

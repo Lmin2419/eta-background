@@ -13,7 +13,7 @@ import { directoryGuide, ProjectDirectory } from '../pang/library/projectDirecto
 import { projectGuidance } from '../eta/presentation/localProjects';
 import { ConversationRun } from '../conversationRun';
 import { ProfileRepository, modelCatalog } from '../profiles';
-import { modelNetworkFailure } from '../pang/model/networkFailure';
+import { modelNetworkFailure, ModelNotConnected } from '../pang/model/networkFailure';
 import { HttpTransport, OpenAIClient } from '../model';
 import { AgentLoop } from '../loop';
 import { ChatDevice, RunEvent } from '../types';
@@ -23,14 +23,17 @@ import { ChatTools, chatToolNames, combineChatTools } from './chatTools';
 import { DiagnosticLog } from '../diagnostics';
 import { implementedProtocol } from '../eta/protocol/foundationProviderBridge';
 
+import { ChatRetryTransport, RetryTick } from '../pang/chat/retryCountdown';
 import type { HomeCompletion } from '../pang/shell/homeCompletion';
 export interface ChatActivity {
+  retry?:RetryTick;lastTool?:string;profileId?:string;
+  rewriteTarget?:string;
   plan?:import('../pang/chat/planTool').PlanProgress;
   id: string; conversationId: string; text: string; model: string;
   reply: string; reasoning: string; phase: string; error: string; active: boolean;
 }
 interface ChatPreferences extends RuntimePreferences { completionReview?: boolean; }
-interface Execution { activity: ChatActivity; run: ConversationRun; done: Promise<void>; admitted:Promise<void>; projection:FoundationRunProjection; stoppedByUser:boolean; acceptsSupplement?:boolean; transport?:LifecycleTextTransport }
+interface Execution { retry?:ChatRetryTransport;activity: ChatActivity; run: ConversationRun; done: Promise<void>; admitted:Promise<void>; projection:FoundationRunProjection; stoppedByUser:boolean; acceptsSupplement?:boolean; transport?:LifecycleTextTransport }
 
 /** A text run may finish a request it already issued, but cannot start another while hidden.
  * This guard deliberately preserves the optional streaming capability and transport cancellation.
@@ -38,6 +41,8 @@ interface Execution { activity: ChatActivity; run: ConversationRun; done: Promis
  */
 class LifecycleTextTransport implements HttpTransport {
   private pending = 0;
+  private attempts=0;
+  unsent=false;
   private expire:()=>boolean=()=>false;
   checkAfterResume():void { this.expire(); }
   get?: HttpTransport['get'];
@@ -57,6 +62,9 @@ class LifecycleTextTransport implements HttpTransport {
   private async issue<T>(request: (touch:()=>boolean) => Promise<T>, idleMs=60000): Promise<T> {
     if (!this.mayStart()) throw Error('助手在后台，未发起新的模型请求');
     this.pending++;
+    const attempt=++this.attempts;
+    this.unsent=false;
+    let received=false;
     // NetworkKit owns the live timer. During OS suspension a late callback can
     // precede that timer, so check the very same idle deadline on every wake.
     let last=this.elapsed(),closed=false;
@@ -71,11 +79,16 @@ class LifecycleTextTransport implements HttpTransport {
       return true;
     };
     this.expire=expire;
-    const touch=():boolean=>{if(expire())return false;last=this.elapsed();return true;};
+    const touch=():boolean=>{if(expire())return false;received=true;last=this.elapsed();return true;};
     try{
       const result=await Promise.race([timeout,request(touch)]);
       if(expire())throw modelNetworkFailure(2300028);
       return result;
+    }catch(error){
+      // Never mark a partial reply, continuation, retry, timeout or tool
+      // follow-up as an unsent question, even if the last connection failed.
+      this.unsent=attempt===1&&this.attempts===1&&!received&&error instanceof ModelNotConnected;
+      throw error;
     }finally{
       closed=true;this.pending--;
       if(this.expire===expire)this.expire=()=>false;
@@ -115,11 +128,16 @@ export class FoundationChatRuntime {
   observeCompletions(listener:(notice:HomeCompletion)=>void):()=>void{
     this.completions.add(listener);return ()=>this.completions.delete(listener);
   }
+  retryNow(chat:string,id:string):boolean{
+    const current=this.executions.get(chat);
+    return !!(this.foreground&&chat===this.chats.selectedId&&current?.activity.active&&
+      current.activity.retry?.id===id&&current.retry?.now(id));
+  }
   activeCount(): number {return [...this.executions.values()].filter(e=>e.activity.active).length;}
   active(id?: string): boolean {
     return id ? Boolean(this.executions.get(id)?.activity.active) : [...this.executions.values()].some(e => e.activity.active);
   }
-  start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = '',attachments?:AttachmentInput,queueId=''): string {
+  start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = '',attachments?:AttachmentInput,queueId='',rewrite=false,deferUnsent=false): string {
     if (!this.foreground) throw new Error('请返回助手后发送');
     if (this.active(conversationId)) throw new Error('本会话正在回复，请先停止或等待完成');
     if ([...this.executions.values()].filter(e => e.activity.active).length >= MAX_ACTIVE_CHAT_RUNS) throw new Error('运行和等待中的任务已达上限，请等待完成或取消排队任务后再试');
@@ -133,15 +151,16 @@ export class FoundationChatRuntime {
     const snapshot = { ...modelRoute(profile,model), ...foundationReasoningConfig(profile,model,preferences,conversation.profileId===profileId&&conversation.preferredModel===model?conversation.reasoningOverride:undefined), model, extraHeaders: { ...profile.extraHeaders } };
     const projectRecord=this.chats.projectFor(conversation.projectId||'');
     const secrets: string[] = [];
-    const activity: ChatActivity = { id: queueId||this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
+    const activity: ChatActivity = { profileId,...(rewrite?{rewriteTarget:reviseFromTurnId}:{}),id: queueId||this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
     let loop: AgentLoop | undefined, stopped = false, admitted = false;
     let resolveAdmission:()=>void=()=>{},rejectAdmission:(error:Error)=>void=()=>{};
     const admission=new Promise<void>((resolve,reject)=>{resolveAdmission=resolve;rejectAdmission=reject;});
     void admission.catch(()=>{});
     const projection=new FoundationRunProjection(activity.id,this.clock,this.changed);
     const run = new ConversationRun(this.chats, {
-      runId: activity.id, conversationId, text, modelLabel: model, profileId, mode: 'chat', secrets, reviseFromTurnId, attachments:attachments?.keys,
+      runId: activity.id, conversationId, text, modelLabel: model, profileId, mode: 'chat', secrets, reviseFromTurnId, rewrite, attachments:attachments?.keys,
       contextUsageSource:{profileId,contextWindow:typeof snapshot.contextWindow==='number'&&Number.isSafeInteger(snapshot.contextWindow)&&snapshot.contextWindow>0?snapshot.contextWindow:null},
+      disconnected:()=>deferUnsent&&execution.transport?.unsent===true,
       onAdmitted:()=>{admitted=true;resolveAdmission();}
     }, (context, journal) => ({
       stop: () => { stopped = true; loop?.stop(); },
@@ -149,7 +168,7 @@ export class FoundationChatRuntime {
         // The user turn is durable before even the secret lookup or a network request begins.
         const apiKey = await this.profiles.key(profile); secrets.push(apiKey,...Object.values(snapshot.extraHeaders||{}));
         if (stopped) throw new Error('CANCELLED');
-        const enabled=profile.metadata?.find(m=>m.id===model)?.toolCall!==false;
+        const enabled=!rewrite&&profile.metadata?.find(m=>m.id===model)?.toolCall!==false;
         const provided=enabled?await this.tools(conversationId):undefined;
         if(stopped)throw new Error('CANCELLED');
         // A failed local memory read must not block the message or offer a write against an unknown version.
@@ -166,6 +185,12 @@ export class FoundationChatRuntime {
         if(guidance&&snapshot.systemPrompt?.trim())snapshot.systemPrompt=snapshot.systemPrompt.trim()+'\n\n'+guidance;
         const transport = new LifecycleTextTransport(this.transport(), () => this.foreground,this.clock);
         execution.transport = transport;
+        const retry=new ChatRetryTransport(transport,activity.id,()=>!stopped&&activity.active&&this.foreground&&
+          activity.phase!=='正在整理上下文',value=>{
+          if(value)activity.retry=value;else delete activity.retry;
+          this.changed();
+        },this.clock()===0?Date.now:this.clock,round=>this.chats.annotate(conversationId,activity.id,{retryRound:round}));
+        execution.retry=retry;
         let childMessageId='';
         const base=enabled&&this.children?this.children.connect(conversationId,snapshot,this.profiles,
           ()=>new LifecycleTextTransport(this.transport(),()=>this.foreground),
@@ -175,10 +200,12 @@ export class FoundationChatRuntime {
           ]),local,()=>childMessageId,secrets):local;
         const tools=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
         if (stopped) throw new Error('CANCELLED');
-        loop = new AgentLoop(new OpenAIClient({ ...snapshot, elapsedClock:this.clock, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, tools?.definitions||[],storyProjection(conversation.story)),
+        loop = new AgentLoop(new OpenAIClient({ ...snapshot, elapsedClock:this.clock, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:rewrite?undefined:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, retry, tools?.definitions||[],storyProjection(conversation.story)),
           tools?.device||new ChatDevice(), (event: RunEvent) => {
             if (stopped) return;
+            if(event.kind==='stream'||event.kind==='reasoning')delete activity.lastTool;
             if(event.kind==='tool'){
+              activity.lastTool=event.toolName;
               execution.acceptsSupplement=true;
               childMessageId=event.toolName==='subagent'&&event.stepId?activity.id+'-tool-0-'+event.stepId:'';
             }
@@ -190,7 +217,7 @@ export class FoundationChatRuntime {
               projection.step(event,redactSecrets(event.detail||'',secrets));
             }
             if(event.kind!=='stream'&&event.kind!=='reasoning')this.changed();
-          }, { allowDevice: false, completionReview:preferences.completionReview, contextPrompt:guidance&&!snapshot.systemPrompt?.trim()?'\n\n'+guidance:'', attachments:attachments?.parts,
+          }, { allowDevice: false, completionReview:!rewrite&&preferences.completionReview, contextPrompt:guidance&&!snapshot.systemPrompt?.trim()?'\n\n'+guidance:'', attachments:attachments?.parts,
             takeSupplement:async()=>{
               execution.acceptsSupplement=false;
               if(stopped||!this.foreground)return '';
@@ -217,12 +244,12 @@ export class FoundationChatRuntime {
         if(!admitted)rejectAdmission(new Error(activity.error||'本轮未保存'));
         this.changed();
         const owner=this.chats.get(conversationId),turn=owner?.turns.find(t=>t.id===activity.id);
-        if(owner&&!owner.archived&&turn&&turn.status!=='running'&&turn.status!=='stopped'&&!execution.stoppedByUser){
+        if(owner&&!owner.archived&&turn&&!turn.waitingNetwork&&turn.status!=='running'&&turn.status!=='stopped'&&!execution.stoppedByUser){
           for(const listener of this.completions){
             try{listener({id:turn.id,title:owner.title,failed:turn.status!=='completed',desktop:false,target:owner.id});}catch(_){}
           }
         }
-        await this.settled(conversationId,execution.stoppedByUser,Boolean(turn&&turn.status!=='running'));
+        if(!turn?.waitingNetwork)await this.settled(conversationId,execution.stoppedByUser,Boolean(turn&&turn.status!=='running'));
       }
     });
     return activity.id;
@@ -242,6 +269,10 @@ export class FoundationChatRuntime {
       if (continueCurrentText && execution.transport?.inFlight && execution.activity.phase !== '正在整理上下文') continue;
       this.stop(id, '助手已进入后台，本轮停止；返回后可继续提问');
     }
+  }
+  async checkpointConversation(id:string):Promise<void>{
+    const target=this.executions.get(id);
+    if(target?.activity.active)await target.run.checkpointNow();
   }
   async checkpointActive(): Promise<void> {
     // A lifecycle checkpoint is durable best effort, not a keepalive guarantee.

@@ -13,7 +13,7 @@ export interface ModelClient {
   complete(messages: Message[], control: RunControl, onText?: (text:string)=>void, onReasoning?: (text:string)=>void): Promise<ModelReply>; cancel(): void }
 export interface DeviceTools { execute(name: string, args: Record<string, unknown>, control: RunControl): Promise<ToolResult>; invalidate(): void }
 export interface ToolResult { images?:ContentPart[]; ok: boolean; code?: string; message?: string; observation?: Observation; evidence?:import('./actionEvidence').ActionEvidence; data?:Record<string,unknown> }
-export interface RunEvent { sources?:import('./pang/chat/messageSources').CitationSource[]; usage?:import('./usage').TokenUsage; kind: string; text: string; stepId?: string; toolName?: string; detail?:string; targetBundle?:string; targetAbility?:string }
+export interface RunEvent { reviewFailures?:number;sources?:import('./pang/chat/messageSources').CitationSource[]; usage?:import('./usage').TokenUsage; kind: string; text: string; stepId?: string; toolName?: string; detail?:string; targetBundle?:string; targetAbility?:string }
 export type EventSink = (event: RunEvent) => void;
 
 export class ChatDevice implements DeviceTools {

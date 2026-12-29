@@ -4,7 +4,7 @@ import type { ConversationDocument } from '../../conversations';
 import type { ArtifactKind, CatalogEntry, CatalogResult } from '../../eta/presentation/localArtifactCatalog';
 import { localGalleryView } from '../../eta/presentation/localGalleryView';
 import { libraryColumns, libraryRowRenderKey } from './localLibraryGallery';
-export type GalleryDisplayFilter = ArtifactKind | 'web' | 'image' | 'file' | null;
+export type GalleryDisplayFilter = ArtifactKind | 'web' | null;
 export interface GalleryConversationDate { id:string; updatedAt:number|null }
 export interface GalleryDisplayRow { entries:CatalogEntry[]; columns:number; selected:boolean }
 export interface GalleryDisplayDay { key:string; time:number|null; rows:GalleryDisplayRow[] }
@@ -27,11 +27,10 @@ export function galleryDisplayLayout(catalog:CatalogResult,dates:readonly Galler
   for(const date of dates){byId.set(date.id,byId.has(date.id)?null:actualTime(date.updatedAt));}
   const dateOf=(entry:CatalogEntry):number|null=>byId.get(entry.reference.conversationId)??null;
   const sorted=[...catalog.entries].sort((a,b)=>(dateOf(b)??-1)-(dateOf(a)??-1));
-  // Android LibraryScreen's Web includes graphics. Image/File are only
-  // filters of this existing text-artifact catalog, not file-system scans.
-  const broadFilter=kind==='web'||kind==='image'||kind==='file';
+  // Android groups graphics under Web. Images and files come only from completed tool records.
+  const broadFilter=kind==='web';
   const candidates=kind==='web'?sorted.filter(entry=>entry.reference.kind==='page'||entry.reference.kind==='graphic'):
-    kind==='image'||kind==='file'?[]:sorted;
+    sorted;
   const view=localGalleryView({entries:candidates,complete:catalog.complete},query,broadFilter?null:kind as ArtifactKind|null,pages);
   const columns=libraryColumns(width),days:GalleryDisplayDay[]=[];
   for(const entry of view.entries){

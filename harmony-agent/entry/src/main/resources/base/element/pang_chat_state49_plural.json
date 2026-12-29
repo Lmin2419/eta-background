@@ -1,0 +1,13 @@
+{
+  "plural": [
+    {
+      "name": "completion_review_details",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "回答前还有 %1$d 个失败没解决，已让它先排查、能修就修，再给结论。"
+        }
+      ]
+    }
+  ]
+}

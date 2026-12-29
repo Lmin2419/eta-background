@@ -210,5 +210,77 @@
   {
     "file": "chat49-waiting.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-all-conversations.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-workbench.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-file-preview.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-file-full.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-grouped-agents.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-commands.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-paths.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-photos.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-regenerate-model.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-branch.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-model-issue.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-network.json",
+    "page": "pages/PangNetworkPreview49"
+  },
+  {
+    "file": "chat49-retry.json",
+    "page": "pages/PangNetworkPreview49"
+  },
+  {
+    "file": "chat49-delete-undo.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-review.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-conversation-gallery.json",
+    "page": "pages/PangConversationGallery49"
+  },
+  {
+    "file": "chat49-process-fold.json",
+    "page": "pages/PangConversationGallery49"
+  },
+  {
+    "file": "chat50-network.json",
+    "page": "pages/PangNetworkPreview49"
   }
 ]

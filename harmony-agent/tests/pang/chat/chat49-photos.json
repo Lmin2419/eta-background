@@ -1,0 +1,119 @@
+{
+  "name": "chat49-photos",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-preview-add"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-pick-image"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "attachment-tiles"
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-pick-image"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "a11y": "image.png"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "a11y": "image.png"
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "id": "chat-image-viewer"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-image"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "chat-image-save"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "image"
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-image"
+      },
+      "settle": 1.5
+    },
+    {
+      "expectMissing": {
+        "id": "chat-image-save"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-attachment-close"
+      }
+    },
+    {
+      "screenshot": "image-only"
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-image"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "chat-image-save"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-close"
+      },
+      "settle": 1.5
+    },
+    {
+      "expectMissing": {
+        "id": "chat-image-viewer"
+      }
+    },
+    {
+      "expect": {
+        "a11y": "image.png"
+      }
+    }
+  ]
+}

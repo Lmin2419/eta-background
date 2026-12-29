@@ -617,6 +617,10 @@
       "value": "标记完成"
     },
     {
+      "name": "desktop_goal_none",
+      "value": "未设置"
+    },
+    {
       "name": "desktop_goal_pause",
       "value": "暂停"
     },
@@ -683,6 +687,10 @@
     {
       "name": "desktop_job_stopping",
       "value": "正在停止"
+    },
+    {
+      "name": "desktop_jobs_back",
+      "value": "返回"
     },
     {
       "name": "desktop_jobs_empty",

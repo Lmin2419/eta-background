@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "refine37_send",
+      "value": "Send now"
+    },
+    {
+      "name": "refine37_send_question",
+      "value": "Network restored. Send this message?"
+    },
+    {
+      "name": "refine37_wait_net",
+      "value": "Waiting for network · Not sent"
+    }
+  ]
+}

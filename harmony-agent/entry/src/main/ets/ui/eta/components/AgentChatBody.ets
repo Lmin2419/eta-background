@@ -2,6 +2,7 @@
 // ChatHistoryPaging.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { Revisions,completedWindow,revisionGroups } from '../../../core/pang/data/artifactHistory49';
+import { ChatScrollEdges } from './ChatScrollEdges';
 import { messagePage } from '../../../core/eta/conversationDrawer';
 import { FoundationController, ChatView, emptyShellState } from '../../../core/foundation/controller';
 import { MarkdownBlock } from '../../../core/eta/markdown/markdownModel';
@@ -17,6 +18,7 @@ import { parseEtaMarkdown } from '../../../platform/EtaMarkdownParser';
 import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
 import { TurnTextSource, turnSegments } from '../../../core/pang/chat/turnTextSelection';
 import { ContextCompactionNotice } from '../../pang/chat/ContextCompactionNotice';
+import { foldFinishedTurns } from '../../../core/eta/turnProcessFold';
 import { ChatMessageItem } from './ChatMessageItem';
 import { AgentWorkProcess } from './AgentWorkProcess';
 import { inlineFailureId } from '../../../core/tasks/localTaskView';
@@ -26,6 +28,8 @@ import { ChatMessageSelectionView, ChatSelectionRow, emptyChatMessageSelection }
 class TimelineItem {
   highlighted:boolean=false;
   revisions:Revisions|undefined=undefined;
+  latestAnswer:boolean=false;
+  startsTurn:boolean=false;
   data:AgentTimelineEntry;
   showTurnStats:boolean;
   selection:ChatSelectionRow;
@@ -79,6 +83,18 @@ class ChatDataSource implements IDataSource {
       }else if(JSON.stringify(prior)!==JSON.stringify(entry))item.data=entry;
       return item;
     });
+    // Only the final answer keeps its actions expanded. Re-evaluate both old and
+    // new holders when a streaming turn changes, without resetting Markdown state.
+    let seenAnswer=false;
+    for(let i=this.items.length-1;i>=0;i--){
+      const item=this.items[i],entry=item.data;
+      const starts=i>0&&entry.kind==='message'&&entry.message.kind==='user';
+      const answer=entry.kind==='message'&&entry.message.kind==='assistant'&&!entry.page?.prefix;
+      const latest=answer&&!seenAnswer;
+      if(item.latestAnswer!==latest)item.latestAnswer=latest;
+      if(item.startsTurn!==starts)item.startsTurn=starts;
+      if(answer)seenAnswer=true;
+    }
     if(keysChanged)this.listeners.forEach(listener=>listener.onDataReloaded());
   }
   registerDataChangeListener(listener:DataChangeListener):void{if(!this.listeners.includes(listener))this.listeners.push(listener);}
@@ -93,7 +109,7 @@ struct TimelineEntryView {
   @Prop actionsEnabled:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
-  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,revisions:this.item.revisions,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({subagents:this.controller?.ports.subagents,chat:this.controller?.ports.chats.selectedId||'',identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%').backgroundColor(this.item.highlighted?$r('app.color.pang_control_fill'):$r('app.color.eta_transparent'))
+  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,revisions:this.item.revisions,latestAnswer:this.item.latestAnswer,startsTurn:this.item.startsTurn,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({controller:this.controller,foldedTurn:this.item.data.foldedTurn,subagents:this.controller?.ports.subagents,chat:this.controller?.ports.chats.selectedId||'',evidence:this.controller?.ports.evidence,identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%').backgroundColor(this.item.highlighted?$r('app.color.pang_control_fill'):$r('app.color.eta_transparent'))
     .id(this.item.highlighted?'chat-find-highlight':'')}
 }
 @Component
@@ -109,6 +125,8 @@ export struct AgentChatBody {
   @State @Watch('bottomChanged') private anchored:boolean=true;
   @State private earlier:boolean=false;
   @State private activeWork:string='';
+  @Consume('pangFoldFinished') @Watch('chatChanged') private foldFinished:boolean=true;
+  private expandedTurns:Set<string>=new Set<string>();
   private source:ChatDataSource=new ChatDataSource();
   private scroller:Scroller=new Scroller();
   private pages:ReplyPages=new ReplyPages();
@@ -221,7 +239,7 @@ export struct AgentChatBody {
   private refresh(newPages:boolean=false):void {
     if(!this.mounted)return;
     const switched=this.identity!==this.chat.id;
-    if(switched){this.pendingReply='';this.rememberViewport();this.readingWork='';this.store.clear();this.pages.clear();this.identity=this.chat.id;this.limit=C.PageSize;this.anchored=this.chat.followBottom;this.paging=undefined;this.entries=[];}
+    if(switched){this.expandedTurns.clear();this.pendingReply='';this.rememberViewport();this.readingWork='';this.store.clear();this.pages.clear();this.identity=this.chat.id;this.limit=C.PageSize;this.anchored=this.chat.followBottom;this.paging=undefined;this.entries=[];}
     if(this.readingWork&&this.readingTurn!==this.tailTurn()){
       this.readingWork='';
       this.anchored=this.chat.followBottom;
@@ -257,7 +275,10 @@ export struct AgentChatBody {
       this.pages.update(latest.id,session.document.blocks);
     }
     this.pendingReply='';
-    this.entries=expandReplyPages(toTimelineEntries(page.messages,this.entries),this.pages);
+    const raw=toTimelineEntries(page.messages,this.entries);
+    const visible=this.foldFinished?foldFinishedTurns(raw,this.chat.active,this.expandedTurns,this.entries,
+      new Set<string>(),this.chat.find?.target||''):raw;
+    this.entries=expandReplyPages(visible,this.pages);
     const last=this.entries[this.entries.length-1];this.activeWork=last?.kind==='work'&&this.chat.active?last.key:'';
     this.source.setSelection(this.chat.messageSelection);this.source.update(this.entries,this.chat.messages);
     this.revealFindTarget();
@@ -293,7 +314,15 @@ export struct AgentChatBody {
   }
   private tailTurn():string {return this.chat.rows[this.chat.rows.length-1]?.id||'';}
   private workExpansion(key:string,expanded:boolean):void {
-    if(!this.mounted||!this.entries.some(e=>e.kind==='work'&&e.key===key))return;
+    if(!this.mounted)return;
+    const row=this.entries.find(e=>e.kind==='work'&&e.key===key);
+    if(!row||row.kind!=='work')return;
+    if(row.foldedTurn!==undefined){
+      if(expanded)this.expandedTurns.add(key);else this.expandedTurns.delete(key);
+      // Freeze the reader's position before expanding rows above the answer.
+      if(expanded){this.anchored=false;this.frames?.stop();}
+      this.refresh();
+    }
     if(expanded){
       if(!this.anchored&&!this.readingWork)return;
       this.readingWork=key;this.readingTurn=this.tailTurn();
@@ -348,9 +377,14 @@ export struct AgentChatBody {
         if(this.chat.compaction||this.chat.compactionProblem){
           ContextCompactionNotice({conversationId:this.chat.id,phase:this.chat.compaction||'',problem:this.chat.compactionProblem||'',controller:this.controller})
             .onAreaChange(()=>this.contentResized())
-        }else{Row(){}.width('100%').height(S.Dp1)}
+        }else{
+          // Offset the last row from the composer fade. The sentinel itself
+          // carries the inset so follow(), search and return-to-bottom all
+          // use the same item rectangle and the same final position.
+          Row(){}.width('100%').height(S.Dp1+S.Dp24+S.Dp6)
+        }
       }
-    }.width('100%').height('100%').contentStartOffset(S.Dp40).padding({bottom:S.Dp16}).scrollBar(BarState.Auto).maintainVisibleContentPosition(true).id('eta-chat-message-list')
+    }.width('100%').height('100%').contentStartOffset(39).padding({bottom:S.Dp16}).scrollBar(BarState.Off).maintainVisibleContentPosition(true).id('eta-chat-message-list')
       .onAreaChange((_old,area)=>{this.viewportHeight=Number(area.height);this.contentResized();})
       .onScrollIndex((start:number,end:number)=>{this.firstIndex=start;this.lastIndex=end;this.paging?.maybeLoad(this.viewport());})
       .onWillScroll((offset:number,state:ScrollState,source:ScrollSource)=>{
@@ -363,6 +397,7 @@ export struct AgentChatBody {
       .onReachEnd(()=>{this.atBottom=true;this.anchored=resolveKeepBottomAnchored(this.anchored,this.dragging&&!this.readingWork,true,!!this.readingWork);})
       .onDidScroll((offset:number)=>{if(offset<S.Dp0)this.atBottom=false;this.paging?.onPostScroll(-offset,this.viewport());})
       .onScrollStop(()=>{this.dragging=false;this.paging?.notifyViewport(this.viewport());this.rememberViewport();})
+    ChatScrollEdges().hitTestBehavior(HitTestMode.None)
     if(!this.anchored&&!this.atBottom){
       Stack({alignContent:Alignment.TopEnd}){
         Button({type:ButtonType.Circle}){

@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "regenerate_with_model",
+      "value": "Regenerate with model"
+    },
+    {
+      "name": "regenerate_with_model_ellipsis",
+      "value": "Regenerate with model…"
+    }
+  ]
+}

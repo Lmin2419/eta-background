@@ -6,6 +6,8 @@ import { EtaBlurDefaults as B } from '../../../core/eta/tokens';
 import { progressiveTopStops } from '../../../core/eta/progressiveBlur';
 import { isShortPageWindow } from '../../../core/eta/adaptivePageLayout';
 import { ScrollEndHapticGate, EtaHaptic } from '../../../core/eta/hapticFeedback';
+import { PullRefreshGesture } from '../../../core/pang/chat/pullRefresh';
+import { StatusRing } from './StatusRing';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EmptyEtaSlot } from './EtaCard';
 import { TopBarBackdrop } from './TopBarBackdrop';
@@ -52,7 +54,56 @@ export struct MiuixScaffoldPage {
     progressiveTopStops(this.barHeight, this.viewportHeight).forEach(stop => { stops.push([stop.strength, stop.position]); });
     return { fractionStops: stops, direction: GradientDirection.Bottom };
   }
-  aboutToDisappear(): void { this.edgeHaptic.reset(); }
+  onRefresh?:()=>Promise<void>;
+  @Prop refreshEnabled:boolean=false;
+  private pull:PullRefreshGesture=new PullRefreshGesture();
+  private generation:number=0;
+  private pullTimer:number=-1;
+  @State private progress:number=0;
+  @State private refreshing:boolean=false;
+  private trackPull(event:TouchEvent):void{
+    if(!this.onRefresh)return;
+    if(event.type===TouchType.Cancel||!this.refreshEnabled||event.touches.length>1){
+      this.pull.release(true);this.progress=0;return;
+    }
+    if(event.type===TouchType.Up){
+      const run=this.pull.release(false);
+      this.getUIContext().animateTo({duration:180,curve:Curve.EaseOut},()=>{this.progress=0;});
+      if(run)void this.refreshList(this.onRefresh);
+      return;
+    }
+    if(!event.touches.length)return;
+    const y=event.touches[0].windowY;
+    if(event.type===TouchType.Down)this.pull.start(y);
+    else if(event.type===TouchType.Move){
+      if(this.pull.move(y,this.scroller.currentOffset().yOffset<=0))EtaHaptics.perform(EtaHaptic.TextHandleMove);
+      this.progress=Math.min(1.4,this.pull.progress);
+    }
+  }
+  private async refreshList(refresh:()=>Promise<void>):Promise<void>{
+    const generation=++this.generation;
+    this.pullTimer=setTimeout(()=>{if(this.generation===generation)this.refreshing=true;},300);
+    try{await refresh();}finally{
+      if(this.generation===generation){
+        clearTimeout(this.pullTimer);
+        this.pull.finished();
+        this.refreshing=false;
+      }
+    }
+  }
+  private shown():number{return this.refreshing?1:Math.min(1,this.progress*1.6);}
+  @Builder private pullIndicator(){
+    if(this.refreshing||this.progress>0){
+      Stack(){StatusRing({diameter:24,announce:false})}.width(40).height(40)
+        .opacity(this.shown()).scale({x:0.7+0.3*this.shown(),y:0.7+0.3*this.shown()})
+        .translate({y:this.barHeight+(this.refreshing?1:Math.min(1,this.progress))*20-8})
+        .id('eta-pull-refresh').hitTestBehavior(HitTestMode.None)
+        .accessibilityText($r('app.string.pull_to_refresh'))
+    }
+  }
+  aboutToDisappear(): void {
+    this.edgeHaptic.reset();this.generation++;clearTimeout(this.pullTimer);this.pull.finished();this.pull.release(true);
+  }
   @State private widthVp: number = S.Dp0;
   @State private barHeight: number = S.Dp0;
   @State private scrollOffset: number = S.Dp0;
@@ -82,11 +133,13 @@ export struct MiuixScaffoldPage {
           right: Math.max(S.Dp0, (this.widthVp - P.MaxPageContentWidth) / 2) + this.rightInset })
       }.width('100%').height('100%').align(this.alignContentTop?Alignment.Top:Alignment.Center).scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .linearGradientBlur(this.blurEnabled && this.progressiveBlur ? B.ProgressiveTopBarBlurRadius : S.Dp0, this.gradient())
+        .onTouch((event:TouchEvent)=>{if(this.onRefresh)this.trackPull(event);})
         .onDidScroll((_x, y, state) => {
           this.scrollOffset = Math.max(S.Dp0, this.scroller.currentOffset().yOffset);
           if (this.edgeHaptic.update(y, this.scrollOffset, this.scroller.isAtEnd(), state === ScrollState.Fling)) EtaHaptics.perform(EtaHaptic.TextHandleMove);
         })
       TopBarBackdrop({ pageKind:'grouped', isEnabled: this.blurEnabled, progressive: this.progressiveBlur, progressiveContentReady: this.barHeight > S.Dp0 && this.viewportHeight > S.Dp0, content: () => { this.topBar(); } })
+      if(this.onRefresh){this.pullIndicator()}
       this.overlayContent()
     }.width('100%').height('100%').backgroundColor(this.pageColor??$r('app.color.eta_settings_background'))
       .onAreaChange((_old, area) => {

@@ -1,0 +1,91 @@
+{
+  "name": "chat49-process-fold",
+  "page": "pages/PangConversationGallery49",
+  "screen": {
+    "width": 822,
+    "height": 1680,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "gallery-process",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "gallery-process"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "pang-work-process-header"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "思考 2 次"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "contains": "4 步"
+      }
+    },
+    {
+      "expect": {
+        "contains": "1 个失败"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "改好了校验函数"
+      }
+    },
+    {
+      "expect": {
+        "contains": "密码去掉首尾空格后再校验"
+      }
+    },
+    {
+      "screenshot": "home-fold-light"
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header"
+      },
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "contains": "改好了校验函数"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "home-fold-expanded-light"
+    },
+    {
+      "tap": {
+        "contains": "思考 2 次"
+      },
+      "settle": 1.1
+    },
+    {
+      "expectMissing": {
+        "contains": "改好了校验函数"
+      }
+    },
+    {
+      "expect": {
+        "contains": "密码去掉首尾空格后再校验"
+      }
+    }
+  ]
+}

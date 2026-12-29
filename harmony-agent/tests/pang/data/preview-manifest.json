@@ -114,5 +114,9 @@
   {
     "file": "data49-image-omission.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-share.json",
+    "page": "pages/PangLocalLibraryPreview"
   }
 ]

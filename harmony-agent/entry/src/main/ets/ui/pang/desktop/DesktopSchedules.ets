@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaDropdownItem, EtaOverlayDropdownPreference } from '../../eta/components/EtaDropdownPreference';
 import { EtaRadioButtonPreference } from '../../eta/components/EtaSelectionPreferences';
+import { settingText } from '../shell/SettingText';
 import { intervalStep } from '../../../core/pang/desktop/desktopSchedulePicker';
 import { ScheduleInlineDateTime } from '../base/ScheduleInlineDateTime';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
@@ -227,20 +228,24 @@ export struct DesktopSchedules {
       this.weekdays()
     }
     if(this.draft.kind==='every'){
-      Row({space:S.Sm}){
+      Row(){
         Text($r('app.string.desktop_schedule_field_every')).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-        Button('−').id('desktop-schedule-less').width(S.MinTouchTarget).height(S.MinTouchTarget)
-          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
-          .accessibilityText('−1').enabled(Number(this.draft.interval)>1)
-          .onClick(()=>{this.draft.interval=intervalStep(this.draft.interval,-1);})
         TextInput({text:this.draft.interval}).id('desktop-schedule-interval')
-          .constraintSize({minHeight:S.MinTouchTarget}).width(86).accessibilityText($r('app.string.desktop_schedule_field_every'))
+          .constraintSize({minHeight:48}).width(84).accessibilityText($r('app.string.desktop_schedule_field_every'))
+          .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor(Color.Transparent)
+          .padding({left:8,right:8}).textAlign(TextAlign.End)
           .type(InputType.Number).onChange((v:string)=>{this.draft.interval=v;})
-        Button('+').id('desktop-schedule-more').width(S.MinTouchTarget).height(S.MinTouchTarget)
+        Button('−').id('desktop-schedule-less').width(50).height(48).padding(0)
           .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
-          .accessibilityText('+1').enabled(Number(this.draft.interval)<99999)
+          .accessibilityText($r('app.string.eta_decrease_value',settingText(this.getUIContext(),'desktop_schedule_field_every')))
+          .enabled(Number(this.draft.interval)>1)
+          .onClick(()=>{this.draft.interval=intervalStep(this.draft.interval,-1);})
+        Button('+').id('desktop-schedule-more').width(50).height(48).padding(0)
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
+          .accessibilityText($r('app.string.eta_increase_value',settingText(this.getUIContext(),'desktop_schedule_field_every')))
+          .enabled(Number(this.draft.interval)<99999)
           .onClick(()=>{this.draft.interval=intervalStep(this.draft.interval,1);})
-      }.width('100%').padding({left:S.Lg,right:S.Lg})
+      }.width('100%').constraintSize({minHeight:48}).padding({left:S.Lg,right:S.Lg})
       Flex({wrap:FlexWrap.Wrap}){
         this.choice({label:$r('app.string.desktop_schedule_unit_minutes'),selected:this.draft.unit===60,choose:()=>{this.draft.unit=60;}})
         this.choice({label:$r('app.string.desktop_schedule_unit_hours'),selected:this.draft.unit===3600,choose:()=>{this.draft.unit=3600;}})
