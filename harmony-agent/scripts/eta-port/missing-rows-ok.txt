@@ -155,3 +155,9 @@ bg_screen_main_wake_always_summary 手机操作组排除。保持当前窗口常
 bg_screen_main_wake_never 手机操作组排除。无后台虚拟屏唤醒失败后切换主屏的功能。
 bg_screen_main_wake_scheduled 手机操作组排除。定时任务不操作手机，不会唤醒主屏。
 bg_screen_main_wake_always 手机操作组排除。普通应用不得为手机操作自动唤醒主屏。
+voice_download_model 系统不给做：CoreSpeechKit 的语音识别服务没有 android.speech.SpeechRecognizer.triggerModelDownload 接口，PANG 不能代系统安装语音包。
+voice_use_system_dialog 系统不给做：CoreSpeechKit 没有 android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH 对应的系统输入框，保留键盘输入和云端服务选择。
+speech_system_none_dialog 系统不给做：鸿蒙不能检测或拉起 Android RecognizerIntent 的语音输入框，不向用户展示此路径。
+speech_probe_hint_dialog 系统不给做：鸿蒙没有可拉起的 Android RecognizerIntent 语音输入框，失败时只引导使用键盘或云端识别。
+speech_probe_pinned 系统不给做：CoreSpeechKit.createEngine 不能枚举或指定 Android RecognitionService 的 ComponentName，系统自动选择内置服务。
+speech_probe_hint_pick 系统不给做：CoreSpeechKit.createEngine 不支持固定到第三方 RecognitionService 组件，不提示用户点选不存在的应用。

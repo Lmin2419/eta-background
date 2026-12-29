@@ -50,5 +50,9 @@
   {
     "file": "media49-models-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media49-probe-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

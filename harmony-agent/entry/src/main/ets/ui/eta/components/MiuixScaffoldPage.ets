@@ -66,7 +66,9 @@ export struct MiuixScaffoldPage {
       this.fixedHeader()
     }.width('100%').onAreaChange((_old, area) => {
       const height = Number(area.height);
-      if (Number.isFinite(height) && height !== this.barHeight) this.barHeight = height;
+      // Keep the expanded inset while moving. Feeding a collapsing bar's
+      // height back into Scroll shrinks its range and cancels short swipes.
+      if (this.scrollOffset === S.Dp0 && Number.isFinite(height) && height !== this.barHeight) this.barHeight = height;
     })
   }
   build() {

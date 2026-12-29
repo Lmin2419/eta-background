@@ -3506,7 +3506,7 @@
     },
     {
       "name": "speech_asr_doubao",
-      "value": "Doubao · Streaming 2.0"
+      "value": "Doubao · Streaming"
     },
     {
       "name": "speech_asr_note_file",
@@ -3830,7 +3830,7 @@
     },
     {
       "name": "speech_service_and_model",
-      "value": "Service & model"
+      "value": "Recognition service"
     },
     {
       "name": "speech_settings_title",
