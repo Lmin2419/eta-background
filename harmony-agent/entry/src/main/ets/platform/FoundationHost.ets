@@ -112,7 +112,8 @@ export class FoundationHost {
     const mcp = createEtaMcpRepository(db,systemMcpAuthorization(context));
     const files = new WorkspaceStore(context.filesDir);
     const chatNotifications=new ChatNotifications(this.ledger,new DatabaseDocumentStorage(db,'chat_notice_enabled'),
-      new ChatNoticeDriver(()=>context),()=>this.controller?.changed());
+      new ChatNoticeDriver(()=>context,(id:string)=>chats.get(id)?.title||''),()=>this.controller?.changed(),
+      new DatabaseDocumentStorage(db,'task_visibility'));
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
     const attachments=new ChatAttachmentStore(context);
     const evidence=new TaskEvidence(new DatabaseDocumentStorage(db,'task_evidence'),new TaskEvidenceDevice(context),uuid);

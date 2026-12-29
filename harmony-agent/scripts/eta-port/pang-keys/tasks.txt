@@ -239,3 +239,7 @@ turn_no_prompt
 task_card_completed
 run_performance_tokens
 hig_unlock_to_view
+task37_show_locked
+task37_locked_summary
+task_public_running
+task_public_done

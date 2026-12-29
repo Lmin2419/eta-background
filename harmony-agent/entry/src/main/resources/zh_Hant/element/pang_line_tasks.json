@@ -797,6 +797,14 @@
       "value": "讀取失敗，點此重試"
     },
     {
+      "name": "task37_locked_summary",
+      "value": "允許鎖定畫面顯示任務名稱、步驟與結果。仍遵循系統隱私設定。"
+    },
+    {
+      "name": "task37_show_locked",
+      "value": "鎖定畫面顯示任務詳情"
+    },
+    {
       "name": "task_card_completed",
       "value": "任務已完成"
     },
@@ -887,6 +895,14 @@
     {
       "name": "task_parameters_too_long",
       "value": "填入後的指令過長，請縮短後再執行。"
+    },
+    {
+      "name": "task_public_done",
+      "value": "PANG 的任務結束了"
+    },
+    {
+      "name": "task_public_running",
+      "value": "PANG 正在執行任務"
     },
     {
       "name": "turn_no_prompt",

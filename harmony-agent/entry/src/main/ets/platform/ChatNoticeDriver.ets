@@ -1,12 +1,16 @@
 import { common, bundleManager, wantAgent, WantAgent } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
+import { privateNotification,NOTIFICATION_FLAG_CLOSE } from './PrivateNotification';
 import { screenLock } from '@kit.BasicServicesKit';
 import { NotificationDriver, NoticeView, NoticeAction } from '../core/notifications';
 
 export class ChatNoticeDriver implements NotificationDriver {
   screenOn=true;
   private context:()=>common.UIAbilityContext;
-  constructor(context:()=>common.UIAbilityContext){this.context=context;}
+  private conversationTitle:(id:string)=>string;
+  constructor(context:()=>common.UIAbilityContext,title:(id:string)=>string){
+    this.context=context;this.conversationTitle=title;
+  }
   enabled():Promise<boolean>{return notificationManager.isNotificationEnabled();}
   async request():Promise<boolean>{if(!await this.enabled())await notificationManager.requestEnableNotification(this.context());return this.enabled();}
   async activeIds():Promise<number[]>{return (await notificationManager.getActiveNotifications()).map((n:notificationManager.NotificationRequest):number=>n.id||0);}
@@ -29,15 +33,20 @@ export class ChatNoticeDriver implements NotificationDriver {
     return this.context().resourceManager.getStringSync(key.id);
   }
   async publish(view:NoticeView):Promise<void>{
+    const allowed=view.showOnLockScreen===true;
+    const title=allowed?this.conversationTitle(view.conversationId).trim()||view.title:view.title;
+    const face=await privateNotification(this.context(),view.terminal?$r('app.string.task_public_done'):
+      $r('app.string.task_public_running'),title,this.phase(view.text),allowed);
     const actions:notificationManager.NotificationActionButton[]=[];
-    for(let i=0;i<view.actions.length;i++){
+    for(let i=0;!face.redacted&&i<view.actions.length;i++){
       const action:NoticeAction=view.actions[i];
       const button:notificationManager.NotificationActionButton={title:this.context().resourceManager.getStringSync((view.terminal?$r('app.string.task_notice_view'):$r('app.string.action_stop')).id),wantAgent:await this.agent(view,action.name,i+1)};
       if(action.input)button.userInput={inputKey:'harmony.reply'};
       actions.push(button);
     }
     await notificationManager.publish({id:view.id,notificationSlotType:view.alert?notificationManager.SlotType.SERVICE_INFORMATION:notificationManager.SlotType.CONTENT_INFORMATION,
-      content:{notificationContentType:notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,normal:{title:view.title,text:this.phase(view.text)}},
+      notificationFlags:face.hideOnLock?{lockScreenEnabled:NOTIFICATION_FLAG_CLOSE}:undefined,
+      content:{notificationContentType:notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,normal:{title:face.title,text:face.text}},
       updateOnly:view.updateOnly,tapDismissed:false,isAlertOnce:!view.alert,
       wantAgent:await this.agent(view,'open',0),actionButtons:actions});
   }

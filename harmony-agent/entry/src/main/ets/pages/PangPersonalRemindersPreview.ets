@@ -2,6 +2,7 @@
 // Keep the service alive across page recreation. FoundationPreview has no reminders.
 import { PersonalReminder, PersonalReminderPort, PersonalReminders } from '../core/pang/tasks/personalReminders';
 import { previewController } from '../core/foundation/previewFixture';
+import { preparePreviewNotices } from '../core/foundation/previewNotices';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
 import { registerEtaFonts } from '../platform/EtaFonts';
@@ -31,7 +32,7 @@ struct PangPersonalRemindersPreview {
     AppStorage.setOrCreate('darkTheme', false);
     this.controller.ports.reminders = new PersonalReminders(new PreviewReminderPort());
     this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.snapshot(); });
-    void this.controller.initialize();
+    void preparePreviewNotices(this.controller).then(() => this.controller.initialize());
   }
   aboutToDisappear(): void { this.unsubscribe?.(); }
   onBackPress(): boolean { return this.controller.back(); }

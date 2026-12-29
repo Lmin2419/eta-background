@@ -797,6 +797,14 @@
       "value": "读取失败，点此重试"
     },
     {
+      "name": "task37_locked_summary",
+      "value": "允许锁屏显示任务名、步骤与结果。仍遵循系统隐私设置。"
+    },
+    {
+      "name": "task37_show_locked",
+      "value": "锁屏显示任务详情"
+    },
+    {
       "name": "task_card_completed",
       "value": "任务已完成"
     },
@@ -887,6 +895,14 @@
     {
       "name": "task_parameters_too_long",
       "value": "填入后的指令过长，请缩短后再运行。"
+    },
+    {
+      "name": "task_public_done",
+      "value": "PANG 的任务结束了"
+    },
+    {
+      "name": "task_public_running",
+      "value": "PANG 正在执行任务"
     },
     {
       "name": "turn_no_prompt",

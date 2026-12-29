@@ -20,7 +20,7 @@ export class ChatNotifications {
   private signatures=new Map<string,string>();
   private notifications:TaskNotifications;
   constructor(private ledger:TaskLedger,private preference:ConversationStorage,
-    private driver:ChatNoticeDriver,private changed:()=>void){
+    private driver:ChatNoticeDriver,private changed:()=>void,private visibility?:ConversationStorage){
     this.notifications=new TaskNotifications(ledger,driver,()=>this.warn());
   }
   private warn():void{if(!this.failed){this.failed=true;this.changed();}}
@@ -28,8 +28,31 @@ export class ChatNotifications {
     const saved=await this.preference.read();
     this.enabled=saved==='1';
     this.offerPending=!saved;
+    try{this.notifications.showOnLockScreen=await this.visibility?.read()==='1';}
+    catch(_){this.notifications.showOnLockScreen=false;this.warn();}
     this.notifications.initialize();
     if(this.enabled)this.notifications.changed(true);
+  }
+  get canChooseVisibility():boolean{return !!this.visibility;}
+  get showOnLockScreen():boolean{return this.notifications.showOnLockScreen;}
+  async setShowOnLockScreen(allowed:boolean):Promise<void>{
+    if(!this.visibility||this.busy||this.showOnLockScreen===allowed)return;
+    this.busy=true;this.failed=false;this.changed();
+    try{
+      await this.visibility.write(allowed?'1':'0');
+      this.notifications.showOnLockScreen=allowed;
+      if(this.enabled){
+        this.notifications.changed(true);
+        await this.notifications.flush();
+        // A failed refresh must not leave another card with the old private title.
+        if(!allowed&&this.failed){
+          for(const task of this.ledger.list()){
+            if(task.chatRunId&&task.posted&&!task.dismissed)await this.driver.cancel(task.notificationId).catch(()=>this.warn());
+          }
+        }
+      }
+    }catch(_){this.warn();}
+    finally{this.busy=false;this.changed();}
   }
   /** Empty means the user has never seen the offer. Persist the existing
    * disabled value first, so acknowledging cannot race with an opt-in. */
