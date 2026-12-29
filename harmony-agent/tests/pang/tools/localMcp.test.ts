@@ -103,3 +103,28 @@ test('read-only tier is enforced at dispatch, survives reopening and never persi
   assert.match(await listing(),/time_now/);
   assert.doesNotMatch(await serve(request(call,auth,'',8790,headers)),/Unknown tool/);
 });
+
+test('recent calls publish only client metadata, tool name, result and elapsed time',async()=>{
+  let now=1700000000000,stored='',listener!:(raw:string)=>Promise<string>;
+  const host=new LocalMcp({read:async()=>stored,write:async row=>{stored=row;}},
+    {get:async()=>'offline-id'.repeat(4),put:async()=>{},remove:async()=>{}},randomUUID,
+    {bind:async(_port,fn)=>{listener=fn;return {close:async()=>{}};}},
+    async()=>{now+=42;return 'private output';},()=>now);
+  await host.configure(true,8790);
+  const auth=readAuth(host);
+  const handshake=await listener(request({method:'initialize',params:{clientInfo:{name:'Reader'}}},auth));
+  const sid=/Mcp-Session-Id: ([^\r]+)/.exec(handshake)?.[1];
+  assert.ok(sid);
+  const args={summary:'private input'};
+  await listener(request({method:'tools/call',params:{name:'device_status',arguments:args}},auth,sid));
+  assert.equal(host.calls()[0].client,'Reader');
+  assert.equal(host.calls()[0].duration,42);
+  assert.equal(host.calls()[0].ok,true);
+  const meta={'io.modelcontextprotocol/protocolVersion':'2026-07-28','io.modelcontextprotocol/clientInfo':{name:'Viewer'}};
+  const headers='Mcp-Method: tools/call\r\nMCP-Protocol-Version: 2026-07-28\r\nMcp-Name: time_now\r\n';
+  await listener(request({method:'tools/call',params:{name:'time_now',_meta:meta}},auth,'',8790,headers));
+  assert.equal(host.calls()[0].client,'Viewer');
+  assert.doesNotMatch(stored,/private output|private input|offline-id/);
+  now+=86400001;
+  assert.equal(host.calls().length,0);
+});
