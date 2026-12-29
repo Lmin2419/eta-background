@@ -26,7 +26,7 @@ interface Device {
 }
 function setup(){
   const calls:string[]=[],files=new Map<string,number>();
-  const options={uri:'source',png:png as ArrayBuffer,short:4,deny:false,empty:false,
+  const options={uri:'source',target:'new',png:png as ArrayBuffer,short:4,deny:false,empty:false,
     failCopy:false,failRollback:false,throwShare:false,dir:false};
   async function close(path:string){calls.push('close '+path);}
   const fs={
@@ -61,7 +61,7 @@ function setup(){
       showAssetsCreationDialog:async()=>{
         calls.push('dialog');
         if(options.deny)throw Error('access denied');
-        return options.empty?[]:['new'];
+        return options.empty?[]:[options.target];
       },
       release:async()=>{calls.push('release album');}
     })
@@ -117,6 +117,12 @@ test('Album cancellation and permission denial release the helper and staged fil
     assert.equal(x.calls.includes('copy'),false);
     assert.deepEqual(x.calls.slice(-2),['release album','unlink']);
   }
+});
+test('Whitespace returned as an album grant is never copied or submitted for deletion',async()=>{
+  const x=setup();x.options.target='   ';
+  assert.deepEqual(await x.save(),{state:'failed',cleanupComplete:false,pages:0});
+  assert.equal(x.calls.some(action=>action==='copy'||action.startsWith('rollback')),false);
+  assert.equal(x.files.size,0);
 });
 test('Short album copy rolls back the new target only. Failed rollback leaves an explicit incomplete receipt',async()=>{
   for(const fail of [true,false]){

@@ -43,7 +43,7 @@ export async function saveArticle(total:number,page:ReadArticlePage,port:AlbumPo
         if(!validLongPng(png,bitmap.width,bitmap.height))throw Error('invalid output');
         const source=await port.stage(png);
         staged.push(source);
-        if(!source.uri)throw Error('staging failed');
+        if(!source.uri||!source.uri.trim())throw Error('staging failed');
       }
       check();
       const grant=await port.create(staged.map(file=>file.uri),offset);
@@ -51,7 +51,7 @@ export async function saveArticle(total:number,page:ReadArticlePage,port:AlbumPo
       const created:string[]=[];
       batches.push(created);
       for(const uri of grant){
-        if(!uri||known.has(uri)||staged.some(source=>source.uri===uri)){clean=false;continue;}
+        if(!uri||!uri.trim()||known.has(uri)||staged.some(source=>source.uri===uri)){clean=false;continue;}
         known.add(uri);created.push(uri);
       }
       if(created.length!==staged.length||!clean)throw Error('incomplete grant');
