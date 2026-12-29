@@ -1,0 +1,316 @@
+{
+  "string": [
+    {
+      "name": "imagegen_action_saving",
+      "value": "Saving…"
+    },
+    {
+      "name": "imagegen_aspect_ratio_16_9",
+      "value": "16:9 Landscape"
+    },
+    {
+      "name": "imagegen_aspect_ratio_1_1",
+      "value": "1:1 Square"
+    },
+    {
+      "name": "imagegen_aspect_ratio_2_3",
+      "value": "2:3 Poster Portrait"
+    },
+    {
+      "name": "imagegen_aspect_ratio_3_2",
+      "value": "3:2 Camera Landscape"
+    },
+    {
+      "name": "imagegen_aspect_ratio_3_4",
+      "value": "3:4 Vertical"
+    },
+    {
+      "name": "imagegen_aspect_ratio_4_3",
+      "value": "4:3 Horizontal"
+    },
+    {
+      "name": "imagegen_aspect_ratio_9_16",
+      "value": "9:16 Portrait"
+    },
+    {
+      "name": "imagegen_aspect_ratio_auto",
+      "value": "Auto"
+    },
+    {
+      "name": "imagegen_backend_doubao",
+      "value": "Doubao (Ark Seedream)"
+    },
+    {
+      "name": "imagegen_backend_gemini",
+      "value": "Google Gemini (Nano Banana)"
+    },
+    {
+      "name": "imagegen_backend_openai",
+      "value": "OpenAI & compatible"
+    },
+    {
+      "name": "imagegen_backend_qwen",
+      "value": "Qwen (Bailian Qwen-Image)"
+    },
+    {
+      "name": "imagegen_backend_short_doubao",
+      "value": "Doubao Seedream"
+    },
+    {
+      "name": "imagegen_backend_short_gemini",
+      "value": "Gemini"
+    },
+    {
+      "name": "imagegen_backend_short_openai",
+      "value": "OpenAI compatible"
+    },
+    {
+      "name": "imagegen_backend_short_qwen",
+      "value": "Qwen-Image"
+    },
+    {
+      "name": "imagegen_backend_short_siliconflow",
+      "value": "SiliconFlow"
+    },
+    {
+      "name": "imagegen_backend_short_xai",
+      "value": "xAI Grok"
+    },
+    {
+      "name": "imagegen_backend_siliconflow",
+      "value": "SiliconFlow"
+    },
+    {
+      "name": "imagegen_backend_xai",
+      "value": "xAI (Grok Imagine)"
+    },
+    {
+      "name": "imagegen_credential_source",
+      "value": "Credential source"
+    },
+    {
+      "name": "imagegen_default_aspect_ratio",
+      "value": "Default aspect ratio"
+    },
+    {
+      "name": "imagegen_default_quality_tier",
+      "value": "Default quality tier"
+    },
+    {
+      "name": "imagegen_default_resolution",
+      "value": "Default resolution"
+    },
+    {
+      "name": "imagegen_deprecation_gpt_image_1",
+      "value": "OpenAI has retired gpt-image-1. Switch to gpt-image-2.6-flare, gpt-image-2.5-flare, or gpt-image-1.5 instead."
+    },
+    {
+      "name": "imagegen_doubao_watermark_summary",
+      "value": "Off by default. When enabled, adds a Volcengine Ark watermark in the bottom-right corner."
+    },
+    {
+      "name": "imagegen_doubao_watermark_title",
+      "value": "Add AI Watermark"
+    },
+    {
+      "name": "imagegen_enable_summary",
+      "value": "When enabled, any chat model can automatically invoke image generation and editing tools, showing generated images directly in the conversation."
+    },
+    {
+      "name": "imagegen_error_decrypt_failed",
+      "value": "Could not decrypt saved standalone API keys. Re-enter and save if using standalone mode."
+    },
+    {
+      "name": "imagegen_error_enable_requires_api_key",
+      "value": "Enter an API key or link a configured model provider before enabling AI image generation."
+    },
+    {
+      "name": "imagegen_error_model_id_empty",
+      "value": "Model ID cannot be empty."
+    },
+    {
+      "name": "imagegen_error_save_failed",
+      "value": "Failed to save."
+    },
+    {
+      "name": "imagegen_error_test_failed",
+      "value": "Test failed: %1$s"
+    },
+    {
+      "name": "imagegen_error_test_requires_api_key",
+      "value": "Enter an API key or link a configured provider before testing."
+    },
+    {
+      "name": "imagegen_field_base_url_optional",
+      "value": "Endpoint URL (leave blank for official default)"
+    },
+    {
+      "name": "imagegen_field_doubao_base_url",
+      "value": "Volcengine Ark Base URL"
+    },
+    {
+      "name": "imagegen_field_model_or_endpoint_id",
+      "value": "Model ID or Endpoint ID"
+    },
+    {
+      "name": "imagegen_field_openai_base_url",
+      "value": "Base URL (OpenAI or compatible relay)"
+    },
+    {
+      "name": "imagegen_field_qwen_base_url",
+      "value": "Custom workspace domain (optional; leave blank for regional default)"
+    },
+    {
+      "name": "imagegen_field_siliconflow_base_url",
+      "value": "SiliconFlow Base URL"
+    },
+    {
+      "name": "imagegen_field_vertex_location_default",
+      "value": "Vertex Location (default: global)"
+    },
+    {
+      "name": "imagegen_field_vertex_project",
+      "value": "Vertex Project (leave blank for Express mode)"
+    },
+    {
+      "name": "imagegen_gallery_summary_empty",
+      "value": "No local images yet"
+    },
+    {
+      "name": "imagegen_gallery_summary_one",
+      "value": "%1$d image · %2$s"
+    },
+    {
+      "name": "imagegen_gallery_summary_other",
+      "value": "%1$d images · %2$s"
+    },
+    {
+      "name": "imagegen_gemini_platform",
+      "value": "Platform"
+    },
+    {
+      "name": "imagegen_link_auto_match",
+      "value": "Auto-match provider"
+    },
+    {
+      "name": "imagegen_link_provider_no_key",
+      "value": "%1$s (No API key)"
+    },
+    {
+      "name": "imagegen_link_standalone",
+      "value": "Enter standalone API key"
+    },
+    {
+      "name": "imagegen_linked_provider_footer_with_url",
+      "value": "Reusing the API key and endpoint (%2$s) from “%1$s”. To specify a different URL or region, switch “Credential source” to “Enter standalone API key”."
+    },
+    {
+      "name": "imagegen_loading",
+      "value": "Loading…"
+    },
+    {
+      "name": "imagegen_model_presets",
+      "value": "Model presets"
+    },
+    {
+      "name": "imagegen_official_default",
+      "value": "Official default"
+    },
+    {
+      "name": "imagegen_preset_custom_model",
+      "value": "Custom model ID"
+    },
+    {
+      "name": "imagegen_preset_label_kolors",
+      "value": "Kolors"
+    },
+    {
+      "name": "imagegen_provider_channel",
+      "value": "Provider"
+    },
+    {
+      "name": "imagegen_quality_high",
+      "value": "High quality (High)"
+    },
+    {
+      "name": "imagegen_quality_standard_auto",
+      "value": "Standard (Auto)"
+    },
+    {
+      "name": "imagegen_qwen_prompt_extend_summary",
+      "value": "Let Qwen automatically enrich scene details (recommended)."
+    },
+    {
+      "name": "imagegen_qwen_prompt_extend_title",
+      "value": "Smart Prompt Enhancement"
+    },
+    {
+      "name": "imagegen_qwen_region",
+      "value": "Bailian region"
+    },
+    {
+      "name": "imagegen_qwen_region_beijing",
+      "value": "China North 2 (Beijing)"
+    },
+    {
+      "name": "imagegen_qwen_region_singapore",
+      "value": "Singapore (International)"
+    },
+    {
+      "name": "imagegen_qwen_watermark_title",
+      "value": "Add Qwen-Image Watermark"
+    },
+    {
+      "name": "imagegen_resolution_1k",
+      "value": "1K Standard"
+    },
+    {
+      "name": "imagegen_resolution_2k",
+      "value": "2K HD"
+    },
+    {
+      "name": "imagegen_resolution_4k",
+      "value": "4K Ultra HD"
+    },
+    {
+      "name": "imagegen_resolution_fixed_by_model",
+      "value": "%1$s (fixed by model)"
+    },
+    {
+      "name": "imagegen_section_connection",
+      "value": "Connection & model"
+    },
+    {
+      "name": "imagegen_status_saved",
+      "value": "Settings saved"
+    },
+    {
+      "name": "imagegen_status_saved_enabled",
+      "value": "Saved and enabled AI image generation"
+    },
+    {
+      "name": "imagegen_status_test_success",
+      "value": "Test succeeded (%1$d×%2$d)"
+    },
+    {
+      "name": "imagegen_test_preview_desc",
+      "value": "Test generation preview"
+    },
+    {
+      "name": "imagegen_test_preview_title",
+      "value": "Test succeeded, tap to view full image"
+    },
+    {
+      "name": "imagegen_test_saved_prompt",
+      "value": "Connectivity test · Orange cat wearing a blue scarf"
+    },
+    {
+      "name": "imagegen_toggle_api_key_visibility",
+      "value": "Toggle API key visibility"
+    },
+    {
+      "name": "pang_imagegen_xai_base_url",
+      "value": "xAI Base URL"
+    }
+  ]
+}

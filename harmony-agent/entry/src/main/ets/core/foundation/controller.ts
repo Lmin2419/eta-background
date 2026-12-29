@@ -1,11 +1,12 @@
 import { GlobalMatches,GlobalRow,SearchReturn,emptyMatches,matchingCreations,searchCommands,resolveSearchCommand } from '../pang/shell/globalSearch';
 import { CatalogResult,localArtifactCatalog } from '../eta/presentation/localArtifactCatalog';
 import { schedulePreset } from '../pang/tasks/schedulePresets';
+import type { SpeechBinding } from '../speech/boundSpeech';
 import type { ProbeResult } from '../speech/systemSpeechProbe';
 import { SpeechRefinement } from '../speech/speechRefinement';
 import { auxiliaryModels,auxiliarySettings } from '../pang/chat/conversationTitle';
 import { realtime } from '../speech/realtimeAsr';
-import { TtsEngine, TtsConnection, validTts } from '../speech/providerTts';
+import { SpeechRenderer, TtsConnection, validTts } from '../speech/providerTts';
 import { detailedUsage } from '../usage';
 import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, TRASH_RETENTION_MS } from '../pang/chat/conversationManagement';
 import { ChatFindSession,ChatFindView } from '../pang/chat/chatFind';
@@ -373,6 +374,16 @@ export class FoundationController {
       const sources=references.get(message.id);
       return message.kind==='assistant'&&sources?{...message,sources}:message;
     });
+    // Successes without local files and failed calls survive a restart in the
+    // regular turn journal. Avoid a second copy of prompts or service errors.
+    if(this.ports.images&&this.projectedSteps.value.size){
+      messages=messages.map(message=>{
+        if(message.kind!=='user'||!message.id.endsWith('-user'))return message;
+        const generated=this.projectedSteps!.value.get(message.id.slice(0,-5))
+          ?.filter(step=>step.toolName==='generate_image').map(step=>step.status);
+        return generated?.length?{...message,generated}:message;
+      });
+    }
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
     for(const key of this.messageCache.keys()) if(key!==id)this.messageCache.delete(key);
@@ -1072,6 +1083,26 @@ export class FoundationController {
     this.incoming=operation.then(()=>{},()=>{});
     return operation;
   }
+  async editGeneratedImage(imageId:string):Promise<boolean>{
+    return this.action(async()=>{
+      const {chats,attachments:shelf,images,drafts}=this.ports;
+      const owner=chats.selectedId,entry=images?.chatImage(owner,imageId);
+      const current=()=>!!entry&&owner===chats.selectedId&&this.navigation.screen==='chat'&&
+        !this.edits.has(owner)&&!this.localSelection.active()&&images?.chatImage(owner,imageId)?.turn===entry.turn&&
+        chats.get(owner)?.turns.some(t=>t.id===entry.turn&&!t.deletedUser);
+      if(!shelf?.receive||!entry||!current())throw Error('当前无法添加附件');
+      const keys=await shelf.receive(owner,[{uri:entry.uri,image:true}]);
+      const previous=this.pendingKeys(owner);
+      try{
+        if(!current()||keys.length!==1||!isChatImage(keys[0]))throw Error('当前无法添加附件');
+        const next=previous.concat(keys);checkAttachmentKeys(next);
+        drafts.setAttachments(owner,next);
+        try{await drafts.flush();}catch(e){drafts.setAttachments(owner,previous);throw e;}
+      }catch(e){
+        await this.discardUnused(owner,keys);throw e;
+      }
+    });
+  }
   async pickAttachment(kind:AttachmentKind):Promise<boolean>{
     return this.action(async()=>{
       const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
@@ -1126,7 +1157,9 @@ export class FoundationController {
     }
     if((patch.tts!==undefined||patch.synthesis===true)&&next.synthesis&&next.tts&&next.tts!=='system'){
       const store=this.ports.cloudSpeech;
-      if(!store||!validTts(next.tts,await store.effectiveTts(next.tts)))throw Error('speech credentials');
+      if(!store)throw Error('speech credentials');
+      if(next.tts==='bound')await store.boundSpeaker();
+      else if(!validTts(next.tts,await store.effectiveTts(next.tts)))throw Error('speech credentials');
     }
     await this.ports.voicePreferences.save(patch);
     this.changed();
@@ -1140,10 +1173,10 @@ export class FoundationController {
     const scope=this.speechScope();
     if(scope==='preview-SpeechRecognition')void this.voice.listen(scope,false,result,false,engine,preview,refine);
   }
-  previewSpeech(text:string,speed:number,engine:TtsEngine='system',preview?:TtsConnection):void{
+  previewSpeech(text:string,speed:number,engine:SpeechRenderer='system',preview?:TtsConnection,binding?:SpeechBinding):void{
     const scope=this.speechScope();
     const validSpeed=engine==='openai'?speed>=0.25&&speed<=4:speed>=0.5&&speed<=2;
-    if(scope==='preview-SpeechSynthesis'&&text.trim()&&text.length<=500&&validSpeed)void this.voice.read(scope,text,speed,undefined,engine,preview);
+    if(scope==='preview-SpeechSynthesis'&&text.trim()&&text.length<=500&&validSpeed)void this.voice.read(scope,text,speed,undefined,engine,preview,binding);
   }
   canReadReply():boolean{
     const prefs=this.ports.voicePreferences;

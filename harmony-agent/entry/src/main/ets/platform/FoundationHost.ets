@@ -121,7 +121,7 @@ export class FoundationHost {
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
     const attachments=new ChatAttachmentStore(context);
     const evidence=new TaskEvidence(new DatabaseDocumentStorage(db,'task_evidence'),new TaskEvidenceDevice(context),uuid);
-    const images=new ImageStudio(new DatabaseDocumentStorage(db,'pang_image_studio'),new AssetSecretStorage(),new ImageStudioPort(context),uuid);
+    const images=new ImageStudio(new DatabaseDocumentStorage(db,'pang_image_studio'),new AssetSecretStorage(),new ImageStudioPort(context),uuid,profiles);
     const alarms=new ScheduledReminder(context);
     const reminders=new PersonalReminders(alarms);
     const approveFor=async(id:string,label:string,args:Object):Promise<boolean>=>{
@@ -202,8 +202,8 @@ export class FoundationHost {
           host.setVisibleCheck(()=>this.controller.browserAvailable(id));
           const available=():boolean=>host.ready()&&host.owner===id&&this.controller.browserAvailable(id);
           const companion=chatBrowser(host.tools,available,approve);
-          extra.push(companion);
-          extra.push(chatBrowserActions(host.tools,companion,available,approve,():string=>host.controller.getUrl()));
+          extra.push(host.receipts.observe(companion,available));
+          extra.push(host.receipts.observe(chatBrowserActions(host.tools,companion,available,approve,():string=>host.controller.getUrl()),available));
           render=panelRenderer({
             available:available,currentUrl:():string=>host.controller.getUrl(),
             approve:(url:string):Promise<boolean>=>approve('读取本次聊天已打开网页的动态正文',{url:url}),

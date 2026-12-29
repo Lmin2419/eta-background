@@ -329,7 +329,7 @@ export struct ChatMessageItem {
           transition:TransitionEffect.opacity(0).animation({duration:PangMotion.Micro,curve:Curve.EaseOut}),
           onDisappear:()=>this.finishMenu(),onWillAppear:()=>{this.captureSelectionMenu();EtaHaptics.perform(EtaHaptic.LongPress);}})
       }.width('100%').justifyContent(FlexAlign.End)
-      if(this.controller?.ports.images){GeneratedStrip({controller:this.controller,messageId:this.message.id})}
+      if(this.controller?.ports.images){GeneratedStrip({controller:this.controller,messageId:this.message.id,statuses:(this.message as UserMessageUi).generated||[]})}
     }else if(this.message.kind==='assistant'){
       Column(){
         if(this.replyPage?.prefix){

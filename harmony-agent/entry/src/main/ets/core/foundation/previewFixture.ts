@@ -33,6 +33,7 @@ import { FoundationController } from './controller';
 import { ModelPresetRepository } from '../pang/model/modelPresets';
 import { PangLocalRoleRepository } from '../role/localRoleLibrary';
 import { previewSystemCall } from './previewSystemTools';
+import { BROWSER_TOOLS } from '../browser';
 import { WEB_TOOLS } from '../webTools';
 import { HttpTransport } from '../model';
 import { array, object } from '../eta/protocol/providerTypes';
@@ -167,6 +168,12 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
             return;
           }
           if(systemCall){chunk(systemCall);return;}
+          if(payload==='receipts-49'){
+            const calls=['browser_read','browser_input'].map((name,index)=>({index,id:'browser-49-'+index,type:'function',
+              function:{name,arguments:'{}'}}));
+            chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:calls},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
+            return;
+          }
         }
         const sourcesQuery=last?.role==='user'?(typeof last.content==='string'?last.content:object(array(last.content)[0])?.text):'';
         if(sourcesQuery==='sources-49'||sourcesQuery==='many-sources-49'){
@@ -304,7 +311,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     userSkills:new UserSkills(memory(),services.pickSkill??(async()=>null)),
     taskScreen:new TaskScreen(memory(),async()=>{}),
     savedTasks:new SavedTasks(memory(),()=> 'saved-'+ ++counter),
-    images:previewImageStudio(),storageCleanup:previewCleanup(),
+    images:previewImageStudio(profiles),storageCleanup:previewCleanup(),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples,
       notificationsEnabled:()=>scheduleNotifications,openNotifications:async()=>{scheduleNotifications=true;}}),
     workspace:new WorkspaceFiles({
@@ -322,9 +329,12 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       name:'Nova',creator:'Field Notes',description:'Your guide through the night sky.',first_mes:'Welcome aboard.',
       personality:'{{unknown}}',scenario:'<p>At the observatory</p>',extensions:{scripts:['unsupported'],regex:true},
       alternate_greetings:['Look up!'],tags:['Astronomy']}}),
-    chatTools:()=>combineChatTools([planTools(),{definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
+    chatTools:(id:string)=>combineChatTools([planTools(),{definitions:[...(controller.browserAvailable(id)&&!toolSettings.disabledTools().includes('browser_use')?BROWSER_TOOLS:[]),...WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search'))],device:{
       invalidate(){},
       execute:async(_name,_args,control)=>{
+        if(_name==='browser_input'||_name==='browser_read'){
+          control.check();return {ok:true,message:'Fixture task completed'};
+        }
         await new Promise(resolve=>setTimeout(resolve,2200));
         control.check();
         if(_args.query==='many-sources-49')return {ok:true,data:{results:Array.from({length:16},(_,i)=>({

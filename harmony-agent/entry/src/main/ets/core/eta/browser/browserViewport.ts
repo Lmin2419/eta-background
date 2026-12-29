@@ -1,0 +1,18 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/browser/BrowserAddressBar.kt,
+// agent/browser/BrowserWebViewController.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+export interface DesktopViewport {width:number;height:number;scale:number;}
+
+// The Android desktop canvas is 1280 x 800 and grows downwards up to 1600
+// logical pixels on tall phones. Scale the complete page, including touch
+// coordinates, rather than changing only the address bar icon.
+export function desktopViewport(width:number,height:number):DesktopViewport {
+  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return {width:1280,height:800,scale:1};
+  const logical=Math.min(1600,Math.max(800,Math.floor(1280*height/width/2)*2));
+  return {width:1280,height:logical,scale:Math.min(width/1280,height/logical)};
+}
+export function browserAgentForMode(original:string,desktop:boolean):string {
+  // Keep ArkWeb and its actual platform and version. Only the mobile hint changes.
+  if(!original.trim()||/[\r\n\0]/.test(original))throw Error('BROWSER_ENGINE_UNAVAILABLE');
+  return desktop?original.replace(/\bMobile\b/gi,'').replace(/ +/g,' ').trim():original;
+}

@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "browser_stage_dismiss",
+      "value": "隱藏瀏覽器預覽"
+    },
+    {
+      "name": "browser_stage_fullscreen",
+      "value": "全螢幕開啟瀏覽器"
+    }
+  ]
+}

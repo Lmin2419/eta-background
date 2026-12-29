@@ -26,7 +26,7 @@ LINE_PAGES = {
     "chat": ("pages/PangContextRingPreview", "pages/PangThinkingPreview", "pages/PangCodeViewportPreview", "pages/PangPartialResponsePreview", "pages/PangMarkdownLinkPreview", "pages/PangMathOperatorPreview", "pages/PangCompactionSettingsInAppPreview", "pages/PangChatRecoveryPreview", "pages/PangSelectionCopyPreview", "pages/PangSelectionFailurePreview", "pages/PangSecureProfilePreview"),
     "model": ("pages/PangModelPickerProductPreview", "pages/PangModelPickerPreview", "pages/PangModelProviderPreview", "pages/PangModelPresetPreview", "pages/PangUsageCommonPreview", "pages/PangUsagePreview", "pages/PangModelCatalogPreview", "pages/PangModelContextPreview"),
     "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview", "pages/PangUsageGallery49", "pages/PangArtifactGallery49"),
-    "media": ("pages/PangSelectedPngPreview", "pages/PangSpeechRecoveryPreview"),
+    "media": ("pages/PangSelectedPngPreview", "pages/PangSpeechRecoveryPreview", "pages/PangBoundSpeechPreview", "pages/PangGeneratedPreview"),
     "tasks": ("pages/PangPersonalRemindersPreview",),
     "tools": ("pages/PangMcpSavedPreview","pages/PangSkillsGallery49"),
     "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview", "pages/PangDesktopLinkedPreview"),

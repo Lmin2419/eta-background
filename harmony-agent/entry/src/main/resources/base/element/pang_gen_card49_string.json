@@ -1,0 +1,88 @@
+{
+  "string": [
+    {
+      "name": "imagegen_card_action_edit",
+      "value": "改图"
+    },
+    {
+      "name": "imagegen_card_action_share",
+      "value": "分享"
+    },
+    {
+      "name": "imagegen_card_completed",
+      "value": "图片生成完成"
+    },
+    {
+      "name": "imagegen_card_edit_loaded_hint",
+      "value": "已载入输入框，可直接描述修改要求"
+    },
+    {
+      "name": "imagegen_card_editing",
+      "value": "正在编辑图片"
+    },
+    {
+      "name": "imagegen_card_editing_multiple",
+      "value": "正在编辑图片（%1$d 张）"
+    },
+    {
+      "name": "imagegen_card_elapsed_seconds",
+      "value": "已用时 %1$ds"
+    },
+    {
+      "name": "imagegen_card_failed",
+      "value": "图片生成失败"
+    },
+    {
+      "name": "imagegen_card_generating",
+      "value": "正在绘制图片"
+    },
+    {
+      "name": "imagegen_card_generating_multiple",
+      "value": "正在绘制图片（%1$d 张）"
+    },
+    {
+      "name": "imagegen_card_image_missing",
+      "value": "本地图片已被清理"
+    },
+    {
+      "name": "imagegen_card_please_wait",
+      "value": "请稍候…"
+    },
+    {
+      "name": "imagegen_card_save_all",
+      "value": "全部保存"
+    },
+    {
+      "name": "imagegen_card_save_failed",
+      "value": "保存失败，请重试"
+    },
+    {
+      "name": "imagegen_card_saved_multiple",
+      "value": "已保存 %1$d 张图片到相册"
+    },
+    {
+      "name": "imagegen_card_saved_single",
+      "value": "已保存到相册"
+    },
+    {
+      "name": "imagegen_card_saving",
+      "value": "保存中"
+    },
+    {
+      "name": "imagegen_card_share_failed",
+      "value": "分享失败"
+    },
+    {
+      "name": "imagegen_gallery_delete_failed",
+      "value": "删除失败，请重试"
+    },
+    {
+      "name": "imagegen_gallery_deleted",
+      "value": "已删除"
+    },
+    {
+      "name": "imagegen_generated_image_desc",
+      "value": "AI 生成的图片"
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+import { BoundChoice,SpeechBinding,speechChoices,sameBinding,copyBinding } from '../../../core/speech/boundSpeech';
+import { settingText } from '../shell/SettingText';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { SpeechSystemProbe } from './SpeechSystemProbe';
 import { SpeechModelField,speechPresets } from './SpeechModelFields';
@@ -10,7 +12,7 @@ import { SpeechCredentialWarning } from './SpeechCredentialWarning';
 import { FoundationController } from '../../../core/foundation/controller';
 import { SpeechEngine, CloudAccount, cloudReady } from '../../../core/speech/cloudSpeech';
 import { AsrConnections, AsrConnection, isProviderEngine, asrDefaults, speechRoot, changeConnection, connectionFor } from '../../../core/speech/providerAsr';
-import { TtsConnection, TtsConnections, TtsEngine, ttsDefaults, ttsSpeed, ttsStyle, validTts, changeTts, ttsRoot, ttsModel } from '../../../core/speech/providerTts';
+import { TtsConnection, TtsConnections, SpeechRenderer, TtsEngine, ttsDefaults, ttsSpeed, ttsStyle, validTts, changeTts, ttsRoot, ttsModel } from '../../../core/speech/providerTts';
 import { voiceGroup, reconcileVoice } from '../../../core/speech/voiceCatalog';
 import { SpeechVoiceFields,voiceNote } from './SpeechVoiceFields';
 import { SpeechAccountVoiceSheet } from './SpeechAccountVoiceSheet';
@@ -21,7 +23,7 @@ import { VoiceState, emptyVoice } from '../../../core/speech/voiceSession';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaArrowPreference,EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
 import { EtaSwitchPreference, EtaRadioButtonPreference } from '../../eta/components/EtaSelectionPreferences';
-import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
+import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon,EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 
@@ -43,7 +45,10 @@ export struct SpeechSettingsScreen {
   @State private accountLoaded:boolean=false;
   @State private connections:AsrConnections=asrDefaults();
   @State private hasDeepKey:boolean=false;
-  private engines:SpeechEngine[]=['system','qwenRealtime','flash','file','doubao','mimo','deepseek','openai'];
+  @State private inputBinding:SpeechBinding|undefined=undefined;
+  @State private outputBinding:SpeechBinding|undefined=undefined;
+  @State private boundOutput:boolean=false;
+  private engines:SpeechEngine[]=['system','bound','qwenRealtime','flash','file','doubao','mimo','deepseek','openai'];
   @State private lost:boolean=false;
   private credentialFailure:SpeechCredentialsLost|undefined=undefined;
   private disposed:boolean=false;
@@ -54,7 +59,7 @@ export struct SpeechSettingsScreen {
   @State private editingVoice:boolean=false;
   @State private customSpeaker:boolean=false;
   @State private advancedSpeaker:boolean=false;
-  private speakers:TtsEngine[]=['system','qwen','doubao','gemini','minimax','mimo','deepseek','openai'];
+  private speakers:SpeechRenderer[]=['system','bound','qwen','doubao','gemini','minimax','mimo','deepseek','openai'];
   @State private speed:number=1;
   private speeds:number[]=speechSpeedChoices(1);
   private speedItems:EtaDropdownItem[]=[];
@@ -68,13 +73,14 @@ export struct SpeechSettingsScreen {
     this.recognition=pref.recognition;this.refine=pref.refineTranscript===true;
     this.engine=pref.engine;this.disposed=false;
     if(this.route!=='SpeechSettings'&&this.controller?.ports.cloudSpeech)void this.loadAccount();
-    this.speaker=pref.tts||'system';
+    this.boundOutput=pref.tts==='bound';
+    this.speaker=pref.tts==='bound'?'system':pref.tts||'system';
     this.synthesis=pref.synthesis;
     this.speed=pref.speed;
     this.speeds=speechSpeedChoices(pref.speed);
     this.speedItems=this.speeds.map((speed:number):EtaDropdownItem=>
       new EtaDropdownItem(String(speed),speechSpeedLabel(speed)));
-    try{this.sample=this.getUIContext().getHostContext()?.resourceManager.getStringSync($r('app.string.speech_preview_default_text').id)||'';}catch(_){}
+    this.sample=settingText(this.getUIContext(),'speech_preview_default_text');
   }
   aboutToDisappear():void{this.disposed=true;this.change++;this.keyText='';this.doubaoAsr=doubaoDefaults();this.connections=asrDefaults();this.tts=ttsDefaults();}
   private async loadAccount():Promise<void>{
@@ -85,6 +91,7 @@ export struct SpeechSettingsScreen {
       this.qwenAsr=saved.qwenAsr||qwenDefaults();
       this.doubaoAsr=saved.doubaoAsr||doubaoDefaults();
       this.silenceMs=saved.silenceMs??2000;
+      this.inputBinding=saved.asrBinding;this.outputBinding=saved.ttsBinding;
       this.connections=saved.asr||asrDefaults();this.tts=saved.tts||ttsDefaults();
       this.hasDeepKey=!!this.controller?.ports.profiles.document.profiles.some(profile=>profile.isBuiltIn===true&&
         profile.id==='builtin-deepseek'&&profile.hasApiKey===true&&/^https:\/\/api\.deepseek\.com(\/|$)/i.test(speechRoot(profile.baseUrl)));
@@ -101,6 +108,7 @@ export struct SpeechSettingsScreen {
     this.change++;this.feedback=0;this.result='';this.controller?.voice.stop();
   }
   private label(engine:SpeechEngine):Resource{
+    if(engine==='bound')return $r('app.string.speech_bound_source');
     if(engine==='qwenRealtime')return $r('app.string.speech_asr_qwen_realtime');
     if(engine==='doubao')return $r('app.string.speech_asr_doubao');
     if(engine==='mimo')return $r('app.string.speech_asr_mimo');
@@ -112,6 +120,16 @@ export struct SpeechSettingsScreen {
     const token=this.change;
     const saved=await this.controller?.ports.cloudSpeech?.read();
     if(!saved||this.disposed||token!==this.change||!this.accountLoaded)return undefined;
+    if(this.engine==='bound'){
+      if(!this.inputBinding){this.feedback=-9;return undefined;}
+      saved.asrBinding=copyBinding(this.inputBinding);
+      try{
+        const bound=await this.controller?.ports.cloudSpeech?.boundInput(saved);
+        if(this.disposed||token!==this.change)return undefined;
+        if(bound)return saved;
+      }catch(_){this.controller?.log('storage','speech.asr.binding');}
+      this.feedback=-9;return undefined;
+    }
     if(isProviderEngine(this.engine)){
       const connection=this.connection();
       if(!speechRoot(connection.baseUrl)){this.feedback=-4;return undefined;}
@@ -148,7 +166,9 @@ export struct SpeechSettingsScreen {
         if(this.recognition&&this.engine!=='system'){
           const account=await this.account();
           if(!account)return;
-          if(isProviderEngine(this.engine)){
+          if(this.engine==='bound'){
+            await this.controller.ports.cloudSpeech?.save({asrBinding:account.asrBinding});
+          }else if(isProviderEngine(this.engine)){
             const separate=changeConnection(account.asr,this.engine,this.connection());
             await this.controller.ports.cloudSpeech?.save({asr:separate});
           }else if(this.engine==='doubao'){
@@ -160,14 +180,17 @@ export struct SpeechSettingsScreen {
       }
       else{
         this.controller.voice.stop();
-        if(this.synthesis&&this.speaker!=='system'){
+        if(this.synthesis&&this.boundOutput){
+          if(!await this.validateBoundOutput())return;
+          await this.controller.ports.cloudSpeech?.save({ttsBinding:this.outputBinding});
+        }else if(this.synthesis&&this.speaker!=='system'){
           const config=await this.validatedSpeaker();
           const store=this.controller.ports.cloudSpeech;
           if(!config||!store)return;
           const saved=await store.read();
           await store.save({tts:changeTts(saved.tts,this.speaker,config)});
         }
-        await this.controller.saveVoiceSettings({synthesis:this.synthesis,tts:this.speaker,speed:this.speed});
+        await this.controller.saveVoiceSettings({synthesis:this.synthesis,tts:this.boundOutput?'bound':this.speaker,speed:this.speed});
       }
       this.feedback=1;
     }catch(_){this.controller?.log('storage','speech.settings.save',this.route);this.feedback=-1;}
@@ -194,6 +217,9 @@ export struct SpeechSettingsScreen {
         if(!account||this.disposed||this.saving)return;
       }
       this.controller?.previewRecognition((text:string)=>{this.result=text;},this.engine,account,this.refine);
+    }
+    else if(this.boundOutput){
+      if(await this.validateBoundOutput())this.controller?.previewSpeech(this.sample,1,'bound',undefined,this.outputBinding);
     }
     else if(this.speaker==='system')this.controller?.previewSpeech(this.sample,this.speed);
     else{
@@ -416,6 +442,50 @@ export struct SpeechSettingsScreen {
     return sentenceSilenceValues.map((ms:number):EtaDropdownItem=>new EtaDropdownItem(String(ms),ms===0?
       $r('app.string.speech_auto_send_off'):$r('app.string.speech_auto_send_seconds',String(ms/1000))));
   }
+  private choices(output:boolean):BoundChoice[]{
+    const profiles=this.controller?.ports.profiles.document.profiles;
+    return profiles?speechChoices(profiles,output):[];
+  }
+  private bindingIndex(output:boolean):number{
+    const selected=output?this.outputBinding:this.inputBinding;
+    return 1+this.choices(output).findIndex((item:BoundChoice)=>sameBinding(selected,item.binding));
+  }
+  private bindingItems(output:boolean):EtaDropdownItem[]{
+    const selected=output?this.outputBinding:this.inputBinding;
+    const items:EtaDropdownItem[]=[new EtaDropdownItem('none',selected&&this.bindingIndex(output)===0?
+      $r('app.string.speech_bound_unavailable'):$r('app.string.speech_bound_choose'))];
+    const choices=this.choices(output);
+    for(let i=0;i<choices.length;i++)items.push(new EtaDropdownItem(String(i),choices[i].label));
+    return items;
+  }
+  private selectBinding(index:number,output:boolean):void{
+    const item=this.choices(output)[index-1],binding=item?copyBinding(item.binding):undefined;
+    this.modified();
+    if(output)this.outputBinding=binding;else this.inputBinding=binding;
+  }
+  private async validateBoundOutput():Promise<boolean>{
+    const token=this.change;
+    try{
+      if(this.outputBinding&&this.accountLoaded&&await this.controller?.ports.cloudSpeech?.boundSpeaker(this.outputBinding))
+        return !this.disposed&&token===this.change;
+    }catch(_){this.controller?.log('storage','speech.tts.binding');}
+    this.feedback=-9;return false;
+  }
+  @Builder private bindingSelector(output:boolean){
+    EtaOverlayDropdownPreference({controlId:output?'speech-bound-output':'speech-bound-input',
+      title:$r('app.string.speech_bound_source'),singleLineValue:true,items:this.bindingItems(output),selectedIndex:this.bindingIndex(output),
+      isEnabled:this.choices(output).length>0,onSelectedIndexChange:(index:number)=>this.selectBinding(index,output)})
+  }
+  @Builder private boundFields(output:boolean){
+    if(this.lost){
+      SpeechCredentialWarning({controller:this.controller,failure:this.credentialFailure,retry:()=>this.loadAccount()})
+    }else if(this.accountLoaded){
+      if(!output){this.note($r('app.string.speech_bound_hint'),S.Dp10)}
+      EtaPreferenceGroup({content:()=>{this.bindingSelector(output);}})
+      if(this.choices(output).length===0){this.note($r('app.string.speech_bound_empty'))}
+      else if(output){this.note($r('app.string.speech_bound_hint'),S.Dp10)}
+    }
+  }
   @Builder private resultSettings(){
     Column(){
       if(realtime(this.engine)){
@@ -438,7 +508,7 @@ export struct SpeechSettingsScreen {
   @Builder private asrService(){
     Column(){
       this.engineChoice()
-      if(this.accountLoaded&&this.engine!=='system'&&!isProviderEngine(this.engine)){this.asrModelFields()}
+      if(this.accountLoaded&&this.engine!=='system'&&this.engine!=='bound'&&!isProviderEngine(this.engine)){this.asrModelFields()}
     }.width('100%')
   }
   @Builder private cloudSettings(){
@@ -447,12 +517,11 @@ export struct SpeechSettingsScreen {
       this.note($r('app.string.speech_asr_note_system'),S.Dp10)
       EtaPreferenceGroup({content:()=>{this.systemRecognition();}})
       this.note(this.voice.available?$r('app.string.speech_system_only_on_device'):$r('app.string.speech_system_none'))
-    }else{
+    }else if(this.engine==='bound'){this.boundFields(false)}else{
       this.note(this.asrNote())
       if(this.lost){
-      SpeechCredentialWarning({controller:this.controller,failure:this.credentialFailure,retry:()=>this.loadAccount()})
-    }
-      else if(this.accountLoaded){
+        SpeechCredentialWarning({controller:this.controller,failure:this.credentialFailure,retry:()=>this.loadAccount()})
+      }else if(this.accountLoaded){
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_connection')})
         if(isProviderEngine(this.engine)){
           EtaPreferenceGroup({content:()=>{this.providerFields();}})
@@ -466,7 +535,7 @@ export struct SpeechSettingsScreen {
     EtaPreferenceGroupTitle({title:$r('app.string.speech_group_result')})
     EtaPreferenceGroup({content:()=>{this.resultSettings();}})
     if(realtime(this.engine)){this.note($r('app.string.speech_auto_send_note'))}
-    if(this.engine==='system'){
+    if(this.engine==='system'||this.engine==='bound'){
       EtaPreferenceGroupTitle({title:$r('app.string.speech_test_recognition')})
       EtaPreferenceGroup({content:()=>{this.systemTest();}})
       this.note($r('app.string.speech_test_note'))
@@ -476,18 +545,19 @@ export struct SpeechSettingsScreen {
     }else{this.note($r('app.string.microphone_reason'))}
   }
   @Builder private systemTest(){
-    if(this.canTest()){
-      EtaPreferenceRow({controlId:'speech-test',title:this.testLabel(),onAction:()=>{void this.test();}})
+    if(this.canTest()||this.engine==='bound'){
+      EtaPreferenceRow({controlId:'speech-test',isEnabled:this.canTest()&&this.accountLoaded,title:this.testLabel(),onAction:()=>{void this.test();}})
     }else{
       EtaPreferenceRow({controlId:'speech-test-unavailable',title:$r('app.string.speech_test_recognition'),isEnabled:false,
         summary:$r('app.string.voice_speech_no_service')})
     }
   }
   private canTest():boolean{
-    return (this.route==='SpeechRecognition'?this.engine:this.speaker)!=='system'?this.voice.cloudAvailable:this.voice.available;
+    return (this.route==='SpeechRecognition'?this.engine:this.boundOutput?'bound':this.speaker)!=='system'?this.voice.cloudAvailable:this.voice.available;
   }
   private saveFeedback():Resource{
     if(this.feedback===1)return $r('app.string.speech_saved');
+    if(this.feedback===-9)return $r('app.string.speech_bound_unavailable');
     if(this.feedback===-2)return $r('app.string.voice_i18n_config_required_field','API Key');
     if(this.feedback===-4)return $r('app.string.voice_i18n_config_base_url_invalid');
     if(this.feedback===-6)return $r('app.string.voice_i18n_config_required_field',$r('app.string.voice_i18n_field_tts_model'));
@@ -497,7 +567,8 @@ export struct SpeechSettingsScreen {
     if(this.feedback===-3)return $r('app.string.speech_oss_configure');
     return $r('app.string.speech_save_retry');
   }
-  private ttsLabel(engine:TtsEngine):Resource{
+  private ttsLabel(engine:SpeechRenderer):Resource{
+    if(engine==='bound')return $r('app.string.speech_bound_source');
     if(engine==='qwen')return $r('app.string.speech_tts_qwen');
     if(engine==='doubao')return $r('app.string.speech_tts_doubao');
     if(engine==='mimo')return $r('app.string.speech_tts_mimo');
@@ -549,23 +620,25 @@ export struct SpeechSettingsScreen {
     this.modified();
     this.advancedSpeaker=false;this.editingVoice=false;this.customSpeaker=false;
     this.synthesis=index>0;
-    this.speaker=index>0?this.speakers[index-1]:'system';
+    const next=index>0?this.speakers[index-1]:'system';
+    this.boundOutput=next==='bound';
+    this.speaker=next==='bound'?'system':next;
   }
   private speakerItems():EtaDropdownItem[]{
-    const options=this.speakers.map((engine:TtsEngine):EtaDropdownItem=>new EtaDropdownItem(engine,this.ttsLabel(engine)));
+    const options=this.speakers.map((engine:SpeechRenderer):EtaDropdownItem=>new EtaDropdownItem(engine,this.ttsLabel(engine)));
     options.unshift(new EtaDropdownItem('off',$r('app.string.speech_tts_none')));
     return options;
   }
   @Builder private synthesisService(){
     Column(){
       EtaOverlayDropdownPreference({controlId:'speech-tts-engine',title:$r('app.string.speech_tts_service'),
-        items:this.speakerItems(),selectedIndex:this.synthesis?this.speakers.indexOf(this.speaker)+1:0,
+        items:this.speakerItems(),selectedIndex:this.synthesis?this.speakers.indexOf(this.boundOutput?'bound':this.speaker)+1:0,
         onSelectedIndexChange:(index:number)=>{this.chooseSpeaker(index);}})
       // Keep Harmony's local on/off shortcut beside the Android service menu.
-      if(this.synthesis&&this.speaker==='system'){
+      if(this.synthesis&&!this.boundOutput&&this.speaker==='system'){
         EtaRadioButtonPreference({title:$r('app.string.speech_tts_none'),selected:false,
           onAction:()=>{this.chooseSpeaker(0);}})
-      }else{
+      }else if(!this.boundOutput){
         EtaRadioButtonPreference({title:$r('app.string.speech_asr_system'),selected:false,
           onAction:()=>{this.chooseSpeaker(1);}})
       }
@@ -709,9 +782,36 @@ export struct SpeechSettingsScreen {
         .id('speech-voice-note').padding({left:S.Dp32,right:S.Dp32,top:S.Dp8,bottom:S.Dp8})
     }
   }
+  private changeSample(text:string):void{
+    if(this.voice.phase==='playing'||this.voice.phase==='paused'||this.voice.phase==='preparing')this.controller?.voice.stop();
+    this.modified();this.sample=text;
+  }
+  @Builder private boundSample(){
+    Column(){
+      Row(){
+        Column(){
+          Text($r('app.string.speech_preview_text')).fontSize(F.Body2).lineHeight(T.FootnoteLineHeight+'fp')
+            .width('100%').fontColor($r('app.color.pang_text_secondary'))
+          TextArea({text:this.sample,placeholder:$r('app.string.speech_preview_text')}).id('speech-sample')
+            .accessibilityText($r('app.string.speech_preview_text')).maxLength(500).minLines(3).maxLines(5)
+            .fontSize(T.Body).lineHeight(T.BodyLineHeight+'fp').padding(0).backgroundColor(Color.Transparent)
+            .fontColor($r('app.color.pang_text_primary')).onChange((text:string)=>{this.changeSample(text);})
+        }.layoutWeight(1)
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.ic_rounded_close')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_secondary'))
+        }.width(S.Dp48).height(S.Dp48).padding(0).backgroundColor(Color.Transparent)
+          .enabled(!!this.sample).id('speech-sample-clear').accessibilityText($r('app.string.tool_clear_text'))
+          .onClick(()=>this.changeSample(''))
+      }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp16,bottom:S.Dp16}).constraintSize({minHeight:140})
+      EtaPreferenceDivider({hasLeading:false})
+      EtaPreferenceRow({controlId:'speech-test',title:this.testLabel(),isEnabled:this.canTest()&&!!this.sample.trim(),
+        summary:this.voice.phase==='error'?this.voice.text:this.voice.phase==='preparing'?$r('app.string.speech_preview_loading'):'',
+        onAction:()=>{void this.test();}})
+    }.width('100%')
+  }
   @Builder private sampleFields(){
     Column(){
-      if(this.speaker==='system'){
+      if(!this.boundOutput&&this.speaker==='system'){
         EtaOverlayDropdownPreference({controlId:'speech-speed',title:$r('app.string.speech_speed'),
           items:this.speedItems,selectedIndex:this.speeds.indexOf(this.speed),
           onSelectedIndexChange:(i:number)=>{
@@ -724,7 +824,7 @@ export struct SpeechSettingsScreen {
         TextArea({text:this.sample,placeholder:$r('app.string.speech_preview_text')}).id('speech-sample')
           .accessibilityText($r('app.string.speech_preview_text')).maxLength(500).minLines(2).maxLines(5)
           .margin({left:S.Dp16,right:S.Dp16,top:S.Dp16,bottom:S.Dp16})
-          .onChange((text:string)=>{this.modified();this.sample=text;})
+          .onChange((text:string)=>{this.changeSample(text);})
       }
     }.width('100%')
   }
@@ -750,27 +850,34 @@ export struct SpeechSettingsScreen {
           EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
           EtaPreferenceGroup({content:()=>{this.synthesisService();}})
           if(this.synthesis){
-            if(this.speaker!=='system'){this.cloudSpeaker()}
-            if(this.canTest()&&this.speaker!=='system'){EtaPreferenceGroupTitle({title:$r('app.string.speech_preview_voice')})}
-            if(this.speaker==='system'||this.canTest()){EtaPreferenceGroup({content:()=>{this.sampleFields();}})}
+            if(this.boundOutput){
+              this.boundFields(true)
+              EtaPreferenceGroupTitle({title:$r('app.string.speech_preview_voice')})
+              EtaPreferenceGroup({content:()=>{this.boundSample();}})
+              this.note($r('app.string.speech_preview_note'))
+            }else{
+              if(this.speaker!=='system'){this.cloudSpeaker()}
+              if(this.canTest()&&this.speaker!=='system'){EtaPreferenceGroupTitle({title:$r('app.string.speech_preview_voice')})}
+              if(this.speaker==='system'||this.canTest()){EtaPreferenceGroup({content:()=>{this.sampleFields();}})}
+            }
           }
         }
-        if(this.route==='SpeechRecognition'?this.recognition:this.synthesis){
+        if(this.route==='SpeechRecognition'?this.recognition:this.synthesis&&!this.boundOutput){
           if(this.canTest()){
             if(this.route==='SpeechSynthesis'&&this.voice.phase==='preparing'){this.note($r('app.string.speech_preview_loading'))}
             if(this.voice.phase==='error'){this.note(this.voice.text||$r('app.string.voice_no_speech'))}
             else if(this.result||this.voice.text){this.note($r('app.string.speech_test_result',this.result||this.voice.text))}
             if(this.route==='SpeechSynthesis'){this.note($r('app.string.speech_preview_note'))}
-            if(this.route!=='SpeechRecognition'||this.engine!=='system'){
+            if(this.route!=='SpeechRecognition'||this.engine!=='system'&&this.engine!=='bound'){
               EtaTextButton({text:this.testLabel(),controlId:'speech-test',isEnabled:this.route==='SpeechRecognition'?this.accountLoaded:!!this.sample.trim(),
                 onAction:()=>{void this.test();}}).padding(S.Dp12)
             }
-          }else if(this.route!=='SpeechRecognition'||this.engine!=='system'){
+          }else if(this.route!=='SpeechRecognition'||this.engine!=='system'&&this.engine!=='bound'){
             this.note(this.route==='SpeechRecognition'?$r('app.string.voice_speech_no_service'):$r('app.string.pang_speech_synthesis_unavailable'))
           }
         }
         EtaTextButton({text:$r('app.string.speech_save'),controlId:'speech-save',primary:true,
-          isEnabled:!this.saving&&(this.accountLoaded||(this.route==='SpeechRecognition'?(!this.recognition||this.engine==='system'):(!this.synthesis||this.speaker==='system'))),onAction:()=>{void this.save();}}).padding(S.Dp12)
+          isEnabled:!this.saving&&(this.accountLoaded||(this.route==='SpeechRecognition'?(!this.recognition||this.engine==='system'):(!this.synthesis||!this.boundOutput&&this.speaker==='system'))),onAction:()=>{void this.save();}}).padding(S.Dp12)
         // Put the result below the action so the form and save target do
         // not move when a field is missing or a write has to be retried.
         Text(this.feedback===0?' ':this.saveFeedback()).id('speech-save-feedback')
@@ -785,7 +892,7 @@ export struct SpeechSettingsScreen {
   build(){
     MiuixScaffoldPage({title:this.route==='SpeechRecognition'?$r('app.string.speech_recognition_title'):
       this.route==='SpeechSynthesis'?$r('app.string.speech_synthesis_title'):$r('app.string.speech_settings_title'),
-      tightTitle:this.route==='SpeechRecognition',tightTitleBottom:6,chevronBack:true,
+      tightTitle:this.route==='SpeechRecognition'||this.route==='SpeechSynthesis',tightTitleBottom:6,chevronBack:true,
       content:()=>{this.content();},onBack:()=>{this.controller?.back();}})
   }
 }

@@ -1,6 +1,8 @@
 // Ported from agent/imagegen/{ImageGenRuntimeConfig,ImageGenClients,ImageGenToolCatalog}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { ProfileStorage,SecretStorage } from '../../profiles';
+import { ImageLink,ImageOptions,STANDALONE,CAT_PROMPT,effectiveSize,imageLink,imageRoot,vertexImageUrl } from './imageOptions';
+import { safeHeaders } from '../../modelMetadata';
+import { ModelProfile,ProfileRepository,ProfileStorage,SecretStorage } from '../../profiles';
 import { RunControl } from '../../types';
 import { field,tool } from '../../model';
 import { ChatTools } from '../../foundation/chatTools';
@@ -51,13 +53,16 @@ export const IMAGE_PRESETS:ImagePreset[]=[
 ];
 export const RATIOS=['auto','1:1','16:9','9:16','4:3','3:4','3:2','2:3'];
 export const RESOLUTIONS=['1K','2K','4K'];
-export interface ImageConfig {backend:Backend;baseUrl:string;model:string;enabled:boolean;ratio:string;resolution:string;}
-export interface ImageDraft extends ImageConfig {key:string;hasKey:boolean;}
-export interface ImageEntry {id:string;at:number;prompt:string;model:string;owner:string;turn:string;width:number;height:number;uri:string;}
-export interface StudioState {loaded:boolean;busy:boolean;error:string;settings:ImageDraft;gallery:ImageEntry[];}
+export interface ImageConfig extends ImageOptions {backend:Backend;baseUrl:string;model:string;enabled:boolean;ratio:string;resolution:string;}
+export interface ImageDraft extends ImageConfig {key:string;hasKey:boolean;clearKey?:boolean;}
+export interface ImageProgress {
+  owner:string;turn:string;startedAt:number;editing:boolean;count:number;ratio:string;prompt:string;
+}
+export interface ImageEntry {batch?:string;bytes?:number;backend?:Backend;id:string;at:number;prompt:string;model:string;owner:string;turn:string;width:number;height:number;uri:string;}
+export interface StudioState {pendingDeletion?:string[];loaded:boolean;busy:boolean;error:string;settings:ImageDraft;gallery:ImageEntry[];}
 export function preset(index:number):ImageDraft{
   const item=IMAGE_PRESETS[index]||IMAGE_PRESETS[0];
-  return {backend:item.backend,baseUrl:item.baseUrl,model:item.model,ratio:'auto',resolution:item.backend==='doubao'?'2K':'1K',enabled:false,key:'',hasKey:false};
+  return {backend:item.backend,baseUrl:item.baseUrl,model:item.model,ratio:'auto',resolution:item.backend==='doubao'?'2K':'1K',enabled:false,key:'',hasKey:false,linkedProviderId:item.backend==='doubao'?STANDALONE:'',vertexLocation:'global',promptExtend:true};
 }
 export function emptyStudio():StudioState{return {loaded:false,busy:false,error:'',settings:preset(0),gallery:[]};}
 export interface ImageWire{url:string;headers:Record<string,string>;body:Record<string,unknown>;edit?:string;edits?:string[];}
@@ -66,6 +71,7 @@ export interface ImagePort{
   download(url:string):Promise<string>;
   save(id:string,base64:string):Promise<{width:number;height:number}>;
   uri(id:string):string;
+  size?(id:string):Promise<number>;
   remove(id:string):Promise<void>;
   export(id:string):Promise<boolean>;
   reference(id:string):Promise<string>;
@@ -113,6 +119,7 @@ function doubaoSize(model:string,r:ImageInput):string{
   return size(r.ratio,'4K 4096x4096 5504x3040 3040x5504 4704x3520 3520x4704 4992x3328 3328x4992');
 }
 export function imageRequest(c:ImageConfig,key:string,r:ImageInput,images:string|string[]=''):ImageWire{
+  r={...r,resolution:effectiveSize(c,r.resolution)};
   const refs=Array.isArray(images)?images:images?[images]:[];
   if(refs.length>referenceLimit(c))throw Error('参考图片过多');
   const reference=refs[0]||'';
@@ -124,7 +131,18 @@ export function imageRequest(c:ImageConfig,key:string,r:ImageInput,images:string
   let body:Record<string,unknown>={model,prompt},path='/images/generations',edit:string|undefined;
   switch(c.backend){
     case 'gemini':{
-      const format:Record<string,string>={type:'image',image_size:r.resolution};
+      const sendSize=!/gemini-2\.5/i.test(model);
+      if(c.geminiVertex){
+        const imageConfig:Record<string,string>={};
+        if(ratio!=='auto')imageConfig.aspectRatio=ratio;
+        if(sendSize)imageConfig.imageSize=r.resolution;
+        const parts:Record<string,unknown>[]=[{text:prompt}];
+        for(const ref of refs)parts.push({inlineData:{mimeType:ref.slice(5,ref.indexOf(';')),data:ref.split(',')[1]}});
+        return {url:vertexImageUrl(c),headers,body:{contents:[{role:'user',parts}],generationConfig:{
+          responseModalities:['IMAGE','TEXT'],...(Object.keys(imageConfig).length?{imageConfig}:{})}}};
+      }
+      const format:Record<string,string>={type:'image'};
+      if(sendSize)format.image_size=r.resolution;
       if(ratio!=='auto')format.aspect_ratio=ratio;
       const parts:Record<string,string>[]=[{type:'text',text:prompt}];
       for(const ref of refs)parts.push({type:'image',mime_type:ref.slice(5,ref.indexOf(';')),data:ref.split(',')[1]});
@@ -150,20 +168,20 @@ export function imageRequest(c:ImageConfig,key:string,r:ImageInput,images:string
       }
       break;
     case 'doubao':
-      body.size=doubaoSize(model,r);body.watermark=false;body.response_format='url';
+      body.size=doubaoSize(model,r);body.watermark=!!c.watermark;body.response_format='url';
       if(reference)body.image=refs.length===1?reference:refs;
       break;
     case 'qwen':
       path='/api/v1/services/aigc/multimodal-generation/generation';
       body={model,input:{messages:[{role:'user',content:[...refs.map(image=>({image})),{text:prompt}]}]},
-        parameters:{n:r.count,prompt_extend:true,watermark:false,size:ratio==='auto'&&reference?undefined:size(ratio,r.resolution==='1K'?
+        parameters:{n:r.count,prompt_extend:c.promptExtend!==false,watermark:!!c.watermark,size:ratio==='auto'&&reference?undefined:size(ratio,r.resolution==='1K'?
           '1024*1024 1024*1024 1280*720 720*1280 1280*960 960*1280 1152*768 768*1152':
           '2048*2048 2048*2048 2688*1536 1536*2688 2368*1728 1728*2368 1536*1024 1024*1536')}};
       break;
     case 'siliconflow':
       body.image_size=siliconSize(model,r);if(reference)body.image=reference;break;
   }
-  return {url:c.baseUrl+path,body,headers,edit,...(edit&&refs.length>1?{edits:refs}:{})};
+  return {url:imageRoot(c)+path,body,headers,edit,...(edit&&refs.length>1?{edits:refs}:{})};
 }
 export function imageResults(raw:string):string[]{
   if(exceedsLocalJsonByteLimit(raw,IMAGE_RESPONSE_BYTES))throw Error('图片响应过大');
@@ -187,27 +205,85 @@ export function imageResults(raw:string):string[]{
   visit(root,0);if(!results.length)throw Error('生图接口未返回有效图片');return results;
 }
 
-interface Slot {config:ImageConfig;ref:string;}
+interface Slot {config:ImageConfig;ref:string;parts?:number;}
+interface Route {config:ImageConfig;local?:Slot;profile?:ModelProfile;}
+function credentialChunks(value:string):string[]{
+  const chunks:string[]=[];
+  let chunk='',size=0;
+  // Each ASSET record is 1024 bytes. Do not truncate an API key or split a code point.
+  for(const char of value){
+    const point=char.codePointAt(0)!;
+    const bytes=point<128?1:point<2048?2:point<65536?3:4;
+    if(size+bytes>1024){chunks.push(chunk);chunk='';size=0;}
+    chunk+=char;size+=bytes;
+  }
+  if(chunk)chunks.push(chunk);
+  return chunks;
+}
+function alias(slot:Slot,i:number):string{return slot.parts?slot.ref+'-'+i:slot.ref;}
+export const IMAGE_CREDENTIAL_ERROR='IMAGE_CREDENTIAL_ERROR';
 export function validImageDownload(url:string):boolean{
   if(url.length>4096||/[\s\\#\u0000-\u001f]/.test(url))return false;
   const origin=/^https:\/\/([^/?]+)(?:[/?]|$)/.exec(url)?.[1];
   return !!origin&&/^[a-z0-9.-]+\.[a-z]{2,}(?::443)?$/i.test(origin)&&!!safeChatBaseUrl('https://'+origin);
 }
 function settings(raw:ImageConfig):ImageConfig{
-  const baseUrl=safeChatBaseUrl(raw.baseUrl),model=raw.model.trim();
+  const baseUrl=safeChatBaseUrl(imageRoot(raw)),model=raw.model.trim();
   if(!baseUrl||/\/(?:generations|edits|interactions)$/.test(baseUrl))throw Error(STUDIO_FAILURES.base);
   if(!model||/[\u0000-\u001f]/.test(model))throw Error(STUDIO_FAILURES.model);
   if(!IMAGE_PRESETS.some(p=>p.backend===raw.backend)||!RATIOS.includes(raw.ratio)||!RESOLUTIONS.includes(raw.resolution))throw Error(STUDIO_FAILURES.config);
-  return {backend:raw.backend,baseUrl,model,enabled:raw.enabled===true,ratio:raw.ratio,resolution:raw.resolution};
+  const config:ImageConfig={backend:raw.backend,baseUrl:raw.baseUrl.trim()?baseUrl:'',model,enabled:raw.enabled===true,
+    ratio:raw.ratio,resolution:effectiveSize(raw),linkedProviderId:raw.linkedProviderId?.trim()??STANDALONE,
+    geminiVertex:raw.backend==='gemini'&&!!raw.geminiVertex,vertexProject:raw.vertexProject?.trim()||'',
+    vertexLocation:raw.vertexLocation?.trim()||'global',singapore:!!raw.singapore,watermark:!!raw.watermark,promptExtend:raw.promptExtend!==false};
+  if(config.geminiVertex)try{vertexImageUrl(config);}catch(_){throw Error(STUDIO_FAILURES.base);}
+  return config;
 }
 export class ImageStudio{
   private state=emptyStudio();
+  private progress?:ImageProgress;
+  chatProgress(owner:string,turn:string):ImageProgress|undefined{
+    const current=this.progress;
+    return current&&current.owner===owner&&current.turn===turn?{...current}:undefined;
+  }
+  chatImages(owner:string,turn:string):ImageEntry[]{
+    if(!owner||!turn)return [];
+    return this.state.gallery.filter(v=>v.owner===owner&&v.turn===turn).map(v=>({...v})).reverse();
+  }
+  chatImage(owner:string,id:string):ImageEntry|undefined{
+    const item=owner&&this.state.gallery.find(v=>v.owner===owner&&v.turn&&v.id===id);
+    return item?{...item}:undefined;
+  }
   private slots=new Map<Backend,Slot>();
   private listeners=new Set<()=>void>();
   private control?:RunControl;
   private revision=0;
-  constructor(private store:ProfileStorage,private secrets:SecretStorage,private files:ImagePort,private uuid:()=>string){}
-  snapshot():StudioState{return {...this.state,settings:{...this.state.settings},gallery:this.state.gallery.map(v=>({...v}))};}
+  constructor(private store:ProfileStorage,private secrets:SecretStorage,private files:ImagePort,private uuid:()=>string,private profiles?:ProfileRepository){}
+  private deletions=new Map<string,ReturnType<typeof setTimeout>>();
+  // Keep undo timers with the gallery. Leaving a page cannot commit an
+  // unconfirmed removal; a stopped process leaves the original intact.
+  stageRemoval(id:string,timeout:number,failed:()=>void):void{
+    const item=this.state.gallery.find(v=>v.id===id);
+    if(!item||this.state.busy||this.deletions.has(id))return;
+    const handle=setTimeout(async()=>{
+      if(this.deletions.get(id)!==handle)return;
+      this.deletions.delete(id);
+      const current=this.state.gallery.find(v=>v.id===id);
+      if(!current){this.changed();return;}
+      try{
+        if(current.uri!==item.uri)throw Error();
+        await this.remove([id]);
+        if(this.state.error===STUDIO_FAILURES.imageCleanup)failed();
+      }catch(_){this.changed();failed();}
+    },Math.max(4000,timeout));
+    this.deletions.set(id,handle);this.changed();
+  }
+  undoRemoval(id:string):boolean{
+    const handle=this.deletions.get(id);
+    if(handle===undefined)return false;
+    clearTimeout(handle);this.deletions.delete(id);this.changed();return true;
+  }
+  snapshot():StudioState{return {...this.state,pendingDeletion:[...this.deletions.keys()],settings:{...this.state.settings},gallery:this.state.gallery.map(v=>({...v}))};}
   observe(fn:()=>void):()=>void{this.listeners.add(fn);fn();return ()=>{this.listeners.delete(fn);};}
   private changed():void{for(const fn of this.listeners)fn();}
   private serialize(active:Backend,slots:Map<Backend,Slot>,gallery:ImageEntry[]):string{
@@ -227,7 +303,8 @@ export class ImageStudio{
         for(const slot of doc.slots){
           const config=settings(slot.config);
           if(typeof slot.ref!=='string'||slot.ref&&!/^image-key-[A-Za-z0-9_-]+$/.test(slot.ref))throw Error();
-          this.slots.set(config.backend,{config,ref:slot.ref});
+          if(slot.parts!==undefined&&(!slot.ref||!Number.isSafeInteger(slot.parts)||slot.parts<2))throw Error();
+          this.slots.set(config.backend,{config,ref:slot.ref,parts:slot.parts});
         }
         this.state.settings=this.draft(doc.active);
         const ids=new Set<string>();
@@ -239,6 +316,11 @@ export class ImageStudio{
         });
       }
       this.state.loaded=true;
+      if(this.files.size){
+        for(const item of this.state.gallery){
+          if(!Number.isFinite(item.bytes))item.bytes=await this.files.size(item.id).catch(()=>0);
+        }
+      }
     }catch(_){this.state.error=STUDIO_FAILURES.load;}
     this.changed();
   }
@@ -246,27 +328,101 @@ export class ImageStudio{
     const slot=this.slots.get(backend);
     return slot?{...slot.config,hasKey:!!slot.ref,key:''}:preset(IMAGE_PRESETS.findIndex(p=>p.backend===backend));
   }
+  pageDraft(backend:Backend):ImageDraft{
+    const draft=this.draft(backend);
+    if(!this.slots.has(backend)&&(backend==='gemini'||backend==='qwen'))draft.baseUrl='';
+    return draft;
+  }
+  copyDraft(raw:ImageDraft):ImageDraft{return {...raw};}
   private start():void{
     if(!this.state.loaded||this.state.busy)throw Error(STUDIO_FAILURES.unavailable);
     this.state.busy=true;this.state.error='';this.changed();
   }
   private end():void{this.state.busy=false;this.control=undefined;this.changed();}
-  async save(draft:ImageDraft,clearKey=false):Promise<void>{
-    const config=settings(draft),old=this.slots.get(config.backend);
-    const key=draft.key.trim();
-    if(key.length>1024||/[\r\n\0]/.test(key))throw Error(STUDIO_FAILURES.key);
-    let ref=old?.config.baseUrl===config.baseUrl&&!clearKey?old.ref:'';
-    if(!ref&&!key&&config.enabled)throw Error(STUDIO_FAILURES.missing);
-    this.start();
-    let fresh='';
+  links(backend:Backend):ImageLink[]{
+    const options:ImageLink[]=[];
+    for(const profile of this.profiles?.document.profiles||[]){
+      const option=imageLink(backend,profile);if(option)options.push(option);
+    }
+    return options;
+  }
+  linked(draft:ImageDraft):ImageLink|undefined{
+    if(draft.key.trim()||(draft.hasKey&&!draft.clearKey)||draft.linkedProviderId===STANDALONE)return;
+    const list=this.links(draft.backend);
+    if(draft.linkedProviderId)return list.find(v=>v.id===draft.linkedProviderId);
+    if(draft.backend==='doubao')return;
+    return list.find(v=>v.hasApiKey&&v.id.toLowerCase().includes(draft.backend.split('_')[0]))||list.find(v=>v.hasApiKey);
+  }
+  private resolve(draft:ImageDraft):Route{
+    const config=settings(draft);
+    const prior=this.slots.get(config.backend);
+    const local=prior?.ref&&!draft.clearKey&&imageRoot(prior.config)===imageRoot(config)&&
+      prior.config.geminiVertex===config.geminiVertex&&prior.config.vertexProject===config.vertexProject&&
+      prior.config.vertexLocation===config.vertexLocation?prior:undefined;
+    const chosen=this.linked({...draft,hasKey:!!local});
+    if(!chosen)return {config,local};
+    const profile=this.profiles?.document.profiles.find(v=>v.id===chosen.id) as (ModelProfile&ImageOptions)|undefined;
+    if(!profile||!chosen.hasApiKey)return {config};
+    // Linked endpoint, region, headers and authentication are always selected together.
+    const merged=settings({...config,baseUrl:chosen.baseUrl,geminiVertex:profile.geminiVertex,
+      vertexProject:profile.vertexProject,vertexLocation:profile.vertexLocation});
+    return {config:merged,profile};
+  }
+  private async readKey(slot:Slot):Promise<string>{
     try{
-      if(key){ref=fresh='image-key-'+this.uuid();await this.secrets.put(fresh,key);}
-      const slots=new Map(this.slots);slots.set(config.backend,{config,ref});
-      await this.store.write(this.serialize(config.backend,slots,this.state.gallery));
-      this.slots=slots;this.state.settings=this.draft(config.backend);this.revision++;
-      if(old?.ref&&old.ref!==ref)await this.secrets.remove(old.ref).catch(()=>{this.state.error=STUDIO_FAILURES.keyCleanup;});
-    }catch(_){if(fresh)await this.secrets.remove(fresh).catch(()=>{});throw Error(STUDIO_FAILURES.save);}
-    finally{this.end();}
+      let key='';
+      for(let i=0;i<(slot.parts||1);i++){
+        const value=await this.secrets.get(alias(slot,i));if(!value)throw Error();
+        key+=value;
+      }
+      return key;
+    }catch(_){throw Error(IMAGE_CREDENTIAL_ERROR);}
+  }
+  async savedKey(backend:Backend):Promise<string>{
+    const slot=this.slots.get(backend);
+    if(!slot?.ref)return '';
+    const key=await this.readKey(slot);
+    if(this.slots.get(backend)!==slot)throw Error(IMAGE_CREDENTIAL_ERROR);
+    return key;
+  }
+  async save(draft:ImageDraft,clearKey=false):Promise<void>{
+    return this.saveAll(draft.backend,[{...draft,clearKey:clearKey||draft.clearKey}]);
+  }
+  async saveAll(active:Backend,drafts:ImageDraft[]):Promise<void>{
+    const requested=drafts.map(raw=>{
+      const draft={...raw,key:raw.key.trim()};
+      if(/[\u0000-\u001f]/.test(draft.key))throw Error(STUDIO_FAILURES.key);
+      const route=this.resolve(draft);
+      if(active===draft.backend&&draft.enabled&&!draft.key&&!route.local&&!route.profile)throw Error(STUDIO_FAILURES.missing);
+      return {draft,config:settings(draft),route};
+    });
+    if(!requested.some(v=>v.config.backend===active)||new Set(requested.map(v=>v.config.backend)).size!==requested.length)
+      throw Error(STUDIO_FAILURES.config);
+    this.start();
+    const fresh:string[]=[],retired:Slot[]=[];
+    try{
+      const slots=new Map(this.slots);
+      for(const {draft,config,route} of requested){
+        const old=this.slots.get(config.backend);
+        const slot:Slot={config,ref:route.local?.ref||'',parts:route.local?.parts};
+        if(draft.key){
+          const chunks=credentialChunks(draft.key);
+          slot.ref='image-key-'+this.uuid();slot.parts=chunks.length>1?chunks.length:undefined;
+          for(let i=0;i<chunks.length;i++){
+            const id=alias(slot,i);fresh.push(id);await this.secrets.put(id,chunks[i]);
+          }
+        }else if(config.backend===active&&config.enabled&&route.local){await this.readKey(route.local);}
+        slots.set(config.backend,slot);
+        if(old?.ref&&old.ref!==slot.ref)retired.push(old);
+      }
+      await this.store.write(this.serialize(active,slots,this.state.gallery));
+      this.slots=slots;this.state.settings=this.draft(active);this.revision++;
+      for(const old of retired)for(let i=0;i<(old.parts||1);i++)
+        await this.secrets.remove(alias(old,i)).catch(()=>{this.state.error=STUDIO_FAILURES.keyCleanup;});
+    }catch(error){
+      for(const id of fresh)await this.secrets.remove(id).catch(()=>{});
+      throw Error((error as Error).message===IMAGE_CREDENTIAL_ERROR?IMAGE_CREDENTIAL_ERROR:STUDIO_FAILURES.save);
+    }finally{this.end();}
   }
   cancel():void{if(this.control){this.control.stop();this.files.cancel();}}
   /** Hold the generation lock through index persistence and orphan cleanup.
@@ -288,6 +444,10 @@ export class ImageStudio{
       const kept=this.state.gallery.filter(v=>!ids.includes(v.id)),deleted=this.state.gallery.filter(v=>ids.includes(v.id));
       await this.store.write(this.serialize(this.state.settings.backend,this.slots,kept));
       this.state.gallery=kept;
+      for(const entry of deleted){
+        const handle=this.deletions.get(entry.id);
+        if(handle!==undefined){clearTimeout(handle);this.deletions.delete(entry.id);}
+      }
       for(const entry of deleted)await this.files.remove(entry.id).catch(()=>{this.state.error=STUDIO_FAILURES.imageCleanup;});
     }finally{this.end();}
   }
@@ -296,14 +456,31 @@ export class ImageStudio{
     return this.files.export(id);
   }
   async generate(args:Record<string,unknown>,owner='',turn='',userImage?:()=>Promise<string>,control=new RunControl()):Promise<ImageEntry[]>{
-    const config=this.state.settings,slot=this.slots.get(config.backend);
-    if(!slot?.ref)throw Error(STUDIO_FAILURES.credentials);
+    return this.run(this.state.settings,args,owner,turn,userImage,control);
+  }
+  async test(draft:ImageDraft,label:string,control=new RunControl()):Promise<ImageEntry>{
+    return (await this.run({...draft},{prompt:CAT_PROMPT,aspect_ratio:'1:1',count:1},'','',undefined,control,label))[0];
+  }
+  private async run(draft:ImageDraft,args:Record<string,unknown>,owner:string,turn:string,userImage:(()=>Promise<string>)|undefined,
+    control:RunControl,label=''):Promise<ImageEntry[]>{
+    const {config,local,profile}=this.resolve(draft);
+    if(!local&&!profile&&!draft.key.trim())throw Error(STUDIO_FAILURES.credentials);
     const request=input(config,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id));
     this.start();this.control=control;
+    if(owner&&turn){
+      this.progress={owner,turn,startedAt:Date.now(),editing:!!request.references?.length,
+        count:request.count,ratio:request.ratio,prompt:request.prompt};
+      this.changed();
+    }
     const timer=setInterval(()=>{if(control.cancelled)this.files.cancel();},250);
     const staged:string[]=[];
     try{
-      const key=await this.secrets.get(slot.ref);control.check();
+      const key=draft.key.trim()||(local?await this.readKey(local):await this.profiles!.key(profile!));
+      const check=()=>{
+        control.check();
+        if(profile&&this.resolve(draft).profile!==profile)throw Error(STUDIO_FAILURES.credentials);
+      };
+      check();
       const references:string[]=[];
       for(const ref of request.references||[]){
         control.check();
@@ -320,11 +497,12 @@ export class ImageStudio{
         references.push(image);
       }
       const wire=imageRequest(config,key,request,references);
+      if(profile?.extraHeaders)wire.headers={...safeHeaders(profile.extraHeaders),...wire.headers};
       let outputBytes=0;
       const count=['gemini','doubao','siliconflow'].includes(config.backend)?request.count:1;
       const made:ImageEntry[]=[];
       for(let i=0;i<count&&made.length<request.count;i++){
-        control.check();
+        check();
         const sources=imageResults(await this.files.request(wire));
         for(const source of sources.slice(0,request.count-made.length)){
           control.check();
@@ -336,33 +514,35 @@ export class ImageStudio{
           if(size>IMAGE_DOWNLOAD_BYTES||outputBytes>IMAGE_BATCH_BYTES)throw Error('图片响应过大');
           const id=this.uuid();staged.push(id);
           const info=await this.files.save(id,data);
-          made.push({id,at:Date.now(),owner,turn,model:config.model,prompt:request.prompt.slice(0,1200).replace(/[\ud800-\udbff]$/,''),width:info.width,height:info.height,uri:this.files.uri(id)});
+          const bytes=this.files.size?await this.files.size(id):size;
+          made.push({id,batch:staged[0],at:Date.now(),owner,turn,bytes,backend:config.backend,model:config.model,prompt:(label||request.prompt).slice(0,1200).replace(/[\ud800-\udbff]$/,''),width:info.width,height:info.height,uri:this.files.uri(id)});
         }
       }
       control.check();
       const gallery=[...made.slice().reverse(),...this.state.gallery];
-      await this.store.write(this.serialize(config.backend,this.slots,gallery));
+      await this.store.write(this.serialize(this.state.settings.backend,this.slots,gallery));
       this.state.gallery=gallery;return made;
-    }catch(_){
+    }catch(error){
       for(const id of staged)await this.files.remove(id).catch(()=>{});
-      control.check();throw Error(STUDIO_FAILURES.failed);
-    }finally{clearInterval(timer);this.end();}
+      control.check();if((error as Error).message===IMAGE_CREDENTIAL_ERROR)throw Error(IMAGE_CREDENTIAL_ERROR);throw Error(STUDIO_FAILURES.failed);
+    }finally{clearInterval(timer);this.progress=undefined;this.end();}
   }
   tools(owner:string,turn:()=>string,approve:ApproveTool,visible:()=>boolean,userImage:()=>Promise<string>):ChatTools{
     const revision=this.revision,c=this.state.settings;
+    const origin=this.resolve(c),provider=origin.profile,available=!!origin.local||!!provider;
     const definition=tool('generate_image','用用户已配置的生图服务生成图片并存入本机图库。需用户确认。',{
       prompt:field('string','描述主体、构图、风格和文字'),
       aspect_ratio:{type:'string',enum:RATIOS},resolution:{type:'string',enum:RESOLUTIONS},
       count:{type:'integer',minimum:1,maximum:4},reference_images:{type:'array',maxItems:referenceLimit(c),
         description:'当前对话的 latest_user_image、latest_generated_image 或已生成图片 ID',items:{type:'string'}}
     },['prompt']);
-    return {definitions:this.state.loaded&&c.enabled&&c.hasKey?[definition]:[],device:{
+    return {definitions:this.state.loaded&&c.enabled&&available?[definition]:[],device:{
       invalidate(){},execute:async(name,args,control)=>{
         const id=turn();control.check();
-        if(name!=='generate_image'||!id||!visible()||revision!==this.revision||!c.enabled||!c.hasKey)return {ok:false,code:'DENIED'};
+        if(name!=='generate_image'||!id||!visible()||revision!==this.revision||!c.enabled||!available||this.resolve(c).profile!==provider)return {ok:false,code:'DENIED'};
         const r=input(c,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id));
-        if(!await approve('生成图片并保存到图库，服务方可能计费',{service:c.baseUrl,model:c.model,...r})||
-          revision!==this.revision||!visible()||turn()!==id)return {ok:false,code:'DENIED'};
+        if(!await approve('生成图片并保存到图库，服务方可能计费',{service:imageRoot(origin.config),model:c.model,...r})||
+          revision!==this.revision||!visible()||turn()!==id||this.resolve(c).profile!==provider)return {ok:false,code:'DENIED'};
         control.check();
         const made=await this.generate(args,owner,id,userImage,control);
         return {ok:true,data:{images:made.map(({id,width,height})=>({id,width,height})),message:'已显示在当前对话，保存在已生成图片中'}};

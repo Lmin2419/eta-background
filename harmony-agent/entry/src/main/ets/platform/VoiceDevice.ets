@@ -1,4 +1,5 @@
-import { TtsEngine,TtsConnection } from '../core/speech/providerTts';
+import { SpeechBinding } from '../core/speech/boundSpeech';
+import { SpeechRenderer,TtsConnection } from '../core/speech/providerTts';
 import { CloudVoiceDevice } from './CloudVoiceDevice';
 import { SpeechEngine,CloudAccount } from '../core/speech/cloudSpeech';
 import { common } from '@kit.AbilityKit';
@@ -23,9 +24,9 @@ export class HarmonyVoiceDevice implements VoiceDevice {
     this.usingCloud=engine!=='system';
     return this.usingCloud?this.cloud.start(result,status,engine,preview,automaticEndpoint):this.service.start(this.context,result,status);
   }
-  speak(text:string,status:VoiceStatus,speed:number,engine:TtsEngine='system',preview?:TtsConnection):Promise<void>{
+  speak(text:string,status:VoiceStatus,speed:number,engine:SpeechRenderer='system',preview?:TtsConnection,binding?:SpeechBinding):Promise<void>{
     this.cloudReading=engine!=='system';
-    return engine==='system'?this.service.speak(text,status,speed):this.cloud.player.speak(text,status,engine,preview);
+    return engine==='system'?this.service.speak(text,status,speed):this.cloud.player.speak(text,status,engine,preview,binding);
   }
   pause():void{if(this.cloudReading)this.cloud.player.pause();else this.service.pauseSpeech();}
   resume():void{if(this.cloudReading)this.cloud.player.resume();else this.service.resumeSpeech();}

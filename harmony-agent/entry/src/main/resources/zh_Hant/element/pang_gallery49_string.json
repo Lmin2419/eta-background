@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "eta_undo",
+      "value": "復原"
+    },
+    {
+      "name": "imagegen_gallery_clear_message_one",
+      "value": "將刪除本機快取的 %1$d 張圖片（約 %2$s），已儲存至系統相簿的圖片不受影響。"
+    },
+    {
+      "name": "imagegen_gallery_clear_message_other",
+      "value": "將刪除本機快取的 %1$d 張圖片（約 %2$s），已儲存至系統相簿的圖片不受影響。"
+    },
+    {
+      "name": "imagegen_gallery_clear_title",
+      "value": "清空已生成圖片"
+    },
+    {
+      "name": "imagegen_gallery_cleared_one",
+      "value": "已清理 %1$d 張本機圖片"
+    },
+    {
+      "name": "imagegen_gallery_cleared_other",
+      "value": "已清理 %1$d 張本機圖片"
+    },
+    {
+      "name": "imagegen_gallery_header_summary_one",
+      "value": "共 %1$d 張 · 佔用 %2$s（點按大圖可儲存或分享）"
+    },
+    {
+      "name": "imagegen_gallery_header_summary_other",
+      "value": "共 %1$d 張 · 佔用 %2$s（點按大圖可儲存或分享）"
+    },
+    {
+      "name": "imagegen_gallery_header_with_delete",
+      "value": "%1$s · 長按可刪除"
+    },
+    {
+      "name": "imagegen_gallery_nothing_to_clear",
+      "value": "沒有可清理的圖片"
+    }
+  ]
+}

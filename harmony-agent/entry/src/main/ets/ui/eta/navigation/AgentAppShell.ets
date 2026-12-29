@@ -1,6 +1,9 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt, AgentAppRoot.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { DockMode,stageCanvasHeight } from '../../../core/eta/browser/chatBrowserDock';
 import { browserCompanionPaneWidth } from '../../../core/eta/browser/browserCompanion';
+import { BrowserHost } from '../../../platform/BrowserHost';
+import { BrowserReceipt,BrowserReceiptOwner,recordedBrowserReceipts } from '../../../core/eta/browser/browserStrip';
 import { BrowserPanel } from '../../../components/BrowserPanel';
 import { ConversationPanePanel } from '../components/ConversationPanePanel';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -69,6 +72,49 @@ export struct AgentAppShell {
   private attachLegacyCharacterBack(handler:()=>boolean):()=>void{this.legacyCharacterBack=handler;return ()=>{if(this.legacyCharacterBack===handler)this.legacyCharacterBack=null;};}
   @State private browserWidthVp:number=0;
   @Provide('pangSheetViewport') private sheetViewport:number=0;
+  @State private browserFull:boolean=false;
+  @State private browserMode:DockMode='expanded';
+  @State private browserReopen:number=0;
+  @State private composerHeight:number=118;
+  @State private homeHeight:number=0;
+  @State private desktopCanvas:boolean=false;
+  private browserHeight():number {
+    if(!this.state.browserOpen||this.browserFull||this.browserWidthVp>0||this.browserMode==='hidden')return 0;
+    if(this.browserMode==='capsule')return 52;
+    const canvas=stageCanvasHeight(this.desktopCanvas,this.widthVp-44,this.homeHeight+56);
+    return canvas+56+48+44+12;
+  }
+  private browserReply():boolean{
+    const messages=this.state.chat.messages;
+    const last=messages[messages.length-1];
+    return !!last&&last.kind==='assistant'&&last.isStreaming&&last.content.length>0;
+  }
+  @Provide('pangBrowserReceiptOwner') private browserReceipts:BrowserReceiptOwner={
+    read:(step:string):BrowserReceipt[]=>this.readReceipts(step),
+    watch:(update:()=>void):()=>void=>{
+      const host=BrowserHost.current;
+      if(!host||host.owner!==this.state.chat.id)return ()=>{};
+      return host.receipts.watch(update);
+    },
+    open:(step:string):void=>{
+      const id=this.state.chat.id;
+      if(!this.controller?.canConfirmTool(id)||!this.readReceipts(step).length)return;
+      if(this.controller.browserAvailable(id)){this.browserReopen++;return;}
+      this.controller.toggleBrowser();
+    }
+  };
+  private readReceipts(step:string):BrowserReceipt[]{
+    const fallback=recordedBrowserReceipts(this.state.chat.messages,step);
+    if(!fallback.length)return [];
+    const current=BrowserHost.current;
+    if(!current||current.owner!==this.state.chat.id||!current.frameReady())return fallback;
+    const live=current.receipts.read();
+    return live.length?live:fallback;
+  }
+  private openBrowser():void{
+    if(this.state.browserOpen&&this.browserMode==='hidden'&&this.browserWidthVp===0){this.browserReopen++;return;}
+    this.controller?.toggleBrowser();
+  }
   @State private widthVp: number = S.Dp0;
   @State private sheetVisible: boolean = false;
   aboutToAppear(): void { this.sync(); }
@@ -162,7 +208,7 @@ export struct AgentAppShell {
   @Builder private homeContent() {
     Stack(){
       Column() {
-        AgentTopBar({find:this.state.chat.find,canFind:!this.state.chat.messageEdit,portrait:this.state.chat.rows.length?this.state.chat.portrait||'':'',onBrowser:()=>this.controller?.toggleBrowser(),conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage,
+        AgentTopBar({find:this.state.chat.find,canFind:!this.state.chat.messageEdit,portrait:this.state.chat.rows.length?this.state.chat.portrait||'':'',onBrowser:()=>this.openBrowser(),conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage,
           controller:this.controller,statsConversationId:this.state.chat.id,backgroundCompacting:this.state.chat.compaction==='background'||this.state.chat.compaction==='manual',route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy&&!this.state.chat.messageSelection.active,
           conversationModel:this.state.picker.selectedModel?.displayName||this.state.chat.model,
           queuedModel:!!this.state.chat.queuedModel,changedModel:this.state.chat.changedModel||'',
@@ -173,20 +219,17 @@ export struct AgentAppShell {
           selectionPageToken:this.state.chat.messageSelection.pageToken,selectionConversationId:this.state.chat.messageSelection.conversationId,
           onSelectMessages:(token:number,conversationId:string)=>{this.controller?.startMessageSelection(token,conversationId);},
           onOpenPane: () => this.controller?.drawer(true), onNewConversation: () => { void this.controller?.newConversation(); },localSearch:this.localPanelsReady(),onOpenLocalSearch:()=>{this.controller?.openLocalSearch();} })
+          .visibility(this.state.browserOpen&&this.browserFull?Visibility.None:Visibility.Visible)
         this.error()
-        // The browser stays mounted when the available width changes on fold.
-        Flex({direction:this.state.browserOpen&&this.browserWidthVp>0?FlexDirection.RowReverse:FlexDirection.Column,
-          alignItems:ItemAlign.Stretch}){
-          if(this.state.browserOpen){
-            Column(){
-              BrowserPanel({chatId:this.state.chat.id,onClose:()=>this.controller?.toggleBrowser()})
-            }.id(this.browserWidthVp>0?'pang-browser-companion':'pang-browser-inline')
-              .width(this.browserWidthVp>0?this.browserWidthVp:'100%')
-              .height(this.browserWidthVp>0?'100%':(this.keyboardVisible?'30%':'44%')).flexShrink(0)
-          }
+        // Both layouts keep one Web node alive. On narrow screens reserve
+        // space above the existing composer so keyboard focus never moves.
+        Stack({alignContent:Alignment.BottomEnd}){
           Column(){
             Stack({alignContent:Alignment.Top}) {
-              AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
+              AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller,
+                browserHeight:this.browserHeight(),onComposerHeight:(height:number)=>{
+                  if(height>0&&height!==this.composerHeight)this.composerHeight=height;
+                }})
               Row({space:S.Dp4}) {
                 if(!runningAtHome(this.controller,this.state,this.keyboardVisible).length){
                 PangTaskCapsule({ view: localTasksFor(this.controller, this.state),
@@ -197,10 +240,25 @@ export struct AgentAppShell {
                 PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })
               }.width('96%').justifyContent(FlexAlign.Center).hitTestBehavior(HitTestMode.Transparent)
             }.width('100%').layoutWeight(1)
-          }.flexBasis(0).flexGrow(1)
+          }.width('100%').height('100%').padding({right:this.state.browserOpen?this.browserWidthVp:0})
+            .visibility(this.state.browserOpen&&this.browserFull?Visibility.None:Visibility.Visible)
+          if(this.state.browserOpen){
+            Column(){
+              BrowserPanel({chatId:this.state.chat.id,fullScreen:this.browserFull,wide:this.browserWidthVp>0,compactBar:this.widthVp<380,
+                running:this.state.chat.active,reply:this.browserReply(),requestOpen:this.browserReopen,
+                keyboard:this.keyboardVisible,hasAttachments:!!this.state.chat.attachments?.length,
+                onDesktop:(value:boolean)=>{this.desktopCanvas=value;},onDockMode:(mode:DockMode)=>{this.browserMode=mode;},onFull:(active:boolean)=>{this.browserFull=active;},
+                onClose:()=>{this.browserFull=false;this.controller?.toggleBrowser();}})
+            }.id(this.browserWidthVp>0?'pang-browser-companion':'pang-browser-inline')
+              .width(this.browserFull?'100%':this.browserWidthVp>0?this.browserWidthVp:'100%')
+              .height(this.browserFull||this.browserWidthVp>0?'100%':this.browserHeight())
+              .margin({bottom:this.browserFull||this.browserWidthVp>0?0:this.composerHeight})
+              .onDisAppear(()=>{this.browserFull=false;this.browserMode='expanded';this.desktopCanvas=false;})
+          }
         }.width('100%').layoutWeight(1).onAreaChange((_before:Area,current:Area)=>{
           const pane=browserCompanionPaneWidth(Number(current.width));
           if(this.browserWidthVp!==pane)this.browserWidthVp=pane;
+          if(this.homeHeight!==Number(current.height))this.homeHeight=Number(current.height);
         })
       }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background')).enabled(!this.state.chat.messageSelection.previewOpen)
       if(this.state.chat.messageSelection.previewOpen){
@@ -343,7 +401,7 @@ export struct AgentAppShell {
     return 'chat';
   }
   private showHub(): boolean {
-    return !this.externalWorkspaceRail && !this.state.chat.messageSelection.active && this.state.ready && !this.state.localPanel && !this.state.linePages.length && !this.keyboardVisible && !(this.state.screen === 'chat' && this.state.drawer) &&
+    return !(this.state.browserOpen&&this.browserFull) && !this.externalWorkspaceRail && !this.state.chat.messageSelection.active && this.state.ready && !this.state.localPanel && !this.state.linePages.length && !this.keyboardVisible && !(this.state.screen === 'chat' && this.state.drawer) &&
       (this.state.screen === 'chat' || this.state.screen === 'projects' || this.state.screen === 'gallery' || this.state.screen === 'tasks');
   }
   @Builder private tabs(vertical: boolean) {

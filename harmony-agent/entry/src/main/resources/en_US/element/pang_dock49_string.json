@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "browser_stage_collapse",
+      "value": "Collapse browser preview"
+    },
+    {
+      "name": "browser_stage_expand",
+      "value": "Expand browser preview"
+    },
+    {
+      "name": "browser_stage_running",
+      "value": "PANG is browsing"
+    },
+    {
+      "name": "browser_stage_takeover",
+      "value": "Take over"
+    },
+    {
+      "name": "browser_stage_user_controlling",
+      "value": "You are in control"
+    }
+  ]
+}
