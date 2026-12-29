@@ -5,7 +5,7 @@ import type { ConversationRepository } from '../../conversations';
 
 export interface ProjectGuide {name:string;content:string;truncated:boolean}
 export interface ProjectDirectory {
-  choose():Promise<string>;
+  choose(initial?:string):Promise<string>;
   retain(uri:string):Promise<boolean>;
   release(uri:string):Promise<void>;
   load(uri:string):Promise<ProjectGuide|null>;

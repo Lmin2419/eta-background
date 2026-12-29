@@ -60,7 +60,7 @@ export struct PangProjectsHubTab {
     const token=++this.operation;
     this.busy=true;this.pickerError=false;
     try{
-      const choice=await this.folders.choose();
+      const choice=await this.folders.choose(this.folderError?'':this.uri);
       if(token===this.operation&&choice&&this.sheetVisible&&this.sheetMode==='editor'){
         this.uri=choice;this.guideName='';this.folderError=false;
       }
