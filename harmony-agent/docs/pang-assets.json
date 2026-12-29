@@ -73,6 +73,7 @@
         "read_aloud_notification_title",
         "recognition_service_label",
         "skill_deleted_message",
+        "skills_import_zip",
         "speech_mic_permission",
         "speech_preview_default_text",
         "speech_recognition_enabled_summary",
@@ -445,6 +446,7 @@
         "recognition_service_label",
         "settings_tools_list",
         "skill_deleted_message",
+        "skills_import_zip",
         "speech_gemini_connection_note",
         "speech_gemini_flash",
         "speech_gemini_flash_lite",
@@ -840,6 +842,7 @@
         "read_aloud_notification_title",
         "recognition_service_label",
         "skill_deleted_message",
+        "skills_import_zip",
         "speech_gemini_connection_note",
         "speech_gemini_flash",
         "speech_gemini_flash_lite",
@@ -1418,6 +1421,12 @@
       "autoMirror": false
     },
     {
+      "symbol": "FolderZip",
+      "path": "entry/src/main/resources/base/media/pang_symbol_folder_zip.svg",
+      "sha256": "102a5284f7b9cabaa11a54c6cc8b3fefdaf47e3ff8165e8c2e705b4d9d729f9f",
+      "autoMirror": false
+    },
+    {
       "symbol": "History",
       "path": "entry/src/main/resources/base/media/pang_symbol_history.svg",
       "sha256": "ab40dbf5e1c9f95e127ed5c309fbaa3ccd6358e2bf71f8d3b43cdddc3e2d9dd8",
@@ -1457,6 +1466,12 @@
       "symbol": "KeyboardArrowDown",
       "path": "entry/src/main/resources/base/media/pang_symbol_keyboard_arrow_down.svg",
       "sha256": "6693726ccdfde6b5d54dc066057c83f974d84ab5c4c89f926d99cd39060b7f5a",
+      "autoMirror": false
+    },
+    {
+      "symbol": "Link",
+      "path": "entry/src/main/resources/base/media/pang_symbol_link.svg",
+      "sha256": "707df4c72a84c971f4b3df5c6c187ad26032d90d3ebae1e530ab4e83c8565a45",
       "autoMirror": false
     },
     {

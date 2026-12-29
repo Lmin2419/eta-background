@@ -111,6 +111,7 @@ export interface PreviewServices {
   localMemory?:import('../eta/memory/agentMemoryRepository').AgentMemoryRepository;
   settingsGallery?:boolean;
   voice?:import('../speech/voiceSession').VoiceDevice;
+  skillEncode?:(text:string)=>Uint8Array;
   pickSkill?:()=>Promise<import('../pang/tools/userSkills').ImportedSkill|null>;
   beforeLoad?:()=>void;
   profileSecrets?:SecretStorage;
@@ -277,7 +278,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     localMcp:new LocalMcp(memory(),{put:async()=>{},get:async()=>'preview-only'.repeat(4),remove:async()=>{}},
       ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture',Date.now,()=>toolSettings.disabledTools()),
     subagents:new Subagents(memory()),
-    activeSkills:new ActiveSkills(memory()),
+    activeSkills:new ActiveSkills(memory(),services.skillEncode),
     userSkills:new UserSkills(memory(),services.pickSkill??(async()=>null)),
     savedTasks:new SavedTasks(memory(),()=> 'saved-'+ ++counter),
     images:previewImageStudio(),storageCleanup:previewCleanup(),

@@ -28,7 +28,7 @@ LINE_PAGES = {
     "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview", "pages/PangUsageGallery49"),
     "media": ("pages/PangSelectedPngPreview", "pages/PangSpeechRecoveryPreview"),
     "tasks": ("pages/PangPersonalRemindersPreview",),
-    "tools": ("pages/PangMcpSavedPreview",),
+    "tools": ("pages/PangMcpSavedPreview","pages/PangSkillsGallery49"),
     "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview", "pages/PangDesktopLinkedPreview"),
     "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview", "pages/PangCharacterGridPreview", "pages/PangMemorySeededLifecyclePreview", "pages/PangProjectHubArchivePreview", "pages/PangMemoryInAppPreview"),
 }

@@ -110,6 +110,11 @@
     },
     {
       "expectMissing": {
+        "id": "user-skill-timer"
+      }
+    },
+    {
+      "expectMissing": {
         "id": "skill-share-timer"
       }
     },
@@ -142,6 +147,18 @@
         "id": "skill-accept-review"
       },
       "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "user-skill-timer"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "skill-menu-timer"
+      },
+      "settle": 1.2
     },
     {
       "waitFor": {
@@ -197,6 +214,18 @@
     },
     {
       "tap": {
+        "id": "skill-menu-timer"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "skill-share-timer"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
         "id": "skill-share-timer"
       },
       "settle": 1
@@ -218,9 +247,30 @@
     },
     {
       "waitFor": {
+        "id": "user-skill-timer"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "skill-menu-timer"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
         "id": "skill-share-timer"
       },
       "timeout": 12
+    },
+    {
+      "back": true,
+      "settle": 1.1
+    },
+    {
+      "waitFor": {
+        "id": "user-skill-timer"
+      }
     },
     {
       "tap": {
@@ -237,6 +287,11 @@
     },
     {
       "expect": {
+        "id": "skill-replace-warning"
+      }
+    },
+    {
+      "expect": {
         "text": "替换",
         "within": {
           "id": "skill-accept-review"
@@ -246,6 +301,18 @@
     {
       "tap": {
         "id": "skill-review-cancel"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "user-skill-timer"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "skill-menu-timer"
       },
       "settle": 1.2
     },
@@ -283,6 +350,18 @@
     },
     {
       "waitFor": {
+        "id": "user-skill-timer"
+      },
+      "timeout": 12
+    },
+    {
+      "tap": {
+        "id": "skill-menu-timer"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
         "id": "skill-share-timer",
         "enabled": true
       },
@@ -312,6 +391,11 @@
         "id": "skill-import-zip"
       },
       "timeout": 12
+    },
+    {
+      "expectMissing": {
+        "id": "user-skill-timer"
+      }
     },
     {
       "expectMissing": {
