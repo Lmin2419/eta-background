@@ -24,9 +24,9 @@ function edgeStops(top:boolean):Array<[ResourceColor,number]> {
 export struct ChatScrollEdges {
   build(){
     Column(){
-      Row(){}.width('100%').height(S.Dp24).linearGradient({direction:GradientDirection.Bottom,colors:edgeStops(true)})
-      Blank()
-      Row(){}.width('100%').height(S.Dp24).linearGradient({direction:GradientDirection.Bottom,colors:edgeStops(false)})
+      Row(){}.width('100%').height(S.Dp24).linearGradient({direction:GradientDirection.Bottom,colors:edgeStops(true)}).hitTestBehavior(HitTestMode.None)
+      Blank().hitTestBehavior(HitTestMode.None)
+      Row(){}.width('100%').height(S.Dp24).linearGradient({direction:GradientDirection.Bottom,colors:edgeStops(false)}).hitTestBehavior(HitTestMode.None)
     }.width('100%').height('100%').hitTestBehavior(HitTestMode.None).accessibilityLevel('no-hide-descendants')
   }
 }
