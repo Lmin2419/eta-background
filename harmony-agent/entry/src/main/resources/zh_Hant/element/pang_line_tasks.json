@@ -25,6 +25,14 @@
       "value": "觸發方式"
     },
     {
+      "name": "scheduled_action_clear",
+      "value": "清空"
+    },
+    {
+      "name": "scheduled_action_clear_memo",
+      "value": "清空記事本"
+    },
+    {
       "name": "scheduled_action_delete_task",
       "value": "刪除排程任務"
     },
@@ -41,8 +49,20 @@
       "value": "全部任務 · %1$d/%2$d 已開啟"
     },
     {
+      "name": "scheduled_auto_paused_title",
+      "value": "已自動暫停"
+    },
+    {
+      "name": "scheduled_cap_none",
+      "value": "僅純對話推理"
+    },
+    {
       "name": "scheduled_cap_short_browser",
       "value": "網頁與瀏覽器"
+    },
+    {
+      "name": "scheduled_chain_detail",
+      "value": "完成後接著：%1$s"
     },
     {
       "name": "scheduled_chain_hint",
@@ -61,6 +81,14 @@
       "value": "到點時未在充電會略過本次，仍可手動執行。"
     },
     {
+      "name": "scheduled_clear_memo_dialog_message",
+      "value": "清空後，下一次排程執行將不再參考上次記錄的狀態或游標。"
+    },
+    {
+      "name": "scheduled_clear_memo_dialog_title",
+      "value": "清空任務小記事本"
+    },
+    {
       "name": "scheduled_cooldown_hours",
       "value": "%1$d 小時"
     },
@@ -71,6 +99,22 @@
     {
       "name": "scheduled_date_time_short",
       "value": "%1$d月%2$d日 %3$s"
+    },
+    {
+      "name": "scheduled_delete_dialog_message",
+      "value": "確定刪除「%1$s」？這會取消後續排程並清除其執行時間軸，已匯入主對話的紀錄會保留不受影響。"
+    },
+    {
+      "name": "scheduled_delivery_badge_always",
+      "value": "每次通知"
+    },
+    {
+      "name": "scheduled_delivery_badge_on_change",
+      "value": "僅變動提醒"
+    },
+    {
+      "name": "scheduled_delivery_badge_silent",
+      "value": "靜默歸檔"
     },
     {
       "name": "scheduled_delivery_option_always",
@@ -89,6 +133,10 @@
       "value": "啟用定時排程"
     },
     {
+      "name": "scheduled_detail_memo_title_with_hint",
+      "value": "任務小記事本（供下次執行對比）"
+    },
+    {
       "name": "scheduled_detail_missing",
       "value": "此排程任務已不存在或已被刪除。"
     },
@@ -99,6 +147,18 @@
     {
       "name": "scheduled_detail_timeline_empty",
       "value": "尚無執行紀錄，點按上方「立即試跑」即可驗證實際效果。"
+    },
+    {
+      "name": "scheduled_duration_minutes_seconds",
+      "value": "%1$d 分 %2$d 秒"
+    },
+    {
+      "name": "scheduled_duration_seconds",
+      "value": "%1$d 秒"
+    },
+    {
+      "name": "scheduled_duration_under_1s",
+      "value": "<1 秒"
     },
     {
       "name": "scheduled_ed_cap_mcp",
@@ -217,6 +277,10 @@
       "value": "%1$s執行，兩次至少隔 %2$s"
     },
     {
+      "name": "scheduled_event_waiting",
+      "value": "等待觸發 · 兩次至少隔 %1$s"
+    },
+    {
       "name": "scheduled_field_model",
       "value": "執行模型"
     },
@@ -239,6 +303,10 @@
     {
       "name": "scheduled_model_follow_default_named",
       "value": "跟隨預設（%1$s）"
+    },
+    {
+      "name": "scheduled_model_unavailable_fallback",
+      "value": "模型已失效（將回退預設）"
     },
     {
       "name": "scheduled_next_run_day_after_tomorrow",
@@ -333,6 +401,14 @@
       "value": "每週手機與習慣回顧"
     },
     {
+      "name": "scheduled_progress_badge_show_full",
+      "value": "顯示執行進度"
+    },
+    {
+      "name": "scheduled_progress_badge_silent",
+      "value": "靜默執行"
+    },
+    {
       "name": "scheduled_quick_start",
       "value": "快速開始"
     },
@@ -341,12 +417,56 @@
       "value": "連上 Wi-Fi「%1$s」時"
     },
     {
+      "name": "scheduled_session_mode_dedicated_label",
+      "value": "固定專屬對話頻道"
+    },
+    {
+      "name": "scheduled_session_mode_isolated_label",
+      "value": "每次獨立歸檔（不洗版主對話）"
+    },
+    {
       "name": "scheduled_session_option_isolated",
       "value": "每次獨立歸檔（不刷主對話）"
     },
     {
+      "name": "scheduled_status_cancelled",
+      "value": "已停止"
+    },
+    {
+      "name": "scheduled_status_delivered",
+      "value": "已送達"
+    },
+    {
+      "name": "scheduled_status_failed",
+      "value": "執行失敗"
+    },
+    {
+      "name": "scheduled_status_never_run",
+      "value": "尚未執行"
+    },
+    {
+      "name": "scheduled_status_no_change",
+      "value": "無變動"
+    },
+    {
       "name": "scheduled_status_running",
       "value": "執行中"
+    },
+    {
+      "name": "scheduled_status_skipped",
+      "value": "已略過"
+    },
+    {
+      "name": "scheduled_status_timeout",
+      "value": "已逾時"
+    },
+    {
+      "name": "scheduled_timeline_tap_conversation",
+      "value": "點按檢視完整對話並繼續追問"
+    },
+    {
+      "name": "scheduled_timeline_tap_live",
+      "value": "點按即時檢視執行過程"
     },
     {
       "name": "scheduled_timeout_10m",
@@ -365,8 +485,32 @@
       "value": "5 分鐘（推薦）"
     },
     {
+      "name": "scheduled_timestamp_today",
+      "value": "今天 %1$s"
+    },
+    {
+      "name": "scheduled_timestamp_yesterday",
+      "value": "昨天 %1$s"
+    },
+    {
+      "name": "scheduled_toast_already_running",
+      "value": "此任務正在執行中"
+    },
+    {
+      "name": "scheduled_toast_memo_cleared",
+      "value": "已清空任務小記事本"
+    },
+    {
       "name": "scheduled_toast_save_failed",
       "value": "儲存排程任務失敗"
+    },
+    {
+      "name": "scheduled_toast_stopping",
+      "value": "正在停止目前執行…"
+    },
+    {
+      "name": "scheduled_toast_task_not_found",
+      "value": "任務不存在"
     },
     {
       "name": "scheduled_trigger_cron",
@@ -383,6 +527,26 @@
     {
       "name": "scheduled_trigger_once",
       "value": "一次性"
+    },
+    {
+      "name": "scheduled_trigger_source_chain",
+      "value": "上一步做完後"
+    },
+    {
+      "name": "scheduled_trigger_source_event",
+      "value": "事件觸發"
+    },
+    {
+      "name": "scheduled_trigger_source_manual",
+      "value": "手動試跑"
+    },
+    {
+      "name": "scheduled_trigger_source_misfire_catchup",
+      "value": "延遲補跑"
+    },
+    {
+      "name": "scheduled_trigger_source_schedule",
+      "value": "排程觸發"
     },
     {
       "name": "scheduled_trigger_weekdays",

@@ -12,6 +12,7 @@ import type { ScheduledTask } from './scheduledTasks';
 
 export interface RunReport {
   outcome?:'deliver'|'no_change';
+  progress?:(value:string)=>void;
   summary?:string;
   memo?:string;
   profileId?:string;
@@ -52,8 +53,13 @@ function reportResult(report:RunReport,name:string,args:Record<string,unknown>,s
 
 export function textTaskRunner(profiles:ProfileRepository,transport:()=>HttpTransport,env:RunEnvironment={}):RunTask{
   return async(task,previous,control,abort,report)=>{
-    const doc=profiles.document,p=doc.profiles.find(row=>row.id===(task.followDefault?doc.selectedId:task.profileId));
-    const model=task.followDefault?p?.model:task.model;
+    const doc=profiles.document;
+    let p=doc.profiles.find(row=>row.id===task.profileId),model=task.model;
+    if(task.followDefault||!p||p.isEnabled===false||!p.models?.includes(model)||
+        p.metadata?.find(m=>m.id===model)?.enabled===false){
+      p=doc.profiles.find(row=>row.id===doc.selectedId);
+      model=p?.model||'';
+    }
     if(!model||!p||p.isEnabled===false||!p.models?.includes(model)||p.metadata?.find(m=>m.id===model)?.enabled===false)
       throw Error('模型已停用或删除');
     report.profileId=p.id;report.model=model;
@@ -80,7 +86,9 @@ export function textTaskRunner(profiles:ProfileRepository,transport:()=>HttpTran
       messages.push({role:'user',content:task.prompt+(previous?'\n\n上一步的结果\n'+previous:'')});
       for(;;){
         await control.checkpoint();
-        const reply=await client.complete(messages,control),calls=reply.message.tool_calls||[];
+        const reply=await client.complete(messages,control,text=>{
+          control.check();report.progress?.(redactSecrets(text,secrets));
+        }),calls=reply.message.tool_calls||[];
         if(!calls.length){
           if(reply.finishReason!=='stop')throw Error('未得到完整文本');
           const text=typeof reply.message.content==='string'&&reply.message.content.trim()?reply.message.content:report.summary;

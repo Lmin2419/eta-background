@@ -25,6 +25,14 @@
       "value": "Trigger"
     },
     {
+      "name": "scheduled_action_clear",
+      "value": "Clear"
+    },
+    {
+      "name": "scheduled_action_clear_memo",
+      "value": "Clear Memo"
+    },
+    {
       "name": "scheduled_action_delete_task",
       "value": "Delete Scheduled Task"
     },
@@ -41,8 +49,20 @@
       "value": "All tasks · %1$d/%2$d on"
     },
     {
+      "name": "scheduled_auto_paused_title",
+      "value": "Auto-paused"
+    },
+    {
+      "name": "scheduled_cap_none",
+      "value": "Chat reasoning only"
+    },
+    {
       "name": "scheduled_cap_short_browser",
       "value": "Web & browser"
+    },
+    {
+      "name": "scheduled_chain_detail",
+      "value": "Then: %1$s"
     },
     {
       "name": "scheduled_chain_hint",
@@ -61,6 +81,14 @@
       "value": "If the device is unplugged at the scheduled time, skip this run. You can still run it manually."
     },
     {
+      "name": "scheduled_clear_memo_dialog_message",
+      "value": "After clearing, the next scheduled run will no longer reference the previously recorded state or cursor."
+    },
+    {
+      "name": "scheduled_clear_memo_dialog_title",
+      "value": "Clear Task Memo"
+    },
+    {
       "name": "scheduled_cooldown_hours",
       "value": "%1$d h"
     },
@@ -71,6 +99,22 @@
     {
       "name": "scheduled_date_time_short",
       "value": "%1$d/%2$d %3$s"
+    },
+    {
+      "name": "scheduled_delete_dialog_message",
+      "value": "Delete \"%1$s\"? Future schedules will be cancelled and its run timeline cleared. Conversations already imported into main chat will be kept."
+    },
+    {
+      "name": "scheduled_delivery_badge_always",
+      "value": "Notify every run"
+    },
+    {
+      "name": "scheduled_delivery_badge_on_change",
+      "value": "On change only"
+    },
+    {
+      "name": "scheduled_delivery_badge_silent",
+      "value": "Silent archive"
     },
     {
       "name": "scheduled_delivery_option_always",
@@ -89,6 +133,10 @@
       "value": "Enable Schedule"
     },
     {
+      "name": "scheduled_detail_memo_title_with_hint",
+      "value": "Task memo (used for next-run comparison)"
+    },
+    {
       "name": "scheduled_detail_missing",
       "value": "This scheduled task no longer exists or has been deleted."
     },
@@ -99,6 +147,18 @@
     {
       "name": "scheduled_detail_timeline_empty",
       "value": "No runs yet. Tap \"Run now\" above to test this task."
+    },
+    {
+      "name": "scheduled_duration_minutes_seconds",
+      "value": "%1$dm %2$ds"
+    },
+    {
+      "name": "scheduled_duration_seconds",
+      "value": "%1$ds"
+    },
+    {
+      "name": "scheduled_duration_under_1s",
+      "value": "<1s"
     },
     {
       "name": "scheduled_ed_cap_mcp",
@@ -217,6 +277,10 @@
       "value": "%1$s, at most once every %2$s"
     },
     {
+      "name": "scheduled_event_waiting",
+      "value": "Waiting for the event · at most once every %1$s"
+    },
+    {
       "name": "scheduled_field_model",
       "value": "Model"
     },
@@ -239,6 +303,10 @@
     {
       "name": "scheduled_model_follow_default_named",
       "value": "Follow default (%1$s)"
+    },
+    {
+      "name": "scheduled_model_unavailable_fallback",
+      "value": "Model unavailable (falling back to default)"
     },
     {
       "name": "scheduled_next_run_day_after_tomorrow",
@@ -333,6 +401,14 @@
       "value": "Weekly phone & habit review"
     },
     {
+      "name": "scheduled_progress_badge_show_full",
+      "value": "Show run progress"
+    },
+    {
+      "name": "scheduled_progress_badge_silent",
+      "value": "Silent run"
+    },
+    {
       "name": "scheduled_quick_start",
       "value": "Quick start"
     },
@@ -341,12 +417,56 @@
       "value": "When joining Wi-Fi \"%1$s\""
     },
     {
+      "name": "scheduled_session_mode_dedicated_label",
+      "value": "Dedicated conversation channel"
+    },
+    {
+      "name": "scheduled_session_mode_isolated_label",
+      "value": "Isolated archive each run (off main chat)"
+    },
+    {
       "name": "scheduled_session_option_isolated",
       "value": "New chat per run"
     },
     {
+      "name": "scheduled_status_cancelled",
+      "value": "Stopped"
+    },
+    {
+      "name": "scheduled_status_delivered",
+      "value": "Delivered"
+    },
+    {
+      "name": "scheduled_status_failed",
+      "value": "Failed"
+    },
+    {
+      "name": "scheduled_status_never_run",
+      "value": "Not run yet"
+    },
+    {
+      "name": "scheduled_status_no_change",
+      "value": "No change"
+    },
+    {
       "name": "scheduled_status_running",
       "value": "Running"
+    },
+    {
+      "name": "scheduled_status_skipped",
+      "value": "Skipped"
+    },
+    {
+      "name": "scheduled_status_timeout",
+      "value": "Timed out"
+    },
+    {
+      "name": "scheduled_timeline_tap_conversation",
+      "value": "Tap to view full conversation and follow up"
+    },
+    {
+      "name": "scheduled_timeline_tap_live",
+      "value": "Tap to watch live progress"
     },
     {
       "name": "scheduled_timeout_10m",
@@ -365,8 +485,32 @@
       "value": "5 minutes (Recommended)"
     },
     {
+      "name": "scheduled_timestamp_today",
+      "value": "Today %1$s"
+    },
+    {
+      "name": "scheduled_timestamp_yesterday",
+      "value": "Yesterday %1$s"
+    },
+    {
+      "name": "scheduled_toast_already_running",
+      "value": "This task is already running"
+    },
+    {
+      "name": "scheduled_toast_memo_cleared",
+      "value": "Task memo cleared"
+    },
+    {
       "name": "scheduled_toast_save_failed",
       "value": "Failed to save scheduled task"
+    },
+    {
+      "name": "scheduled_toast_stopping",
+      "value": "Stopping current run…"
+    },
+    {
+      "name": "scheduled_toast_task_not_found",
+      "value": "Task not found"
     },
     {
       "name": "scheduled_trigger_cron",
@@ -383,6 +527,26 @@
     {
       "name": "scheduled_trigger_once",
       "value": "One-time"
+    },
+    {
+      "name": "scheduled_trigger_source_chain",
+      "value": "After the previous step"
+    },
+    {
+      "name": "scheduled_trigger_source_event",
+      "value": "Event"
+    },
+    {
+      "name": "scheduled_trigger_source_manual",
+      "value": "Manual run"
+    },
+    {
+      "name": "scheduled_trigger_source_misfire_catchup",
+      "value": "Catch-up"
+    },
+    {
+      "name": "scheduled_trigger_source_schedule",
+      "value": "Scheduled"
     },
     {
       "name": "scheduled_trigger_weekdays",

@@ -25,6 +25,14 @@
       "value": "触发方式"
     },
     {
+      "name": "scheduled_action_clear",
+      "value": "清空"
+    },
+    {
+      "name": "scheduled_action_clear_memo",
+      "value": "清空记事本"
+    },
+    {
       "name": "scheduled_action_delete_task",
       "value": "删除定时任务"
     },
@@ -41,8 +49,20 @@
       "value": "全部任务 · %1$d/%2$d 已开启"
     },
     {
+      "name": "scheduled_auto_paused_title",
+      "value": "已自动暂停"
+    },
+    {
+      "name": "scheduled_cap_none",
+      "value": "仅纯对话推理"
+    },
+    {
       "name": "scheduled_cap_short_browser",
       "value": "网页与浏览器"
+    },
+    {
+      "name": "scheduled_chain_detail",
+      "value": "完成后接着：%1$s"
     },
     {
       "name": "scheduled_chain_hint",
@@ -61,6 +81,14 @@
       "value": "到点时未在充电会跳过本次，仍可手动运行。"
     },
     {
+      "name": "scheduled_clear_memo_dialog_message",
+      "value": "清空后，下一次定时运行将不再参考上次记录的状态或游标。"
+    },
+    {
+      "name": "scheduled_clear_memo_dialog_title",
+      "value": "清空任务小记事本"
+    },
+    {
       "name": "scheduled_cooldown_hours",
       "value": "%1$d 小时"
     },
@@ -71,6 +99,22 @@
     {
       "name": "scheduled_date_time_short",
       "value": "%1$d月%2$d日 %3$s"
+    },
+    {
+      "name": "scheduled_delete_dialog_message",
+      "value": "确定删除「%1$s」？这会取消后续排期并清除其运行时间线，已导入主聊天的对话保留不受影响。"
+    },
+    {
+      "name": "scheduled_delivery_badge_always",
+      "value": "每次通知"
+    },
+    {
+      "name": "scheduled_delivery_badge_on_change",
+      "value": "仅变动提醒"
+    },
+    {
+      "name": "scheduled_delivery_badge_silent",
+      "value": "静默归档"
     },
     {
       "name": "scheduled_delivery_option_always",
@@ -89,6 +133,10 @@
       "value": "启用定时排期"
     },
     {
+      "name": "scheduled_detail_memo_title_with_hint",
+      "value": "任务小记事本（供下次运行对比）"
+    },
+    {
       "name": "scheduled_detail_missing",
       "value": "该定时任务已不存在或已被删除。"
     },
@@ -99,6 +147,18 @@
     {
       "name": "scheduled_detail_timeline_empty",
       "value": "还没有运行记录，点上方「立即试跑」即可验证实际效果。"
+    },
+    {
+      "name": "scheduled_duration_minutes_seconds",
+      "value": "%1$d 分 %2$d 秒"
+    },
+    {
+      "name": "scheduled_duration_seconds",
+      "value": "%1$d 秒"
+    },
+    {
+      "name": "scheduled_duration_under_1s",
+      "value": "<1 秒"
     },
     {
       "name": "scheduled_ed_cap_mcp",
@@ -217,6 +277,10 @@
       "value": "%1$s运行，两次至少隔 %2$s"
     },
     {
+      "name": "scheduled_event_waiting",
+      "value": "等待触发 · 两次至少隔 %1$s"
+    },
+    {
       "name": "scheduled_field_model",
       "value": "执行模型"
     },
@@ -239,6 +303,10 @@
     {
       "name": "scheduled_model_follow_default_named",
       "value": "跟随默认（%1$s）"
+    },
+    {
+      "name": "scheduled_model_unavailable_fallback",
+      "value": "模型已失效（将回退默认）"
     },
     {
       "name": "scheduled_next_run_day_after_tomorrow",
@@ -333,6 +401,14 @@
       "value": "每周手机与习惯复盘"
     },
     {
+      "name": "scheduled_progress_badge_show_full",
+      "value": "显示运行进度"
+    },
+    {
+      "name": "scheduled_progress_badge_silent",
+      "value": "静默运行"
+    },
+    {
       "name": "scheduled_quick_start",
       "value": "快速开始"
     },
@@ -341,12 +417,56 @@
       "value": "连上 Wi-Fi「%1$s」时"
     },
     {
+      "name": "scheduled_session_mode_dedicated_label",
+      "value": "固定专属对话频道"
+    },
+    {
+      "name": "scheduled_session_mode_isolated_label",
+      "value": "每次独立归档（不刷主聊天）"
+    },
+    {
       "name": "scheduled_session_option_isolated",
       "value": "每次独立归档（不刷主聊天）"
     },
     {
+      "name": "scheduled_status_cancelled",
+      "value": "已停止"
+    },
+    {
+      "name": "scheduled_status_delivered",
+      "value": "已送达"
+    },
+    {
+      "name": "scheduled_status_failed",
+      "value": "执行失败"
+    },
+    {
+      "name": "scheduled_status_never_run",
+      "value": "尚未运行"
+    },
+    {
+      "name": "scheduled_status_no_change",
+      "value": "无变化"
+    },
+    {
       "name": "scheduled_status_running",
       "value": "运行中"
+    },
+    {
+      "name": "scheduled_status_skipped",
+      "value": "已跳过"
+    },
+    {
+      "name": "scheduled_status_timeout",
+      "value": "已超时"
+    },
+    {
+      "name": "scheduled_timeline_tap_conversation",
+      "value": "点按查看完整对话并继续追问"
+    },
+    {
+      "name": "scheduled_timeline_tap_live",
+      "value": "点按实时查看运行过程"
     },
     {
       "name": "scheduled_timeout_10m",
@@ -365,8 +485,32 @@
       "value": "5 分钟（推荐）"
     },
     {
+      "name": "scheduled_timestamp_today",
+      "value": "今天 %1$s"
+    },
+    {
+      "name": "scheduled_timestamp_yesterday",
+      "value": "昨天 %1$s"
+    },
+    {
+      "name": "scheduled_toast_already_running",
+      "value": "该任务正在运行中"
+    },
+    {
+      "name": "scheduled_toast_memo_cleared",
+      "value": "已清空任务小记事本"
+    },
+    {
       "name": "scheduled_toast_save_failed",
       "value": "保存定时任务失败"
+    },
+    {
+      "name": "scheduled_toast_stopping",
+      "value": "正在停止当前运行…"
+    },
+    {
+      "name": "scheduled_toast_task_not_found",
+      "value": "任务不存在"
     },
     {
       "name": "scheduled_trigger_cron",
@@ -383,6 +527,26 @@
     {
       "name": "scheduled_trigger_once",
       "value": "一次性"
+    },
+    {
+      "name": "scheduled_trigger_source_chain",
+      "value": "上一步做完后"
+    },
+    {
+      "name": "scheduled_trigger_source_event",
+      "value": "事件触发"
+    },
+    {
+      "name": "scheduled_trigger_source_manual",
+      "value": "手动试跑"
+    },
+    {
+      "name": "scheduled_trigger_source_misfire_catchup",
+      "value": "延迟补跑"
+    },
+    {
+      "name": "scheduled_trigger_source_schedule",
+      "value": "定时触发"
     },
     {
       "name": "scheduled_trigger_weekdays",

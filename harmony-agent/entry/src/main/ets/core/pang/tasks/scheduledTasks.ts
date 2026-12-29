@@ -17,7 +17,7 @@ export interface TaskDraft {
   followDefault?:boolean;effort?:ReasoningEffort;
 }
 export interface TaskRecord {
-  conversationId?:string;outcome?:'deliver'|'no_change';model?:string;
+  duration?:number;catchUp?:boolean;conversationId?:string;outcome?:'deliver'|'no_change';model?:string;
   at:number;source:'manual'|'timer'|'chain'|'wifi';status:'running'|'completed'|'failed'|'stopped'|'skipped';summary:string;output?:string;
 }
 /** Android archives the answer separately from the short timeline / chain
@@ -34,7 +34,7 @@ export interface AlarmPort{
   publish(when:number,title:string,userAction:boolean):Promise<number>;
   cancel(id:number):Promise<void>;
 }
-export interface ScheduleSnapshot {tasks:ScheduledTask[];loaded:boolean;error:string;active:string;}
+export interface ScheduleSnapshot {progress?:string;tasks:ScheduledTask[];loaded:boolean;error:string;active:string;}
 export function emptyTasks():ScheduleSnapshot{return {tasks:[],loaded:false,error:'',active:''};}
 export function newTask(now=Date.now()):TaskDraft{
   return {id:'',name:'',prompt:'',schedule:defaultSchedule(now),enabled:true,profileId:'',model:'',then:'',remind:false,timeout:300,delivery:'always',session:'isolated'};
@@ -174,6 +174,29 @@ export class ScheduledTasks {
       return item.id;
     });
   }
+  clearMemo(id:string):Promise<void>{
+    return this.serial(async()=>{
+      const tasks=this.snapshot().tasks,t=tasks.find(t=>t.id===id);
+      if(!t)throw Error('任务已删除');
+      if(this.state.active===id)throw Error('请先停止任务');
+      t.memo='';
+      try{await this.write(tasks);}
+      catch(_){this.host.log?.('scheduled.memo.clear');throw Error('任务保存失败');}
+    });
+  }
+  async stopAndRemove(id:string):Promise<void>{
+    if(this.state.active===id){
+      await new Promise<void>(resolve=>{
+        const complete=()=>{
+          if(this.state.active===id)return;
+          this.listeners.delete(complete);resolve();
+        };
+        this.listeners.add(complete);this.stop();
+      });
+    }
+    try{await this.remove(id);}
+    catch(e){this.host.log?.('scheduled.remove');throw e;}
+  }
   remove(id:string):Promise<void>{
     return this.serial(async()=>{
       const old=this.state.tasks.find(t=>t.id===id);if(!old)return;
@@ -183,8 +206,9 @@ export class ScheduledTasks {
     });
   }
   stop():void{this.stopRun?.();}
-  async run(id:string,source:TaskRecord['source']='manual',previous='',depth=1,ssid=''):Promise<void>{
+  async run(id:string,source:TaskRecord['source']='manual',previous='',depth=1,ssid='',started?:()=>void):Promise<void>{
     if(depth>5)throw Error('任务链超过限制');
+    let stopRequested=false;
     const task=await this.serial(async()=>{
       if(!this.visible||this.state.active)return;
       const tasks=this.snapshot().tasks,t=tasks.find(t=>t.id===id),now=this.now();
@@ -201,6 +225,7 @@ export class ScheduledTasks {
       const skip=!charging||source==='timer'&&!shouldRun(t.schedule,t.next!,now)||source==='wifi'&&!shouldRun(t.schedule,now,now);
       if(source==='wifi'&&!skip)t.lastWifiAt=now;
       const record:TaskRecord={at:now,source,status:skip?'skipped':'running',summary:!charging?'未在充电，已跳过本次运行':skip?'错过补跑窗口或处于免打扰时段':''};
+      if(source==='timer'&&t.next!==null&&now-t.next>120000&&!skip)record.catchUp=true;
       t.history=[record,...t.history].slice(0,RUN_HISTORY);
       let missing=false;
       if(source==='timer'){
@@ -210,6 +235,10 @@ export class ScheduledTasks {
       try{await this.write(tasks);}catch(e){if(source==='timer')await this.cancelAlarm(t.alarm);throw e;}
       if(missing){this.warning('alarm.reschedule','下次系统提醒设置失败，请检查通知权限');}
       if(skip)return;
+      // Publish the cancellation hook before notifying observers. A user may
+      // remove the task while its running record is committed but before the
+      // transport is constructed.
+      this.stopRun=()=>{stopRequested=true;};
       this.state.active=id;this.changed();this.arm();return t;
     });
     if(!task)return;
@@ -218,9 +247,14 @@ export class ScheduledTasks {
       this.stopRun=()=>{stopped=true;control.stop();abort();reject(Error('已停止'));};
     });
     const timeout=setTimeout(()=>{timedOut=true;this.stop();},task.timeout*1000);
-    const report:RunReport={};
+    const report:RunReport={progress:text=>{
+      if(this.state.active!==id||stopped||this.stopRun===undefined||this.state.progress===text)return;
+      this.state.progress=text;this.changed();
+    }};
     let summary='',output='',status:TaskRecord['status']='completed';
     try{
+      if(stopRequested){this.stop();await stop;}
+      started?.();
       if(task.progress&&this.host.notify){
         const shown=this.host.notify(task,true).catch(()=>{
           this.warning('notification.progress','请先在系统设置中允许 PANG 发送通知');
@@ -249,7 +283,7 @@ export class ScheduledTasks {
           }catch(_){this.warning('archive','对话归档失败，请从任务详情查看结果');}
         }
         if(status==='completed'&&report.memo!==undefined)t.memo=report.memo;
-        t.history[0]={...t.history[0],status,summary,conversationId,model:report.model||t.model,outcome:report.outcome,...(status==='completed'&&output!==summary?{output}:{})};
+        t.history[0]={...t.history[0],status,summary,duration:Math.max(0,this.now()-t.history[0].at),conversationId,model:report.model||t.model,outcome:report.outcome,...(status==='completed'&&output!==summary?{output}:{})};
         t.failures=status==='failed'?t.failures+1:0;
         if(t.failures>=5){t.enabled=false;t.next=null;t.alarm=undefined;}
         await this.write(tasks);
@@ -260,7 +294,7 @@ export class ScheduledTasks {
       if(task.progress&&this.host.dismiss){
         try{await this.host.dismiss();}catch(_){this.host.log?.('scheduled.notification.dismiss');}
       }
-      this.state.active='';this.changed();this.arm();
+      this.state.progress='';this.state.active='';this.changed();this.arm();
     }
     const finished=this.state.tasks.find(t=>t.id===id);
     if(finished&&status!=='stopped'&&task.delivery!=='silent'&&
