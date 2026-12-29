@@ -8,6 +8,7 @@ import { DesktopSessionSearch, DesktopSearchState, mergeSessionHits } from '../.
 import { DeskQueued } from '../../../core/pang/desktop/desktopQueue';
 import { scheduleEntry } from '../../../core/pang/desktop/desktopSchedules';
 import { scheduleDateText } from './DesktopScheduleText';
+import { DesktopNotificationPreferences, DesktopDiagnostics } from './DesktopLinkSettings';
 import { DesktopSchedules } from './DesktopSchedules';
 import { DesktopTurn, desktopToolLabel, desktopTrigger } from './DesktopMarkers';
 import { DesktopChildren } from './DesktopChildren';
@@ -53,6 +54,7 @@ export struct DesktopPages {
   @State private output:DesktopResult|null=null;
   @State private waitDetail:boolean=false;
   @State private failedDetail:boolean=false;
+  @State private diagnostics:boolean=false;
   @State private attaching:boolean=false;
   @State private photos:string[]=[];
   @State private photoError:boolean=false;
@@ -227,6 +229,13 @@ export struct DesktopPages {
         Text(this.desk.address).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
         Button($r('app.string.desktop_forget')).id('desktop-forget').width('100%').constraintSize({minHeight:S.MinTouchTarget}).enabled(!this.desk.loading).backgroundColor($r('app.color.pang_surface'))
           .fontColor($r('app.color.miuix_error')).onClick(()=>this.forget())
+        DesktopNotificationPreferences({client:this.client()})
+        if(this.desk.server){
+          Button($r('app.string.desktop_advanced')).id('desktop-link-advanced').width('100%').constraintSize({minHeight:S.MinTouchTarget})
+            .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface'))
+            .onClick(()=>{this.diagnostics=!this.diagnostics;})
+          if(this.diagnostics){DesktopDiagnostics({desk:this.desk})}
+        }
       }
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg)
   }
@@ -351,7 +360,11 @@ export struct DesktopPages {
       this.tipCard()
       this.status()
       if(!this.desk.address){this.unconfigured()}
-      else{
+      else if(!this.desk.prefs.enabled){
+        Button($r('app.string.desktop_link_enable')).id('desktop-link-enable').constraintSize({minHeight:S.MinTouchTarget})
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface'))
+          .onClick(()=>{void this.enableSync();})
+      }else{
         if(!this.desk.online&&this.desk.rows.length){Text($r('app.string.desktop_offline_hint')).fontSize(T.Footnote).padding(S.Md)}
         TextInput({text:this.query,placeholder:$r('app.string.desktop_search_hint')}).fontSize(T.Body).constraintSize({minHeight:S.MinTouchTarget}).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Lg).id('desktop-search').accessibilityText($r('app.string.desktop_search_hint')).onChange((text:string)=>{this.search(text);})
         if(this.desk.online&&this.desk.features.includes('schedule')&&!this.projected.searching){
@@ -469,6 +482,9 @@ export struct DesktopPages {
     if(!this.unsubscribe)return;
     try{this.getUIContext().getPromptAction().showToast({message});}
     catch(_){this.controller?.log('ui','desktop.session.toast');}
+  }
+  private async enableSync():Promise<void>{
+    if(await this.client()?.linkOption('enabled',true)!=='saved')this.notifyUser($r('app.string.pang_desktop_link_failure'));
   }
   private async reminder(on:boolean):Promise<void>{
     if(this.busySession)return;

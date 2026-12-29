@@ -12,6 +12,7 @@ import {DeskUsage,DeskDirectory,DeskLedger,DeskPreview,directory,emptyUsage,usag
   workspaceType,workspacePath,workspacePreview} from './desktopInspect';
 import { ChildSession, childSessions, DisplayTool, describeTool, hiddenTrigger, Trace, traceFrame, TurnData, completedTurns } from './desktopSession';
 import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession } from './desktopReminders';
+import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 type Frame=DeskFrame;
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
@@ -42,6 +43,7 @@ function metadata(meta:Frame):string{
   return lines.filter(Boolean).join('\n');
 }
 export interface DeskState extends DeskModelState {
+  server?:DesktopServer;rowsLoaded?:boolean;
   prefs:DesktopLinkPrefs;child?:ChildSession;hasChildren:boolean;compact:boolean;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
   schedules:DeskSchedule[];scheduleReady:boolean;scheduleFailed:boolean;workPaths:string[];requestError:string;
@@ -164,6 +166,8 @@ export class DesktopClient {
   private scheduleVersion=0;
   private children=new Map<string,ChildSession>();
   private reminders:DesktopReminders;
+  private publishing:Promise<void>=Promise.resolve();
+  private linkSetting=false;
   private asked=new Set<string>();
   constructor(private ports:DesktopPorts){
     this.reminders=new DesktopReminders(ports.notices,prefs=>{this.state.prefs=prefs;this.emit();});
@@ -180,6 +184,33 @@ export class DesktopClient {
     return ()=>this.listeners.delete(listener);
   }
   private emit():void{for(const listener of this.listeners)listener();}
+  restoreSavedLink():void{if(!this.loaded&&!this.busyStorage)void this.restore();}
+  private connection(online:boolean,refresh=false):void{
+    const port=this.ports.notices;
+    if(!port?.connection)return;
+    if(online&&!this.state.prefs.showStatus)return;
+    const quiet=this.state.prefs.quiet;
+    this.publishing=this.publishing.then(()=>port.connection!(online,quiet,refresh))
+      .catch(()=>{port.log('desktop.notifications.connection');});
+  }
+  async linkOption(option:LinkOption,on:boolean):Promise<LinkResult>{
+    if(!this.ports.notices||this.busyStorage||this.linkSetting||!this.state.address)return 'storage';
+    if(!this.state.prefs.enabled&&option!=='enabled')return 'storage';
+    this.linkSetting=true;
+    try{
+      const ask=option==='quiet'||on&&option!=='enabled';
+      const result=await this.reminders.save(p=>changeLinkSetting(p,option,on),ask);
+      if(result!=='saved')return result;
+      if(option==='enabled'){
+        if(on)this.reconnect();
+        else{
+          this.stop();this.state.error='';this.state.requestError='';this.asked.clear();this.emit();
+        }
+      }else if(this.online&&option==='quiet')this.connection(true);
+      else if(this.online&&option==='showStatus')this.connection(on);
+      return result;
+    }finally{this.linkSetting=false;}
+  }
   private async restore():Promise<void>{
     const version=this.generation;
     this.busyStorage=true;this.state.loading=true;this.emit();
@@ -193,7 +224,7 @@ export class DesktopClient {
     finally{this.busyStorage=false;this.state.loading=false;this.emit();}
   }
   async pair(code:string):Promise<boolean>{
-    if(this.busyStorage)return false;
+    if(this.busyStorage||this.linkSetting)return false;
     if(code&&!desktopPair(code)){this.state.error='pair';this.emit();return false;}
     this.busyStorage=true;this.state.loading=true;this.emit();
     try{
@@ -211,6 +242,7 @@ export class DesktopClient {
     ++this.generation;clearTimeout(this.handoff);this.state.queuePending=false;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
     this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
+    if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
     this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];
     for(const call of this.calls.values()){clearTimeout(call.timer);call.done(null);}
@@ -220,6 +252,10 @@ export class DesktopClient {
     const config=desktopPair(code);
     if(!config){this.state.error='pair';return;}
     this.stop();
+    if(!this.reminders.current.enabled){
+      this.state.address=config.address.authority;
+      this.state.error='';this.emit();return;
+    }
     const version=this.generation;
     this.started=Date.now();
     this.state.address=config.address.authority;this.state.error='';this.state.connecting=true;
@@ -262,6 +298,7 @@ export class DesktopClient {
       const result=await this.call('ping',{},true);
       if(version!==this.generation||!this.online)return;
       if(!result){this.drop('timeout');return;}
+      this.connection(true,true);
       if(intervalMs===(this.foregrounded?15000:60000)){
         clearTimeout(this.heartbeat);
         this.heartbeat=setTimeout(()=>void tick(),intervalMs);
@@ -296,6 +333,8 @@ export class DesktopClient {
     if(data?.protocol!==1){this.drop('protocol');return;}
     this.state.latency=Math.max(0,Date.now()-before);
     this.state.online=true;this.state.connecting=false;
+    this.state.server=desktopServer(data);
+    this.connection(true);
     this.state.features=Array.isArray(data.features)?data.features.map(str).filter(Boolean):[];
     this.pulse();
     void this.loadCatalog(version);
@@ -330,7 +369,7 @@ export class DesktopClient {
   async refresh():Promise<void>{
     const data=await this.call('sessions.list');
     if(!data)return;
-    this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
+    this.state.rowsLoaded=true;this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
     this.state.workPaths=list(data.workspaces).map(w=>str(w.path));
     this.state.workspaces=list(data.workspaces).map(w=>({id:str(w.id),title:str(w.title)}));
     this.emit();
@@ -760,6 +799,7 @@ export class DesktopClient {
       if(!frame.ok&&!call.quiet){s.error='request';s.requestError=str(object(frame.error).code);}
       call.done(frame.ok?object(frame.data):null);this.emit();return;
     }
+    if(frame.t==='tunnel'&&s.server){s.server={...s.server,tunnel:desktopTunnel(frame)};this.emit();return;}
     if(frame.t==='schedule')void this.schedules();
     const visible=this.foregrounded?this.followed:'';
     if(frame.t==='turn')void this.reminders.event(frame,visible);

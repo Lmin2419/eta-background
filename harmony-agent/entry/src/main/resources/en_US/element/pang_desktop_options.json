@@ -3,6 +3,34 @@
     {
       "name": "pang_desktop_allow_notifications",
       "value": "Allow notifications for PANG in system settings, then turn on session reminders."
+    },
+    {
+      "name": "pang_desktop_sync_help",
+      "value": "Sync status, approvals and reminders while PANG runs. The system may pause it in the background. Turning it off leaves the computer plugin running."
+    },
+    {
+      "name": "pang_desktop_link_style",
+      "value": "Connection notification"
+    },
+    {
+      "name": "pang_desktop_link_quiet",
+      "value": "Low priority, with no sound or banner."
+    },
+    {
+      "name": "pang_desktop_link_normal",
+      "value": "Uses the system service notification settings."
+    },
+    {
+      "name": "pang_desktop_link_status",
+      "value": "Show the connection in notifications. Tap to return to computer tasks."
+    },
+    {
+      "name": "pang_desktop_link_alert",
+      "value": "Use the system sound and vibration settings for service alerts. Turn off for silent reminders."
+    },
+    {
+      "name": "pang_desktop_link_failure",
+      "value": "Settings could not be saved. Check free storage and try again."
     }
   ]
 }

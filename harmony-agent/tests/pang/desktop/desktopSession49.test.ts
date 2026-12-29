@@ -80,3 +80,32 @@ test('notification scope persists, mute outranks sending and global scope, failu
  failed=false;assert.equal(await next.save(p=>({...p,sound:true})),'saved');
  assert.equal(state.sound,true);assert.ok(!JSON.stringify(log).includes('private path'));
 });
+
+import {changeLinkSetting,desktopServer,sessionTotals} from '../../../entry/src/main/ets/core/pang/desktop/desktopLink';
+
+test('connection and notification settings survive reopen and respect scope, dismissal, disabled sync and denied requests',async()=>{
+ let data='',request=false;
+ const shown:string[]=[];
+ const open=()=>new DesktopReminders({read:async()=>data,write:async value=>{data=value;},request:async()=>request,
+   show:async(kind,id,sound)=>{shown.push([kind,id,String(sound)].join('/'));},log:()=>{}},()=>{});
+ let prefs=open();
+ await prefs.load();assert.equal(prefs.current.quiet,true);assert.equal(prefs.current.showStatus,true);
+ assert.equal(await prefs.save(p=>changeLinkSetting(p,'sound',true),true),'permission');assert.equal(data,'');
+ request=true;await prefs.save(p=>changeLinkSetting(p,'sound',true),true);
+ await prefs.save(p=>changeLinkSetting(p,'all',true),true);
+ await prefs.save(p=>changeLinkSetting(p,'showStatus',false));await prefs.save(p=>watchSession(p,'muted',false));
+ await prefs.save(p=>changeLinkSetting(p,'approval',false));
+ prefs=open();await prefs.load();assert.equal(prefs.current.showStatus,false);
+ await prefs.notify('completed','muted');await prefs.notify('approval','other');await prefs.notify('completed','other');
+ assert.deepEqual(shown,['completed/other/true']);
+ await prefs.save(p=>changeLinkSetting(p,'enabled',false));prefs=open();await prefs.load();
+ await prefs.notify('completed','other');assert.deepEqual(shown,['completed/other/true']);
+});
+
+test('desktop bridge diagnostics preserve old API absence, real runtime, events, tunnel and overlapping archived counts',()=>{
+ assert.equal(desktopServer({}).api,undefined);
+ const server=desktopServer({version:'0.5.0',runtime:'node',dsh:{version:null,api:['events']},tunnel:{state:'absent'}});
+ assert.deepEqual(server,{version:'0.5.0',runtime:'node',dshVersion:'',api:['events'],tunnel:{state:'absent',message:'absent'}});
+ const row={id:'a',title:'a',workspaceId:null,updatedAt:1,attention:false,busy:false,pinned:false,unread:false,blank:false,subagent:false,archived:false};
+ assert.deepEqual(sessionTotals([row,{...row,archived:true,blank:true},{...row,subagent:true}]),{visible:1,archived:1,blank:1});
+});

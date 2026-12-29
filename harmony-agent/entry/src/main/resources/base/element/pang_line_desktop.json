@@ -137,6 +137,34 @@
       "value": "%1$s / %2$s（%3$d%%）"
     },
     {
+      "name": "desktop_diag_dsh",
+      "value": "DSH %1$s"
+    },
+    {
+      "name": "desktop_diag_dsh_legacy",
+      "value": "DSH（版本未知，旧版接口）"
+    },
+    {
+      "name": "desktop_diag_node_warning",
+      "value": "插件没有运行在桌面版里，会话可能和桌面不一致。请用 deploy/desktop/install-plugin.ps1 重新安装。"
+    },
+    {
+      "name": "desktop_diag_plugin",
+      "value": "电脑：dsh-bridge %1$s · %2$s"
+    },
+    {
+      "name": "desktop_diag_plugin_outdated",
+      "value": "电脑插件需要更新到 0.4.0 或更高，这个 DSH 版本上的排队、标题和历史才能正常同步。"
+    },
+    {
+      "name": "desktop_diag_sessions",
+      "value": "%1$d 个会话 · %2$d 个已归档 · 已隐藏 %3$d 个空白新对话"
+    },
+    {
+      "name": "desktop_diag_tunnel",
+      "value": "通道：%1$s"
+    },
+    {
       "name": "desktop_diff_truncated",
       "value": "改动太多，只显示了一部分"
     },
@@ -421,8 +449,16 @@
       "value": "已连接电脑"
     },
     {
+      "name": "desktop_link_enable",
+      "value": "打开电脑同步"
+    },
+    {
       "name": "desktop_link_remind_approval",
       "value": "需要审批"
+    },
+    {
+      "name": "desktop_link_remind_completed",
+      "value": "任务完成"
     },
     {
       "name": "desktop_link_remind_error",
@@ -431,6 +467,18 @@
     {
       "name": "desktop_link_remind_question",
       "value": "PANG 提问 / 计划审阅"
+    },
+    {
+      "name": "desktop_link_reminders_title",
+      "value": "提醒"
+    },
+    {
+      "name": "desktop_link_sound",
+      "value": "响铃和振动"
+    },
+    {
+      "name": "desktop_link_switch",
+      "value": "电脑同步"
     },
     {
       "name": "desktop_load_older",
@@ -467,6 +515,14 @@
     {
       "name": "desktop_new_session_in",
       "value": "在 %1$s 里新建会话"
+    },
+    {
+      "name": "desktop_notice_quiet",
+      "value": "安静"
+    },
+    {
+      "name": "desktop_notice_standard",
+      "value": "标准"
     },
     {
       "name": "desktop_offline_hint",
@@ -561,6 +617,26 @@
       "value": "电脑上的任务已完成。"
     },
     {
+      "name": "desktop_remind_scope_all",
+      "value": "全部会话"
+    },
+    {
+      "name": "desktop_remind_scope_summary",
+      "value": "在手机上发过消息的会话算「参与过」。会话顶栏的铃铛可以单独开关。"
+    },
+    {
+      "name": "desktop_remind_scope_watched",
+      "value": "我参与过的"
+    },
+    {
+      "name": "desktop_remind_what",
+      "value": "提醒哪些事"
+    },
+    {
+      "name": "desktop_remind_which",
+      "value": "提醒哪些会话"
+    },
+    {
       "name": "desktop_rename",
       "value": "重命名"
     },
@@ -575,6 +651,18 @@
     {
       "name": "desktop_running",
       "value": "运行中"
+    },
+    {
+      "name": "desktop_runtime_desktop",
+      "value": "DSH 桌面版"
+    },
+    {
+      "name": "desktop_runtime_node",
+      "value": "独立的 dsh 进程"
+    },
+    {
+      "name": "desktop_runtime_unknown",
+      "value": "旧版插件"
     },
     {
       "name": "desktop_schedule_busy",
@@ -1185,6 +1273,22 @@
       "value": "Webhook"
     },
     {
+      "name": "desktop_tunnel_absent",
+      "value": "这台电脑没有配置（运行 setup-frpc）"
+    },
+    {
+      "name": "desktop_tunnel_connected",
+      "value": "已连上中转服务器"
+    },
+    {
+      "name": "desktop_tunnel_error",
+      "value": "失败：%1$s"
+    },
+    {
+      "name": "desktop_tunnel_starting",
+      "value": "正在连接…"
+    },
+    {
       "name": "desktop_turn",
       "value": "本轮"
     },
@@ -1239,6 +1343,10 @@
     {
       "name": "desktop_working_hint",
       "value": "电脑正在执行…"
+    },
+    {
+      "name": "run_indicators_title",
+      "value": "运行提示"
     },
     {
       "name": "scheduled_editor_section_content",

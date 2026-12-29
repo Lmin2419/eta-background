@@ -21,6 +21,7 @@ function itemMessage(seq:number,kind:string,text:string,tool='',detail=''):DeskM
   return {seq,kind,text,tool,detail,images:[],metadata:'',truncated:false,failed:false,omitted:0,signal:''};
 }
 
+import { desktopServer,changeLinkSetting,LinkOption,LinkResult } from './desktopLink';
 class LinkedPreview extends DesktopClient {
   private view:DeskState=emptyDesk();
   private observers=new Set<()=>void>();
@@ -40,6 +41,7 @@ class LinkedPreview extends DesktopClient {
       itemMessage(2,'tool_result','','read_file','Login.ets · 24'),
       itemMessage(3,'assistant','找到了一个没有处理空值的分支。')]);
     this.view={...emptyDesk(),address:'studio.example',latency:18,online:true,
+      rowsLoaded:true,server:desktopServer({version:'0.5.0',runtime:'desktop',dsh:{version:'0.2.2',api:['events']},tunnel:{state:'connected'}}),
       features:['reading','pin','archive','titles','schedule','plan','queue-by-request','browse','context-breakdown','ledger'],scheduleReady:true,
       rows:desktopReferenceRows().map(row=>({...row,updatedAt:Date.now()-(510-row.updatedAt)*60000})),workspaces:desktopReferenceWorkspaces(),workPaths:['/example/web'],
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
@@ -100,6 +102,11 @@ class LinkedPreview extends DesktopClient {
     return childSessions({children:chatExample.subagents});
   }
   override get supportsNotices():boolean{return this.example;}
+  override async linkOption(option:LinkOption,on:boolean):Promise<LinkResult>{
+    this.view={...this.view,prefs:changeLinkSetting(this.view.prefs,option,on)};
+    if(option==='enabled')this.view.online=on;
+    this.publish();return 'saved';
+  }
   override async sessionReminder(id:string,on:boolean):Promise<'saved'|'permission'|'storage'>{
     if(id!==this.view.sessionId)return 'storage';
     this.view.prefs=watchSession(this.view.prefs,id,on);this.publish();return 'saved';

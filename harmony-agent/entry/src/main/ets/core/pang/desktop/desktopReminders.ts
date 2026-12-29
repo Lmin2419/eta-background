@@ -4,19 +4,20 @@ import {DeskFrame,num,object,str} from './desktopControls';
 
 export type DesktopNoticeKind='completed'|'approval'|'question'|'error';
 export interface DesktopLinkPrefs {
-  enabled:boolean;quiet:boolean;sound:boolean;completed:boolean;approval:boolean;question:boolean;error:boolean;
+  enabled:boolean;showStatus:boolean;quiet:boolean;sound:boolean;completed:boolean;approval:boolean;question:boolean;error:boolean;
   all:boolean;watched:string[];muted:string[];
 }
 export interface DesktopNoticePort {
   read():Promise<string>;write(raw:string):Promise<void>;
   request():Promise<boolean>;
   show(kind:DesktopNoticeKind,sessionId:string,sound:boolean):Promise<void>;
+  connection?(online:boolean,quiet:boolean,refresh:boolean):Promise<void>;
   log(stage:string):void;
 }
 export function linkPrefs(raw=''):DesktopLinkPrefs{
   const value=object(raw?JSON.parse(raw):{});
   const ids=(items:unknown):string[]=>Array.isArray(items)?Array.from(new Set(items.map(str).filter(Boolean))):[];
-  return {enabled:value.enabled!==false,quiet:value.quiet!==false,sound:value.sound===true,
+  return {enabled:value.enabled!==false,showStatus:value.showStatus!==false,quiet:value.quiet!==false,sound:value.sound===true,
     completed:value.completed!==false,approval:value.approval!==false,question:value.question!==false,error:value.error!==false,
     all:value.all===true,watched:ids(value.watched),muted:ids(value.muted)};
 }
