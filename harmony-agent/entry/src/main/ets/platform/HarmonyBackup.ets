@@ -56,6 +56,14 @@ export class HarmonyBackup implements BackupPort {
   private selection:Uint8Array|null=null;
   private uri:string='';
   private size:number=0;
+  private revision:string='';
+  private request:number=0;
+  // Keep the file's identity and timestamps in memory only. A valid ZIP header
+  // and an unchanged byte count do not identify the file the user chose.
+  private version(stat:fs.Stat):string{
+    return [String(stat.ino),String(stat.size),String(stat.mtime),String(stat.mtimeNs),
+      String(stat.ctime),String(stat.ctimeNs)].join('/');
+  }
   private vault:AssetSecretStorage=new AssetSecretStorage();
   private crypto:HarmonyBackupCrypto=new HarmonyBackupCrypto();
   constructor(context:common.UIAbilityContext,db:RuntimeDatabase){this.context=context;this.db=db;}
@@ -76,34 +84,39 @@ export class HarmonyBackup implements BackupPort {
     catch(error){throw storageFailure(error,'cleanup','close');}
   }
   async choose():Promise<Uint8Array|null>{
-    this.selection=null;this.uri='';this.size=0;
+    this.selection=null;this.uri='';this.size=0;this.revision='';
+    const ticket=++this.request;
     const options=new picker.DocumentSelectOptions();
     options.fileSuffixFilters=backupFileSuffixes();options.maxSelectNumber=1;
-    const uris=await new picker.DocumentViewPicker(this.context).select(options);
+    let uris:string[];
+    try{uris=await new picker.DocumentViewPicker(this.context).select(options);}
+    catch(error){throw storageFailure(error,'read','select');}
+    if(ticket!==this.request)return null;
     if(!uris.length)return null;
-    if(uris.length!==1||!uris[0].startsWith('file://docs/'))throw Error('BACKUP_URI');
-    let size:number,prefix:Uint8Array;
+    if(uris.length!==1||!uris[0]?.startsWith('file://docs/'))throw Error('BACKUP_URI');
+    let size:number,prefix:Uint8Array,revision:string;
     const file=await this.openFile(uris[0],false);
     try{
       const stat=await this.inputStat(file.fd,false);
       if(stat.size>encryptedBackupSize(MAX_BACKUP_BYTES))throw Error('BACKUP_SIZE');
       prefix=await readBackupSpan(file.fd,0,Math.min(stat.size,9));
       if(stat.size>MAX_BACKUP_BYTES&&!isEncryptedBackup(prefix))throw Error('BACKUP_SIZE');
-      size=stat.size;
+      size=stat.size;revision=this.version(stat);
     }finally{await this.closeFile(file);}
-    this.selection=prefix;this.uri=uris[0];this.size=size;
+    if(ticket!==this.request)return null;
+    this.selection=prefix;this.uri=uris[0];this.size=size;this.revision=revision;
     return prefix;
   }
   async preview(prefix:Uint8Array,password:string,uuid:()=>string):Promise<BackupPlan>{
     if(!this.uri||prefix!==this.selection)throw Error('BACKUP_CHANGED');
-    const size=this.size;
+    const size=this.size,revision=this.revision,ticket=this.request;
     const files=new PrivateBackupMedia(this.context);
     let plan:BackupPlan|undefined;
     const file=await this.openFile(this.uri,false);
     try{
       try{
         const stat=await this.inputStat(file.fd,true);
-        if(stat.size!==size)throw Error('BACKUP_CHANGED');
+        if(ticket!==this.request||this.version(stat)!==revision)throw Error('BACKUP_CHANGED');
         const signature=await readBackupSpan(file.fd,0,prefix.length);
         if(signature.some((n:number,i:number)=>n!==prefix[i]))throw Error('BACKUP_CHANGED');
         const source:BackupSource={length:size,read:(offset:number,count:number)=>readBackupSpan(file.fd,offset,count)};
@@ -112,9 +125,10 @@ export class HarmonyBackup implements BackupPort {
           decode:(bytes:Uint8Array,more:boolean):string=>decoder.decodeToString(bytes,{stream:more})};
         plan=await readAndroidBackup(input,password);
         const after=await this.inputStat(file.fd,true);
-        if(after.size!==stat.size||after.mtime!==stat.mtime)throw Error('BACKUP_CHANGED');
+        if(this.version(after)!==revision)throw Error('BACKUP_CHANGED');
       }finally{await this.closeFile(file);}
-      this.selection=null;this.uri='';this.size=0;
+      if(ticket!==this.request||this.selection!==prefix)throw Error('BACKUP_CHANGED');
+      this.selection=null;this.uri='';this.size=0;this.revision='';
       return plan;
     }catch(error){
       plan?.secrets.clear();
@@ -128,9 +142,11 @@ export class HarmonyBackup implements BackupPort {
   async save(chats:ConversationDocument,profiles:ProfileDocument,password:string,subagents?:ChildSettings):Promise<boolean>{
     const options=new picker.DocumentSaveOptions();
     options.newFileNames=[backupFileName(new Date(),password.length>0)];
-    const uris=await new picker.DocumentViewPicker(this.context).save(options);
+    let uris:string[];
+    try{uris=await new picker.DocumentViewPicker(this.context).save(options);}
+    catch(error){throw storageFailure(error,'write','save');}
     if(!uris.length)return false;
-    if(uris.length!==1||!uris[0].startsWith('file://docs/'))throw Error('BACKUP_URI');
+    if(uris.length!==1||!uris[0]?.startsWith('file://docs/'))throw Error('BACKUP_URI');
     const roles=createPangLocalRoleRepository(this.db,()=>util.generateRandomUUID());
     const staging=await PrivateBackupExport.create(this.context);
     try{

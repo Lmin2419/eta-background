@@ -139,10 +139,15 @@ function session(fault:string){
     async close(){if(++closes===(fault==='choose'?1:2)&&(fault==='close'||fault==='choose'))throw Error('close');},
     async stat(){
       if(++stats===3&&fault==='stat')throw Error('stat');
-      return {size:10,mtime:stats===3&&fault==='changed'?2:1,isFile:()=>true};
+      return {size:10,mtime:(stats===3&&fault==='changed'||stats>1&&fault==='replaced')?2:1,
+        ino:stats>1&&fault==='new-file'?999n:1n,mtimeNs:stats>1&&fault==='precise'?200n:100n,isFile:()=>true};
     }
   };
-  const picker={DocumentSelectOptions:class{},DocumentViewPicker:class{async select(){return ['file://docs/example'];}}};
+  const picker={DocumentSelectOptions:class{},DocumentViewPicker:class{async select(){
+    if(fault==='denied')throw Error('file://docs/private/name');
+    if(fault==='cancel')return [];
+    return ['file://docs/example'];
+  }}};
   const api=adapter<{HarmonyBackup:new(context:object,db:object)=>BackupSession}>('HarmonyBackup',{
     '@kit.ArkTS':{util:{TextDecoder:{create:()=>new TextDecoder()}}},
     '@kit.CoreFileKit':{picker,fileIo:fs},'@kit.CryptoArchitectureKit':{},
@@ -585,4 +590,34 @@ test('export rejects images that grow or change during the read and closes both 
     finally{await output.close();}
     assert.equal(stats,2);assert.equal(decoded,false);assert.deepEqual(closed,[2,1]);
   }
+});
+
+test('selection and preview must refer to the same backup even when length and prefix still match',async()=>{
+  for(const problem of ['replaced','new-file','precise']){
+    const f=session(problem),prefix=await f.port.choose();
+    await assert.rejects(f.port.preview(prefix,'',()=> 'id'),e=>backupFailure(e)==='changed');
+    assert.deepEqual(f.counts(),[1,2]);
+  }
+});
+test('picker denial and cancellation cannot publish a backup selection or leak the private document name',async()=>{
+  const denied=session('denied');
+  await assert.rejects(denied.port.choose(),e=>backupFailure(e)==='read'&&!String(e).includes('private'));
+  assert.deepEqual(denied.counts(),[0,0]);
+  const cancelled=session('cancel');
+  assert.equal(await cancelled.port.choose(),null);
+  assert.deepEqual(cancelled.counts(),[0,0]);
+});
+test('a second selection supersedes an outstanding picker and its preview, even for the same nine-byte header',async()=>{
+  const f=session('');
+  const older=f.port.choose();
+  const latest=f.port.choose();
+  assert.equal(await older,null);
+  const current=await latest;
+  assert.deepEqual(f.counts(),[0,1]);
+  const stale=f.port.preview(current,'',()=> 'id');
+  const newSelection=f.port.choose();
+  await assert.rejects(stale,e=>backupFailure(e)==='changed');
+  const fresh=await newSelection;
+  assert.equal((await f.port.preview(fresh,'',()=> 'id')).secrets.size,1);
+  assert.deepEqual(f.counts(),[1,4]);
 });
