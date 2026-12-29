@@ -1,0 +1,156 @@
+{
+  "string": [
+    {
+      "name": "local_crashes_clear",
+      "value": "清除崩溃记录"
+    },
+    {
+      "name": "local_crashes_confirm",
+      "value": "清除这台设备上的全部崩溃记录？"
+    },
+    {
+      "name": "local_crashes_loading",
+      "value": "正在读取记录…"
+    },
+    {
+      "name": "local_crashes_empty",
+      "value": "暂无崩溃或卡死记录"
+    },
+    {
+      "name": "local_crashes_unavailable",
+      "value": "无法读取记录，点此重试"
+    },
+    {
+      "name": "local_crashes_anr",
+      "value": "应用无响应"
+    },
+    {
+      "name": "local_crashes_native",
+      "value": "原生崩溃"
+    },
+    {
+      "name": "local_crashes_memory",
+      "value": "系统因内存不足结束进程"
+    },
+    {
+      "name": "local_crashes_java",
+      "value": "未捕获的异常"
+    },
+    {
+      "name": "local_crashes_uptime",
+      "value": "启动后 %1$s 秒 · 版本 %2$d"
+    },
+    {
+      "name": "startup_section_title",
+      "value": "最近启动耗时"
+    },
+    {
+      "name": "startup_empty",
+      "value": "还没有记录。下次从桌面打开 PANG 后再来看。"
+    },
+    {
+      "name": "startup_median",
+      "value": "最近冷启动的中位数：%1$s 秒"
+    },
+    {
+      "name": "startup_cold",
+      "value": "冷启动 %1$s 秒"
+    },
+    {
+      "name": "startup_warm",
+      "value": "界面重开 %1$s 秒"
+    },
+    {
+      "name": "startup_detail_cold",
+      "value": "进程起来 %1$d 毫秒 · 等主界面 %2$d 毫秒 · 画出第一帧 %3$d 毫秒"
+    },
+    {
+      "name": "startup_detail_warm",
+      "value": "画出第一帧 %1$d 毫秒"
+    },
+    {
+      "name": "startup_slow_steps",
+      "value": "初始化里较慢的几步：%1$s"
+    },
+    {
+      "name": "engine_smoke_report",
+      "value": "引擎测试报告"
+    },
+    {
+      "name": "engine_smoke_select_file",
+      "value": "选择模拟器测试生成的 report.txt。"
+    },
+    {
+      "name": "engine_smoke_invalid",
+      "value": "请选择有效的六步引擎报告（最大 256 KiB）。"
+    },
+    {
+      "name": "engine_smoke_steps0",
+      "value": "部署"
+    },
+    {
+      "name": "engine_smoke_steps1",
+      "value": "创建屏幕"
+    },
+    {
+      "name": "engine_smoke_steps2",
+      "value": "启动应用"
+    },
+    {
+      "name": "engine_smoke_steps3",
+      "value": "输入"
+    },
+    {
+      "name": "engine_smoke_steps4",
+      "value": "屏幕交接"
+    },
+    {
+      "name": "engine_smoke_steps5",
+      "value": "最近任务"
+    },
+    {
+      "name": "engine_smoke_states0",
+      "value": "未运行"
+    },
+    {
+      "name": "engine_smoke_states1",
+      "value": "未完成"
+    },
+    {
+      "name": "engine_smoke_states2",
+      "value": "通过"
+    },
+    {
+      "name": "engine_smoke_states3",
+      "value": "失败"
+    },
+    {
+      "name": "pang49_crash_origin",
+      "value": "由鸿蒙系统在进程退出时记录。"
+    },
+    {
+      "name": "pang49_observed",
+      "value": "下次启动时记录于 %1$s"
+    },
+    {
+      "name": "pang49_resource",
+      "value": "系统资源管控"
+    },
+    {
+      "name": "pang49_clear_failed",
+      "value": "清除崩溃记录失败，记录仍保留，请重试。"
+    },
+    {
+      "name": "pang49_health_export",
+      "value": "导出运行中的任务数、启动耗时和崩溃记录"
+    },
+    {
+      "name": "pang49_copy_summary",
+      "value": "复制"
+    },
+    {
+      "name": "pang49_health_detail",
+      "value": "上次退出类别由系统在下次启动时提供。"
+    }
+  ]
+}

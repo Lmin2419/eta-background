@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "external_chat_preview_title",
+      "value": "从 ChatGPT 或 Claude 搬对话"
+    },
+    {
+      "name": "external_chat_preview_entry_summary",
+      "value": "选它们导出的 ZIP 或 JSON 文件"
+    },
+    {
+      "name": "external_chat_preview_notice",
+      "value": "只搬文字，图片和附件不搬。已有的对话不会动。"
+    },
+    {
+      "name": "external_chat_preview_loading",
+      "value": "正在读文件…"
+    },
+    {
+      "name": "external_chat_preview_unknown",
+      "value": "这不是 ChatGPT 或 Claude 的导出文件。"
+    },
+    {
+      "name": "external_chat_preview_limit",
+      "value": "文件太大，读不了。"
+    },
+    {
+      "name": "external_chat_preview_invalid",
+      "value": "文件是坏的，换一份再试。"
+    },
+    {
+      "name": "external_chat_preview_unreadable",
+      "value": "无法读取所选文件。"
+    },
+    {
+      "name": "external_chat_preview_untitled",
+      "value": "未命名对话"
+    },
+    {
+      "name": "external_chat_preview_chatgpt",
+      "value": "ChatGPT"
+    },
+    {
+      "name": "external_chat_preview_claude",
+      "value": "Claude"
+    },
+    {
+      "name": "external_chat_import_known",
+      "value": "，%1$d 段之前搬过"
+    },
+    {
+      "name": "external_chat_import_unreadable",
+      "value": "，另有 %1$d 段读不出来"
+    },
+    {
+      "name": "external_chat_import_pick",
+      "value": "选要搬的对话"
+    },
+    {
+      "name": "external_chat_import_progress",
+      "value": "正在搬第 %1$d / %2$d 段"
+    },
+    {
+      "name": "external_chat_import_failed",
+      "value": "没有搬成，请再试一次。"
+    }
+  ]
+}

@@ -5,8 +5,12 @@ import { localDiagnosticReport, readLocalDiagnosticVersion, LocalDiagnosticVersi
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
 import { MiuixScaffoldPage } from '../eta/components/MiuixScaffoldPage';
 
+import { PangRuntimeHistory } from './PangRuntimeHistory';
+
 @Component
 export struct PangLocalDiagnosticsScreen {
+  @State private revision:number=0;
+  @Prop active:number=0;
   @Prop appReady:boolean=false;
   @Prop appBusy:boolean=false;
   @Prop safeMode:boolean=false;
@@ -68,17 +72,33 @@ export struct PangLocalDiagnosticsScreen {
     finally{if(this.current(token))this.copying=false;}
   }
 
-  @Builder private content(){
-    Column({space:S.Lg}){
-      Text($r('app.string.pang_local_diag_intro')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
+  @Builder private actions(){
+    Row({space:S.Xs}){
+      if(!this.report){
+        Image($r('app.media.ic_rounded_refresh')).width(44).height(44).padding(S.Md)
+          .accessibilityText($r('app.string.page_refresh_38108e')).fillColor($r('app.color.pang_text_secondary'))
+          .onClick(()=>{this.revision++;})
+      }
       Button({type:ButtonType.Normal}){
         Row({space:S.Sm}){
           if(this.checking){LoadingProgress().width(S.Lg).height(S.Lg).color($r('app.color.pang_text_secondary')).accessibilityLevel('no')}
           Text($r('app.string.pang_local_diag_check')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
         }
-      }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).borderRadius(R.Md)
+      }.padding({left:S.Sm,right:S.Sm}).constraintSize({minHeight:S.MinTouchTarget}).borderRadius(R.Md)
         .backgroundColor($r('app.color.pang_surface_raised')).enabled(!this.checking&&!this.copying)
         .onClick(()=>{void this.check();})
+    }.padding({right:S.Sm})
+  }
+  @Builder private content(){
+    if(!this.report){
+      PangRuntimeHistory({revision:this.revision,active:this.active})
+    }else{
+      this.reportView()
+    }
+  }
+  @Builder private reportView(){
+    Column({space:S.Lg}){
+      Text($r('app.string.pang_local_diag_intro')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
       if(this.report){
         Column({space:S.Sm}){
           Text($r('app.string.pang_local_diag_preview')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
@@ -100,8 +120,8 @@ export struct PangLocalDiagnosticsScreen {
     }.width('100%').padding(S.Lg).alignItems(HorizontalAlign.Start)
   }
   build(){
-    MiuixScaffoldPage({title:$r('app.string.pang_local_diag_title'),alignContentTop:true,
-      blurEnabled:this.blurEnabled,progressiveBlur:this.progressiveBlur,content:():void=>{this.content();},
+    MiuixScaffoldPage({title:$r('app.string.pang_local_diag_title'),alignContentTop:true,tightTitle:true,
+      blurEnabled:this.blurEnabled,progressiveBlur:this.progressiveBlur,actions:()=>{this.actions();},content:():void=>{this.content();},
       onBack:():void=>{this.onBack();}})
   }
 }

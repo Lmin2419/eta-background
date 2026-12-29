@@ -1,0 +1,56 @@
+{
+  "plural": [
+    {
+      "name": "external_chat_preview_count",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%1$d conversation"
+        },
+        {
+          "quantity": "other",
+          "value": "%1$d conversations"
+        }
+      ]
+    },
+    {
+      "name": "external_chat_preview_item",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%1$s · %2$d text message"
+        },
+        {
+          "quantity": "other",
+          "value": "%1$s · %2$d text messages"
+        }
+      ]
+    },
+    {
+      "name": "external_chat_import_confirm",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Move %1$d chat"
+        },
+        {
+          "quantity": "other",
+          "value": "Move %1$d chats"
+        }
+      ]
+    },
+    {
+      "name": "external_chat_import_done",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Moved %1$d chat"
+        },
+        {
+          "quantity": "other",
+          "value": "Moved %1$d chats"
+        }
+      ]
+    }
+  ]
+}

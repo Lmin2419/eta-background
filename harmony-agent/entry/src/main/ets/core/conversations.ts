@@ -402,7 +402,7 @@ export class ConversationRepository {
   }
   /** Explicitly confirmed local text import. One normal serialized durable
    * commit, no task admission, no credentials or model binding, no auto-send. */
-  async appendImportedText(preview:ImportTextPreview,confirmed:boolean):Promise<number>{
+  async appendImportedText(preview:ImportTextPreview,confirmed:boolean,onProgress?:(done:number)=>void):Promise<number>{
     if(confirmed!==true)throw new Error('请先确认本地导入');
     return this.queue(async()=>{
       this.requireLoaded();
@@ -414,17 +414,27 @@ export class ConversationRepository {
       const fresh=():string=>{const id=this.id();if(typeof id!=='string'||!id||id.length>128||used.has(id))throw new Error('无法分配新的会话记录；没有修改历史');used.add(id);return id;};
       const now=this.now();
       if(!Number.isFinite(now)||now<0)throw new Error('本地时间无效；没有修改历史');
+      let done=0,added=0;
       for(const item of plan){
+        if(item.externalId&&used.has(item.externalId)){
+          onProgress?.(++done);
+          continue;
+        }
+        if(item.externalId)used.add(item.externalId);
         const createdAt=Math.min(item.createdAt??item.updatedAt??now,now);
         const updatedAt=Math.max(createdAt,Math.min(item.updatedAt??createdAt,now));
         const turns:ChatTurn[]=item.turns.map(turn=>({id:fresh(),request:turn.request,reply:turn.reply,
           status:turn.missingReply?'interrupted':'completed',mode:'chat',modelLabel:'',startedAt:createdAt,endedAt:updatedAt,steps:[],
           notice:turn.missingReply?'本地导入的末条记录没有回复；没有发送请求。':''}));
-        next.conversations.push({id:fresh(),title:item.title,createdAt,updatedAt,profileId:'',mode:'chat',turns});
+        next.conversations.push({id:item.externalId??fresh(),title:item.title,createdAt,updatedAt,profileId:'',mode:'chat',turns});
+        added++;
+        onProgress?.(++done);
+        if(onProgress&&done%32===0)await new Promise<void>(resolve=>setTimeout(resolve,0));
       }
+      if(!added)return 0;
       const previousDurable=this.skipEmpty?this.durable:undefined;
       await this.commit(next,previousDurable);
-      return plan.length;
+      return added;
     });
   }
   /** Project metadata is committed atomically with conversation membership. */
