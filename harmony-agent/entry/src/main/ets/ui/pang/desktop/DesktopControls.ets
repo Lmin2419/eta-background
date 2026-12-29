@@ -10,7 +10,7 @@ import { DesktopUsageDetails } from './DesktopUsageDetails';
 import { DesktopInspect } from './DesktopInspect';
 import { DeskUsage, emptyUsage } from '../../../core/pang/desktop/desktopInspect';
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
-import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermissionConfirmation, terminalJob, sameJobRun } from '../../../core/pang/desktop/desktopControls';
+import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermissionConfirmation, terminalJob, terminalClosed, sameJobRun } from '../../../core/pang/desktop/desktopControls';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaControlDefaults as C } from '../../../core/eta/tokens';
 import { renderKey } from '../../../core/eta/renderKey';
@@ -247,6 +247,7 @@ export struct DesktopControls {
         .constraintSize({minHeight:S.MinTouchTarget}).accessibilityGroup(true).accessibilityText(job.label)
         .borderRadius(R.Md).onClick(()=>this.selectJob(job))
       if(this.selected===job.id){
+        if(terminalClosed(job)){this.caption({value:$r('app.string.terminal_session_closed')})}
         if(this.gap){this.caption({value:$r('app.string.desktop_job_output_gap')})}
         if(this.output&&(this.output.trim()||!terminalJob(job))){this.caption({value:this.output})}
         else if(this.logState==='ready'){

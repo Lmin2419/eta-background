@@ -32,6 +32,11 @@ export function deskJob(job:DeskFrame):DeskJob{
 // Only a job explicitly reported as a terminal has terminal session semantics.
 // Never infer a type from user-provided labels, command lines or the log body.
 export function terminalJob(job:DeskJob):boolean{return job.kind==='terminal'||job.kind==='pty';}
+export function terminalClosed(job:DeskJob):boolean{
+  if(!terminalJob(job))return false;
+  if(job.status==='closed'||job.status==='exited')return true;
+  return Number.isInteger(job.exit)&&['stopped','killed','completed','failed'].includes(job.status);
+}
 export function sameJobRun(first:DeskJob,other:DeskJob|undefined):boolean{
   return !!other&&first.id===other.id&&first.startedAt===other.startedAt;
 }

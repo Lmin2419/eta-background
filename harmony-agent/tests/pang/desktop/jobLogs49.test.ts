@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {DeskPeer} from './deskPeer';
-import {deskJob,sameJobRun,terminalJob} from '../../../entry/src/main/ets/core/pang/desktop/desktopControls';
+import {deskJob,sameJobRun,terminalJob,terminalClosed} from '../../../entry/src/main/ets/core/pang/desktop/desktopControls';
 
 test('only explicitly typed terminal jobs use terminal output states',()=>{
   const log=deskJob({id:'a',kind:'terminal',label:'build',startedAt:50});
@@ -26,4 +26,14 @@ test('a recycled job id never receives the prior run log or cursor',async t=>{
   assert.deepEqual(await client.jobOutput('log'),{text:'different run',gap:false,next:7,running:false});
   assert.equal(peer.all('jobs.output').at(-1)?.from,undefined);
   assert.equal(peer.all('jobs.kill').length,0);
+});
+
+test('a closed terminal requires an explicit exit, not a missing log, ordinary failure or disconnection',()=>{
+ const session=deskJob({id:'term',kind:'terminal',status:'completed',exitCode:0});
+ assert.ok(terminalClosed(session));
+ assert.ok(terminalClosed({...session,kind:'pty',status:'exited',exit:undefined}));
+ assert.equal(terminalClosed({...session,status:'running'}),false);
+ assert.equal(terminalClosed({...session,status:'stopping'}),false);
+ assert.equal(terminalClosed({...session,status:'failed',exit:undefined}),false);
+ assert.equal(terminalClosed({...session,kind:'report'}),false);
 });
