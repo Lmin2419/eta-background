@@ -14,7 +14,7 @@
     <string name="poker_model_note">Off by default. When on, every move asks your default model %1$s and is billed to it. Only cards, chips and moves are sent as text. It has not been shown to win more.</string>
     <string name="poker_model_none">Choose a default model first.</string>
     <string name="poker_decided">Decided by</string>
-    <string name="poker_decided_value">Model %1$d times, phone %2$d times. The phone steps in when the model does not answer in time.</string>
+    <string name="poker_decided_value">Model: %1$d · Phone: %2$d. The phone steps in when the model does not answer in time.</string>
     <string name="poker_record">This session</string>
     <string name="poker_hands">Hands played</string>
     <string name="poker_hands_value">Hands: %1$d · Decisions: %2$d</string>
