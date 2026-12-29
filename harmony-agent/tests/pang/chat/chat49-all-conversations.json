@@ -1,0 +1,65 @@
+{
+  "name": "chat49-all-conversations",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "home"
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-view-all",
+        "a11y": "全部对话"
+      },
+      "timeout": 14
+    },
+    {
+      "screenshot": "empty-sidebar"
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all",
+        "a11y": "全部对话"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-search"
+      },
+      "timeout": 14
+    },
+    {
+      "screenshot": "all-conversations"
+    },
+    {
+      "tap": {
+        "id": "pang-history-back"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 14
+    }
+  ]
+}
