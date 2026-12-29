@@ -142,5 +142,9 @@
   {
     "file": "model49-gallery.json",
     "page": "pages/PangModelGallery49"
+  },
+  {
+    "file": "model50-connection-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

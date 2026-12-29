@@ -3,6 +3,7 @@
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { previewInferenceUrl } from '../../../core/pang/model/endpointPreview';
 import { ProviderTextField } from '../../eta/pages/providers/ProviderComponents';
 import { EtaDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
@@ -70,15 +71,39 @@ export struct ProviderConnectionFields {
     else this.controller.editor.protocol(option.id);
     if(option.id==='anthropic'&&!this.state.editor.draft.anthropicVersion)this.controller.editor.text('anthropicVersion','2023-06-01');
   }
+  private stacked():boolean{
+    const ui=this.getUIContext();
+    return ui.fp2px(F.Body1)>ui.vp2px(F.Body1)*1.3;
+  }
+  @Builder private clear(field:string){
+    Button({type:ButtonType.Normal}){
+      Image($r('app.media.ic_rounded_close')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_secondary'))
+    }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+      .id('provider-clear-'+field).accessibilityText($r('app.string.tool_clear_text')).enabled(!this.state.editor.busy)
+      .onClick(()=>{
+        if(field==='name')this.controller?.editor.text('name',this.typedName.typed(''));
+        else if(field==='url')this.controller?.editor.text('baseUrl',this.typedUrl.typed(''));
+        else if(field==='project')this.controller?.editor.text('vertexProject',this.typedProject.typed(''));
+        else if(field==='location')this.controller?.editor.text('vertexLocation',this.typedLocation.typed(''));
+      })
+  }
   @Builder private name(){
-    Row({space:S.Dp12}){
-      Text($r('app.string.ui_name_1be7ae')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
-      TextInput({text:this.typedName.show(this.state.editor.draft.name),placeholder:$r('app.string.form_required')})
-        .placeholderColor($r('app.color.pang_text_tertiary')).caretColor($r('app.color.pang_text_primary'))
-        .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
-        .backgroundColor($r('app.color.eta_transparent')).enabled(!this.state.editor.busy)
-        .id('provider-name').onChange((v:string)=>this.controller?.editor.text('name',this.typedName.typed(v)))
-    }.padding({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8})
+    Column(){
+      if(this.stacked()){
+        Text($r('app.string.ui_name_1be7ae')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
+      }
+      Row({space:this.stacked()?S.Dp0:S.Dp8}){
+        if(!this.stacked()){
+          Text($r('app.string.ui_name_1be7ae')).layoutWeight(42).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+        }
+        TextInput({text:this.typedName.show(this.state.editor.draft.name),placeholder:$r('app.string.form_required')})
+          .padding(S.Dp0).placeholderColor($r('app.color.pang_text_tertiary')).caretColor($r('app.color.pang_text_primary'))
+          .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(58).constraintSize({minHeight:S.Dp48})
+          .backgroundColor($r('app.color.eta_transparent')).enabled(!this.state.editor.busy)
+          .id('provider-name').onChange((v:string)=>this.controller?.editor.text('name',this.typedName.typed(v)))
+        if(this.state.editor.draft.name&&!this.state.editor.busy){this.clear('name')}
+      }.constraintSize({minHeight:this.stacked()?S.Dp44:S.Dp48}).width('100%')
+    }.padding({left:S.Dp16,right:S.Dp16,top:this.stacked()?S.Dp8:S.Dp2,bottom:this.stacked()?S.Dp8:S.Dp2})
   }
   private currentProtocol():ModelProtocol{return this.state.editor.draft.protocol||'chat_completions';}
   build(){
@@ -86,63 +111,95 @@ export struct ProviderConnectionFields {
       this.name()
       if(this.options().length>1){
         EtaPreferenceDivider({hasLeading:false})
-        EtaDropdownPreference({controlId:'provider-protocol',title:$r('app.string.provider_i18n_api_protocol'),summary:this.summary(),
+        EtaDropdownPreference({controlId:'provider-protocol',separateValue:this.stacked(),title:$r('app.string.provider_i18n_api_protocol'),summary:this.summary(),
           isEnabled:!this.state.editor.busy,items:this.items(),selectedIndex:this.options().findIndex(option=>option.id===this.selectedWire()),
           onSelectedIndexChange:(index:number)=>this.choose(index)})
       }
-      Column({space:S.Dp12}){
+      Column(){
         Text($r('app.string.eta_provider_base_url')).width('100%').fontSize(F.Footnote1)
           .fontColor($r('app.color.miuix_on_surface_variant_summary'))
-        TextInput({text:this.typedUrl.show(this.state.editor.draft.baseUrl),placeholder:'https://'}).fontSize(F.Body1)
-          .placeholderColor($r('app.color.pang_text_tertiary')).caretColor($r('app.color.pang_text_primary'))
-          .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.eta_transparent'))
-          .enabled(!this.state.editor.busy).id('provider-base-url').onChange((v:string)=>this.controller?.editor.text('baseUrl',this.typedUrl.typed(v)))
+        Row(){
+          TextArea({text:this.typedUrl.show(this.state.editor.draft.baseUrl),placeholder:'https://'}).fontSize(F.Body1)
+            .padding(S.Dp0).placeholderColor($r('app.color.pang_text_tertiary')).caretColor($r('app.color.pang_text_primary'))
+            .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.eta_transparent'))
+            .enabled(!this.state.editor.busy).id('provider-base-url').layoutWeight(1)
+            .inputFilter('[^\r\n]*').onChange((v:string)=>this.controller?.editor.text('baseUrl',this.typedUrl.typed(v.replace(/[\r\n]/g,''))))
+          if(this.state.editor.draft.baseUrl&&!this.state.editor.busy){this.clear('url')}
+        }.width('100%').constraintSize({minHeight:S.Dp48}).margin({bottom:S.Dp6})
+        if(previewInferenceUrl(this.state.editor.draft)){
+          Text('POST '+previewInferenceUrl(this.state.editor.draft)).id('provider-inference-url').fontSize(F.Footnote2)
+            .fontFamily('monospace').wordBreak(WordBreak.BREAK_ALL).width('100%').fontColor($r('app.color.miuix_on_surface_variant_summary'))
+            .margin({bottom:S.Dp8})
+        }
         if(this.addressIssue()){
           Text(this.addressIssue()!).id('provider-address-error').fontSize(F.Footnote1)
             .fontColor($r('app.color.miuix_error')).width('100%')
         }
         if(!this.state.editor.draft.baseUrl.trim()){
           Text($r('app.string.provider_i18n_base_url_example',this.state.editor.draft.geminiVertex?VERTEX_DEFAULT:this.currentProtocol()==='gemini'?'https://generativelanguage.googleapis.com/v1beta':'https://api.example.com/v1'))
-            .width('100%').fontSize(F.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+            .width('100%').fontSize(F.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({bottom:S.Dp8})
         }
         Divider().color($r('app.color.eta_preference_divider'))
-        Row({space:S.Dp12}){
-          Text($r('app.string.eta_provider_api_key')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+        if(this.stacked()){
+          Text($r('app.string.eta_provider_api_key')).width('100%').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+            .id(this.state.editor.draft.apiKey?'provider-key-present':'provider-key-empty').margin({top:S.Dp6})
+        }
+        Row({space:this.stacked()?S.Dp0:S.Dp8}){
+          if(!this.stacked()){
+            Text($r('app.string.eta_provider_api_key')).layoutWeight(42).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
             .id(this.state.editor.draft.apiKey?'provider-key-present':'provider-key-empty')
+          }
           TextInput({text:this.typedKey.show(this.state.editor.draft.apiKey)}).type(InputType.Password).showPasswordIcon(false)
-            .enableAutoFill(false).showPassword(this.reveal)
+            .enableAutoFill(false).showPassword(this.reveal).padding(S.Dp0)
             .caretColor($r('app.color.pang_text_primary'))
-            .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
+            .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(58).constraintSize({minHeight:S.Dp48})
             .backgroundColor($r('app.color.eta_transparent')).enabled(!this.state.editor.busy)
             .id('provider-api-key').onChange((v:string)=>this.controller?.editor.text('apiKey',this.typedKey.typed(v)))
           Button({type:ButtonType.Normal}){
             Image(this.reveal?$r('app.media.ic_rounded_visibility'):$r('app.media.ic_rounded_visibility_off'))
               .width(S.Dp22).height(S.Dp22).fillColor($r('app.color.pang_text_secondary'))
-          }.width(S.Dp40).height(S.Dp40).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+          }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
             .id('provider-key-visibility').enabled(!this.state.editor.busy)
             .accessibilityText(this.reveal?$r('app.string.page_hide_bb0e7e'):$r('app.string.page_show_71b677'))
             .onClick(()=>{this.reveal=!this.reveal;})
-        }
+        }.width('100%').constraintSize({minHeight:S.Dp48}).margin({bottom:this.stacked()?S.Dp6:S.Dp0})
         if(this.state.editor.draft.geminiVertex){
           Divider().color($r('app.color.eta_preference_divider'))
-          Text($r('app.string.provider_vertex_project_label')).width('100%').fontSize(F.Footnote1)
-            .fontColor($r('app.color.miuix_on_surface_variant_summary'))
-          TextInput({text:this.typedProject.show(this.state.editor.draft.vertexProject||'')})
-            .id('provider-vertex-project').fontSize(F.Body1).enabled(!this.state.editor.busy)
-            .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.eta_transparent'))
-            .onChange((value:string)=>this.controller?.editor.text('vertexProject',this.typedProject.typed(value)))
+          if(this.stacked()){
+            Text($r('app.string.provider_vertex_project_label')).width('100%').fontSize(F.Footnote1).margin({top:S.Dp6})
+              .fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          }
+          Row({space:this.stacked()?S.Dp0:S.Dp8}){
+            if(!this.stacked()){
+              Text($r('app.string.provider_vertex_project_label')).layoutWeight(42).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+            }
+            TextInput({text:this.typedProject.show(this.state.editor.draft.vertexProject||'')})
+              .layoutWeight(this.stacked()?1:58).constraintSize({minHeight:S.Dp48}).padding(S.Dp0).id('provider-vertex-project').fontSize(F.Body1).enabled(!this.state.editor.busy)
+              .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.eta_transparent'))
+              .onChange((value:string)=>this.controller?.editor.text('vertexProject',this.typedProject.typed(value)))
+            if(this.state.editor.draft.vertexProject&&!this.state.editor.busy){this.clear('project')}
+          }.width('100%').constraintSize({minHeight:S.Dp48}).margin({bottom:this.stacked()?S.Dp6:S.Dp0})
           Divider().color($r('app.color.eta_preference_divider'))
-          Text('Location').width('100%').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-          TextInput({text:this.typedLocation.show(this.state.editor.draft.vertexLocation||''),placeholder:'global'})
-            .id('provider-vertex-location').fontSize(F.Body1).enabled(!this.state.editor.busy)
-            .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.eta_transparent'))
-            .onChange((value:string)=>this.controller?.editor.text('vertexLocation',this.typedLocation.typed(value)))
+          if(this.stacked()){
+            Text('Location').width('100%').fontSize(F.Footnote1).margin({top:S.Dp6})
+              .fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          }
+          Row({space:this.stacked()?S.Dp0:S.Dp8}){
+            if(!this.stacked()){
+              Text('Location').layoutWeight(42).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+            }
+            TextInput({text:this.typedLocation.show(this.state.editor.draft.vertexLocation||''),placeholder:'global'})
+              .layoutWeight(this.stacked()?1:58).constraintSize({minHeight:S.Dp48}).padding(S.Dp0).id('provider-vertex-location').fontSize(F.Body1).enabled(!this.state.editor.busy)
+              .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.eta_transparent'))
+              .onChange((value:string)=>this.controller?.editor.text('vertexLocation',this.typedLocation.typed(value)))
+            if(this.state.editor.draft.vertexLocation&&!this.state.editor.busy){this.clear('location')}
+          }.width('100%').constraintSize({minHeight:S.Dp48}).margin({bottom:this.stacked()?S.Dp6:S.Dp0})
         }
         if(this.currentProtocol()==='anthropic'){
           ProviderTextField({value:this.state.editor.draft.anthropicVersion||'',label:$r('app.string.eta_anthropic_version'),
             isEnabled:!this.state.editor.busy,onChange:(v:string)=>this.controller?.editor.text('anthropicVersion',v)})
         }
-      }.padding(S.Dp16)
+      }.padding({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp2})
       EtaPreferenceDivider({hasLeading:false})
       if(supportsHostedSearch(this.state.editor.draft)){
         EtaSwitchPreference({controlId:this.state.editor.draft.hostedWebSearchEnabled?'provider-hosted-search-on':'provider-hosted-search-off',title:this.currentProtocol()==='gemini'?'Google Search':
@@ -152,9 +209,6 @@ export struct ProviderConnectionFields {
           onCheckedChange:(value:boolean)=>this.controller?.editor.flag('hostedWebSearchEnabled',value)})
         EtaPreferenceDivider({hasLeading:false})
       }
-      EtaSwitchPreference({title:$r('app.string.eta_provider_http'),checked:this.state.editor.draft.allowInsecureHttp,
-        isEnabled:!this.state.editor.busy,onCheckedChange:(v:boolean)=>this.controller?.editor.flag('allowInsecureHttp',v)})
-      EtaPreferenceDivider({hasLeading:false})
       EtaSwitchPreference({controlId:this.state.editor.draft.rememberKey?'provider-key-secure':'provider-key-session',
         title:$r('app.string.eta_provider_secure_key'),summary:$r('app.string.eta_provider_secure_key_summary'),
         checked:this.state.editor.draft.rememberKey,isEnabled:!this.state.editor.busy,

@@ -47,6 +47,23 @@ export struct ModelProviderDetailScreen {
   private removeDialog:CustomDialogController|undefined=undefined;
   private typedPrompt:TypedText=new TypedText();
   @Provide('etaPreferenceTheme') preferenceTheme:boolean=true;
+  @Provide('pangSettingsRows49') private useSettingsStyle:boolean=true;
+  @State private tabDrag:string='';
+  private tabWidth:number=0;
+  private tabOwner:string='';
+  private highlighted(tab:string):boolean{return (this.tabDrag||this.state.editor.tab)===tab;}
+  private trackTab(event:GestureEvent):void{
+    if(!this.tabOwner||this.tabOwner!==this.state.editor.draft.id||!this.tabWidth||!event.fingerList.length)return;
+    const x=event.fingerList[0].localX;
+    if(Number.isFinite(x))this.tabDrag=x<this.tabWidth/2?'config':'models';
+  }
+  private releaseTab(apply:boolean):void{
+    const candidate=this.tabDrag,owner=this.tabOwner;
+    this.tabDrag='';this.tabOwner='';
+    if(apply&&candidate&&candidate!==this.state.editor.tab&&owner===this.state.editor.draft.id&&!this.state.editor.busy){
+      this.controller?.editor.tab(candidate==='models'?'models':'config');
+    }
+  }
   @Prop state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   @State private widthVp:number=S.Dp0;
   private connectionResult():ResourceStr{
@@ -128,6 +145,9 @@ export struct ModelProviderDetailScreen {
       Text($r('app.string.ui_leave_blank_to_use_the_default_mobile_agent_prompt_w_21e7c8')).fontSize(F.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp8})
     }.padding(S.Dp16)
     EtaPreferenceDivider({hasLeading:false})
+      EtaSwitchPreference({title:$r('app.string.eta_provider_http'),checked:this.state.editor.draft.allowInsecureHttp,
+        isEnabled:!this.state.editor.busy,onCheckedChange:(v:boolean)=>this.controller?.editor.flag('allowInsecureHttp',v)})
+      EtaPreferenceDivider({hasLeading:false})
     EtaSwitchPreference({title:$r('app.string.eta_provider_stream'),checked:this.state.editor.draft.protocol!=='chat_completions'||this.state.editor.draft.streaming,isEnabled:!this.state.editor.busy&&this.state.editor.draft.protocol==='chat_completions',onCheckedChange:(v:boolean)=>this.controller?.editor.flag('streaming',v)})
   }}
   // Reserve the full localized vault status above Delete. Measuring resources
@@ -175,26 +195,41 @@ export struct ModelProviderDetailScreen {
   @Builder private config(){Column(){
     ProviderSection({title:$r('app.string.ui_connection_configuration_7d057b'),content:() => { this.connection(); }})
     ProviderHeadersEditor({state:this.state,controller:this.controller})
-    ProviderCustomBody({value:this.state.editor.draft.customBody||'',isEnabled:!this.state.editor.busy,
-      canRevert:this.controller?.editor.canRevertRequestBody()===true,revert:()=>this.controller?.editor.revertRequestBody(),
-      change:(v:string)=>this.controller?.editor.text('customBody',v)}).padding({left:S.Dp20,right:S.Dp20,top:S.Dp8})
+    ProviderSection({title:$r('app.string.provider_i18n_custom_body'),content:()=>{
+      this.requestBody()
+    }})
     ProviderSection({title:$r('app.string.ui_preferences_and_strategies_2abd3c'),content:() => { this.preferences(); }})
     if(this.state.editor.draft.id){this.savedActions()}else{this.status()}
     Blank().height(S.Dp24)
   }.width('100%')}
+  @Builder private requestBody(){
+    ProviderCustomBody({value:this.state.editor.draft.customBody||'',isEnabled:!this.state.editor.busy,
+      canRevert:this.controller?.editor.canRevertRequestBody()===true,revert:()=>this.controller?.editor.revertRequestBody(),
+      change:(v:string)=>this.controller?.editor.text('customBody',v) }).padding({left:S.Dp16,right:S.Dp16,top:10,bottom:10})
+  }
   @Builder private tabs(){
     Row({space:S.Dp4}){
       Button({type:ButtonType.Capsule}){
         Text($r('app.string.page_configuration_d7d7ce')).fontSize(F.Body1)
-          .fontColor(this.state.editor.tab==='config'?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
-      }.layoutWeight(1).backgroundColor(this.state.editor.tab==='config'?$r('app.color.miuix_surface'):$r('app.color.eta_transparent'))
-        .height(S.Dp48).id('provider-config-tab').onClick(()=>this.controller?.editor.tab('config'))
+          .fontColor(this.highlighted('config')?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
+      }.layoutWeight(1).backgroundColor(this.highlighted('config')?$r('app.color.pang_tools_segment_selection'):$r('app.color.eta_transparent'))
+        .constraintSize({minHeight:S.Dp40}).padding({top:S.Dp4,bottom:S.Dp4}).id('provider-config-tab').onClick(()=>this.controller?.editor.tab('config'))
       Button({type:ButtonType.Capsule}){
         Text($r('app.string.page_model_98fd0c')).fontSize(F.Body1)
-          .fontColor(this.state.editor.tab==='models'?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
-      }.layoutWeight(1).backgroundColor(this.state.editor.tab==='models'?$r('app.color.miuix_surface'):$r('app.color.eta_transparent'))
-        .height(S.Dp48).id('provider-models-tab').onClick(()=>this.controller?.editor.tab('models'))
-    }.width('100%').borderRadius(S.Dp24).padding(S.Dp3).backgroundColor($r('app.color.miuix_secondary'))
+          .fontColor(this.highlighted('models')?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
+      }.layoutWeight(1).backgroundColor(this.highlighted('models')?$r('app.color.pang_tools_segment_selection'):$r('app.color.eta_transparent'))
+        .constraintSize({minHeight:S.Dp40}).padding({top:S.Dp4,bottom:S.Dp4}).id('provider-models-tab').onClick(()=>this.controller?.editor.tab('models'))
+    }.width('100%').borderRadius(S.Dp28).padding(S.Dp2).backgroundColor($r('app.color.pang_control_fill'))
+      .id('provider-tabs')
+      .onAreaChange((_old:Area,area:Area)=>{this.tabWidth=Number(area.width);})
+      .gesture(PanGesture({direction:PanDirection.Horizontal})
+        .onActionStart((event:GestureEvent)=>{
+          this.tabOwner=this.state.editor.busy?'':this.state.editor.draft.id;
+          this.trackTab(event);
+        })
+        .onActionUpdate((event:GestureEvent)=>this.trackTab(event))
+        .onActionEnd(()=>this.releaseTab(true))
+        .onActionCancel(()=>this.releaseTab(false)))
   }
   @Builder private saveNew(){
     if(!this.state.editor.draft.id&&this.state.editor.outcome!=='missing'){
@@ -204,7 +239,7 @@ export struct ModelProviderDetailScreen {
   }
   @Builder private body(){
     Column(){
-      if(this.state.editor.draft.id){Column(){this.tabs()}.padding({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp12})}
+      if(this.state.editor.draft.id){Column(){this.tabs()}.padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12})}
       Column(){
         if(this.state.editor.tab==='models'&&this.state.editor.draft.id){
           ProviderModelsTab({state:this.state,controller:this.controller})

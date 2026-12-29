@@ -1,0 +1,387 @@
+{
+  "name": "model50-connection-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-provider"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-add-custom"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-name"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-name"
+      },
+      "settle": 2.1,
+      "expectChange": false
+    },
+    {
+      "type": "endpoint50"
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "endpoint50"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-clear-name"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": ""
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-name"
+      },
+      "settle": 2.1,
+      "expectChange": false
+    },
+    {
+      "type": "endpoint50"
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "endpoint50"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-base-url"
+      },
+      "settle": 2.1,
+      "expectChange": false
+    },
+    {
+      "type": "wrong"
+    },
+    {
+      "waitFor": {
+        "id": "provider-address-error"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "provider-inference-url"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "address-error"
+    },
+    {
+      "tap": {
+        "id": "provider-clear-url"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "provider-base-url",
+        "text": ""
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "provider-address-error"
+      }
+    },
+    {
+      "tap": {
+        "id": "provider-base-url"
+      },
+      "settle": 2.1,
+      "expectChange": false
+    },
+    {
+      "type": "https://example.invalid/v1"
+    },
+    {
+      "waitFor": {
+        "id": "provider-base-url",
+        "text": "https://example.invalid/v1"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-inference-url",
+        "text": "POST https://example.invalid/v1/chat/completions"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-save-new"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "endpoint50"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "provider-save-new"
+      }
+    },
+    {
+      "screenshot": "provider-saved-detail"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      },
+      "settle": 2
+    },
+    {
+      "waitFor": {
+        "text": "endpoint50"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "provider-saved"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-provider"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 18
+    },
+    {
+      "scrollTo": {
+        "text": "endpoint50"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "text": "endpoint50"
+      },
+      "settle": 2
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "endpoint50"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-inference-url",
+        "text": "POST https://example.invalid/v1/chat/completions"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "reopened"
+    },
+    {
+      "swipe": {
+        "on": {
+          "id": "provider-tabs"
+        },
+        "direction": "right",
+        "distance": 0.57,
+        "duration": 0.46
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-model-list-empty",
+        "text": "暂无模型，请从远端拉取或手动添加"
+      },
+      "timeout": 18
+    },
+    {
+      "swipe": {
+        "on": {
+          "id": "provider-tabs"
+        },
+        "direction": "left",
+        "distance": 0.57,
+        "duration": 0.46
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "endpoint50"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-inference-url",
+        "text": "POST https://example.invalid/v1/chat/completions"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "tabs-roundtrip"
+    }
+  ]
+}
