@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
 import { SpeechEngine, CloudAccount, cloudReady } from '../../../core/speech/cloudSpeech';
+import { AsrConnections, AsrConnection, isProviderEngine, asrDefaults, speechRoot, changeConnection, connectionFor } from '../../../core/speech/providerAsr';
 import { SpeechField } from './SpeechOssScreen';
 import { EtaOverlayDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { speechSpeedChoices, speechSpeedLabel } from '../../../core/speech/voicePreferences';
@@ -23,6 +24,9 @@ export struct SpeechSettingsScreen {
   @State private keyText:string='';
   @State private international:boolean=false;
   @State private accountLoaded:boolean=false;
+  @State private connections:AsrConnections=asrDefaults();
+  @State private hasDeepKey:boolean=false;
+  private engines:SpeechEngine[]=['system','flash','file','mimo','deepseek','openai'];
   @State private lost:boolean=false;
   private disposed:boolean=false;
   private change:number=0;
@@ -47,25 +51,41 @@ export struct SpeechSettingsScreen {
       new EtaDropdownItem(String(speed),speechSpeedLabel(speed)));
     try{this.sample=this.getUIContext().getHostContext()?.resourceManager.getStringSync($r('app.string.speech_preview_default_text').id)||'';}catch(_){}
   }
-  aboutToDisappear():void{this.disposed=true;this.change++;this.keyText='';}
+  aboutToDisappear():void{this.disposed=true;this.change++;this.keyText='';this.connections=asrDefaults();}
   private async loadAccount():Promise<void>{
     try{
       const saved=await this.controller?.ports.cloudSpeech?.read();
       if(!saved||this.disposed)return;
       this.keyText=saved.key;this.international=saved.international;
+      this.connections=saved.asr||asrDefaults();
+      this.hasDeepKey=!!this.controller?.ports.profiles.document.profiles.some(profile=>profile.isBuiltIn===true&&
+        profile.id==='builtin-deepseek'&&profile.hasApiKey===true&&/^https:\/\/api\.deepseek\.com(\/|$)/i.test(speechRoot(profile.baseUrl)));
       this.accountLoaded=true;
-    }catch(_){if(!this.disposed)this.lost=true;}
+    }catch(_){this.controller?.log('storage','speech.asr.load');if(!this.disposed)this.lost=true;}
   }
   private modified():void{
     this.change++;this.feedback=0;this.result='';this.controller?.voice.stop();
   }
   private label(engine:SpeechEngine):Resource{
+    if(engine==='mimo')return $r('app.string.speech_asr_mimo');
+    if(engine==='deepseek')return $r('app.string.speech_asr_deepseek');
+    if(engine==='openai')return $r('app.string.speech_asr_openai');
     return engine==='flash'?$r('app.string.speech_asr_qwen_flash'):engine==='file'?$r('app.string.speech_asr_qwen_file'):$r('app.string.speech_asr_system');
   }
   private async account():Promise<CloudAccount|undefined>{
     const token=this.change;
     const saved=await this.controller?.ports.cloudSpeech?.read();
     if(!saved||this.disposed||token!==this.change||!this.accountLoaded)return undefined;
+    if(isProviderEngine(this.engine)){
+      const connection=this.connection();
+      if(!speechRoot(connection.baseUrl)){this.feedback=-4;return undefined;}
+      if(this.engine==='openai'&&!connection.model.trim()){this.feedback=-5;return undefined;}
+      saved.asr=changeConnection(saved.asr,this.engine,connection);
+      const effective=await this.controller?.ports.cloudSpeech?.effective(this.engine,saved);
+      if(token!==this.change||this.disposed)return undefined;
+      if(!effective||!cloudReady(this.engine,effective)){this.feedback=-2;return undefined;}
+      return effective;
+    }
     saved.key=this.keyText.trim();saved.international=this.international;
     if(!cloudReady(this.engine,saved)){
       this.feedback=cloudReady('flash',saved)?-3:-2;return undefined;
@@ -81,13 +101,16 @@ export struct SpeechSettingsScreen {
         if(this.recognition&&this.engine!=='system'){
           const account=await this.account();
           if(!account)return;
-          await this.controller.ports.cloudSpeech?.save({key:account.key,international:account.international});
+          if(isProviderEngine(this.engine)){
+            const separate=changeConnection(account.asr,this.engine,this.connection());
+            await this.controller.ports.cloudSpeech?.save({asr:separate});
+          }else await this.controller.ports.cloudSpeech?.save({key:account.key,international:account.international});
         }
         await this.controller.saveVoiceSettings({recognition:this.recognition,engine:this.engine});
       }
       else await this.controller.saveVoiceSettings({synthesis:this.synthesis,speed:this.speed});
       this.feedback=1;
-    }catch(_){this.feedback=-1;}
+    }catch(_){this.controller?.log('storage','speech.settings.save',this.route);this.feedback=-1;}
     finally{this.saving=false;}
   }
   private async changeAssistant(autoSpeak:boolean,continuous:boolean):Promise<void>{
@@ -107,7 +130,7 @@ export struct SpeechSettingsScreen {
     if(this.route==='SpeechRecognition'){
       let account:CloudAccount|undefined=undefined;
       if(this.engine!=='system'){
-        try{account=await this.account();}catch(_){this.feedback=-1;}
+        try{account=await this.account();}catch(_){this.controller?.log('storage','speech.asr.test.load');this.feedback=-1;}
         if(!account||this.disposed||this.saving)return;
       }
       this.controller?.previewRecognition((text:string)=>{this.result=text;},this.engine,account);
@@ -120,7 +143,7 @@ export struct SpeechSettingsScreen {
   }
   @Builder private note(text:ResourceStr){
     Text(text).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
-      .padding({left:S.Dp32,right:S.Dp32,bottom:S.Dp12})
+      .padding({left:S.Dp32,right:S.Dp32,top:S.Dp8,bottom:S.Dp8})
   }
   @Builder private micIcon(){
     EtaPreferenceIcon({icon:$r('app.media.ic_rounded_mic'),color:$r('app.color.eta_preference_blue')})
@@ -162,9 +185,56 @@ export struct SpeechSettingsScreen {
   }
   @Builder private engineChoice(){
     EtaOverlayDropdownPreference({controlId:'speech-engine',title:$r('app.string.speech_service_and_model'),
-      items:[new EtaDropdownItem('system',this.label('system')),new EtaDropdownItem('flash',this.label('flash')),
-        new EtaDropdownItem('file',this.label('file'))],selectedIndex:this.engine==='flash'?1:this.engine==='file'?2:0,
-      onSelectedIndexChange:(i:number)=>{this.modified();this.engine=i===1?'flash':i===2?'file':'system';}})
+      items:this.engines.map((engine:SpeechEngine):EtaDropdownItem=>new EtaDropdownItem(engine,this.label(engine))),
+      selectedIndex:this.engines.indexOf(this.engine),
+      onSelectedIndexChange:(i:number)=>{if(this.engines[i]){this.modified();this.engine=this.engines[i];}}})
+  }
+  private connection():AsrConnection{
+    return connectionFor(this.connections,this.engine);
+  }
+  private editConnection(change:(draft:AsrConnection)=>void):void{
+    const current=this.connection();
+    const next:AsrConnection={key:current.key,baseUrl:current.baseUrl,model:current.model,language:current.language};
+    change(next);
+    this.modified();this.connections=changeConnection(this.connections,this.engine,next);
+  }
+  private asrNote():Resource{
+    switch(this.engine){
+      case 'mimo':return $r('app.string.speech_asr_note_mimo');
+      case 'deepseek':return $r('app.string.speech_asr_note_deepseek');
+      case 'openai':return $r('app.string.speech_asr_note_openai');
+      case 'flash':return $r('app.string.speech_asr_note_flash');
+      default:return $r('app.string.speech_asr_note_file');
+    }
+  }
+  private connectionNote():Resource{
+    if(this.engine==='deepseek')return this.hasDeepKey&&speechRoot(this.connection().baseUrl).toLowerCase()==='https://api.deepseek.com'?
+      $r('app.string.speech_deepseek_asr_connection_note_with_provider'):$r('app.string.speech_deepseek_asr_connection_note');
+    return this.engine==='mimo'?$r('app.string.speech_mimo_asr_connection_note'):$r('app.string.speech_openai_asr_connection_note');
+  }
+  @Builder private providerFields(){
+    Column(){
+      if(this.engine==='mimo'){
+        EtaOverlayDropdownPreference({controlId:'speech-asr-language',title:$r('app.string.speech_recognition_language'),
+          items:[new EtaDropdownItem('auto',$r('app.string.speech_language_auto')),new EtaDropdownItem('zh',$r('app.string.speech_language_chinese')),
+            new EtaDropdownItem('en',$r('app.string.speech_language_english'))],selectedIndex:['auto','zh','en'].indexOf(this.connection().language),
+          onSelectedIndexChange:(i:number)=>{if(i>=0&&i<3)this.editConnection(value=>{value.language=['auto','zh','en'][i];});}})
+      }
+      Column({space:S.Dp12}){
+        SpeechField({controlId:'speech-provider-key',scope:this.engine,label:$r('app.string.speech_api_key'),value:this.connection().key,secret:true,
+          change:(text:string)=>this.editConnection(value=>{value.key=text;})})
+        SpeechField({controlId:'speech-provider-url',label:$r('app.string.speech_base_url'),value:this.connection().baseUrl,
+          change:(text:string)=>this.editConnection(value=>{value.baseUrl=text;})})
+        if(this.engine==='mimo'||this.engine==='openai'){
+          SpeechField({controlId:'speech-provider-model',label:$r('app.string.speech_asr_model'),value:this.connection().model,
+            change:(text:string)=>this.editConnection(value=>{value.model=text;})})
+        }
+        if(this.engine==='openai'){
+          SpeechField({controlId:'speech-provider-language',label:$r('app.string.speech_language_hint'),value:this.connection().language,
+            change:(text:string)=>this.editConnection(value=>{value.language=text;})})
+        }
+      }.width('100%').padding(S.Dp16)
+    }
   }
   @Builder private credentials(){
     Column(){
@@ -173,7 +243,7 @@ export struct SpeechSettingsScreen {
           new EtaDropdownItem('singapore',$r('app.string.speech_region_singapore'))],selectedIndex:this.international?1:0,
         onSelectedIndexChange:(i:number)=>{this.modified();this.international=i===1;}})
       SpeechField({controlId:'speech-asr-key',label:$r('app.string.voice_i18n_field_qwen_asr_api_key'),value:this.keyText,secret:true,
-        change:(value:string)=>{this.modified();this.keyText=value;}})
+        change:(value:string)=>{this.modified();this.keyText=value;}}).padding(S.Dp16)
       if(this.engine==='file'){
         EtaArrowPreference({controlId:'speech-oss-open',title:$r('app.string.speech_oss_configure'),
           onAction:()=>{this.modified();this.controller?.openLinePage('SpeechOss');}})
@@ -184,11 +254,16 @@ export struct SpeechSettingsScreen {
     EtaPreferenceGroup({content:()=>{this.engineChoice();}})
     if(this.engine!=='system'){
       this.note($r('app.string.microphone_reason'))
-      this.note(this.engine==='flash'?$r('app.string.speech_asr_note_flash'):$r('app.string.speech_asr_note_file'))
+      this.note(this.asrNote())
       if(this.lost){this.note($r('app.string.speech_load_failed'))}
       else if(this.accountLoaded){
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_connection')})
-        EtaPreferenceGroup({content:()=>{this.credentials();}})
+        if(isProviderEngine(this.engine)){
+          EtaPreferenceGroup({content:()=>{this.providerFields();}})
+          this.note(this.connectionNote())
+        }else{
+          EtaPreferenceGroup({content:()=>{this.credentials();}})
+        }
         if(this.engine==='file'){this.note($r('app.string.speech_oss_note'))}
         this.note($r('app.string.speech_test_note'))
       }
@@ -200,6 +275,8 @@ export struct SpeechSettingsScreen {
   private saveFeedback():Resource{
     if(this.feedback===1)return $r('app.string.speech_saved');
     if(this.feedback===-2)return $r('app.string.voice_i18n_config_required_field','API Key');
+    if(this.feedback===-4)return $r('app.string.voice_i18n_config_base_url_invalid');
+    if(this.feedback===-5)return $r('app.string.voice_i18n_field_asr_model');
     if(this.feedback===-3)return $r('app.string.speech_oss_configure');
     return $r('app.string.speech_save_retry');
   }

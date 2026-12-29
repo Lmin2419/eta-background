@@ -1,0 +1,124 @@
+{
+  "string": [
+    {
+      "name": "speech_asr_deepseek",
+      "value": "DeepSeek · 語音辨識"
+    },
+    {
+      "name": "speech_asr_mimo",
+      "value": "Mimo"
+    },
+    {
+      "name": "speech_asr_model",
+      "value": "辨識模型"
+    },
+    {
+      "name": "speech_asr_note_deepseek",
+      "value": "錄音結束后傳回文字，不提供實時預覽或停頓自動發送。單次最長 120 秒、最大 8 MiB，語種自動識別。"
+    },
+    {
+      "name": "speech_asr_note_mimo",
+      "value": "使用 Mimo 語音辨識模型，錄音完成后傳回文字；點擊完成或松手結束錄音，不提供實時預覽。"
+    },
+    {
+      "name": "speech_asr_note_openai",
+      "value": "錄音結束後上傳 WAV 至 /audio/transcriptions 轉寫，不提供即時預覽或停頓自動傳送。"
+    },
+    {
+      "name": "speech_asr_openai",
+      "value": "OpenAI 相容 · 音訊轉寫"
+    },
+    {
+      "name": "speech_deepseek_asr_connection_note",
+      "value": "填寫 DeepSeek API Key，無需配置 OSS；若留空且已在模型提供商中配置 DeepSeek，將自動復用其憑據。"
+    },
+    {
+      "name": "speech_deepseek_asr_connection_note_with_provider",
+      "value": "已檢測到模型提供商中的 DeepSeek 憑據，API Key 留空將自動復用，也可填寫獨立 Key 覆蓋；無需配置 OSS。"
+    },
+    {
+      "name": "speech_language_auto",
+      "value": "自動識別"
+    },
+    {
+      "name": "speech_language_chinese",
+      "value": "中文"
+    },
+    {
+      "name": "speech_language_english",
+      "value": "英文"
+    },
+    {
+      "name": "speech_mimo_asr_connection_note",
+      "value": "使用Mimo 開放平臺的 API Key。自訂地址填寫包含 /v1 的 API 基礎地址，不附加介面路徑；無需配置 OSS。"
+    },
+    {
+      "name": "speech_openai_asr_connection_note",
+      "value": "填寫 API Key 與包含 /v1 的基礎網址（不附加 /audio/transcriptions），相容 OpenAI、Groq、SiliconFlow 與中轉閘道。"
+    },
+    {
+      "name": "speech_recognition_language",
+      "value": "識別語言"
+    },
+    {
+      "name": "voice_i18n_config_base_url_invalid",
+      "value": "服務地址須為不含驗證資訊與查詢參數的 HTTPS 位址"
+    },
+    {
+      "name": "voice_i18n_deepseek_asr_failed",
+      "value": "DeepSeek 語音識別失敗，請檢查服務權限與設定"
+    },
+    {
+      "name": "voice_i18n_deepseek_asr_invalid_result",
+      "value": "DeepSeek 未傳回有效的識別結果"
+    },
+    {
+      "name": "voice_i18n_deepseek_asr_size_limit",
+      "value": "錄音超過 DeepSeek 識別介面 8 MiB 限制"
+    },
+    {
+      "name": "voice_i18n_field_asr_model",
+      "value": "辨識模型"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_abnormal_finish",
+      "value": "MiMo 未正常完成語音識別"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_content_filter",
+      "value": "MiMo 未能處理這段錄音，請重試"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_failed",
+      "value": "MiMo 語音識別失敗，請檢查服務權限與設定"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_incomplete",
+      "value": "MiMo 識別結果不完整，請縮短錄音後重試"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_invalid_result",
+      "value": "MiMo 傳回了無效的識別結果"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_no_result",
+      "value": "MiMo 未傳回識別結果"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_size_limit",
+      "value": "錄音超過 MiMo 識別介面的大小限制"
+    },
+    {
+      "name": "voice_i18n_openai_asr_failed",
+      "value": "語音辨識失敗，請檢查模型權限與設定"
+    },
+    {
+      "name": "voice_i18n_openai_asr_invalid_result",
+      "value": "語音辨識服務未傳回有效文字"
+    },
+    {
+      "name": "voice_i18n_openai_asr_size_limit",
+      "value": "錄音超過語音辨識介面 25 MiB 限制"
+    }
+  ]
+}

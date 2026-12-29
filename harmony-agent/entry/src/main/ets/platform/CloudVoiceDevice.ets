@@ -11,6 +11,7 @@ import { deviceInfo } from '@kit.BasicServicesKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { CloudAccount,CloudSpeech,CloudSpeechStore,cloudReady,SpeechCrypto,SpeechEngine,SpeechHttp } from '../core/speech/cloudSpeech';
 import { ConversationStorage } from '../core/conversations';
+import { DiagnosticLog } from '../core/diagnostics';
 import { VoiceStatus } from '../core/speech/voiceSession';
 
 class SpeechSignatures implements SpeechCrypto {
@@ -71,7 +72,9 @@ export class CloudVoiceDevice {
   private result:(text:string)=>void=()=>{};
   private status:VoiceStatus=()=>{};
   private account:CloudAccount|undefined=undefined;
-  constructor(context:common.UIAbilityContext,store:CloudSpeechStore,journal:ConversationStorage,uuid:()=>string){
+  private diagnostics:DiagnosticLog|undefined=undefined;
+  constructor(context:common.UIAbilityContext,store:CloudSpeechStore,journal:ConversationStorage,uuid:()=>string,diagnostics?:DiagnosticLog){
+    this.diagnostics=diagnostics;
     this.context=context;this.store=store;this.service=new CloudSpeech(new SpeechSignatures(),journal,uuid);
   }
   foreground(active:boolean):void{
@@ -94,9 +97,12 @@ export class CloudVoiceDevice {
     this.cancel();const token=this.generation;
     if(!this.available||!this.visible)throw Error('请在前台使用语音输入');
     let account:CloudAccount;
-    try{account=preview||await this.store.read();}catch(_){throw Error('无法读取语音设置，请返回后重试');}
+    try{account=preview||await this.store.effective(engine);}catch(_){this.diagnostics?.record('storage','speech.asr.read',engine);throw Error('无法读取语音设置，请返回后重试');}
     if(token!==this.generation)return;
-    if(!cloudReady(engine,account))throw Error('请在语音设置中检查千问及录音存储配置');
+    if(!cloudReady(engine,account)){
+      this.diagnostics?.record('storage','speech.asr.configuration',engine);
+      throw Error(this.context.resourceManager.getStringSync(this.failure(engine,'').id));
+    }
     const permission=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(this.context,['ohos.permission.MICROPHONE']);
     if(token!==this.generation||!this.visible)return;
     if(permission.authResults.length!==1||permission.authResults[0]!==0)throw Error('未授予麦克风权限');
@@ -122,8 +128,30 @@ export class CloudVoiceDevice {
       if(token===this.generation)this.timer=setTimeout(limit,60000);
     }catch(_){
       if(token===this.generation)this.cancel();
-      throw Error('无法使用麦克风');
+      this.diagnostics?.record('app','speech.asr.microphone',engine);throw Error('无法使用麦克风');
     }
+  }
+  private failure(engine:SpeechEngine,code:string):Resource{
+    if(engine==='mimo'){
+      if(code==='speech missing')return $r('app.string.voice_i18n_mimo_asr_no_result');
+      if(code==='speech incomplete')return $r('app.string.voice_i18n_mimo_asr_incomplete');
+      if(code==='speech filtered')return $r('app.string.voice_i18n_mimo_asr_content_filter');
+      if(code==='speech abnormal')return $r('app.string.voice_i18n_mimo_asr_abnormal_finish');
+      if(code==='speech result')return $r('app.string.voice_i18n_mimo_asr_invalid_result');
+      if(code==='audio length')return $r('app.string.voice_i18n_mimo_asr_size_limit');
+      return $r('app.string.voice_i18n_mimo_asr_failed');
+    }
+    if(engine==='deepseek'){
+      if(code==='audio length')return $r('app.string.voice_i18n_deepseek_asr_size_limit');
+      if(code==='speech result')return $r('app.string.voice_i18n_deepseek_asr_invalid_result');
+      return $r('app.string.voice_i18n_deepseek_asr_failed');
+    }
+    if(engine==='openai'){
+      if(code==='audio length')return $r('app.string.voice_i18n_openai_asr_size_limit');
+      if(code==='speech result')return $r('app.string.voice_i18n_openai_asr_invalid_result');
+      return $r('app.string.voice_i18n_openai_asr_failed');
+    }
+    return $r('app.string.voice_i18n_qwen_asr_failed');
   }
   async finish():Promise<void>{
     if(!this.capturer||!this.account)return;
@@ -139,7 +167,13 @@ export class CloudVoiceDevice {
       const text=await this.service.transcribe(engine,account,pcm,network,alive);
       if(!alive())return;
       this.result(text);this.status('','completed');
-    }catch(_){if(alive())this.status(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_qwen_asr_failed').id),'failed');}
+    }catch(error){
+      if(alive()){
+        const label=this.failure(engine,(error as Error).message);
+        this.diagnostics?.record('http','speech.asr.transcribe',engine+' '+label.id);
+        this.status(this.context.resourceManager.getStringSync(label.id),'failed');
+      }
+    }
     finally{pcm.fill(0);if(token===this.generation)this.cancel();}
   }
 }

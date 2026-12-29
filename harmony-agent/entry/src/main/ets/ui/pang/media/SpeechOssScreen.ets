@@ -6,6 +6,8 @@ import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle } from '../../eta/components/EtaPreferenceStyle';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { common } from '@kit.AbilityKit';
+import { PangTypography as T, PangSpacing as G } from '../../../core/eta/pangTokens';
 import { TypedText } from '../../../core/eta/typedText';
 
 @Component
@@ -17,13 +19,42 @@ export struct SpeechField {
   @Prop secret:boolean=false;
   private typed:TypedText=new TypedText();
   change:(value:string)=>void=()=>{};
+  @State private revealed:boolean=false;
+  @State private stackLabel:boolean=false;
+  @Prop @Watch('switchAccount') scope:string='';
+  private switchAccount():void{this.revealed=false;this.typed=new TypedText();}
+  aboutToAppear():void{
+    const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
+    this.stackLabel=(context?.config?.fontSizeScale||1)>1.3;
+  }
+  @Builder private input(){
+    TextInput({text:this.typed.show(this.value)}).type(this.secret&&!this.revealed?InputType.Password:InputType.Normal)
+      .id(this.controlId).accessibilityText(this.label).layoutWeight(this.stackLabel?1:58).padding(G.Xs)
+      .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
+      .enableAutoFill(false).showPasswordIcon(false).enterKeyType(EnterKeyType.Next)
+      .onChange((value:string)=>this.change(this.typed.typed(value.trim())))
+    if(this.secret||this.value.length>0){
+      Button({type:ButtonType.Circle}){
+        Image(this.secret?(this.revealed?$r('app.media.ic_rounded_visibility'):$r('app.media.ic_rounded_visibility_off')):$r('app.media.ic_rounded_close'))
+          .width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_secondary'))
+      }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+        .id(this.controlId+(this.secret?'-reveal':'-clear'))
+        .accessibilityText(this.secret?(this.revealed?$r('app.string.page_hide_bb0e7e'):$r('app.string.page_show_71b677')):$r('app.string.tool_clear_text'))
+        .onClick(()=>{if(this.secret)this.revealed=!this.revealed;else this.change(this.typed.typed(''));})
+    }
+  }
   build(){
-    Column({space:S.Dp4}){
-      Text(this.label).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).width('100%')
-      TextInput({text:this.typed.show(this.value)}).type(this.secret?InputType.Password:InputType.Normal)
-        .id(this.controlId).accessibilityText(this.label).constraintSize({minHeight:S.Dp48})
-        .enableAutoFill(false).onChange((value:string)=>this.change(this.typed.typed(value.trim())))
-    }.width('100%').padding(S.Dp12)
+    if(this.stackLabel){
+      Column(){
+        Text(this.label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
+        Row(){this.input()}.width('100%').constraintSize({minHeight:S.Dp44})
+      }.width('100%').padding({top:S.Dp6,bottom:S.Dp6})
+    }else{
+      Row({space:G.Sm}){
+        Text(this.label).layoutWeight(42).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary'))
+        this.input()
+      }.width('100%').constraintSize({minHeight:G.MinTouchTarget})
+    }
   }
 }
 @Component
@@ -59,7 +90,7 @@ export struct SpeechOssScreen {
     finally{if(!this.disposed)this.saving=false;}
   }
   @Builder private storage(){
-    Column(){
+    Column({space:S.Dp12}){
       SpeechField({controlId:'speech-oss-region',label:$r('app.string.speech_oss_region'),value:this.oss.region,
         change:(value:string)=>{
           if(this.oss.endpoint==='https://oss-'+this.oss.region+'.aliyuncs.com')this.oss.endpoint='https://oss-'+value+'.aliyuncs.com';
@@ -68,13 +99,13 @@ export struct SpeechOssScreen {
       SpeechField({controlId:'speech-oss-endpoint',label:$r('app.string.pang_oss_endpoint'),value:this.oss.endpoint,change:(v:string)=>{this.oss.endpoint=v;this.feedback='';}})
       SpeechField({controlId:'speech-oss-bucket',label:$r('app.string.pang_oss_bucket'),value:this.oss.bucket,change:(v:string)=>{this.oss.bucket=v;this.feedback='';}})
       SpeechField({controlId:'speech-oss-prefix',label:$r('app.string.speech_oss_prefix'),value:this.oss.prefix,change:(v:string)=>{this.oss.prefix=v;this.feedback='';}})
-    }
+    }.width('100%').padding(S.Dp16)
   }
   @Builder private credentials(){
-    Column(){
+    Column({space:S.Dp12}){
       SpeechField({controlId:'speech-oss-access-id',label:$r('app.string.pang_oss_access_id'),secret:true,value:this.oss.accessId,change:(v:string)=>{this.oss.accessId=v;this.feedback='';}})
       SpeechField({controlId:'speech-oss-access-secret',label:$r('app.string.pang_oss_access_secret'),secret:true,value:this.oss.accessSecret,change:(v:string)=>{this.oss.accessSecret=v;this.feedback='';}})
-    }
+    }.width('100%').padding(S.Dp16)
   }
   @Builder private content(){
     Column(){

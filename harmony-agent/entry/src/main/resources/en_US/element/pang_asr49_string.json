@@ -1,0 +1,124 @@
+{
+  "string": [
+    {
+      "name": "speech_asr_deepseek",
+      "value": "DeepSeek · Speech recognition"
+    },
+    {
+      "name": "speech_asr_mimo",
+      "value": "Mimo"
+    },
+    {
+      "name": "speech_asr_model",
+      "value": "Recognition model"
+    },
+    {
+      "name": "speech_asr_note_deepseek",
+      "value": "Text appears when recording ends. Live preview and automatic sending after a pause are unavailable. Record up to 120 seconds or 8 MiB. The language is detected automatically."
+    },
+    {
+      "name": "speech_asr_note_mimo",
+      "value": "MiMo returns text when recording ends. Tap Done or release to finish. Live preview is unavailable."
+    },
+    {
+      "name": "speech_asr_note_openai",
+      "value": "Uploads recorded WAV to /audio/transcriptions after recording ends; no live preview or auto-send on pause."
+    },
+    {
+      "name": "speech_asr_openai",
+      "value": "OpenAI-compatible · Transcription"
+    },
+    {
+      "name": "speech_deepseek_asr_connection_note",
+      "value": "Enter your DeepSeek API key, or leave it blank to use the key from your DeepSeek model provider. No OSS setup is required."
+    },
+    {
+      "name": "speech_deepseek_asr_connection_note_with_provider",
+      "value": "Leave this field blank to use your existing DeepSeek key, or enter a separate key. No OSS setup is required."
+    },
+    {
+      "name": "speech_language_auto",
+      "value": "Detect automatically"
+    },
+    {
+      "name": "speech_language_chinese",
+      "value": "Chinese"
+    },
+    {
+      "name": "speech_language_english",
+      "value": "English"
+    },
+    {
+      "name": "speech_mimo_asr_connection_note",
+      "value": "Use your MiMo API key. For a custom base URL, include /v1 and omit the endpoint path. No OSS setup is required."
+    },
+    {
+      "name": "speech_openai_asr_connection_note",
+      "value": "Enter an API Key and base URL containing /v1 (without /audio/transcriptions). Compatible with OpenAI, Groq, SiliconFlow, and gateways."
+    },
+    {
+      "name": "speech_recognition_language",
+      "value": "Recognition language"
+    },
+    {
+      "name": "voice_i18n_config_base_url_invalid",
+      "value": "Base URL must be an HTTPS URL without credentials or query parameters"
+    },
+    {
+      "name": "voice_i18n_deepseek_asr_failed",
+      "value": "DeepSeek speech recognition failed. Check service permissions and configuration."
+    },
+    {
+      "name": "voice_i18n_deepseek_asr_invalid_result",
+      "value": "DeepSeek did not return a valid recognition result"
+    },
+    {
+      "name": "voice_i18n_deepseek_asr_size_limit",
+      "value": "Recording exceeds DeepSeek recognition 8 MiB limit"
+    },
+    {
+      "name": "voice_i18n_field_asr_model",
+      "value": "recognition model"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_abnormal_finish",
+      "value": "MiMo did not complete speech recognition normally"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_content_filter",
+      "value": "MiMo could not process this recording. Please try again."
+    },
+    {
+      "name": "voice_i18n_mimo_asr_failed",
+      "value": "MiMo speech recognition failed. Check service permissions and configuration."
+    },
+    {
+      "name": "voice_i18n_mimo_asr_incomplete",
+      "value": "MiMo recognition result is incomplete. Shorten the recording and try again."
+    },
+    {
+      "name": "voice_i18n_mimo_asr_invalid_result",
+      "value": "MiMo returned an invalid recognition result"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_no_result",
+      "value": "MiMo did not return a recognition result"
+    },
+    {
+      "name": "voice_i18n_mimo_asr_size_limit",
+      "value": "Recording exceeds the MiMo recognition size limit"
+    },
+    {
+      "name": "voice_i18n_openai_asr_failed",
+      "value": "Speech recognition failed. Check model permissions and configuration."
+    },
+    {
+      "name": "voice_i18n_openai_asr_invalid_result",
+      "value": "Speech recognition service did not return valid text"
+    },
+    {
+      "name": "voice_i18n_openai_asr_size_limit",
+      "value": "Recording exceeds the 25 MiB recognition limit"
+    }
+  ]
+}

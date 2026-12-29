@@ -833,7 +833,7 @@ export class FoundationController {
     this.voice.stop();
     const next={...this.ports.voicePreferences.snapshot(),...patch};
     if((patch.engine!==undefined||patch.recognition===true)&&next.recognition&&next.engine!=='system'){
-      if(!this.ports.cloudSpeech||!cloudReady(next.engine,await this.ports.cloudSpeech.read()))throw Error('speech credentials');
+      if(!this.ports.cloudSpeech||!cloudReady(next.engine,await this.ports.cloudSpeech.effective(next.engine)))throw Error('speech credentials');
     }
     await this.ports.voicePreferences.save(patch);
     this.changed();
