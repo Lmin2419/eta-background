@@ -3,11 +3,11 @@
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaPreferenceGroup } from '../../eta/components/EtaPreferenceStyle';
+import { onboardingModelReady } from '../../../core/pang/shell/onboarding49';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaTextButton } from '../../eta/components/EtaControls';
-import { notificationManager } from '@kit.NotificationKit';
-import { readSettingsPermissions } from '../../../platform/SettingsPermissions';
+import { readSettingsPermissions,openTaskNotificationSettings,watchSettingsReturn } from '../../../platform/SettingsPermissions';
 import { abilityAccessCtrl } from '@kit.AbilityKit';
 import { common } from '@kit.AbilityKit';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
@@ -37,7 +37,14 @@ export struct ShellPages {
     }catch(_){this.micFailed=true;this.controller?.log('app','settings.microphone','Request failed');}
     finally{this.pending=false;this.refresh();}
   }
-  aboutToAppear():void{this.refresh();}
+  private unwatch?:()=>void;
+  aboutToAppear():void{
+    this.refresh();
+    if(this.name==='Permissions'){
+      this.unwatch=watchSettingsReturn(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.refresh());
+    }
+  }
+  aboutToDisappear():void{this.unwatch?.();}
   private refresh():void{
     // A denied permission leaves enabled=false. The error must be observed
     // independently of the switch value, including after the page reopens.
@@ -63,8 +70,8 @@ export struct ShellPages {
     this.failed=false;this.pending=true;
     try{
       const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
-      await notificationManager.openNotificationSettingsWithResult(context);
-    }catch(_){this.failed=true;}
+      await openTaskNotificationSettings(context);
+    }catch(_){this.failed=true;this.controller?.log('app','settings.notifications.open','');}
     finally{this.pending=false;this.refresh();}
   }
   @Builder private permissions(){
@@ -90,23 +97,58 @@ export struct ShellPages {
       }
     }
   }
+  private circle():number{
+    const ui=this.getUIContext();
+    return Math.max(30,ui.px2vp(ui.fp2px(20))+6);
+  }
+  private modelReady():boolean{
+    return onboardingModelReady(this.controller?.ports.profiles.document.profiles||this.state.providers);
+  }
+  private done(model:boolean):boolean{return model?this.modelReady():!this.readFailed&&this.allowed&&this.microphone;}
+  @Builder private step(model:boolean){
+    Row({space:12}){
+      Stack(){
+        if(this.done(model)){
+          Image($r('app.media.ic_rounded_check')).width(this.circle()-12).height(this.circle()-12)
+            .fillColor($r('app.color.pang_on_primary_button')).accessibilityText($r('app.string.onboarding_done_step'))
+        }else{
+          Text(model?'1':'2').fontSize(15).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary'))
+        }
+      }.width(this.circle()).height(this.circle()).borderRadius(this.circle()/2)
+        .backgroundColor(this.done(model)?$r('app.color.pang_success'):$r('app.color.pang_surface_sunken'))
+      Column({space:2}){
+        Text(model?$r('app.string.onboarding_step_model_title'):$r('app.string.onboarding_step_permissions_title'))
+          .fontSize(17).lineHeight('22fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+        Text(model?$r('app.string.onboarding_step_model_summary'):$r('app.string.onboarding_step_permissions_harmony_summary'))
+          .fontSize(13).lineHeight('18fp').fontColor($r('app.color.pang_text_secondary'))
+      }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+      Button({type:ButtonType.Capsule}){
+        Text(this.done(model)?$r('app.string.onboarding_done_step'):model?$r('app.string.onboarding_action_setup'):$r('app.string.onboarding_action_open'))
+          .fontSize(16).textAlign(TextAlign.Center).fontColor($r('app.color.pang_accent'))
+      }.backgroundColor(this.done(model)?$r('app.color.eta_transparent'):$r('app.color.pang_control_fill'))
+        .constraintSize({minHeight:44,maxWidth:'39%'}).padding({left:14,right:14,top:8,bottom:8})
+        .id(model?'onboarding-provider':'onboarding-permissions')
+        .onClick(()=>{if(model)this.controller?.navigate('providers');else this.controller?.openLinePage('Permissions');})
+    }.width('100%').padding(14).margin({top:5,bottom:5}).backgroundColor($r('app.color.pang_surface')).borderRadius(20)
+  }
   @Builder private setup(){
     Column(){
-      EtaArrowPreference({title:$r('app.string.onboarding_step_model_title'),summary:$r('app.string.onboarding_step_model_summary'),
-        controlId:'onboarding-provider',onAction:()=>this.controller?.navigate('providers')})
-      EtaArrowPreference({title:$r('app.string.onboarding_step_permissions_title'),controlId:'onboarding-permissions',
-        summary:this.allowed?$r('app.string.onboarding_done_step'):$r('app.string.background_notifications_disabled'),
-        onAction:()=>{this.controller?.openLinePage('Permissions');}})
-    }
+      Text($r('app.string.onboarding_intro')).fontSize(15).lineHeight('20fp').fontColor($r('app.color.pang_text_secondary'))
+        .width('100%').padding({left:16,right:16,top:8,bottom:8}).id('onboarding-intro')
+      this.step(true)
+      this.step(false)
+      Button($r('app.string.onboarding_finish')).id('onboarding-finish').fontSize(17)
+        .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
+        .width('100%').constraintSize({minHeight:50}).borderRadius(25).margin({top:16,bottom:16})
+        .onClick(()=>{this.controller?.navigate('chat');})
+    }.width('100%').padding({left:16,right:16})
   }
   @Builder private body(){
     Column(){
       if(this.name==='Permissions'){
         EtaPreferenceGroup({content:()=>{this.permissions();}})
       }else{
-        EtaPreferenceGroup({content:()=>{this.setup();}})
-        EtaTextButton({text:$r('app.string.onboarding_finish'),primary:true,controlId:'onboarding-finish',
-          onAction:()=>this.controller?.navigate('chat')}).padding(S.Dp16)
+        this.setup()
       }
     }.width('100%')
   }

@@ -1,4 +1,8 @@
 [
+  {"file":"desktop-reask.json","page":"pages/PangDesktopSchedulesReferencePreview"},
+  {"file":"desktop-desk-tabs.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop-workflow.json","page":"pages/PangDesktopSchedulesReferencePreview"},
+  {"file":"desktop-unreadable.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-file-reference.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop-connection-status.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop-inline-cards.json","page":"pages/PangDesktopSchedulesReferencePreview"},

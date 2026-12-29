@@ -7,6 +7,7 @@ import { RuntimeHealth } from '../platform/RuntimeHealth';
 import { previewCatalog } from '../core/pang/model/previewCatalogAsset';
 import { util } from '@kit.ArkTS';
 import { previewMemoryRepository } from '../core/foundation/localMemoryPreviewFixture';
+import { previewUtf8Bytes } from '../platform/Utf8';
 import { SkillCodec } from '../platform/ImportSkill';
 import { reviewSkillLink } from '../core/pang/tools/userSkills';
 import { previewController } from '../core/foundation/previewFixture';
@@ -58,6 +59,7 @@ struct FoundationPreview {
       }
     },
     // Deterministic ZIP selected by the Linux previewer's file picker.
+    skillEncode:previewUtf8Bytes,
     pickSkill:async()=>reviewSkillLink('etax://skill/v1#UEsDBBQAAAAAAAAAIQAtXWpveAAAAHgAAAAOAAAAdGltZXIvU0tJTEwubWQtLS0KbmFtZTogdGltZXIKZGVzY3JpcHRpb246IOaPkOmGkuaIkeWkhOeQhuaXpeW4uOS6i-mhueOAggotLS0KCiMg5pel56iL5o-Q6YaSCgrmlbTnkIbmuIXljZXlubblkJHnlKjmiLfnoa7orqTml6XmnJ_jgIJQSwMEFAAAAAAAAAAhACO_aZYOAAAADgAAABgAAAB0aW1lci9hc3NldHMvZXhhbXBsZS50eHRvZmZsaW5lIHNhbXBsZVBLAQIUAxQAAAAAAAAAIQAtXWpveAAAAHgAAAAOAAAAAAAAAAAAAACAAQAAAAB0aW1lci9TS0lMTC5tZFBLAQIUAxQAAAAAAAAAIQAjv2mWDgAAAA4AAAAYAAAAAAAAAAAAAACAAaQAAAB0aW1lci9hc3NldHMvZXhhbXBsZS50eHRQSwUGAAAAAAIAAgCCAAAA6AAAAAAA',new SkillCodec()),
     readCatalog:async()=>{
     if(previewCatalog)return previewCatalog;

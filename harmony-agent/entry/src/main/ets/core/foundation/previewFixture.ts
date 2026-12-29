@@ -25,6 +25,7 @@ import { DraftRepository } from '../drafts';
 import { ProfileRepository,SecretStorage } from '../profiles';
 import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearanceSettings';
 import { ScheduledTasks, textTaskRunner } from '../pang/tasks/scheduledTasks';
+import { TaskScreen } from '../pang/tasks/taskScreen';
 import { SavedTasks } from '../pang/tasks/savedTasks';
 import { previewCleanup } from '../pang/tasks/storagePreview';
 import { previewImageStudio } from '../pang/media/imagePreview';
@@ -69,6 +70,10 @@ export function previewReplyChunks(body:string):string[] {
     if(command==='paragraphs-48')return [
       '旧版很多段。\n\n'.repeat(750), '旧版很多段。\n\n'.repeat(750), '到此为止'
     ];
+    if(command==='chart-card-49'||command==='revise-chart-49'){
+      const amount=command==='chart-card-49'?24:57;
+      return ['```chart\n{"kind":"bar","title":"Weekly","data":[["Mon",',String(amount)+'],["Tue",33]]}\n```'];
+    }
     if(command==='page-card-47')return [
       '```html\n<!doctype html><html><head><title>Sample page</title></head>\n',
       '<body><button onclick="this.textContent=2">1</button></body></html>\n```'
@@ -111,6 +116,7 @@ export interface PreviewServices {
   localMemory?:import('../eta/memory/agentMemoryRepository').AgentMemoryRepository;
   settingsGallery?:boolean;
   voice?:import('../speech/voiceSession').VoiceDevice;
+  skillEncode?:(text:string)=>Uint8Array;
   pickSkill?:()=>Promise<import('../pang/tools/userSkills').ImportedSkill|null>;
   beforeLoad?:()=>void;
   profileSecrets?:SecretStorage;
@@ -154,7 +160,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(last?.role==='user'){
           const payload=typeof last.content==='string'?last.content:object(array(last.content)[0])?.text;
           const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
-          if(payload==='plan-fixture-49'){
+          if(payload==='plan-fixture-49'||payload==='notice-fixture-49'){
             const steps=[{text:'Map',status:'done'},{text:'Draft',status:'doing'},{text:'Record',status:'skipped'},{text:'Review',status:'todo'}];
             const call={index:0,id:'plan-49',type:'function',function:{name:'update_plan',arguments:JSON.stringify({steps})}};
             chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
@@ -200,6 +206,13 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         }
         if(prompt==='work-48'||prompt==='stop-48'||prompt==='lost-48'){
           chunk('data: '+JSON.stringify({choices:[{delta:{reasoning_content:'Recorded thought 48.'},finish_reason:null}]})+'\n\n');
+        }
+        if(last?.role==='tool'&&messages.some(m=>object(m)?.role==='user'&&
+          (object(m)?.content==='notice-fixture-49'||object(array(object(m)?.content)[0])?.text==='notice-fixture-49'))){
+          for(let i=0;i<55&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
+        }
+        if(prompt==='wait-fixture-49'){
+          for(let i=0;i<30&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
         }
         if(prompt==='running-strip-49'){
           chunk('data: '+JSON.stringify({choices:[{delta:{content:'Preparing\nCollecting sources'},finish_reason:null}]})+'\n\n');
@@ -277,8 +290,9 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     localMcp:new LocalMcp(memory(),{put:async()=>{},get:async()=>'preview-only'.repeat(4),remove:async()=>{}},
       ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture',Date.now,()=>toolSettings.disabledTools()),
     subagents:new Subagents(memory()),
-    activeSkills:new ActiveSkills(memory()),
+    activeSkills:new ActiveSkills(memory(),services.skillEncode),
     userSkills:new UserSkills(memory(),services.pickSkill??(async()=>null)),
+    taskScreen:new TaskScreen(memory(),async()=>{}),
     savedTasks:new SavedTasks(memory(),()=> 'saved-'+ ++counter),
     images:previewImageStudio(),storageCleanup:previewCleanup(),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples,

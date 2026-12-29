@@ -1,6 +1,10 @@
 import { GlobalMatches,GlobalRow,SearchReturn,emptyMatches,matchingCreations,searchCommands,resolveSearchCommand } from '../pang/shell/globalSearch';
 import { CatalogResult,localArtifactCatalog } from '../eta/presentation/localArtifactCatalog';
 import { schedulePreset } from '../pang/tasks/schedulePresets';
+import type { ProbeResult } from '../speech/systemSpeechProbe';
+import { SpeechRefinement } from '../speech/speechRefinement';
+import { auxiliaryModels,auxiliarySettings } from '../pang/chat/conversationTitle';
+import { realtime } from '../speech/realtimeAsr';
 import { TtsEngine, TtsConnection, validTts } from '../speech/providerTts';
 import { detailedUsage } from '../usage';
 import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, TRASH_RETENTION_MS } from '../pang/chat/conversationManagement';
@@ -140,6 +144,7 @@ export interface FoundationDependencies {
   evidence?:import('../pang/tasks/taskEvidence').TaskEvidence;
   savedTasks?:import('../pang/tasks/savedTasks').SavedTasks;
   storageCleanup?:import('../pang/tasks/taskStorage').StorageCleanup;
+  taskScreen?:import('../pang/tasks/taskScreen').TaskScreen;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
   localMcp?:import('../pang/tools/localMcp').LocalMcp;
@@ -257,7 +262,13 @@ export class FoundationController {
   private manualCompaction?:ManualCompaction;
   private readonly titles?:ConversationTitles;
   constructor(readonly ports: FoundationDependencies) {
-    this.voice=new VoiceSession(ports.voice,()=>this.changed());
+    this.voice=new VoiceSession(ports.voice,()=>this.changed(),new SpeechRefinement(async()=>{
+      const choice=this.selection();
+      if(!choice)return;
+      const target=auxiliaryModels(ports.profiles.document.profiles).find(item=>item.profile.id===choice.profileId&&item.model===choice.model);
+      if(!target)return;
+      return auxiliarySettings(ports.profiles,ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),target,'off');
+    },()=>ports.transport(),reason=>this.log('http','speech.refine',reason)));
     if(ports.runtimePreferences)this.compactions=new ChatCompactions(ports.chats,ports.profiles,ports.runtimePreferences,()=>ports.transport(),()=>ports.uuid(),()=>this.changed());
     if(ports.runtimePreferences&&ports.titleTransport)this.titles=new ConversationTitles(ports.chats,ports.profiles,ports.runtimePreferences,()=>ports.titleTransport!());
     ports.chats.useEtaEmptyConversationPolicy(id=>{
@@ -720,6 +731,8 @@ export class FoundationController {
       }
       await this.ports.images?.load();
       await this.ports.savedTasks?.load();
+      await this.ports.taskScreen?.load();
+      this.ports.taskScreen?.foreground(this.isForeground);
       await this.ports.scheduled?.load();
       this.ports.scheduled?.foreground(this.isForeground);
       this.ready = true; this.inputVersion++;
@@ -1059,9 +1072,14 @@ export class FoundationController {
     await this.ports.voicePreferences.save(patch);
     this.changed();
   }
-  previewRecognition(result:(text:string)=>void,engine:SpeechEngine='system',preview?:CloudAccount):void{
+  async probeRecognition(progress:()=>void):Promise<ProbeResult|undefined>{
     const scope=this.speechScope();
-    if(scope==='preview-SpeechRecognition')void this.voice.listen(scope,false,result,false,engine,preview);
+    if(scope==='preview-SpeechRecognition')return this.voice.probe(scope,progress);
+    return undefined;
+  }
+  previewRecognition(result:(text:string)=>void,engine:SpeechEngine='system',preview?:CloudAccount,refine=false):void{
+    const scope=this.speechScope();
+    if(scope==='preview-SpeechRecognition')void this.voice.listen(scope,false,result,false,engine,preview,refine);
   }
   previewSpeech(text:string,speed:number,engine:TtsEngine='system',preview?:TtsConnection):void{
     const scope=this.speechScope();
@@ -1088,7 +1106,7 @@ export class FoundationController {
   }
   startVoiceConversation():void{
     const id=this.voiceOwner(),settings=this.ports.voicePreferences?.snapshot();
-    if(!id||this.busy||!this.canReadReply()||!settings?.autoSpeak||!settings.continuous||settings.engine!=='system'||!settings.recognition||
+    if(!id||this.busy||!this.canReadReply()||!settings?.autoSpeak||!settings.continuous||settings.engine!=='system'&&!realtime(settings.engine)||!settings.recognition||
        this.runtime.active(id)||this.ports.drafts.message(id).text||this.pendingKeys(id).length||this.queueStates.get(id)?.length)return;
     const version=this.inputVersion;
     void this.voice.listen(id,false,text=>{
@@ -1099,7 +1117,7 @@ export class FoundationController {
       this.reuse(text);
       if(reply==='confirm')this.rememberDictation(id);
       else void this.sendVoice(true);
-    },true);
+    },true,settings.engine,undefined,settings.refineTranscript);
   }
   private rememberDictation(id:string):void{
     this.ports.drafts.rememberText(id);
@@ -1139,7 +1157,7 @@ export class FoundationController {
       this.reuse(next);
       if(hold)void this.sendVoice(false);
       else this.rememberDictation(id);
-    },false,this.voiceView().preferences.engine);
+    },false,this.voiceView().preferences.engine,undefined,this.voiceView().preferences.refineTranscript);
   }
   draft(text: string): void {
     if (this.restoring||!this.ready||this.localSelection.active()) return;
@@ -1774,8 +1792,16 @@ export class FoundationController {
   canConfirmTool(id:string):boolean {
     return this.isForeground && this.ports.chats.selectedId===id && this.navigation.screen==='chat' && !this.navigation.drawer;
   }
+  mayAlertChat(id:string):boolean{
+    if(!this.ready||this.ports.appearance?.snapshot().taskCompletionAlertsEnabled!==true)return false;
+    if(!this.isForeground||this.navigation.screen!=='chat'||this.navigation.drawer||
+      this.navigation.localPanel||this.navigation.linePages.size||this.navigation.sheet!=='none')return true;
+    const selected=this.ports.chats.selectedId;
+    return selected!==id&&!!this.ports.chats.get(selected)?.turns.length;
+  }
   foreground(value: boolean): void {
     this.isForeground=value;
+    this.ports.taskScreen?.foreground(value);
     this.ports.desktop?.foreground(value);
     void this.ports.localMcp?.foreground(value).catch(()=>{});
     this.voice.foreground(value);

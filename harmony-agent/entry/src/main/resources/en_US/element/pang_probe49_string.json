@@ -1,0 +1,112 @@
+{
+  "string": [
+    {
+      "name": "speech_probe_audio",
+      "value": "Couldn't get the microphone"
+    },
+    {
+      "name": "speech_probe_busy",
+      "value": "In use by another app"
+    },
+    {
+      "name": "speech_probe_copied",
+      "value": "Results copied"
+    },
+    {
+      "name": "speech_probe_copy",
+      "value": "Copy results"
+    },
+    {
+      "name": "speech_probe_failed",
+      "value": "Couldn't connect"
+    },
+    {
+      "name": "speech_probe_failed_code",
+      "value": "Couldn't connect (error %1$d)"
+    },
+    {
+      "name": "speech_probe_hint_none",
+      "value": "None of the services work for PANG. Use the mic on your keyboard, or switch to cloud recognition above (DeepSeek, Doubao, Qwen…)."
+    },
+    {
+      "name": "speech_probe_hint_on_device",
+      "value": "The system offline recognizer works; Auto will use it."
+    },
+    {
+      "name": "speech_probe_in_use",
+      "value": "in use"
+    },
+    {
+      "name": "speech_probe_language",
+      "value": "Doesn't support this language, or its language pack is missing"
+    },
+    {
+      "name": "speech_probe_network",
+      "value": "Needs the internet but can't connect"
+    },
+    {
+      "name": "speech_probe_no_mic",
+      "value": "PANG doesn't have microphone permission, so every service will refuse it."
+    },
+    {
+      "name": "speech_probe_none",
+      "value": "No recognition service on this phone is open to other apps."
+    },
+    {
+      "name": "speech_probe_ready",
+      "value": "Works"
+    },
+    {
+      "name": "speech_probe_refused",
+      "value": "Refused PANG (it probably only serves its own apps)"
+    },
+    {
+      "name": "speech_probe_result_title",
+      "value": "Test results"
+    },
+    {
+      "name": "speech_probe_running",
+      "value": "Trying %1$d of %2$d…"
+    },
+    {
+      "name": "speech_probe_silent",
+      "value": "No response in 5 seconds"
+    },
+    {
+      "name": "speech_probe_starting",
+      "value": "Starting…"
+    },
+    {
+      "name": "speech_probe_summary",
+      "value": "Try each service on this phone and see which one works for PANG"
+    },
+    {
+      "name": "speech_probe_title",
+      "value": "Test recognition services"
+    },
+    {
+      "name": "speech_system_auto",
+      "value": "Automatic"
+    },
+    {
+      "name": "speech_system_auto_with",
+      "value": "Automatic (%1$s)"
+    },
+    {
+      "name": "speech_system_none",
+      "value": "This phone has no recognition service that other apps can use. Switch to a cloud service above (DeepSeek, Doubao, Qwen and others)."
+    },
+    {
+      "name": "speech_system_on_device",
+      "value": "on-device"
+    },
+    {
+      "name": "speech_system_only_on_device",
+      "value": "No other app offers a recognition service, so the system’s on-device recognition is used."
+    },
+    {
+      "name": "speech_system_service",
+      "value": "Recognition service"
+    }
+  ]
+}

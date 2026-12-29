@@ -1,0 +1,22 @@
+{"name":"desktop49-unreadable","page":"pages/PangDesktopLinkedPreview","steps":[
+  {"waitFor":{"id":"eta-composer"},"timeout":20},
+  {"tap":{"id":"pang-hub-tab-desktop"},"settle":1},
+  {"waitFor":{"id":"desktop-row-recent-s2"}},
+  {"tap":{"id":"desktop-row-recent-s2"},"settle":1},
+  {"waitFor":{"id":"desktop-controls"}},
+  {"tap":{"id":"desktop-controls"},"settle":1},
+  {"waitFor":{"id":"desktop-files"}},
+  {"tap":{"id":"desktop-files"},"settle":1},
+  {"waitFor":{"text":"notes/"}},
+  {"tap":{"text":"notes/"},"settle":1},
+  {"waitFor":{"a11y":"Broken.pdf"}},
+  {"tap":{"a11y":"Broken.pdf"},"settle":1},
+  {"waitFor":{"text":"手机打不开这个文件。"}},
+  {"expectMissing":{"text":"（空文件）"}},
+  {"screenshot":"desktop-unreadable-pdf"},
+  {"tap":{"text":"返回文件列表"}},
+  {"waitFor":{"a11y":"Cache.md"}},
+  {"tap":{"a11y":"Cache.md"},"settle":1},
+  {"waitFor":{"text":"build cache"}},
+  {"expectMissing":{"text":"手机打不开这个文件。"}}
+]}

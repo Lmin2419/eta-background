@@ -5,8 +5,20 @@
       "value": "渲染诊断"
     },
     {
+      "name": "artifact_others",
+      "value": "其他"
+    },
+    {
       "name": "artifact_saved",
       "value": "已保存"
+    },
+    {
+      "name": "artifact_view_chart",
+      "value": "查看图表"
+    },
+    {
+      "name": "artifact_view_table",
+      "value": "查看表格"
     },
     {
       "name": "backup_encrypted_export",

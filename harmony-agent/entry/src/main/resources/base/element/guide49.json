@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "onboarding_intro",
+      "value": "选好模型，按需要开权限。用不到的可以跳过，之后在设置里随时回来。"
+    },
+    {
+      "name": "onboarding_step_permissions_harmony_summary",
+      "value": "在权限页管理通知和麦克风。"
+    }
+  ]
+}

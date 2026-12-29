@@ -105,6 +105,10 @@
       "value": "后台执行中"
     },
     {
+      "name": "eta_settings_background",
+      "value": "后台执行"
+    },
+    {
       "name": "eta_task_stop_confirm",
       "value": "停止这个任务？"
     },
@@ -131,6 +135,26 @@
     {
       "name": "hig_schedule_tip",
       "value": "点加号，选择要做的事和执行时间。"
+    },
+    {
+      "name": "hig_unlock_to_view",
+      "value": "解锁后查看详情。"
+    },
+    {
+      "name": "keep_screen_on_mode_all",
+      "value": "所有任务"
+    },
+    {
+      "name": "keep_screen_on_mode_foreground",
+      "value": "前台和对话"
+    },
+    {
+      "name": "keep_screen_on_mode_off",
+      "value": "关闭"
+    },
+    {
+      "name": "keep_screen_on_mode_off_summary",
+      "value": "任务执行时不额外常亮，按系统设置息屏"
     },
     {
       "name": "route_scheduled_task_detail",
@@ -793,6 +817,14 @@
       "value": "读取失败，点此重试"
     },
     {
+      "name": "task37_locked_summary",
+      "value": "允许锁屏显示任务名、步骤与结果。仍遵循系统隐私设置。"
+    },
+    {
+      "name": "task37_show_locked",
+      "value": "锁屏显示任务详情"
+    },
+    {
       "name": "task_card_completed",
       "value": "任务已完成"
     },
@@ -883,6 +915,14 @@
     {
       "name": "task_parameters_too_long",
       "value": "填入后的指令过长，请缩短后再运行。"
+    },
+    {
+      "name": "task_public_done",
+      "value": "PANG 的任务结束了"
+    },
+    {
+      "name": "task_public_running",
+      "value": "PANG 正在执行任务"
     },
     {
       "name": "turn_no_prompt",

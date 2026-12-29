@@ -202,5 +202,13 @@
   {
     "file": "chat49-plan.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-done.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-waiting.json",
+    "page": "pages/FoundationPreview"
   }
 ]

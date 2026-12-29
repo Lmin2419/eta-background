@@ -82,6 +82,7 @@ export class ScheduledTasks {
     const matches=this.state.tasks.filter(t=>t.enabled&&t.schedule.kind==='wifi'&&t.schedule.ssid===ssid);
     for(const t of matches)await this.run(t.id,'wifi','',1,ssid);
   }
+  get running():boolean{return !!this.state.active;}
   snapshot():ScheduleSnapshot{return copy(this.state);}
   observe(fn:()=>void):()=>void{this.listeners.add(fn);fn();return ()=>{this.listeners.delete(fn);};}
   private changed():void{for(const fn of this.listeners)fn();}

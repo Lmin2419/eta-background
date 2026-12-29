@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt, AgentChatFileAttachments.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { realtime } from '../../../core/speech/realtimeAsr';
 import { canDictate } from '../../../core/speech/voiceSession';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { PangShapes as PangComposerShapes } from '../../../core/eta/pangTokens';
@@ -156,7 +157,8 @@ export struct AgentChatInputBar {
   }
   private canConverse():boolean{
     const settings=this.state.voice.preferences;
-    return this.state.voice.ready&&this.state.voice.available&&settings.synthesis&&settings.autoSpeak&&settings.recognition&&settings.continuous&&settings.engine==='system'&&
+    return this.state.voice.ready&&(settings.engine==='system'?this.state.voice.available:realtime(settings.engine)&&this.state.voice.cloudAvailable)&&
+      settings.synthesis&&settings.autoSpeak&&settings.recognition&&settings.continuous&&
       this.state.voice.phase==='idle'&&!this.state.chat.active&&!this.state.chat.messageEdit&&!this.state.chat.queuedMessages.length&&
       !this.text&&!this.state.chat.attachments?.length;
   }

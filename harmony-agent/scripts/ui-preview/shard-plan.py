@@ -25,10 +25,10 @@ LINE_PAGES = {
     "shell": ("pages/PangLaunchHomePreview", "pages/PangQueuePreview", "pages/PangQueueDraftPreview", "pages/PangLanguagePreferencePreview", "pages/PangAdaptiveWorkspacePreview","pages/PangSettingsGallery49","pages/PangHomeGallery49","pages/PangSidebarPreview49","pages/PangSearchGallery49"),
     "chat": ("pages/PangContextRingPreview", "pages/PangThinkingPreview", "pages/PangCodeViewportPreview", "pages/PangPartialResponsePreview", "pages/PangMarkdownLinkPreview", "pages/PangMathOperatorPreview", "pages/PangCompactionSettingsInAppPreview", "pages/PangChatRecoveryPreview", "pages/PangSelectionCopyPreview", "pages/PangSelectionFailurePreview", "pages/PangSecureProfilePreview"),
     "model": ("pages/PangModelPickerProductPreview", "pages/PangModelPickerPreview", "pages/PangModelProviderPreview", "pages/PangModelPresetPreview", "pages/PangUsageCommonPreview", "pages/PangUsagePreview", "pages/PangModelCatalogPreview", "pages/PangModelContextPreview"),
-    "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview", "pages/PangUsageGallery49"),
+    "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview", "pages/PangUsageGallery49", "pages/PangArtifactGallery49"),
     "media": ("pages/PangSelectedPngPreview", "pages/PangSpeechRecoveryPreview"),
     "tasks": ("pages/PangPersonalRemindersPreview",),
-    "tools": ("pages/PangMcpSavedPreview",),
+    "tools": ("pages/PangMcpSavedPreview","pages/PangSkillsGallery49"),
     "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview", "pages/PangDesktopLinkedPreview"),
     "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview", "pages/PangCharacterGridPreview", "pages/PangMemorySeededLifecyclePreview", "pages/PangProjectHubArchivePreview", "pages/PangMemoryInAppPreview"),
 }

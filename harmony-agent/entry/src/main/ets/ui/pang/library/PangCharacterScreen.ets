@@ -11,7 +11,10 @@ import { CardFormat } from '../../../core/pang/library/characterExport';
 import { saveCharacter } from '../../../platform/CharacterExport';
 import { CharacterQrPreference } from './CharacterQrPreference';
 import { CharacterSharePreference } from './CharacterSharePreference';
-import { CharacterImportActions } from './CharacterImportDialog';
+import { CompatibilityNote,compatibility,parseCharacter } from '../../../core/pang/library/characterCodec';
+import { roleCard } from '../../../core/role/localRoleLibrary';
+import { MiuixDialogActions } from '../../eta/components/EtaDialogs';
+import { CharacterImportActions,compatibilityText } from './CharacterImportDialog';
 import { CharacterEditorFields,CharacterFieldPage } from './CharacterEditorFields';
 import { BookDraft, editBook, writeBook } from '../../../core/pang/library/worldbook';
 import { CharacterWorldbookEditor, CharacterBookFieldPage, CharacterFormField } from './CharacterWorldbookEditor';
@@ -35,6 +38,16 @@ export struct PangCharacterScreen {
  @State @Watch('refreshHero') private usePersona:boolean=true;
  @State private profile:HeroCard=describeRole();
  @State private greetingIndex:number=0;
+ @State private warnings:CompatibilityNote[]=[];
+ @State private expandedWarnings:boolean=false;
+ private warningCount():string{
+   const count=this.warnings.length;
+   try{
+     const manager=this.getUIContext().getHostContext()?.resourceManager;
+     return manager?.getIntPluralStringValueSync($r('app.plural.character_detail_compatibility_summary').id,count,count)||String(count);
+   }catch(_){return String(count);}
+ }
+
  @State private readingGreeting:number=-1;
  @State private importSelection:number=0;
  private async restoreDefault():Promise<void>{
@@ -52,7 +65,9 @@ export struct PangCharacterScreen {
  @State private persona:StoryPersona=notebook(undefined).persona;
  private refreshHero():void{
    const role=this.selected;
-   if(!role||role.id!==this.profile.id)this.greetingIndex=0;
+   if(!role||role.id!==this.profile.id){this.greetingIndex=0;this.expandedWarnings=false;}
+   try{this.warnings=role?compatibility(parseCharacter(roleCard(role))):[];}
+   catch(_){this.warnings=[];this.controller?.log('storage','character.compatibility');}
    try{
      this.profile=describeRole(role,this.usePersona?this.persona:undefined);
      if(this.greetingIndex>=this.profile.greetings.length)this.greetingIndex=0;
@@ -84,7 +99,7 @@ export struct PangCharacterScreen {
      if(token===this.generation){this.selected=saved.record;this.records=saved.records;}
    }catch(_){
      this.controller?.log('storage',chosen?'character.portrait.save':'character.portrait.choose');
-     if(token===this.generation)this.notice=$r('app.string.pang_role_failed');
+     if(token===this.generation)this.notice=$r('app.string.character_error_change_avatar');
    }finally{
      if(chosen&&chosen!==current.avatarKey)await discardPortrait(shelf,current.id,chosen);
      if(token===this.generation)this.busy=false;
@@ -131,12 +146,22 @@ export struct PangCharacterScreen {
  @State private bookEntry:number=-1;
  private portraitId:string='';
  private savingPortrait:boolean=false;
+ private rawDraft:string|undefined=undefined;
  private startPortrait():void{
    // A cancelled, untouched editor must not consume an identifier.
    this.bookField='';this.bookEntry=-1;
    this.cardField=undefined;this.advanced=false;
-   this.card=editCharacter(this.selected?.cardJson);
-   this.book=editBook(this.selected?.cardJson);
+   this.rawDraft=this.selected?roleCard(this.selected):undefined;
+   if(!this.selected){
+     try{
+       const name=this.getUIContext().getHostContext()?.resourceManager.getStringSync($r('app.string.character_draft_default_name').id);
+       if(name?.trim())this.rawDraft=JSON.stringify(parseCharacter(JSON.stringify({name:name})));
+     }catch(_){this.controller?.log('app','character.draft.default');}
+   }
+   // Like Android, the initial card has a name but the user's name field
+   // remains blank and must be filled before save.
+   this.card=editCharacter(this.rawDraft);
+   this.book=editBook(this.rawDraft);
    this.portraitId=this.selected?.id||'';
    this.portraitKey=this.selected?.avatarKey||'';
  }
@@ -165,7 +190,10 @@ export struct PangCharacterScreen {
        await discardPortrait(shelf,id,key);return;
      }
      this.replacePortrait(key);
-   }catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_failed');}
+   }catch(_){
+     this.controller?.log('storage','character.editor.portrait');
+     if(token===this.generation)this.notice=$r('app.string.character_error_change_avatar');
+   }
    finally{if(token===this.generation)this.busy=false;}
  }
  @State private busy:boolean=false;
@@ -197,7 +225,16 @@ export struct PangCharacterScreen {
    if(this.route==='CharacterEditor'&&!this.editing){
      this.startPortrait();this.name=this.selected?.name||'';this.description=this.selected?.description||'';this.editing=true;
    }
- }}catch(_){this.controller?.log('storage','character.library.read');if(token===this.generation){this.available=false;this.notice=$r('app.string.pang_role_unavailable');}}finally{if(token===this.generation)this.busy=false;}}
+ }}catch(_){
+   const detail=this.route==='CharacterDetail',editor=this.route==='CharacterEditor';
+   this.controller?.log('storage',detail?'character.detail.load':editor?'character.editor.load':'character.library.read');
+   if(token===this.generation){
+     this.available=false;
+     const message=detail?$r('app.string.character_error_load_detail'):editor?$r('app.string.character_error_load_editor'):$r('app.string.character_error_load_library');
+     this.notice=message;
+     if(detail||editor)this.outcome(message);
+   }
+ }finally{if(token===this.generation)this.busy=false;}}
  private choose(record:LocalRole):void{if(this.busy||!this.available)return;if(this.route==='Characters'&&this.controller){this.controller.openLinePage('CharacterDetail',record.id);return;}this.selected=copyLocalRole(record);this.notice=null;}
  private startEdit(record:LocalRole|null):void{if(!this.available||this.busy)return;if(this.route==='Characters'&&this.controller&&!record){this.controller.openLinePage('CharacterEditor');return;}this.selected=record?copyLocalRole(record):null;this.startPortrait();this.name=record?.name??'';this.description=record?.description??'';this.confirmingDelete=false;this.editing=true;this.descriptionEditing=false;this.reading=false;this.notice=null;}
  private cancelEdit():void{if(this.busy)return;this.replacePortrait('');this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.notice=null;}
@@ -208,7 +245,7 @@ export struct PangCharacterScreen {
   const token=this.generation,previous=this.selected?.avatarKey,id=this.portraitId,key=this.portraitKey;
   this.busy=true;this.savingPortrait=true;this.notice=null;
   try{
-    const original=this.selected?.cardJson;
+    const original=this.rawDraft;
     const edited=writeCharacter(original,this.card);
     const cardJson=this.book.dirty?writeBook(edited,this.book):edited;
     const saved=await this.repository.save({name:this.name,description:this.description,avatarKey:key,cardJson},this.selected,id);
@@ -217,9 +254,10 @@ export struct PangCharacterScreen {
     this.records=saved.records;this.selected=saved.record;this.name='';this.description='';this.editing=false;
     this.descriptionEditing=false;this.notice=$r('app.string.pang_role_saved');
   }catch(error){
-    const limit=(error as Error).message==='CARD_TOO_LARGE';
-    this.controller?.log('storage','character.card.save',limit?'limit':'write');
-    if(token===this.generation)this.notice=limit?$r('app.string.world_reason_limit'):$r('app.string.pang_role_failed');
+    const code=(error as Error).message||'',limit=code==='CARD_TOO_LARGE',invalid=code.startsWith('WORLDBOOK_');
+    this.controller?.log('storage','character.card.save',limit?'limit':invalid?'worldbook':'write');
+    if(token===this.generation)this.notice=limit?$r('app.string.world_reason_limit'):
+      invalid?$r('app.string.character_error_invalid_worldbook'):$r('app.string.character_error_save');
     else if(previous!==key)void discardPortrait(this.controller?.ports.attachments,id,key);
   }finally{this.savingPortrait=false;if(token===this.generation)this.busy=false;}
  }
@@ -232,7 +270,7 @@ export struct PangCharacterScreen {
    if(token!==this.generation)return;
    this.records=saved.records;
    if(this.selected?.id===saved.record.id)this.selected=saved.record;
-  }catch(_){if(token===this.generation)this.notice=$r('app.string.character_error_favorite');}
+  }catch(_){this.controller?.log('storage','character.favorite');if(token===this.generation)this.notice=$r('app.string.character_error_favorite');}
   finally{if(token===this.generation)this.busy=false;}
  }
  private async duplicate():Promise<void>{
@@ -250,10 +288,13 @@ export struct PangCharacterScreen {
    const copied=await duplicatePortrait(this.repository,this.controller?.ports.attachments,this.selected,name,this.repository?.reserveId()||'');
    if(token!==this.generation)return;
    this.records=copied.records;this.selected=copied.record;
-  }catch(_){if(token===this.generation)this.notice=$r('app.string.character_error_duplicate');}
+  }catch(_){this.controller?.log('storage','character.duplicate');if(token===this.generation)this.notice=$r('app.string.character_error_duplicate');}
   finally{if(token===this.generation)this.busy=false;}
  }
- private async remove():Promise<void>{if(!this.confirmingDelete||this.busy||!this.selected||!this.repository)return;const token=this.generation;this.busy=true;this.notice=null;try{const removed=this.selected;const records=await this.repository.remove(removed,true);this.removeUnused(removed.id,removed.avatarKey);if(token!==this.generation)return;this.records=records;this.selected=null;this.confirmingDelete=false;this.notice=$r('app.string.pang_role_removed');}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_failed');}finally{if(token===this.generation)this.busy=false;}}
+ private async remove():Promise<void>{if(!this.confirmingDelete||this.busy||!this.selected||!this.repository)return;const token=this.generation;this.busy=true;this.notice=null;try{const removed=this.selected;const records=await this.repository.remove(removed,true);this.removeUnused(removed.id,removed.avatarKey);if(token!==this.generation)return;this.records=records;this.selected=null;this.confirmingDelete=false;this.notice=$r('app.string.pang_role_removed');}catch(_){
+   this.controller?.log('storage','character.delete');
+   if(token===this.generation)this.notice=$r('app.string.character_error_delete');
+ }finally{if(token===this.generation)this.busy=false;}}
  private pageTitle():ResourceStr{if(this.descriptionEditing)return $r('app.string.character_field_description_label');if(this.reading)return this.readingGreeting>=0?greetingLabel(this.readingGreeting):$r('app.string.character_section_description');if(this.route==='CharacterEditor'&&!this.available)return this.roleId?$r('app.string.character_action_edit'):$r('app.string.character_action_create');if(this.editing)return this.selected?$r('app.string.character_action_edit'):$r('app.string.character_action_create');if(this.selected)return '';return $r('app.string.character_library_title');}
  private columns():number{return characterColumns(this.measuredWidth,this.fontScale);}
  private cardWidth():number{return this.measuredWidth>0?(this.measuredWidth-(this.columns()-1)*12)/this.columns():160;}
@@ -544,6 +585,18 @@ export struct PangCharacterScreen {
        exportFile:()=>{void this.exportCharacter('json');},onFailure:()=>{this.outcome($r('app.string.character_error_export'));}})
    }
  }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
+ if(this.warnings.length){
+   Column(){
+     EtaArrowPreference({controlId:'character-detail-warnings',title:$r('app.string.character_detail_compatibility_title'),
+       summary:this.warningCount(),isEnabled:!this.busy,onAction:()=>{this.expandedWarnings=!this.expandedWarnings;}})
+     if(this.expandedWarnings){
+       ForEach(this.warnings,(warning:CompatibilityNote)=>{
+         Text(compatibilityText(warning)).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
+           .padding({left:16,right:16,top:8,bottom:8}).width('100%').id('character-warning-'+warning.issue)
+       },(warning:CompatibilityNote)=>warning.issue+String(warning.count))
+     }
+   }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true).margin({top:8})
+ }
  // Android places the destructive action at the end, separated from ordinary management.
  Column(){this.profileRow($r('app.string.character_action_delete'),()=>{this.confirmingDelete=true;this.notice=null;},true)}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).margin({top:8})}}
  @Builder private editor(){
@@ -567,7 +620,10 @@ export struct PangCharacterScreen {
   }
   Column(){
     CharacterFormField({label:$r('app.string.character_field_name'),controlId:'character-name',value:this.name,active:!this.busy,
-      largeText:this.fontScale>1.3,onEdit:(v:string)=>{this.name=v;}})
+      largeText:this.fontScale>1.3,onEdit:(v:string)=>{
+        this.name=v;
+        this.notice=v.trim()?null:$r('app.string.character_error_name_required');
+      }})
   }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
   Text($r('app.string.character_section_description')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:16})
   Column(){this.profileRow($r('app.string.character_field_description_label'),()=>{this.descriptionEditing=true;});if(this.description.length){Text(this.description).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).padding({left:16,right:16,bottom:12})}}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
@@ -588,15 +644,25 @@ export struct PangCharacterScreen {
  @Builder private descriptionReader(){if(this.selected){Text(this.readingGreeting>=0?this.profile.greetings[this.readingGreeting]:this.profile.description||$r('app.string.pang_role_no_description')).width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).padding(16).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)}}
  @Builder private confirmationOverlay(){if(this.confirmingDelete&&this.selected){Stack({alignContent:Alignment.Center}){Column(){}.width('100%').height('100%').backgroundColor('#66000000').onClick(()=>{});Column({space:12}){
    Text($r('app.string.character_action_delete')).fontSize(T.Title2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
-   Text($r('app.string.pang_role_delete_confirm')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+   Text($r('app.string.character_delete_confirm_message',this.selected.name)).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
    Text(this.selected.name).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).id('character-delete-target-name')
-   Row({space:8}){Button($r('app.string.pang_role_cancel_delete')).layoutWeight(1).height(44).backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary')).enabled(!this.busy).id('character-delete-cancel').onClick(()=>{this.confirmingDelete=false;});Button($r('app.string.pang_role_confirm_delete')).layoutWeight(1).height(44).backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_danger')).enabled(!this.busy).id('character-delete-confirm').onClick(()=>{void this.remove();})}.width('100%')
+   MiuixDialogActions({cancelId:'character-delete-cancel',confirmId:'character-delete-confirm',
+     cancelText:$r('app.string.pang_role_cancel_delete'),confirmText:$r('app.string.pang_role_confirm_delete'),
+     cancelEnabled:!this.busy,confirmEnabled:!this.busy,destructive:true,
+     onCancel:()=>{this.confirmingDelete=false;},onConfirm:()=>{void this.remove();}})
    if(this.notice){Text(this.notice).fontSize(T.Footnote).fontColor($r('app.color.pang_danger'))}
  }.width('90%').constraintSize({maxWidth:420}).padding(24).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Xl)}.width('100%').height('100%')}}
  private detailsVisible():boolean{return !!this.selected&&!this.editing&&!this.reading&&!this.descriptionEditing;}
  @Builder private body(){Column({space:this.detailsVisible()?0:12}){
-   if(this.notice&&!this.detailsVisible()&&!this.confirmingDelete&&!(this.route==='CharacterEditor'&&!this.available)){Text(this.notice).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')}
-   if(this.route==='CharacterEditor'&&!this.available){
+   if(this.notice&&this.available&&!this.detailsVisible()&&!this.confirmingDelete){Text(this.notice).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')}
+   if(this.route==='CharacterDetail'&&!this.available){
+     Text(this.busy?$r('app.string.character_detail_loading'):$r('app.string.character_detail_load_failed'))
+       .id('character-detail-unavailable').width('100%').fontSize(T.Body).padding({left:20,right:20,top:12,bottom:12})
+       .fontColor($r('app.color.pang_text_secondary'))
+     if(!this.busy){
+       EtaTextButton({controlId:'character-detail-retry',text:$r('app.string.action_retry'),onAction:()=>{void this.load();}})
+     }
+   }else if(this.route==='CharacterEditor'&&!this.available){
      Text(this.busy?$r('app.string.character_editor_loading'):$r('app.string.character_editor_load_failed'))
        .width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_secondary')).padding(S.Lg)
      if(!this.busy){

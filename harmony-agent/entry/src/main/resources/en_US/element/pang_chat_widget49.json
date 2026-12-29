@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "task_public_needs_you",
+      "value": "Needs your OK"
+    },
+    {
+      "name": "widget_step",
+      "value": "Step %1$d of %2$d"
+    }
+  ]
+}

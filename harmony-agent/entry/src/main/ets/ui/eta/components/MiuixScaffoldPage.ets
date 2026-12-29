@@ -23,6 +23,7 @@ export struct MiuixScaffoldPage {
   @Prop title: ResourceStr = '';
   @Prop settingsInsets: boolean = false;
   @Prop chevronBack:boolean=false;
+  @Prop capLargeHeading:boolean=false;
   @Prop toolbarTitleSize:number=0;
   @Prop compactTitle: boolean = false;
   @Prop tightTitle:boolean=false;
@@ -59,13 +60,15 @@ export struct MiuixScaffoldPage {
   @Builder private topBar() {
     Column() {
       Blank().height(this.topInset)
-      AdaptiveTopAppBar({ title: this.title,toolbarTitleSize:this.toolbarTitleSize, settingsInsets: this.settingsInsets, tightTitle:this.tightTitle,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth,
+      AdaptiveTopAppBar({ title: this.title,toolbarTitleSize:this.toolbarTitleSize,capLargeHeading:this.capLargeHeading, settingsInsets: this.settingsInsets, tightTitle:this.tightTitle,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth,
         compact: this.compactTitle || isShortPageWindow(this.viewportHeight), scrollOffset: this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,
         navigationIcon: () => { this.back(); }, actions: () => { this.actions(); } })
       this.fixedHeader()
     }.width('100%').onAreaChange((_old, area) => {
       const height = Number(area.height);
-      if (Number.isFinite(height) && height !== this.barHeight) this.barHeight = height;
+      // Keep the expanded inset while moving. Feeding a collapsing bar's
+      // height back into Scroll shrinks its range and cancels short swipes.
+      if (this.scrollOffset === S.Dp0 && Number.isFinite(height) && height !== this.barHeight) this.barHeight = height;
     })
   }
   build() {

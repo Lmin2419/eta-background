@@ -1,0 +1,42 @@
+{
+  "name": "tools49-skill-dark",
+  "page": "pages/PangSkillsGallery49",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "dark"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "user-skill-timer"
+      },
+      "timeout": 18
+    },
+    {
+      "expect": {
+        "text": "日程提醒"
+      }
+    },
+    {
+      "expect": {
+        "text": "提醒我处理日常事项。"
+      }
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "true"
+        },
+        "within": {
+          "id": "user-skill-timer"
+        }
+      }
+    },
+    {
+      "dump": "Skills"
+    }
+  ]
+}

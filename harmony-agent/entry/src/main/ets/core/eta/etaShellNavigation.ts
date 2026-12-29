@@ -42,12 +42,13 @@ export class EtaShellNavigation {
   sheet: Sheet = 'none';
   private panel:PangLocalPanel|null=null;
   private panelOriginDrawer=false;
+  private guideReturn:Screen|null=null;
   private suspendedSettingsCategory:PangSettingsCategoryKey|null=null;
   get localPanel():PangLocalPanel|null {
     const panel=this.panel;
     return panel?.kind==='settingsCategory'?{kind:'settingsCategory',category:panel.category}:panel?{kind:panel.kind}:null;
   }
-  clearLocalPanel():void {this.linePages.clear();this.panel=null;this.panelOriginDrawer=false;this.suspendedSettingsCategory=null;}
+  clearLocalPanel():void {this.guideReturn=null;this.linePages.clear();this.panel=null;this.panelOriginDrawer=false;this.suspendedSettingsCategory=null;}
   // Only the reviewed, existing local settings descendants may retain a category.
   private leavePanelForSettingsChild():void {
     this.linePages.clear();
@@ -149,6 +150,8 @@ export class EtaShellNavigation {
     }
   }
   push(screen: Screen): void {
+    const active=this.linePages.snapshot();
+    if(screen==='providers'&&active[active.length-1]?.name==='Onboarding')this.guideReturn=this.screen;
     this.leavePanelForScreen(screen);
     this.sheet = 'none'; this.diagnostics = screen === 'diagnostics'; this.phoneOpsOpen = screen === 'phoneOps'; this.probeOpen = screen === 'probe'; this.tasksOpen = screen === 'tasks'; this.galleryOpen = screen === 'gallery'; this.localImportOpen = screen === 'localImport'; this.projectsOpen = screen === 'projects'; this.localUsageOpen = screen === 'localUsage'; this.localDiagnosticsOpen = screen === 'localDiagnostics'; this.localRolesOpen = screen === 'localRoles'; this.backupInventoryOpen = screen === 'backupInventory';
     if (screen === 'chat') this.eta.home();
@@ -181,7 +184,15 @@ export class EtaShellNavigation {
     if(this.probeOpen) { this.probeOpen = false; this.restoreSettingsCategory(); return true; }
     if(this.diagnostics) { this.diagnostics = false; this.restoreSettingsCategory(); return true; }
     if(this.phoneOpsOpen) { this.phoneOpsOpen = false; this.restoreSettingsCategory(); return true; }
-    const handled=this.eta.back();if(handled)this.restoreSettingsCategory();return handled;
+    const handled=this.eta.back();
+    if(handled){
+      this.restoreSettingsCategory();
+      if(this.guideReturn===this.screen){
+        this.guideReturn=null;
+        this.linePages.open('Onboarding');
+      }
+    }
+    return handled;
   }
   providersAfterDelete(): void {
     this.leavePanelForSettingsChild();this.sheet='none'; this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;

@@ -6,6 +6,7 @@ import { nextStartup, safeStartup, stableAfterMs, StartupMark } from '../core/pa
 
 export class StartupGuard {
   static blocked:boolean=false;
+  static plainLaunch:boolean=false;
   static crashes:number=0;
   private static timer:number=-1;
   private static generation:number=0;

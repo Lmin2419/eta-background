@@ -44,6 +44,13 @@ export class EtaAppearance implements AppearancePlatform {
   private contentReady:boolean=false;
   constructor(context:common.UIAbilityContext,changed:()=>void){this.context=context;this.repository=new AppearanceSettingsRepository(new PreferenceAppearanceStorage(context),this,changed);}
   async prepare(stage:window.WindowStage):Promise<void>{this.stage=stage;await this.repository.load();}
+  async keepScreenOn(enabled:boolean):Promise<void>{
+    const stage=this.stage;
+    if(!stage)throw Error('missing-window');
+    const main=await stage.getMainWindow();
+    if(this.stage!==stage)throw Error('window-changed');
+    await main.setWindowKeepScreenOn(enabled);
+  }
   async afterContent():Promise<void>{this.contentReady=true;await this.apply(this.repository.snapshot());}
   async apply(settings:AppearanceSettings):Promise<void>{
     EtaHaptics.enabled=settings.hapticsEnabled!==false;

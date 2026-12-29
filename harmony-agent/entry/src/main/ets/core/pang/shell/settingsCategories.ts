@@ -25,7 +25,7 @@ export const PANG_SETTINGS_CATEGORIES: readonly PangSettingsCategory[] = [
   {key:'Tools',titleKey:'settings_cat_tools',summaryKey:'settings_cat_tools_summary',hue:'Amber',symbol:'ExtensionFilled',direct:false,sections:[
     section('','settings_tools_list'),section('settings_sec_web','ui_enable_web_browsing_tools_8b6b03','web_tools_settings_title','image_gen_settings_title'),section('settings_extensions','route_skills','route_mcp_servers','mcp_host_title','ui_misc_route_subagents','eta_characters'),section('settings_sec_files','capability_workspace','ui_enable_terminal_file_tools_18bb43','ui_linux_tool_environment_314d22','route_terminal')]},
   {key:'PhoneTasks',titleKey:'settings_cat_phone',summaryKey:'settings_cat_phone_summary',hue:'Teal',symbol:'SmartphoneFilled',direct:false,sections:[
-    section('','ui_enable_device_direct_tools_e2d595','route_scheduled_tasks'),section('settings_sec_speed','light_gui_round_effort_setting'),section('settings_sec_running','run_indicators_title','settings_keep_screen_on','bg_screen_main_wake_title'),section('settings_sec_notify','background_notifications_title','appearance_task_completion_alerts')]},
+    section('','ui_enable_device_direct_tools_e2d595','route_scheduled_tasks'),section('settings_sec_speed','light_gui_round_effort_setting'),section('settings_sec_running','run_indicators_title','settings_keep_screen_on','bg_screen_main_wake_title'),section('settings_sec_notify','background_notifications_title','appearance_task_completion_alerts','task37_show_locked')]},
   {key:'Computer',titleKey:'desktop_title',summaryKey:'desktop_settings_entry_summary',hue:'Slate',symbol:'ComputerFilled',direct:true,sections:[section('','desktop_title')]},
   {key:'Assistant',titleKey:'settings_cat_assistant',summaryKey:'settings_cat_assistant_summary',hue:'Violet',symbol:'MicFilled',direct:false,sections:[
     section('','ui_eta_system_assistant_003e9b','native_assistant_title','assistant_test_open','ui_long_press_the_power_button_1958d0','ui_automatically_set_default_assistant_f86963'),section('settings_sec_overlay','assistant_overlay_settings_title','speech_settings_title','eta_more_assistant_settings')]},
@@ -65,6 +65,10 @@ export function settingsHomeCards(available: readonly string[]): PangSettingsCat
 // Resolve the words through the same locale as the displayed row. Only
 // available entries participate, including Harmony's local diagnostics row.
 const SETTING_WORDS:Record<string,string>={
+  settings_keep_screen_on:'eta_settings_background',
+  appearance_task_completion_alerts:'eta_settings_background',
+  background_notifications_title:'eta_settings_background',
+  task37_show_locked:'eta_settings_background',
   appearance_title:'settings_words_appearance',
   ui_permission_health_3048bb:'settings_words_permissions',
   desktop_title:'settings_words_computer',
@@ -123,6 +127,8 @@ export interface PangSettingsAvailability {
   readonly runtimePreferences?:boolean;
   readonly defaultEffort?:boolean;
   readonly completionReview?:boolean;
+  readonly taskScreen?:boolean;
+  readonly taskVisibility?:boolean;
   readonly storageCleanup?:boolean;
   readonly workspace?:boolean;
 }
@@ -132,6 +138,12 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.appearance)rows.push('appearance_title','appearance_turn_stats');
   if(value.runtimePreferences&&value.defaultEffort)rows.push('settings_default_reasoning_effort');
   if(value.appearance&&value.completionReview)rows.push('completion_review_setting');
+  if(value.taskScreen)rows.push('settings_keep_screen_on');
+  if(value.taskVisibility){
+    rows.push('background_notifications_title');
+    if(value.appearance)rows.push('appearance_task_completion_alerts');
+    rows.push('task37_show_locked');
+  }
   if(value.language)rows.push('settings_language');
   if(value.haptics)rows.push('settings_haptics_title');
   if(value.localBackup)rows.push('pang_backup_inventory_title');

@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/markdown/StreamingMarkdown.kt,
 // StaticMarkdown.kt, StreamingMarkdownStateCache.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { Revisions } from '../../../core/pang/data/artifactHistory49';
 import { MarkdownBlock } from '../../../core/eta/markdown/markdownModel';
 import { replyTailStart } from '../../../core/eta/markdown/replyPages';
 import { MarkdownTone } from '../../../core/eta/markdown/markdownStylePolicy';
@@ -9,6 +10,7 @@ import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
 import { MarkdownBlocks } from './MarkdownContent';
 @Component
 export struct StreamingMarkdown {
+  @Prop revisions:Revisions|undefined=undefined;
   @Prop @Watch('updateTarget') content:string='';
   @Prop @Watch('updateTarget') streaming:boolean=false;
   @Prop replyTail:boolean=false;
@@ -39,5 +41,5 @@ export struct StreamingMarkdown {
     this.blocks=this.replyTail?document.blocks.slice(replyTailStart(document.blocks)):document.blocks;
     this.session.state.revealCoordinator.retainBlocks(document.revealKeys);this.syncStarted();this.frames?.start();
   }
-  build(){MarkdownBlocks({blocks:this.blocks,tone:this.tone,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.session?.state.revealCoordinator})}
+  build(){MarkdownBlocks({blocks:this.blocks,revisions:this.revisions,tone:this.tone,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.session?.state.revealCoordinator})}
 }

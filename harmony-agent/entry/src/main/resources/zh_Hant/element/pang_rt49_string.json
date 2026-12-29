@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "speech_doubao_asr_model_name_hint",
+      "value": "模型名稱 request.model_name（選填，預設 bigmodel）"
+    },
+    {
+      "name": "speech_model_custom",
+      "value": "自訂模型"
+    },
+    {
+      "name": "speech_model_custom_summary",
+      "value": "手動填寫新發布或閘道支援的模型識別碼"
+    },
+    {
+      "name": "speech_model_doubao_asr_concurrent",
+      "value": "串流辨識 2.0 · 按並行計費"
+    },
+    {
+      "name": "speech_model_doubao_asr_duration",
+      "value": "串流辨識 2.0 · 按時長計費"
+    },
+    {
+      "name": "speech_model_qwen_asr_file",
+      "value": "Qwen3 ASR Flash Filetrans"
+    },
+    {
+      "name": "speech_model_qwen_asr_flash",
+      "value": "Qwen3 ASR Flash"
+    },
+    {
+      "name": "speech_model_qwen_asr_realtime",
+      "value": "Qwen3 ASR Flash Realtime"
+    },
+    {
+      "name": "voice_i18n_doubao_asr_connection_ended_early",
+      "value": "豆包識別連線提前結束"
+    },
+    {
+      "name": "voice_i18n_doubao_asr_failed_code",
+      "value": "豆包識別失敗（%1$d）"
+    },
+    {
+      "name": "voice_i18n_doubao_asr_invalid_frame",
+      "value": "豆包識別傳回了無效音訊協定訊框"
+    },
+    {
+      "name": "voice_i18n_field_doubao_asr_credentials",
+      "value": "豆包識別憑據"
+    },
+    {
+      "name": "voice_i18n_qwen_asr_connection_ended_early",
+      "value": "千問識別連線提前結束"
+    },
+    {
+      "name": "voice_i18n_recorder_init_failed",
+      "value": "無法初始化麥克風"
+    },
+    {
+      "name": "voice_i18n_recording_too_long",
+      "value": "錄音超過長度限制"
+    },
+    {
+      "name": "voice_i18n_socket_receive_backpressure",
+      "value": "語音資料處理不及時，請重試"
+    },
+    {
+      "name": "voice_i18n_socket_send_backpressure",
+      "value": "網路上傳不及時，請檢查網路後重試"
+    }
+  ]
+}

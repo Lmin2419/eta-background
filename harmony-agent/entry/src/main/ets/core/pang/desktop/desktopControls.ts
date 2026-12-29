@@ -10,7 +10,7 @@ export interface DeskOption {value:string;name:string;description:string}
 export interface DeskGoal {objective:string;phase:string;rounds:number;maxRounds:number;reason:string}
 export interface DeskJob {id:string;label:string;status:string;detail:string;progress:string;exit?:number}
 export interface DeskJobOutput {text:string;gap:boolean;next:number;running:boolean}
-export interface DeskTask {id:string;label:string;description:string;owner:string;blockedBy:string[];status:string}
+export interface DeskTask {ready?:boolean;id:string;label:string;description:string;owner:string;blockedBy:string[];status:string}
 export interface DeskControls {
   permission:string;permissions:DeskOption[];plan:boolean;planPending:boolean;planReply:string;
   goal:DeskGoal|null;jobs:DeskJob[];team:boolean;tasks:DeskTask[];failure:string;
@@ -43,7 +43,7 @@ export function projectControls(previous:DeskControls,frame:DeskFrame):DeskContr
   if('team' in frame){
     const team=object(frame.team);
     state.team=team.enabled===true;state.failure=str(team.failure);
-    state.tasks=list(team.tasks).filter(task=>!!str(task.id)).map(task=>({id:str(task.id),label:str(task.subject),
+    state.tasks=list(team.tasks).filter(task=>!!str(task.id)).map(task=>({id:str(task.id),label:str(task.subject),ready:task.ready===true,
       description:str(task.description),owner:str(task.owner),status:str(task.status),
       blockedBy:Array.isArray(task.blockedBy)?task.blockedBy.map(str).filter(Boolean):[]}));
   }

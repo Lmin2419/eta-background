@@ -1,16 +1,20 @@
+import { ProbeResult,probeSpeech } from './systemSpeechProbe';
+import { RunControl } from '../types';
+import type { TranscriptRefiner } from './speechRefinement';
+import { realtime } from './realtimeAsr';
 import { TtsEngine,TtsConnection } from './providerTts';
 import { SpeechEngine, CloudAccount } from './cloudSpeech';
 import { VOICE_SILENCE_MS } from './voiceConversation';
 // Adapted from ui/components/AgentChatInputBar.kt and ui/voice/SpeechInput.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { VoicePreferences, voiceDefaults } from './voicePreferences';
-export type VoiceEvent='processing'|'started'|'completed'|'failed';
-export type VoiceStatus=(text:string,event?:VoiceEvent)=>void;
+export type VoiceEvent='permissionGranted'|'permissionDenied'|'audioUnavailable'|'endpoint'|'processing'|'started'|'completed'|'failed';
+export type VoiceStatus=(text:string,event?:VoiceEvent,code?:number)=>void;
 export interface VoiceDevice {
   readonly available:boolean;
   readonly cloudAvailable?:boolean;
   foreground(active:boolean):void;
-  start(result:(text:string)=>void,status:VoiceStatus,engine?:SpeechEngine,preview?:CloudAccount):Promise<void>;
+  start(result:(text:string)=>void,status:VoiceStatus,engine?:SpeechEngine,preview?:CloudAccount,automaticEndpoint?:boolean):Promise<void>;
   finish():Promise<void>;
   cancel():void;
   speak(text:string,status:VoiceStatus,speed:number,engine?:TtsEngine,preview?:TtsConnection):Promise<void>;
@@ -35,6 +39,7 @@ export function emptyVoice():VoiceState {return {continuous:false,preferences:vo
  * including when a permission dialog or an engine creation is still in flight. */
 export class VoiceSession {
   private generation=0;
+  private serverEndpoint=false;
   private silence:ReturnType<typeof setTimeout>|undefined;
   private pending:VoiceTurn|undefined;
   waiting():VoiceTurn|undefined{return this.pending;}
@@ -49,7 +54,7 @@ export class VoiceSession {
     return turn;
   }
   private armSilence(token:number):void{
-    if(!this.state.continuous||this.state.phase!=='listening'||this.generation!==token)return;
+    if(this.serverEndpoint||!this.state.continuous||this.state.phase!=='listening'||this.generation!==token)return;
     clearTimeout(this.silence);
     this.silence=setTimeout(()=>{
       if(this.generation!==token||this.state.phase!=='listening')return;
@@ -61,7 +66,9 @@ export class VoiceSession {
   private state=emptyVoice();
   private releaseRequested=false;
   private completedText:string|null=null;
-  constructor(private device:VoiceDevice|undefined,private changed:()=>void){}
+  private probing:RunControl|undefined;
+  private refining:RunControl|undefined;
+  constructor(private device:VoiceDevice|undefined,private changed:()=>void,private refiner?:TranscriptRefiner){}
   snapshot():VoiceState {return {...this.state,available:!!this.device?.available,cloudAvailable:!!this.device?.cloudAvailable};}
   sync(owner:string):void {if(this.owner&&this.owner!==owner)this.reset();}
   foreground(active:boolean):void {
@@ -70,6 +77,8 @@ export class VoiceSession {
   }
   private reset():void {
     this.generation++;
+    this.probing?.stop();this.probing=undefined;
+    this.refining?.stop();this.refining=undefined;
     clearTimeout(this.silence);this.pending=undefined;
     this.owner='';
     this.releaseRequested=false;
@@ -78,6 +87,18 @@ export class VoiceSession {
     this.state=emptyVoice();
     this.device?.cancel();
     this.device?.stopSpeaking();
+  }
+  async probe(owner:string,progress:()=>void):Promise<ProbeResult|undefined>{
+    if(!owner||this.state.phase!=='idle'&&this.state.phase!=='error')return {outcome:'busy'};
+    this.reset();this.owner=owner;
+    const token=this.generation,control=new RunControl();
+    this.probing=control;this.state.phase='opening';this.changed();
+    try{
+      const result=await probeSpeech(this.device,control,progress);
+      return token===this.generation?result:undefined;
+    }finally{
+      if(token===this.generation){this.reset();this.changed();}
+    }
   }
   prompt(owner:string,engine:SpeechEngine='system'):void {
     if(!this.device||!(engine==='system'?this.device.available:this.device.cloudAvailable)||!owner)return;
@@ -129,11 +150,12 @@ export class VoiceSession {
       this.changed();
     }catch(e){this.failed(token,e instanceof Error?e.message:'');}
   }
-  async listen(owner:string,hold:boolean,accept:(text:string)=>void,continuous=false,engine:SpeechEngine='system',preview?:CloudAccount):Promise<void>{
+  async listen(owner:string,hold:boolean,accept:(text:string)=>void,continuous=false,engine:SpeechEngine='system',preview?:CloudAccount,refine=false):Promise<void>{
     if(!this.device||!(engine==='system'?this.device.available:this.device.cloudAvailable)||!owner)return;
     this.reset();
     this.owner=owner;
     const token=this.generation;
+    this.serverEndpoint=realtime(engine);
     this.state={...emptyVoice(),phase:'opening',hold,continuous};
     this.changed();
     if(token!==this.generation)return;
@@ -141,23 +163,37 @@ export class VoiceSession {
       if(token!==this.generation)return;
       if(!text.trim()){if(continuous)this.stop();else this.failed(token,'');return;}
       if(hold&&!this.releaseRequested){this.completedText=text;this.state.phase='recognizing';this.changed();return;}
-      this.reset();
-      accept(text.trim());
-      this.changed();
+      if(this.refining)return;
+      const publish=(transcript:string):void=>{
+        if(token!==this.generation)return;
+        this.refining=undefined;
+        this.reset();
+        accept(transcript.trim());
+        this.changed();
+      };
+      if(refine&&this.refiner){
+        clearTimeout(this.silence);this.state.phase='recognizing';
+        const control=new RunControl();this.refining=control;
+        this.changed();
+        if(token===this.generation)void this.refiner.refine(text,control).then(publish,()=>publish(text));
+      }else publish(text);
     };
     this.commit=commit;
     try{
       await this.device.start(text=>{
-        if(token!==this.generation||this.completedText!==null)return;
+        if(token!==this.generation||this.completedText!==null||this.refining)return;
         if(text!==this.state.text)this.armSilence(token);
         this.state.text=text;
         this.changed();
       },(message,event)=>{
-        if(token!==this.generation||this.completedText!==null)return;
+        if(token!==this.generation||this.completedText!==null||this.refining)return;
         if(event==='failed')this.failed(token,message);
+        else if(event==='endpoint'){
+          if(continuous&&!hold&&this.serverEndpoint&&this.state.phase==='listening')void this.finish();
+        }
         else if(event==='processing'){this.state.phase='recognizing';this.changed();}
         else if(event==='completed')commit(this.state.text);
-      },engine,preview);
+      },engine,preview,continuous&&!hold);
       if(token===this.generation&&this.state.phase==='opening'){this.state.phase='listening';this.armSilence(token);this.changed();}
     }catch(e){this.failed(token,e instanceof Error?e.message:'');}
 

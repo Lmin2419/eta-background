@@ -50,3 +50,7 @@ artifact_close
 artifact_leave
 artifact_source
 artifact_hide
+
+# Android voice labels for the current engine and recognition panel
+speech_asr_doubao
+speech_service_and_model

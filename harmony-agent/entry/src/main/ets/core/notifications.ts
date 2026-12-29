@@ -1,7 +1,7 @@
 import { TaskLedger, TaskRecord, TaskState, terminal, taskLabel } from './runtime';
 
 export interface NoticeAction {name:string;label:string;input:boolean}
-export interface NoticeView {id:number;runId:string;conversationId:string;token:string;title:string;text:string;terminal:boolean;actions:NoticeAction[];updateOnly:boolean;alert:boolean}
+export interface NoticeView {showOnLockScreen?:boolean;id:number;runId:string;conversationId:string;token:string;title:string;text:string;terminal:boolean;actions:NoticeAction[];updateOnly:boolean;alert:boolean}
 export interface NotificationDriver {enabled():Promise<boolean>;activeIds():Promise<number[]>;publish(view:NoticeView):Promise<void>;cancel(id:number):Promise<void>;canAlert():Promise<boolean>}
 export function notificationView(task:TaskRecord):NoticeView {
   if(task.chatRunId){
@@ -31,6 +31,7 @@ export class TaskNotifications {
   private signatures:Map<string,string>=new Map();
   private restored:Set<string>=new Set();
   private initialized=false;
+  showOnLockScreen=false;
   alertsEnabled=true;
   inlineReplyEnabled=false; // Device verification / explicit opt-in, exact-conversation fallback is always available.
   constructor(private ledger:TaskLedger,private driver:NotificationDriver,private warning:(message:string)=>void=()=>{}){}
@@ -59,14 +60,18 @@ export class TaskNotifications {
       }
       if(this.restored.has(task.id)&&!task.posted)continue;
       const view=notificationView(task);if(!this.inlineReplyEnabled)for(const a of view.actions)a.input=false;
-      const signature=JSON.stringify([view.title,view.text,view.actions,view.terminal]);
+      if(task.chatRunId)view.showOnLockScreen=this.showOnLockScreen;
+      const signature=JSON.stringify([view.title,view.text,view.actions,view.terminal,view.showOnLockScreen]);
       if(this.signatures.get(task.id)===signature)continue;
       if(!task.posted){
         // Commit identity before the OS side effect. A crash cannot republish an old card on restart.
         task=await this.ledger.update(task.id,t=>{t.posted=true;});view.updateOnly=false;
       }
       if(terminal(task.state)&&!task.alerted){
-        view.alert=!this.restored.has(task.id)&&completionShouldAlert(task.state,this.alertsEnabled,await this.driver.canAlert(),task.dismissed,task.alerted);
+        // Android AgentExecutionService schedules the same banner for success,
+        // failure and a user stop. Phone-operation notices keep their own policy.
+        const outcome=task.chatRunId&&['failed','cancelled'].includes(task.state)?'completed':task.state;
+        view.alert=!this.restored.has(task.id)&&completionShouldAlert(outcome,this.alertsEnabled,await this.driver.canAlert(),task.dismissed,task.alerted);
         // Consume the completion attempt even while locked. Unlocking must never replay a stale alert.
         await this.ledger.update(task.id,t=>{t.alerted=true;});
       }

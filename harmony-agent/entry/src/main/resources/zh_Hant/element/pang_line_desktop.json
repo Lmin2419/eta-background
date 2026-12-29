@@ -21,6 +21,10 @@
       "value": "此模型需要金鑰。可在電腦 DSH 的模型服務商設定中填寫，或選擇帳號可用的模型。"
     },
     {
+      "name": "desk37_plugin",
+      "value": "電腦上的外掛需要更新。退出 DSH，執行桌面端外掛安裝指令碼後重新開啟 DSH。"
+    },
+    {
       "name": "desk37_preset",
       "value": "工作模式無法使用。請檢查電腦 DSH 的 Agent 預設或選擇其他工作模式。"
     },
@@ -61,8 +65,16 @@
       "value": "電腦還沒有回覆。請先重新整理清單，再試一次。"
     },
     {
+      "name": "desk39_workspace_moved",
+      "value": "這個工作區的資料夾搬過家了。在電腦上重新新增一次，新對話就會歸到一起。"
+    },
+    {
       "name": "desk39_workspace_moved_unconfirmed",
       "value": "這個工作區的資料夾可能搬過家了，對話可能已經建立。請先在電腦上找到該對話，不要重複新增。"
+    },
+    {
+      "name": "desk39_workspace_moved_unsent",
+      "value": "這個工作區的資料夾搬過家了。已開啟新對話，之前的訊息沒有傳送。在電腦上重新新增工作區，新對話就會歸到一起。"
     },
     {
       "name": "desktop_action_branch_latest",
@@ -87,6 +99,10 @@
     {
       "name": "desktop_action_export_summary",
       "value": "把整個工作階段（含更早的紀錄）存成檔案"
+    },
+    {
+      "name": "desktop_action_unsupported",
+      "value": "電腦會話暫不支援這個操作"
     },
     {
       "name": "desktop_address",
@@ -131,6 +147,14 @@
     {
       "name": "desktop_attachment",
       "value": "附件"
+    },
+    {
+      "name": "desktop_attachments_unsupported",
+      "value": "桌面會話暫只支援圖片附件"
+    },
+    {
+      "name": "desktop_branch_files_not_resent",
+      "value": "附帶的檔案沒有重發，需要的話在新分支裡重新加入。"
     },
     {
       "name": "desktop_branched",
@@ -207,6 +231,10 @@
     {
       "name": "desktop_context_messages",
       "value": "訊息"
+    },
+    {
+      "name": "desktop_context_none",
+      "value": "還沒有資料"
     },
     {
       "name": "desktop_context_note",
@@ -425,6 +453,10 @@
       "value": "搜尋檔名"
     },
     {
+      "name": "desktop_files_summary",
+      "value": "瀏覽和預覽工作區裡的檔案"
+    },
+    {
       "name": "desktop_files_title",
       "value": "檔案"
     },
@@ -435,6 +467,10 @@
     {
       "name": "desktop_files_truncated",
       "value": "只顯示前 1000 項。"
+    },
+    {
+      "name": "desktop_files_unreadable",
+      "value": "手機打不開這個檔案。"
     },
     {
       "name": "desktop_files_up",
@@ -589,8 +625,20 @@
       "value": "輸入 %1$s"
     },
     {
+      "name": "desktop_ledger_model",
+      "value": "模型 %1$s"
+    },
+    {
+      "name": "desktop_ledger_running",
+      "value": "這一輪結束後顯示。"
+    },
+    {
       "name": "desktop_ledger_scheduled",
       "value": "定時"
+    },
+    {
+      "name": "desktop_ledger_summary",
+      "value": "每一輪的耗時和 token"
     },
     {
       "name": "desktop_ledger_title",
@@ -599,6 +647,10 @@
     {
       "name": "desktop_ledger_total_time",
       "value": "共 %1$s"
+    },
+    {
+      "name": "desktop_ledger_ttft",
+      "value": "首字 %1$s"
     },
     {
       "name": "desktop_ledger_turn",
@@ -615,6 +667,14 @@
     {
       "name": "desktop_link_connected",
       "value": "已連接電腦"
+    },
+    {
+      "name": "desktop_link_disabled",
+      "value": "電腦同步已關閉"
+    },
+    {
+      "name": "desktop_link_disabled_summary",
+      "value": "開啟前手機不會連接電腦"
     },
     {
       "name": "desktop_link_enable",
@@ -825,6 +885,10 @@
       "value": "請把電腦上的 dsh-bridge 插件更新到 %1$s 或更高版本：在倉庫目錄執行 git pull，然後重啟 DSH。"
     },
     {
+      "name": "desktop_plugin_update_needed",
+      "value": "電腦上的 dsh-bridge 外掛更新到 0.6.0 後才能用這個功能。"
+    },
+    {
       "name": "desktop_preset_cordis",
       "value": "創造模式"
     },
@@ -903,6 +967,10 @@
     {
       "name": "desktop_question_title",
       "value": "PANG 在等你回答"
+    },
+    {
+      "name": "desktop_reask_unavailable",
+      "value": "這一輪不是由你發的訊息開始的，不能重新回答。"
     },
     {
       "name": "desktop_refresh",
@@ -1413,6 +1481,10 @@
       "value": "已完成"
     },
     {
+      "name": "desktop_team_counts",
+      "value": "完成 %1$d / %2$d"
+    },
+    {
       "name": "desktop_team_empty",
       "value": "團隊還沒有建任務。"
     },
@@ -1429,8 +1501,16 @@
       "value": "進行中"
     },
     {
+      "name": "desktop_team_off",
+      "value": "未開啟"
+    },
+    {
       "name": "desktop_team_off_summary",
       "value": "此對話尚未開啟團隊協作。"
+    },
+    {
+      "name": "desktop_team_on_empty",
+      "value": "已開啟 · 還沒有任務"
     },
     {
       "name": "desktop_team_owner",
@@ -1673,12 +1753,96 @@
       "value": "昨天 %1$s"
     },
     {
+      "name": "desktop_workflow_cancelled",
+      "value": "已取消"
+    },
+    {
+      "name": "desktop_workflow_completed",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_workflow_count_cancelled",
+      "value": "已取消 %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_completed",
+      "value": "已完成 %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_failed",
+      "value": "失敗 %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_interrupted",
+      "value": "已中斷 %1$d"
+    },
+    {
+      "name": "desktop_workflow_count_running",
+      "value": "執行中 %1$d"
+    },
+    {
+      "name": "desktop_workflow_empty_member",
+      "value": "空成員名"
+    },
+    {
+      "name": "desktop_workflow_empty_phase",
+      "value": "空階段名"
+    },
+    {
+      "name": "desktop_workflow_failed",
+      "value": "失敗"
+    },
+    {
+      "name": "desktop_workflow_interrupted",
+      "value": "已中斷"
+    },
+    {
+      "name": "desktop_workflow_members",
+      "value": "%1$d 個成員"
+    },
+    {
+      "name": "desktop_workflow_members_one",
+      "value": "1 個成員"
+    },
+    {
+      "name": "desktop_workflow_no_members",
+      "value": "沒有啟動成員"
+    },
+    {
+      "name": "desktop_workflow_open_member",
+      "value": "開啟 %1$s"
+    },
+    {
+      "name": "desktop_workflow_running",
+      "value": "執行中"
+    },
+    {
       "name": "desktop_workflow_tool",
       "value": "執行工作流 · %1$s"
     },
     {
+      "name": "desktop_workflow_unphased",
+      "value": "未分階段"
+    },
+    {
       "name": "desktop_working_hint",
       "value": "電腦正在執行…"
+    },
+    {
+      "name": "hig_desk_context",
+      "value": "上下文"
+    },
+    {
+      "name": "hig_desk_team",
+      "value": "團隊"
+    },
+    {
+      "name": "hig_desk_timing",
+      "value": "耗時"
+    },
+    {
+      "name": "hig_desktop_workbench",
+      "value": "工作階段詳情"
     },
     {
       "name": "run_indicators_title",
@@ -1687,6 +1851,10 @@
     {
       "name": "speech_list_separator",
       "value": "、"
+    },
+    {
+      "name": "tool_workflow",
+      "value": "執行工作流"
     }
   ]
 }

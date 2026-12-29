@@ -3486,7 +3486,7 @@
     },
     {
       "name": "skills_import_zip",
-      "value": "从 ZIP 导入"
+      "value": "从文件或二维码导入"
     },
     {
       "name": "skills_installing_package",
@@ -3526,7 +3526,7 @@
     },
     {
       "name": "speech_asr_doubao",
-      "value": "豆包 · 流式识别 2.0"
+      "value": "豆包 · 流式识别"
     },
     {
       "name": "speech_asr_note_file",
@@ -3850,7 +3850,7 @@
     },
     {
       "name": "speech_service_and_model",
-      "value": "服务与模型"
+      "value": "识别服务"
     },
     {
       "name": "speech_settings_title",
