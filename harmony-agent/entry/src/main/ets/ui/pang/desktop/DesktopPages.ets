@@ -960,10 +960,14 @@ export struct DesktopPages {
     Stack(){
       if(this.name==='DesktopSessions'){
         MiuixScaffoldPage({title:$r('app.string.desktop_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
+          refreshEnabled:this.desk.online&&!this.desk.refreshing&&!this.desk.pending,
+          onRefresh:async():Promise<void>=>{await this.client()?.refreshList();},
           actions:()=>{this.actions()},content:()=>{this.sessions()}})
           .bindSheet($$this.showPresets,this.presetsPanel,{height:SheetSize.FIT_CONTENT,showClose:false})
       }else if(this.name==='DesktopSchedules'){
         MiuixScaffoldPage({title:$r('app.string.desktop_schedule_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
+          refreshEnabled:this.desk.online&&this.desk.features.includes('schedule')&&!this.desk.pending,
+          onRefresh:async():Promise<void>=>{await this.client()?.schedules();},
           actions:()=>{this.scheduleActions()},content:()=>{this.schedulesPage()}})
       }else if(this.name==='DesktopBridgeSettings'){
         MiuixScaffoldPage({tightTitle:true,tightTitleBottom:0,title:$r('app.string.desktop_settings_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
