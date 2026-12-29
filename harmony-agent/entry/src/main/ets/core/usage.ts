@@ -35,3 +35,20 @@ export function sumUsage(a:TokenUsage|undefined,b:TokenUsage):TokenUsage{
    promptTokens:a?.promptTokens===undefined&&b.promptTokens===undefined?undefined:(a?.promptTokens??a?.input??0)+(b.promptTokens??b.input),
    cachedTokens:addCount(a?.cachedTokens,b.cachedTokens),reasoningTokens:addCount(a?.reasoningTokens,b.reasoningTokens)});
  return {...summed,...measured((first.decodeMs||0)+(next.decodeMs||0),(first.decodeTokens||0)+(next.decodeTokens||0)),input:(a?.input||0)+b.input,output:(a?.output||0)+b.output,total:(a?.total||0)+b.total};}
+
+/** Keep the durable token tuple compatible with usage reports. Model timing
+ * and cache counters belong to the same turn, but are optional diagnostics. */
+export type TurnMetrics=Omit<TokenUsage,'input'|'output'|'total'>;
+interface UsageRow {usage?:TokenUsage;metrics?:TurnMetrics}
+export function detailedUsage(row:UsageRow):TokenUsage|undefined{
+  return row.usage?{...row.metrics,...row.usage}:undefined;
+}
+export function usageRow(raw:unknown,counters?:unknown):UsageRow{
+  const usage=usageOf(raw);
+  if(!usage)return {};
+  const extra=counters&&typeof counters==='object'?counters as TurnMetrics:{};
+  const combined={...extra,...usage};
+  const metrics:TurnMetrics={...optionalCounts(combined),...measured(combined.decodeMs,combined.decodeTokens??usage.output)};
+  return {usage:{input:usage.input,output:usage.output,total:usage.total},
+    ...(Object.keys(metrics).length?{metrics}:{})};
+}

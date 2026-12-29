@@ -1,5 +1,6 @@
 // Ported from ui/components/ChatStatsPopover.kt, ui/model/SessionStatsProjection.kt
 // and ui/model/CacheUsageDiagnostics.kt. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { detailedUsage } from '../../usage';
 import type { ChatTurn,Conversation } from '../../conversations';
 import type { CompactionCosts } from '../../eta/model/conversation';
 import type { ChildUsageTotals } from '../tools/subagents';
@@ -24,7 +25,7 @@ function positive(value?:number):number{
 }
 export function turnPerformance(turn:ChatTurn):TurnPerformance|undefined{
   if(turn.status==='running'||turn.status==='interrupted'||turn.deletedAssistant)return undefined;
-  const usage=turn.usage;
+  const usage=detailedUsage(turn);
   let toolMs=0;
   for(const step of turn.steps){
     if(step.endedAt!==undefined)toolMs+=positive(step.endedAt-step.startedAt);
@@ -66,7 +67,7 @@ export function sessionPerformance(chat?:Conversation,children?:ChildUsageTotals
   if(children)result.children=children;
   let previous:number|undefined,postSize:number|undefined,rebuild=0;
   for(let i=0;i<chat.turns.length;i++){
-    const turn=chat.turns[i],u=turn.usage;
+    const turn=chat.turns[i],u=detailedUsage(turn);
     if(turn.deletedAssistant||turn.status==='interrupted'||turn.status==='running')continue;
     const perf=turnPerformance(turn);
     if(!u&&!perf)continue;

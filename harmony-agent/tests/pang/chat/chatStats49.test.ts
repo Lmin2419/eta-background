@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { averageFirstToken,hitPercent,outputRate,sessionPerformance,shortDuration,turnPerformance } from '../../../entry/src/main/ets/core/pang/chat/chatStats';
 import { usageOf,sumUsage,TokenUsage } from '../../../entry/src/main/ets/core/usage';
-import { ChatTurn,Conversation } from '../../../entry/src/main/ets/core/conversations';
+import { ChatTurn,Conversation,ConversationRepository } from '../../../entry/src/main/ets/core/conversations';
 import { contextSnapshot,conversationMessage } from '../../../entry/src/main/ets/core/eta/model/conversation';
 import { encodeContextSnapshot } from '../../../entry/src/main/ets/core/eta/context/agentContextSession';
 import { Subagents,childDefaults } from '../../../entry/src/main/ets/core/pang/tools/subagents';
@@ -74,4 +74,18 @@ test('Child usage survives resume and reopen without recording private protocol 
   assert.deepEqual(reopened.usageForChat('chat'),{count:1,input:40,cached:32,output:16});
   assert.equal(reopened.usageForChat('other').count,0);
   await reopened.forget('chat');assert.equal(reopened.usageForChat('chat').count,0);
+});
+
+test('reopening a stored conversation preserves timing without changing the token tuple',async()=>{
+  let raw='',seq=0;
+  const storage={async read(){return raw;},async write(v:string){raw=v;}};
+  const open=async()=>{const repo=new ConversationRepository(storage,()=>String(++seq));await repo.load();return repo;};
+  const repo=await open(),id=await repo.create('local'),{turnId}=await repo.begin(id,'sample','model','local','chat');
+  await repo.annotate(id,turnId,{usage:{input:40,output:7,total:47,stepCount:1,ttftMs:300,llmMs:800,decodeMs:500,decodeTokens:7,cachedTokens:10}});
+  await repo.finish(id,turnId,'completed','reply');
+  const reopened=(await open()).get(id)!;
+  assert.deepEqual(reopened.turns[0].usage,{input:40,output:7,total:47});
+  assert.equal(reopened.turns[0].metrics?.cachedTokens,10);
+  assert.equal(outputRate(turnPerformance(reopened.turns[0])!),'14 tok/s');
+  assert.equal(sessionPerformance(reopened).ttftMs,300);
 });
