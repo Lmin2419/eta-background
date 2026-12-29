@@ -49,6 +49,10 @@
       "value": "打開草稿"
     },
     {
+      "name": "ask_nothing_readable",
+      "value": "分享內容無效或過大，請回到原應用程式重新分享。"
+    },
+    {
       "name": "ask_unreadable",
       "value": "部分分享內容無法讀取，請回到原應用程式重新分享。"
     },

@@ -6,7 +6,9 @@ import { sharedRecords } from '../../../default/ets/platform/ShareInput';
 let tail:Promise<void>=Promise.resolve();
 export function acceptShare(context:common.UIAbilityContext,controller:FoundationController,want:Want):void{
   const records=sharedRecords(want).catch(()=>[]);
-  const self=context.applicationInfo.name;
+  let self='';
+  // No application identity means no external file can be verified.
+  try{self=context.applicationInfo.name||'';}catch(_){self='';}
   tail=tail.then(async():Promise<void>=>{
     await controller.askShared(await records,self);
   }).catch(()=>{});

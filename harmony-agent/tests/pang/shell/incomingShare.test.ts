@@ -175,3 +175,37 @@ test('Ask replaces only a live editable quoted range and never overwrites a chan
   assert.ok(await c.ask.prepare('',true));
   assert.equal((await f.open()).snapshot().chat.input,'a received here');
 });
+
+test('a mixed share warns about unreadable entries, opens only the confirmed external file and keeps it after restart',async()=>{
+  const f=fixture(),c=await f.open();
+  await c.askShared([{text:'notes'}, {uri:'file://fixture.self.extra/cache/own'},
+    {uri:document}, {uri:'file://docs/%zz/bad'}, {uri:document}],app);
+  assert.equal(c.snapshot().ask?.unreadable,true);
+  assert.equal(c.snapshot().ask?.files,1);
+  assert.equal(c.snapshot().ask?.selection,'notes');
+  assert.equal(f.copies.size,0);
+  assert.equal(f.requests.length,0);
+  assert.ok(await c.ask.prepare('read later'));
+  assert.equal(f.copies.size,1);
+  const resumed=await f.open();
+  assert.equal(resumed.snapshot().chat.input,'notes\n\nread later');
+  assert.equal(resumed.snapshot().chat.attachments?.length,1);
+  assert.doesNotMatch(f.draftData.raw,/file:\/\/|cache|%zz/);
+  assert.equal(f.requests.length,0);
+});
+
+test('unavailable share items leave valid plain text usable, a denied file by itself cannot be prepared',async()=>{
+  const f=fixture(),c=await f.open();
+  await c.askShared([{uri:'file://fixture.self.extra/cache/own'}],app);
+  assert.equal(c.snapshot().ask?.unreadable,true);
+  assert.equal(await c.ask.prepare('open'),false);
+  assert.ok(c.back());
+  await c.askShared([{uri:'file://fixture.self/cache/own',text:'notes'},{text:'more'}],app);
+  assert.equal(c.snapshot().ask?.unreadable,true);
+  assert.equal(c.snapshot().ask?.files,0);
+  assert.equal(c.snapshot().ask?.selection,'notes\nmore');
+  assert.ok(await c.ask.prepare(''));
+  assert.equal(c.snapshot().chat.input,'notes\nmore');
+  assert.equal(f.copies.size,0);
+  assert.equal(f.requests.length,0);
+});

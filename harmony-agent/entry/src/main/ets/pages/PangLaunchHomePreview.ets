@@ -3,13 +3,13 @@
 import { preparePreviewNotices } from '../core/foundation/previewNotices';
 import { previewController } from '../core/foundation/previewFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
-import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
+import { PangShellWorkspace } from '../ui/pang/shell/PangShellWorkspace';
 import { registerEtaFonts } from '../platform/EtaFonts';
 
 @Entry
 @Component
 struct PangLaunchHomePreview {
-  @State private state: ShellState = emptyShellState();
+  @Provide('pangWorkspaceState') private state: ShellState = emptyShellState();
   private controller = previewController();
   private unsubscribe: (() => void) | undefined;
 
@@ -31,14 +31,14 @@ struct PangLaunchHomePreview {
         if (name === 'tasks' || name === 'new_chat') {
           void this.controller.launchFromDesktop(name, '');
         } else {
-          void this.controller.receiveShare(name === 'share' ? [{ text: 'incoming48' }] : [], 'fixture.pang');
+          void this.controller.askShared(name === 'share' ? [{ text: 'incoming48' }] : [], 'fixture.pang');
         }
       })
   }
   build() {
     Column() {
       Column() {
-        AgentAppShell({ state: this.state, keyboardVisible: false, preview: true, controller: this.controller })
+        PangShellWorkspace({ preview: true, controller: this.controller })
       }.layoutWeight(1).width('100%')
       Row() {
         this.source('tasks')
