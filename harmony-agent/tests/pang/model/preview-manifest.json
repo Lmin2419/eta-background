@@ -126,5 +126,9 @@
   {
     "file": "model49-vertex-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model49-hosted-search-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

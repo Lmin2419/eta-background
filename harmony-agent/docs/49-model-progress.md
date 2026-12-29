@@ -22,3 +22,7 @@
 - `pages/providers/ProviderConfigDraft.kt` 保留原四类协议，在 Gemini 下按安卓分成 Interactions、GenerateContent 和 Vertex AI。官方端点校验项目和地区，冲突地址、无效 URL 与不兼容模型在发请求前拒绝。配置经保存、重开和安卓备份还原仍生效。
 - 新增首页进入的 `model49-vertex-in-app` 走缺少项目、补齐、保存、离开后重开，原 `model48-protocols-in-app` 的协议选择、无效地址、取消和重开断言全保留。两条分别 62、103 步通过。
 - `missing-rows.py` 复扫此文件 2 → 0。60 条相关单测及类型检查通过。使用本地传输替身核对端点和请求体，未接入真实云项目。单个模型级不支持的跨协议覆盖仍按原测试拒绝。
+
+- `pages/providers/ProviderConnectionFields.kt` 提供密钥显示和隐藏，离开或更换服务商自动重置。Responses 与 Gemini Interactions 的托管搜索按选择写入对话请求，非对话任务不继承，导入和重开保留开关。
+- `model49-hosted-search-in-app` 从首页进入，用空输入框走显隐、选择协议、启用、保存、返回重开和关闭。63 步通过，原 103 步协议场景也通过。80 条相关单测及类型检查通过。
+- `missing-rows.py` 此文件 4 → 0。真实外部搜索未联网验证，账号登录及认证方式选择仍跟随 `ProviderAccountControls.kt` 和 `ProviderLoginStore.kt` 单列。

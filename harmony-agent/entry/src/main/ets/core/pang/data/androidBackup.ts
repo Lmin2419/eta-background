@@ -89,6 +89,8 @@ export function backupProvider(value:JsonObject,selected:string,models:Map<strin
     outputModalities:JSON.parse(text(m.outputModalitiesJson,'[]'))
   })));
   const profile:ModelProfile={id,name:text(p.name,id),
+    ...(p.hostedWebSearchEnabled===true&&(p.type==='gemini'&&p.endpointMode==='ai_studio'||p.endpointMode==='responses')?
+      {hostedWebSearchEnabled:true}:{}),
     ...(vertex?{geminiVertex:true,geminiGenerateContent:true,vertexProject:text(p.vertexProject).trim(),
       vertexLocation:text(p.vertexLocation).trim().toLowerCase()||'global'}:
       p.type==='gemini'&&p.endpointMode==='generate_content'?{geminiGenerateContent:true}:{}),baseUrl,models:meta.map(m=>m.id),metadata:meta,
@@ -319,7 +321,7 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
       type:p.protocol==='gemini'?'gemini':p.protocol==='anthropic'?'anthropic':'openai_compatible',
       endpointMode:p.protocol==='responses'?'responses':p.protocol==='gemini'?(p.geminiVertex?'vertex_ai':p.geminiGenerateContent||generateContent?'generate_content':'ai_studio'):'chat_completions',
       ...(p.protocol==='gemini'&&p.geminiVertex?{vertexProject:p.vertexProject||'',vertexLocation:p.vertexLocation||'global'}:{}),
-      anthropicVersion:p.anthropicVersion||'2023-06-01',hostedWebSearchEnabled:false};
+      anthropicVersion:p.anthropicVersion||'2023-06-01',hostedWebSearchEnabled:p.hostedWebSearchEnabled===true};
     const models=(p.models||[]).map((modelId,index)=>{
       const m=p.metadata?.find(row=>row.id===modelId),id='model_'+providers+'_'+index;
       modelIds.set(JSON.stringify([p.id,modelId]),id);

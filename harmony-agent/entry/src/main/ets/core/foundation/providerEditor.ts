@@ -1,3 +1,4 @@
+import { supportsHostedSearch } from '../pang/model/providerDeployment';
 // Ported provider interaction from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderConfigDraft.kt, ProviderModelsTab.kt, RemoteModelImportSheet.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ProviderHeaderDraft, headersRecord, ProviderModelUi, filterProviderModels, contextWindowInputError } from '../eta/providerConfigDraft';
@@ -20,7 +21,7 @@ export interface ProviderEditorState {
 }
 export interface ModelRequestEdit {maxOutput:string;customBody:string;protocol?:ModelProtocol;baseUrl:string}
 export type ProviderText = 'vertexProject' | 'vertexLocation' | 'customBody' | 'name' | 'baseUrl' | 'apiKey' | 'model' | 'systemPrompt' | 'anthropicVersion';
-export type ProviderFlag = 'rememberKey' | 'streaming' | 'allowInsecureHttp' | 'isEnabled';
+export type ProviderFlag = 'hostedWebSearchEnabled' | 'rememberKey' | 'streaming' | 'allowInsecureHttp' | 'isEnabled';
 function fresh(): ProviderEditorState { return {headersExpanded:false,modelQuery:'',selectionMode:false,modelSelection:[], draft: emptyModelDraft(), busy: false, working: '', error: '', message: '', connection: '', catalog: [], selected: [], query: '', tab: 'config' }; }
 
 /** Provider edits never change the conversation's model. Results belong to a specific editor epoch. */
@@ -129,7 +130,7 @@ export class ProviderEditor {
   }
   enableModel(id:string,enabled:boolean):void{if(this.state.busy)return;const prior=this.state.draft.metadata?.find(m=>m.id===id);this.state.draft.metadata=(this.state.draft.metadata||[]).filter(m=>m.id!==id).concat([{...prior,id,name:prior?.name||id,source:prior?.source||'custom',enabled}]);this.cache();this.publish();}
   flag(field: ProviderFlag, value: boolean): void {
-    if (this.state.busy) return;
+    if(this.state.busy||field==='hostedWebSearchEnabled'&&value&&!supportsHostedSearch(this.state.draft))return;
     this.state.draft = { ...this.state.draft, [field]: value }; this.cache(); this.publish();
   }
   protocol(value: ModelProtocol,geminiMode:'interactions'|'generate'|'vertex'='interactions'): void {
@@ -138,6 +139,7 @@ export class ProviderEditor {
     const vertex=value==='gemini'&&geminiMode==='vertex';
     this.state.draft = { ...this.state.draft, protocol: value,geminiGenerateContent:value==='gemini'&&geminiMode!=='interactions',
       geminiVertex:vertex,vertexLocation:vertex?this.state.draft.vertexLocation||'global':this.state.draft.vertexLocation };
+    if(!supportsHostedSearch(this.state.draft))delete this.state.draft.hostedWebSearchEnabled;
     this.state.error='';this.state.message='';
     this.state.catalog = []; this.state.connection = ''; this.cache(); this.publish();
   }

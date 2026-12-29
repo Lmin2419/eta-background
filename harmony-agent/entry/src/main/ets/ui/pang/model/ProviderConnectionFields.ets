@@ -7,7 +7,7 @@ import { ProviderTextField } from '../../eta/pages/providers/ProviderComponents'
 import { EtaDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
-import { VERTEX_DEFAULT } from '../../../core/pang/model/providerDeployment';
+import { VERTEX_DEFAULT, supportsHostedSearch } from '../../../core/pang/model/providerDeployment';
 import { modelAddressIssue } from '../../../core/modelForm';
 import { ModelProtocol } from '../../../core/protocols';
 import { providerWireOptions, ProviderWireOption, ProviderWireId } from '../../../core/pang/model/providerProtocolOptions';
@@ -19,7 +19,19 @@ export struct ProviderConnectionFields {
   private typedProject:TypedText=new TypedText();
   private typedLocation:TypedText=new TypedText();
   private typedName:TypedText=new TypedText();
-  @Prop state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
+  @State private reveal:boolean=false;
+  private keyOwner:string='';
+  @Prop @Watch('syncKeyOwner') state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
+  aboutToAppear():void{this.syncKeyOwner();}
+  aboutToDisappear():void{this.reveal=false;}
+  private syncKeyOwner():void{
+    const draft=this.state.editor.draft;
+    const owner=draft.id+'|'+draft.baseUrl;
+    if(this.keyOwner!==owner){
+      this.keyOwner=owner;this.typedKey=new TypedText();this.reveal=false;
+    }
+    if(this.state.editor.busy)this.reveal=false;
+  }
   private options():ProviderWireOption[]{
     return providerWireOptions(this.state.editor.draft.isBuiltIn===true,this.state.editor.draft.protocol||'chat_completions');
   }
@@ -97,11 +109,19 @@ export struct ProviderConnectionFields {
         Row({space:S.Dp12}){
           Text($r('app.string.eta_provider_api_key')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
             .id(this.state.editor.draft.apiKey?'provider-key-present':'provider-key-empty')
-          TextInput({text:this.typedKey.show(this.state.editor.draft.apiKey)}).type(InputType.Password).showPasswordIcon(true)
+          TextInput({text:this.typedKey.show(this.state.editor.draft.apiKey)}).type(InputType.Password).showPasswordIcon(false)
+            .enableAutoFill(false).showPassword(this.reveal)
             .caretColor($r('app.color.pang_text_primary'))
             .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
             .backgroundColor($r('app.color.eta_transparent')).enabled(!this.state.editor.busy)
             .id('provider-api-key').onChange((v:string)=>this.controller?.editor.text('apiKey',this.typedKey.typed(v)))
+          Button({type:ButtonType.Normal}){
+            Image(this.reveal?$r('app.media.ic_rounded_visibility'):$r('app.media.ic_rounded_visibility_off'))
+              .width(S.Dp22).height(S.Dp22).fillColor($r('app.color.pang_text_secondary'))
+          }.width(S.Dp40).height(S.Dp40).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+            .id('provider-key-visibility').enabled(!this.state.editor.busy)
+            .accessibilityText(this.reveal?$r('app.string.page_hide_bb0e7e'):$r('app.string.page_show_71b677'))
+            .onClick(()=>{this.reveal=!this.reveal;})
         }
         if(this.state.editor.draft.geminiVertex){
           Divider().color($r('app.color.eta_preference_divider'))
@@ -124,6 +144,14 @@ export struct ProviderConnectionFields {
         }
       }.padding(S.Dp16)
       EtaPreferenceDivider({hasLeading:false})
+      if(supportsHostedSearch(this.state.editor.draft)){
+        EtaSwitchPreference({controlId:this.state.editor.draft.hostedWebSearchEnabled?'provider-hosted-search-on':'provider-hosted-search-off',title:this.currentProtocol()==='gemini'?'Google Search':
+            $r('app.string.ui_server_side_web_search_ddb8e0'),summary:this.currentProtocol()==='gemini'?'':
+            $r('app.string.ui_allows_the_model_to_call_web_searches_provided_by_th_2f752f'),
+          checked:this.state.editor.draft.hostedWebSearchEnabled===true,isEnabled:!this.state.editor.busy,
+          onCheckedChange:(value:boolean)=>this.controller?.editor.flag('hostedWebSearchEnabled',value)})
+        EtaPreferenceDivider({hasLeading:false})
+      }
       EtaSwitchPreference({title:$r('app.string.eta_provider_http'),checked:this.state.editor.draft.allowInsecureHttp,
         isEnabled:!this.state.editor.busy,onCheckedChange:(v:boolean)=>this.controller?.editor.flag('allowInsecureHttp',v)})
       EtaPreferenceDivider({hasLeading:false})

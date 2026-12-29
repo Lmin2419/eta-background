@@ -54,3 +54,36 @@ test('save, reopen, send through the selected endpoint and preserve the same dep
   const restored=prepareAndroidBackup(exported,()=>String(++seq)).profiles.profiles[0];
   assert.equal(restored.geminiVertex,true);assert.equal(restored.vertexProject,'example');assert.equal(restored.vertexLocation,'eu');
 });
+
+import { etaModelConfig } from '../../../entry/src/main/ets/core/eta/protocol/foundationProviderBridge';
+import { buildResponsesRequest } from '../../../entry/src/main/ets/core/eta/protocol/responsesRequestBuilder';
+import { buildGeminiRequest } from '../../../entry/src/main/ets/core/eta/protocol/geminiInteractionsRequest';
+import { providerDeployment } from '../../../entry/src/main/ets/core/pang/model/providerDeployment';
+
+test('hosted search is opt-in, scoped to supported chat protocols and survives Android export and reopening',async()=>{
+  let raw='',seq=0;
+  const disk={async read(){return raw;},async write(value:string){raw=value;}};
+  const secrets={async get(){throw Error('unexpected read');},async put(){throw Error('unexpected write');},async remove(){}};
+  const open=async()=>{const r=new ProfileRepository(disk,secrets,()=>String(++seq));await r.load();return r;};
+  const baseUrl='https://example.invalid/v1';
+  const data={id:'',name:'Demo',baseUrl,model:'gemini-3.8-flash',screenshots:false,allowInsecureHttp:false,
+    hostedWebSearchEnabled:true};
+  for(const protocol of ['responses','gemini'] as const){
+    const first=await open(),saved=await first.save({...data,protocol},'',false);
+    const second=await open(),stored=second.document.profiles.find(p=>p.id===saved.id)!;
+    const draft=profileDraft(stored,''),request=modelSnapshot(draft);
+    assert.equal(request.hostedWebSearchEnabled,true);
+    assert.equal(sameModelRequest({...draft,hostedWebSearchEnabled:false},request),false);
+    const config=etaModelConfig({...request,purpose:'chat'},baseUrl);
+    const messages=[{role:'user',content:'news'}];
+    const body=protocol==='responses'?buildResponsesRequest(config,messages,[{type:'function',function:{name:'web_search'}}]):
+      buildGeminiRequest(config,messages,[]);
+    assert.deepEqual(body.tools,[{type:protocol==='responses'?'web_search':'google_search'}]);
+    assert.ok(!etaModelConfig({...request,purpose:'title_generation'},baseUrl).hostedWebSearchEnabled);
+    const exported=await writeAndroidBackup({version:1,selectedId:'',conversations:[]},{selectedId:stored.id,profiles:[stored]},'',[],secrets);
+    const restored=prepareAndroidBackup(exported,()=>String(++seq)).profiles.profiles[0];
+    assert.equal(restored.hostedWebSearchEnabled,true);
+  }
+  assert.deepEqual(providerDeployment({...data,protocol:'anthropic'}),{});
+  assert.equal(providerDeployment({...data,protocol:'gemini',geminiGenerateContent:true}).hostedWebSearchEnabled,undefined);
+});

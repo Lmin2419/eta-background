@@ -4,13 +4,18 @@ import type { ModelProtocol } from '../../protocols';
 
 export const VERTEX_DEFAULT='https://aiplatform.googleapis.com/v1beta1';
 export interface ProviderDeployment {
+  hostedWebSearchEnabled?:boolean;
   geminiGenerateContent?:boolean;
   geminiVertex?:boolean;
   vertexProject?:string;
   vertexLocation?:string;
 }
 export interface DeploymentSource extends ProviderDeployment {protocol?:ModelProtocol}
+export function supportsHostedSearch(source:DeploymentSource):boolean{
+  return source.protocol==='responses'||source.protocol==='gemini'&&!source.geminiVertex&&!source.geminiGenerateContent;
+}
 export function providerDeployment(source:DeploymentSource):ProviderDeployment{
+  if(source.hostedWebSearchEnabled===true&&supportsHostedSearch(source))return {hostedWebSearchEnabled:true};
   if(source.protocol!=='gemini')return {};
   if(source.geminiVertex===true){
     if(source.vertexProject!==undefined&&typeof source.vertexProject!=='string'||
