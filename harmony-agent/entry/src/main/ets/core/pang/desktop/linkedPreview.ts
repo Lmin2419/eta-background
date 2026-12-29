@@ -11,6 +11,7 @@ import { desktopReferenceRows,desktopReferenceWorkspaces,DesktopReferenceRow } f
 import { DeskDirectory, DeskLedger, DeskPreview, directory, emptyUsage, readLedger, usageProjection,
   workspacePreview } from './desktopInspect';
 import { DeskDraft, DeskHistory, DeskSchedule, checkDraft, readHistory, readSchedule } from './desktopSchedules';
+import {DesktopQuestion,DesktopAnswer,QuestionResult,activeQuestion,projectQuestions,validAnswers,questionKey} from './desktopQuestions';
 import { DeskControls, DeskFrame, DeskJobOutput, emptyControls, object, projectControls } from './desktopControls';
 import { DeskQueued,desktopQueue } from './desktopQueue';
 import { previewController } from '../../foundation/previewFixture';
@@ -47,6 +48,16 @@ class LinkedPreview extends DesktopClient {
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
     if(exampleSchedules){
       this.example=true;this.view.approvals=[];
+      // DesktopScreensRenderTest.kt / questionSheetLight and planReviewSheetLight
+      this.view.features.push('questions');
+      this.view.questions=[activeQuestion({id:'q1',sessionId:'s4',callId:'call',questions:[
+        {id:'fmt',question:'周报用什么格式？',options:[{label:'Markdown',description:'直接贴进飞书'},{label:'PDF'}]},
+        {id:'parts',question:'要包含哪些部分？',options:[{label:'进度'},{label:'风险'},{label:'下周计划'}],multiSelect:true}]})!,
+        activeQuestion({id:'p',sessionId:'s4',questions:[{id:'plan',question:'批准这个计划吗？',
+          detail:'## 计划\n1. 给 `validate()` 加判空\n2. 补充登录表单单测\n3. 跑一遍回归',options:[{label:'批准'},{label:'修改'}],
+          intent:{kind:'plan-review',approve:'批准'}}]})!];
+      this.view.questions=projectQuestions(this.view.questions,'s4',{active:[{callId:'wait',state:'continued',
+        questions:[{id:'name',question:'这份文件怎么命名？'}]}]});
       this.view.rows=this.view.rows.map(row=>row.id==='s1'?{...row,busy:false}:row);
       this.threads.set('s1',mergeDesktopMessages([],list(chatExample.items)));
       this.threads.set('c9',[itemMessage(1,'assistant','检查注册页 已完成')]);
@@ -72,8 +83,8 @@ class LinkedPreview extends DesktopClient {
   override snapshot():DeskState{
     const state=this.view;
     const extra=this.example&&state.sessionId==='s1'?['fork','commands']:state.sessionId==='s6'?['permissions','goal']:state.sessionId==='s4'?['jobs','team']:[];
-    return {...state,features:state.features.concat(extra),rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)})),
-      approvals:state.approvals.filter(a=>a.sessionId===state.sessionId),items:this.threads.get(state.sessionId)||[]};
+    return {...state,features:state.features.concat(extra),rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)||state.questions.some(q=>q.sessionId===row.id)})),
+      questions:state.questions.filter(q=>q.sessionId===state.sessionId),approvals:state.approvals.filter(a=>a.sessionId===state.sessionId),items:this.threads.get(state.sessionId)||[]};
   }
   private publish():void{for(const fn of this.observers)fn();}
   override select(id:string):void{
@@ -220,6 +231,17 @@ class LinkedPreview extends DesktopClient {
       else if(row.title.toLowerCase().includes(needle))results.push(row);
     }
     return results;
+  }
+  override pendingActionCount():number{return this.view.approvals.length+this.view.questions.length;}
+  override async answerQuestion(target:DesktopQuestion,answers:DesktopAnswer[]):Promise<QuestionResult>{
+    const key=questionKey(target);
+    if(!this.view.questions.some(item=>item.sessionId===this.view.sessionId&&questionKey(item)===key))return 'closed';
+    if(!validAnswers(target,answers))return 'error';
+    this.view.questions=this.view.questions.filter(item=>questionKey(item)!==key);
+    const rows=this.threads.get(target.sessionId)||[];
+    const text=answers.map(a=>[...a.selected,a.custom].filter(Boolean).join('、')).filter(Boolean).join(' · ');
+    if(text)this.threads.set(target.sessionId,rows.concat(itemMessage(rows.length+1,'user',text)));
+    this.publish();return 'sent';
   }
   override async answer(id:string,allow:boolean):Promise<void>{
     const session=this.view.sessionId;

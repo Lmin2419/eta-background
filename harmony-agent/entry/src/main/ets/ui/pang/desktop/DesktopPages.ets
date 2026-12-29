@@ -20,6 +20,8 @@ import { DesktopSessionMenu } from './DesktopSessionMenu';
 import { conversationTimeLabel } from '../../../core/eta/conversationDrawer';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
+import { DesktopAskCard } from './DesktopQuestionSheet';
+import { DesktopQuestion,questionKey } from '../../../core/pang/desktop/desktopQuestions';
 import { DesktopPairingCard } from './DesktopPairingCard';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
@@ -652,6 +654,9 @@ export struct DesktopPages {
               Text($r('app.string.chat_queue_interrupting')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
             }.width('100%').alignItems(HorizontalAlign.End)
           },(item:DeskQueued)=>renderKey(item.rpcId||item.id,item.text))
+          ForEach(this.desk.questions,(q:DesktopQuestion)=>{
+            DesktopAskCard({client:this.client(),target:q,blocked:this.desk.pending||!this.desk.online||!this.desk.loaded})
+          },(q:DesktopQuestion)=>renderKey(questionKey(q),q))
           ForEach(this.desk.approvals,(card:DeskApproval)=>{this.approval(card)},(card:DeskApproval)=>renderKey(card.id,card))
         }.width('100%').padding(S.Lg)
       }.width('100%').layoutWeight(1).align(Alignment.Top)

@@ -53,6 +53,18 @@
       "value": "Archive"
     },
     {
+      "name": "desktop_ask_banner",
+      "value": "%1$d question(s) need your answer"
+    },
+    {
+      "name": "desktop_ask_banner_plan",
+      "value": "A plan is waiting for your review"
+    },
+    {
+      "name": "desktop_ask_open",
+      "value": "Answer"
+    },
+    {
       "name": "desktop_attachment",
       "value": "Attachment"
     },
@@ -601,6 +613,14 @@
       "value": "Pinned"
     },
     {
+      "name": "desktop_plan_approve",
+      "value": "Approve"
+    },
+    {
+      "name": "desktop_plan_feedback",
+      "value": "Feedback (optional)"
+    },
+    {
       "name": "desktop_plan_mode",
       "value": "Plan mode"
     },
@@ -613,12 +633,52 @@
       "value": "Applies from the next step"
     },
     {
+      "name": "desktop_plan_review_open",
+      "value": "Review plan"
+    },
+    {
+      "name": "desktop_plan_review_title",
+      "value": "Review the Plan"
+    },
+    {
+      "name": "desktop_plan_revise",
+      "value": "Revise"
+    },
+    {
       "name": "desktop_plugin_update_hint",
       "value": "Update the dsh-bridge plugin on the computer to %1$s or later: run git pull in the repository, then restart DSH."
     },
     {
       "name": "desktop_preview_too_large",
       "value": "The file is too large to preview here. Open it on the computer."
+    },
+    {
+      "name": "desktop_question_answer",
+      "value": "Your answer"
+    },
+    {
+      "name": "desktop_question_closed",
+      "value": "This question was already answered or closed"
+    },
+    {
+      "name": "desktop_question_later",
+      "value": "The agent kept working; your answer will be sent as a new message."
+    },
+    {
+      "name": "desktop_question_later_button",
+      "value": "Later"
+    },
+    {
+      "name": "desktop_question_other",
+      "value": "Other (optional)"
+    },
+    {
+      "name": "desktop_question_submit",
+      "value": "Send answer"
+    },
+    {
+      "name": "desktop_question_title",
+      "value": "The Agent Is Asking"
     },
     {
       "name": "desktop_refresh",
