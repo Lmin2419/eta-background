@@ -30,6 +30,19 @@ export class PangHomeTabMetrics {
 export struct PangHomeTabs {
   controller:FoundationController|undefined=undefined;
   @Prop configured:string=DEFAULT_BAR;
+  @Prop running:number=0;
+  @Prop pending:number=-1;
+  @State private actions:number=0;
+  private unsubscribe:(()=>void)|undefined=undefined;
+  aboutToAppear():void{
+    this.unsubscribe=this.controller?.ports.desktop?.observePendingActions((count:number)=>{this.actions=count;});
+  }
+  aboutToDisappear():void{this.unsubscribe?.();this.unsubscribe=undefined;}
+  private count(target:PangDisplayTab):number{
+    if(target==='tasks')return this.running;
+    if(target==='desktop')return this.pending>=0?this.pending:this.actions;
+    return 0;
+  }
   @State private editing:boolean=false;
   @Prop active:PangDisplayTab='chat';
   @Prop galleryInSidebar:boolean=false;
@@ -73,13 +86,20 @@ export struct PangHomeTabs {
       Stack(){
         Image(this.icon(target)).width(PangHomeTabMetrics.IconSize).height(PangHomeTabMetrics.IconSize)
           .fillColor(this.active===target?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
+        if(this.count(target)>0){
+          Text(this.count(target)>9?'9+':String(this.count(target))).fontSize(11).lineHeight(16)
+            .fontColor(Color.White).textAlign(TextAlign.Center).constraintSize({minWidth:16,minHeight:16})
+            .backgroundColor($r('app.color.pang_danger')).borderRadius(48).padding({left:3,right:3})
+            .offset({x:12,y:-10}).id('hub-badge-'+target).accessibilityLevel('no')
+        }
       }.width(PangHomeTabMetrics.PillWidth).height(this.vertical?PangHomeTabMetrics.RailPillHeight:PangHomeTabMetrics.PillHeight)
         .constraintSize({maxWidth:'100%'}).borderRadius((this.vertical?PangHomeTabMetrics.RailPillHeight:PangHomeTabMetrics.PillHeight)/2)
         .backgroundColor(this.active===target?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent'))
     }.width(this.vertical?PangHomeTabMetrics.RailWidth:'100%')
       .height(this.vertical?PangHomeTabMetrics.PillWidth:PangHomeTabMetrics.BarHeight).layoutWeight(this.vertical?0:1)
       .constraintSize({minHeight:G.MinTouchTarget}).padding(0).backgroundColor($r('app.color.eta_transparent'))
-      .id('pang-hub-tab-'+target).accessibilityText(this.label(target)).accessibilitySelected(this.active===target)
+      .id('pang-hub-tab-'+target).accessibilityText(this.label(target))
+      .accessibilityDescription(this.count(target)>0?String(this.count(target)):'').accessibilitySelected(this.active===target)
       .enabled(this.interactive).onClick(()=>{if(!this.editing)this.choose(target);})
       .gestureModifier(new BarLongPress(this.interactive&&this.controller?.ports.appearance?()=>{this.editing=true;}:undefined))
   }

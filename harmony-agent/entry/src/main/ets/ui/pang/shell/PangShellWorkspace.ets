@@ -122,7 +122,8 @@ export struct PangShellWorkspace {
     }
   }
   @Builder private rail(){
-    PangHomeTabs({controller:this.controller,configured:this.state.appearance.barSlots,active:this.active(),vertical:true,galleryInSidebar:true,onSelectDesktop:()=>{this.controller?.openLinePage('DesktopSessions');},interactive:this.interactive(),onSelect:(tab:PangHubTab)=>this.controller?.navigateHub(tab)})
+    PangHomeTabs({controller:this.controller,running:this.state.runningCount??0,
+      pending:this.state.pendingDesktopCount??-1,configured:this.state.appearance.barSlots,active:this.active(),vertical:true,galleryInSidebar:true,onSelectDesktop:()=>{this.controller?.openLinePage('DesktopSessions');},interactive:this.interactive(),onSelect:(tab:PangHubTab)=>this.controller?.navigateHub(tab)})
   }
   @Builder private detail(){
     AgentAppShell({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller,
