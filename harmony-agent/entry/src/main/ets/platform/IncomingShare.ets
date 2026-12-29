@@ -8,6 +8,6 @@ export function acceptShare(context:common.UIAbilityContext,controller:Foundatio
   const records=sharedRecords(want).catch(()=>[]);
   const self=context.applicationInfo.name;
   tail=tail.then(async():Promise<void>=>{
-    await controller.receiveShare(await records,self);
+    await controller.askShared(await records,self);
   }).catch(()=>{});
 }
