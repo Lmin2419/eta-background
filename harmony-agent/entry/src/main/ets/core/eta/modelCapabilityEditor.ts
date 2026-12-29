@@ -34,6 +34,7 @@ export function nativeGeminiCapabilities(id:string,mode:NativeGeminiMode,m?:Mode
   }
   if(m?.reasoningOverride===false||m?.reasoningOverride===undefined&&m?.reasoning===false)return {supportedEfforts:[]};
   const resolved=m?.reasoningOverride?m.reasoningCapabilitiesOverride:m?.reasoningCapabilities||documented;
+  if(!resolved?.supportedEfforts.length)return {supportedEfforts:[]};
   return {...resolved,supportedEfforts:configurableGeminiEfforts.filter(e=>resolved?.supportedEfforts.includes(e)),mandatory:true,canDisable:false};
 }
 export function geminiDraft(id:string,mode:NativeGeminiMode,m?:ModelMetadata,reset=false):CapabilityDraft{
