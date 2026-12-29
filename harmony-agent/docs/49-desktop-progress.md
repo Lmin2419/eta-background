@@ -23,3 +23,4 @@
 | app/LocalNetworkPermissionUi.kt | 6 → 0（6 条排除） | 同提交 | Android 的 LocalNetworkPermission.kt 在 API 37 以下返回 NOT_REQUIRED，界面不显示该项。鸿蒙 26 的 HTTP 和 Socket 均使用已声明的 INTERNET 权限，无对应运行时授权。 | 不请求无关权限。电脑连接使用既有配对和 TLS 连接入口，网络错误由原连接页展示。 |
 | app/DeviceCapabilitiesUi.kt | 5 → 0（5 条排除） | 同提交 | 核对五种状态均取自 Android RootAccess，监听对象为 Android Xposed。普通鸿蒙应用无这些服务，手机操作按约定排除。 | 工具页保留依应用可用执行端派生的设备能力，不添加 Root 操作、模拟授权或不可用的增强页。 |
 | app/UserTerminalStore.kt | 2 → 0 | 9c94e6168 | 5 项单测、现有 DSH 插件实跑、读取失败后重试至空日志 22 步及原始非终端看板 48 步通过。 | 仅在已配对电脑明确回传 terminal 或 pty 作业时使用终端日志状态。按会话、作业启动时间和连接代次隔离，不推断命令，不启用安卓本机 Linux 服务。安卓 desktop-jobs-sheet-light 仅队列，未提供相同的日志失败截图。 |
+| app/ConsoleStore.kt | 1 → 0 | 932c43e03 | 6 项单测、窄屏显示已退出并保留空日志 24 步、宽屏重试和重开 22 步通过。 | 仅使用已配对电脑显式终端退出状态。掉线、停止中和普通任务不误判为终端关闭，不创建本机 Shell。 |
