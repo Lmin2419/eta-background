@@ -962,3 +962,28 @@ test('older savings labels and linked roleplay answer revisions survive model, r
   assert.equal(invalid.chats.conversations[0].turns[0].reply,'answer');
   assert.throws(()=>prepareAndroidBackup(JSON.stringify(bad),()=>randomBytes(8).toString('hex')));
 });
+
+test('assistant metadata survives cold read, Android export and a fresh streaming restore on the same reply',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-answer-fields-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const read=(raw:string)=>readAndroidBackup(streamFixture(new TextEncoder().encode(raw),dir).input,'');
+  const h=harness();t.after(()=>h.db.close());
+  const seed=sample(),source={url:'https://example.org/guide',title:'Guide'};
+  const revision={original:'earlier answer',candidates:['earlier answer','answer'],selected:1};
+  const roleplayJson=JSON.stringify({characterId:'r',characterName:'Guide',cardSnapshotJson:'{}'});
+  const plan=await read(JSON.stringify({...seed,conversations:[{...seed.conversations[0],roleplayJson}]}));
+  const turn=plan.chats.conversations[0].turns[0];
+  turn.sources=[source];turn.reviewFailures=2;turn.retryRounds=[1,2];turn.reasoning='checked';turn.reasoningSeconds=7;
+  turn.replyCandidates=revision;turn.savingsModelName='Legacy';turn.savingsDefaultModelId='p:demo';
+  const cold=parseConversationDocument(JSON.stringify(plan.chats));
+  await installAndroidBackup(plan,h.secrets,rows=>swapBackupRows(h.sql,rows));
+  const restored=await read(await writeAndroidBackup(cold,plan.profiles,plan.memory,plan.roles!,h.secrets));
+  assert.ok(!restored.skipped?.length,JSON.stringify(restored.skipped));
+  for(const chats of [cold,restored.chats]){
+    const row=chats.conversations[0].turns[0];
+    assert.deepEqual(row.sources,[source]);assert.deepEqual(row.replyCandidates,revision);
+    assert.equal(row.reviewFailures,2);assert.deepEqual(row.retryRounds,[1,2]);
+    assert.equal(row.reasoning,'checked');assert.equal(row.reasoningSeconds,7);
+    assert.equal(row.savingsModelName,'Legacy');assert.equal(row.savingsDefaultModelId,'p:demo');
+  }
+});
