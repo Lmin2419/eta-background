@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "ask_capture",
+      "value": "问这张图"
+    },
+    {
+      "name": "ask_capture_hint",
+      "value": "问这张图\n可以在设置里关掉"
+    },
+    {
+      "name": "ask_capture_setting",
+      "value": "截屏后显示「问这张图」"
+    },
+    {
+      "name": "ask_capture_detail",
+      "value": "仅在 PANG 前台提示。点提示后选择截屏，不自动读取相册。连续忽略五次后自动停用。"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "ask_capture",
+      "value": "Ask about this screenshot"
+    },
+    {
+      "name": "ask_capture_hint",
+      "value": "Ask about this screenshot\nTurn this off in Settings"
+    },
+    {
+      "name": "ask_capture_setting",
+      "value": "Ask after a screenshot"
+    },
+    {
+      "name": "ask_capture_detail",
+      "value": "Shown while PANG is in the foreground. Tap to choose a screenshot. Photos are never read automatically. Turns off after five ignored prompts in a row."
+    }
+  ]
+}
