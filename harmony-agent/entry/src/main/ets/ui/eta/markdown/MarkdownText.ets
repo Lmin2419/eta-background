@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/markdown/MarkdownContent.kt,
 // MarkdownStyle.kt and SmoothTextReveal.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { conversationSize } from '../../pang/chat/ConversationSize';
 import { common } from '@kit.AbilityKit';
 import { MarkdownText as MarkdownValue, plainText } from '../../../core/eta/markdown/markdownModel';
 import { CitationSource,sourceDisplayHost } from '../../../core/pang/chat/messageSources';
@@ -127,6 +128,9 @@ export struct MarkdownTextView {
       customStyle:true,cancel:()=>this.dismissLink(generation,false)});
     this.linkDialog.open();
   }
+  private bodySize(base:number):string {
+    return this.fontSizeValue===F.Fp17&&!this.code?conversationSize(this.getUIContext(),base):base+'fp';
+  }
   private inspectSource(span:CitationSpan,event:ClickEvent):void{
     const source=currentCitation(span,this.spans,this.sources);
     if(!this.onScreen||!source||this.linkDialog||this.sourceMenu)return;
@@ -166,7 +170,7 @@ export struct MarkdownTextView {
             .accessibilityText(this.sources[span.number-1]?.title||sourceDisplayHost(span.destination||''))
             .onClick((event:ClickEvent)=>this.inspectSource(span,event))
         }else{
-        Span(span.text).fontSize(span.code?(this.muted?F.Fp12:F.Fp13):this.fontSizeValue)
+        Span(span.text).fontSize(span.code?(this.muted?F.Fp12:F.Fp13):this.bodySize(this.fontSizeValue))
           .fontWeight(span.bold||this.bold?FontWeight.Bold:this.isLink(span)?FontWeight.Medium:FontWeight.Normal).fontStyle(span.italic?FontStyle.Italic:FontStyle.Normal)
           .fontFamily(this.code||span.code?EtaFontFamilies.Normal:'sans-serif')
           .fontColor(this.spanColor(span))
@@ -175,7 +179,7 @@ export struct MarkdownTextView {
           .onClick(this.isLink(span)?()=>{this.link(span);}:undefined)
         }
       },(span:CitationSpan)=>span.key)
-    }.fontSize(this.fontSizeValue).lineHeight(this.lineHeightValue).textAlign(this.textAlignment)
+    }.fontSize(this.bodySize(this.fontSizeValue)).lineHeight(this.bodySize(this.lineHeightValue)).textAlign(this.textAlignment)
       .constraintSize({minWidth:this.fillTableCell?'100%':undefined,maxWidth:this.fillTableCell?'100%':undefined})
       .fontColor(this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
       .onTextSelectionChange((start:number,end:number)=>{this.selectionStart=start;this.selectionEnd=end;})

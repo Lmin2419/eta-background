@@ -2,6 +2,7 @@
 // ChatHistoryPaging.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { Revisions,completedWindow,revisionGroups } from '../../../core/pang/data/artifactHistory49';
+import { ChatScrollEdges } from './ChatScrollEdges';
 import { messagePage } from '../../../core/eta/conversationDrawer';
 import { FoundationController, ChatView, emptyShellState } from '../../../core/foundation/controller';
 import { MarkdownBlock } from '../../../core/eta/markdown/markdownModel';
@@ -376,7 +377,12 @@ export struct AgentChatBody {
         if(this.chat.compaction||this.chat.compactionProblem){
           ContextCompactionNotice({conversationId:this.chat.id,phase:this.chat.compaction||'',problem:this.chat.compactionProblem||'',controller:this.controller})
             .onAreaChange(()=>this.contentResized())
-        }else{Row(){}.width('100%').height(S.Dp1)}
+        }else{
+          // Offset the last row from the composer fade. The sentinel itself
+          // carries the inset so follow(), search and return-to-bottom all
+          // use the same item rectangle and the same final position.
+          Row(){}.width('100%').height(S.Dp1+S.Dp24+S.Dp6)
+        }
       }
     }.width('100%').height('100%').contentStartOffset(39).padding({bottom:S.Dp16}).scrollBar(BarState.Off).maintainVisibleContentPosition(true).id('eta-chat-message-list')
       .onAreaChange((_old,area)=>{this.viewportHeight=Number(area.height);this.contentResized();})
@@ -391,6 +397,7 @@ export struct AgentChatBody {
       .onReachEnd(()=>{this.atBottom=true;this.anchored=resolveKeepBottomAnchored(this.anchored,this.dragging&&!this.readingWork,true,!!this.readingWork);})
       .onDidScroll((offset:number)=>{if(offset<S.Dp0)this.atBottom=false;this.paging?.onPostScroll(-offset,this.viewport());})
       .onScrollStop(()=>{this.dragging=false;this.paging?.notifyViewport(this.viewport());this.rememberViewport();})
+    ChatScrollEdges()
     if(!this.anchored&&!this.atBottom){
       Stack({alignContent:Alignment.TopEnd}){
         Button({type:ButtonType.Circle}){

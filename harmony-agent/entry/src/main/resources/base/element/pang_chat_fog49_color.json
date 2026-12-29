@@ -1,0 +1,72 @@
+{
+  "color": [
+    {
+      "name": "pang_chat_fog_0",
+      "value": "#FFFFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_1",
+      "value": "#FCFFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_2",
+      "value": "#F4FFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_3",
+      "value": "#E7FFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_4",
+      "value": "#D7FFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_5",
+      "value": "#C4FFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_6",
+      "value": "#AEFFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_7",
+      "value": "#97FFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_8",
+      "value": "#80FFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_9",
+      "value": "#68FFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_10",
+      "value": "#51FFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_11",
+      "value": "#3BFFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_12",
+      "value": "#28FFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_13",
+      "value": "#18FFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_14",
+      "value": "#0BFFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_15",
+      "value": "#03FFFFFF"
+    },
+    {
+      "name": "pang_chat_fog_16",
+      "value": "#00FFFFFF"
+    }
+  ]
+}

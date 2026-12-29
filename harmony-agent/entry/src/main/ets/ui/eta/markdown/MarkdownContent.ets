@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/markdown/MarkdownContent.kt,
 // MarkdownStyle.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { conversationLength, conversationSize } from '../../pang/chat/ConversationSize';
 import { MarkdownBlock, MarkdownText, MarkdownCode, MarkdownQuote, MarkdownAlert, MarkdownList, MarkdownListItem, MarkdownTable, MarkdownTableCell, plainText } from '../../../core/eta/markdown/markdownModel';
 import { MarkdownTone, markdownBlockGap, markdownCompactGap, listMarkerVisible } from '../../../core/eta/markdown/markdownStylePolicy';
 import { SmoothTextRevealCoordinator, revealAnimating } from '../../../core/eta/markdown/smoothTextReveal';
@@ -75,7 +76,7 @@ struct MarkdownListView {
   private markerWidth():number {
     if(!this.list.ordered)return S.Dp14;
     const context=this.getUIContext();
-    const digit=this.tone==='Answer'?context.px2vp(context.fp2px(F.Fp17))*0.62:M.ListMarkerDigitWidth;
+    const digit=this.tone==='Answer'?conversationLength(context,F.Fp17)*0.62:M.ListMarkerDigitWidth;
     return String(this.list.items[this.list.items.length-1]?.number??1).length*digit+S.Dp8;
   }
   private listGap():number {return this.tone==='Answer'?5:this.list.loose?S.Dp8:S.Dp2;}
@@ -98,7 +99,7 @@ struct MarkdownListItemView {
   private markerShown():boolean {return listMarkerVisible(revealAnimating(this.reveal),this.slot.value.markerRevealKey,new Set(this.startedKeys));}
   build(){Row(){
     if(this.slot.value.checked!==null){Image(this.slot.value.checked?$r('app.media.ic_rounded_check_box'):$r('app.media.ic_rounded_check_box_outline_blank')).width(S.Dp18).height(S.Dp18).fillColor(this.slot.value.checked?$r('app.color.miuix_primary'):$r('app.color.eta_markdown_marker')).margin({right:S.Dp8}).opacity(this.markerShown()?1:0)}
-    else {Text(this.marker()).fontSize(this.tone==='Answer'?F.Fp17:F.Fp14).lineHeight(this.tone==='Answer'?M.ANSWER_LINE_HEIGHT_SP:M.THINKING_LINE_HEIGHT_SP).fontColor($r('app.color.eta_markdown_marker')).textAlign(TextAlign.End).constraintSize({minWidth:this.markerWidth}).margin({right:S.Dp8}).opacity(this.markerShown()?1:0)}
+    else {Text(this.marker()).fontSize(this.tone==='Answer'?conversationSize(this.getUIContext(),F.Fp17):F.Fp14).lineHeight(this.tone==='Answer'?conversationSize(this.getUIContext(),M.ANSWER_LINE_HEIGHT_SP):M.THINKING_LINE_HEIGHT_SP).fontColor($r('app.color.eta_markdown_marker')).textAlign(TextAlign.End).constraintSize({minWidth:this.markerWidth}).margin({right:S.Dp8}).opacity(this.markerShown()?1:0)}
     MarkdownBlocks({blocks:this.slot.value.blocks,tone:this.tone,muted:this.muted,compact:this.compact,depth:this.depth+1,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.reveal}).layoutWeight(1)
   }.width('100%').alignItems(VerticalAlign.Top)}
 }

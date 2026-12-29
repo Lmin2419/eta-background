@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt, AgentChatFileAttachments.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { realtime } from '../../../core/speech/realtimeAsr';
+import { conversationLength, conversationSize } from '../../pang/chat/ConversationSize';
 import { KeyCode } from '@kit.InputKit';
 import { ChatCommand,chatCommands,commandDraft,commandQuery,matchingCommands } from '../../../core/pang/chat/chatCommand';
 import { ChatCommandPanel } from '../../pang/chat/ChatCommandPanel';
@@ -331,7 +332,7 @@ export struct AgentChatInputBar {
   }
   private textInset():number {
     const ui=this.getUIContext();
-    return Math.max(0,(S.Dp48-ui.px2vp(ui.fp2px(PangTypography.BodyLineHeight)))/2);
+    return Math.max(0,(S.Dp48-conversationLength(ui,PangTypography.BodyLineHeight))/2);
   }
   @Builder private attachmentAction(){
     if(this.state.chat.messageEdit) {
@@ -428,8 +429,9 @@ export struct AgentChatInputBar {
             if(this.showingCommands&&this.commands.length&&!this.commandComposing){this.chooseCommand(this.commands[this.currentCommand]);return;}
             if(key===EnterKeyType.Send&&this.home()&&!this.state.busy&&this.canSend())this.send();
           })
-          .id('eta-composer').layoutWeight(1).fontSize(this.home()?F.Body1:PangTypography.Body)
-          .lineHeight(this.home()?C.InputLineHeight:PangTypography.BodyLineHeight+'fp').fontColor($r('app.color.miuix_on_surface'))
+          .id('eta-composer').layoutWeight(1).fontSize(this.home()?F.Body1:conversationSize(this.getUIContext(),PangTypography.Body))
+          .lineHeight(this.home()?C.InputLineHeight:conversationSize(this.getUIContext(),PangTypography.BodyLineHeight)).fontColor($r('app.color.miuix_on_surface'))
+          .placeholderFont({size:this.home()?F.Body1:conversationSize(this.getUIContext(),PangTypography.Body)})
           .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
           .minLines(1).maxLines(C.InputMaxLines).constraintSize({minHeight:S.Dp48})
           .padding({left:this.home()?S.Dp14:S.Dp4,right:this.home()?S.Dp14:S.Dp4,top:this.home()?S.Dp12:this.textInset(),bottom:this.home()?S.Dp12:this.textInset()}).backgroundColor($r('app.color.eta_transparent'))

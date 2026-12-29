@@ -349,7 +349,7 @@ export struct AgentWorkProcess {
         Span(this.seconds>=60?$r('app.string.eta_turn_duration_min_sec',Math.floor(this.seconds/60),this.seconds%60):
           $r('app.string.eta_turn_duration_sec',this.seconds))
       }
-    }.fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary')).flexShrink(1)
+    }.fontSize(F.Footnote1).letterSpacing(this.foldedTurn!==undefined?-0.25:0).fontColor($r('app.color.pang_text_tertiary')).flexShrink(1)
       .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
   }
   build(){Column(){

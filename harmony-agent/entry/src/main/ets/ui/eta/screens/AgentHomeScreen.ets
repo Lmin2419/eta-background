@@ -150,7 +150,7 @@ export struct AgentHomeScreen {
           if(!this.state.ready){AgentConversationLoading({failed:this.state.initialLoadFailed,onRetry:()=>{void this.controller?.initialize();}})}
           else if(this.state.chat.rows.length===0&&!this.state.chat.active){Column(){}.width('100%').height('100%')}
           else {AgentChatBody({chat:this.state.chat,controller:this.controller,mutationPending:!!(this.state.mutation||this.state.paneMutation),failedRetryAllowed:this.failedRetryAllowed(),showTurnStats:this.state.appearance.showTurnStats})
-            .height(this.selectionHeight>0?this.selectionHeight:'100%').constraintSize({maxHeight:'100%'})}
+            .height(this.selectionHeight>0?this.selectionHeight:'100%').constraintSize({maxHeight:'100%',maxWidth:640})}
           if(this.notice){this.noticeCapsule()}
         }.width('100%').layoutWeight(1)
           .onAreaChange((_old,area)=>{this.selectionHeight=this.selectionViewport.measure(Number(area.width),Number(area.height));})
