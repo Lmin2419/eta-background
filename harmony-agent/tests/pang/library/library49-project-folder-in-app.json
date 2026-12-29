@@ -2,6 +2,7 @@
   {"waitFor":{"id":"pang-hub-tab-projects"},"timeout":20},
   {"tap":{"id":"pang-hub-tab-projects"},"settle":1.4},
   {"waitFor":{"id":"project-hub-create"},"timeout":20},
+  {"expect":{"id":"project-hub-hint","text":"把相关的对话放进一个项目，它们共用项目说明和文件夹。"},"only":"preview"},
   {"tap":{"id":"project-hub-create"},"settle":1.4},
   {"waitFor":{"id":"project-hub-name"},"timeout":20},
   {"expect":{"id":"project-hub-save","enabled":false}},
@@ -26,6 +27,7 @@
   {"scrollTo":{"id":"project-hub-save"},"only":"device"},
   {"tap":{"id":"project-hub-save"},"settle":1},
   {"waitFor":{"a11y":"project49 的更多操作"},"timeout":20},
+  {"waitFor":{"text":"0 条对话 · /Projects/Garden"},"timeout":15,"only":"preview"},
   {"screenshot":"ProjectCreated"},
   {"restart":true,"only":"device"},
   {"waitFor":{"id":"pang-hub-tab-projects"},"timeout":20,"only":"device"},
@@ -59,6 +61,7 @@
   {"tap":{"id":"project-hub-edit"},"settle":1.4},
   {"waitFor":{"id":"project-hub-name","text":"project49"},"timeout":20},
   {"expectMissing":{"id":"project-directory-picker"}},
+  {"expectMissing":{"text":"0 条对话 · /Projects/Garden"}},
   {"screenshot":"FolderUnlinked"},
   {"scrollTo":{"id":"project-hub-cancel"},"only":"device"},
   {"tap":{"id":"project-hub-cancel"},"settle":1}

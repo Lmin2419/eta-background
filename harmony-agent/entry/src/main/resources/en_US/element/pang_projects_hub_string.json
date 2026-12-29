@@ -5,6 +5,10 @@
       "value": "No projects yet"
     },
     {
+      "name": "projects_empty_hint",
+      "value": "Put related chats in one project so they share its instructions and folder."
+    },
+    {
       "name": "projects_show_all",
       "value": "Show all %1$d"
     },

@@ -235,3 +235,18 @@ test('project reorder preserves a previously durable empty import and selected I
  assert.deepEqual(durable.conversations,doc.conversations);assert.equal(durable.selectedId,'retained-empty');
  assert.deepEqual(durable.projects,[doc.projects![1],doc.projects![0]]);
 });
+test('project header follows the saved directory, preserves count and does not expose guide text',async()=>{
+ const f=await fixture(),garden='file://docs/Projects/Garden';
+ const project=await f.repo.createLocalProject('Garden','private',garden);
+ const chat=await f.chat('question');
+ await f.repo.moveLocalConversation(chat,project);
+ const saved=new ConversationRepository(f.storage,()=> 'restart');
+ saved.useEtaEmptyConversationPolicy();await saved.load();
+ const card=projectHubCards(saved.snapshot())[0];
+ assert.equal(card.directory,garden);assert.equal(card.count,1);
+ assert.equal(card.rows[0].updatedAt,saved.get(chat)?.updatedAt);
+ assert.equal(JSON.stringify(card).includes('private'),false);
+ await saved.renameLocalProject(project,'Garden','private','');
+ const unlinked=projectHubCards(saved.snapshot())[0];
+ assert.equal(unlinked.directory,undefined);assert.equal(unlinked.count,1);
+});
