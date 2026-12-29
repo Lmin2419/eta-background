@@ -20,12 +20,18 @@ export function characterMonogramColor(name:string,dark:boolean):string{
 }
 export function characterMonogram(name:string):string{const initial=Array.from(name.trim())[0];return initial?initial.toUpperCase():'?';}
 export function characterMonogramFont(cardWidth:number,fontScale:number):number{return Math.max(12,cardWidth*0.86*0.42/Math.max(1,fontScale));}
+// CharacterPortraitCard.kt shows the first two. Search still matches every tag.
+export function characterTags(record:LocalRole):string[]{
+ if(!record.cardJson)return [];
+ try{
+   const raw=object(JSON.parse(record.cardJson)),data=object(raw?.data)||raw;
+   return array(data?.tags).filter((tag):tag is string=>typeof tag==='string').map(tag=>tag.trim()).filter(Boolean);
+ }catch{return [];}
+}
 export function filteredLocalCharacters(roles:LocalRole[],query:string):LocalRole[]{
  const q=query.trim().toLowerCase(),matching=roles.filter(r=>{
    if(!q||r.name.toLowerCase().includes(q))return true;
-   if(!r.cardJson)return false;
-   const raw=object(JSON.parse(r.cardJson)),data=object(raw?.data)||raw;
-   return array(data?.tags).some(tag=>typeof tag==='string'&&tag.toLowerCase().includes(q));
+   return characterTags(r).some(tag=>tag.toLowerCase().includes(q));
  });
  // Android favorites-first. Local v1 records do not contain update times,
  // so preserve stored relative order within each section (never fabricate recency).

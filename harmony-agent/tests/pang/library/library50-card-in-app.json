@@ -227,7 +227,7 @@
       "only": "device"
     },
     {
-      "type": "etax://character/v1#eyJzcGVjIjoiY2hhcmFfY2FyZF92MyIsInNwZWNfdmVyc2lvbiI6IjMuMCIsImRhdGEiOnsibmFtZSI6Ik5vdmEiLCJkZXNjcmlwdGlvbiI6IllvdXIgZ3VpZGUgdGhyb3VnaCB0aGUgbmlnaHQgc2t5LiIsImZpcnN0X21lcyI6IldlbGNvbWUgYWJvYXJkLiJ9fQ",
+      "type": "etax://character/v1#eyJzcGVjIjoiY2hhcmFfY2FyZF92MyIsInNwZWNfdmVyc2lvbiI6IjMuMCIsImRhdGEiOnsibmFtZSI6Ik5vdmEiLCJkZXNjcmlwdGlvbiI6IllvdXIgZ3VpZGUgdGhyb3VnaCB0aGUgbmlnaHQgc2t5LiIsImZpcnN0X21lcyI6IldlbGNvbWUgYWJvYXJkLiIsInRhZ3MiOlsiQXN0cm9ub215Il19fQ",
       "delay": 0.05,
       "only": "device"
     },
@@ -299,6 +299,12 @@
     {
       "waitFor": {
         "text": "Nova"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "Astronomy"
       },
       "timeout": 20
     },
@@ -387,6 +393,12 @@
     {
       "waitFor": {
         "text": "Nova"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "Astronomy"
       },
       "timeout": 20
     },

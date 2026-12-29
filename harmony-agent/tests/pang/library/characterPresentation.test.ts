@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {characterColumns,characterJavaNameHash,characterMonogram,characterMonogramColor,characterMonogramFont,characterTileRows,filteredLocalCharacters} from '../../../entry/src/main/ets/core/pang/library/characterPresentation';
+import {characterTags,characterColumns,characterJavaNameHash,characterMonogram,characterMonogramColor,characterMonogramFont,characterTileRows,filteredLocalCharacters} from '../../../entry/src/main/ets/core/pang/library/characterPresentation';
 import {PangLocalRoleRepository} from '../../../entry/src/main/ets/core/role/localRoleLibrary';
 const roles=['常安','青川','风禾','南山','林舟'].map((name,i)=>({id:`role${i}`,name,description:'synthetic local only'}));
 test('fixed Android portrait hash palette and dark shade; Unicode monogram preserves literal name',()=>{
@@ -40,4 +40,12 @@ test('copy display name uses exact pinned Android formatting when the native for
  assert.equal(characterDuplicateCopyName(name,'ja','unsupported mock'),null);
  assert.equal(characterDuplicateCopyName(name,'en-US',''),name+' Copy');
  assert.equal(characterDuplicateCopyName(name,'zh-TW',''),name+' 副本');
+});
+
+test('Card captions use the first two labels while search can still find the third. Missing metadata is safe',()=>{
+ const role={...roles[0],cardJson:JSON.stringify({data:{tags:['alpha','beta','gamma']}})};
+ assert.deepEqual(characterTags(role).slice(0,2),['alpha','beta']);
+ assert.equal(filteredLocalCharacters([role],'gamma')[0],role);
+ assert.deepEqual(characterTags({...role,cardJson:'{'}),[]);
+ assert.deepEqual(characterTags({...role,cardJson:'{"data":{"tags":[null,4]}}'}),[]);
 });
