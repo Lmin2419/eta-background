@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "character_draft_default_name",
+      "value": "新角色"
+    },
+    {
+      "name": "character_error_change_avatar",
+      "value": "頭像更換失敗，請換一張圖片重試"
+    },
+    {
+      "name": "character_error_delete",
+      "value": "角色刪除失敗，請重試"
+    },
+    {
+      "name": "character_error_invalid_worldbook",
+      "value": "世界書設定無效，請檢查掃描深度、預算與條目位置"
+    },
+    {
+      "name": "character_error_load_detail",
+      "value": "角色讀取失敗，請返回角色庫重試"
+    },
+    {
+      "name": "character_error_load_editor",
+      "value": "角色讀取失敗，請重試"
+    },
+    {
+      "name": "character_error_name_required",
+      "value": "請填寫角色名稱"
+    },
+    {
+      "name": "character_error_save",
+      "value": "角色儲存失敗，請重試"
+    }
+  ]
+}

@@ -17,4 +17,6 @@
 | CharacterLibraryScreen.kt | 4 → 0 | 20a4f201e | library49-character-default-in-app、library49-grid-light、library49-grid-dark、library49-character-import-in-app | 首次安装写入安卓原版小满，主动删除后可从空库恢复，按名或标签查找并从卡片、菜单导入。8 项测试通过，原生预览含添加、同名导入、清空搜索、恢复和开聊。以安卓 role-grid 的五个同名角色核对亮、暗及真实 200% 字号，108 项测量均在 2dp 内，修复过大字号仍取四列的问题。逐像素复核常安字标的边界，200% 字号四个边界差值均不超过 0.5dp。导入上一版云检 52501596580 通过。 |
 | CharacterSharePreference.kt | 1 → 0 | fcf9c2d21 | library49-character-share-in-app、character-in-app-preview | 分享链接和角色文件，超过链接预算仍可导出 V3 JSON 或原卡 PNG，失败可重试。十二项测试、分享预览和 82 步原有管理流程通过。修复宽屏初次显示先排两列再跳成四列。系统分享与文档保存待真机。角色库云检 52504681872 通过。 |
 | CharacterQrPreference.kt | 7 → 0 | 036e9cdee | library49-character-share-in-app | 生成 M 级二维码，超限保留链接和文件。Linux 原生预览分享后从图中独立用 ZXing 回读，786 字符与链接一致，反解为 V3 Nova。系统保存和分享选择器待真机。 |
-| CharacterDetailScreen.kt | 3 → 0 | 本行所在提交 | library49-character-share-in-app、library48-character-notes-in-app | 制作信息、版本、标签和兼容详情，折叠或展开脚本提示，按所选角色确认删除。分享至详情 44 步预览和原有备注场景通过。 |
+| CharacterDetailScreen.kt | 3 → 0 | 45f9e3351 | library49-character-share-in-app、library48-character-notes-in-app | 制作信息、版本、标签和兼容详情，折叠或展开脚本提示，按所选角色确认删除。分享至详情 44 步预览和原有备注场景通过。 |
+| CharacterLibraryStore.kt | 8 → 0 | 本行所在提交 | library49-character-editor-in-app、character-in-app-preview | 新建角色、复制与删除等写入操作接入本地化反馈，失败不丢编辑内容。预览确认空名不能保存、原有角色可重开，已验证高级字段、复制与删除。 |
+| CharacterDetailScreen.kt 反馈 | 删除确认 | c439680f0 | 40-pang-local-role-library、character-original-layout-preview | 云检 52509207151 发现新版说明丢失原确认句，现同时说明删除的是哪一位角色、对应图片与剧情记忆会删除、已有会话会保留。未改用例。分享云检 52507097299、二维码云检 52508142552 已通过。 |
