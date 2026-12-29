@@ -1,6 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/home/AgentHomeScreen.kt,
 // ui/components/AgentChatBody.kt (EmptyChatState/SuggestionCard) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { HomeEmptyWorkbench } from '../../pang/chat/HomeEmptyState';
+import { workbenchVisible } from '../../../core/pang/chat/homeEmptyState';
 import { ChatFindControls } from '../../pang/chat/ChatFind';
 import { HomeCompletion, completionTitle, showCompletion } from '../../../core/pang/shell/homeCompletion';
 import { HomeRun, runningAtHome } from '../../../core/pang/shell/homeRunning';
@@ -112,15 +114,23 @@ export struct AgentHomeScreen {
   @Builder private empty() {
     if(!this.keyboardVisible&&this.state.chat.projectId&&this.state.chat.projectName&&!this.state.chat.characterName){
       ProjectEmptyChatState({controller:this.controller,projectId:this.state.chat.projectId,projectName:this.state.chat.projectName})
+    }else if (!this.keyboardVisible&&this.state.chat.characterName) {
+      Column(){
+        if(this.state.chat.portrait){
+          Image(this.state.chat.portrait).width(64).height(64).objectFit(ImageFit.Cover).borderRadius(32)
+            .accessibilityText(this.state.chat.characterName).id('pang-role-chat-avatar')
+        }else{
+          Text(Array.from(this.state.chat.characterName)[0]).fontSize(T.Headline).width(64).height(64).borderRadius(32)
+            .textAlign(TextAlign.Center).fontColor($r('app.color.pang_on_accent_soft')).backgroundColor($r('app.color.pang_accent_soft'))
+        }
+        Text(this.state.chat.characterName).fontSize(T.Display).lineHeight(T.DisplayLineHeight+'fp').padding({top:16})
+          .textAlign(TextAlign.Center).fontColor($r('app.color.pang_text_primary')).id('pang-home-greeting-title')
+        Text($r('app.string.chat_character_story_start')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
+      }.width('100%').padding({left:16,right:16,bottom:14}).id('pang-home-greeting')
     }else if (!this.keyboardVisible) {
       Column({space:S.Dp12}) {
-        if(this.state.chat.portrait){
-          Image(this.state.chat.portrait).width(88).height(88).objectFit(ImageFit.Cover).borderRadius(44)
-            .accessibilityText(this.state.chat.characterName||'').id('pang-role-chat-avatar')
-        }else{
         Stack(){Image($r('app.media.pang_paw')).width(42).height(42).objectFit(ImageFit.Contain).id('pang-home-paw')}.width(S.Dp52).height(S.Dp52)
-        }
-        Text(this.state.chat.characterName||this.greeting()).padding({top:S.Dp2}).fontSize(T.Greeting).lineHeight(T.GreetingLineHeight).fontFamily(EtaFontFamilies.BrandRegular)
+        Text(this.greeting()).padding({top:S.Dp2}).fontSize(T.Greeting).lineHeight(T.GreetingLineHeight).fontFamily(EtaFontFamilies.BrandRegular)
           .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).width('100%').id('pang-home-greeting-title')
       }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp14}).id('pang-home-greeting')
     }
@@ -155,6 +165,9 @@ export struct AgentHomeScreen {
         Column(){
           if(this.notice){this.noticeCapsule()}
           else{this.running(runningAtHome(this.controller,this.state,this.keyboardVisible))}
+          if(workbenchVisible(this.state)){
+            HomeEmptyWorkbench({controller:this.controller,state:this.state}).layoutWeight(1)
+          }
         }.layoutWeight(1).width('100%')
       }
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas')).id('pang-home-layout')

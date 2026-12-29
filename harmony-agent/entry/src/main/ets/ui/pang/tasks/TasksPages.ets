@@ -3,6 +3,7 @@
 import { preferences } from '@kit.ArkData';
 import { ScheduledPages } from './ScheduledPages';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
+import { StoragePage } from './StoragePage';
 import { TasksScreen } from './TasksScreen';
 import { LocalTaskRow,localTasksFor,openLocalTask } from '../../../core/tasks/localTaskView';
 import { PangShapes as R,PangSpacing as G,PangTypography as T } from '../../../core/eta/pangTokens';
@@ -22,7 +23,7 @@ export struct TasksPages {
   private startWidth:number=0;
   private layout:preferences.Preferences|undefined;
   aboutToAppear():void{
-    if(this.name==='ScheduledTaskEditor')return;
+    if(this.name==='ScheduledTaskEditor'||this.name==='EvidenceStorage')return;
     // Seed the first layout from the window breakpoints. The measured pane
     // then follows window resizing, including a split screen or folded device.
     const ui=this.getUIContext();
@@ -105,6 +106,13 @@ export struct TasksPages {
       .backgroundColor($r('app.color.pang_grouped_canvas')).border({width:{right:0.5},color:$r('app.color.pang_outline_strong')})
   }
   build(){
+    if(this.name==='EvidenceStorage'){
+      StoragePage({controller:this.controller})
+    }else{
+      this.workspace()
+    }
+  }
+  @Builder private workspace(){
     Row(){
       // On the hub route AgentAppShell already owns the rail. Nested scheduled
       // pages own theirs because the shell hides its hub while a page is open.
@@ -118,7 +126,7 @@ export struct TasksPages {
       }
       if(this.sizes().listVp>0){this.pane()}
       Column(){
-        if(this.name==='Tasks'){TasksScreen({shell:this.state,view:localTasksFor(this.controller,this.state),controller:this.controller,blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',onBack:()=>{this.controller?.back();}})}
+        if(this.name==='Tasks'){TasksScreen({savedTarget:this.argument.startsWith('saved:')?this.argument.slice(6):'',shell:this.state,view:localTasksFor(this.controller,this.state),controller:this.controller,blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',onBack:()=>{this.controller?.back();}})}
         else{ScheduledPages({name:this.name,argument:this.argument,controller:this.controller})}
       }.layoutWeight(1).height('100%').clip(true).id('tasks-workspace-detail')
     }.id('pang-tasks-screen').width('100%').height('100%').backgroundColor($r('app.color.pang_grouped_canvas'))

@@ -1,9 +1,12 @@
 // Ported from agent/scheduler/{ScheduledTaskScheduleCalculator,ScheduledTaskChains}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-export type Trigger='once'|'daily'|'weekdays'|'weekly'|'interval'|'cron';
-export const triggers:Trigger[]=['once','daily','weekdays','weekly','interval','cron'];
+export type Trigger='once'|'daily'|'weekdays'|'weekly'|'interval'|'cron'|'wifi';
+export const triggers:Trigger[]=['once','daily','weekdays','weekly','interval','cron','wifi'];
 export interface Schedule {
   kind:Trigger;
+  ssid?:string;
+  cooldown?:number;
+  charging?:boolean;
   once:number;
   hour:number;
   minute:number;
@@ -72,6 +75,11 @@ function integer(n:number,min:number,max:number):boolean{return Number.isInteger
 /** Uses the device calendar so a daily task keeps its wall time at DST boundaries. */
 export function nextRun(s:Schedule,after:number):number|null{
   if(!triggers.includes(s.kind)||!integer(s.start,0,1439)||!integer(s.end,0,1439)||!integer(s.window,5,1440))throw Error('请检查免打扰时间和补跑窗口（5 至 1440 分钟）');
+  if(s.kind==='wifi'){
+    if(!s.ssid?.trim())throw Error('请填写 Wi-Fi 名称');
+    if(!integer(s.cooldown??30,0,1440))throw Error('请选择事件间隔');
+    return null;
+  }
   if(s.kind==='once')return Number.isFinite(s.once)&&s.once>after?s.once:null;
   if(s.kind==='interval'){
     if(!integer(s.interval,5,10080))throw Error('间隔须为 5 至 10080 分钟');

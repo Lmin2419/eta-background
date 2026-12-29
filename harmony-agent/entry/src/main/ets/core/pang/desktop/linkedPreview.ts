@@ -97,14 +97,14 @@ class LinkedPreview extends DesktopClient {
     this.listSchedules();
     return '';
   }
-  override async scheduleAction(item:DeskSchedule,action:string):Promise<void>{
+  override async scheduleAction(item:DeskSchedule,action:string):Promise<boolean>{
     const task=this.tasks.get(item.id);
-    if(!this.view.online||!task||task.updatedAt!==item.updatedAt)return;
+    if(!this.view.online||!task||task.updatedAt!==item.updatedAt)return false;
     if(action==='delete'){
       this.tasks.delete(item.id);this.reports.delete(item.id);
     }else if(action==='run'){
       const sessionId=item.sessionId||await this.create();
-      if(!sessionId)return;
+      if(!sessionId)return false;
       const deliveredAt=new Date().toISOString(),thread=this.threads.get(sessionId)||[];
       this.threads.set(sessionId,[...thread,itemMessage(thread.length+1,'user',item.prompt)]);
       this.view.rows=this.view.rows.map(row=>row.id===sessionId?{...row,title:row.title||item.title,blank:false}:row);
@@ -113,8 +113,9 @@ class LinkedPreview extends DesktopClient {
       this.tasks.set(item.id,{...task,lastDelivery:record});
     }else if(action==='pause'||action==='resume'){
       this.tasks.set(item.id,{...task,status:action==='pause'?'paused':'active',updatedAt:String(++this.sequence)});
-    }
+    }else return false;
     this.listSchedules();
+    return true;
   }
   override async historyPage(id:string):Promise<DeskHistory|null>{
     if(!this.view.online||!this.tasks.has(id))return null;

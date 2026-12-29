@@ -1,5 +1,6 @@
 // Ported local in-progress/completed task sections from app/src/main/kotlin/io/github/mangi/eta/ui/screens/tasks/TasksScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11). Existing local active-chat controls preserved.
+import { LengthMetrics } from '@kit.ArkUI';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import {
   LocalTaskPhase, LocalTaskRow, LocalTaskView, openLocalTask, stopSelectedLocalTask, unavailableLocalTaskView,
@@ -8,7 +9,9 @@ import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/t
 import { renderKey } from '../../../core/eta/renderKey';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaCard } from '../../eta/components/EtaCard';
-import { EtaTextButton } from '../../eta/components/EtaControls';
+import { DesktopReferenceRow } from '../../../core/pang/desktop/desktopReference';
+import { DesktopConfirmDialog } from '../desktop/DesktopConfirmDialog';
+import { SavedTaskList } from './SavedTaskList';
 import { CompletedTaskList } from './CompletedTaskList';
 import { CompletedLocalChatRecord } from '../../../core/pang/tasks/completedChatRecords';
 import { completedTasksFor, openCompletedLocalTask } from '../../../core/pang/tasks/taskHistoryView';
@@ -31,26 +34,29 @@ struct PangLocalTaskCard {
   onStop: () => void = () => {};
 
   @Builder private content() {
-    Column({ space: S.Dp8 }) {
-      Text(this.row.title === '' ? $r('app.string.pang_tasks_untitled') : this.row.title)
-        .fontSize(F.Headline1).fontColor($r('app.color.miuix_on_surface')).width('100%')
-      Row({ space: S.Dp8 }) {
-        Row(){}.width(S.Dp8).height(S.Dp8).borderRadius(S.Dp8/2).backgroundColor($r('app.color.miuix_primary'))
-        Text(localPhaseLabel(this.row.phase)).fontSize(F.Body2)
-          .fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
-      }.width('100%').alignItems(VerticalAlign.Center)
-      if (this.row.current) {
-        Text($r('app.string.pang_tasks_current')).fontSize(F.Footnote1)
-          .fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
-      }
-      EtaTextButton({ text: $r('app.string.pang_tasks_open'), primary: true,
-        isEnabled: !this.busy, onAction: this.onOpen }).width('100%')
-      if (this.row.current) {
-        // No automatic switch-and-stop; the existing current-conversation Stop intent
-        // will be rechecked against this run identity by the parent component.
-        EtaTextButton({ text: $r('app.string.pang_tasks_stop'), isEnabled: this.row.phase !== 'stopping',
-          onAction: this.onStop }).width('100%')
-      }
+    Column({ space: S.Dp12 }) {
+      Column({space:S.Dp4}){
+        Text(this.row.title || $r('app.string.pang_tasks_untitled'))
+          .fontSize(F.Headline1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
+        Row({space:S.Dp8}){
+          Text(localPhaseLabel(this.row.phase)).fontSize(F.Body2)
+            .fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          if(!this.row.current){
+            Text($r('app.string.eta_accessibility_background_running')).fontSize(F.Footnote1)
+              .fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
+          }
+        }.width('100%')
+      }.width('100%')
+      Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(S.Dp8),cross:LengthMetrics.vp(S.Dp4)}}){
+        Button($r('app.string.pang_tasks_open')).constraintSize({minHeight:S.Dp34}).fontSize(F.Footnote1)
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+          .enabled(!this.busy).onClick(this.onOpen)
+        Button(this.row.current?$r('app.string.pang_tasks_stop'):$r('app.string.overlay_stop_task'))
+          .constraintSize({minHeight:S.Dp34}).fontSize(F.Footnote1)
+          .backgroundColor(Color.Transparent).fontColor($r('app.color.pang_danger'))
+          .enabled(this.row.phase!=='stopping'&&(this.row.current||!this.busy)).onClick(this.onStop)
+      }.width('100%')
     }.width('100%')
   }
 
@@ -68,7 +74,12 @@ export struct TasksScreen {
   controller: FoundationController | undefined = undefined;
   onBack: () => void = () => {};
   @State private notice: ResourceStr = '';
-  @State private tab: 'running'|'completed' = 'running';
+  savedTarget:string='';
+  @State private remote:DesktopReferenceRow[]=[];
+  @State private createRequest:number=0;
+  private unsubscribe?:()=>void;
+  @State private tab: 'running'|'completed'|'saved' = 'running';
+  private confirmation?:CustomDialogController;
   // A disappearing Stop button must not put a different command under a finger.
   // The schedule action in the toolbar remains available throughout.
   @State private sawActivity: boolean = false;
@@ -77,8 +88,16 @@ export struct TasksScreen {
     if (this.view.availability === 'active') this.sawActivity = true;
   }
 
-  aboutToAppear(): void { this.generation++; this.notice = ''; this.sawActivity = this.view.availability === 'active'; }
-  aboutToDisappear(): void { this.generation++; }
+  aboutToAppear(): void {
+    if(this.savedTarget)this.tab='saved';
+    this.generation++;this.notice='';this.sawActivity=this.view.availability==='active';
+    const desktop=this.controller?.ports.desktop;
+    if(desktop)this.unsubscribe=desktop.observe(()=>{
+      const state=desktop.snapshot();
+      this.remote=state.online?state.rows.filter(row=>row.busy&&!row.subagent&&!row.archived):[];
+    });
+  }
+  aboutToDisappear(): void { this.generation++;this.confirmation?.close();this.unsubscribe?.(); }
 
   private async open(row: LocalTaskRow): Promise<void> {
     const controller = this.controller;
@@ -99,6 +118,20 @@ export struct TasksScreen {
     }
   }
 
+  private confirmStop(row:LocalTaskRow):void{
+    const token=this.generation;
+    this.confirmation=new CustomDialogController({
+      builder:DesktopConfirmDialog({prefix:'task-stop',title:$r('app.string.overlay_stop_task'),summary:$r('app.string.eta_task_stop_confirm'),
+        action:$r('app.string.overlay_stop_task'),confirm:()=>{
+          if(token!==this.generation)return;
+          const runtime=this.controller?.runtime,run=runtime?.activity(row.conversationId);
+          if(!run?.active||run.id!==row.runId||run.conversationId!==row.conversationId)this.notice=$r('app.string.pang_tasks_changed');
+          else runtime?.stop(row.conversationId);
+        }}),
+      customStyle:true,autoCancel:true
+    });
+    this.confirmation.open();
+  }
   private formatTime(time:number):string {
     const date=new Date(time);
     try{return new Intl.DateTimeFormat(i18n.System.getSystemLocaleInstance().toString(),{hour:'numeric',minute:'2-digit',hour12:!i18n.System.is24HourClock()}).format(date);}
@@ -110,67 +143,102 @@ export struct TasksScreen {
       if(generation===this.generation)this.notice=$r('app.string.pang_tasks_changed');
     }
   }
-  @Builder private tabButton(value:'running'|'completed',label:Resource){
+  @Builder private tabButton(value:'running'|'completed'|'saved',label:Resource){
     Button({type:ButtonType.Normal}){
       Text(label).fontSize(F.Body2).fontColor(this.tab===value?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
         .fontWeight(this.tab===value?FontWeight.Medium:FontWeight.Normal).textAlign(TextAlign.Center)
-    }.id('pang-tasks-tab-'+value).layoutWeight(1).constraintSize({minHeight:S.Dp48})
+    }.id('pang-tasks-tab-'+value).layoutWeight(1).constraintSize({minHeight:S.Dp38})
       .backgroundColor(this.tab===value?$r('app.color.pang_surface_raised'):Color.Transparent).borderRadius(S.Dp24)
       .accessibilitySelected(this.tab===value).accessibilityText(label).onClick(()=>{this.tab=value;this.notice='';this.sawActivity=this.view.availability==='active';})
   }
+  @Builder private startSaved(){
+    if(this.controller?.ports.savedTasks){
+      Button($r('app.string.eta_tasks_start_saved')).id('tasks-open-saved').constraintSize({minHeight:S.Dp48})
+        .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button'))
+        .onClick(()=>{this.tab='saved';this.notice='';})
+    }
+  }
   @Builder private runningContent() {
     Column({ space: S.Dp12 }) {
-      Text($r('app.string.pang_tasks_scope')).fontSize(F.Body2)
-        .fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
       if (this.view.availability === 'unavailable') {
         Text($r('app.string.pang_tasks_unavailable')).fontSize(F.Body1)
           .fontColor($r('app.color.miuix_on_surface')).width('100%')
       } else if (this.view.availability === 'idle') {
-        Column({space:S.Dp16}){
+        if(!this.remote.length){Column({space:S.Dp16}){
           Image($r('app.media.pang_paw')).width(S.Dp48).height(S.Dp48).accessibilityLevel('no')
-          Text($r('app.string.pang_tasks_idle')).fontSize(F.Headline1)
+          if(!this.sawActivity){
+            Text($r('app.string.eta_tasks_empty')).fontSize(F.Headline1)
+              .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+          }
+          Text($r('app.string.pang_tasks_idle')).fontSize(F.Body2)
             .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
           if (!this.sawActivity) {
+            this.startSaved()
             Button($r('app.string.route_scheduled_task_new')).id('tasks-create-schedule')
               .constraintSize({minHeight:S.Dp48}).enabled(!!this.controller?.ports.scheduled)
               .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button'))
               .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
           }
-        }.width('100%').padding({top:S.Dp32,bottom:S.Dp32})
+        }.width('100%').padding({top:S.Dp32,bottom:S.Dp32})}
       } else if (this.view.availability === 'unmapped') {
         Text($r('app.string.pang_tasks_unmapped')).fontSize(F.Body1)
           .fontColor($r('app.color.miuix_on_surface')).width('100%')
       } else {
-        Text($r('app.string.pang_tasks_known_count', this.view.rows.length)).fontSize(F.Body1)
-          .fontColor($r('app.color.miuix_on_surface')).width('100%')
         ForEach(this.view.rows, (row: LocalTaskRow) => {
           PangLocalTaskCard({
             row, busy: this.view.busy,
-            onOpen: () => { void this.open(row); }, onStop: () => { this.stop(row); },
+            onOpen: () => { void this.open(row); }, onStop: () => { if(row.current)this.stop(row);else this.confirmStop(row); },
           })
         }, (row: LocalTaskRow) => renderKey(row.conversationId + ':' + row.runId, row))
       }
-    }.width('100%').padding({ left: S.Dp16, right: S.Dp16 })
+      ForEach(this.remote,(remote:DesktopReferenceRow)=>{
+        Row({space:S.Dp12}){
+          LoadingProgress().width(S.Dp14).height(S.Dp14).color($r('app.color.pang_primary_button'))
+          Image($r('app.media.pang_symbol_computer')).width(S.Dp18).height(S.Dp18)
+            .fillColor($r('app.color.pang_text_secondary')).accessibilityText($r('app.string.desktop_entry'))
+          Text(remote.title||$r('app.string.desktop_untitled')).fontSize(F.Body1).layoutWeight(1)
+            .fontColor($r('app.color.pang_text_primary')).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+          Button($r('app.string.eta_task_view')).constraintSize({minHeight:S.Dp34}).fontSize(F.Footnote1)
+            .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+            .onClick(()=>this.controller?.openLinePage('DesktopChat',remote.id))
+        }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp14,bottom:S.Dp14})
+          .borderRadius(S.Dp20).backgroundColor($r('app.color.miuix_surface_container'))
+          .onClick(()=>this.controller?.openLinePage('DesktopChat',remote.id))
+      },(remote:DesktopReferenceRow)=>renderKey(remote.id,remote.title))
+      if(this.view.availability==='active'){
+        Text($r('app.string.pang_tasks_known_count', this.view.rows.length)).fontSize(F.Body1)
+          .fontColor($r('app.color.miuix_on_surface')).width('100%')
+      }
+    }.width('100%').padding({ left: S.Dp16, right: S.Dp16,top:S.Dp4 })
   }
   @Builder private completedContent(section:CompletedSection){
     if(section.rows===null){Text($r('app.string.pang_tasks_unavailable')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).width('100%').padding(S.Dp16)}
     else{
       Text($r('app.string.pang_tasks_scope')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp16,right:S.Dp16})
+      if(!section.rows.length){this.startSaved()}
       CompletedTaskList({rows:section.rows,busy:this.shell.busy,formatTime:(time:number)=>this.formatTime(time),onOpen:(row:CompletedLocalChatRecord)=>{void this.openCompleted(row);}})
     }
   }
   @Builder private content(){
     Column({space:S.Dp12}){
-      Row(){Row(){this.tabButton('running',$r('app.string.eta_tasks_running'));this.tabButton('completed',$r('app.string.eta_tasks_completed'));}
-          .width('100%').padding(S.Dp4).borderRadius(S.Dp32).backgroundColor($r('app.color.pang_control_fill'))
+      Row(){Row(){this.tabButton('running',$r('app.string.eta_tasks_running'));if(this.controller?.ports.savedTasks){this.tabButton('saved',$r('app.string.eta_tasks_saved'))}this.tabButton('completed',$r('app.string.eta_tasks_completed'));}
+          .width('100%').padding(S.Dp3).borderRadius(S.Dp32).backgroundColor($r('app.color.pang_control_fill'))
       }.width('100%').padding({left:S.Dp16,right:S.Dp16})
       if(this.tab==='running'){this.runningContent()}
+      else if(this.tab==='saved'){SavedTaskList({controller:this.controller,target:this.savedTarget,createRequest:this.createRequest})}
       else{this.completedContent({rows:completedTasksFor(this.controller,this.shell)})}
       if(this.notice!==''){Text(this.notice).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp16,right:S.Dp16})}
     }.width('100%')
   }
 
   @Builder private scheduledAction(){
+    if(this.tab==='saved'){
+      Button({type:ButtonType.Circle}){
+        Image($r('app.media.pang_symbol_add')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.pang_text_primary'))
+      }.width(S.Dp48).height(S.Dp48).padding(0).id('saved-toolbar-add')
+        .accessibilityText($r('app.string.common_tasks_create')).backgroundColor(Color.Transparent)
+        .onClick(()=>{this.createRequest++;})
+    }
     Button({type:ButtonType.Circle}){
       Image($r('app.media.pang_symbol_schedule')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.pang_text_primary'))
     }.id('tasks-schedule').width(S.Dp48).height(S.Dp48).padding(0)
@@ -180,7 +248,7 @@ export struct TasksScreen {
   build() {
     MiuixScaffoldPage({
       actions:()=>{this.scheduledAction();},
-      title: $r('app.string.eta_tasks'), alignContentTop:true, blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
+      title: $r('app.string.eta_tasks'), tightTitle:true,tightTitleBottom:0,alignContentTop:true, blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
       content: () => { this.content(); }, onBack: this.onBack,
     })
   }

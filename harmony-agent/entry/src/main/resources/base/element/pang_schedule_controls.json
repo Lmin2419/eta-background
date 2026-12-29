@@ -37,8 +37,48 @@
       "value": "免打扰结束时间"
     },
     {
-      "name": "schedule_trigger_kind",
-      "value": "触发方式"
+      "name": "pang_schedule_check_time",
+      "value": "请检查运行时间"
+    },
+    {
+      "name": "pang_schedule_wifi_error",
+      "value": "请打开 Wi-Fi 并连接网络，或手动填写 Wi-Fi 名称"
+    },
+    {
+      "name": "pang_schedule_wifi_foreground",
+      "value": "仅在 PANG 处于前台时监听新连接。回到前台不会补跑已有连接。"
+    },
+    {
+      "name": "pang_schedule_progress_foreground",
+      "value": "关闭后不显示运行中的通知，完成后仍按上面的设置通知。"
+    },
+    {
+      "name": "pang_schedule_archive_error",
+      "value": "对话归档失败，请从任务详情查看结果"
+    },
+    {
+      "name": "pang_schedule_charge_skip",
+      "value": "未在充电，已跳过本次运行"
+    },
+    {
+      "name": "pang_schedule_result",
+      "value": "任务已完成，点按查看结果"
+    },
+    {
+      "name": "pang_schedule_readonly",
+      "value": "无人值守时只使用已启用的只读工具，需要确认的操作会被拒绝。"
+    },
+    {
+      "name": "pang_task_manual_started",
+      "value": "已开始试跑，离开应用会停止运行"
+    },
+    {
+      "name": "pang_task_running_here",
+      "value": "正在运行，离开应用会停止"
+    },
+    {
+      "name": "pang_task_archive_missing",
+      "value": "归档对话已移除，请在任务详情查看结果"
     }
   ]
 }

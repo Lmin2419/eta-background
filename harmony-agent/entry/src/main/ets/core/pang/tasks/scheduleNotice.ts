@@ -4,6 +4,7 @@ import type { TaskRecord } from './scheduledTasks';
 // Only these scheduler diagnostics may select a message. Model replies are
 // never used as diagnostic keys, even if they happen to match verbatim.
 export type ScheduleNotice =
+  | 'ssid' | 'cooldown' | 'wifi' | 'archive' | 'charging'
   | 'availability'
   | 'removed'
   | 'name_prompt'
@@ -38,6 +39,10 @@ export type ScheduleNotice =
   | 'run_error';
 export function scheduleNotice(message:string):ScheduleNotice{
   switch(message){
+    case '请填写 Wi-Fi 名称':return 'ssid';
+    case '请选择事件间隔':return 'cooldown';
+    case '请打开 Wi-Fi 并连接网络，或手动填写 Wi-Fi 名称':return 'wifi';
+    case '对话归档失败，请从任务详情查看结果':return 'archive';
     case '任务未加载':return 'availability';
     case '任务已删除':return 'removed';
     case '请填写任务名称与指令':return 'name_prompt';
@@ -75,7 +80,7 @@ export function scheduleNotice(message:string):ScheduleNotice{
 export function historyNotice(record:TaskRecord):ScheduleNotice|null{
   switch(record.status){
     case 'failed':return record.summary==='运行超时'?'run_timeout':'run_error';
-    case 'skipped':return 'run_skipped';
+    case 'skipped':return record.summary==='未在充电，已跳过本次运行'?'charging':'run_skipped';
     case 'stopped':return record.summary==='上次运行被中断，未重复执行'?'run_interrupted':'run_stopped';
     default:return null;
   }

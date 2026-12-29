@@ -1,5 +1,6 @@
 import { combineChatTools } from './chatTools';
 import { planTools } from '../pang/chat/planTool';
+import { scheduleSamples } from './scheduleSamples';
 import { previewPaneDate } from './previewPaneDate';
 import { CommunityCatalogRepository } from '../eta/communityCatalog';
 import { LocalMcp } from '../pang/tools/localMcp';
@@ -20,6 +21,8 @@ import { DraftRepository } from '../drafts';
 import { ProfileRepository,SecretStorage } from '../profiles';
 import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearanceSettings';
 import { ScheduledTasks, textTaskRunner } from '../pang/tasks/scheduledTasks';
+import { SavedTasks } from '../pang/tasks/savedTasks';
+import { previewCleanup } from '../pang/tasks/storagePreview';
 import { previewImageStudio } from '../pang/media/imagePreview';
 import { FoundationController } from './controller';
 import { ModelPresetRepository } from '../pang/model/modelPresets';
@@ -230,6 +233,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     get:async(alias:string)=>speechEntries.get(alias)||'',
     remove:async(alias:string)=>{speechEntries.delete(alias);}
   },()=>String(++nextSpeechEntry));
+  let scheduleNotifications=false;
   const previewProjectUri='file://docs/Projects/Garden';
   const projectGrants=new Set<string>();
   controller = new FoundationController({ elapsed:Date.now,cloudSpeech,memory:services.localMemory,voice:services.voice,
@@ -260,8 +264,10 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     subagents:new Subagents(memory()),
     activeSkills:new ActiveSkills(memory()),
     userSkills:new UserSkills(memory(),async()=>null),
-    images:previewImageStudio(),
-    scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport)),
+    savedTasks:new SavedTasks(memory(),()=> 'saved-'+ ++counter),
+    images:previewImageStudio(),storageCleanup:previewCleanup(),
+    scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples,
+      notificationsEnabled:()=>scheduleNotifications,openNotifications:async()=>{scheduleNotifications=true;}}),
     workspace:new WorkspaceFiles({
       list:async()=>Array.from(workspaceData.keys()).map(name=>({name,size:workspaceData.get(name)!.length,modifiedAt:0})),
       read:async name=>{if(!workspaceData.has(name))throw Error('Missing document');return workspaceData.get(name)!;},

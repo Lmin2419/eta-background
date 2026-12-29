@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang49_backup_restore_device_summary",
+      "value": "If you changed phones, check notification and microphone permissions. The backup does not transfer permissions."
+    },
+    {
+      "name": "backup_review_device",
+      "value": "Review this device"
+    }
+  ]
+}
