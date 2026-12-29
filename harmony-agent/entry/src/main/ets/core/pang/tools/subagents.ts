@@ -1,5 +1,6 @@
 // Ported from agent/subagent/AgentSubagentToolCatalog.kt, SubagentExecutor.kt and
 // data/model/SubagentSettings.kt @ bc97071. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { TokenUsage,usageOf,sumUsage } from '../../usage';
 import { ChatTools,chatToolNames,combineChatTools } from '../../foundation/chatTools';
 import { ModelProfile,ProfileRepository,ProfileStorage,modelCatalog } from '../../profiles';
 import { HttpTransport,OpenAIClient,field,tool } from '../../model';
@@ -10,7 +11,8 @@ import { redactSecrets } from '../../conversations';
 export interface ChildSettings {enabled:boolean;profile:string;model:string;effort:string;maxConcurrent:number;maxSteps:number;}
 export const childDefaults=():ChildSettings=>({enabled:false,profile:'',model:'',effort:'',maxConcurrent:4,maxSteps:24});
 export const efforts=['','low','medium','high'];
-interface ChildSession {chat:string;name:string;readonly:boolean;history:Message[];}
+export interface ChildUsageTotals {count:number;input:number;cached:number;output:number}
+interface ChildSession {usage?:TokenUsage;chat:string;name:string;readonly:boolean;history:Message[];}
 interface Document {settings:ChildSettings;sessions:ChildSession[];}
 // SubagentSessionStore.boundHistoryWithNotice. Android's 16 scopes / 24 agents
 // are RAM cache eviction values. Persistent sessions are not deleted on eviction.
@@ -49,6 +51,16 @@ export class Subagents {
   private running=new Set<string>();
   constructor(private storage:ProfileStorage){}
   snapshot():ChildSettings{return {...this.state.settings};}
+  usageForChat(chat:string):ChildUsageTotals{
+    const totals:ChildUsageTotals={count:0,input:0,cached:0,output:0};
+    for(const session of this.state.sessions){
+      if(session.chat!==chat||!session.usage)continue;
+      const prompt=session.usage.promptTokens??session.usage.input;
+      totals.count++;totals.input+=prompt;totals.output+=session.usage.output;
+      totals.cached+=Math.min(prompt,session.usage.cachedTokens||0);
+    }
+    return totals;
+  }
   private update(change:(doc:Document)=>Document):Promise<void>{
     const task=this.queue.then(async()=>{
       const next=change(this.state);
@@ -63,6 +75,7 @@ export class Subagents {
     if(!validSettings(doc.settings)||!Array.isArray(doc.sessions)||!doc.sessions.every(s=>typeof s.chat==='string'&&validName(s.name)&&
       typeof s.readonly==='boolean'&&Array.isArray(s.history)&&s.history.every((m:Message)=>['assistant','user'].includes(m.role)&&typeof m.content==='string'&&!m.tool_calls)))
       throw Error('INVALID_SUBAGENTS');
+    for(const session of doc.sessions)session.usage=usageOf(session.usage);
     this.state=doc;
   }
   async save(s:ChildSettings):Promise<void>{
@@ -119,15 +132,17 @@ export class Subagents {
       const user:Message={role:'user',content:scrub((previous?'':'['+args.description.trim().slice(0,120).replace(/[\uD800-\uDBFF]$/,'')+']\n')+args.prompt.trim())};
       const seed=previous?.history||(args.fork?history():[]);
       const messages:Message[]=[...seed,user];
+      let usage=previous?.usage;
       for(let step=0;step<cfg.maxSteps;step++){
         await control.checkpoint();
         const reply=await client.complete(messages,control);
         control.check();
+        if(reply.usage)usage=sumUsage(usage,reply.usage);
         const answer=reply.message;
         if(!answer.tool_calls?.length){
           if(typeof answer.content!=='string'||!answer.content.trim())return error('EMPTY_SUBAGENT_RESULT');
           const result=scrub(answer.content);
-          const session:ChildSession={chat,name,readonly,history:childHistory([...seed,user,{role:'assistant',content:result}])};
+          const session:ChildSession={chat,name,readonly,usage,history:childHistory([...seed,user,{role:'assistant',content:result}])};
           await this.update(doc=>({...doc,sessions:[...doc.sessions.filter(s=>s.chat!==chat||s.name!==name),session]}));
           return {ok:true,message:result,data:{subagent_id:name,steps:step+1}};
         }

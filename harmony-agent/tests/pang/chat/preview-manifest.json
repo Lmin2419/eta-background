@@ -93,11 +93,11 @@
   },
   {
     "file": "80-pang-chat-delete-retry.json",
-    "page": "pages/PangSelectionFailurePreview"
+    "page": "pages/FoundationPreview"
   },
   {
     "file": "81-pang-chat-delete-unmapped.json",
-    "page": "pages/PangThinkingPreview"
+    "page": "pages/FoundationPreview"
   },
   {
     "file": "82-pang-home-table-copy.json",
@@ -169,6 +169,14 @@
   },
   {
     "file": "99-pang-home-answer-menu.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-title-picker.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-turn-stats.json",
     "page": "pages/FoundationPreview"
   }
 ]

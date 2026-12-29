@@ -21,3 +21,9 @@ test('absent, invalid and nonfinite measured values never display an invented pe
     assert.equal(pangContextRing({contextTokens:3000,contextWindow:window}),null);
   }
 });
+test('compaction shows measured progress even below the idle threshold without inventing missing data',()=>{
+  assert.deepEqual(pangContextRing({contextTokens:2000,contextWindow:10000},true),{progress:0.2,percent:20});
+  assert.deepEqual(pangContextRing({contextTokens:0,contextWindow:10000},true),{progress:0,percent:0});
+  assert.equal(pangContextRing({contextTokens:null,contextWindow:10000},true),null);
+  assert.equal(pangContextRing({contextTokens:100,contextWindow:null},true),null);
+});

@@ -3,7 +3,7 @@ import { requestBody } from '../../pang/model/customBody';
 // OpenAiResponsesProvider.kt and ResponsesEphemeralState.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import type { HttpTransport, ModelSettings } from '../../model';
-import { ContextProvider, compactContext } from '../context/agentContextCompactor';
+import { ContextProvider, compactContext, RetainedArchive } from '../context/agentContextCompactor';
 import { pendingSignedContext } from '../context/ephemeralContext';
 import { runTextContext } from '../context/textContextRunner';
 import { ProviderEventSink, ProviderRequest } from './providerTypes';
@@ -39,13 +39,18 @@ function providerFor(settings:ModelSettings,transport:HttpTransport,control:RunC
 
 /** Compact an already completed batch. Signed tool exchanges must finish before their prefix changes. */
 export async function compactFoundationHistory(settings:ModelSettings,baseUrl:string,transport:HttpTransport,
-  messages:Message[],control:RunControl,operationId:string,keepRecentTurns=0):Promise<Message[]>{
+  messages:Message[],control:RunControl,operationId:string,keepRecentTurns=0,onUsage?:(usage:ProviderUsage)=>void,archive?:RetainedArchive):Promise<Message[]>{
   const wire=etaRequestMessages(messages);
   if(pendingSignedContext(wire))return messages;
   const systemCount=wire.findIndex(m=>m.role!=='system');
   if(systemCount<0)throw Error('暂无可压缩的对话');
-  const candidate=await compactContext(etaModelConfig(settings,baseUrl),providerFor(settings,transport,control),
-    control,wire,systemCount,new Set(),operationId,false,keepRecentTurns);
+  const provider=providerFor(settings,transport,control);
+  const measured:ContextProvider=(request,run,emit)=>provider(request,run,event=>{
+    if(event.type==='Usage')onUsage?.(event.usage);
+    return emit(event);
+  });
+  const candidate=await compactContext(etaModelConfig(settings,baseUrl),measured,
+    control,wire,systemCount,new Set(),operationId,false,keepRecentTurns,archive);
   control.check();
   // Preserve the original live user goal and its image parts; no raw tools are restored from storage.
   return candidate.map(m=>{
@@ -56,6 +61,7 @@ export async function compactFoundationHistory(settings:ModelSettings,baseUrl:st
 export async function completeFoundationProvider(settings: ModelSettings, baseUrl: string, transport: HttpTransport, tools: JsonObject[], messages: Message[], control: RunControl, onText?: (text: string) => void, onReasoning?: (text: string) => void): Promise<ModelReply> {
   const anthropic=settings.protocol==='anthropic',gemini=settings.protocol==='gemini';
   const complete=providerFor(settings,transport,control);
+  const started=settings.elapsedClock?.();
   const text = new Map<number, string>(), reasoning = new Map<number, string>(); let usage: ProviderUsage | undefined;
   let lastText = '', lastReasoning = '';
   let firstDelta:number|undefined;
@@ -87,7 +93,16 @@ export async function completeFoundationProvider(settings: ModelSettings, baseUr
   const decodeMs=firstDelta===undefined||end===undefined?0:end-firstDelta;
   const measured=validCounter(output)&&output>0&&Number.isSafeInteger(decodeMs)&&decodeMs>0&&
     (settings.streaming!==false||anthropic||gemini||settings.protocol==='responses')?{decodeMs,decodeTokens:output}:{};
-  const durableUsage=validCounter(input)&&validCounter(output)&&validCounter(total)?{input,output,total,...measured}:undefined;
+  const elapsed=started===undefined||end===undefined?0:end-started;
+  const ttft=started===undefined||firstDelta===undefined?0:firstDelta-started;
+  const streaming=settings.streaming!==false||anthropic||gemini||settings.protocol==='responses';
+  const durableUsage=validCounter(input)&&validCounter(output)&&validCounter(total)?{input,output,total,...measured,
+    ...(elapsed>0&&Number.isSafeInteger(elapsed)?{llmMs:elapsed,stepCount:1}:{}),
+    ...(streaming&&ttft>0&&Number.isSafeInteger(ttft)?{ttftMs:ttft,ttftSteps:1}:{}),
+    ...(validCounter(usage?.cachedTokens)?{cachedTokens:usage!.cachedTokens!}:{}),
+    ...(anthropic&&validCounter(usage?.contextTokens)&&usage!.contextTokens!>input?{promptTokens:usage!.contextTokens!,
+      cacheWriteTokens:Math.max(0,usage!.contextTokens!-input-(usage?.cachedTokens||0))}:{}),
+    ...(validCounter(usage?.reasoningTokens)?{reasoningTokens:usage!.reasoningTokens!}:{})}:undefined;
   return { message: { role: 'assistant', content: finalText, ...(Array.isArray(result.tool_calls) ? { tool_calls: result.tool_calls as ToolCall[] } : {}), ...(parts ? { providerProtocol: gemini?'gemini':anthropic?'anthropic':'responses', providerParts: parts as JsonObject[],...(gemini?{providerSuggestions:pendingGeminiSuggestions(result) as string[]}:{}) } : {}) },
     finishReason: foundationFinishReason(string(result.finish_reason)), reasoning: finalReasoning,
     ...(durableUsage ? { usage: durableUsage } : {}) };

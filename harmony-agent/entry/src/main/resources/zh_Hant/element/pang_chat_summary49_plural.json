@@ -1,0 +1,22 @@
+{
+  "plural": [
+    {
+      "name": "compaction_covered_turns_short",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "涵蓋 %1$d 輪"
+        }
+      ]
+    },
+    {
+      "name": "compaction_sheet_covered_turns",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "涵蓋第 1–%1$d 輪"
+        }
+      ]
+    }
+  ]
+}

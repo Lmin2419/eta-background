@@ -34,7 +34,22 @@ struct PreviewCalendarConfirmation {
 @Component
 struct FoundationPreview {
   @Provide('pangWorkspaceState') private state: ShellState = emptyShellState();
-  private controller = previewController(false,undefined,{readCatalog:async()=>{
+  private rejectedDelete:boolean=false;
+  private chatAttempts:number=0;
+  @State private thinkingRequests:number=0;
+  private controller = previewController(false,undefined,{
+    // Test-only events at the actual transport and durable write boundaries.
+    observeChatRequest:(prompt:string):void=>{
+      this.chatAttempts++;
+      if(prompt==='thinking-fixture-41'||this.thinkingRequests>0)this.thinkingRequests=this.chatAttempts;
+    },
+    beforeChatWrite:(document:string):void=>{
+      if(!this.rejectedDelete&&document.includes('"request":"keep80"')&&document.includes('"deletedAssistant":true')){
+        this.rejectedDelete=true;
+        throw Error('preview storage unavailable');
+      }
+    },
+    readCatalog:async()=>{
     if(previewCatalog)return previewCatalog;
     const context=this.getUIContext().getHostContext();
     if(!context)throw Error('Bundled catalog unavailable');
@@ -72,8 +87,12 @@ struct FoundationPreview {
   @State private preferredVp:number=W.DefaultListWidth;
   build() {
     Column() {
+      if(this.thinkingRequests>0){
+        Text('Fixture requests: '+String(this.thinkingRequests)).id('pang-thinking-fixture-request-count')
+          .fontSize(12).width('100%').height(20).textAlign(TextAlign.Center)
+      }
       PangShellWorkspace({controller:this.controller,preview:true,preferredVp:this.preferredVp,
-        onResizeEnd:(width:number)=>{this.preferredVp=width;},readLongImagePreviewFixturePalette:()=>this.longImagePalette()})
+        onResizeEnd:(width:number)=>{this.preferredVp=width;},readLongImagePreviewFixturePalette:()=>this.longImagePalette()}).layoutWeight(1)
     }.width('100%').height('100%')
   }
 }

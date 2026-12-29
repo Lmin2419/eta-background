@@ -12,7 +12,7 @@ import { CharacterStory, parseStory } from './pang/library/story';
 import { DataGate } from './dataGate';
 import { ImportTextPreview } from './import/conversationPreview';
 import { ImportLimits, planLocalTextImport } from './import/localConversationImport';
-import { TokenUsage, usageOf, sumUsage } from './usage';
+import { TokenUsage, TurnMetrics, detailedUsage, usageRow, sumUsage } from './usage';
 import { validAttachment } from './pang/media/attachmentKeys';
 import { chatStepName } from './toolSummary';
 import { Message, RunEvent } from './types';
@@ -30,7 +30,7 @@ export interface ChatTurn {
   deletedUser?:boolean;deletedAssistant?:boolean;
   supplements?:ChatSupplement[];
   id: string; request: string; reply: string; status: TurnStatus; mode: ConversationMode;
-  modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource;
+  modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;metrics?:TurnMetrics;contextUsageSource?:ContextUsageSource;
 }
 export interface Conversation {
   story?:CharacterStory;
@@ -133,10 +133,10 @@ export function parseConversationValue(value:unknown):ConversationDocument {
         if(t.deletedUser!==undefined&&t.deletedUser!==true||t.deletedAssistant!==undefined&&t.deletedAssistant!==true||
           t.deletedUser&&t.deletedAssistant||t.mode!=='chat'||t.status!=='completed'||steps.length||
           t.deletedUser&&(t.request!==''||!t.reply||supplements?.length||Array.isArray(t.attachments)&&t.attachments.length)||
-          t.deletedAssistant&&(t.reply!==''||!t.request||t.reasoning||t.usage||t.contextUsageSource))throw Error('消息缺失标记与内容不符');
+          t.deletedAssistant&&(t.reply!==''||!t.request||t.reasoning||t.usage||t.metrics||t.contextUsageSource))throw Error('消息缺失标记与内容不符');
       }
       turns.push({...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
-        mode:mode(t.mode),modelLabel:string(t.modelLabel),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),...(t.usage===undefined?{}:{usage:usageOf(t.usage)}),contextNote:t.contextNote===undefined?'':string(t.contextNote),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
+        mode:mode(t.mode),modelLabel:string(t.modelLabel),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),...usageRow(t.usage,t.metrics),contextNote:t.contextNote===undefined?'':string(t.contextNote),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
     }
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
     if ((c.pinned!==undefined && typeof c.pinned!=='boolean') || (c.archived!==undefined && typeof c.archived!=='boolean')) throw new Error('会话列表标记无效，已保留原文件');
@@ -172,7 +172,7 @@ export function conversationContext(conversation:Conversation,contextWindow:numb
 
 function copyTurn(t:ChatTurn):ChatTurn{
   return {...t,steps:t.steps.map(s=>({...s})),...(t.attachments?{attachments:t.attachments.slice()}:{}),
-    ...(t.supplements?{supplements:t.supplements.map(item=>({...item}))}:{}),...(t.usage?{usage:{...t.usage}}:{}),
+    ...(t.supplements?{supplements:t.supplements.map(item=>({...item}))}:{}),...(t.usage?{usage:{...t.usage}}:{}),...(t.metrics?{metrics:{...t.metrics}}:{}),
     ...(t.contextUsageSource?{contextUsageSource:{...t.contextUsageSource}}:{})};
 }
 function copyChat(c:Conversation,mode:'view'|'owner'|'presented'='view',shown?:WeakMap<ChatTurn,ChatTurn>):Conversation{
@@ -232,7 +232,9 @@ export class ConversationRepository {
       // The per-turn counters may accumulate multiple replies. A context-window comparison
       // requires one actual text response with its initiating source, not that aggregate.
       if(!turn.usage&&meta.contextUsageSource&&turn.status==='running'&&turn.mode==='chat'&&meta.contextUsageSource.profileId===c.profileId)turn.contextUsageSource=parseContextUsageSource(meta.contextUsageSource);else delete turn.contextUsageSource;
-      turn.usage=sumUsage(turn.usage,meta.usage);
+      const measured=usageRow(sumUsage(detailedUsage(turn),meta.usage));
+      turn.usage=measured.usage;
+      if(measured.metrics)turn.metrics=measured.metrics;
     }if(meta.contextNote)turn.contextNote=meta.contextNote;await this.commit(next);});}
   conversationIds():string[]{return this.state.conversations.map(c=>c.id);}
   hasRunningTurn():boolean{return this.state.conversations.some(c=>c.turns.some(t=>t.status==='running'));}

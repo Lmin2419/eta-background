@@ -1,0 +1,30 @@
+{
+  "plural": [
+    {
+      "name": "compaction_covered_turns_short",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%1$d turn"
+        },
+        {
+          "quantity": "other",
+          "value": "%1$d turns"
+        }
+      ]
+    },
+    {
+      "name": "compaction_sheet_covered_turns",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Covers turn 1"
+        },
+        {
+          "quantity": "other",
+          "value": "Covers turns 1–%1$d"
+        }
+      ]
+    }
+  ]
+}

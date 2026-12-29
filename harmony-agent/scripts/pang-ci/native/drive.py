@@ -123,6 +123,11 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if scene.get('rejectFirstDelete') is True:
+        if (scene.get('page') != 'pages/FoundationPreview' or device_page(scene) != 'pages/Index' or
+                not scene.get('seed', True) or scene.get('syntheticProfileKeys') or scene.get('reasoningModel')):
+            raise Stop('拒绝首次删除只用于正式首页的独立验收')
+        return ' --ps pangSeed rejectFirstDelete' if fresh else ' --ps pangSeed no'
     if scene.get('syntheticProfileKeys') is True:
         if not scene.get('seed', True) or scene.get('reasoningModel') or device_page(scene) != 'pages/Index' or scene['page'] != 'pages/PangSecureProfilePreview':
             raise Stop('安全存储样本只能从独立验收应用的正式首页启动')
@@ -265,9 +270,23 @@ def home_want(name):
     return f'aa start -b {APP} -a EntryAbility ' + options[name]
 
 
+def chat_requests(report):
+    # run.sh keeps one isolated HTTP server per job, across application restarts.
+    # No request payloads are logged. Never infer requests from visible messages.
+    try:
+        log = report.parent.parent / 'model-server.log'
+        return sum(line.rstrip().endswith(' PANG_CHAT_REQUEST') for line in log.read_text().splitlines())
+    except OSError as error:
+        raise Stop('读不到隔离模型服务的请求记录') from error
+
 def do(phone, scene, step, report):
     scale = 160 / scene.get('screen', {}).get('density', 320)  # 场景里的偏移按预览的 2 倍密度写，模拟器是 1 倍
-    if 'wait' in step: time.sleep(step['wait'])
+    if 'expectChatRequests' in step:
+        actual = chat_requests(report) - phone.initial_chat_requests
+        if actual != step['expectChatRequests']:
+            raise Stop(f"模型服务收到 {actual} 次对话请求，预期 {step['expectChatRequests']} 次")
+        return f'模型服务收到 {actual} 次对话请求'
+    elif 'wait' in step: time.sleep(step['wait'])
     elif 'waitFor' in step or 'expect' in step:
         target = step.get('waitFor') or step.get('expect'); end = time.time() + step.get('timeout', 8) + 4
         while True:
@@ -356,7 +375,11 @@ def do(phone, scene, step, report):
 def play(phone, path, out):
     scene = json.loads(Path(path).read_text()); report = out / scene['name']; report.mkdir(parents=True, exist_ok=True)
     began, steps, failure = time.time(), [], ''
-    try: phone.spot = phone.field = None; phone.launch(scene)
+    try:
+        phone.spot = phone.field = None
+        if any('expectChatRequests' in step for step in scene['steps']):
+            phone.initial_chat_requests = chat_requests(report)
+        phone.launch(scene)
     except Stop as error: failure = str(error); steps.append({'step': 0, 'action': '打开', 'ok': False, 'error': failure})
     if not failure:
         for index, step in enumerate(scene['steps'], 1):

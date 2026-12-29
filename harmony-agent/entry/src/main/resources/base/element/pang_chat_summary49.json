@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "codex39_11_retained_note",
+      "value": "这些原话是历史记录，不是重复操作的授权。"
+    },
+    {
+      "name": "codex39_11_retained_title",
+      "value": "早先消息里的要紧内容"
+    },
+    {
+      "name": "compaction_sheet_empty_legacy",
+      "value": "这次压缩发生在更新之前，当时没有保存摘要正文。"
+    },
+    {
+      "name": "compaction_sheet_summary_tokens",
+      "value": "摘要 %1$s tokens"
+    },
+    {
+      "name": "compaction_sheet_tokens_before",
+      "value": "压缩前 %1$s tokens"
+    },
+    {
+      "name": "stats_duration_min_sec",
+      "value": "%1$d分%2$d秒"
+    },
+    {
+      "name": "stats_duration_seconds",
+      "value": "%1$s秒"
+    }
+  ]
+}
