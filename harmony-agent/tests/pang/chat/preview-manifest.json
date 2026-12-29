@@ -230,5 +230,9 @@
   {
     "file": "chat49-grouped-agents.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat49-commands.json",
+    "page": "pages/FoundationPreview"
   }
 ]

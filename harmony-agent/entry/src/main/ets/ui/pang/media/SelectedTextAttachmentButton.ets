@@ -84,6 +84,13 @@ struct AttachmentEffortSlider {
 
 @Component
 export struct SelectedTextAttachmentButton {
+  onCommand?:()=>void;
+  private commandOwner:string='';
+  private closed():void{
+    const owner=this.commandOwner;
+    this.commandOwner='';this.reset();
+    if(this.mounted&&owner&&owner===this.owner)this.onCommand?.();
+  }
   controller:FoundationController|undefined=undefined;
   @Prop @Watch('ownerChanged') owner:string='';
   @State private sheetVisible:boolean=false;
@@ -114,7 +121,7 @@ export struct SelectedTextAttachmentButton {
       }
     }finally{this.reading=false;if(this.mounted){this.pending=false;}}
   }
-  @Builder private pick(kind:AttachmentKind,label:Resource,icon:Resource) {
+  @Builder private pick(kind:AttachmentKind|'commands',label:Resource,icon:Resource) {
     Button({type:ButtonType.Normal}){
       Row({space:S.Dp12}){
         Image(icon).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface'))
@@ -122,6 +129,7 @@ export struct SelectedTextAttachmentButton {
       }.width('100%').padding(S.Dp12)
     }.id('pang-attachment-pick-'+kind).width('100%').accessibilityText(label)
       .constraintSize({minHeight:S.Dp48}).enabled(!this.pending&&!!this.controller&&!!this.owner).backgroundColor($r('app.color.eta_transparent')).onClick(()=>{
+      if(kind==='commands'){this.commandOwner=this.owner;this.dismiss();return;}
       this.dismiss();void this.controller?.pickAttachment(kind);
     })
   }
@@ -145,6 +153,7 @@ export struct SelectedTextAttachmentButton {
             this.pick('image',$r('app.string.attachment_image'),$r('app.media.pang_symbol_image'))
             this.pick('camera',$r('app.string.attachment_camera'),$r('app.media.ic_rounded_photo_camera'))
             this.pick('file',$r('app.string.attachment_file'),$r('app.media.pang_symbol_description'))
+            if(this.onCommand){this.pick('commands',$r('app.string.hig_commands'),$r('app.media.ic_rounded_keyboard_command_key'))}
             AttachmentEffortSlider({controller:this.controller,owner:this.owner})
             Divider().margin({top:S.Dp8,bottom:S.Dp12})
             Row(){
@@ -170,6 +179,6 @@ export struct SelectedTextAttachmentButton {
     }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .id('pang-attachment-preview-add').accessibilityText($r('app.string.ui_add_attachment_dba9e8'))
       .enabled(!!this.owner&&!this.reading).onClick(()=>{hideKeyboard(this.getUIContext());this.reset();this.sheetVisible=true;})
-      .bindSheet($$this.sheetVisible,this.content,{height:this.pages.length?SheetSize.LARGE:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.reset()})
+      .bindSheet($$this.sheetVisible,this.content,{height:this.pages.length?SheetSize.LARGE:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.closed()})
   }
 }
