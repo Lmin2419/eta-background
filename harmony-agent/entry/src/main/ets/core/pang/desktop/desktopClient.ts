@@ -179,7 +179,6 @@ export class DesktopClient {
     return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)||s.questions.some(q=>q.sessionId===x.id)})),
       questions:s.questions.filter(q=>q.sessionId===s.sessionId),approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
   }
-  pendingActionCount():number{return this.state.approvals.length;}
   // Watching a badge must never start a connection or restore a session.
   observePendingActions(listener:(count:number)=>void):()=>void{
     let previous=-1;
