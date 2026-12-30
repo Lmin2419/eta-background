@@ -30,6 +30,12 @@ export class DesktopNotices implements DesktopNoticePort {
     const id=98299999;
     if(!online){await notificationManager.cancel(id);return;}
     if(!await this.status())return;
+    if(refresh){
+      // A dismissed card no longer needs a tap destination. Do not recreate it.
+      const active=await notificationManager.getActiveNotifications();
+      if(!Array.isArray(active))throw Error('notification service unavailable');
+      if(!active.some(row=>row?.id===id))return;
+    }
     const own=bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
     if(!own.name?.trim())throw Error('notification destination unavailable');
     const agent=await wantAgent.getWantAgent({wants:[{bundleName:own.name,abilityName:'EntryAbility',
@@ -37,7 +43,6 @@ export class DesktopNotices implements DesktopNoticePort {
       operationType:wantAgent.OperationType.START_ABILITY,requestCode:id,wantAgentFlags:[wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]});
     // Harmony does not support isOngoing. Expire stale connections even when
     // the process is suspended, and respect a dismissed notification.
-    if(refresh&&!(await notificationManager.getActiveNotifications()).some(row=>row.id===id))return;
     const message=this.context.resourceManager.getStringSync($r('app.string.desktop_link_connected').id);
     if(!agent||!message?.trim())throw Error('notification content unavailable');
     await notificationManager.publish({id,notificationSlotType:quiet?notificationManager.SlotType.CONTENT_INFORMATION:
@@ -47,6 +52,7 @@ export class DesktopNotices implements DesktopNoticePort {
         normal:{title:'PANG',text:message}}});
   }
   async show(kind:DesktopNoticeKind,sessionId:string,sound:boolean):Promise<void>{
+    if(!sessionId?.trim())throw Error('notification destination unavailable');
     if(!await this.status())throw Error('disabled');
     const manager=this.context.resourceManager;
     const label=kind==='approval'?$r('app.string.desktop_link_remind_approval'):kind==='question'?
