@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {backupNoticeDuration} from '../../../entry/src/main/ets/core/pang/data/backupNotice';
 import {linePageDeclaration} from '../../../entry/src/main/ets/core/pang/base/linePages';
 import {availableSettingsCategories,availableShellSettingRows} from '../../../entry/src/main/ets/core/pang/shell/settingsCategories';
 
@@ -20,4 +21,14 @@ test('DataBackup is an actual settings page, replaces legacy direct entries whil
  const scenario=JSON.parse(readFileSync(new URL('../../ui/41-pang-backup-inventory-entry.json',import.meta.url),'utf8'));
  assert.ok(scenario.steps.some((s:{tap?:{id?:string}})=>s.tap?.id==='pang-settings-row-data_backup_title'));
  assert.ok(scenario.steps.some((s:{expectMissing?:{text?:string}})=>s.expectMissing?.text==='恢复备份'));
+});
+
+test('backup status preserves normal reading time and allows for enlarged text and screen readers',()=>{
+  assert.equal(backupNoticeDuration(1,()=>false),4000);
+  assert.equal(backupNoticeDuration(0.8,()=>false),4000);
+  assert.equal(backupNoticeDuration(NaN,()=>false),4000);
+  assert.equal(backupNoticeDuration(2,()=>false),8000);
+  assert.equal(backupNoticeDuration(2,()=>true),10000);
+  assert.equal(backupNoticeDuration(3,()=>true),12000);
+  assert.equal(backupNoticeDuration(1.5,()=>{throw Error('service unavailable');}),6000);
 });

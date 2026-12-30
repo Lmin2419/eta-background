@@ -2,6 +2,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { BackupIssue, BackupPlan, discardBackupPreview, prepareAndroidBackup, SkipKind } from '../../../core/pang/data/androidBackup';
 import { BODY_FAILURE, OVERRIDE_FAILURE } from '../../../core/pang/data/androidModelFields';
+import { accessibility } from '@kit.AccessibilityKit';
+import { backupNoticeDuration } from '../../../core/pang/data/backupNotice';
 import { backupFailure } from '../../../core/pang/data/backupFailure';
 import { isEncryptedBackup } from '../../../core/pang/data/backupEncryption';
 import { BackupInventory } from '../../../core/import/backupInventory';
@@ -39,18 +41,23 @@ export struct DataBackupScreen {
   @State private skipped:BackupIssue[]=[];
   @State @Watch('noticeChanged') private notice:ResourceStr='';
   private noticeTimer:number=-1;
+  private noticeVisible:boolean=false;
   private bytes:Uint8Array|null=null;
   private plan:BackupPlan|null=null;
   private epoch:number=0;
   private childCanLeave:(()=>boolean)|null=null;
   private mounted:boolean=false;
   private noticeChanged():void{
-    clearTimeout(this.noticeTimer);
     if(this.notice==='')this.known=0;
-    if(this.notice!==''&&this.section==='home'){
+    this.scheduleNotice();
+  }
+  private scheduleNotice():void{
+    clearTimeout(this.noticeTimer);
+    if(this.noticeVisible&&this.mounted&&this.notice!==''&&this.section==='home'){
+      const duration=backupNoticeDuration(this.typeScale(),()=>accessibility.isScreenReaderOpenSync());
       this.noticeTimer=setTimeout(()=>{
-        if(this.mounted&&this.section==='home')this.notice='';
-      },4000);
+        if(this.mounted&&this.noticeVisible&&this.section==='home')this.notice='';
+      },duration);
     }
   }
   private active():boolean {
@@ -65,7 +72,7 @@ export struct DataBackupScreen {
   aboutToDisappear():void{
     if(this.active())this.controller?.navigation.linePages.onBack(null);
     clearTimeout(this.noticeTimer);
-    this.mounted=false;this.reset();this.childCanLeave=null;this.section='home';
+    this.mounted=false;this.noticeVisible=false;this.reset();this.childCanLeave=null;this.section='home';
   }
   private consumeChildBack():boolean{
     if(this.working||this.externalActive)return true;
@@ -407,6 +414,10 @@ export struct DataBackupScreen {
           }.fontSize(T.Subhead)
             .fontColor($r('app.color.pang_text_primary')).padding({left:D.Dp26})
         }.id('pang-backup-result').constraintSize({minHeight:D.Dp44,maxWidth:'100%'})
+          .onVisibleAreaChange([0.9],(visible:boolean)=>{
+            this.noticeVisible=visible;
+            this.scheduleNotice();
+          })
           .padding({left:D.Dp14,right:D.Dp16,top:D.Dp10,bottom:D.Dp10}).borderRadius(R.Xl)
           .backgroundColor($r('app.color.pang_surface_raised')).shadow({radius:S.Sm,color:$r('app.color.eta_input_shadow')})
       }.width('100%').constraintSize({maxWidth:S.ConversationMaxWidth}).padding({left:S.Lg,right:S.Lg,top:S.Sm})
