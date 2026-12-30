@@ -158,6 +158,12 @@ class CommandRoleStorage extends DatabaseDocumentStorage {
         raise SystemExit('缺少场景入口文件 ' + ', '.join(sorted(missing)))
     extra = sorted(required | {p for p in files if p.endswith('Preview')})
     pages.write_text(json.dumps({'src': listed + [p for p in extra if p not in listed]}))
+    # 留证据的截图是检查程序截的，不是用户截的：平时不让它叫出「问这张图」的胶囊，
+    # 免得盖住要点的东西。写了 shotPrompt 的场景照常响应，专门检查这颗胶囊。
+    pill = main_dir / 'ets/ui/pang/shell/ScreenQuestionPill49.ets'
+    listen = "main.on('screenshot',this.captured);"
+    pill.write_text("import { NativeBridge } from '../../../platform/NativeBridge';\n" +
+                    once(pill.read_text(), listen, 'if(NativeBridge.shots)' + listen))
     ability = main_dir / 'ets/entryability/EntryAbility.ets'
     text = ability.read_text()
     text = once(text, "import { FoundationHost } from '../platform/FoundationHost';",

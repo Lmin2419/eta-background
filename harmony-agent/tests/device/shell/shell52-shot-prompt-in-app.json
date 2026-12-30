@@ -1,0 +1,121 @@
+{
+  "name": "shell52-shot-prompt-in-app",
+  "page": "pages/Index",
+  "shotPrompt": true,
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "shot-on-empty-home"
+    },
+    {
+      "waitFor": {
+        "id": "ask-shot"
+      },
+      "timeout": 2
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      }
+    },
+    {
+      "back": true,
+      "settle": 1.2
+    },
+    {
+      "wait": 5
+    },
+    {
+      "expectMissing": {
+        "id": "ask-shot"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "shot52"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      }
+    },
+    {
+      "hideKeyboard": true
+    },
+    {
+      "screenshot": "shot-in-chat"
+    },
+    {
+      "waitFor": {
+        "id": "ask-shot"
+      },
+      "timeout": 2
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "expectMissing": {
+        "id": "eta-new-conversation-menu"
+      }
+    },
+    {
+      "wait": 5
+    },
+    {
+      "expectMissing": {
+        "id": "ask-shot"
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-conversation-more"
+      }
+    }
+  ]
+}

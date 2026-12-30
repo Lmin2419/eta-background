@@ -168,7 +168,7 @@ export struct PangShellWorkspace {
         RuntimeGlow49({shape:this.glowShape(),settings:this.state.appearance,seed:this.seed})
       }
       ScreenQuestionPill49({controller:this.controller,preview:this.preview,eligible:this.state.ready&&!this.state.busy&&
-        !this.state.ask&&!this.state.runningCount&&this.state.sheet==='none'})
+        !this.state.ask&&!this.state.runningCount&&this.state.sheet==='none'}).layoutGravity(LocalizedAlignment.END)
       if(this.state.ask){
         AskCard49({view:this.state.ask,controller:this.controller,preview:this.preview,language:this.state.language})
       }

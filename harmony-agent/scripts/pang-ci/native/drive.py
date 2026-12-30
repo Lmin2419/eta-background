@@ -263,7 +263,7 @@ class Phone:
     def launch(self, scene, fresh=True):
         color, page = scene.get('screen', {}).get('color', 'light'), device_page(scene)
         clean = f'bm clean -d -n {APP}; ' if fresh else ''
-        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + seed_options(scene, fresh) + (' --ps pangOld yes' if fresh and scene.get('old') else ''))
+        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + seed_options(scene, fresh) + (' --ps pangOld yes' if fresh and scene.get('old') else '') + (' --ps pangShots yes' if scene.get('shotPrompt') is True else ''))
         if 'start ability successfully' not in out: raise Stop('打不开 PANG：' + out[-300:])
         end = time.time() + 40
         while time.time() < end:

@@ -1,11 +1,11 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/ask/ScreenQuestion.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
-import { window } from '@kit.ArkUI';
+import { curves, window } from '@kit.ArkUI';
 import { ScreenQuestionSettings, pickQuestionImage } from '../../../platform/ScreenQuestionSettings';
 import { ScreenQuestion49, ScreenQuestionPreferences, ShotPrompt, shotPreferences } from '../../../core/pang/shell/screenQuestion49';
 import { FoundationController } from '../../../core/foundation/controller';
-import { PangSpacing as G, PangTypography as T } from '../../../core/eta/pangTokens';
+import { PangMotion as M, PangShapes as R, PangSpacing as G, PangTypography as T } from '../../../core/eta/pangTokens';
 
 @Component
 export struct ScreenQuestionPill49 {
@@ -106,17 +106,23 @@ export struct ScreenQuestionPill49 {
       }
     }finally{if(this.epoch===epoch)this.picking=false;}
   }
+  // 安卓把它放在屏幕右边中间（Gravity.END | CENTER_VERTICAL，离边 12dp）。组件只有胶囊自己那么大：
+  // 以前铺满顶上一整行，左上角的菜单和右上角的「…」都会点不到。
   build(){
     if(this.prompt){
-      Row(){
-        Blank().hitTestBehavior(HitTestMode.None)
-        Button({type:ButtonType.Capsule}){
-          Text(this.prompt==='hint'?$r('app.string.ask_capture_hint'):$r('app.string.ask_capture'))
-            .fontSize(T.Subhead).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_on_primary_button'))
-            .textAlign(TextAlign.Center)
-        }.padding({top:G.Sm,bottom:G.Sm,left:G.Lg,right:G.Lg}).constraintSize({minHeight:48,maxWidth:'90%'})
-          .id('ask-shot').backgroundColor($r('app.color.pang_primary_button')).onClick(()=>{void this.choose();})
-      }.width('100%').padding({right:G.Md}).hitTestBehavior(HitTestMode.Transparent)
+      Button({type:ButtonType.Normal}){
+        Text(this.prompt==='hint'?$r('app.string.ask_capture_hint'):$r('app.string.ask_capture'))
+          .fontSize(T.Subhead).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_on_primary_button'))
+          .textAlign(TextAlign.Center)
+      }.padding({top:G.Md,bottom:G.Md,left:G.Lg,right:G.Lg}).margin({left:G.Md,right:G.Md})
+        .constraintSize({minHeight:48}).borderRadius(R.Md)
+        .id('ask-shot').backgroundColor($r('app.color.pang_primary_button')).onClick(()=>{void this.choose();})
+        .transition(TransitionEffect.asymmetric(
+          this.pose(M.Short,M.Standard),this.pose(Math.trunc(M.Short*0.7),M.Accelerate)))
     }
+  }
+  private pose(duration:number,ease:number[]):TransitionEffect{
+    return TransitionEffect.opacity(0).combine(TransitionEffect.scale({x:M.PressScale,y:M.PressScale}))
+      .animation({duration,curve:curves.cubicBezierCurve(ease[0],ease[1],ease[2],ease[3])});
   }
 }

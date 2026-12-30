@@ -60,6 +60,7 @@ export class NativeBridge {
   static regenerateModels: boolean = false;
   static reasoningModel: boolean = false;
   static old: boolean = false;
+  static shots: boolean = false;
   private static rejectChatSpeechWrite: boolean = false;
   static refuseChatSpeechWrite(raw: string): boolean {
     // The user first saves a real synthesis service. Reject only the first
@@ -94,6 +95,7 @@ export class NativeBridge {
     if (typeof page === 'string' && page.startsWith('pages/')) NativeBridge.page = page;
     NativeBridge.dark = want.parameters?.pangColor === 'dark';
     NativeBridge.old = want.parameters?.pangOld === 'yes';
+    NativeBridge.shots = want.parameters?.pangShots === 'yes';
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
     NativeBridge.sampleDocument = want.parameters?.pangSeed === 'sampleDocument';
     NativeBridge.trialArtifact = want.parameters?.pangSeed === 'trialArtifact' && !NativeBridge.old && NativeBridge.page === 'pages/Index';
