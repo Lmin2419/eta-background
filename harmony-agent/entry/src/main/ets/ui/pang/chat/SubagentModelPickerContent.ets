@@ -4,7 +4,7 @@ import { window } from '@kit.ArkUI';
 import { ModelProfile } from '../../../core/profiles';
 import { AuxiliaryGroup, AuxiliaryOption, auxiliaryGroups, matchingAuxiliaryGroups } from '../../../core/pang/chat/auxiliaryModelPicker';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
-import { EtaDropdownItem, EtaOverlayDropdownPreference } from '../../eta/components/EtaDropdownPreference';
+import { EtaDropdownItem, EtaOverlayDropdownPreference, dropdownTextScale } from '../../eta/components/EtaDropdownPreference';
 import { modelBrandResource } from '../../eta/components/ModelBrandResources';
 
 @Component
@@ -91,7 +91,8 @@ export struct SubagentModelPickerContent {
         .margin({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8})
         .onChange((value:string)=>{this.query=value;this.list.scrollEdge(Edge.Top);})
       if(this.groups.length>1){
-        EtaOverlayDropdownPreference({controlId:'aux-provider',title:$r('app.string.model_picker_filter_all'),items:this.filters(),
+        EtaOverlayDropdownPreference({controlId:'aux-provider',settingsScale:dropdownTextScale(this.getUIContext()),
+          title:$r('app.string.model_picker_filter_all'),items:this.filters(),
           selectedIndex:this.groups.findIndex(g=>g.id===this.provider)+1,
           onSelectedIndexChange:(index:number)=>{this.provider=this.groups[index-1]?.id||'';this.list.scrollEdge(Edge.Top);}})
       }

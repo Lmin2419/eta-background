@@ -10,7 +10,7 @@ import {EtaComponentSizes as S,MiuixFontSizes as F} from '../../../core/eta/toke
 import {MiuixScaffoldPage} from '../../eta/components/MiuixScaffoldPage';
 import {EtaPreferenceGroup,EtaPreferenceGroupTitle,EtaPreferenceDivider} from '../../eta/components/EtaPreferenceStyle';
 import {EtaSwitchPreference} from '../../eta/components/EtaSelectionPreferences';
-import {EtaDropdownItem,EtaOverlayDropdownPreference} from '../../eta/components/EtaDropdownPreference';
+import {EtaDropdownItem,EtaOverlayDropdownPreference,dropdownTextScale} from '../../eta/components/EtaDropdownPreference';
 import {EtaArrowPreference,EtaPreferenceRow} from '../../eta/components/EtaPreferenceRow';
 
 @Component
@@ -99,7 +99,8 @@ export struct AuxiliaryModelPicker {
         .bindSheet($$this.sheet,this.picker,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface')})
       EtaPreferenceDivider({hasLeading:false})
       if(this.customEffortOnly||this.options(this.modelKey).length>0){
-        EtaOverlayDropdownPreference({controlId:'aux-effort',title:$r('app.string.conversation_title_settings_reasoning_effort'),
+        EtaOverlayDropdownPreference({controlId:'aux-effort',settingsScale:dropdownTextScale(this.getUIContext()),reserveChoiceSpace:true,
+          title:$r('app.string.conversation_title_settings_reasoning_effort'),
           items:this.effortItems(),selectedIndex:this.effortIndex(),isEnabled:this.canSetEffort(),
           onSelectedIndexChange:(index:number)=>this.setEffort(index)})
       }else{

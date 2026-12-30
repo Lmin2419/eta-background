@@ -41,3 +41,15 @@ test('empty or rejected font measurement leaves menu and arrow accessible, retry
     assert.equal(row.choiceSize().minWidth,10);
   }
 });
+
+test('settings use the actual font scale and stay in the standard inline layout until it is available',()=>{
+  const fn=raw.slice(raw.indexOf('export function dropdownTextScale'),raw.indexOf('export class EtaDropdownItem')).replace('export ','');
+  const call=runInNewContext(transpileModule(fn+'\ndropdownTextScale;',{
+    compilerOptions:{target:ScriptTarget.ES2022}
+  }).outputText,{});
+  for(const ratio of [0.85,1,1.3,1.5,2,NaN,0,Infinity,-1]){
+    assert.equal(call({fp2px:(n:number)=>n*2*ratio,px2vp:(n:number)=>n/2}),Number.isFinite(ratio)&&ratio>0?ratio:1);
+  }
+  assert.equal(call({fp2px:()=>{throw Error('closed');}}),1);
+  assert.equal(call(undefined),1);
+});

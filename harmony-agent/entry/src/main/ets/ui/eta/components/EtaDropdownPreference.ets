@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaDropdownPreference.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { UIContext } from '@kit.ArkUI';
 import {homeTextLength,scaledTextLength} from '../../../core/pang/shell/homeType50';
 import { measurePreferenceRow, measuredChoiceMenu, settingsMenuWidth } from '../../../core/eta/etaPreferenceRowLayout';
 import { EtaPreferenceDefaults as P, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
@@ -7,6 +8,13 @@ import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EmptyEtaSlot } from './EtaCard';
 import { EtaPreferenceRow } from './EtaPreferenceRow';
+
+export function dropdownTextScale(ui:UIContext):number {
+  try{
+    const scale=ui.px2vp(ui.fp2px(16))/16;
+    return Number.isFinite(scale)&&scale>0?scale:1;
+  }catch(_){return 1;}
+}
 
 export class EtaDropdownItem {
   id: string;
@@ -174,7 +182,7 @@ export struct EtaDropdownPreference {
   @Builder private valueBelow(){
     if(this.separateValue){this.selectedLabel()}
     if(this.settingsScale>1.3){
-      Column(){this.settingsValue()}.width('100%').alignItems(HorizontalAlign.Start).padding({left:P.IconSize+P.IconTextGap,top:2})
+      Column(){this.settingsValue()}.width('100%').alignItems(HorizontalAlign.Start).padding({left:this.hasLeading?P.IconSize+P.IconTextGap:0,top:2})
     }
     if(this.hasBottom){this.bottomAction()}
   }

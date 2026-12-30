@@ -6,7 +6,7 @@ import {auxiliaryModels} from '../../../core/pang/chat/conversationTitle';
 import {EtaComponentSizes as S,MiuixFontSizes as F} from '../../../core/eta/tokens';
 import {MiuixScaffoldPage} from '../../eta/components/MiuixScaffoldPage';
 import {EtaPreferenceDivider,EtaPreferenceGroup,EtaPreferenceGroupTitle} from '../../eta/components/EtaPreferenceStyle';
-import {EtaDropdownItem,EtaOverlayDropdownPreference} from '../../eta/components/EtaDropdownPreference';
+import {EtaDropdownItem,EtaOverlayDropdownPreference,dropdownTextScale} from '../../eta/components/EtaDropdownPreference';
 import {EtaSwitchPreference} from '../../eta/components/EtaSelectionPreferences';
 import {AuxiliaryModelPicker} from './ConversationTitleSettings';
 
@@ -63,11 +63,13 @@ export struct PangContextCompactionSettings {
         void this.editable(true)?.updateRuntimePreferences({compactionModel:key,compactionEffort:effort});
       }})
     EtaPreferenceDivider({hasLeading:false})
-    EtaOverlayDropdownPreference({controlId:'compaction-start',title:$r('app.string.compaction_settings_start'),
+    EtaOverlayDropdownPreference({controlId:'compaction-start',settingsScale:dropdownTextScale(this.getUIContext()),reserveChoiceSpace:true,
+          title:$r('app.string.compaction_settings_start'),
       items:this.thresholds(),selectedIndex:this.selected(this.startOptions,this.state.runtimePreferences.startPercent??60),
       isEnabled:this.enabledBackground(),onSelectedIndexChange:(index:number)=>this.selectThreshold(index,false)})
     EtaPreferenceDivider({hasLeading:false})
-    EtaOverlayDropdownPreference({controlId:'compaction-keep',title:$r('app.string.compaction_settings_keep'),
+    EtaOverlayDropdownPreference({controlId:'compaction-keep',settingsScale:dropdownTextScale(this.getUIContext()),reserveChoiceSpace:true,
+          title:$r('app.string.compaction_settings_keep'),
       items:this.turns(),selectedIndex:this.selected(this.keepOptions,this.state.runtimePreferences.keepRecentTurns??4),
       isEnabled:this.enabledBackground(),onSelectedIndexChange:(index:number)=>this.selectThreshold(index,true)})
   }
