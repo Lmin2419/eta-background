@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderConnectionFields.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { providerTextFp } from '../../../core/pang/model/providerSizing';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
@@ -80,6 +81,32 @@ export struct ProviderConnectionFields {
     const ui=this.getUIContext();
     return ui.fp2px(F.Body1)>ui.vp2px(F.Body1)*1.3;
   }
+  private protocolSize(base:number,doubled:number):number{
+    const ui=this.getUIContext();
+    return providerTextFp(base,doubled,ui.px2vp(ui.fp2px(base))/base);
+  }
+  private currentProtocol():string{
+    const wire=this.selectedWire();
+    return this.options().find(option=>option.id===wire)?.name||'';
+  }
+  // EtaDropdownPreference.kt puts the arrow on the heading row. The value
+  // and the protocol hint each get the entire width, even on a folded screen.
+  @Builder private stackedProtocol(){
+    Column({space:S.Dp2}){
+      Row({space:S.Dp8}){
+        Text($r('app.string.provider_i18n_api_protocol')).fontSize(this.protocolSize(T.RowTitle,29))
+          .lineHeight(T.RowTitleLineHeight+'fp').layoutWeight(1).fontColor($r('app.color.pang_text_primary'))
+        Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(S.Dp10).height(S.Dp16)
+          .fillColor($r('app.color.miuix_on_surface_variant_actions')).accessibilityLevel('no')
+      }.width('100%')
+      Text(this.currentProtocol()).id('provider-protocol-value').width('100%')
+        .fontSize(this.protocolSize(T.Subhead,26)).lineHeight(this.protocolSize(T.SubheadLineHeight,35)+'fp')
+        .fontColor($r('app.color.miuix_on_surface_variant_actions'))
+      Text(this.summary()).id('provider-protocol-summary').width('100%')
+        .fontSize(this.protocolSize(T.Footnote,24.5)).lineHeight(this.protocolSize(T.FootnoteLineHeight,32)+'fp')
+        .fontColor($r('app.color.miuix_on_surface_variant_summary'))
+    }.width('100%').alignItems(HorizontalAlign.Start)
+  }
   @Builder private clear(field:string){
     Button({type:ButtonType.Normal}){
       Image($r('app.media.ic_rounded_close')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_secondary'))
@@ -116,7 +143,8 @@ export struct ProviderConnectionFields {
       this.name()
       if(this.options().length>1){
         EtaPreferenceDivider({hasLeading:false})
-        EtaDropdownPreference({controlId:'provider-protocol',separateValue:this.stacked(),title:$r('app.string.provider_i18n_api_protocol'),summary:this.summary(),
+        EtaDropdownPreference({controlId:'provider-protocol',hasCustomTitle:this.stacked(),titleAction:()=>{this.stackedProtocol();},
+          title:$r('app.string.provider_i18n_api_protocol'),summary:this.summary(),
           isEnabled:!this.state.editor.busy,items:this.items(),selectedIndex:this.options().findIndex(option=>option.id===this.selectedWire()),
           onSelectedIndexChange:(index:number)=>this.choose(index)})
       }

@@ -38,6 +38,24 @@ def scene(mode):
                       dict(tap=dict(id='provider-row-builtin-openai'),settle=5),
                       dict(waitFor=dict(id='provider-config-tab'),timeout=20),
                       dict(screenshot='k10-ModelProviderDetail-'+mode)]
+            if mode=='font200':
+                # Keep the Android comparison shot above unchanged. The new
+                # protocol is an unsaved draft, not yet the active service.
+                value=dict(id='provider-protocol-value',text='OpenAI Chat Completions')
+                hint=dict(id='provider-protocol-summary',text='传统兼容协议')
+                steps += [dict(waitFor=dict(id='provider-protocol-value',text='OpenAI Responses'),timeout=20),
+                          dict(waitFor=dict(id='provider-protocol-summary',text='主流标准协议'),timeout=20),
+                          dict(tap=dict(id='provider-protocol'),settle=2),
+                          dict(waitFor=dict(id='provider-protocol-chat_completions'),timeout=20),
+                          dict(screenshot='provider-protocol-options-font200'),
+                          dict(tap=dict(id='provider-protocol-chat_completions'),settle=2),
+                          dict(waitFor=value,timeout=20),dict(waitFor=hint,timeout=20),
+                          dict(screenshot='provider-protocol-draft-font200'),
+                          dict(back=True,settle=2),
+                          dict(waitFor=dict(id='provider-row-builtin-openai'),timeout=20),
+                          dict(tap=dict(id='provider-row-builtin-openai'),settle=2),
+                          dict(waitFor=value,timeout=20),dict(waitFor=hint,timeout=20),
+                          dict(screenshot='provider-protocol-reopened-font200')]
     return dict(name='models-'+mode,page=page,
                 screen=dict(width=width,height=height,density=320,color='dark' if dark else 'light'),steps=steps)
 

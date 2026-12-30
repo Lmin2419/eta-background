@@ -26,6 +26,10 @@ export struct EtaDropdownPreference {
   @Prop hasLeading: boolean = false;
   @Prop hasBottom: boolean = false;
   @Prop separateValue: boolean = false;
+  // Custom title content includes the current value and the trailing glyph.
+  // Keep the original menu owner, selected item, haptics and dismissal logic.
+  @Prop hasCustomTitle: boolean = false;
+  @BuilderParam titleAction: () => void = EmptyEtaSlot;
 // ArkUI bindMenu is window-managed in both cases; Eta selection/dismissal semantics are preserved.
   @Prop useWindow: boolean = true;
   @BuilderParam bottomAction: () => void = EmptyEtaSlot;
@@ -62,8 +66,9 @@ export struct EtaDropdownPreference {
   }
   build() {
     EtaPreferenceRow({ controlId: this.controlId, title: this.title, summary: this.summary,
+      hasCustomTitle: this.hasCustomTitle, titleAction: () => { this.titleAction(); },
       isEnabled: this.isEnabled && this.items.length > 0, holding: this.expanded,
-      hasLeading: this.hasLeading, startAction: () => { this.startAction(); }, hasActions: !this.separateValue, hasBottom: this.hasBottom || this.separateValue, bottomAction: () => { if(this.separateValue){ this.selectedLabel() }
+      hasLeading: this.hasLeading, startAction: () => { this.startAction(); }, hasActions: !this.separateValue && !this.hasCustomTitle, hasBottom: this.hasBottom || this.separateValue, bottomAction: () => { if(this.separateValue){ this.selectedLabel() }
         if(this.hasBottom){ this.bottomAction() } },
       endActions: () => { this.selectedLabel(); }, onAction: () => { this.expanded = !this.expanded; if (this.expanded) EtaHaptics.perform(EtaHaptic.ContextClick); } })
       .bindMenu(this.expanded, this.choices, { onDisappear: () => { this.expanded = false; } })
