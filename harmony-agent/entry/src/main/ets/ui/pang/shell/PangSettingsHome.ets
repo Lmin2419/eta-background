@@ -129,7 +129,11 @@ export struct PangSettingsHome {
     if(this.missing<0)this.controller?.log('app','settings.permissions','Status unavailable');
   }
   private languageDisplay():ResourceStr{
-    if(this.gallery||(this.simulated&&preferredLanguageChoice(this.state.language)==='default'))return $r('app.string.pang49_display_language');
+    const selected=preferredLanguageChoice(this.state.language);
+    if(this.gallery||(this.simulated&&selected==='default'))return $r('app.string.pang49_display_language');
+    // Passing only "zh" to the device drops the user's selected script.
+    // The root summary must match the chosen row after a locale change too.
+    if(selected!=='default')return this.languageName();
     try{
       const value=this.state.language;
       const lang=!value||value==='default'?i18n.System.getSystemLanguage():value;

@@ -66,3 +66,18 @@ test('home language selection survives navigation, reports a rejected write, the
   await controller.setLanguage('default');
   assert.equal(controller.snapshot().language,'default');
 });
+
+test('explicit Chinese script and region survive a system that abbreviates both labels to 中文',()=>{
+  const src=readFileSync(new URL('../../../entry/src/main/ets/ui/pang/shell/PangSettingsHome.ets',import.meta.url),'utf8');
+  const read=src.match(/private languageDisplay\(\):ResourceStr\{([\s\S]*?)\n  \}/);
+  assert.ok(read);
+  const label=new Function('preferredLanguageChoice','i18n','$r',read[1]);
+  const system={System:{getSystemLanguage:()=> 'zh-Hans-CN',getDisplayLanguage:()=> '中文'}};
+  for(const value of ['zh-Hant-TW','zh-Hant','zh-HK','zh-Hans-CN','zh-CN','en-GB']){
+    const wanted=preferredLanguageChoice(value);
+    const owner={state:{language:value},simulated:false,gallery:false,languageName:()=>wanted};
+    assert.equal(label.call(owner,preferredLanguageChoice,system,(k:string)=>k),wanted,value);
+  }
+  const automatic={state:{language:'default'},simulated:false,gallery:false,languageName:()=> 'default'};
+  assert.equal(label.call(automatic,preferredLanguageChoice,system,(k:string)=>k),'中文');
+});
