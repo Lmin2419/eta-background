@@ -8,7 +8,7 @@ import { hideKeyboard } from '../../../platform/EtaKeyboard';
 @Component
 export struct EtaSearchField {
   @Prop value:string='';
-  @Prop label:ResourceStr='';
+  @Prop label:Resource=$r('app.string.ui_search_model_df5586');
   @Prop controlId:string='';
   onValueChange:(value:string)=>void=()=>{};
   @State private focused:boolean=false;
