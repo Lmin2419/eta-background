@@ -20,6 +20,7 @@ export async function prepareProductChat(profiles:ProfileRepository,_chats:Conve
       model:'fixture-extra',models:['fixture-extra'],protocol:'chat_completions',streaming:true,screenshots:false,allowInsecureHttp:false};
     await profiles.save(second,'',false);
   }
+  if(NativeBridge.regenerateModels)sample.models=['示例模型','示例推理模型','fixture-a','fixture-b','fixture-c','fixture-d','fixture-e','fixture-f','fixture-extra'];
   if(NativeBridge.reasoningModel){
     sample.metadata=[{id:sample.model,name:sample.model,source:'custom',reasoning:true,
       reasoningCapabilities:{supportedEfforts:['low','medium','high'],canDisable:true}}];

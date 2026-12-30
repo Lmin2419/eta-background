@@ -1,0 +1,593 @@
+{
+  "name": "chat51-regenerate-search",
+  "page": "pages/PangConversationGallery49",
+  "devicePage": "pages/Index",
+  "regenerateModels": true,
+  "screen": {
+    "width": 822,
+    "height": 2100,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "gallery-regeneration",
+        "enabled": true
+      },
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "id": "gallery-regeneration"
+      },
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "answer51"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "answer51"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true,
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "longPress": {
+        "contains": "这是预览数据。",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-answer-select-text",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-answer-models",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-answer-models"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "换模型重答"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-a"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-extra"
+      }
+    },
+    {
+      "screenshot": "regenerate-nine"
+    },
+    {
+      "waitFor": {
+        "id": "eta-sheet-resize",
+        "a11y": "展开至全屏"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-sheet-resize"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "eta-sheet-resize",
+        "a11y": "收为半屏"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-extra"
+      }
+    },
+    {
+      "screenshot": "regenerate-expanded"
+    },
+    {
+      "tap": {
+        "id": "eta-sheet-resize"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "eta-sheet-resize",
+        "a11y": "展开至全屏"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-a"
+      }
+    },
+    {
+      "tap": {
+        "id": "chat-regenerate-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "absent"
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search",
+        "text": "absent"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-empty",
+        "text": "未找到匹配的模型"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-regenerate-option-fixture-a"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-regenerate-option-fixture-extra"
+      }
+    },
+    {
+      "screenshot": "regenerate-no-match"
+    },
+    {
+      "tap": {
+        "id": "chat-regenerate-search-clear"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search",
+        "text": ""
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-a"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-extra"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-regenerate-empty"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search-cancel"
+      }
+    },
+    {
+      "tap": {
+        "id": "chat-regenerate-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "extra"
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search",
+        "text": "extra"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-extra"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-regenerate-option-fixture-a"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-regenerate-option-示例模型"
+      }
+    },
+    {
+      "screenshot": "regenerate-single-option"
+    },
+    {
+      "tap": {
+        "id": "chat-regenerate-search-cancel"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search",
+        "text": ""
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-regenerate-search-cancel"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-a"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-extra"
+      }
+    },
+    {
+      "tap": {
+        "id": "chat-regenerate-close"
+      },
+      "settle": 1.5
+    },
+    {
+      "expectMissing": {
+        "id": "chat-regenerate-search"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "expectChatRequests": 1,
+      "only": "device"
+    },
+    {
+      "longPress": {
+        "contains": "这是预览数据。",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-answer-select-text",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-answer-models",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-answer-models"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "换模型重答"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search",
+        "text": ""
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-a"
+      }
+    },
+    {
+      "tap": {
+        "id": "chat-regenerate-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "extra"
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search",
+        "text": "extra"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-extra"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-regenerate-option-fixture-a"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-regenerate-option-示例模型"
+      }
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "chat-regenerate-option-fixture-extra"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "fixture-extra"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true,
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "expectChatRequests": 2,
+      "only": "device"
+    },
+    {
+      "screenshot": "regenerated"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "text": "answer51",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "answer51",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "fixture-extra"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true,
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-new-conversation-menu"
+      },
+      "settle": 1.5
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 18
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "answer51",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "answer51",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "answer51",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "fixture-extra"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true,
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "screenshot": "regeneration-after-restart"
+    },
+    {
+      "expectChatRequests": 2,
+      "only": "device"
+    }
+  ]
+}

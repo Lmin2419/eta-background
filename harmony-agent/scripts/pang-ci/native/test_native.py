@@ -49,6 +49,25 @@ class Native(unittest.TestCase):
                          {'sampleDocument':True}, {'rejectFirstDelete':True}, {'syntheticProfileKeys':True}):
             with self.assertRaises(drive.Stop): drive.seed_options({**scene,**override})
 
+    def test_regeneration_first_launch_uses_same_nine_models_from_real_home(self):
+        root = HERE.parents[2]
+        scene = json.loads((root / 'tests/pang/chat/chat51-regenerate-search.json').read_text())
+        self.assertEqual(drive.device_page(scene), 'pages/Index')
+        self.assertEqual(drive.seed_options(scene), ' --ps pangSeed regenerateModels')
+        self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+        others = ('syntheticProfileKeys', 'old', 'reasoningModel', 'sampleDocument', 'rejectFirstDelete',
+                  'settingsModels', 'trialImages', 'trialSpeech', 'catalogUpgrade', 'rejectPresetRead')
+        for change in [{'seed': False}, {'name': 'different'}, {'page': 'pages/FoundationPreview'},
+                       {'devicePage': None}] + [{k: True} for k in others]:
+            with self.assertRaises(drive.Stop):
+                drive.seed_options({**scene, **change})
+        models = "['示例模型','示例推理模型','fixture-a','fixture-b','fixture-c','fixture-d','fixture-e','fixture-f','fixture-extra']"
+        self.assertIn('sample.models=' + models, (HERE / 'overlay/ChatProduct.ets').read_text())
+        self.assertIn('selected.models=' + models, (root / 'entry/src/main/ets/pages/PangConversationGallery49.ets').read_text())
+        restart = scene['steps'].index({'restart': True, 'only': 'device'})
+        self.assertIn({'expectChatRequests': 1, 'only': 'device'}, scene['steps'][:restart])
+        self.assertIn({'expectChatRequests': 2, 'only': 'device'}, scene['steps'][restart+1:])
+
     def test_profile_seed_is_once_only_and_never_includes_an_input_value(self):
         scene={'page':'pages/PangSecureProfilePreview','devicePage':'pages/Index','syntheticProfileKeys':True}
         self.assertEqual(drive.device_page(scene),'pages/Index')
