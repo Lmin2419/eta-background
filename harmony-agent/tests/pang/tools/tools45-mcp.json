@@ -104,6 +104,34 @@
       "waitFor": {
         "id": "pang-settings-row-route_mcp_servers"
       }
-    }
+    },
+    {"tap":{"id":"pang-settings-row-route_mcp_servers"},"settle":1},
+    {"waitFor":{"text":"还没有 MCP 服务器"}},
+    {"tap":{"a11y":"添加服务器"},"settle":1},
+    {"waitFor":{"id":"mcp-add-name"}},
+    {"tap":{"id":"mcp-add-name"},"expectChange":false},
+    {"type":"weather"},
+    {"hideKeyboard":true,"only":"device"},
+    {"tap":{"id":"mcp-add-confirm","enabled":true},"settle":1},
+    {"waitFor":{"id":"mcp-add-error","text":"请输入有效的 HTTP 或 HTTPS 服务器地址"}},
+    {"screenshot":"mcp-address-missing"},
+    {"tap":{"text":"取消"},"settle":1},
+    {"waitFor":{"text":"还没有 MCP 服务器"}},
+    {"back":true,"settle":1},
+    {"waitFor":{"id":"pang-settings-row-route_mcp_servers"}},
+    {"restart":true,"only":"device"},
+    {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
+    {"tap":{"id":"eta-history-open"},"settle":1,"only":"device"},
+    {"tap":{"a11y":"设置"},"settle":1,"only":"device"},
+    {"waitFor":{"id":"pang-settings-category-Tools"},"only":"device"},
+    {"tap":{"id":"pang-settings-category-Tools"},"settle":1,"only":"device"},
+    {"waitFor":{"id":"pang-settings-row-route_mcp_servers"}},
+    {"tap":{"id":"pang-settings-row-route_mcp_servers"},"settle":1},
+    {"waitFor":{"text":"还没有 MCP 服务器"}},
+    {"expectMissing":{"text":"weather"}},
+    {"expectMissing":{"id":"mcp-add-error"}},
+    {"screenshot":"mcp-unsaved-after-reopen"},
+    {"back":true,"settle":1},
+    {"waitFor":{"id":"pang-settings-row-route_mcp_servers"}}
   ]
 }

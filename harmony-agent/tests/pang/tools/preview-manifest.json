@@ -130,5 +130,21 @@
   {
     "file": "tools49-subagent-model.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools50-subagent-recovery.json",
+    "page": "pages/PangToolsRecoveryPreview"
+  },
+  {
+    "file": "tools50-mcp-read.json",
+    "page": "pages/PangToolsRecoveryPreview"
+  },
+  {
+    "file": "tools50-settings36.json",
+    "page": "pages/PangToolsReferencePreview"
+  },
+  {
+    "file": "tools50-host-read.json",
+    "page": "pages/PangToolsRecoveryPreview"
   }
 ]

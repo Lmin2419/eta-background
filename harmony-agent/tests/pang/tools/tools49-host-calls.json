@@ -92,6 +92,23 @@
       "waitFor": {
         "id": "local-mcp-port"
       }
-    }
+    },
+    {"back":true,"settle":1},
+    {"waitFor":{"id":"pang-settings-row-mcp_host_title"}},
+    {"restart":true,"only":"device"},
+    {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
+    {"tap":{"id":"eta-history-open"},"settle":1,"only":"device"},
+    {"tap":{"a11y":"设置"},"settle":1,"only":"device"},
+    {"waitFor":{"id":"pang-settings-category-Tools"},"only":"device"},
+    {"tap":{"id":"pang-settings-category-Tools"},"settle":1,"only":"device"},
+    {"waitFor":{"id":"pang-settings-row-mcp_host_title"}},
+    {"tap":{"id":"pang-settings-row-mcp_host_title"},"settle":1},
+    {"waitFor":{"id":"local-mcp-calls"}},
+    {"expect":{"type":"Toggle","attrs":{"isOn":"false"},"within":{"id":"local-mcp-enable"}}},
+    {"tap":{"id":"local-mcp-calls"},"settle":1},
+    {"waitFor":{"id":"local-mcp-empty","contains":"24 小时内暂无调用"}},
+    {"screenshot":"EmptyCallsReopen"},
+    {"tap":{"id":"local-calls-return"},"settle":1},
+    {"waitFor":{"id":"local-mcp-calls"}}
   ]
 }
