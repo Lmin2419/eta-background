@@ -73,7 +73,7 @@ export struct AgentAppShell {
   private syncing: boolean = false;
   @State private startupNotice:string='';
   private startupTimer:number=-1;
-  aboutToDisappear():void{clearTimeout(this.startupTimer);}
+  aboutToDisappear():void{clearTimeout(this.startupTimer);clearTimeout(this.dockUpdate);this.dockUpdate=-1;}
   private showStartupNotice():void{
     if(this.startupNotice||!this.state.ready||this.state.busy)return;
     const next=this.controller?.takeStartupNotice();
@@ -118,6 +118,22 @@ export struct AgentAppShell {
   @State @Watch('browserStageChanged') private browserFull:boolean=false;
   private browserStageChanged():void{this.onBrowserFull(this.browserFull);}
   @State private browserMode:DockMode='expanded';
+  private dockUpdate:number=-1;
+  private postDockMode(mode:DockMode):void{
+    // Prop watchers and Web teardown both run within ArkUI's render pass.
+    // Coalesce notifications, then publish one layout after that pass.
+    clearTimeout(this.dockUpdate);
+    this.dockUpdate=setTimeout(()=>{
+      this.dockUpdate=-1;
+      if(this.state.browserOpen){
+        this.browserMode=mode;
+      }else{
+        this.browserMode='expanded';
+        this.browserFull=false;
+        this.desktopCanvas=false;
+      }
+    },0);
+  }
   @State private browserReopen:number=0;
   @State private composerHeight:number=118;
   @State private homeHeight:number=0;
@@ -210,10 +226,8 @@ export struct AgentAppShell {
     else if(!archived&&this.state.localPanel?.kind==='archive')this.controller?.back();
   }
   private sync(): void {
-    // The parent owns the dock size. ArkUI tears its child down during render,
-    // so resetting a collapsed dock from onDisAppear would mutate this render.
-    if(!this.state.browserOpen){
-      this.browserFull=false;this.browserMode='expanded';this.desktopCanvas=false;
+    if(!this.state.browserOpen&&(this.dockUpdate!==-1||this.browserFull||this.browserMode!=='expanded'||this.desktopCanvas)){
+      this.postDockMode('expanded');
     }
     this.foldFinished=this.state.appearance.foldFinishedProcess!==false;
     this.showStartupNotice();
@@ -300,8 +314,8 @@ export struct AgentAppShell {
               BrowserPanel({chatId:this.state.chat.id,fullScreen:this.browserFull,wide:this.browserWidthVp>0,compactBar:this.widthVp<380,
                 running:this.state.chat.active,reply:this.browserReply(),requestOpen:this.browserReopen,
                 keyboard:this.keyboardVisible,hasAttachments:!!this.state.chat.attachments?.length,
-                onDesktop:(value:boolean)=>{this.desktopCanvas=value;},onDockMode:(mode:DockMode)=>{this.browserMode=mode;},onFull:(active:boolean)=>{this.browserFull=active;},
-                onClose:()=>{this.browserFull=false;this.controller?.toggleBrowser();}})
+                onDesktop:(value:boolean)=>{this.desktopCanvas=value;},onDockMode:(mode:DockMode)=>{this.postDockMode(mode);},onFull:(active:boolean)=>{this.browserFull=active;},
+                onClose:()=>{this.controller?.toggleBrowser();}})
             }.id(this.browserWidthVp>0?'pang-browser-companion':'pang-browser-inline')
               .width(this.browserFull?'100%':this.browserWidthVp>0?this.browserWidthVp:'100%')
               .height(this.browserFull||this.browserWidthVp>0?'100%':this.browserHeight())
