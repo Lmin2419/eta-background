@@ -27,6 +27,7 @@ export class NativeBridge {
   }
   static syntheticProfiles: boolean = false;
   static rejectFirstDelete: boolean = false;
+  static regenerateModels: boolean = false;
   static reasoningModel: boolean = false;
   static old: boolean = false;
   private static page: string = 'pages/Index';
@@ -46,6 +47,7 @@ export class NativeBridge {
     NativeBridge.sampleDocument = want.parameters?.pangSeed === 'sampleDocument';
     NativeBridge.rejectFirstDelete = want.parameters?.pangSeed === 'rejectFirstDelete';
     NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';
+    NativeBridge.regenerateModels = want.parameters?.pangSeed === 'regenerateModels';
     NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
     // 场景按中文写；用户在应用里自己选过语言就不动。
     try {

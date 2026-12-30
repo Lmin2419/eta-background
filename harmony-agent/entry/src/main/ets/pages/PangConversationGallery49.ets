@@ -70,6 +70,7 @@ struct PangConversationGallery49 {
   }
   private sync():void{
     const next=this.controller.shellProperties();
+    if(this.scene==='regeneration'){this.state=next;return;}
     // The static Android sample has no measured transport durations.
     next.appearance.showTurnStats=false;
     next.contextUsage={contextTokens:12500,contextWindow:128000};
@@ -102,6 +103,14 @@ struct PangConversationGallery49 {
     AppStorage.setOrCreate('darkTheme',this.dark);
     const chats=this.controller.ports.chats,doc=this.controller.ports.profiles.document;
     const profile=doc.profiles[0];
+    if(kind==='regeneration'){
+      const selected=doc.profiles.find(p=>p.id===doc.selectedId);
+      if(!selected)throw Error('No selected preview profile');
+      selected.models=['示例模型','示例推理模型','fixture-a','fixture-b','fixture-c','fixture-d','fixture-e','fixture-f','fixture-extra'];
+      this.scene=kind;
+      this.subscribe();
+      return;
+    }
     profile.name='Provider';profile.model='gpt-test';profile.models=['gpt-test','gpt-small'];
     // DeviceModeScreens supplies explicit efforts and no preset callbacks.
     this.controller.ports.modelPresets=undefined;
@@ -132,7 +141,7 @@ struct PangConversationGallery49 {
         PangShellWorkspace({controller:this.controller,preview:true}).layoutWeight(1)
       }else{
         Button(this.dark?'Light':'Dark').id('gallery-theme').onClick(()=>{this.dark=!this.dark;})
-        ForEach(['chat','process','recheck','queued','selection'],(kind:string)=>{
+        ForEach(['chat','process','recheck','queued','selection','regeneration'],(kind:string)=>{
           Button(kind).id('gallery-'+kind).enabled(this.ready).onClick(()=>{void this.open(kind);})
         })
       }
