@@ -4,12 +4,13 @@ import {SubagentModelPickerContent} from './SubagentModelPickerContent';
 import {FoundationController,ShellState,emptyShellState} from '../../../core/foundation/controller';
 import {AuxiliaryModel,auxiliaryModels} from '../../../core/pang/chat/conversationTitle';
 import {foundationReasoningChoices} from '../../../core/eta/foundationReasoningConfig';
-import {ReasoningEffort} from '../../../core/eta/protocol/providerTypes';
+import {ReasoningEffort,REASONING_EFFORTS} from '../../../core/eta/protocol/providerTypes';
 import {EtaComponentSizes as S,MiuixFontSizes as F} from '../../../core/eta/tokens';
 import {MiuixScaffoldPage} from '../../eta/components/MiuixScaffoldPage';
 import {EtaPreferenceGroup,EtaPreferenceGroupTitle,EtaPreferenceDivider} from '../../eta/components/EtaPreferenceStyle';
 import {EtaSwitchPreference} from '../../eta/components/EtaSelectionPreferences';
-import {EtaArrowPreference} from '../../eta/components/EtaPreferenceRow';
+import {EtaDropdownItem,EtaOverlayDropdownPreference} from '../../eta/components/EtaDropdownPreference';
+import {EtaArrowPreference,EtaPreferenceRow} from '../../eta/components/EtaPreferenceRow';
 
 @Component
 export struct AuxiliaryModelPicker {
@@ -21,22 +22,26 @@ export struct AuxiliaryModelPicker {
   @Prop isEnabled:boolean=false;
   onChange:(key:string,effort:ReasoningEffort|null)=>void=()=>{};
   @State private sheet:boolean=false;
-  @State private menu:boolean=false;
   private choices():AuxiliaryModel[]{return auxiliaryModels(this.state.providers);}
   private selected():AuxiliaryModel|undefined{return this.choices().find(m=>m.key===this.modelKey);}
+  private primaryName():string{return this.state.picker.selectedModel?.displayName.trim()||this.state.chat.model;}
   private follow():Resource{
-    return this.state.chat.model?$r('app.string.conversation_title_settings_follow_conversation_with_name',this.state.chat.model):
-      $r('app.string.conversation_title_settings_follow_conversation_hint');
+    const name=this.primaryName();
+    return name?$r('app.string.conversation_title_settings_follow_conversation_with_name',name):
+      $r('app.string.conversation_title_settings_follow_conversation');
   }
   private modelSummary():ResourceStr{
     const chosen=this.selected();
     if(!chosen&&this.customEffortOnly)return $r('app.string.compaction_settings_follow_conversation');
-    return chosen?chosen.provider+' / '+chosen.model:this.follow();
+    if(!chosen)return this.follow();
+    const name=chosen.profile.metadata?.find(m=>m.id===chosen.model)?.name?.trim()||chosen.model;
+    return chosen.provider+' / '+name;
   }
   private options(key:string):ReasoningEffort[]{
     const choices=this.choices();
     const chosen=choices.find(m=>m.key===key)||choices.find(m=>m.profile.id===this.state.chat.profileId&&m.model===this.state.chat.model);
-    return chosen?foundationReasoningChoices(chosen.profile,chosen.model):[];
+    const efforts=chosen?foundationReasoningChoices(chosen.profile,chosen.model):[];
+    return REASONING_EFFORTS.filter(value=>efforts.includes(value));
   }
   private label(effort:ReasoningEffort|null):Resource{
     switch(effort){
@@ -51,44 +56,55 @@ export struct AuxiliaryModelPicker {
       case 'max':return $r('app.string.pang_reasoning_max');
     }
   }
-  private effortSummary():Resource{
-    const options=this.options(this.modelKey);
-    if(!options.length)return $r('app.string.conversation_title_settings_reasoning_unsupported');
-    return this.label(this.effort&&options.includes(this.effort)?this.effort:null);
+  private effortItems():EtaDropdownItem[]{
+    const items:EtaDropdownItem[]=[new EtaDropdownItem('auto',this.label(null))];
+    for(const value of this.options(this.modelKey))items.push(new EtaDropdownItem(value,this.label(value)));
+    return items;
+  }
+  private effortIndex():number{
+    return this.effort?this.options(this.modelKey).indexOf(this.effort)+1:0;
   }
   private choose(key:string):void{
+    if(!this.sheet)return;
     this.sheet=false;
-    if(this.isEnabled)this.onChange(key,!this.customEffortOnly&&this.effort&&this.options(key).includes(this.effort)?this.effort:null);
+    if(!this.isEnabled||key&&!this.choices().some(item=>item.key===key))return;
+    const keep=!this.customEffortOnly&&this.effort&&this.options(key).includes(this.effort);
+    this.onChange(key,keep?this.effort:null);
   }
-  private setEffort(value:ReasoningEffort|null):void{
-    this.menu=false;
-    if(this.isEnabled)this.onChange(this.modelKey,value);
+  private canSetEffort():boolean{
+    return this.isEnabled&&(!this.customEffortOnly||!!this.selected())&&this.options(this.modelKey).length>0;
+  }
+  private setEffort(index:number):void{
+    if(!this.canSetEffort())return;
+    const options=this.options(this.modelKey);
+    if(!Number.isInteger(index)||index<0||index>options.length)return;
+    this.onChange(this.modelKey,index===0?null:options[index-1]);
   }
   @Builder private picker(){
     Column(){
       Text(this.modelTitle).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).padding(S.Dp16)
-      SubagentModelPickerContent({profiles:this.state.providers,modelKey:this.modelKey,primaryModel:this.state.chat.model,
-        primaryProvider:this.state.chat.provider,inheritLabel:$r('app.string.conversation_title_settings_follow_conversation'),
+      SubagentModelPickerContent({profiles:this.state.providers,modelKey:this.modelKey,primaryModel:this.primaryName(),
+        primaryProvider:this.state.chat.provider,inheritLabel:this.customEffortOnly?
+          $r('app.string.compaction_settings_follow_conversation'):$r('app.string.conversation_title_settings_follow_conversation'),
         onSelect:(key:string)=>this.choose(key)})
     }.width('100%')
-  }
-  @Builder private efforts(){
-    Menu(){
-      MenuItem({content:this.label(null)}).onClick(()=>this.setEffort(null))
-      ForEach(this.options(this.modelKey),(value:ReasoningEffort)=>{
-        MenuItem({content:this.label(value)}).onClick(()=>this.setEffort(value))
-      },(value:ReasoningEffort)=>value)
-    }
   }
   build(){
     Column(){
       EtaArrowPreference({controlId:'aux-model',title:this.modelTitle,summary:this.modelSummary(),
         isEnabled:this.isEnabled,onAction:()=>{this.sheet=true;}})
+        .accessibilityDescription(!this.customEffortOnly&&!this.primaryName()&&!this.selected()?
+          $r('app.string.conversation_title_settings_follow_conversation_hint'):'')
         .bindSheet($$this.sheet,this.picker,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface')})
       EtaPreferenceDivider({hasLeading:false})
-      EtaArrowPreference({controlId:'aux-effort',title:$r('app.string.conversation_title_settings_reasoning_effort'),
-        summary:this.effortSummary(),isEnabled:this.isEnabled&&(!this.customEffortOnly||!!this.selected())&&this.options(this.modelKey).length>0,onAction:()=>{this.menu=true;}})
-        .bindMenu(this.menu,this.efforts,{onDisappear:()=>{this.menu=false;}})
+      if(this.customEffortOnly||this.options(this.modelKey).length>0){
+        EtaOverlayDropdownPreference({controlId:'aux-effort',title:$r('app.string.conversation_title_settings_reasoning_effort'),
+          items:this.effortItems(),selectedIndex:this.effortIndex(),isEnabled:this.canSetEffort(),
+          onSelectedIndexChange:(index:number)=>this.setEffort(index)})
+      }else{
+        EtaPreferenceRow({controlId:'aux-effort',title:$r('app.string.conversation_title_settings_reasoning_effort'),
+          summary:$r('app.string.conversation_title_settings_reasoning_unsupported'),isEnabled:false})
+      }
     }.width('100%')
   }
 }
@@ -99,7 +115,7 @@ export struct ConversationTitleSettings {
   controller:FoundationController|undefined=undefined;
   private available():boolean{return this.state.ready&&!this.state.busy&&!!this.controller?.ports.runtimePreferences;}
   @Builder private preferences(){
-    EtaSwitchPreference({title:$r('app.string.conversation_title_settings_enabled'),
+    EtaSwitchPreference({controlId:'title-generation-enabled',title:$r('app.string.conversation_title_settings_enabled'),
       checked:this.state.runtimePreferences.titleEnabled!==false,isEnabled:this.available(),
       onCheckedChange:(value:boolean)=>{void this.controller?.updateRuntimePreferences({titleEnabled:value});}})
     EtaPreferenceDivider({hasLeading:false})
