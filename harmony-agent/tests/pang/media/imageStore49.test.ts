@@ -142,6 +142,20 @@ test('device-only trial service exercises image errors, normal saves, restart an
   assert.equal(f.byId.size,2);
   assert.equal(f.keys.size,0);
   assert.equal(f.docs.raw.includes('galleryexample'),false);
+  const beforeCancel=f.docs.raw,control=new RunControl();
+  let notify=()=>{},cancelled=0;
+  const started=new Promise<void>(resolve=>{notify=resolve;});
+  f.port.request=async wire=>{
+    const reply=service.reply(wire.url,wire.headers,wire.body);
+    notify();return reply;
+  };
+  f.port.cancel=()=>{cancelled++;service.cancel();};
+  const running=studio.test(draft,label,control);
+  await started;control.stop();
+  await assert.rejects(running);
+  assert.equal(cancelled,1);assert.equal(studio.snapshot().busy,false);
+  assert.equal(f.docs.raw,beforeCancel);assert.equal(f.byId.size,2);
+  assert.deepEqual(inputs.slice(1),[blackPng,whitePng]);
   const next=f.open();await next.load();
   assert.deepEqual(next.snapshot().gallery.map(g=>g.id),[white.id,black.id]);
   assert.ok(next.snapshot().gallery.every(g=>g.prompt===label&&g.width===1&&g.height===1));

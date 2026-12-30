@@ -141,6 +141,7 @@ class Native(unittest.TestCase):
             self.assertIn('return this.db.read(this.key);',selected_storage)
             studio = (app / 'entry/src/main/ets/platform/pang/media/ImageStudioPort.ets').read_text()
             self.assertIn('trial.reply(wire.url, wire.headers, wire.body)', studio)
+            self.assertIn('NativeBridge.trialImages?.cancel();this.active?.destroy();', studio)
             self.assertIn('await req.request(wire.url,options)', studio)
             self.assertIn('NativeBridge.start', (app / 'entry/src/main/ets/entryability/EntryAbility.ets').read_text())
     def test_old_table_uses_only_local_input_files_in_the_disposable_app(self):
