@@ -318,5 +318,9 @@
   {
     "file": "chat51-pdf-pager.json",
     "page": "pages/PangConversationGallery49"
+  },
+  {
+    "file": "chat51-home-task.json",
+    "page": "pages/FoundationPreview"
   }
 ]
