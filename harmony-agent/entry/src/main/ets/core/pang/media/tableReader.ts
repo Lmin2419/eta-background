@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/document/TableReader.kt,
 // DocumentReader.kt @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import type { AttachmentPage } from './chatAttachments';
+import type { TableCell } from './tablePreview';
 export interface DocumentQuery { page?:number; through?:number; sheet?:string; range?:string; }
 export function checkedQuery(q:DocumentQuery):DocumentQuery {
   // DocumentSelection.page and through are Int values. Only the offset
@@ -47,6 +48,24 @@ export class Excerpt{
     this.budget=Math.max(1,Math.min(16000,budget));
   }
   get truncated():boolean{return this.more;}
+  readonly cells:TableCell[]=[];
+  private current?:{x:number;y:number;start:number;valueAt:number};
+  startCell(id:string,x:number,y:number):void{
+    const start=this.text.length;
+    this.append(id+'=');
+    this.current={x,y,start,valueAt:this.text.length};
+  }
+  finishCell():void{
+    const cell=this.current;
+    // Keep only the part in the current excerpt, including an empty value
+    // when its label was in this fragment. Never buffer a whole CSV cell.
+    if(cell&&this.text.length>cell.start){
+      const value=this.text.slice(cell.valueAt).replace(/[\ud800-\udbff]$/,'');
+      this.cells.push({x:cell.x,y:cell.y,value});
+    }
+    this.current=undefined;
+    this.append('\n');
+  }
   append(value:string):void{
     const skip=Math.min(value.length,this.offset-this.skipped);
     this.skipped+=skip;
@@ -64,11 +83,11 @@ export function readDelimited(source:string,ext:string,q:DocumentQuery,offset:nu
   const window=cellWindow(checkedQuery(q)),out=new Excerpt(offset,budget),sep=ext==='tsv'?'\t':',';
   let row=1,col=1,columns=0,quoted=false,started=false,first=true;
   const startCell=()=>{
-    if(first&&inside(window,col,row))out.append(column(col)+row+'=');
+    if(first&&inside(window,col,row))out.startCell(column(col)+row,col,row);
     first=false;
   };
   const finish=()=>{
-    startCell();if(inside(window,col,row))out.append('\n');
+    startCell();if(inside(window,col,row))out.finishCell();
     columns=Math.max(columns,col);col++;first=true;
   };
   if(source.includes('\0')||!source.length)throw Error('文件格式无效');
@@ -89,7 +108,9 @@ export function readDelimited(source:string,ext:string,q:DocumentQuery,offset:nu
   if(quoted)throw Error('表格引号未闭合');
   if(started)finish();
   const count=started?row:row-1;
-  return {...out.result('Row',count,window.top,window.bottom),columns};
+  if(window.top>count||window.left>columns)throw Error('文档位置越界');
+  return {...out.result('Row',count,window.top,window.bottom),columns,cells:out.cells,
+    more:out.truncated||count>window.bottom||columns>window.right};
 }
 export function readTextLines(text:string,q:DocumentQuery,offset:number,budget:number):AttachmentPage{
   const sel=checkedQuery(q),first=sel.page!,last=sel.through===first?first+39:sel.through!,out=new Excerpt(offset,budget);

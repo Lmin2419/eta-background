@@ -75,7 +75,7 @@ export interface ImagePort{
   remove(id:string):Promise<void>;
   export(id:string):Promise<boolean>;
   reference(id:string):Promise<string>;
-  prepareReference?(url:string):Promise<string>;
+  prepareReference?(url:string,dimensions?:(width:number,height:number)=>void):Promise<string>;
   cancel():void;
 }
 export interface ImageInput {prompt:string;ratio:string;resolution:string;count:number;reference:string;references?:string[];}
@@ -118,7 +118,17 @@ function doubaoSize(model:string,r:ImageInput):string{
   if(resolution==='2K')return size(r.ratio,'2K 2048x2048 2816x1584 1584x2816 2368x1776 1776x2368 2496x1664 1664x2496');
   return size(r.ratio,'4K 4096x4096 5504x3040 3040x5504 4704x3520 3520x4704 4992x3328 3328x4992');
 }
-export function imageRequest(c:ImageConfig,key:string,r:ImageInput,images:string|string[]=''):ImageWire{
+// ImageGenRuntimeConfig.kt: AUTO 1K edits leave size to the service. AUTO
+// 2K uses the last reference, with room to round both axes to multiples of 16.
+function qwenEditSize(resolution:string,aspect?:number):string|undefined{
+  if(resolution==='1K'||aspect===undefined||!Number.isFinite(aspect)||aspect<=0.1)return;
+  const ratio=Math.fround(Math.max(0.35,Math.min(2.85,aspect)));
+  const height=Math.sqrt(2000*2000/ratio);
+  const aligned=(value:number)=>Math.max(512,Math.min(3072,Math.round(value/16)*16));
+  const w=aligned(height*ratio),h=aligned(height);
+  return w*h<=2048*2048?w+'*'+h:undefined;
+}
+export function imageRequest(c:ImageConfig,key:string,r:ImageInput,images:string|string[]='',lastAspect?:number):ImageWire{
   r={...r,resolution:effectiveSize(c,r.resolution)};
   const refs=Array.isArray(images)?images:images?[images]:[];
   if(refs.length>referenceLimit(c))throw Error('参考图片过多');
@@ -174,7 +184,7 @@ export function imageRequest(c:ImageConfig,key:string,r:ImageInput,images:string
     case 'qwen':
       path='/api/v1/services/aigc/multimodal-generation/generation';
       body={model,input:{messages:[{role:'user',content:[...refs.map(image=>({image})),{text:prompt}]}]},
-        parameters:{n:r.count,prompt_extend:c.promptExtend!==false,watermark:!!c.watermark,size:ratio==='auto'&&reference?undefined:size(ratio,r.resolution==='1K'?
+        parameters:{n:r.count,prompt_extend:c.promptExtend!==false,watermark:!!c.watermark,size:ratio==='auto'&&reference?qwenEditSize(r.resolution,lastAspect):size(ratio,r.resolution==='1K'?
           '1024*1024 1024*1024 1280*720 720*1280 1280*960 960*1280 1152*768 768*1152':
           '2048*2048 2048*2048 2688*1536 1536*2688 2368*1728 1728*2368 1536*1024 1024*1536')}};
       break;
@@ -512,21 +522,27 @@ export class ImageStudio{
       };
       check();
       const references:string[]=[];
+      let lastAspect:number|undefined;
       for(const ref of request.references||[]){
         control.check();
+        lastAspect=undefined;
         let image='';
         if(ref==='latest_user_image'){
           if(userImage)image=await userImage();
         }else{
           const previous=this.state.gallery.find(v=>v.owner===owner&&(ref==='latest_generated_image'||v.id===ref));
-          if(previous)image=await this.files.reference(previous.id);
+          if(previous){
+            image=await this.files.reference(previous.id);
+            lastAspect=previous.width/previous.height;
+          }
         }
         if(!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image))throw Error('找不到可用的参考图片');
-        if(this.files.prepareReference)image=await this.files.prepareReference(image);
-        if(decodedSize(image.slice(image.indexOf(',')+1))>IMAGE_REFERENCE_BYTES)throw Error('参考图片过大');
+        if(this.files.prepareReference){
+          image=await this.files.prepareReference(image,(width,height)=>{lastAspect=width/height;});
+        }else if(decodedSize(image.slice(image.indexOf(',')+1))>IMAGE_REFERENCE_BYTES)throw Error('参考图片过大');
         references.push(image);
       }
-      const wire=imageRequest(config,key,request,references);
+      const wire=imageRequest(config,key,request,references,lastAspect);
       if(profile?.extraHeaders)wire.headers={...safeHeaders(profile.extraHeaders),...wire.headers};
       let outputBytes=0;
       const count=['gemini','doubao','siliconflow'].includes(config.backend)?request.count:1;

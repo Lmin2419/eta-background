@@ -3,6 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { documentLink } from './documentCitation';
 import { DocumentQuery,checkedQuery } from './tableReader';
+import type { TableCell } from './tablePreview';
 import { ContentPart } from '../../types';
 import { ChatTools } from '../../foundation/chatTools';
 import { tool,field } from '../../model';
@@ -24,6 +25,8 @@ export interface AttachmentPage {
   sheet?:string;
   columns?:number;
   merged?:string[];
+  cells?:TableCell[];
+  more?:boolean;
   next?:number;
   image?:string;
   bytes?:number;
@@ -58,8 +61,8 @@ export function documentEnvelope(data:object):string {
 }
 function path(key:string):string{return '/attachments/'+attachmentAlias(key);}
 function metadata(page:AttachmentPage){
-  return {unit:page.unit,count:page.count,page:page.page,end_page:page.through,outline:page.outline?.slice(0,24),
-    sheet:page.sheet,columns:page.columns,merged:page.merged,more:!!page.next||(page.through||0)<(page.count||0)};
+  return {unit:page.unit,count:page.count,page:page.page,end_page:page.through,outline:page.outline?.slice(0,24).map(item=>item.slice(0,96)),
+    sheet:page.sheet,columns:page.columns,merged:page.merged,more:page.more===true||!!page.next||(page.through||0)<(page.count||0)};
 }
 function documentTools(shelf:AttachmentShelf,owner:string,files:string[],imageLimit:number):ChatTools {
   const allowed=new Map(files.map(key=>[path(key),key]));

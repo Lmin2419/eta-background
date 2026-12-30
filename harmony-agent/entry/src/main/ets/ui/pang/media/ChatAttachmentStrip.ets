@@ -3,6 +3,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { settingText } from '../shell/SettingText';
 import { ChatImageViewer } from './ChatImageViewer';
+import { AttachmentTable } from './AttachmentTable';
+import { PreviewRow, tableRows, tablePreviewQuery, followingTableAddress } from '../../../core/pang/media/tablePreview';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { FoundationController } from '../../../core/foundation/controller';
 import { attachmentExt, attachmentLabel, isChatImage, validAttachment } from '../../../core/pang/media/attachmentKeys';
@@ -96,21 +98,26 @@ export struct ChatAttachmentStrip {
   @State private page:AttachmentPage={text:''};
   @State private offsets:Cursor[]=[];
   @State private rangeText:string='';
+  @State private grid:PreviewRow[]=[];
   @State private sheetMenu:boolean=false;
   private generation:number=0;
   private readonly documentScroll:Scroller=new Scroller();
   aboutToDisappear():void{this.close();}
   private refsChanged():void{if(this.selected&&!this.refs.includes(this.selected))this.close();}
-  private close():void{this.generation++;this.visibleSheet=false;this.selected='';this.page={text:''};this.offsets=[];this.rangeText='';this.sheetMenu=false;}
+  private close():void{this.generation++;this.visibleSheet=false;this.selected='';this.page={text:''};this.offsets=[];this.grid=[];this.rangeText='';this.sheetMenu=false;}
   private async readPage(key:string,offsets:Cursor[]):Promise<void>{
     const generation=++this.generation;
     this.selected=key;this.visibleSheet=true;this.loading=true;this.problem=null;
     try{
       const current=offsets[offsets.length-1];
-      const page=await this.controller?.previewAttachment(key,current.offset,{page:current.page,sheet:current.sheet,range:current.range});
+      const table=['csv','tsv','xlsx'].includes(attachmentExt(key));
+      const page=await this.controller?.previewAttachment(key,current.offset,table?
+        tablePreviewQuery({page:current.page,sheet:current.sheet,range:current.range}):
+        {page:current.page,sheet:current.sheet,range:current.range});
       if(!page)throw new AttachmentUnavailableError();
       if(generation===this.generation){
         if(this.offsets.length&&!this.page.opaque&&!this.page.image&&!this.problem)this.documentScroll.scrollEdge(Edge.Top);
+        this.grid=page.unit==='Row'?tableRows(page,current.range):[];
         this.page=page;this.offsets=offsets;this.rangeText=current.range||'';}
     }catch(error){
       if(generation===this.generation){
@@ -138,6 +145,9 @@ export struct ChatAttachmentStrip {
     if(!current||!this.canAdvance())return;
     if(this.page.next!==undefined){
       void this.readPage(this.selected,this.offsets.concat({offset:this.page.next,page:current.page,sheet:current.sheet,range:current.range}));
+    }else if(this.page.unit==='Row'){
+      const range=followingTableAddress(current.range,this.page.through||0);
+      void this.readPage(this.selected,this.offsets.concat({offset:0,page:1,sheet:this.page.sheet,range:range}));
     }else{
       void this.readPage(this.selected,this.offsets.concat({offset:0,page:(this.page.through||0)+1,sheet:this.page.sheet}));
     }
@@ -234,8 +244,15 @@ export struct ChatAttachmentStrip {
       }else{
         if(this.page.unit==='Row'){this.tableControls()}
         Scroll(this.documentScroll){
-          Text(this.page.text).id('pang-attachment-page').width('100%').fontSize(F.Body1)
-            .fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
+          Column(){
+            if(this.page.unit==='Row'){
+              AttachmentTable({rows:this.grid})
+              Text($r('app.string.doc_source')).width('100%').fontSize(F.Footnote1)
+                .fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({bottom:S.Dp4})
+            }
+            Text(this.page.text).id('pang-attachment-page').width('100%').fontSize(F.Body1)
+              .fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
+          }.width('100%')
         }.align(Alignment.TopStart).width('100%').layoutWeight(this.readingPages()?1:0).flexShrink(1)
         Row({space:S.Dp4}){
           EtaTextButton({text:$r('app.string.doc_previous'),controlId:'attachment-previous',isEnabled:!this.loading&&this.offsets.length>1,
