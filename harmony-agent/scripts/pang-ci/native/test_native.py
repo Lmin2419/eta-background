@@ -118,13 +118,45 @@ class Native(unittest.TestCase):
         self.assertLess(running.index('Preparing\\nCollecting sources'), running.index('这是预览数据'))
         self.assertIn('data: [DONE]', running)
         self.assertNotIn('Collecting sources', ask('running-strip-49-other'))
+        thinking = ask('thinking-fixture-41')
+        self.assertLess(thinking.index('Recorded fixture thought A.'), thinking.index('Recorded fixture thought B.'))
+        self.assertLess(thinking.index('Recorded fixture thought B.'), thinking.index('Synthetic final answer.'))
+        self.assertNotIn('Synthetic final answer.', ask('thinking-fixture-41-other'))
         streamed = ask('paragraphs-48')
         self.assertEqual(streamed.count('旧版很多段。'), 1500)
         self.assertLess(streamed.index('到此为止'), streamed.index('[DONE]'))
         self.assertNotIn('旧版很多段。', ask('paragraphs-48-other'))
+    def test_home_deletion_and_model_request_witness(self):
+        folder = plan.PROJECT / 'tests/pang/chat'
+        retry, mixed = (json.loads(next(folder.glob(f'{n}-*.json')).read_text()) for n in (80,81))
+        for scene in (retry, mixed):
+            self.assertEqual(scene['page'], 'pages/FoundationPreview')
+            self.assertEqual(drive.device_page(scene), 'pages/Index')
+            self.assertIn({'restart':True, 'only':'device'}, scene['steps'])
+        self.assertEqual(drive.seed_options(retry),' --ps pangSeed rejectFirstDelete')
+        self.assertEqual(drive.seed_options(retry, False),' --ps pangSeed no')
+        for invalid in [{'seed':False}, {'page':'pages/PangSelectionFailurePreview'}, {'reasoningModel':True}]:
+            with self.assertRaises(drive.Stop):
+                drive.seed_options({**retry, **invalid})
+        with tempfile.TemporaryDirectory() as temp:
+            report = Path(temp) / 'scenes' / mixed['name']
+            log = Path(temp) / 'model-server.log'
+            phone = drive.Phone(600, 900)
+            marker = '12:00:00 PANG_CHAT_REQUEST\n'
+            log.write_text(marker)
+            phone.initial_chat_requests = drive.chat_requests(report)
+            check = {'expectChatRequests':1, 'only':'device'}
+            self.assertEqual(mixed['steps'].count(check), 2)
+            for n in (0, 2):
+                log.write_text(marker*(1+n))
+                with self.assertRaises(drive.Stop): drive.do(phone, mixed, check, report)
+            log.write_text(marker*2)
+            self.assertIn('1 次',drive.do(phone, mixed, check, report))
     def test_overlay_fits_the_current_source(self):
         with tempfile.TemporaryDirectory() as folder:
             import shutil; app = Path(folder); shutil.copytree(plan.PROJECT / 'entry/src', app / 'entry/src'); overlay.main(app, HERE / 'overlay'); self.assertIn('示例模型服务', (app / 'entry/src/main/ets/platform/ChatProduct.ets').read_text())
+            storage = (app / 'entry/src/main/ets/platform/RuntimeStorage.ets').read_text()
+            self.assertLess(storage.index('NativeBridge.rejectFirstDelete = false;'), storage.index('await store.save(before,after,'))
             pages = json.loads((app / 'entry/src/main/resources/base/profile/main_pages.json').read_text())['src']
             self.assertEqual(pages[0], 'pages/Index'); self.assertIn('pages/FoundationPreview', pages)
             self.assertIn('NativeBridge.start', (app / 'entry/src/main/ets/entryability/EntryAbility.ets').read_text())

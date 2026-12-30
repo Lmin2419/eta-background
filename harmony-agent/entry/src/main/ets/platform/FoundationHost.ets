@@ -1,4 +1,6 @@
 import { DesktopNotices } from './DesktopNotices';
+import { UsageLedger } from '../core/pang/model/usageLedger';
+import { compactUsageCount } from '../core/pang/model/usagePresentation';
 import { chatBrowserActions } from '../core/pang/tools/chatBrowserActions';
 import { chatSkills } from '../core/pang/tools/chatSkills';
 import { UserSkills } from '../core/pang/tools/userSkills';
@@ -126,6 +128,12 @@ export class FoundationHost {
     const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context));
     const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'));
     const dependencies: FoundationDependencies = {
+      usageLedger:new UsageLedger((key:string)=>new DatabaseDocumentStorage(db,key),async(total:number)=>{
+        const prompt=(await window.getLastWindow(context)).getUIContext().getPromptAction();
+        const lang=context.resourceManager.getStringSync($r('app.string.pang_local_diag_locale').id);
+        const amount=compactUsageCount(total,lang)??String(total);
+        prompt.showToast({message:$r('app.string.usage_alert_toast',amount),duration:3500});
+      },(stage:string)=>this.controller?.log('chat',stage)),
       approveMemory:approveFor,
       reminders,
       cloudSpeech,voice:new HarmonyVoiceDevice(context,cloudVoice),

@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "codex39_11_retained_note",
+      "value": "這些原話是歷史記錄，不是重複操作的授權。"
+    },
+    {
+      "name": "codex39_11_retained_title",
+      "value": "先前訊息裡的重要內容"
+    },
+    {
+      "name": "compaction_sheet_empty_legacy",
+      "value": "這次壓縮發生在更新之前，當時沒有儲存摘要內文。"
+    },
+    {
+      "name": "compaction_sheet_summary_tokens",
+      "value": "摘要 %1$s tokens"
+    },
+    {
+      "name": "compaction_sheet_tokens_before",
+      "value": "壓縮前 %1$s tokens"
+    },
+    {
+      "name": "stats_duration_min_sec",
+      "value": "%1$d分%2$d秒"
+    },
+    {
+      "name": "stats_duration_seconds",
+      "value": "%1$s秒"
+    }
+  ]
+}

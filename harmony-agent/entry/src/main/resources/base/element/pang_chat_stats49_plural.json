@@ -1,0 +1,49 @@
+{
+  "plural": [
+    {
+      "name": "stats_turns_count",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%d 轮"
+        }
+      ]
+    },
+    {
+      "name": "stats_steps_count",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%d 步"
+        }
+      ]
+    },
+    {
+      "name": "stats_compaction_requests",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "压缩请求（%d 次）"
+        }
+      ]
+    },
+    {
+      "name": "stats_payback_done",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "已回本（已 %d 轮）"
+        }
+      ]
+    },
+    {
+      "name": "stats_subagent_count",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "子智能体（%d 次）"
+        }
+      ]
+    }
+  ]
+}

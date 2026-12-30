@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "codex39_11_retained_note",
+      "value": "These lines are retained as history, not authorization to repeat an action."
+    },
+    {
+      "name": "codex39_11_retained_title",
+      "value": "Key details from earlier messages"
+    },
+    {
+      "name": "compaction_sheet_empty_legacy",
+      "value": "This compaction happened before summaries were saved, so its text isn’t available."
+    },
+    {
+      "name": "compaction_sheet_summary_tokens",
+      "value": "%1$s-token summary"
+    },
+    {
+      "name": "compaction_sheet_tokens_before",
+      "value": "%1$s tokens before"
+    },
+    {
+      "name": "stats_duration_min_sec",
+      "value": "%1$dm %2$ds"
+    },
+    {
+      "name": "stats_duration_seconds",
+      "value": "%1$ss"
+    }
+  ]
+}

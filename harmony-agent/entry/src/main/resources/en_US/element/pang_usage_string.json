@@ -6,7 +6,7 @@
     },
     {
       "name": "pang_usage_scope",
-      "value": "Summarizes token records retained by this app, by local request start date. Figures may be incomplete and are not bills, account balances or daily limits."
+      "value": "Older records use the request start date. Totals exclude missing usage and may differ from your bill."
     },
     {
       "name": "pang_usage_unknown",

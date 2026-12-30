@@ -15,6 +15,7 @@ import { ReplyPage } from '../../../core/eta/markdown/replyPages';
 import { MarkdownBlocks } from '../markdown/MarkdownContent';
 import { StreamingMarkdown } from '../markdown/StreamingMarkdown';
 import { PangTypography, PangMotion } from '../../../core/eta/pangTokens';
+import { TurnStatsLine } from '../../pang/chat/ChatStatsPopover';
 import { displayedMessageUsageCounts,replyTiming } from '../../../core/eta/presentation/messageUsageLine';
 import { failureNoticeParts } from '../../../core/pang/chat/terminalModelFailureNotice';
 import { hasRepeatedStopNotice } from '../../../core/pang/chat/stoppedNoticePresentation';
@@ -329,7 +330,9 @@ export struct ChatMessageItem {
           onDismiss:()=>{this.citation=undefined;}})
       }
       if(!this.replyPage?.prefix&&this.revealed&&!(this.message as AgentMessageUi).isStreaming){
-        if(this.timing()){
+        if(this.showTurnStats&&this.message.kind==='assistant'&&!this.message.isStreaming&&this.message.performance){
+          TurnStatsLine({stats:this.message.performance,interactive:!this.selection.active&&this.actionsEnabled})
+        }else if(this.timing()){
           Text(this.timing()).id('pang-message-timing').fontSize(PangTypography.Micro).fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})
         }
         if(this.usageLine()){

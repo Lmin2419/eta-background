@@ -4,4 +4,5 @@
 | --- | --- | --- | --- | --- |
 | screens/backup/ExternalChatPreviewSheet.kt | 11→0 | 7ef5c2e13 | data49-external-chat、data48-import-check-in-app | 安卓 14 段示例、取消第三段，亮色 411×896dp 下 24 项偏差均在 2dp 内。真实系统选文件和冷启动待验；SQLite 重开和重复导入由单测覆盖 |
 | screens/backup/DataBackupScreen.kt | 5→0（含说明改写 1） | 1ec363cdf | data48-backup-in-app | 确认导入后进入权限页、返回、重开原对话已过。安装版文件选择器走取消，仍需外部文件验收 |
-| LocalDiagnosticsScreen.kt、EngineSmokeReportPreference.kt | 20→0（含鸿蒙退出来源说明 1） | 本行所在提交 | data49-diagnostics、34、53 | 23 处高度和中心误差 ≤2dp。保留 10 次启动和 30 条脱敏异常，最近 5 次作图。保留原报告在顶栏。未获系统事件时只显示上次退出类别，不猜异常时间。安装版文件选择、真实退出事件和启动计时仍待验 |
+| LocalDiagnosticsScreen.kt、EngineSmokeReportPreference.kt | 20→0（含鸿蒙退出来源说明 1） | 70b88c262 | data49-diagnostics、34、53 | 23 处高度和中心误差 ≤2dp。保留 10 次启动和 30 条脱敏异常，最近 5 次作图。保留原报告在顶栏。未获系统事件时只显示上次退出类别，不猜异常时间。安装版文件选择、真实退出事件和启动计时仍待验 |
+| screens/usage/UsageScreen.kt | 7→0 | 本行所在提交 | data49-usage、data49-usage-gallery、model48-usage-history | 首页设提醒、取消、重开和关闭，写失败保留旧值，重试成功。按运行编号记账，删聊天不抹去已记用量。安卓英文 7 天样例 39 项位置和高度误差 ≤2dp。系统真机跨日提醒待验 |

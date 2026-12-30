@@ -12,12 +12,12 @@ export interface PangContextRing {
  * An unknown input or model window is not zero; hide instead of inventing data.
  * The source ring and its percentage saturate at 100%; raw counts are untouched.
  * This visual projection does not initiate or infer compaction. */
-export function pangContextRing(usage: AgentContextUsageUi): PangContextRing | null {
+export function pangContextRing(usage: AgentContextUsageUi, compacting=false): PangContextRing | null {
   const tokens=usage.contextTokens;
   const window=usage.contextWindow;
   if(tokens===null||window===null||!Number.isSafeInteger(tokens)||!Number.isSafeInteger(window)||tokens<0||window<=0)return null;
   const ratio=tokens/window;
-  if(ratio<0.30)return null;
+  if(!compacting&&ratio<0.30)return null;
   const progress=Math.min(1,ratio);
   return {progress,percent:Math.floor(progress*100)};
 }

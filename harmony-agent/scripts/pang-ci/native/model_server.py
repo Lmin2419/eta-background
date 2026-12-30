@@ -35,6 +35,7 @@ CARDS = {
     "code-48": ["```text\n", "copy the entire source\n", "line 48\n```"],
     "math-48": ["$$n \\ge 10$$\n\n", "Inline $x^2$ and $y_1$."],
     "link-48": ["[Inspect reference](https://example.invalid/guide?q=48#part)"],
+    "thinking-fixture-41": ["Synthetic final answer."],
     "work-48": ["Recorded final answer."],
     "stop-48": ["```text\nstored source 48\n```", "\n\nUnexpected late answer."],
     "lost-48": ["```text\nstored source 48\n```"],
@@ -83,6 +84,9 @@ class Handler(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
         if self.path != '/v1/chat/completions': return self.answer({'error': {'message': 'not found'}}, 404)
         text = asked(body)
+        if not titled(body) and not summarizing(body):
+            # One anonymous marker per request, including retries and errors.
+            self.log_message("PANG_CHAT_REQUEST")
         if text in FAILURES: return self.answer({'error': {'message': PRIVATE}}, FAILURES[text])
         if not body.get('stream'):
             return self.answer({'choices': [{'message': {'role': 'assistant', 'content': 'OK'}, 'finish_reason': 'stop'}]})
@@ -105,6 +109,9 @@ class Handler(BaseHTTPRequestHandler):
             if text == 'search-fixture-45':
                 send(json.dumps({'choices': [{'delta': {'tool_calls': [SEARCH]}, 'finish_reason': 'tool_calls'}]})); send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
             thought = text in ('work-48', 'stop-48', 'lost-48') and not summarizing(body) and not titled(body)
+            if text == 'thinking-fixture-41' and not titled(body) and not summarizing(body):
+                for part in ('Recorded fixture thought A. ', 'Recorded fixture thought B.'):
+                    send(json.dumps({'choices': [{'delta': {'reasoning_content': part}, 'finish_reason': None}]}))
             if thought:
                 send(json.dumps({'choices': [{'delta': {'reasoning_content': 'Recorded thought 48.'}, 'finish_reason': None}]}))
             for part in ['预览摘要'] if summarizing(body) else [titled(body)] if titled(body) else chunks(text):

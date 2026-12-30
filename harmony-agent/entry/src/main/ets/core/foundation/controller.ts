@@ -1,6 +1,7 @@
 import { GlobalMatches,GlobalRow,SearchReturn,emptyMatches,matchingCreations,searchCommands,resolveSearchCommand } from '../pang/shell/globalSearch';
 import { CatalogResult,localArtifactCatalog } from '../eta/presentation/localArtifactCatalog';
 import { schedulePreset } from '../pang/tasks/schedulePresets';
+import { detailedUsage } from '../usage';
 import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { roleThumbnail } from '../role/rolePortrait';
@@ -21,6 +22,7 @@ import {AgentMemoryUiStore,MemoryUiState,emptyMemoryState} from '../eta/memory/a
 import { prepareMemory } from '../eta/memory/memoryChat';
 import {AgentMemoryRepository} from '../eta/memory/agentMemoryRepository';
 import { LocalRole, PangLocalRoleRepository } from '../role/localRoleLibrary';
+import { turnPerformance,TurnPerformance } from '../pang/chat/chatStats';
 import { ChatCompactions,CompactionPhase,savedSummary } from '../pang/chat/contextCompaction';
 import { ConversationTitles } from '../pang/chat/conversationTitle';
 import { RuntimePreferences, RuntimePreferencesRepository, defaultRuntimePreferences } from '../eta/runtimePreferences';
@@ -68,7 +70,7 @@ export interface MessageRow {
   supplements?:import('../conversations').ChatSupplement[];
   attachments?:string[];
   id: string; request: string; reply: string; reasoning: string; model: string; status: string; notice: string;
-  active: boolean; resultStatus?: TurnStatus; usage?: TokenUsageUi|null; elapsedMs?: number|null; decodeMs?:number; decodeTokens?:number;
+  active: boolean; resultStatus?: TurnStatus; performance?:TurnPerformance;usage?: TokenUsageUi|null; elapsedMs?: number|null; decodeMs?:number; decodeTokens?:number;
 }
 /** Use only committed per-turn counters and wall-clock start/end where both are known.
  * An interrupted row's end time is the later recovery time, NOT the actual run end.
@@ -76,7 +78,7 @@ export interface MessageRow {
 function turnUsage(turn:ChatTurn):TokenUsageUi|null {
   const value=turn.usage;
   if(!value||!Number.isSafeInteger(value.input)||!Number.isSafeInteger(value.output)||value.input<0||value.output<0)return null;
-  return {contextTokens:null,inputTokens:value.input,outputTokens:value.output,reasoningTokens:null,cachedTokens:null};
+  return {contextTokens:null,inputTokens:value.input,outputTokens:value.output,reasoningTokens:value.reasoningTokens??null,cachedTokens:value.cachedTokens??null};
 }
 function turnElapsedMs(turn:ChatTurn):number|null {
   if(turn.status==='running'||turn.status==='interrupted'||turn.endedAt===undefined)return null;
@@ -116,6 +118,7 @@ export interface ShellState {
   appVersion: string; diagnostics: DiagnosticView;
 }
 export interface FoundationDependencies {
+  usageLedger?:import('../pang/model/usageLedger').UsageLedger;
   selectionLabels?:{user:string;app:string};
   copySelectionText?:(text:string)=>Promise<void>;
   shareSelectionText?:(text:string)=>Promise<void>;
@@ -302,7 +305,7 @@ export class FoundationController {
       reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
       notice: activity?.id === turn.id && activity.active && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
-      usage:turnUsage(turn),elapsedMs:turnElapsedMs(turn),decodeMs:turn.usage?.decodeMs,decodeTokens:turn.usage?.decodeTokens
+      usage:turnUsage(turn),performance:turnPerformance(turn),elapsedMs:turnElapsedMs(turn),decodeMs:turn.metrics?.decodeMs??turn.usage?.decodeMs,decodeTokens:turn.metrics?.decodeTokens??turn.usage?.decodeTokens
     }));
     if (activity?.active && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
     if(!this.projectedSteps||this.projectedSteps.revision!==current.revision||this.projectedSteps.id!==id||this.projectedSteps.start!==earlierTurns){
@@ -314,7 +317,7 @@ export class FoundationController {
       // A completed step can reach the journal before its matching UI event.
       if(m.kind==='tool'&&live?.kind==='tool'&&m.status!==live.status)return m;
       // The live text projection does not carry the durable turn journal counters.
-      return m.kind==='assistant'&&live?.kind==='assistant'?{...live,usage:m.usage||live.usage,elapsedMs:m.elapsedMs,decodeMs:m.decodeMs,decodeTokens:m.decodeTokens}:live||m;
+      return m.kind==='assistant'&&live?.kind==='assistant'?{...live,usage:m.usage||live.usage,performance:m.performance,elapsedMs:m.elapsedMs,decodeMs:m.decodeMs,decodeTokens:m.decodeTokens}:live||m;
     });}
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
@@ -1393,6 +1396,16 @@ export class FoundationController {
   }
   private async runSettled(id:string,stopped:boolean,saved:boolean):Promise<void>{
     this.completeVoiceReply(id,stopped,saved);
+    // Accounting must never block a response, the queue, or a scheduled run.
+    if(saved&&this.ports.usageLedger){
+      const turnId=this.runtime.activity(id)?.id;
+      const turn=this.ports.chats.get(id)?.turns.find(row=>row.id===turnId);
+      const usage=turn?detailedUsage(turn):undefined;
+      if(turn&&usage){
+        void this.ports.usageLedger.record({id:turn.id,time:turn.endedAt??Date.now(),model:turn.modelLabel,usage})
+          .catch(()=>this.log('chat','usage ledger unavailable'));
+      }
+    }
     if(!saved||!this.isForeground)return;
     if(!stopped)void this.titles?.generate(id);
     const head=this.queueStates.get(id)?.[0];
