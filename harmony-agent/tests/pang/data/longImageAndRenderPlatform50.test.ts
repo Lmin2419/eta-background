@@ -6,6 +6,8 @@ import test from 'node:test';
 import ts from 'typescript';
 import { AlbumPort,saveArticle } from '../../../entry/src/main/ets/core/pang/data/gallerySave49';
 import { ImageOutputPort,outputLongImage } from '../../../entry/src/main/ets/core/pang/data/longImageOutput';
+import * as documents from '../../../entry/src/main/ets/core/pang/chat/conversationShare';
+import * as writer from '../../../entry/src/main/ets/core/eta/markdownExportWriter';
 import * as metrics from '../../../entry/src/main/ets/core/diagnostic/renderMetrics';
 
 function adapter<T>(name:string,ports:Record<string,unknown>):T{
@@ -67,6 +69,9 @@ function setup(){
     })
   };
   const kit=adapter<Device>('ShareDevice',{
+    './Utf8':adapter('Utf8',{'@kit.ArkTS':{util:{TextEncoder}}}),
+    '../core/eta/markdownExportWriter':writer,
+    '../core/pang/chat/conversationShare':documents,
     '@kit.ArkTS':{util:{generateRandomUUID:()=> 'test'}},
     '@kit.CoreFileKit':{fileIo:fs,fileUri:{getUriFromPath:()=>options.uri}},
     '@kit.ImageKit':{image:{

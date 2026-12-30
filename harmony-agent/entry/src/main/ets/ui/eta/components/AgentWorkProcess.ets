@@ -302,6 +302,13 @@ export struct AgentWorkProcess {
     const summary=workSummary(this.messages);
     this.recordedSummary={thinkingCount:recordedThinkingCount(this.messages),toolCount:summary.toolCount,failedCount:summary.failedCount};
   }
+  private showToolCount():boolean {
+    if(this.foldedTurn!==undefined)return false;
+    // A child has its own step history. The parent counts the delegation once,
+    // including when a tool inside that child failed.
+    return this.recordedSummary.failedCount===0||
+      this.messages.some((message:AgentChatMessageUi)=>message.kind==='tool'&&message.toolName==='subagent');
+  }
   private expandByDefault():boolean {return !this.active&&!this.foldFinished;}
   private expanded():boolean {
     if(this.foldedTurn!==undefined)return this.foldedTurn;
@@ -338,9 +345,7 @@ export struct AgentWorkProcess {
       }
       if(this.recordedSummary.toolCount>0){
         Span(' · ')
-        // A failed turn counts the attempted steps, including a lone failed call.
-        // A successful direct card still exposes the number of tool calls.
-        Span(this.foldedTurn===undefined&&this.recordedSummary.failedCount===0?
+        Span(this.showToolCount()?
           $r('app.plural.work_summary_tools',this.recordedSummary.toolCount,this.recordedSummary.toolCount):
           $r('app.plural.work_summary_steps',this.recordedSummary.toolCount,this.recordedSummary.toolCount))
       }
