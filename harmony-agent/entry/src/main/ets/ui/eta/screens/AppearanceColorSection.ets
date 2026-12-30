@@ -68,8 +68,14 @@ export struct AppearanceColorSection {
     return selected?$r('app.string.pang49_appearance_accent_selected',this.name(key,isGlow)):label;
   }
   private textLength(base:number,style:number):string{
-    const ui=this.getUIContext();
-    return homeTextLength(base,style,ui.px2vp(ui.fp2px(16))/16);
+    return homeTextLength(base,style,this.currentScale());
+  }
+  private currentScale():number{
+    try{
+      const ui=this.getUIContext();
+      const ratio=ui.px2vp(ui.fp2px(16))/16;
+      return Number.isFinite(ratio)&&ratio>0?ratio:1;
+    }catch(_){return 1;}
   }
   private largeText():number{return homeSpacing(this.fontScaleRatio());}
   private captionLine():string{
@@ -77,8 +83,7 @@ export struct AppearanceColorSection {
     return (14+0.25*homeSpacing(scale))+'fp';
   }
   private fontScaleRatio():number{
-    const ui=this.getUIContext();
-    return Math.min(2,Math.max(1,ui.fp2px(1)/ui.vp2px(1)));
+    return Math.min(2,Math.max(1,this.currentScale()));
   }
   private select(key:string):void{
     if(this.busy)return;
@@ -242,7 +247,7 @@ export struct AppearanceColorSection {
       .enabled(!this.busy).onClick(()=>this.update({glowPalette:key}))
   }
   @Builder private accents(){
-    Text($r('app.string.pang49_appearance_accent_summary')).fontSize(this.textLength(13,13)).lineHeight(this.textLength(18.4,13)).width('100%').fontColor($r('app.color.pang_text_secondary'))
+    Text($r('app.string.pang49_appearance_accent_summary')).fontSize(this.textLength(13,13)).lineHeight(this.textLength(18.4-0.2*this.largeText(),13)).width('100%').fontColor($r('app.color.pang_text_secondary'))
       .margin({bottom:9-1.5*this.largeText()})
     Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(4),cross:LengthMetrics.vp(10)}}){
       ForEach(accentChoices(this.seed>=0),(key:string)=>{
@@ -258,10 +263,10 @@ export struct AppearanceColorSection {
     }.width('100%')
   }
   @Builder private heading(title:Resource,accent:boolean){
-    Text(title).width('100%').fontSize(this.textLength(17,17)).lineHeight(this.textLength(22-this.largeText(),17)).fontWeight(FontWeight.Medium)
+    Text(title).width('100%').fontSize(this.textLength(17,17)).lineHeight(this.textLength(accent?22-this.largeText():19,17)).fontWeight(FontWeight.Medium)
       .fontColor($r('app.color.pang_text_primary'))
-    Text(accent?this.selectedName():$r('app.string.pang49_appearance_glow_palette_summary')).width('100%').fontSize(this.textLength(13,13)).lineHeight(this.textLength(18-2*this.largeText(),13))
-      .margin({top:accent?0:2,bottom:accent?7-2*this.largeText():10})
+    Text(accent?this.selectedName():$r('app.string.pang49_appearance_glow_palette_summary')).width('100%').fontSize(this.textLength(13,13)).lineHeight(this.textLength(accent?18-2*this.largeText():18,13))
+      .margin({bottom:accent?7-2*this.largeText():9})
       .fontColor($r('app.color.pang_text_secondary'))
   }
   @Builder private rows(){
@@ -273,7 +278,7 @@ export struct AppearanceColorSection {
     Column(){
       this.heading($r('app.string.pang49_appearance_glow_palette'),false)
       this.glows()
-    }.width('100%').padding({left:16,right:16,top:8,bottom:12}).id('appearance-glows')
+    }.width('100%').padding({left:16,right:16,top:14,bottom:12}).id('appearance-glows')
   }
   build(){
     Column(){
