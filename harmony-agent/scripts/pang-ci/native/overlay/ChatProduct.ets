@@ -18,7 +18,8 @@ export async function prepareProductChat(profiles:ProfileRepository,_chats:Conve
     sample.models=['示例模型','示例推理模型','fixture-a','fixture-b','fixture-c','fixture-d','fixture-e','fixture-f'];
     const second:ModelProfile={id:'',name:'Second provider',baseUrl:'https://second.example.invalid/v1',
       model:'fixture-extra',models:['fixture-extra'],protocol:'chat_completions',streaming:true,screenshots:false,allowInsecureHttp:false};
-    await profiles.save(second,'',false);
+    const savedSecond=await profiles.save(second,'',false);
+    savedSecond.id='model41-second';
   }
   if(NativeBridge.regenerateModels)sample.models=['示例模型','示例推理模型','fixture-a','fixture-b','fixture-c','fixture-d','fixture-e','fixture-f','fixture-extra'];
   if(NativeBridge.reasoningModel){
