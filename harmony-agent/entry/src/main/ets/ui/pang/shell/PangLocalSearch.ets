@@ -1,7 +1,7 @@
 // SettingsSearch.kt and GlobalSearch.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
-import { GlobalMatches, GlobalRow, SearchKind, SearchReturn, emptyMatches,globalKey } from '../../../core/pang/shell/globalSearch';
+import { GlobalMatches, GlobalRow, SearchKind, SearchReturn, restoredSearchOffset, emptyMatches,globalKey } from '../../../core/pang/shell/globalSearch';
 import { settingText } from './SettingText';
 import { PangSettingsCategoryKey, PangSettingsCategory, searchSettings } from '../../../core/pang/shell/settingsCategories';
 import { localConversationSearch, authoritativeLocalSearchRows } from '../../../core/pang/shell/localSearch';
@@ -10,12 +10,8 @@ import { PangTypography as T, PangSpacing as G } from '../../../core/eta/pangTok
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { HapticSetting49 } from './HapticSetting49';
 import { EtaPreferenceGroup } from '../../eta/components/EtaPreferenceStyle';
-import { FrameCallback } from '@kit.ArkUI';
-class SearchScrollFrame extends FrameCallback {
-  private run:()=>void;
-  constructor(run:()=>void){super();this.run=run;}
-  onFrame(_time:number):void{this.run();}
-}
+import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
+import { hideKeyboard } from '../../../platform/EtaKeyboard';
 @Component
 export struct PangLocalSearch {
   controller?:FoundationController;
@@ -40,7 +36,9 @@ export struct PangLocalSearch {
   private large():boolean{return this.fontRatio>1.37;}
   private scroll:Scroller=new Scroller();
   private restore?:SearchReturn;
-  @Prop pending:boolean=false;
+  @Prop @Watch('reanchor') pending:boolean=false;
+  private layoutFrame?:EtaFrameLoop;
+  private rowTops:Map<string,number>=new Map<string,number>();
   @Prop conversations:ConversationSummary[]=[];
   @Prop availableSettingRows:string[]=[];
   @Prop resultQuery:string='';
@@ -48,7 +46,7 @@ export struct PangLocalSearch {
   @Prop failed:boolean=false;
   onSelectConversation:((id:string)=>void)|undefined=undefined;
   onSearchChange:((query:string)=>void)|undefined=undefined;
-  onOpenSetting:((category:PangSettingsCategoryKey,row:string)=>void)|undefined=undefined;
+  onOpenSetting:((category:PangSettingsCategoryKey,row:string,origin:SearchReturn)=>void)|undefined=undefined;
   onBack:()=>void=()=>{};
   @State private query:string='';
   @State private editing:boolean=false;
@@ -65,15 +63,32 @@ export struct PangLocalSearch {
       this.matches=this.controller?.globalMatches(this.query)??emptyMatches();
     }
   }
-  aboutToDisappear():void{this.disposed=true;}
+  aboutToDisappear():void{
+    this.disposed=true;this.layoutFrame?.stop();this.layoutFrame=undefined;this.rowTops.clear();
+  }
+  private rememberPosition(key:string,setting:boolean=false):SearchReturn{
+    const state:SearchReturn={query:this.query,key,expanded:this.expanded.slice(),offset:0};
+    try{
+      state.offset=this.scroll.currentOffset().yOffset;
+      if(setting)state.atEnd=state.offset>0&&this.scroll.isAtEnd();
+      else state.rowTop=this.rowTops.get(key);
+    }catch(_){}
+    return state;
+  }
   private reanchor():void{
     const prior=this.restore;
-    if(!prior||this.pending||this.disposed||prior.query!==this.query)return;
-    this.getUIContext().postFrameCallback(new SearchScrollFrame(()=>{
-      if(this.disposed||this.restore!==prior)return;
+    if(!prior||this.pending||this.disposed||prior.query!==this.query||this.layoutFrame)return;
+    this.layoutFrame=new EtaFrameLoop(this.getUIContext(),():boolean=>{
+      this.layoutFrame=undefined;
+      if(this.disposed||this.pending||this.restore!==prior||prior.query!==this.query)return false;
       this.restore=undefined;
-      this.scroll.scrollTo({xOffset:0,yOffset:prior.offset,animation:false});
-    }));
+      try{
+        if(prior.atEnd)this.scroll.scrollEdge(Edge.Bottom);
+        else this.scroll.scrollTo({xOffset:0,yOffset:restoredSearchOffset(prior,this.rowTops.get(prior.key)),animation:false});
+      }catch(_){this.controller?.log('ui','search.return');}
+      return false;
+    });
+    this.layoutFrame.start();
   }
   private chatRows():GlobalRow[]{
     return this.rows().map((row:ConversationSummary):GlobalRow=>({kind:'chat',id:row.id,name:row.title,revision:row.updatedAt}));
@@ -89,19 +104,19 @@ export struct PangLocalSearch {
   }
   private change(value:string):void{
     if(value===this.query)return;
-    this.restore=undefined;this.expanded=[];this.query=value;this.actionFailed=false;
+    this.restore=undefined;this.rowTops.clear();this.expanded=[];this.query=value;this.actionFailed=false;
     this.matches=this.read(value);
-    this.scroll.scrollTo({xOffset:0,yOffset:0,animation:false});
+    try{this.scroll.scrollTo({xOffset:0,yOffset:0,animation:false});}catch(_){}
     this.onSearchChange?.(value);
   }
   private close():void{this.onSearchChange?.('');this.onBack();}
   private settingRows():PangSettingsCategory[]{return this.onOpenSetting?searchSettings(this.availableSettingRows,this.query,(key:string)=>this.localLabel(key)):[];}
   private localLabel(key:string):string{return settingText(this.getUIContext(),key);}
   private async openResult(row:GlobalRow):Promise<void>{
-    if(this.onOpenResult){this.getUIContext().getFocusController().clearFocus();this.onOpenResult(row);return;}
+    if(this.onOpenResult){hideKeyboard(this.getUIContext());this.onOpenResult(row);return;}
     if(!this.controller){this.select(row.id);return;}
-    const origin:SearchReturn={query:this.query,key:globalKey(row),expanded:this.expanded.slice(),offset:this.scroll.currentOffset().yOffset};
-    this.getUIContext().getFocusController().clearFocus();
+    const origin=this.rememberPosition(globalKey(row));
+    hideKeyboard(this.getUIContext());
     try{
       const format=this.localLabel('command_skill_draft');
       const ok=await this.controller.openSearchResult(row,origin,(name:string)=>format?format.replace('%1$s',()=>name):'');
@@ -117,7 +132,11 @@ export struct PangLocalSearch {
     if(this.rows().some(row=>row.id===id)){this.onSearchChange?.('');this.onSelectConversation?.(id);}
   }
   private open(category:PangSettingsCategoryKey,key:string):void{
-    if(this.settingRows().some(group=>group.key===category&&group.sections.some(section=>section.rows.includes(key)))){this.onSearchChange?.('');this.onOpenSetting?.(category,key);}
+    if(this.settingRows().some(group=>group.key===category&&group.sections.some(section=>section.rows.includes(key)))){
+      const origin=this.rememberPosition('setting-'+key,true);
+      hideKeyboard(this.getUIContext());
+      this.onOpenSetting?.(category,key,origin);
+    }
   }
   @Builder private heading(title:Resource){
     Text(title).width('100%').padding({left:20,top:12,bottom:4}).fontSize(this.font(T.Footnote,12.5)).lineHeight(this.large()?'18.5fp':'19fp')
@@ -137,7 +156,9 @@ export struct PangLocalSearch {
           Text(row.name||$r('app.string.desktop_untitled')).fontSize(this.font(T.Body,14.5)).lineHeight(this.large()?'21.5fp':'24fp').fontColor($r('app.color.pang_text_primary'))
           .width('100%').textAlign(TextAlign.Start).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
         }.width('100%').padding({left:22,right:22,top:10,bottom:10}).constraintSize({minHeight:48})
-          .backgroundColor($r('app.color.eta_transparent')).id('pang-local-search-'+globalKey(row)).onClick(()=>{void this.openResult(row);})
+          .backgroundColor($r('app.color.eta_transparent')).id('pang-local-search-'+globalKey(row))
+          .onAreaChange((_old:Area,area:Area)=>{this.rowTops.set(globalKey(row),Number(area.position.y));})
+          .onClick(()=>{void this.openResult(row);})
       },(row:GlobalRow)=>JSON.stringify(row))
       if(!this.expanded.includes(kind)&&this.group(kind).length>3){
         Text($r('app.string.search_show_all',this.group(kind).length)).fontSize(this.font(15,13.5)).lineHeight('20fp').fontColor($r('app.color.pang_text_secondary'))
@@ -170,7 +191,7 @@ export struct PangLocalSearch {
           .fontSize(this.font(15.5,13.5)).fontColor($r('app.color.pang_text_primary')).padding({left:0,right:0,top:4,bottom:0})
           .height(Math.max(44,20+20*this.fontRatio)).backgroundColor($r('app.color.eta_transparent'))
           .defaultFocus(!this.restore).onFocus(()=>{this.editing=true;}).onBlur(()=>{this.editing=false;})
-          .onChange((value:string)=>this.change(value)).onSubmit(()=>this.getUIContext().getFocusController().clearFocus())
+          .onChange((value:string)=>this.change(value)).onSubmit(()=>hideKeyboard(this.getUIContext()))
         if(this.query){
           Button({type:ButtonType.Normal}){
             Image($r('app.media.pang_symbol_close')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))
@@ -183,7 +204,7 @@ export struct PangLocalSearch {
       Button({type:ButtonType.Normal}){Text($r('app.string.action_cancel')).fontSize(this.font(T.Body,13.5)).lineHeight(this.large()?'21.5fp':'24fp').fontColor($r('app.color.pang_text_primary'))}
         .constraintSize({minHeight:44,minWidth:G.MinTouchTarget}).padding({left:this.large()?8:4,right:this.large()?8:12})
         .id('pang-search-cancel').backgroundColor($r('app.color.eta_transparent'))
-        .onClick(()=>{this.change('');this.getUIContext().getFocusController().clearFocus();})
+        .onClick(()=>{this.change('');hideKeyboard(this.getUIContext());})
       }
     }.width('100%').padding({left:16,right:16,top:12,bottom:8}).onAreaChange(()=>this.updateScale()).backgroundColor($r('app.color.pang_grouped_canvas'))
   }

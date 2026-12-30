@@ -11,7 +11,7 @@ export interface GlobalRow { kind:SearchKind; id:string; name:string; revision:n
 export interface GlobalMatches {
   tasks:GlobalRow[]; skills:GlobalRow[]; creations:GlobalRow[]; failedTasks:boolean; failedCreations:boolean;
 }
-export interface SearchReturn { query:string; key:string; expanded:string[]; offset:number }
+export interface SearchReturn { query:string; key:string; expanded:string[]; offset:number; atEnd?:boolean; rowTop?:number }
 export interface SearchSources { savedTasks?:SavedTasks; activeSkills?:ActiveSkills; userSkills?:UserSkills }
 export function emptyMatches():GlobalMatches{
   return {tasks:[],skills:[],creations:[],failedTasks:false,failedCreations:false};
@@ -76,4 +76,12 @@ export function resolveSearchCommand(ports:SearchSources,row:GlobalRow,query:str
   if(row.kind==='skill')return skillText(found.name);
   const task=ports.savedTasks?.snapshot().items.find(it=>it.id===found.id&&it.revision===found.revision);
   return task?.instruction??'';
+}
+
+// SettingsSearch.kt keeps the opened result at its former position even
+// when late chat matches have shifted the rest of the list.
+export function restoredSearchOffset(saved:SearchReturn,top?:number):number{
+  const fallback=Number.isFinite(saved.offset)?Math.max(0,saved.offset):0;
+  if(typeof saved.rowTop!=='number'||!Number.isFinite(saved.rowTop)||typeof top!=='number'||!Number.isFinite(top))return fallback;
+  return Math.max(0,fallback+top-saved.rowTop);
 }
