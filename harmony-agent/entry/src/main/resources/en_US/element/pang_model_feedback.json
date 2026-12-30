@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "model_provider_confirm_unavailable",
+      "value": "Couldn’t open the confirmation dialog. Try again."
+    },
+    {
+      "name": "model_presets_read_failed",
+      "value": "Couldn’t load model presets. Try again."
+    }
+  ]
+}
