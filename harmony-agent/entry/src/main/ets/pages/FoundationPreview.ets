@@ -100,7 +100,8 @@ struct FoundationPreview {
     installPreviewSystemTools(this.controller,(label:string,args:Object):Promise<boolean>=>this.ask(label,args));
     registerEtaFonts(this.getUIContext());
     AppStorage.setOrCreate('darkTheme', false);
-    this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.shellProperties(); });
+    this.unsubscribe=this.controller.subscribeShell((state:ShellState)=>{this.state=state;});
+    this.state=this.controller.shellProperties();
     void this.controller.initialize();
   }
   aboutToDisappear(): void { RuntimeHealth.current=undefined;EngineDocuments.select=readEngineReport;EngineDocuments.save=saveHealthFile;this.prompt?.close();this.finishDecision(false);this.unsubscribe?.(); }

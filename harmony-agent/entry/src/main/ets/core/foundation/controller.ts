@@ -330,6 +330,23 @@ export class FoundationController {
       name=>ports.toolSettings?.snapshot().disabled.includes(name)===true):undefined,ports.projectDirectory);
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
+  // Keep the real home and its SDK preview on the same 32ms display
+  // cadence. Intermediate repository events still reach every subscriber.
+  subscribeShell(paint:(state:ShellState)=>void):()=>void{
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const stop=this.subscribe(()=>{
+      if(timer!==undefined)return;
+      timer=setTimeout(()=>{
+        timer=undefined;
+        paint(this.shellProperties());
+      },32);
+    });
+    return ()=>{
+      stop();
+      if(timer!==undefined)clearTimeout(timer);
+      timer=undefined;
+    };
+  }
   private mcpPage():boolean {
     const name=this.navigation.linePages.snapshot()[this.navigation.linePages.size-1]?.name;
     return name==='McpServers'||name==='McpServerDetail';

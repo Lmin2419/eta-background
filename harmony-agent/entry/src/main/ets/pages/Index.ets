@@ -28,7 +28,6 @@ struct Index {
   @Provide('pangWorkspaceState') private state: ShellState = emptyShellState();
   private controller: FoundationController | undefined;
   private unsubscribe: (() => void) | undefined;
-  private timer: number = -1;
   aboutToAppear(): void {
     this.attached=true;
     const fontsAt=RuntimeHealth.time();
@@ -47,11 +46,8 @@ struct Index {
     this.keyboardVisible=false;
     void this.keyboard.attach(context,this.getUIContext(),(visible:boolean)=>{this.keyboardVisible=visible;});
     this.controller = FoundationHost.get(context).controller;
-    this.unsubscribe = this.controller.subscribe((): void => {
-      if (this.timer >= 0) return;
-      this.timer = setTimeout((): void => { this.timer = -1; if (this.controller) this.state = this.controller.shellProperties(); }, 32);
-    });
-    this.state = this.controller.shellProperties();
+    this.unsubscribe=this.controller.subscribeShell((state:ShellState)=>{this.state=state;});
+    this.state=this.controller.shellProperties();
     void this.controller.initialize().then(()=>this.guideOnce());
   }
   private guideOnce():void{
@@ -71,8 +67,6 @@ struct Index {
     this.attached=false;
     this.keyboard.detach();
     this.unsubscribe?.();
-    clearTimeout(this.timer);
-    this.timer=-1;
     this.controller?.editor.close();
     void this.controller?.flush();
   }
