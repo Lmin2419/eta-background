@@ -105,22 +105,27 @@ export class RealtimeSpeechDevice {
       this.resolve=resolve;this.reject=reject;
       this.lifetime=setTimeout(()=>this.fail('speech timeout'),90000);
       this.timer=setTimeout(()=>this.fail('speech opening'),15000);
-      this.socket.on('open',()=>{
-        if(this.closed)return;
-        this.writer=this.writer.then(async()=>{
-          await this.send(await this.stream.initial());
-          if(this.engine==='doubao')this.ready();
-        }).catch((e:Error)=>this.fail(e.message));
-      });
-      this.socket.on('message',(error,data)=>{
-        if(error){this.fail('speech receive');return;}
-        this.incoming(typeof data==='string'?data:new Uint8Array(data));
-      });
-      this.socket.on('close',()=>{this.reader=this.reader.then(()=>this.fail('speech ended'));});
-      this.socket.on('error',()=>this.fail('speech connection'));
-      this.socket.connect(config.url,{header:config.headers}).then((accepted:boolean)=>{
-        if(!accepted)this.fail('speech connection');
-      }).catch(()=>this.fail('speech connection'));
+      try{
+        this.socket.on('open',(error)=>{
+          if(this.closed)return;
+          if(error){this.fail('speech connection');return;}
+          this.writer=this.writer.then(async()=>{
+            await this.send(await this.stream.initial());
+            if(this.engine==='doubao')this.ready();
+          }).catch((e:Error)=>this.fail(e.message));
+        });
+        this.socket.on('message',(error,data)=>{
+          if(this.closed)return;
+          if(error||!data||typeof data!=='string'&&!data.byteLength){this.fail('speech receive');return;}
+          try{this.incoming(typeof data==='string'?data:new Uint8Array(data));}
+          catch(_){this.fail('speech receive');}
+        });
+        this.socket.on('close',()=>{this.reader=this.reader.then(()=>this.fail('speech ended'));});
+        this.socket.on('error',()=>this.fail('speech connection'));
+        this.socket.connect(config.url,{header:config.headers}).then((accepted:boolean)=>{
+          if(!accepted)this.fail('speech connection');
+        }).catch(()=>this.fail('speech connection'));
+      }catch(_){this.fail('speech connection');}
     });
   }
   push(data:ArrayBuffer):void{

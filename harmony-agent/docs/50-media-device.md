@@ -147,7 +147,7 @@
 
 ## PageReader.kt 与 DocumentReader.kt 的 PDF 分页
 
-- 在有 PDF Kit 的正式手机上用 `python3 tests/device/media/make-pdf-samples.py /tmp/pang-pdf-check` 生成样本后传到下载目录。首页点加号、文件，先取消一次，再选 two-pages.pdf。打开卡片，首页蓝色、下一页绿色、上一页回蓝色。保留附件草稿退出，重开再进同一会话核对两页。
+- 在电脑用 `python3 tests/device/media/make-pdf-samples.py /tmp/pang-pdf-check` 生成样本，传到有 PDF Kit 的手机的下载目录。首页点加号、文件，先取消一次，再选 two-pages.pdf。打开卡片，首页蓝色、下一页绿色、上一页回蓝色。保留附件草稿退出，重开再进同一会话核对两页。
 - 再从同一入口选 incomplete.pdf。打开时应报文件无效，不能显示上次的页面。关闭后重新选正常文件应能看。系统拒绝读取时不产生附件。公开模拟器缺 PDF Kit，不能用该模拟器的普通附件卡片替代翻页验收。
 - 移除鸿蒙单页文字 2 MiB 限制，按安卓逐段摘录，读够后不再向系统要下一段。页码与文件字节数分开检查。4 项系统替身测试先失败，修复后相关 30 项和类型检查通过。样本验证能查到两页标题，残缺样本解析失败。真机待验。
 
@@ -156,3 +156,9 @@
 - 从产品首页添加图片走 ChatAttachmentStore 和系统图片选择器，查看或保存走 ChatImageViewer 与 ChatGallery，不经过 LocalPngDocumentPicker。
 - LocalPngPickerSurface 当前没有产品调用方，SelectedPngDecoder 也只供独立预览。旧探针原有的文件句柄保护与断言均保留，没有新增入口、图库权限或文件权限。
 - 该探针不作为正式验收证据。正式图片路径仍按上文的相册保存、试画及重开步骤在安装包里单独检查。
+
+## StreamingSpeechRecognition.kt、StreamingSpeechSynthesis.kt 与 SpeechSocket.kt
+
+- 从首页进设置、助手、语音，配置已有的千问实时识别和朗读。先测试网络不可用，再恢复网络重试。朗读只应播放一次，识别失败不得写入草稿。重开检查保留的语音设置，不能自动开始录音。
+- 修复 WebSocket 打开回调已报错仍发送配置、连接同步失败不释放资源、空消息触发系统异常。两个方向都先检查错误并清理连接和计时器。保留安卓 SpeechSocket 的 32 帧、256 KiB 排队字节和 15 秒连接等待。
+- 系统接口替身新增 10 项，修复前 6 项失败。修复后包括实时协议与麦克风共 29 项通过，覆盖首次打开、拒绝、空消息、发送与连接报错、关闭后迟到的消息及重试。没有向线上语音服务发请求，真实服务仍待设备测试。

@@ -28,27 +28,34 @@ export class QwenSpeechSocket {
       this.resolve=resolve;this.reject=reject;
       this.timer=setTimeout(()=>this.close('tts timeout'),ttsStreamTimeout);
       this.opening=setTimeout(()=>this.close('tts timeout'),15000);
-      this.socket.on('open',()=>{
-        if(this.closed)return;
-        clearTimeout(this.opening);
-        void this.write([this.parser.open(config)]);
-      });
-      this.socket.on('message',(error,data)=>{
-        if(this.closed)return;
-        if(error||typeof data!=='string'&&data.byteLength>streamFrameBudget){this.close('tts receive');return;}
-        try{
-          const raw=typeof data==='string'?data:util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(new Uint8Array(data));
-          const update=this.parser.receive(raw,text);
-          if(update.write)void this.write(update.write);
-          if(update.audio)feed(update.audio);
-          if(update.complete)this.close('');
-        }catch(e){this.close((e as Error).message||'tts receive');}
-      });
-      this.socket.on('close',()=>this.close('tts ended'));
-      this.socket.on('error',()=>this.close('tts connection'));
-      this.socket.connect(handshake.url,{header:handshake.headers}).then((ok:boolean)=>{
-        if(!ok)this.close('tts connection');
-      }).catch(()=>this.close('tts connection'));
+      try{
+        this.socket.on('open',(error)=>{
+          if(this.closed)return;
+          if(error){this.close('tts connection');return;}
+          clearTimeout(this.opening);
+          try{void this.write([this.parser.open(config)]);}catch(_){this.close('tts send');}
+        });
+        this.socket.on('message',(error,data)=>{
+          if(this.closed)return;
+          if(error||!data||typeof data!=='string'&&(!data.byteLength||data.byteLength>streamFrameBudget)){
+            this.close('tts receive');return;
+          }
+          try{
+            const raw=typeof data==='string'?data:util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(new Uint8Array(data));
+            const update=this.parser.receive(raw,text);
+            if(update.write)void this.write(update.write);
+            if(update.audio)feed(update.audio);
+            if(update.complete)this.close('');
+          }catch(e){
+            this.close(e instanceof Error&&e.message.startsWith('tts ')?e.message:'tts receive');
+          }
+        });
+        this.socket.on('close',()=>this.close('tts ended'));
+        this.socket.on('error',()=>this.close('tts connection'));
+        this.socket.connect(handshake.url,{header:handshake.headers}).then((ok:boolean)=>{
+          if(!ok)this.close('tts connection');
+        }).catch(()=>this.close('tts connection'));
+      }catch(_){this.close('tts connection');}
     });
   }
   close(code:string='tts cancelled'):void{
