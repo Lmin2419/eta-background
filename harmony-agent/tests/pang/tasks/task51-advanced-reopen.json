@@ -45,6 +45,7 @@
  {"restart":true,"only":"device"},
  {"waitFor":{"id":"pang-hub-tab-tasks"},"timeout":20,"only":"device"},
  {"tap":{"id":"pang-hub-tab-tasks"},"settle":1,"only":"device"},
+ {"waitFor":{"id":"tasks-schedule","enabled":true}},
  {"tap":{"id":"tasks-schedule"},"settle":1},
  {"waitFor":{"text":"late report"},"timeout":20},
  {"tap":{"text":"late report"},"settle":1},
