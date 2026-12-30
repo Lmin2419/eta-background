@@ -13,7 +13,7 @@ const uri='file://docs/Projects/Garden';
 function adapter(){
   const calls:string[]=[];
   const observed:string[]=[];
-  const state={selection:[uri],granted:[false],deny:false,cancel:false,failOpen:false,failRead:false,guide:''};
+  const state={selection:[uri],granted:[false],deny:false,cancel:false,failOpen:false,failRead:false,size:undefined as number|undefined,reported:undefined as number|undefined,guide:''};
   const fs={
     OpenMode:{READ_ONLY:1,NOFOLLOW:2},
     async lstat(path:string){
@@ -21,9 +21,10 @@ function adapter(){
       return {isDirectory:()=>path===uri,isSymbolicLink:()=>false,isFile:()=>path!==uri,ino:11};
     },
     async open(path:string,flags:number){assert.equal(path,uri+'/AGENTS.md');assert.equal(flags,3);calls.push('open');return {fd:9};},
-    async stat(){return {isFile:()=>true,ino:11,size:Buffer.byteLength(state.guide)};},
+    async stat(){return {isFile:()=>true,ino:11,size:state.size??Buffer.byteLength(state.guide)};},
     async read(_fd:number,buffer:ArrayBuffer){
       if(state.failRead)return 0;
+      if(state.reported!==undefined)return state.reported;
       new Uint8Array(buffer).set(Buffer.from(state.guide));return buffer.byteLength;
     },
     async close(){calls.push('close');}
@@ -101,4 +102,37 @@ test('Unexpected end of a guide is a read failure. Never send a partial guide an
   state.granted=[true];state.guide='Incomplete';state.failRead=true;
   await assert.rejects(directory.load(uri),/unavailable/);
   assert.equal(calls.at(-1),'close');
+});
+
+
+test('A malformed single-folder grant response cannot be activated or replaced by a new grant',async()=>{
+  for(const invalid of [[true,false],[false,true],[undefined],['true'],[1]]){
+    const {directory,state,calls}=adapter();
+    await directory.choose();
+    state.granted=invalid as boolean[];
+    await assert.rejects(directory.retain(uri),/permission/);
+    await assert.rejects(directory.load(uri),/unavailable/);
+    assert.deepEqual(calls,['choose','check','check']);
+  }
+});
+
+test('Malformed guide lengths and read counts are errors, not an empty or partially readable project guide',async()=>{
+  for(const field of ['size','reported'] as const){
+    for(const value of [NaN,Infinity,-1,0.5,Number.MAX_SAFE_INTEGER+1]){
+      const {directory,state,calls}=adapter();
+      state.granted=[true];state.guide='Guide';state[field]=value;
+      await assert.rejects(directory.load(uri),/unavailable/);
+      assert.equal(calls.at(-1),'close');
+    }
+  }
+});
+
+test('A malformed result is distinct from dismissing the directory picker',async()=>{
+  for(const selection of [['///'],[''],[uri,uri],['   ']]){
+    const {directory,state,calls}=adapter();
+    state.selection=selection;
+    await assert.rejects(directory.choose(),/picker/);
+    await assert.rejects(directory.retain(uri),/permission/);
+    assert.deepEqual(calls,['choose','check']);
+  }
 });
