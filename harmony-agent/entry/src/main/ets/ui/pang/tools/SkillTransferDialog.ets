@@ -43,16 +43,22 @@ export struct SkillTransferDialog {
   private release():void{
     const bitmap=this.bitmap;
     this.bitmap=undefined;
-    if(bitmap)void bitmap.release().catch(()=>{this.record('skill QR release');});
+    if(!bitmap)return;
+    try{
+      const released=bitmap.release();
+      if(released)void released.catch(()=>{this.record('skill QR release');});
+      else this.record('skill QR release');
+    }catch(_){this.record('skill QR release');}
   }
   private async prepare():Promise<void>{
-    if(!this.source||this.preparing)return;
+    if(!this.source||this.preparing||this.closed)return;
     this.preparing=true;this.error=false;
     let stage='skill ZIP review';
     try{
       const bytes=this.packaged?this.packaged():await skillShareZip(this.source,new SkillCodec());
       if(this.closed)return;
       if(!this.isCurrent())throw Error('SKILL_CHANGED');
+      if(!bytes?.byteLength)throw Error('INVALID_ARCHIVE');
       this.archive=bytes;this.ready=true;
       if(this.source.transferLink){
         stage='skill QR create';
@@ -85,6 +91,8 @@ export struct SkillTransferDialog {
         stage='skill QR render';
         if(!this.bitmap)this.bitmap=await qrPixelMap(this.symbol);
         if(this.closed)return;
+        if(!this.bitmap)throw Error('QR empty');
+        if(!this.isCurrent())throw Error('SKILL_CHANGED');
         if(mode==='image'){
           stage='skill QR share';
           await shareQrPng(context,this.bitmap);
@@ -92,6 +100,8 @@ export struct SkillTransferDialog {
           stage='skill PNG encode';
           const bytes=await qrPng(this.bitmap);
           if(this.closed)return;
+          if(!bytes?.byteLength)throw Error('QR empty');
+          if(!this.isCurrent())throw Error('SKILL_CHANGED');
           stage='skill PNG save';
           if(await saveBinary(context,this.source.id+'.png',bytes)&&!this.closed)this.controller?.close();
         }
