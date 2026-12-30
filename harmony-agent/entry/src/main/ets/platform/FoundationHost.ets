@@ -89,6 +89,7 @@ export class FoundationHost {
     this.appearance=new EtaAppearance(context,()=>this.controller?.changed());
     const db = new RuntimeDatabase(context);
     const diagnostics = new DiagnosticLog(new DatabaseDocumentStorage(db, 'diagnostics'));
+    const logToolNetwork=(stage:string):void=>diagnostics.record('http',stage,'');
     this.diagnostics = diagnostics;
     const uuid = (): string => util.generateRandomUUID();
     const chats = new ConversationRepository(new DatabaseConversationStorage(db, context.filesDir), uuid, Date.now, (): void => { this.controller?.changed(); }, MAX_ACTIVE_CHAT_RUNS);
@@ -148,7 +149,7 @@ export class FoundationHost {
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
         const extra:ChatTools[]=[remote,chatSkills(activeSkills,userSkills)];
         if(activeSkills.snapshot().includes('skill-installer')){
-          extra.push(chatSkillInstaller(activeSkills,userSkills,new PublicGitHubSkillSource(new PublicSkillNetwork()),
+          extra.push(chatSkillInstaller(activeSkills,userSkills,new PublicGitHubSkillSource(new PublicSkillNetwork(logToolNetwork)),
             new SkillCodec(),approve,visible));
         }
         extra.push(images.tools(id,():string=>{
@@ -177,7 +178,7 @@ export class FoundationHost {
             script:(code:string):Promise<string>=>host.script(code)
           });
         }
-        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime(),render);
+        return productTools(new HarmonyHttpTransport(logToolNetwork),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime(),render);
       },
       mcp,mcpTransport:()=>new HarmonyMcpTransport(),
       memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),

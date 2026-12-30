@@ -213,7 +213,10 @@ export async function builtInSearch(transport:WebBackend,query:string,limit:numb
       control.check();
       if(error instanceof Error&&error.message==='CANCELLED')throw error;
       if(error instanceof Error&&error.message==='WEB_CANCELLED')return {ok:false,code:'WEB_CANCELLED'};
-      attempts.push(failure(provider,error));
+      const attempt=failure(provider,error);
+      attempts.push(attempt);
+      if(attempt.code==='WEB_PERMISSION_DENIED')
+        return {ok:false,code:attempt.code,message:'系统不允许联网，请检查应用的网络设置',data:{attempts}};
     }
   }
   return {ok:false,code:'SEARCH_UNAVAILABLE',message:'内置搜索来源均未返回可用结果，请根据 attempts 检查网络或在网页搜索与读取设置中选择其他服务；这不表示没有搜索结果',data:{attempts}};

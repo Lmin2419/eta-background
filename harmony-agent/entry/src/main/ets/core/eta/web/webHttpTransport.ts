@@ -29,6 +29,7 @@ export class WebRequestFailure extends Error {
   }
 }
 function failureCode(code:number):string{
+  if(code===201)return 'WEB_PERMISSION_DENIED';
   if(code===2300028)return 'WEB_TIMEOUT';
   if(code===2300006)return 'WEB_DNS_ERROR';
   if(code===2300007)return 'WEB_CONNECTION_ERROR';
