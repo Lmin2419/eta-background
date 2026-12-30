@@ -44,7 +44,7 @@ export struct ChatCommandPanel {
           Button($r('app.string.action_retry')).id('chat-command-retry').enabled(!this.loading)
             .fontSize(T.Footnote).fontColor($r('app.color.pang_accent')).backgroundColor(Color.Transparent)
             .constraintSize({minHeight:48,minWidth:48}).focusable(false).focusOnTouch(false).onClick(this.retry)
-        }.width('100%').padding({left:16,right:4})
+        }.width('100%').padding({left:16,right:4,bottom:this.items.length?0:6})
       }
       if(!this.items.length&&!this.failed){
         Text($r('app.string.command_empty')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
