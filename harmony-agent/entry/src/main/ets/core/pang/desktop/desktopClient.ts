@@ -54,7 +54,7 @@ function metadata(meta:Frame):string{
 }
 export interface DeskState extends DeskModelState {
   settingsReadFailures?:number;
-  server?:DesktopServer;rowsLoaded?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
+  server?:DesktopServer;rowsLoaded?:boolean;listFailed?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
   prefs:DesktopLinkPrefs;cards:DeskCard[];child?:ChildSession;hasChildren:boolean;workflowLinks:string[];subagentsRunning:number;commands:DeskCommand[];compact:boolean;
   failure?:DesktopFailure;searchFailure?:DesktopFailure;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
@@ -310,7 +310,7 @@ export class DesktopClient {
   stop():void{
     ++this.generation;clearTimeout(this.handoff);this.state.queuePending=false;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
-    this.listing++;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
+    this.listing++;this.state.listFailed=false;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
     if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
     this.roster=[];this.state.failure=undefined;this.state.searchFailure=undefined;this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
@@ -449,14 +449,24 @@ export class DesktopClient {
   async refresh():Promise<void>{
     if(!this.state.online)return;
     const listing=++this.listing;
-    this.state.refreshing=true;this.emit();
+    this.state.listFailed=false;this.state.refreshing=true;this.emit();
     const data=await this.call('sessions.list');
     if(listing!==this.listing)return;
     this.state.refreshing=false;
-    if(!data){this.emit();return;}
-    this.state.rowsLoaded=true;this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
-    this.state.workPaths=list(data.workspaces).map(w=>str(w.path));
-    this.state.workspaces=list(data.workspaces).map(w=>({id:str(w.id),title:str(w.title)}));
+    if(!data){this.state.listFailed=true;this.emit();return;}
+    // Old plugins can omit workspaces. A malformed registry is not an
+    // authoritative empty one. Keep the previous rows, paths and titles together.
+    const sessions=list(data.sessions),workspaces=list(data.workspaces);
+    const rows=sessions.map(row).filter(r=>r.id.trim());
+    const validWorkspaces=workspaces.filter(w=>str(w.id).trim());
+    if(!Array.isArray(data.sessions)||(sessions.length>0&&!rows.length)||
+      (data.workspaces!==undefined&&!Array.isArray(data.workspaces))||(workspaces.length>0&&!validWorkspaces.length)){
+      this.state.listFailed=true;this.state.error='request';this.state.requestError='';this.state.failure=undefined;
+      this.emit();return;
+    }
+    this.state.rowsLoaded=true;this.state.rows=rows;
+    this.state.workPaths=validWorkspaces.map(w=>str(w.path));
+    this.state.workspaces=validWorkspaces.map(w=>({id:str(w.id),title:str(w.title)}));
     this.emit();
   }
   async search(query:string):Promise<DesktopReferenceRow[]>{

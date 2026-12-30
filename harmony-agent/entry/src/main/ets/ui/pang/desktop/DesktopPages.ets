@@ -561,6 +561,11 @@ export struct DesktopPages {
     Column(){
       this.tipCard()
       this.status()
+      if(this.desk.online&&this.desk.listFailed){
+        Button($r('app.string.desktop_refresh')).id('desktop-list-retry').constraintSize({minHeight:S.MinTouchTarget})
+          .width('100%').fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface'))
+          .enabled(!this.desk.refreshing).onClick(()=>{void this.client()?.refreshList();})
+      }
       if(this.desk.settingsReadFailures||this.desk.loading){
         if(this.desk.loading){LoadingProgress().width(S.Xxl).height(S.Xxl).alignSelf(ItemAlign.Center)}
       }else if(!this.desk.address){this.unconfigured()}
@@ -610,7 +615,7 @@ export struct DesktopPages {
             .id('desktop-schedules').onClick(()=>this.controller?.openLinePage('DesktopSchedules'))
         }
         this.grouped()
-        if(this.desk.online&&!this.projected.searching&&this.projected.groups.length===0){
+        if(this.desk.online&&this.desk.rowsLoaded&&!this.desk.listFailed&&!this.projected.searching&&this.projected.groups.length===0){
           Text($r('app.string.desktop_no_sessions')).width('100%').textAlign(TextAlign.Center).padding(S.Xxl).fontSize(T.Subhead)
         }
       }
