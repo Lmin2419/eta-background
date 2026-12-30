@@ -105,7 +105,7 @@ export struct McpServersScreen {
     }
  @Builder private host(){
   EtaArrowPreference({controlId:'mcp-local-host',title:$r('app.string.mcp_host_title'),
-    summary:$r('app.string.mcp_host_entry_summary'),hasLeading:true,startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_hub')})},
+    summary:$r('app.string.mcp_host_entry_summary'),hasLeading:true,startAction:()=>{this.emptyIcon();},
     hasBottom:true,bottomAction:()=>{this.hostState();},onAction:()=>{this.controller?.openLinePage('McpServerHost');}})
  }
  @Builder private list(){Column(){
