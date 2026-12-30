@@ -44,10 +44,11 @@ export async function saveChatPhoto(context:common.UIAbilityContext,source:strin
     let suffix='';
     try{
       const info=await picture.getImageInfo();
-      if(!info.mimeType.startsWith('image/'))throw Error('bad image');
+      if(!info.mimeType.startsWith('image/')||!Number.isSafeInteger(info.size.width)||
+        !Number.isSafeInteger(info.size.height)||info.size.width<=0||info.size.height<=0)throw Error('bad image');
       suffix=info.mimeType==='image/jpeg'?'jpg':info.mimeType.slice(6);
       if(!/^(png|jpg|webp|heic|heif|gif|bmp)$/.test(suffix))throw Error('bad image');
-    }finally{await picture.release();}
+    }finally{try{await picture.release();}catch(_){}}
     const library=photoAccessHelper.getPhotoAccessHelper(context);
     try{
       const sources=[fileUri.getUriFromPath(path)];

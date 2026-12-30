@@ -61,6 +61,57 @@ test('short writes, a failed sync and failed private cleanup close both descript
   assert.equal(unlinks,1);
 });
 
+test('empty JPEG output, bad dimensions and empty base64 never become a chat image; disposal errors keep good bytes',async()=>{
+ for(const kind of ['empty','size','text','sync','async']){
+  const released:string[]=[];
+  const release=(name:string)=>()=>{
+    released.push(name);
+    if(kind==='sync')throw Error('source closed');
+    if(kind==='async')return Promise.reject(Error('source closed'));
+    return Promise.resolve();
+  };
+  const {shelf}=adapter({'@kit.CoreFileKit':{fileIo:{stat}},'@kit.ImageKit':{image:{
+    createImageSource:()=>({
+      getImageInfo:async()=>({size:{width:kind==='size'?-2:80,height:80}}),
+      createPixelMap:async()=>({release:release('pixels')}),
+      release:release('source')}),
+    createImagePacker:()=>({packToData:async()=>new ArrayBuffer(kind==='empty'?0:3),release:release('packer')})
+  }},'@kit.ArkTS':{util:{Base64Helper:class {async encodeToString(){return kind==='text'?'':'AQID';}}}}});
+  const result=shelf.read('a',keys.attachmentKey(uuid,'fixture.jpg'),0,80,200);
+  if(kind==='sync'||kind==='async')assert.equal((await result).image,'data:image/jpeg;base64,AQID');
+  else await assert.rejects(result,{message:'附件不可用，请重新选择'});
+  assert.deepEqual(released,kind==='size'?['source']:['packer','pixels','source']);
+ }
+});
+
+test('the private copy is published only after exact reads, writes, sync and an image size check',async()=>{
+  for(const kind of ['bad read','fraction','too much','bad write','short file','empty size','good']){
+    let opened=0,reads=0,writes=0,removed=0,released=0,synced=0;
+    const {shelf}=adapter({'@kit.CoreFileKit':{
+      fileUri:{FileUri:class {name='image.jpg';}},
+      fileIo:{OpenMode:{},stat:async(fd:number)=>({size:fd===2&&kind==='short file'?1:3,isFile:()=>true}),
+        access:async()=>true,open:async()=>({fd:++opened}),
+        read:async()=>++reads===1?(kind==='bad read'?-1:kind==='fraction'?1.5:kind==='too much'?4:3):0,
+        write:async()=>{writes++;return kind==='bad write'?8:1;},fsync:async()=>{synced++;},
+        close:async()=>{},unlink:async()=>{removed++;}}
+    },'@kit.ImageKit':{image:{createImageSource:()=>({
+      getImageInfo:async()=>({size:{width:kind==='empty size'?0:3,height:2}}),
+      release(){released++;throw Error('release');}
+    })}}});
+    const result=shelf.receive('a',[{uri:'file://fixture',image:true}]);
+    if(kind==='good'){
+      const saved=await result;
+      assert.equal(saved.length,1);assert.ok(keys.isChatImage(saved[0]));
+      assert.equal(synced,1);assert.equal(removed,0);assert.equal(writes,3);
+    }else{
+      await assert.rejects(result,(error:Error)=>!!error.message&&!error.message.includes('file://fixture'));
+      assert.equal(removed,1);
+      if(['bad read','fraction','too much'].includes(kind))assert.equal(writes,0);
+    }
+    assert.equal(released,['empty size','good'].includes(kind)?1:0);
+  }
+});
+
 test('an encoder exception releases the packer, pixels and source in that order',async()=>{
   const released:string[]=[];
   const {shelf}=adapter({'@kit.CoreFileKit':{fileIo:{stat}},'@kit.ImageKit':{image:{

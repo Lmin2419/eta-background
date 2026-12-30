@@ -17,11 +17,17 @@ import { AttachmentKind, AttachmentPage, AttachmentShelf, AttachmentUnavailableE
 import { AttachmentCleanupError, discardAttachmentBatch, stageAttachmentSelection } from '../../../core/pang/media/attachmentBatch';
 import { attachmentExt, attachmentAlias, attachmentKey, isChatImage, isTextDocument, MAX_IMAGES } from '../../../core/pang/media/attachmentKeys';
 
+function checkPhotoSize(size:image.Size):void{
+  if(!Number.isSafeInteger(size.width)||!Number.isSafeInteger(size.height)||size.width<=0||size.height<=0){
+    throw Error('图片读取失败');
+  }
+}
+
 async function encodePhoto(path:string,budget:number):Promise<string>{
   const source=image.createImageSource(path);
   try{
     const size=(await source.getImageInfo()).size;
-    if(!size.width||!size.height)throw Error('图片读取失败');
+    checkPhotoSize(size);
     const scale=Math.min(1,7680/Math.max(size.width,size.height),Math.sqrt(8000000/(size.width*size.height)));
     const pixels=await source.createPixelMap({desiredSize:{
       width:Math.max(1,Math.floor(size.width*scale)),height:Math.max(1,Math.floor(size.height*scale))
@@ -31,15 +37,18 @@ async function encodePhoto(path:string,budget:number):Promise<string>{
         const packer=image.createImagePacker();
         try{
           const bytes=await packer.packToData(pixels,{format:'image/jpeg',quality:quality});
+          if(!bytes.byteLength)throw Error('图片编码失败');
           if(bytes.byteLength<=budget){
-            return 'data:image/jpeg;base64,'+await new util.Base64Helper().encodeToString(new Uint8Array(bytes));
+            const encoded=await new util.Base64Helper().encodeToString(new Uint8Array(bytes));
+            if(!encoded)throw Error('图片编码失败');
+            return 'data:image/jpeg;base64,'+encoded;
           }
         }catch(_){throw Error('图片编码失败');}
-        finally{await packer.release();}
+        finally{try{await packer.release();}catch(_){}}
       }
       throw Error('图片过大，请缩小后再试');
-    }finally{await pixels.release();}
-  }finally{await source.release();}
+    }finally{try{await pixels.release();}catch(_){}}
+  }finally{try{await source.release();}catch(_){}}
 }
 
 /** Copy the temporary grant into our private shelf before exposing a draft reference.
@@ -50,25 +59,28 @@ async function copySelection(uri:string,path:string):Promise<void>{
     const file=await fs.open(uri,fs.OpenMode.READ_ONLY);
     try{
       const stat=await fs.stat(file.fd);
-      if(!stat.isFile()||stat.size<0||stat.size>MAX_DOCUMENT_BYTES)throw Error('请选择不超过 50 MB 的文件');
+      if(!stat.isFile()||!Number.isSafeInteger(stat.size)||stat.size<0||stat.size>MAX_DOCUMENT_BYTES)throw Error('请选择不超过 50 MB 的文件');
       const target=await fs.open(path,fs.OpenMode.WRITE_ONLY|fs.OpenMode.CREATE|fs.OpenMode.NOFOLLOW|fs.OpenMode.TRUNC);
       try{
         let copied=0;
         const buffer=new ArrayBuffer(256*1024);
         while(true){
           const count=await fs.read(file.fd,buffer);
-          if(!count)break;
+          if(count===0)break;
+          if(!Number.isSafeInteger(count)||count<0||count>buffer.byteLength||count>stat.size-copied){
+            throw Error('附件已变化，请重新选择');
+          }
           copied+=count;
-          if(copied>MAX_DOCUMENT_BYTES)throw Error('文件超过 50 MB');
           let written=0;
           while(written<count){
             const n=await fs.write(target.fd,buffer.slice(written,count));
-            if(n<=0)throw Error('附件写入失败');
+            if(!Number.isSafeInteger(n)||n<=0||n>count-written)throw Error('附件写入失败');
             written+=n;
           }
         }
         if(copied!==stat.size)throw Error('附件已变化，请重新选择');
         await fs.fsync(target.fd);
+        if((await fs.stat(target.fd)).size!==copied)throw Error('附件写入失败');
       }finally{await fs.close(target);}
     }finally{await fs.close(file);}
   }catch(_){throw Error('附件复制失败，请检查文件和可用空间');}
@@ -178,7 +190,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
         await copySelection(uri,path);
         if(isChatImage(key)){
           const source=image.createImageSource(path);
-          try{await source.getImageInfo();}finally{await source.release();}
+          try{checkPhotoSize((await source.getImageInfo()).size);}finally{try{await source.release();}catch(_){}}
         }
       }
       return keys;
