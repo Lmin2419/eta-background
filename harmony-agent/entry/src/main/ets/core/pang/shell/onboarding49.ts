@@ -9,7 +9,9 @@ export function onboardingModelReady(profiles:ModelProfile[]):boolean{
 }
 
 export interface GuideDecision {remember:boolean;show:boolean}
-export function firstGuide(seen:boolean,plainLaunch:boolean,ready:boolean,profiles:ModelProfile[]):GuideDecision{
+export function firstGuide(seen:boolean,plainLaunch:boolean,ready:boolean,profiles:ModelProfile[],providedModelReady:boolean=false):GuideDecision{
   const remember=plainLaunch&&ready&&!seen;
-  return {remember,show:remember&&!onboardingModelReady(profiles)};
+  // A product may supply its own working offline model without an API key.
+  // A normal, unconfigured service still needs the first-run setup.
+  return {remember,show:remember&&!providedModelReady&&!onboardingModelReady(profiles)};
 }
