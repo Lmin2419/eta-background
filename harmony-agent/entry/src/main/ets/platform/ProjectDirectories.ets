@@ -63,10 +63,10 @@ export class ProjectDirectories implements ProjectDirectory {
     try{
       if(!await this.granted(policies)){
         if(selected!==uri)throw Error('project directory revoked');
-        await fileShare.persistPermission(policies);
+        await completed(fileShare.persistPermission(policies));
         fresh=true;
       }
-      await fileShare.activatePermission(policies);
+      await completed(fileShare.activatePermission(policies));
       const stat=await fs.lstat(uri);
       if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('project directory');
       return fresh;
@@ -123,7 +123,7 @@ export class ProjectDirectories implements ProjectDirectory {
     try{
       const policies=this.policy(uri);
       if(!await this.granted(policies))throw Error('project directory revoked');
-      await fileShare.activatePermission(policies);
+      await completed(fileShare.activatePermission(policies));
       const root=await fs.lstat(uri);
       if(!root.isDirectory()||root.isSymbolicLink())throw Error('project directory');
       for(const name of projectGuideCandidates){
