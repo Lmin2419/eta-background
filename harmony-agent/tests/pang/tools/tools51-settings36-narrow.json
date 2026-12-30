@@ -14,6 +14,9 @@
   {"waitFor":{"id":"subagent-steps-value","text":"24"}},
   {"expect":{"contains":"同时","within":{"id":"subagent-concurrent"}}},
   {"expect":{"contains":"步","within":{"id":"subagent-steps"}}},
+  {"expect":{"id":"subagent-effort-indicator","within":{"id":"subagent-effort"}}},
+  {"expect":{"id":"subagent-concurrent-indicator","within":{"id":"subagent-concurrent"}}},
+  {"expect":{"id":"subagent-steps-indicator","within":{"id":"subagent-steps"}}},
   {"screenshot":"subagent"},
   {"tap":{"id":"subagent-concurrent"},"settle":1},
   {"waitFor":{"id":"subagent-concurrent-6","enabled":true},"timeout":15},
@@ -42,5 +45,7 @@
   {"tap":{"id":"pang-settings-row-ui_misc_route_subagents"},"settle":1},
   {"waitFor":{"id":"subagent-concurrent-value","text":"6"},"timeout":15},
   {"waitFor":{"id":"subagent-steps-value","text":"24"},"timeout":15},
+  {"expect":{"id":"subagent-effort-indicator","within":{"id":"subagent-effort"}}},
+  {"expect":{"id":"subagent-steps-indicator","within":{"id":"subagent-steps"}}},
   {"screenshot":"subagent-restored"}
 ]}

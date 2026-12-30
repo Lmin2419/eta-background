@@ -109,11 +109,16 @@ export struct EtaDropdownPreference {
     }
   }
   @Builder private settingsActions(){
+    // Keep the arrow inside the trailing column when a translated label is
+    // wider than the remaining space. The large-font value is already below.
     Row({space:S.Dp22}){
-      if(this.settingsScale<=1.3){this.settingsValue()}
+      if(this.settingsScale<=1.3){
+        Row(){this.settingsValue()}.layoutWeight(1).justifyContent(FlexAlign.End)
+      }
       Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(S.Dp6).height(S.Dp14)
+        .id(this.controlId?this.controlId+'-indicator':'')
         .fillColor(this.actionColor()).accessibilityLevel('no').flexShrink(0)
-    }
+    }.width(this.settingsScale<=1.3?'100%':S.Dp6)
   }
   @Builder private selectedLabel() {
     Row({ space: S.Dp8 }) {
