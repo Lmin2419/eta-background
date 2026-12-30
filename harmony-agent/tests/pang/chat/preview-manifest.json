@@ -294,5 +294,9 @@
   {
     "file": "chat51-regenerate-search.json",
     "page": "pages/PangConversationGallery49"
+  },
+  {
+    "file": "chat51-command-recovery.json",
+    "page": "pages/PangConversationGallery49"
   }
 ]

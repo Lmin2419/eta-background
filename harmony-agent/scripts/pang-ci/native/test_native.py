@@ -24,7 +24,7 @@ class Native(unittest.TestCase):
         self.assertEqual(drive.seed_options(scene), ' --ps pangSeed regenerateModels')
         self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
         others = ('syntheticProfileKeys', 'old', 'reasoningModel', 'sampleDocument', 'rejectFirstDelete',
-                  'settingsModels', 'trialImages', 'trialSpeech', 'catalogUpgrade', 'rejectPresetRead')
+                  'settingsModels', 'trialImages', 'trialSpeech', 'catalogUpgrade', 'rejectPresetRead', 'trialArtifact', 'rejectCommandRole')
         for change in [{'seed': False}, {'name': 'different'}, {'page': 'pages/FoundationPreview'},
                        {'devicePage': None}] + [{k: True} for k in others]:
             with self.assertRaises(drive.Stop):
@@ -35,6 +35,27 @@ class Native(unittest.TestCase):
         restart = scene['steps'].index({'restart': True, 'only': 'device'})
         self.assertIn({'expectChatRequests': 1, 'only': 'device'}, scene['steps'][:restart])
         self.assertIn({'expectChatRequests': 2, 'only': 'device'}, scene['steps'][restart+1:])
+
+    def test_command_role_failure_only_occurs_on_the_first_installation(self):
+        scene = json.loads((plan.PROJECT / 'tests/pang/chat/chat51-command-recovery.json').read_text())
+        self.assertEqual(drive.device_page(scene), 'pages/Index')
+        self.assertEqual(drive.seed_options(scene), ' --ps pangSeed rejectCommandRole')
+        self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+        others = ('syntheticProfileKeys', 'old', 'reasoningModel', 'sampleDocument', 'rejectFirstDelete',
+                  'settingsModels', 'trialImages', 'trialSpeech', 'trialArtifact', 'catalogUpgrade', 'rejectPresetRead', 'regenerateModels')
+        for change in [{'seed': False}, {'name': 'different'}, {'page': 'pages/FoundationPreview'},
+                       {'devicePage': None}] + [{k: True} for k in others]:
+            with self.assertRaises(drive.Stop):
+                drive.seed_options({**scene, **change})
+        sample = '{"version":1,"roles":[{"id":"command-role-51","name":"reader51","description":"Role command sample"}]}'
+        self.assertIn(sample, (HERE / 'overlay/NativeBridge.ets').read_text())
+        self.assertIn(sample, (plan.PROJECT / 'entry/src/main/ets/pages/PangConversationGallery49.ets').read_text())
+        split = scene['steps'].index({'restart': True, 'only': 'device'})
+        for steps in [scene['steps'][:split], scene['steps'][split+1:]]:
+            self.assertIn({'expectChatRequests': 0, 'only': 'device'}, steps)
+            self.assertTrue(any(s.get('waitFor') == {'id': 'character-detail-name', 'text': 'reader51'} for s in steps))
+        self.assertIn({'tap': {'id': 'chat-command-retry'}}, scene['steps'][:split])
+        self.assertIn({'expectMissing': {'id': 'chat-command-retry'}}, scene['steps'][split+1:])
 
     def test_profile_seed_is_once_only_and_never_includes_an_input_value(self):
         scene={'page':'pages/PangSecureProfilePreview','devicePage':'pages/Index','syntheticProfileKeys':True}
@@ -295,6 +316,10 @@ class Native(unittest.TestCase):
     def test_overlay_fits_the_current_source(self):
         with tempfile.TemporaryDirectory() as folder:
             import shutil; app = Path(folder); shutil.copytree(plan.PROJECT / 'entry/src', app / 'entry/src'); overlay.main(app, HERE / 'overlay'); self.assertIn('示例模型服务', (app / 'entry/src/main/ets/platform/ChatProduct.ets').read_text())
+            role = (app / 'entry/src/main/ets/platform/PangLocalRoles.ets').read_text()
+            self.assertIn('NativeBridge.rejectCommandRole?new CommandRoleStorage', role)
+            self.assertLess(role.index('NativeBridge.rejectCommandRole=false;'), role.index("throw Error('First command role read unavailable')"))
+            self.assertIn('return super.read();', role)
             storage = (app / 'entry/src/main/ets/platform/RuntimeStorage.ets').read_text()
             self.assertLess(storage.index('NativeBridge.rejectFirstDelete = false;'), storage.index('await store.save(before,after,'))
             pages = json.loads((app / 'entry/src/main/resources/base/profile/main_pages.json').read_text())['src']
