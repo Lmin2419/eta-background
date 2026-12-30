@@ -45,7 +45,6 @@ export struct ProviderBrandIcon {
 @Component
 export struct ProviderPage {
   @Provide('etaPreferenceTheme') preferenceTheme:boolean=true;
-  @Provide('pangSettingsRows49') private settingsRows:boolean=true;
   @Prop title:ResourceStr='';
   @Prop compactTitle:boolean=false;
   @Prop blurEnabled:boolean=true;
@@ -58,7 +57,6 @@ export struct ProviderPage {
   @State private catalogScroll:number=0;
   @State private expanded:number=101;
   @State private actionsWidth:number=0;
-  @State private compactHeight:number=52;
 
   private compact():boolean{
     return this.compactTitle||this.widthVp>=P.WideScreenMinWidth||isShortPageWindow(this.heightVp);
@@ -82,7 +80,6 @@ export struct ProviderPage {
             .onAreaChange((_old,area)=>{this.actionsWidth=Number(area.width);})
         }.width('100%').padding({left:S.Dp8,right:S.Dp8})
       }.width('100%').constraintSize({minHeight:52})
-        .onAreaChange((_old,area)=>{this.compactHeight=Number(area.height);})
     }else{
       Column(){
         AdaptiveTopAppBar({title:this.title,capLargeHeading:true,tightTitle:true,tightTitleBottom:7,
@@ -93,19 +90,31 @@ export struct ProviderPage {
     }
   }
   build(){
-    Stack({alignContent:Alignment.Top}){
-      // Keep the expanded list inset while the header collapses. Moving the
-      // viewport edge during a swipe would change which row is under the finger.
-      List({scroller:this.list}){this.content()}
-        .width('100%').height('100%').edgeEffect(EdgeEffect.Spring).scrollBar(BarState.Auto)
-        .contentStartOffset(this.compact()?this.compactHeight+S.Dp4:this.expanded)
-        .contentEndOffset(S.Dp24)
-        .padding({left:providerSideInset(this.widthVp),right:providerSideInset(this.widthVp)})
-        .onDidScroll(()=>{
-          const y=this.list.currentOffset().yOffset;
-          if(Number.isFinite(y))this.catalogScroll=Math.min(this.expanded,Math.max(0,y));
-        })
-      TopBarBackdrop({pageKind:'grouped',isEnabled:this.blurEnabled,content:()=>{this.bar();}})
+    // The compact catalog toolbar can gain a second line at large type or
+    // when the selection count grows. Lay it out with the list in one pass.
+    Column(){
+      if(this.compactTitle){
+        TopBarBackdrop({pageKind:'grouped',isEnabled:this.blurEnabled,content:()=>{this.bar();}})
+        List({scroller:this.list}){this.content()}
+          .width('100%').layoutWeight(1).edgeEffect(EdgeEffect.Spring).scrollBar(BarState.Auto)
+          .contentStartOffset(S.Dp7).contentEndOffset(S.Dp24)
+          .padding({left:providerSideInset(this.widthVp),right:providerSideInset(this.widthVp)})
+      }else{
+        Stack({alignContent:Alignment.Top}){
+          // Keep the expanded list inset while the header collapses. Moving the
+          // viewport edge during a swipe would change which row is under the finger.
+          List({scroller:this.list}){this.content()}
+            .width('100%').height('100%').edgeEffect(EdgeEffect.Spring).scrollBar(BarState.Auto)
+            .contentStartOffset(this.compact()?S.Dp56:this.expanded)
+            .contentEndOffset(S.Dp24)
+            .padding({left:providerSideInset(this.widthVp),right:providerSideInset(this.widthVp)})
+            .onDidScroll(()=>{
+              const y=this.list.currentOffset().yOffset;
+              if(Number.isFinite(y))this.catalogScroll=Math.min(this.expanded,Math.max(0,y));
+            })
+          TopBarBackdrop({pageKind:'grouped',isEnabled:this.blurEnabled,content:()=>{this.bar();}})
+        }.width('100%').height('100%')
+      }
     }.width('100%').height('100%').backgroundColor($r('app.color.eta_settings_background'))
       .onAreaChange((_old,area)=>{this.widthVp=Number(area.width);this.heightVp=Number(area.height);})
   }
