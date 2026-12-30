@@ -161,3 +161,26 @@ test('Nested thinking keys use the same rule in preview, disabled sends and expl
  const restored=Object.fromEntries(requestBody({...settings,thinkingEnabled:true,reasoningEffort:'default'}).map(row=>[row.key,row.value]));
  assert.deepEqual(restored,{...JSON.parse(customBody),...JSON.parse(modelBody)});
 });
+test('custom Gemini GenerateContent gateways persist per-model routes independently of provider, reasoning and output',async()=>{
+ const f=fixture(),initial=await f.start();
+ initial.editor.protocol('gemini','generate');
+ assert.equal(await initial.editor.save(),true);await initial.editor.flush();initial.editor.close();
+ const {editor}=await f.start();
+ const edit={maxOutput:'132101',customBody:'',protocol:'responses' as const,baseUrl:'https://fixture.invalid/replies'};
+ assert.equal(editor.editModel('m','m','Model','128000',undefined,undefined,{...edit,baseUrl:'https://foreign.invalid'}),false);
+ assert.equal(editor.editModel('m','m','Model','128000',undefined,{reasoningOverride:true},edit),true);
+ assert.equal(await editor.persistModels(),true);await editor.flush();editor.close();
+ const reopened=await f.start(),profile=reopened.repo.document.profiles[0];
+ assert.equal(profile.protocol,'gemini');assert.equal(profile.geminiGenerateContent,true);
+ const route=modelRoute(profile,'m');assert.equal(route.protocol,'responses');assert.equal(route.baseUrl,edit.baseUrl);
+ assert.equal(route.maxOutputTokens,132101);assert.equal(route.metadata![0].reasoningOverride,true);
+ assert.equal(modelRoute({...profile,geminiGenerateContent:undefined},'m').protocol,'gemini');
+ assert.equal(modelRoute({...profile,geminiVertex:true},'m').baseUrl,profile.baseUrl);
+ assert.equal(modelRoute({...profile,isBuiltIn:true,id:'builtin-gemini'},'m').baseUrl,profile.baseUrl);
+ assert.equal(reopened.editor.editModel('m','m','Model','128000',undefined,{reasoningOverride:false},{maxOutput:'',customBody:'',baseUrl:''}),true);
+ assert.equal(await reopened.editor.persistModels(),true);await reopened.editor.flush();reopened.editor.close();
+ const reset=modelRoute((await f.start()).repo.document.profiles[0],'m');
+ assert.equal(reset.protocol,'gemini');assert.equal(reset.geminiGenerateContent,true);
+ assert.equal(reset.baseUrl,profile.baseUrl);assert.equal(reset.maxOutputTokens,undefined);
+ assert.equal(reset.metadata![0].reasoningOverride,false);
+});

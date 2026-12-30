@@ -5,7 +5,8 @@ import { providerStatusText } from '../../../pang/model/ProviderStatus';
 import { ModelProtocol } from '../../../../core/protocols';
 import { ModelRequestEdit } from '../../../../core/foundation/providerEditor';
 import { customBodyError, outputOverride } from '../../../../core/pang/model/customBody';
-import { sameCatalogOrigin } from '../../../../core/eta/catalogRouting';
+import { previewModelEndpoint } from '../../../../core/pang/model/endpointPreview';
+import { sameCatalogOrigin, supportsModelProtocolOverride } from '../../../../core/eta/catalogRouting';
 import { ProviderCustomBody } from '../../../pang/model/ProviderCustomBody';
 import { EtaDropdownPreference, EtaDropdownItem } from '../../components/EtaDropdownPreference';
 import { implementedProtocol } from '../../../../core/eta/protocol/foundationProviderBridge';
@@ -33,7 +34,8 @@ struct ModelEditDialog {
   @State private name:string='';@State private modelIdText:string='';@State private contextWindow:string='';@State private error:string='';
   nativeGemini:boolean=false;
   vertex:boolean=false;
-  providerGemini:boolean=false;
+  allowProtocolOverride:boolean=false;
+  providerProtocol:ModelProtocol='chat_completions';
   protocolName:string='';
   private mode():NativeGeminiMode{return this.vertex?'vertex':'interactions';}
   private modelValid():boolean{return !this.vertex||/^(?:(?:publishers\/google\/)?models\/)?gemini-4-[a-z0-9][a-z0-9.-]*$/i.test(this.modelIdText.trim());}
@@ -57,14 +59,18 @@ struct ModelEditDialog {
   @State private output:string='';
   @State private overrideUrl:string='';
   @State private api:ModelProtocol|undefined=undefined;
-  private choices:ModelProtocol[]=['chat_completions','responses','anthropic','gemini'];
+  private choices:ModelProtocol[]=['anthropic','responses','chat_completions','gemini'];
   private outputValid():boolean{try{outputOverride(this.output);return true;}catch(_){return false;}}
-  private addressValid():boolean{return !this.overrideUrl.trim()||sameCatalogOrigin(this.providerUrl,this.overrideUrl);}
+  private addressValid():boolean{return !this.allowProtocolOverride||!this.overrideUrl.trim()||sameCatalogOrigin(this.providerUrl,this.overrideUrl);}
+  private endpoint():string{
+    if(!this.allowProtocolOverride||(!this.api&&!this.overrideUrl.trim()))return '';
+    return previewModelEndpoint(this.providerUrl,this.api||this.providerProtocol,this.overrideUrl,this.modelIdText);
+  }
   private requestEdit():ModelRequestEdit{return {maxOutput:this.output,customBody:this.customBody,protocol:this.api,baseUrl:this.overrideUrl};}
   private choicesUi():EtaDropdownItem[]{
     return [new EtaDropdownItem('inherit',$r('app.string.provider_i18n_model_protocol_inherit')),
-      new EtaDropdownItem('chat','OpenAI Chat Completions'),new EtaDropdownItem('responses','OpenAI Responses'),
-      new EtaDropdownItem('anthropic','Anthropic Messages'),new EtaDropdownItem('gemini','Gemini GenerateContent')];
+      new EtaDropdownItem('anthropic','Messages'),new EtaDropdownItem('responses','Responses'),
+      new EtaDropdownItem('chat','Chat'),new EtaDropdownItem('gemini','Gemini')];
   }
   @State private capabilities:CapabilityDraft=capabilityDraft();
   onDelete:()=>void=()=>{};
@@ -100,14 +106,21 @@ struct ModelEditDialog {
         EtaChoiceChip({text:effortDisplayName(effort),selected:this.capabilities.efforts.includes(effort),isEnabled:true,onAction:()=>{this.capabilities=toggleEffort(this.capabilities,effort);}}).margin({right:S.Dp8,bottom:S.Dp8})
       },(effort:ReasoningEffort)=>effort)}.width('100%').margin({top:S.Dp10})}
       Text(this.nativeGemini?(this.vertex?$r('app.string.provider_i18n_vertex_effort_help'):$r('app.string.provider_i18n_gemini_effort_help')):$r('app.string.ui_only_check_the_ranges_actually_supported_by_the_mode_2c343d')).fontSize(F.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-      if(!this.providerGemini){
-        EtaDropdownPreference({controlId:'model-override-protocol',summary:this.api?'':$r('app.string.provider_i18n_model_protocol_inherit_hint',this.protocolName),title:$r('app.string.provider_i18n_model_protocol_title'),items:this.choicesUi(),
+      if(this.allowProtocolOverride){
+        EtaDropdownPreference({controlId:'model-override-protocol',title:$r('app.string.provider_i18n_model_protocol_title'),items:this.choicesUi(),
           selectedIndex:this.api?this.choices.indexOf(this.api)+1:0,onSelectedIndexChange:(index:number)=>{
             this.api=index>0?this.choices[index-1]:undefined;if(!this.api)this.overrideUrl='';
           }})
         if(this.api||this.overrideUrl){
-          ProviderTextField({value:this.overrideUrl,label:$r('app.string.provider_i18n_model_base_url_override_label'),onChange:(v:string)=>{this.overrideUrl=v;}})
+          ProviderTextField({controlId:'provider-model-url',value:this.overrideUrl,label:$r('app.string.provider_i18n_model_base_url_override_label'),onChange:(v:string)=>{this.overrideUrl=v;}})
           if(!this.addressValid()){Text($r('app.string.pang_model_same_origin')).fontColor($r('app.color.miuix_error')).fontSize(F.Footnote1)}
+        }
+        if(this.endpoint()){
+          Text('POST '+this.endpoint()).id('provider-model-endpoint').fontFamily('monospace').fontSize(F.Footnote2)
+            .fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp4})
+        }else if(this.addressValid()){
+          Text($r('app.string.provider_i18n_model_protocol_inherit_hint',this.protocolName)).id('provider-model-inherit').fontSize(F.Footnote2)
+            .fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp4})
         }
       }
       ProviderCustomBody({forModel:true,thinkingEnabled:this.nativeGemini||this.capabilities.enabled,value:this.customBody,change:(v:string)=>{this.customBody=v;}})
@@ -116,7 +129,7 @@ struct ModelEditDialog {
         if(this.model.id){EtaTextButton({text:$r('app.string.ui_delete_model_cf24da'),destructive:true,onAction:()=>this.deleteConfirmation()})}
       }.width('100%')
       if(this.error){Text(this.error).fontColor($r('app.color.miuix_error')).fontSize(F.Body2)}
-    }.width('100%')}.height('calc(100% - 160vp)').constraintSize({minHeight:S.Dp48,maxHeight:P.ModelDialogHeight}).width('100%').scrollBar(BarState.Auto)
+    }.width('100%')}.id('provider-model-editor').height('calc(100% - 160vp)').constraintSize({minHeight:S.Dp48,maxHeight:P.ModelDialogHeight}).width('100%').scrollBar(BarState.Auto)
     MiuixDialogActions({confirmEnabled:this.modelValid()&&!!this.name.trim()&&!!this.modelIdText.trim()&&!contextWindowInputError(this.contextWindow)&&this.outputValid()&&this.addressValid()&&!customBodyError(this.customBody),onCancel:():void=>{this.controller?.close();},onConfirm:()=>{if(this.onSubmit(this.model.id,this.modelIdText,this.name,this.contextWindow,this.model.vision,updatedCapabilities(this.capabilities,this.model.metadata,this.nativeGemini?this.mode():false,this.modelIdText),this.requestEdit()))this.controller?.close();else this.error=this.getUIContext().getHostContext()?.resourceManager.getStringSync($r('app.string.provider_save_failed').id)||this.modelIdText;}}).margin({top:S.Dp16})
   }}
   build(){EtaDialogContent({title:this.model.id?$r('app.string.page_edit_model_29e31e'):$r('app.string.page_add_model_532a64'),content:() => { this.body(); }}).margin(S.Dp24)}
@@ -143,9 +156,9 @@ export struct ProviderModelsTab {
   private edit(model:ProviderModelUi={id:'',modelId:'',displayName:'',sortOrder:0,enabled:true}):void{
     const d=this.state.editor.draft,providerId=d.id;
     this.dialog=new CustomDialogController({builder:ModelEditDialog({model,providerUrl:d.baseUrl,
-      savedBody:d.modelBodies?.find(row=>row.id===model.id)?.json||'',providerGemini:d.protocol==='gemini',
+      savedBody:d.modelBodies?.find(row=>row.id===model.id)?.json||'',allowProtocolOverride:supportsModelProtocolOverride(d),providerProtocol:d.protocol||'chat_completions',
       nativeGemini:d.protocol==='gemini'&&(!d.geminiGenerateContent||!!d.geminiVertex),vertex:!!d.geminiVertex,
-      protocolName:d.protocol==='responses'?'OpenAI Responses':d.protocol==='anthropic'?'Anthropic Messages':'OpenAI Chat Completions',
+      protocolName:d.protocol==='gemini'?'Gemini GenerateContent':d.protocol==='responses'?'OpenAI Responses':d.protocol==='anthropic'?'Anthropic Messages':'OpenAI Chat Completions',
       onDelete:()=>{
         if(providerId!==this.state.editor.draft.id||this.state.editor.busy)return;
         this.controller?.editor.removeModel(model.id);

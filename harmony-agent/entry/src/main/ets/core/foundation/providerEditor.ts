@@ -4,7 +4,7 @@ import { supportsHostedSearch } from '../pang/model/providerDeployment';
 import { ProviderHeaderDraft, headersRecord, ProviderModelUi, filterProviderModels, contextWindowInputError } from '../eta/providerConfigDraft';
 import { DraftRepository } from '../drafts';
 import { outputOverride, parseBody } from '../pang/model/customBody';
-import { modelRoute, sameCatalogOrigin, catalogProtocol } from '../eta/catalogRouting';
+import { modelRoute, sameCatalogOrigin, catalogProtocol, supportsModelProtocolOverride } from '../eta/catalogRouting';
 import { ModelDraft, copyModelDraft, emptyModelDraft, editModelAddress, modelSnapshot, profileDraft } from '../modelForm';
 import { fetchModels, HttpTransport, OpenAIClient, testVertexConnection } from '../model';
 import { ProfileRepository, ModelProfile } from '../profiles';
@@ -136,7 +136,7 @@ export class ProviderEditor {
       try{
         parseBody(request.customBody);
         overrides.maxOutputTokensOverride=outputOverride(request.maxOutput,prior?.maxOutputTokens);
-        if(this.state.draft.protocol!=='gemini'){
+        if(supportsModelProtocolOverride(this.state.draft)){
           if(request.protocol&&!catalogProtocol(request.protocol))throw Error('不支持的模型协议');
           if(request.baseUrl.trim()&&!sameCatalogOrigin(this.state.draft.baseUrl,request.baseUrl))throw Error('模型地址必须与服务商使用相同的 HTTPS 来源');
           overrides.protocolOverride=request.protocol;

@@ -158,5 +158,9 @@
   {
     "file": "model51-chat-auto-read-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model51-model-overrides.json",
+    "page": "pages/FoundationPreview"
   }
 ]
