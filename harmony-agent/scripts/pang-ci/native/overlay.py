@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """给一次性工程副本加上验收用的示例服务和界面树。改不上就直接失败，不猜。"""
-import json, shutil, sys
+import base64, json, runpy, shutil, sys, tempfile
 from pathlib import Path
 
 def once(text, old, new):
@@ -13,12 +13,26 @@ def emulator_services(main_dir):
         file = main_dir / f'ets/platform/{device}.ets'
         file.write_text(once(file.read_text(), f"from '../../../default/ets/platform/{service}'", f"from '../../../emulator/ets/platform/{service}'"))
 
+def table_samples(main_dir):
+    # build.sh copies entry/src only. Use the generator beside the checked-out
+    # test sources, never a path relative to the temporary app or current shell.
+    generator = Path(__file__).resolve().parents[3] / 'tests/device/media/make-table-samples.py'
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp) / 'files'
+        runpy.run_path(str(generator))['samples'](folder)
+        lines = []
+        for symbol, name in [('trialTableCsv', 'quoted.csv'), ('trialTableXlsx', 'two-sheets.xlsx')]:
+            value = base64.b64encode((folder / name).read_bytes()).decode('ascii')
+            lines.append(f"export const {symbol} = '{value}';")
+        (main_dir / 'ets/platform/TableSamples.ts').write_text('\n'.join(lines) + '\n')
+
 def main(app, overlay):
     app, overlay = Path(app), Path(overlay)
     if (app / '.git').exists(): raise SystemExit('只能改一次性副本')
     main_dir = app / 'entry/src/main'
     for name in ('ChatProduct.ets', 'NativeBridge.ets'): shutil.copy(overlay / name, main_dir / 'ets/platform' / name)
     shutil.copy(overlay / 'SampleImages.ts', main_dir / 'ets/platform/SampleImages.ts')
+    table_samples(main_dir)
     studio = main_dir / 'ets/platform/pang/media/ImageStudioPort.ets'
     method = '  async request(wire:ImageWire):Promise<string>{\n'
     sample = '    const trial = NativeBridge.trialImages;\n    if (trial) return trial.reply(wire.url, wire.headers, wire.body);\n'

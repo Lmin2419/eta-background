@@ -376,6 +376,8 @@ class Native(unittest.TestCase):
             self.assertNotIn('pages/PangSettingsGallery49', official)
             self.assertFalse(set(pages).difference(official) & {'pages/PangMemoryLongImageSelectionFixture'})
             self.assertTrue((app / 'entry/src/main/ets/platform/SampleImages.ts').is_file())
+            self.assertTrue((app / 'entry/src/main/ets/platform/TableSamples.ts').is_file())
+            self.assertIn('trialTableXlsx', (app / 'entry/src/main/ets/platform/NativeBridge.ets').read_text())
             selected_storage = (app / 'entry/src/main/ets/platform/RuntimeStorage.ets').read_text()
             self.assertIn("this.key==='pang_image_studio'&&NativeBridge.trialImages&&!this.galleryReadAttempted", selected_storage)
             self.assertEqual(selected_storage.count('this.galleryReadAttempted=true;'),1)
@@ -384,6 +386,20 @@ class Native(unittest.TestCase):
             self.assertIn('trial.reply(wire.url, wire.headers, wire.body)', studio)
             self.assertIn('await req.request(wire.url,options)', studio)
             self.assertIn('NativeBridge.start', (app / 'entry/src/main/ets/entryability/EntryAbility.ets').read_text())
+    def test_old_table_uses_only_local_input_files_in_the_disposable_app(self):
+        import base64, io, zipfile
+        with tempfile.TemporaryDirectory() as temp:
+            main = Path(temp)
+            (main / 'ets/platform').mkdir(parents=True)
+            overlay.table_samples(main)
+            source = (main / 'ets/platform/TableSamples.ts').read_text()
+            csv, book = [base64.b64decode(line.split("'")[1], validate=True) for line in source.splitlines()]
+            self.assertIn(b'"One=two\nB2=not a separate cell",7', csv)
+            with zipfile.ZipFile(io.BytesIO(book)) as data:
+                self.assertIsNone(data.testzip())
+                self.assertIn(b'<c r="A2051"><v>2051</v></c>', data.read('xl/worksheets/sheet1.xml'))
+                self.assertIn(b'<c r="AA3"><v>27</v></c>', data.read('xl/worksheets/sheet2.xml'))
+        self.assertFalse((plan.PROJECT / 'entry/src/main/ets/platform/TableSamples.ts').exists())
     def test_product_never_ships_the_trial_image_service(self):
         for path in (plan.PROJECT / 'entry/src').rglob('*'):
             if path.suffix in ('.ets', '.ts', '.json', '.json5'):

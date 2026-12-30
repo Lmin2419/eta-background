@@ -14,6 +14,7 @@ import { CatalogCache } from '../core/eta/communityCatalog';
 import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
 import { SampleImages } from './SampleImages';
+import { trialTableCsv, trialTableXlsx } from './TableSamples';
 
 export class NativeBridge {
   static trialImages?: SampleImages;
@@ -161,6 +162,18 @@ export class NativeBridge {
       const payload = `{"id":"${id}","title":"${title}","createdAt":${time},"updatedAt":${time},"profileId":"","mode":"chat","turns":[${message}]}`;
       await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)', [id, payload]);
     }
+    // An independent old conversation contains only the original files. Grid
+    // coordinates, previews and failures must come from the product reader.
+    const tableDir = NativeBridge.filesDir + '/chat-attachments/old-table';
+    fileIo.mkdirSync(tableDir, true);
+    const csv = alias + '7.csv', book = alias + '8.xlsx';
+    save(csv, new util.Base64Helper().decodeSync(trialTableCsv), tableDir);
+    save(book, new util.Base64Helper().decodeSync(trialTableXlsx), tableDir);
+    const tableTime = at - 3000;
+    const refs = JSON.stringify([csv + '~quoted.csv', book + '~two-sheets.xlsx']);
+    const tableTurn = `{"id":"table-1","request":"表格已上传","reply":"已收到","status":"completed","mode":"chat","modelLabel":"示例模型","startedAt":${tableTime},"endedAt":${tableTime + 500},"steps":[],"notice":"","reasoning":"","revisionOf":"","contextNote":"","attachments":${refs}}`;
+    const tableChat = `{"id":"old-table","title":"旧版表格文档","createdAt":${tableTime},"updatedAt":${tableTime},"profileId":"","mode":"chat","turns":[${tableTurn}]}`;
+    await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)', ['old-table', tableChat]);
     await db.executeSql('INSERT INTO documents(id,payload) VALUES(?,?)', ['conversation_meta', '{"version":1,"selectedId":"old-media"}']);
   }
   static content(): string { return NativeBridge.page; }
