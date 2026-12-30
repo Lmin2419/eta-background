@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { previewController } from '../../../entry/src/main/ets/core/foundation/previewFixture';
 import { PangLocalRoleRepository } from '../../../entry/src/main/ets/core/role/localRoleLibrary';
 import { parseConversationDocument } from '../../../entry/src/main/ets/core/conversations';
-import { storyGuidance } from '../../../entry/src/main/ets/core/pang/library/story';
+import { describeRole } from '../../../entry/src/main/ets/core/pang/library/characterHero';
+import { defaultPersona,storyGuidance } from '../../../entry/src/main/ets/core/pang/library/story';
 import { writeAndroidBackup, prepareAndroidBackup } from '../../../entry/src/main/ets/core/pang/data/androidBackup';
 import { AgentMemoryRepository } from '../../../entry/src/main/ets/core/eta/memory/agentMemoryRepository';
 
@@ -69,4 +70,27 @@ test('Home → settings → characters → start chat stores the binding and sen
   assert.equal(plan.chats.conversations.find(x=>x.id===id)?.story?.userName,'Client');
   assert.equal(plan.notebook?.memories[0].memoryMd,'notes text');
   assert.equal(plan.notebook?.persona.description,'guest');
+});
+
+test('turning off persona uses the localized default on the card and in the reopened conversation without changing the saved persona',async()=>{
+  const c=previewController(true);await c.initialize();
+  const repo=c.ports.localRoles!;
+  const cardJson=JSON.stringify({data:{first_mes:'Hello {{user}}',alternate_greetings:['Welcome {{user}}']}});
+  const {record}=await repo.save({name:'River',description:'Meet {{user}}',cardJson},null);
+  await repo.savePersona({name:'Reader',description:'private notes'});
+  for(const [label,expected] of [['User','User'],['使用者','使用者'],[' ','用户']]){
+    c.navigate('settings');c.openSettingsCategory('Tools');
+    assert.ok(c.openLinePage('Characters'));assert.ok(c.openLinePage('CharacterDetail',record.id));
+    const detail=describeRole(record,defaultPersona(label));
+    assert.equal(detail.description,'Meet '+expected);
+    assert.equal(detail.greetings[1],'Welcome '+expected);
+    assert.ok(await c.startCharacterChat(record,false,1,label));
+    const id=c.snapshot().chat.id;
+    const saved=parseConversationDocument(JSON.stringify(c.ports.chats.snapshot())).conversations.find(item=>item.id===id)!;
+    assert.equal(saved.story?.userName,expected);assert.equal(saved.story?.userDescription,'');
+    assert.equal(saved.turns[0].reply,detail.greetings[1]);
+    assert.doesNotMatch(storyGuidance(saved.story!,''),/Reader|private notes/);
+  }
+  const on=await repo.story(record,true,'User');
+  assert.equal(on.userName,'Reader');assert.equal(on.userDescription,'private notes');
 });

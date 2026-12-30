@@ -1564,12 +1564,12 @@ export class FoundationController {
     return navigated;
   }
   restoreNavigation(encoded: string): void { this.preserveStartupConversation();this.navigation.restore(encoded); this.changed(); }
-  async startCharacterChat(role:LocalRole,usePersona:boolean,greetingIndex=0):Promise<boolean>{
+  async startCharacterChat(role:LocalRole,usePersona:boolean,greetingIndex=0,defaultUserName=''):Promise<boolean>{
     const roles=this.ports.localRoles,pages=this.navigation.linePages.snapshot();
     if(!this.localPanelAllowed()||!roles||!pages.length||!pages[pages.length-1].name.startsWith('Character'))return false;
     return this.action(async()=>{
       const choice=this.selection();
-      const story=await roles.story(role,usePersona).catch(()=>{
+      const story=await roles.story(role,usePersona,defaultUserName).catch(()=>{
         this.log('storage','chat.character.prepare','');
         throw Error(this.label('ui_misc_character_prepare_failed','无法读取或保存角色设定，请重试。'));
       });

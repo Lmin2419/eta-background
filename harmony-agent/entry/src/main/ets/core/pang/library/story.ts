@@ -29,8 +29,11 @@ export function persona(value:unknown):StoryPersona{
   if(!data||typeof data.name!=='string'||!data.name.trim()||data.name.length>256)throw Error('CHARACTER_PERSONA_INVALID');
   return {name:data.name.trim(),description:validText(data.description)};
 }
+export function defaultPersona(localizedName=''):StoryPersona{
+  return {name:localizedName.trim()||'用户',description:''};
+}
 export function notebook(value:unknown):StoryNotebook{
-  if(value===undefined)return {persona:{name:'用户',description:''},memories:[]};
+  if(value===undefined)return {persona:defaultPersona(),memories:[]};
   const doc=object(value);
   if(!doc||!Array.isArray(doc.memories))throw Error('CHARACTER_MEMORY_INVALID');
   const ids=new Set<string>();
