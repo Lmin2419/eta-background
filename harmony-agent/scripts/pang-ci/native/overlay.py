@@ -18,6 +18,12 @@ def main(app, overlay):
     if (app / '.git').exists(): raise SystemExit('只能改一次性副本')
     main_dir = app / 'entry/src/main'
     for name in ('ChatProduct.ets', 'NativeBridge.ets'): shutil.copy(overlay / name, main_dir / 'ets/platform' / name)
+    # No replacement of the encoder or file writer. Only this scenario uses
+    # an in-app target in place of the system Save As dialog.
+    files = main_dir / 'ets/platform/DataFiles.ets'
+    picker = 'await new picker.DocumentViewPicker(context).save({newFileNames:[name]})'
+    selected = 'NativeBridge.trialArtifact?NativeBridge.artifactDestination(name):' + picker
+    files.write_text("import { NativeBridge } from './NativeBridge';\n" + once(files.read_text(), picker, selected))
     emulator_services(main_dir)
     storage = main_dir / 'ets/platform/RuntimeStorage.ets'
     tasks = "await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');\n"

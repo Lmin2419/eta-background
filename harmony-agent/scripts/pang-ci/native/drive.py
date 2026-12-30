@@ -3,7 +3,7 @@
 
 只看、只点 PANG 自己：界面树由 PANG 自己写出来；PANG 不在最前面就停手，不碰系统设置和别的应用。
 用法：drive.py 一次性目录 尺寸 场景…"""
-import json, os, re, shlex, subprocess, sys, time
+import json, os, re, shlex, subprocess, sys, tempfile, time, zlib
 from pathlib import Path
 
 HDC, KEY, APP = os.environ.get('HDC', 'hdc'), '127.0.0.1:55555', 'com.example.harmonyagent'
@@ -123,6 +123,13 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if scene.get('trialArtifact') is True:
+        others = ('syntheticProfileKeys', 'reasoningModel', 'old', 'sampleDocument', 'rejectFirstDelete',
+                  'trialSpeech', 'trialImages', 'settingsModels', 'catalogUpgrade', 'rejectPresetRead', 'regenerateModels')
+        if (scene.get('name') != 'device-data51-chart-save' or scene.get('page') != 'pages/Index' or
+                device_page(scene) != 'pages/Index' or not scene.get('seed', True) or any(scene.get(k) for k in others)):
+            raise Stop('图表保存只在独立安装包从正式首页进入的专用场景中使用')
+        return ' --ps pangSeed trialArtifact' if fresh else ' --ps pangSeed no'
     if scene.get('rejectFirstDelete') is True:
         if (scene.get('page') != 'pages/FoundationPreview' or device_page(scene) != 'pages/Index' or
                 not scene.get('seed', True) or scene.get('syntheticProfileKeys') or scene.get('reasoningModel')):
@@ -279,8 +286,44 @@ def chat_requests(report):
     except OSError as error:
         raise Stop('读不到隔离模型服务的请求记录') from error
 
+def verify_trial_chart(phone, scene, stage, report):
+    if seed_options(scene) != ' --ps pangSeed trialArtifact' or stage not in ('absent', 'saved', 'reopened'):
+        raise Stop('只检查本次图表验收保存的图片')
+    path = f'{FILES}/pang-trial-chart.png'
+    if stage == 'absent':
+        if phone.sh(f'test -d {FILES} && test ! -e {path} && echo absent').strip() != 'absent':
+            raise Stop('保存未成功时不应存在输出图片')
+        return '尚未写入图表'
+    with tempfile.TemporaryDirectory() as folder:
+        target = Path(folder) / 'chart.png'
+        phone.hdc('-t', KEY, 'file', 'recv', path, str(target))
+        if not target.is_file(): raise Stop('没有取到已保存的图表')
+        data = target.read_bytes()
+    # Reject a short write even if it includes the header. Verify the end
+    # marker and the CRC of each chunk, without reading any other files.
+    if (not data.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR') or
+            not int.from_bytes(data[16:20], 'big') or not int.from_bytes(data[20:24], 'big')):
+        raise Stop('图表不是有效的 PNG 图片')
+    pos, pixels, ended = 8, False, False
+    while pos + 12 <= len(data):
+        length = int.from_bytes(data[pos:pos + 4], 'big')
+        kind, end = data[pos + 4:pos + 8], pos + length + 12
+        if end > len(data) or zlib.crc32(data[pos + 4:end - 4]) != int.from_bytes(data[end - 4:end], 'big'):
+            raise Stop('图表 PNG 数据不完整')
+        if kind == b'IDAT' and length: pixels = True
+        pos = end
+        if kind == b'IEND':
+            ended = length == 0
+            break
+    if not (ended and pixels and pos == len(data)): raise Stop('图表 PNG 数据不完整')
+    first = report / 'exported-chart.png'
+    if stage == 'saved': first.write_bytes(data)
+    elif not first.is_file() or first.read_bytes() != data: raise Stop('重开后的图表文件与保存时不同')
+    return f'图表 PNG 共 {len(data)} 字节'
+
 def do(phone, scene, step, report):
     scale = 160 / scene.get('screen', {}).get('density', 320)  # 场景里的偏移按预览的 2 倍密度写，模拟器是 1 倍
+    if 'expectTrialChart' in step: return verify_trial_chart(phone, scene, step['expectTrialChart'], report)
     if 'expectChatRequests' in step:
         actual = chat_requests(report) - phone.initial_chat_requests
         if actual != step['expectChatRequests']:

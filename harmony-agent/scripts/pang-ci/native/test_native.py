@@ -9,6 +9,52 @@ import drive, model_server, overlay, plan  # noqa: E402
 def node(kind, box, children=(), **attrs): return {'$type': kind, '$rect': box, '$attrs': attrs, '$children': list(children)}
 
 class Native(unittest.TestCase):
+    def test_chart_picker_only_in_a_fresh_dedicated_home_journey(self):
+        scene = json.loads((plan.PROJECT / 'tests/device/data/chart-save.json').read_text())
+        self.assertEqual(drive.seed_options(scene), ' --ps pangSeed trialArtifact')
+        self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+        self.assertEqual([s['expectTrialChart'] for s in scene['steps'] if 'expectTrialChart' in s],
+                         ['absent', 'absent', 'saved', 'reopened'])
+        self.assertIn({'restart':True}, scene['steps'])
+        for override in ({'seed':False}, {'old':True}, {'page':'pages/FoundationPreview'}, {'name':'different'},
+                         {'devicePage':'pages/PangArtifactGallery49'}, {'trialImages':True}, {'trialSpeech':True},
+                         {'settingsModels':True}, {'reasoningModel':True}, {'syntheticProfileKeys':True},
+                         {'sampleDocument':True}, {'rejectFirstDelete':True}, {'catalogUpgrade':True},
+                         {'rejectPresetRead':True}, {'regenerateModels':True}):
+            with self.assertRaises(drive.Stop): drive.seed_options({**scene, **override})
+
+    def test_exported_chart_is_checked_on_disk_and_after_restart(self):
+        import struct, zlib
+        def chunk(name, data):
+            return struct.pack('>I', len(data)) + name + data + struct.pack('>I', zlib.crc32(name+data))
+        def png(color):
+            return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 2, 0, 0, 0))
+                    + chunk(b'IDAT', zlib.compress(b'\0' + color)) + chunk(b'IEND', b''))
+        class Device:
+            data = None
+            def sh(self, command): return 'absent' if self.data is None else ''
+            def hdc(self, *args):
+                if self.data is not None: Path(args[-1]).write_bytes(self.data)
+        phone = Device()
+        scene = json.loads((plan.PROJECT / 'tests/device/data/chart-save.json').read_text())
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder)
+            def check(stage): return drive.do(phone, scene, {'expectTrialChart':stage}, report)
+            with self.assertRaises(drive.Stop): drive.do(phone, {'page':'pages/Index'}, {'expectTrialChart':'absent'}, report)
+            check('absent')
+            with self.assertRaises(drive.Stop): check('saved')
+            valid = png(b'abc')
+            for malformed in (b'', valid[:-1], valid + b'x', valid[:32] + b'?' + valid[33:]):
+                phone.data = malformed
+                with self.assertRaises(drive.Stop): check('saved')
+            phone.data = valid
+            with self.assertRaises(drive.Stop): check('absent')
+            with self.assertRaises(drive.Stop): check('reopened')
+            check('saved'); check('reopened')
+            phone.data = png(b'xyz')
+            with self.assertRaises(drive.Stop): check('reopened')
+
+
     def test_home_journey_maps_preview_only_setup_to_real_index(self):
         wrapper = 'pages/PangCharacterOriginalLayoutPreview'
         self.assertEqual(drive.device_page({'page': wrapper}), wrapper)
@@ -170,6 +216,14 @@ class Native(unittest.TestCase):
             pages = json.loads((app / 'entry/src/main/resources/base/profile/main_pages.json').read_text())['src']
             self.assertEqual(pages[0], 'pages/Index'); self.assertIn('pages/FoundationPreview', pages)
             self.assertIn('NativeBridge.start', (app / 'entry/src/main/ets/entryability/EntryAbility.ets').read_text())
+            data_files = (app / 'entry/src/main/ets/platform/DataFiles.ets').read_text()
+            self.assertIn('NativeBridge.trialArtifact?NativeBridge.artifactDestination(name):await new picker.DocumentViewPicker(context).save', data_files)
+            self.assertIn('await fs.write(file.fd,part);', data_files)
+            self.assertIn('written.size!==bytes.byteLength', data_files)
+            bridge = (app / 'entry/src/main/ets/platform/NativeBridge.ets').read_text()
+            self.assertIn("throw Error('save permission denied')", bridge)
+            self.assertIn('return [fileUri.getUriFromPath(path)];', bridge)
+            self.assertNotIn('trialArtifact', (plan.PROJECT / 'entry/src/main/ets/platform/DataFiles.ets').read_text())
     def test_product_never_ships_the_bridge(self):
         for path in (plan.PROJECT / 'entry/src').rglob('*'):
             if path.suffix in ('.ets', '.ts', '.json', '.json5'): self.assertNotIn('NativeBridge', path.read_text(), path)
