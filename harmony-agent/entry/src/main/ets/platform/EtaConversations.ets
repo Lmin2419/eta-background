@@ -13,7 +13,10 @@ import { prepareMarkdownExportBytes, selectedMarkdownDocument, writeVerifiedMark
 class HarmonyConversationDates implements ConversationDateFormat {
   calendarDate(timestamp:number,timeZone:string):CalendarDate {
     const calendar=i18n.getCalendar(timeZone,'gregory');calendar.setTime(timestamp);
-    return {year:calendar.get('year'),month:calendar.get('month')+1,day:calendar.get('date')};
+    const year=calendar.get('year'),month=calendar.get('month')+1,day=calendar.get('date');
+    if(!Number.isInteger(year)||!Number.isInteger(month)||!Number.isInteger(day)||month<1||month>12||day<1||day>31)
+      throw Error('calendar');
+    return {year,month,day};
   }
   format(timestamp:number,pattern:string,locale:string,timeZone:string):string {
     const date=new Date(timestamp);
@@ -24,14 +27,60 @@ class HarmonyConversationDates implements ConversationDateFormat {
   }
   mediumDate(timestamp:number,locale:string,timeZone:string):string{return new Intl.DateTimeFormat(locale,{year:'numeric',month:'short',day:'numeric',timeZone}).format(new Date(timestamp));}
 }
+// Fall back outside DrawerDateCache. A temporary service failure must not
+// replace a valid label in the next drawer render.
+function dateText(read:()=>string,fallback:()=>string):string{
+  try{
+    const text=read();
+    if(text?.trim())return text;
+  }catch(_){ /* The system service may be starting or unavailable. */ }
+  return fallback();
+}
+
+function numericDate(date:Date):string{
+  return Number.isFinite(date.getTime())?date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0'):'—';
+}
+
+class SafeConversationDates implements ConversationDateFormat{
+  private readonly source:ConversationDateFormat;
+  constructor(source:ConversationDateFormat){this.source=source;}
+  calendarDate(time:number,zone:string):CalendarDate{
+    if(zone){
+      try{return this.source.calendarDate(time,zone);}catch(_){ /* Use the local wall clock. */ }
+    }
+    const date=new Date(time);
+    return {year:date.getFullYear(),month:date.getMonth()+1,day:date.getDate()};
+  }
+  format(time:number,pattern:string,locale:string,zone:string):string{
+    return dateText(()=>zone?this.source.format(time,pattern,locale,zone):'',()=>{
+      const date=new Date(time);
+      if(Number.isFinite(date.getTime())&&(pattern==='HH:mm'||pattern==='h:mm a'))
+        return String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');
+      return numericDate(date);
+    });
+  }
+  mediumDate(time:number,locale:string,zone:string):string{
+    return dateText(()=>zone?this.source.mediumDate(time,locale,zone):'',()=>numericDate(new Date(time)));
+  }
+}
 export class EtaConversations {
   private dates:DrawerDateCache=new DrawerDateCache(new HarmonyConversationDates());
   private context:common.UIAbilityContext;
   constructor(context:common.UIAbilityContext){this.context=context;}
   private string(resource:Resource):string{return this.context.resourceManager.getStringSync(resource.id);}
   dateContext():PaneDateContext{
-    const locale=i18n.System.getSystemLocaleInstance().toString(),timeZone=i18n.getTimeZone().getID();
-    return {now:Date.now(),locale,timeZone,use24HourClock:i18n.System.is24HourClock(),yesterdayLabel:this.string($r('app.string.time_yesterday')),recentLabel:this.string($r('app.string.time_recent')),formatter:this.dates.begin(locale,timeZone)};
+    const now=Date.now(),locale=dateText(()=>i18n.System.getSystemLocaleInstance().toString(),()=>'en-US');
+    const timeZone=dateText(()=>i18n.getTimeZone().getID(),()=>'');
+    let use24HourClock=true;
+    try{use24HourClock=i18n.System.is24HourClock()!==false;}catch(_){ /* Use a numeric time. */ }
+    const yesterdayLabel=dateText(()=>this.string($r('app.string.time_yesterday')),()=>{
+      const date=new Date(now);
+      date.setDate(date.getDate()-1);
+      return numericDate(date);
+    });
+    const recentLabel=dateText(()=>this.string($r('app.string.time_recent')),()=>'—');
+    return {now,locale,timeZone,use24HourClock,yesterdayLabel,recentLabel,
+      formatter:new SafeConversationDates(this.dates.begin(locale,timeZone))};
   }
   fileName(title:string):string{return ConversationMarkdownExporter.defaultFileName(title,this.string($r('app.string.conversation_export_default_name')));}
   labels():ExportLabels{return {

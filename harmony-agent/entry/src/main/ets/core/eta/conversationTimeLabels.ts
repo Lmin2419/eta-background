@@ -54,14 +54,14 @@ export class DrawerDateCache implements ConversationDateFormat {
     if(locale!==this.locale||zone!==this.zone)return this.source.format(time,pattern,locale,zone);
     const key=pattern+'|'+time;
     const label=this.labels.get(key)??this.oldLabels.get(key)??this.source.format(time,pattern,locale,zone);
-    this.labels.set(key,label);
+    if(label?.trim())this.labels.set(key,label);
     return label;
   }
   mediumDate(time:number,locale:string,zone:string):string{
     if(locale!==this.locale||zone!==this.zone)return this.source.mediumDate(time,locale,zone);
     const key=String(time);
     const label=this.labels.get(key)??this.oldLabels.get(key)??this.source.mediumDate(time,locale,zone);
-    this.labels.set(key,label);
+    if(label?.trim())this.labels.set(key,label);
     return label;
   }
 }
