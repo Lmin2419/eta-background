@@ -3,6 +3,14 @@
     {
       "name": "chat50_folder_purpose",
       "value": "PANG saves only the names and file sizes at the top level of the folder you choose. The model sees this list when you send it. File contents stay private."
+    },
+    {
+      "name": "chat51_picker_denied",
+      "value": "Access was denied. Choose the attachment again."
+    },
+    {
+      "name": "chat51_picker_failed",
+      "value": "Could not select the attachment. Please try again."
     }
   ]
 }

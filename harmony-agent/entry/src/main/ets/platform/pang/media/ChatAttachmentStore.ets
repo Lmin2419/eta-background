@@ -113,14 +113,27 @@ async function documentBytes(path:string,size:number):Promise<Uint8Array>{
 
 export class ChatAttachmentStore implements AttachmentShelf {
   private context:common.UIAbilityContext;
-  constructor(context:common.UIAbilityContext){this.context=context;}
+  private report:(stage:string)=>void;
+  constructor(context:common.UIAbilityContext,report:(stage:string)=>void=()=>{}){
+    this.context=context;
+    this.report=report;
+  }
+  private checkedSelection(uris:string[]):string[]{
+    if(!Array.isArray(uris)||uris.some((uri:string)=>typeof uri!=='string'||!uri.trim())){
+      throw Error('Invalid picker result');
+    }
+    return uris;
+  }
   private root(owner:string):string{
     if(!/^(?:role_)?[a-zA-Z0-9_-]{1,128}$/.test(owner))throw Error('会话标识无效');
     return this.context.filesDir+'/chat-attachments/'+owner;
   }
   private path(owner:string,key:string):string{return this.root(owner)+'/'+attachmentAlias(key);}
   thumbnail(owner:string,key:string):string{return fileUri.getUriFromPath(this.path(owner,key));}
-  notice(key:string):string{return this.context.resourceManager.getStringByNameSync(key);}
+  notice(key:string):string{
+    try{return this.context.resourceManager.getStringByNameSync(key)||'附件选择失败，请重新选择';}
+    catch(_){return '附件选择失败，请重新选择';}
+  }
   async fork(source:string,destination:string,key:string):Promise<void>{
     if(source===destination)throw Error('Invalid fork');
     await this.bytes(source,key);
@@ -158,7 +171,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
         let offset=0;
         while(offset<bytes.length){
           const copied=await fs.write(output.fd,bytes.buffer.slice(offset));
-          if(!copied)throw Error('write');
+          if(!Number.isSafeInteger(copied)||copied<=0||copied>bytes.length-offset)throw Error('write');
           offset+=copied;
         }
         await fs.fsync(output.fd);
@@ -183,8 +196,9 @@ export class ChatAttachmentStore implements AttachmentShelf {
         options.maxSelectNumber=1;
         const initial=wanted?.pickerDirectory||directory;
         if(initial)options.defaultFilePathUri=initial;
-        const picked=await new picker.DocumentViewPicker(this.context).select(options);
+        const picked=this.checkedSelection(await new picker.DocumentViewPicker(this.context).select(options));
         if(!picked.length)return [];
+        if(picked.length!==1)throw Error('Invalid picker result');
         try{target=pickedAttachmentPath(picked[0],request);}
         catch(_){throw new AttachmentPickError(this.notice('state_ui_the_path_does_not_exist_or_is_no_longer_accessib_a9776e'));}
       }
@@ -197,8 +211,9 @@ export class ChatAttachmentStore implements AttachmentShelf {
       const uri=wanted?.workspace!==undefined?fileUri.getUriFromPath(target):target;
       return await this.receive(owner,[{uri,image:false}]);
     }catch(error){
+      this.report(request===null?'attachment.folder.select':'attachment.path.select');
       if(error instanceof AttachmentPickError||error instanceof AttachmentCleanupError)throw error as Error;
-      const code=(error as BusinessError).code;
+      const code=(error as BusinessError)?.code;
       const key=code===13900002?'state_ui_the_path_does_not_exist_or_is_no_longer_accessib_a9776e':
         code===13900013||code===201?'capability_import_denied':code===13900028?'capability_import_insufficient_storage':
         code===13900110?'state_ui_path_verification_timed_out_please_try_again_703687':'capability_import_failed';
@@ -206,38 +221,47 @@ export class ChatAttachmentStore implements AttachmentShelf {
     }
   }
   private async selectedUris(kind:AttachmentKind,capture:string,directory?:string):Promise<string[]>{
+    if(kind==='image')return this.choosePhotos(MAX_IMAGES);
     try{
       if(kind==='file'){
         const options=new picker.DocumentSelectOptions();
         if(directory)options.defaultFilePathUri=directory;
         // DocumentSelectOptions defaults to unlimited on our API 23+ targets.
-        return await new picker.DocumentViewPicker(this.context).select(options);
+        return this.checkedSelection(await new picker.DocumentViewPicker(this.context).select(options));
       }
-      if(kind==='image')return this.choosePhotos(MAX_IMAGES);
       const target=fileUri.getUriFromPath(capture);
       const file=await fs.open(capture,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.NOFOLLOW|fs.OpenMode.TRUNC);
       await fs.close(file);
       const profile:cameraPicker.PickerProfile={cameraPosition:camera.CameraPosition.CAMERA_POSITION_BACK,saveUri:target};
       const result=await cameraPicker.pick(this.context,[cameraPicker.PickerMediaType.PHOTO],profile);
-      if(result.resultCode!==0)return [];
-      if(result.resultUri!==target)throw Error('拍照失败');
+      if(result.resultCode!==0||result.resultUri!==target)throw Error('拍照失败');
       return [target];
     }catch(e){
+      const code=(e as BusinessError)?.code;
+      const denied=code===201||code===13900013;
+      this.report('attachment.'+kind+(denied?'.denied':'.pick'));
+      if(denied)throw new AttachmentPickError(this.notice('chat51_picker_denied'));
       if(kind==='camera'){
-        const code=(e as BusinessError).code;
         const missing=code===16000001||code===16000019||code===801;
         throw new AttachmentPickError(this.notice(missing?'attachment_camera_missing':'attachment_camera_failed'));
       }
-      throw Error('附件选择失败，请重新选择');
+      throw new AttachmentPickError(this.notice('chat51_picker_failed'));
     }
   }
   private async choosePhotos(max:number):Promise<string[]>{
-    const options=new photoAccessHelper.PhotoSelectOptions();
-    options.MIMEType=photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
-    options.maxSelectNumber=max;
     try{
-      return (await new photoAccessHelper.PhotoViewPicker().select(options)).photoUris;
-    }catch(_){throw Error('图片选择失败，请重新选择');}
+      const options=new photoAccessHelper.PhotoSelectOptions();
+      options.MIMEType=photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
+      options.maxSelectNumber=max;
+      const uris=this.checkedSelection((await new photoAccessHelper.PhotoViewPicker().select(options)).photoUris);
+      if(uris.length>max)throw Error('Invalid picker result');
+      return uris;
+    }catch(e){
+      const code=(e as BusinessError)?.code;
+      const denied=code===201||code===13900013;
+      this.report(denied?'attachment.image.denied':'attachment.image.pick');
+      throw new AttachmentPickError(denied?this.notice('chat51_picker_denied'):'图片选择失败，请重新选择');
+    }
   }
   async portrait(owner:string):Promise<string>{
     const uris=await this.choosePhotos(1);
@@ -278,6 +302,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
       }
       return keys;
     }catch(_){
+      this.report(readingImage?'attachment.image.copy':'attachment.file.copy');
       await discardAttachmentBatch(keys,(key:string):Promise<void>=>this.remove(owner,key));
       if(readingImage)throw Error(this.notice('state_ui_unable_to_read_this_image_please_try_again_or_us_d94978'));
       throw Error('附件读取失败，请检查文件格式及大小（最多 50 MB）');

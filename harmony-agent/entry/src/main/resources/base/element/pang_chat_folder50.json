@@ -3,6 +3,14 @@
     {
       "name": "chat50_folder_purpose",
       "value": "选择文件夹后，PANG 只保存这一层的名称和文件大小。发送时模型能看到这份清单，不会读取里面的文件内容。"
+    },
+    {
+      "name": "chat51_picker_denied",
+      "value": "未获得访问权限，请重新选择附件"
+    },
+    {
+      "name": "chat51_picker_failed",
+      "value": "附件选择失败，请重新选择"
     }
   ]
 }

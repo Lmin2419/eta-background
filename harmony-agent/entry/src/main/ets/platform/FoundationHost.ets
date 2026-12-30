@@ -124,7 +124,7 @@ export class FoundationHost {
       new ChatNoticeDriver(()=>context,(id:string)=>chats.get(id)?.title||'',(id:string)=>this.controller?.mayAlertChat(id)===true),()=>this.controller?.changed(),
       new DatabaseDocumentStorage(db,'task_visibility'),taskLog);
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid,profiles);
-    const attachments=new ChatAttachmentStore(context);
+    const attachments=new ChatAttachmentStore(context,(stage:string)=>diagnostics.record('storage',stage,''));
     const evidence=new TaskEvidence(new DatabaseDocumentStorage(db,'task_evidence'),new TaskEvidenceDevice(context),uuid);
     const images=new ImageStudio(new DatabaseDocumentStorage(db,'pang_image_studio'),new AssetSecretStorage(),new ImageStudioPort(context),uuid,profiles);
     const alarms=new ScheduledReminder(context);

@@ -21,7 +21,7 @@ runInNewContext(utf8Code,{exports:utf8,require:(id:string)=>{
 }});
 const uuid='aaaabbbb-cccc-dddd-eeee-ffffffffffff';
 const fail=()=>{throw Error('file://private-fixture');};
-function adapter(ports:Record<string,object>={}){
+function adapter(ports:Record<string,object>={},report:(stage:string)=>void=()=>{}){
   const modules:Record<string,object>={
     '@kit.ArkTS':{util:{generateRandomUUID:()=>uuid}}, '@kit.CameraKit':{}, '@kit.MediaLibraryKit':{},
     '@kit.ImageKit':{}, '@kit.BasicServicesKit':{}, '@kit.CoreFileKit':{}, '../../PdfDevice':{},
@@ -31,14 +31,14 @@ function adapter(ports:Record<string,object>={}){
     '../../../core/pang/media/officeReader':{}, ...ports
   };
   const target={} as {
-    ChatAttachmentStore:new(context:object)=>Required<attachments.AttachmentShelf>;
+    ChatAttachmentStore:new(context:object,report:(stage:string)=>void)=>Required<attachments.AttachmentShelf>;
     DocumentCodec:new()=>OfficeCodec;
   };
   runInNewContext(code,{exports:target, require:(id:string)=>{
     assert.ok(Object.hasOwn(modules,id),id);
     return modules[id];
   }});
-  return {shelf:new target.ChatAttachmentStore({filesDir:'private',cacheDir:'temporary',resourceManager:{getStringByNameSync:(key:string)=>key}}),codec:new target.DocumentCodec()};
+  return {shelf:new target.ChatAttachmentStore({filesDir:'private',cacheDir:'temporary',resourceManager:{getStringByNameSync:(key:string)=>key}},report),codec:new target.DocumentCodec()};
 }
 const stat=async()=>({size:3,isFile:()=>true});
 
@@ -156,4 +156,73 @@ test('an empty folder on first use creates one complete UTF-8 snapshot without r
   assert.equal(opened.length,1);assert.match(opened[0],/^private\/chat-attachments\/a\//);
   assert.equal(synced,1);assert.equal(closed,1);
   assert.deepEqual(JSON.parse(new TextDecoder().decode(written)),{directory:'空目录',entries:[]});
+});
+
+test('an empty picker result cancels and a malformed result or refusal never creates a private copy',async()=>{
+  for(const kind of ['image','file'] as const){
+    const reports:string[]=[];
+    let writes=0,calls=0;
+    const pick=async()=>{
+      ++calls;
+      if(calls===1)return [];
+      if(calls===2)throw Object.assign(Error('file://private-fixture'),{code:201});
+      if(calls===3)return ['file://test/one.jpg',' '];
+      if(calls===4)return undefined;
+      throw null;
+    };
+    const {shelf}=adapter({
+      '@kit.MediaLibraryKit':{photoAccessHelper:{
+        PhotoSelectOptions:class {},PhotoViewMIMETypes:{IMAGE_TYPE:'image'},
+        PhotoViewPicker:class {async select(){return {photoUris:await pick()};}}
+      }},
+      '@kit.CoreFileKit':{
+        picker:{DocumentSelectOptions:class {},DocumentViewPicker:class {select=pick;}},
+        fileIo:{access:()=>{writes++;return false;}}
+      }
+    },stage=>reports.push(stage));
+    assert.equal(calls,0);assert.equal((await shelf.select('a',kind)).length,0);
+    assert.deepEqual(reports,[]);
+    await assert.rejects(shelf.select('a',kind),{message:'chat51_picker_denied'});
+    for(let i=0;i<3;i++)await assert.rejects(shelf.select('a',kind),err=>
+      err instanceof batch.AttachmentPickError && !err.message.includes('private'));
+    assert.deepEqual(reports,['attachment.'+kind+'.denied',...Array(3).fill('attachment.'+kind+'.pick')]);
+    assert.equal(writes,0);assert.equal(calls,5);
+  }
+});
+
+test('a camera that fails or returns another target cannot leave behind a capture or publish it',async()=>{
+  let calls=0,closed=0,deleted=0;
+  const reports:string[]=[];
+  const {shelf}=adapter({
+    '@kit.CoreFileKit':{fileUri:{getUriFromPath:(p:string)=>'file://'+p},
+      fileIo:{OpenMode:{},open:async()=>({fd:1}),close:async()=>{closed++;},
+        access:async()=>true,unlink:async(p:string)=>{assert.match(p,/^temporary\//);deleted++;}}},
+    '@kit.CameraKit':{camera:{CameraPosition:{CAMERA_POSITION_BACK:0}},
+      cameraPicker:{PickerMediaType:{PHOTO:0},async pick(){
+        if(++calls===1)return {resultCode:-1};
+        if(calls===2)throw Object.assign(Error('internal'),{code:201});
+        return {resultCode:0,resultUri:'file://test/other'};
+      }}}
+  },stage=>reports.push(stage));
+  for(const message of ['attachment_camera_failed','chat51_picker_denied','attachment_camera_failed']){
+    await assert.rejects(shelf.select('a','camera'),{message});
+  }
+  assert.equal(calls,3);assert.equal(closed,3);assert.equal(deleted,3);
+  assert.deepEqual(reports,['attachment.camera.pick','attachment.camera.denied','attachment.camera.pick']);
+});
+
+test('missing workspace files or rejected system lookups never replace an existing attachment',async()=>{
+  const stages:string[]=[];
+  let calls=0;
+  const {shelf}=adapter({'@kit.CoreFileKit':{fileIo:{
+    lstat:async(path:string)=>{
+      assert.equal(path,'private/workspace/missing51.md');
+      if(++calls===1)throw Object.assign(Error('not found'),{code:13900002});
+      throw null;
+    }
+  }}},stage=>stages.push(stage));
+  await assert.rejects(shelf.selectPath('a','/workspace/missing51.md'),
+    {message:'state_ui_the_path_does_not_exist_or_is_no_longer_accessib_a9776e'});
+  await assert.rejects(shelf.selectPath('a','/workspace/missing51.md'),{message:'capability_import_failed'});
+  assert.deepEqual(stages,['attachment.path.select','attachment.path.select']);
 });
