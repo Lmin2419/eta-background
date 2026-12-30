@@ -48,6 +48,16 @@ CARDS = {
         "<circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"teal\"/></svg>\n```"
     ]
 }
+# 只从本机模型返回结构化引文。测试不连接搜索引擎，也不打开示例网址。
+def source_annotations(text):
+    if text == 'sources-49':
+        rows = [('今日天气', 'https://www.weather.example/today'), ('明日风力', 'https://wind.example/preview')]
+    elif text == 'many-sources-49':
+        rows = [(f'气象报告 {i}', f'https://weather.example/forecast/{i}') for i in range(1, 17)]
+    else:
+        return []
+    return [dict(type='url_citation', url_citation=dict(title=title, url=url)) for title, url in rows]
+
 def compaction_answer(text): return 'History '+text+'. '+('Keep this original answer. '*7).strip()
 def compaction_fixture(body):
     if not summarizing(body): return ''
@@ -61,6 +71,7 @@ def compaction_fixture(body):
     return ''
 def chunks(text):
     if text in ('compact-stop-48','compact-error-48','compact-save-48'): return [compaction_answer(text)]
+    if source_annotations(text): return ['天气晴朗 [1]。明天有风 [2]。']
     if text in CARDS: return CARDS[text]
     if text == BROKEN: return ['Retained incomplete fixture text.']
     if text == 'cite-fixture-45': return [CITATION]
@@ -109,6 +120,9 @@ class Handler(BaseHTTPRequestHandler):
             for part in ['预览摘要'] if summarizing(body) else [titled(body)] if titled(body) else chunks(text):
                 if thought and text == 'stop-48' and part.startswith('\n\n'): time.sleep(10)
                 time.sleep(pace(text)); send(json.dumps({'choices': [{'delta': {'content': part}, 'finish_reason': None}]}, ensure_ascii=False))
+            annotations = source_annotations(text)
+            if annotations and not summarizing(body) and not titled(body):
+                send(json.dumps({'choices': [{'delta': {'annotations': annotations}, 'finish_reason': None}]}, ensure_ascii=False))
             if text == BROKEN or (thought and text == 'lost-48'): self.wfile.write(b'0\r\n\r\n'); return
             send(json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}]}))
             if usage(text): send(json.dumps({'choices': [], 'usage': usage(text)}))
