@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/desktop/{DesktopSessionsScreen,DesktopBridgeSettingsScreen,DesktopChatScreen}.kt @ bc97071
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceWorkspace, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
-  referenceGroupStatus,recentDesktopWorkspace,projectDesktopReference } from '../../../core/pang/desktop/desktopReference';
+  referenceGroupStatus,recentDesktopWorkspace,desktopTouchSize,projectDesktopReference } from '../../../core/pang/desktop/desktopReference';
 import { DesktopChange, DesktopChanges, DesktopDiff, DesktopResult, DesktopClient, DeskState, DeskMessage, DeskApproval, emptyDesk } from '../../../core/pang/desktop/desktopClient';
 import { modelCaption, DeskModelState } from '../../../core/pang/desktop/desktopModels';
 import { DesktopSessionSearch, DesktopSearchState, mergeSessionHits } from '../../../core/pang/desktop/desktopSessionSearch';
@@ -50,6 +50,8 @@ interface DetailText {value:ResourceStr}
 @Component
 export struct DesktopPages {
   @Prop state:ShellState=emptyShellState();
+  @StorageProp('pangWindowUnitRatio51') private unitRatio:number=1;
+  private groupTouch():number{return desktopTouchSize(this.unitRatio);}
   controller:FoundationController|undefined=undefined;
   name:string='';
   argument:string='';
@@ -343,16 +345,16 @@ export struct DesktopPages {
       if(this.desk.address&&this.desk.prefs.enabled){
         Button({type:ButtonType.Circle}){
           Image($r('app.media.pang_symbol_add')).width(24).height(24).fillColor($r('app.color.pang_text_secondary'))
-        }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
+        }.width(this.groupTouch()).height(this.groupTouch()).padding(0).backgroundColor(Color.Transparent)
           .enabled(this.desk.online&&!this.desk.pending&&!this.preparingSession).id('desktop-create')
           .accessibilityText($r('app.string.desktop_new_session'))
           .onClick(()=>{void this.createConversation(recentDesktopWorkspace(this.desk.rows,this.desk.workspaces));})
       }
       Button(){Image($r('app.media.pang_symbol_settings')).width(24).height(24).fillColor($r('app.color.pang_text_secondary'))}
-        .width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).borderRadius(24).backgroundColor(Color.Transparent)
+        .width(this.groupTouch()).height(this.groupTouch()).padding(0).borderRadius(this.groupTouch()/2).backgroundColor(Color.Transparent)
         .accessibilityText($r('app.string.desktop_settings_title')).id('desktop-settings')
         .enabled(!this.desk.settingsReadFailures&&!this.desk.loading).onClick(()=>this.configure())
-    }.backgroundColor($r('app.color.pang_surface')).borderRadius(24).margin({right:4})
+    }.backgroundColor($r('app.color.pang_surface')).borderRadius(this.groupTouch()/2).margin({right:4})
   }
   @Builder private status(){
     if(this.desk.error==='request'&&this.desk.failure&&(this.desk.failure.hint||this.desk.failure.detail)){
@@ -512,18 +514,19 @@ export struct DesktopPages {
         }.width(16).height(16)
         Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20)
           .fillColor($r('app.color.pang_text_secondary')).rotate({angle:group.expanded?90:0})
-      }.layoutWeight(1).constraintSize({minHeight:S.MinTouchTarget}).padding({left:4,right:4,top:8,bottom:8})
+      }.layoutWeight(1).constraintSize({minHeight:this.groupTouch()}).padding({left:8,right:8,top:8,bottom:8})
         .accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed'))
         .id('desktop-group-'+group.key).onClick(()=>{void this.toggle(group.key);})
       if(group.kind==='workspace'&&this.desk.online){
         Button({type:ButtonType.Circle}){
-          Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))
-        }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
+          Image($r('app.media.pang_symbol_add')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))
+        }.width(this.groupTouch()).height(this.groupTouch()).padding(0).backgroundColor(Color.Transparent)
           .id('desktop-create-'+group.key).accessibilityText($r('app.string.desktop_new_session_in',group.title))
           .enabled(!this.desk.pending&&!this.preparingSession)
           .onClick(()=>{void this.createConversation(group.key.slice(10));})
-      }else{Blank().width(S.MinTouchTarget)}
-    }.width('100%').constraintSize({minHeight:S.MinTouchTarget})
+      }else{Blank().width(this.groupTouch())}
+    // Group rows are inset by 12vp. The surrounding search panel uses 16vp.
+    }.width('calc(100% + 8vp)').margin({left:-4,right:-4}).constraintSize({minHeight:this.groupTouch()})
   }
   @Builder private grouped(){
     if(this.projected.searching){

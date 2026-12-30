@@ -148,3 +148,9 @@ SDK 同版预览已分别走到第 46 和第 57 步。设备分支的 restart �
 - 按安卓第 371、392、462、476 行核对。以前关闭同步后只有按钮，列表没有会话时缺少新建操作。现在补回原因和对应操作，区分刷新故障、首读占位、工作区空、只有归档和搜索无匹配。空工作区仍用右侧加号。
 - 对照安卓 desktop-unfolded-after 和云端 desktop-local-settings-reloaded，原脚印约 53dp 高，安卓约 27dp。现按 EtaPaw 的 Listening、Thinking 定位及 ListEmptyState 的 56dp 方框、16dp 标题间距、6dp 摘要间距、20dp 操作间距调整。新图还需云端复量。
 - desktop-connection-status 增加关闭后的说明，desktop51-workspace-phone 增加空列表新建至编辑框。desktop-search 保留搜索、清空和重进。控制器及处理函数 15 项、严格类型检查和预览分片 12 项通过。电脑缺口为零。安装包步骤见设备表。
+
+## DesktopGroupTouch38Test.kt 外屏密度补偿
+
+- 按 PangHome.kt 的 homeTouchSize 核查。250dp 外屏把内容缩成逻辑 320vp 后，直接按 48vp 划热区只剩系统 37.5dp。现读取窗口的物理与布局密度比，工作区分组、加号、顶栏设置均各自分配至少系统 44dp，不靠扩大点击范围覆盖旁边按钮。
+- desktop51-workspace-adjusted 模拟 500 像素、物理 320dpi、布局 250dpi 的外屏。按钮宽度 88 像素，从加号中心左移 45 和 43 像素，分别验证分组与新建。顶栏以相同方法验证新建与设置。保留原三种宽度的场景。
+- 9 项触控与列表单测、12 项预览分片测试通过。子线没有设置窗口密度的主线代码，安装包需在合入后检查折叠和展开自动更新，截图与实际触点待云端回查。
