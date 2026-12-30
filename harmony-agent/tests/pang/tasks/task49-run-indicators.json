@@ -17,6 +17,15 @@
  {"waitFor":{"text":"顶部光条","within":{"id":"appearance-glow-local"}}},
  {"back":true,"settle":1},
  {"waitFor":{"id":"task-settings-run-indicators"}},
+  {"restart":true,"only":"device"},
+  {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
+  {"tap":{"a11y":"会话历史"},"settle":1,"only":"device"},
+  {"tap":{"a11y":"设置"},"settle":1,"only":"device"},
+  {"waitFor":{"id":"pang-settings-search"},"timeout":20,"only":"device"},
+  {"scrollTo":{"id":"pang-settings-category-PhoneTasks"},"only":"device"},
+  {"waitFor":{"id":"pang-settings-category-PhoneTasks"},"timeout":20,"only":"device"},
+  {"tap":{"id":"pang-settings-category-PhoneTasks"},"settle":1,"only":"device"},
+  {"waitFor":{"id":"task-settings-run-indicators"},"timeout":20,"only":"device"},
  {"tap":{"id":"task-settings-run-indicators"},"settle":1},
  {"waitFor":{"text":"顶部光条","within":{"id":"appearance-glow-local"}}}
 ]}

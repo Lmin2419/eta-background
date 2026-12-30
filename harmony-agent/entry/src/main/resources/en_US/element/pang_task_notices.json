@@ -95,6 +95,10 @@
     {
       "name": "pang_task_issue_run_error",
       "value": "The task failed. Check the model, API key and network."
+    },
+    {
+      "name": "pang_task_issue_read_attempts",
+      "value": "Unable to read scheduled tasks after %1$d attempts. Your records are unchanged."
     }
   ]
 }

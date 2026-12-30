@@ -47,5 +47,15 @@
  {"expect":{"text":"Fixture weather"}},
  {"screenshot":"finished-process-unfolded"},
  {"tap":{"id":"pang-work-process-header","a11y":"收起工作过程"}},
- {"expectMissing":{"text":"Fixture weather"}}
+ {"expectMissing":{"text":"Fixture weather"}},
+  {"restart":true,"only":"device"},
+  {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
+  {"tap":{"a11y":"会话历史"},"settle":1,"only":"device"},
+  {"tap":{"a11y":"设置"},"settle":1,"only":"device"},
+  {"waitFor":{"id":"pang-settings-search"},"timeout":20,"only":"device"},
+  {"scrollTo":{"id":"pang-settings-category-Conversation"},"only":"device"},
+  {"waitFor":{"id":"pang-settings-category-Conversation"},"timeout":20,"only":"device"},
+  {"tap":{"id":"pang-settings-category-Conversation"},"settle":1,"only":"device"},
+  {"waitFor":{"id":"settings-fold-off"},"timeout":20,"only":"device"},
+  {"expect":{"id":"settings-startup-value","text":"新对话"},"only":"device"}
 ]}

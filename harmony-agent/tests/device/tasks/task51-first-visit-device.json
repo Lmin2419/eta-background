@@ -1,0 +1,20 @@
+{"name":"task51-first-visit-device","page":"pages/FoundationPreview","screen":{"width":822,"height":1792,"density":320},"steps":[
+  {"waitFor":{"id":"pang-hub-tab-tasks"},"timeout":20},
+  {"tap":{"id":"pang-hub-tab-tasks"},"settle":1},
+  {"waitFor":{"id":"tasks-schedule"},"timeout":20},
+  {"tap":{"id":"tasks-schedule"},"settle":1},
+  {"waitFor":{"id":"scheduled-intro-tip"},"timeout":20},
+  {"waitFor":{"id":"scheduled-first"},"timeout":20},
+  {"screenshot":"first-schedule-visit"},
+  {"back":true,"settle":1},
+  {"waitFor":{"id":"tasks-schedule"},"timeout":20},
+  {"restart":true},
+  {"waitFor":{"id":"pang-hub-tab-tasks"},"timeout":20},
+  {"tap":{"id":"pang-hub-tab-tasks"},"settle":1},
+  {"waitFor":{"id":"tasks-schedule"},"timeout":20},
+  {"tap":{"id":"tasks-schedule"},"settle":1},
+  {"waitFor":{"id":"scheduled-first"},"timeout":20},
+  {"expectMissing":{"id":"scheduled-intro-tip"}},
+  {"waitFor":{"id":"scheduled-new","enabled":true},"timeout":20},
+  {"screenshot":"second-schedule-visit"}
+]}

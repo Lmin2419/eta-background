@@ -113,6 +113,92 @@
         "id": "cleanup-status-temporary",
         "text": "2 项 · 307 kB"
       }
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-search"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "scrollTo": {
+        "id": "pang-settings-category-About"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-About"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-About"
+      },
+      "settle": 1,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-task_evidence_storage"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-task_evidence_storage"
+      },
+      "settle": 1,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "cleanup-total"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "expectMissing": {
+        "id": "cleanup-confirm"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "cleanup-status-temporary",
+        "text": "2 项 · 307 kB"
+      },
+      "only": "device"
     }
   ]
 }
