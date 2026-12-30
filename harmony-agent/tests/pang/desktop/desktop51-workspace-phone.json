@@ -27,5 +27,17 @@
   {"tap":{"id":"pang-hub-tab-desktop"},"settle":1},
   {"waitFor":{"id":"desktop-group-workspace:fixture","a11y":"已收起"}},
   {"expectMissing":{"id":"desktop-failure-details"}},
-  {"expectMissing":{"id":"desktop-composer"}}
+  {"expectMissing":{"id":"desktop-composer"}},
+  {"expectMissing":{"id":"desktop-empty-create"}},
+  {"tap":{"id":"desktop-status"}},
+  {"waitFor":{"id":"desktop-empty-create","enabled":true}},
+  {"expect":{"text":"电脑上还没有会话"}},
+  {"expectMissing":{"id":"desktop-group-workspace:fixture"}},
+  {"screenshot":"desktop-list-empty-phone"},
+  {"tap":{"id":"desktop-empty-create"},"settle":1},
+  {"waitFor":{"id":"desktop-preset-standard"}},
+  {"tap":{"id":"desktop-preset-ptc"}},
+  {"tap":{"id":"desktop-preset-confirm"},"settle":1},
+  {"waitFor":{"id":"desktop-composer"}},
+  {"expect":{"text":"新对话","within":{"id":"desktop-chat-title"}}}
 ]}

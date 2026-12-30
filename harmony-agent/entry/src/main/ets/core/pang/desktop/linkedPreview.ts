@@ -272,6 +272,8 @@ class LinkedPreview extends DesktopClient {
   override async refreshList():Promise<void>{
     if(this.workspaceReads<0)return super.refreshList();
     const failed=this.workspaceReads++===0;
+    // A second successful refresh models the desktop removing its last workspace.
+    if(this.workspaceReads===3)this.view={...this.view,workspaces:[],workPaths:[]};
     this.view={...this.view,listFailed:failed,error:failed?'request':'',requestError:failed?'busy':'',
       failure:failed?desktopFailure('busy','稍后再试'):undefined};
     this.publish();

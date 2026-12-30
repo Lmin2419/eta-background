@@ -8,8 +8,9 @@ import { runInNewContext } from 'node:vm';
 import { ScriptTarget,transpileModule } from 'typescript';
 import type { DeskState,DesktopClient } from '../../../entry/src/main/ets/core/pang/desktop/desktopClient';
 import { presetAction } from '../../../entry/src/main/ets/core/pang/desktop/desktopFailure';
-import { recentDesktopWorkspace } from '../../../entry/src/main/ets/core/pang/desktop/desktopReference';
+import { projectDesktopReference,recentDesktopWorkspace } from '../../../entry/src/main/ets/core/pang/desktop/desktopReference';
 import { DeskPeer } from './deskPeer';
+import { desktopWorkspacePreview } from '../../../entry/src/main/ets/core/pang/desktop/linkedPreview';
 
 const registry={sessions:[{id:'desk',title:'First',workspaceId:'two'}],workspaces:[
  {id:'one',title:'One',path:'one/example'},{id:'two',title:'Two',path:'two/example'}
@@ -123,4 +124,36 @@ test('desktop workspace button retries failed preset loading and creation withou
  await Promise.all([page.createWith('y'),page.createWith('y')]);
  assert.deepEqual(opened,['DesktopChat/created']);
  assert.deepEqual(peer.all('sessions.create').map(r=>[r.workspaceId,r.agentPreset]),[['two','y'],['two','y']]);
+});
+
+test('the empty-list button only replaces a fully loaded registry and can create a real conversation through the preset path',async()=>{
+ const home=desktopWorkspacePreview();
+ await home.initialize();assert.equal(home.openLinePage('DesktopSessions'),true);
+ const client=home.ports.desktop!;
+ const page=handlers<{desk:DeskState,projected:ReturnType<typeof projectDesktopReference>,emptySessions():boolean}>(
+   'DesktopPages','private emptySessions():','private sessionActions(');
+ const update=()=>{
+   page.desk=client.snapshot();
+   page.projected=projectDesktopReference(page.desk.rows,page.desk.workspaces,'',page.desk.prefs.toggledGroups);
+ };
+ update();assert.equal(home.firstDesktopVisit(),false);
+ assert.equal(page.desk.server?.version,'0.9.0');assert.equal(page.emptySessions(),false);
+ assert.equal(page.projected.groups[0].expanded,true);
+ await client.toggleSessionGroup('workspace:fixture');
+ await client.refreshList();update();
+ assert.equal(page.desk.listFailed,true);assert.equal(page.emptySessions(),false);
+ await client.refreshList();update();
+ assert.equal(page.desk.listFailed,false);assert.equal(page.emptySessions(),false);
+ assert.equal(home.back(),true);assert.equal(home.openLinePage('DesktopSessions'),true);
+ update();assert.equal(page.projected.groups[0].expanded,false);
+ await client.refreshList();update();assert.equal(page.emptySessions(),true);
+ page.desk.rowsLoaded=false;assert.equal(page.emptySessions(),false);
+ page.desk.rowsLoaded=true;page.desk.listFailed=true;assert.equal(page.emptySessions(),false);
+ update();page.projected=projectDesktopReference([],[],'unmatched',[]);assert.equal(page.emptySessions(),false);
+ update();assert.equal(page.emptySessions(),true);
+ assert.equal(await client.create('fixture','ptc'),'');
+ const id=await client.create('','ptc');assert.ok(id);
+ assert.equal(home.openLinePage('DesktopChat',id),true);client.select(id);
+ assert.equal(client.snapshot().loaded,true);
+ home.foreground(false);
 });
