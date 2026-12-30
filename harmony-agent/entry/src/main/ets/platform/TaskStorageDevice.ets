@@ -12,9 +12,13 @@ import { RuntimeHealth } from './RuntimeHealth';
 import { utf8Bytes } from './Utf8';
 
 async function localStat(path:string):Promise<fs.Stat|undefined>{
-  try{return await fs.lstat(path);}
+  try{
+    const stat=await fs.lstat(path);
+    if(!stat)throw Error('Missing file metadata');
+    return stat;
+  }
   catch(e){
-    if((e as BusinessError).code===13900002)return undefined;
+    if((e as BusinessError|undefined)?.code===13900002)return undefined;
     throw Error('Cannot inspect private file');
   }
 }
@@ -22,11 +26,13 @@ class PrivateCopies implements CleanupDisk {
   private context:common.UIAbilityContext;
   constructor(context:common.UIAbilityContext){this.context=context;}
   private root(group:CleanupDirectory):string{
+    const root=group==='camera'||group==='share'?this.context.cacheDir:this.context.filesDir;
+    if(!root?.trim())throw Error('Private directory unavailable');
     switch(group){
-      case 'camera':return this.context.cacheDir;
-      case 'share':return this.context.cacheDir+'/long-images';
-      case 'generated':return this.context.filesDir+'/generated-images';
-      default:return this.context.filesDir+'/evidence';
+      case 'camera':return root;
+      case 'share':return root+'/long-images';
+      case 'generated':return root+'/generated-images';
+      default:return root+'/evidence';
     }
   }
   private async directory(group:CleanupDirectory):Promise<string>{
@@ -45,7 +51,8 @@ class PrivateCopies implements CleanupDisk {
     if(!root)return undefined;
     const stat=await localStat(root+'/'+name);
     if(!stat)return undefined;
-    if(!stat.isFile()||stat.isSymbolicLink())throw Error('Invalid private file');
+    if(!stat.isFile()||stat.isSymbolicLink()||!Number.isSafeInteger(stat.size)||stat.size<0||
+      !Number.isFinite(stat.mtime))throw Error('Invalid private file');
     return {name,bytes:stat.size,mtime:stat.mtime*1000};
   }
   async remove(group:CleanupDirectory,name:string):Promise<void>{
@@ -108,8 +115,12 @@ class AppStorage implements CleanupOwner {
       return;
     }
     if(kind==='temporary'){
-      await eraseFiles(this.disk,'camera',await cleanupFiles(this.disk,'camera',now));
-      await eraseFiles(this.disk,'share',await cleanupFiles(this.disk,'share',now));
+      // Finish inspecting both directories before deleting anything. A
+      // dismissed permission prompt or unreadable share directory must not
+      // leave temporary camera copies partially cleared during preflight.
+      const camera=await cleanupFiles(this.disk,'camera',now),share=await cleanupFiles(this.disk,'share',now);
+      await eraseFiles(this.disk,'camera',camera);
+      await eraseFiles(this.disk,'share',share);
       return;
     }
     await this.evidence.clear(async():Promise<void>=>{
