@@ -3,6 +3,7 @@
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { providerTextFp } from '../../../core/pang/model/providerSizing';
+import { TypedText } from '../../../core/eta/typedText';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 
 @Component
@@ -12,6 +13,7 @@ export struct EtaSearchField {
   @Prop controlId:string='';
   onValueChange:(value:string)=>void=()=>{};
   @State private focused:boolean=false;
+  private typed:TypedText=new TypedText();
 
   private scaled(base:number,large:number):number{
     const ui=this.getUIContext();
@@ -20,11 +22,11 @@ export struct EtaSearchField {
   }
   private fieldHeight():number{return Math.max(S.Dp44,S.Dp20+this.scaled(20,40));}
   private clear():void{
-    this.onValueChange('');
+    this.onValueChange(this.typed.typed(''));
     this.getUIContext().getFocusController().requestFocus(this.controlId);
   }
   private cancel():void{
-    this.onValueChange('');
+    this.onValueChange(this.typed.typed(''));
     hideKeyboard(this.getUIContext());
   }
   build(){
@@ -32,14 +34,14 @@ export struct EtaSearchField {
       Row({space:S.Dp8}){
         Image($r('app.media.pang_symbol_search')).width(S.Dp20).height(S.Dp20)
           .fillColor($r('app.color.pang_text_tertiary')).accessibilityLevel('no')
-        TextInput({text:this.value,placeholder:this.label}).id(this.controlId)
+        TextInput({text:this.typed.show(this.value),placeholder:this.label}).id(this.controlId)
           .fontSize(this.scaled(T.Subhead,27)+'vp').fontColor($r('app.color.pang_text_primary'))
           .caretColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_tertiary'))
           .enterKeyType(EnterKeyType.Search).height(this.fieldHeight())
           .backgroundColor($r('app.color.eta_transparent')).layoutWeight(1)
           .padding({left:0,right:0,top:S.Dp10,bottom:S.Dp10}).accessibilityText(this.label)
           .onFocus(()=>{this.focused=true;}).onBlur(()=>{this.focused=false;})
-          .onChange((value:string)=>this.onValueChange(value))
+          .onChange((value:string)=>this.onValueChange(this.typed.typed(value)))
         if(this.value.length){
           Button({type:ButtonType.Normal}){
             Image($r('app.media.pang_symbol_close')).width(S.Dp20).height(S.Dp20)

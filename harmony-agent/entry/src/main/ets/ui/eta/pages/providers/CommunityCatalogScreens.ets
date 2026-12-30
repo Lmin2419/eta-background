@@ -1,10 +1,9 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/CommunityCatalogScreens.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaSearchField } from '../../components/EtaSearchField';
-import { TypedText } from '../../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
 import { intl,i18n } from '@kit.LocalizationKit';
-import { ReasoningEffort } from '../../../../core/eta/protocol/providerTypes';
+import { reasoningEffortName } from '../../../../core/eta/protocol/providerReasoning';
 import { formatCompactTokenCount } from '../../../../core/eta/modelPicker';
 import { LocaleNumberFormatter } from '../../components/AgentChatModelControls';
 import { ListEmptyState } from '../../components/EtaSmallComponents';
@@ -21,7 +20,6 @@ import { EtaCard } from '../../components/EtaCard';
 import { renderKey } from '../../../../core/eta/renderKey';
 @Component
 export struct CommunityCatalogScreen {
-  private typedQuery:TypedText=new TypedText();
   @Prop @Watch('refreshRows') state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   @State private visibleCount:number=0;
   private source:EtaListDataSource<CommunityCatalogProvider>=new EtaListDataSource<CommunityCatalogProvider>();private entriesKey:string='';
@@ -87,7 +85,7 @@ export struct CommunityCatalogScreen {
         isEnabled:!this.state.catalog.loading&&!this.state.catalog.refreshing,onAction:()=>{void this.controller?.community?.refresh();}})
     }else{
       EtaTextButton({controlId:'catalog-clear-search',text:$r('app.string.eta_clear_search'),
-        onAction:()=>this.controller?.community?.search(this.typedQuery.typed(''))})
+        onAction:()=>this.controller?.community?.search('')})
     }
   }
   @Builder private status(){Column(){
@@ -115,8 +113,8 @@ export struct CommunityCatalogScreen {
   }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12})}
   @Builder private body(){List(){
     ListItem(){
-      EtaSearchField({value:this.typedQuery.show(this.state.catalog.query),label:$r('app.string.ui_search_provider_74e049'),
-        controlId:'catalog-provider-query',onValueChange:(v:string)=>this.controller?.community?.search(this.typedQuery.typed(v))})
+      EtaSearchField({value:this.state.catalog.query,label:$r('app.string.ui_search_provider_74e049'),
+        controlId:'catalog-provider-query',onValueChange:(v:string)=>this.controller?.community?.search(v)})
         .padding({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8})
     }
     ListItem(){ProviderSection({title:$r('app.string.eta_catalog_status'),content:() => { this.status(); }})}
@@ -136,7 +134,6 @@ export struct CommunityCatalogScreen {
 }
 @Component
 export struct CommunityCatalogProviderScreen {
-  private typedModelQuery:TypedText=new TypedText();
   @Prop @Watch('refreshRows') state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   @State private visibleCount:number=0;
   private source:EtaListDataSource<CommunityCatalogModel>=new EtaListDataSource<CommunityCatalogModel>();private entriesKey:string='';
@@ -182,7 +179,7 @@ export struct CommunityCatalogProviderScreen {
   @Builder private clearModelSearch(){
     if(this.state.catalog.modelQuery.trim()){
       EtaTextButton({controlId:'catalog-clear-model-search',text:$r('app.string.eta_clear_search'),
-        onAction:()=>this.controller?.community?.searchModels(this.typedModelQuery.typed(''))})
+        onAction:()=>this.controller?.community?.searchModels('')})
     }else{
       this.goBack()
     }
@@ -217,8 +214,8 @@ export struct CommunityCatalogProviderScreen {
       }
     }.padding({left:S.Dp20,right:S.Dp20,top:S.Dp4,bottom:S.Dp4}).width('100%').alignItems(HorizontalAlign.Start)}
     ListItem(){
-      EtaSearchField({value:this.typedModelQuery.show(this.state.catalog.modelQuery),label:$r('app.string.eta_catalog_search_models'),
-        controlId:'catalog-model-query',onValueChange:(v:string)=>this.controller?.community?.searchModels(this.typedModelQuery.typed(v))})
+      EtaSearchField({value:this.state.catalog.modelQuery,label:$r('app.string.eta_catalog_search_models'),
+        controlId:'catalog-model-query',onValueChange:(v:string)=>this.controller?.community?.searchModels(v)})
         .padding({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8})
     }
     if(catalogProtocols(this.selectedProvider()).length>1){
@@ -256,18 +253,6 @@ struct CatalogChoice {
   @Prop isEnabled:boolean=true;
   onAction:()=>void=()=>{};
   private tokens():string{return formatCompactTokenCount(this.model.contextWindow,new LocaleNumberFormatter());}
-  private effort(value:ReasoningEffort):Resource{
-    switch(value){
-      case 'off':return $r('app.string.pang_reasoning_off');
-      case 'minimal':return $r('app.string.pang_reasoning_minimal');
-      case 'low':return $r('app.string.pang_reasoning_low');
-      case 'medium':return $r('app.string.pang_reasoning_medium');
-      case 'high':return $r('app.string.pang_reasoning_high');
-      case 'xhigh':return $r('app.string.pang_reasoning_xhigh');
-      case 'max':return $r('app.string.pang_reasoning_max');
-      default:return $r('app.string.pang_reasoning_default');
-    }
-  }
   private reasoning():Resource{
     const caps=this.model.reasoningCapabilities;
     if(!caps)return $r('app.string.catalog_i18n_reasoning_supported');
@@ -275,11 +260,7 @@ struct CatalogChoice {
     if(caps.supportedEfforts.length){
       const values=caps.supportedEfforts.slice();
       if(toggle)values.unshift('off');
-      const resources=this.getUIContext().getHostContext()?.resourceManager;
-      const labels=values.map((value:ReasoningEffort)=>{
-        try{return resources?.getStringSync(this.effort(value).id)||value;}
-        catch(_){return value;}
-      });
+      const labels=values.map(reasoningEffortName);
       return $r('app.string.catalog_i18n_reasoning_efforts',labels.join('/'));
     }
     return toggle?$r('app.string.catalog_i18n_reasoning_toggle'):$r('app.string.catalog_i18n_reasoning_always_on');

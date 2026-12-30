@@ -84,6 +84,9 @@ test('Leaving a catalog and opening it again starts with no query or active prov
   store.search('Sample');store.choose('demo');store.searchModels('One');store.toggle('id');
   assert.equal(store.state.query,'Sample');
   await store.openCatalog();
+  assert.equal(store.state.query,'Sample');assert.deepEqual(store.state.selectedIds,['id']);
+  store.beginVisit();
+  await store.openCatalog();
   assert.equal(store.state.query,'');assert.equal(store.state.modelQuery,'');
   assert.equal(store.state.selection,null);assert.deepEqual(store.state.selectedIds,[]);
   assert.equal(store.providers()[0].id,'demo');
