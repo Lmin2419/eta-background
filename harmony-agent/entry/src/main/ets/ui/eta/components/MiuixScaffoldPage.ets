@@ -24,6 +24,7 @@ export struct MiuixScaffoldPage {
   @Prop compactTitle: boolean = false;
   @Prop tightTitle:boolean=false;
   @Prop headlineAfterTitle:boolean=false;
+  @Prop tightTitleTop:number=0;
   @Prop tightTitleBottom:number=11;
   @Prop largeTitleHorizontalPadding: number = T.TitlePadding;
   @Prop alignContentTop:boolean=true;
@@ -56,7 +57,7 @@ export struct MiuixScaffoldPage {
     Column() {
       Blank().height(this.topInset)
       AdaptiveTopAppBar({ title: this.title, wide: this.widthVp >= P.WideScreenMinWidth,
-        compact: this.compactTitle || isShortPageWindow(this.viewportHeight), scrollOffset: this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,tightTitle:this.tightTitle,tightTitleBottom:this.tightTitleBottom,
+        compact: this.compactTitle || isShortPageWindow(this.viewportHeight), scrollOffset: this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,tightTitle:this.tightTitle,tightTitleTop:this.tightTitleTop,tightTitleBottom:this.tightTitleBottom,
         headlineAfterTitle:this.headlineAfterTitle,
         navigationIcon: () => { this.back(); }, actions: () => { this.actions(); } })
     }.width('100%').onAreaChange((_old, area) => {

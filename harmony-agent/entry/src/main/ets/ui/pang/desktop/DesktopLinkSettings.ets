@@ -124,7 +124,7 @@ export struct DesktopNotificationPreferences {
               .padding({left:S.Lg,right:S.Lg,bottom:S.Md}).id('desktop-link-problem')
           }
         }.width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.miuix_surface_container'))
-          .margin({top:S.Sm})
+          .margin({top:S.Sm-2})
         this.section($r('app.string.pang_desktop_link_style'))
         Column(){
           Column({space:10}){

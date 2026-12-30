@@ -1134,7 +1134,7 @@ export struct DesktopPages {
         MiuixScaffoldPage({title:$r('app.string.desktop_schedule_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           actions:()=>{this.scheduleActions()},content:()=>{this.schedulesPage()}})
       }else if(this.name==='DesktopBridgeSettings'){
-        MiuixScaffoldPage({tightTitle:true,tightTitleBottom:0,title:$r('app.string.desktop_settings_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
+        MiuixScaffoldPage({tightTitle:true,tightTitleTop:2,tightTitleBottom:0,title:$r('app.string.desktop_settings_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           content:()=>{this.settingsBody()}})
       }else if(this.name==='DesktopChat'){
         this.chat()
