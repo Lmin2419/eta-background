@@ -283,3 +283,50 @@ test('only a missing gallery file counts as already removed, never denial, stat 
  await assert.rejects(absent.missing!('../outside'),/image lookup failed/);
  await assert.rejects(absent.remove('../outside'),/image removal failed/);
 });
+
+test('ImageKit cleanup never changes an encoded PNG or turns a valid reference into a failed request',async()=>{
+  for(const sync of [false,true]){
+    const events:string[]=[];
+    const release=(name:string)=>()=>{
+      events.push(name);
+      if(sync)throw Error('closed source path');
+      return Promise.reject(Error('closed source path'));
+    };
+    const small={width:20,height:10},large={width:4000,height:3000};
+    let size=small,bad=false;
+    const image={AlphaType:{PREMUL:2,UNPREMUL:3},createImageSource:()=>({
+      async getImageInfo(){if(bad)throw Error('decode failed');return {mimeType:'image/png',size};},
+      async createPixelMap(){return {async getImageInfo(){return {size:small,alphaType:2};},release:release('pixels')};},
+      release:release('source')
+    }),createImagePacker:()=>({
+      async packToData(){events.push('encode');return new Uint8Array([4,5,6]).buffer;},
+      async packToFile(){events.push('file');},release:release('packer')
+    })};
+    const d=disk([]);
+    const port=adapter({...d.fs,async access(){return true;}},{'@kit.ImageKit':{image}});
+    assert.deepEqual(await port.save('photo','AQID'),small);assert.deepEqual(d.output,[4,5,6]);
+    assert.deepEqual(events.splice(0),['encode','packer','pixels','source']);
+    assert.equal(await port.prepareReference!('data:image/png;base64,AQID'),'data:image/png;base64,AQID');
+    assert.deepEqual(events.splice(0),['source']);
+    size=large;
+    assert.deepEqual(await port.save('large','AQID'),large);
+    assert.deepEqual(events.splice(0),['file','packer','source']);
+    assert.equal(await port.prepareReference!('data:image/png;base64,AQID'),'data:image/png;base64,BAUG');
+    assert.deepEqual(events.splice(0),['encode','packer','pixels','source']);
+    assert.equal(d.events.filter(x=>x==='synced').length,2);
+    bad=true;
+    await assert.rejects(port.save('bad','AQID'),/image save failed/);
+    await assert.rejects(port.prepareReference!('data:image/png;base64,AQID'),/image reference failed/);
+    assert.deepEqual(events,['source','source']);
+  }
+});
+
+test('a decoder returning no bytes cannot create an image source, a gallery entry or a request',async()=>{
+  let calls=0;
+  const image={createImageSource(){calls++;return {getImageInfo:fail,release:async()=>{}};}};
+  const ark={util:{Base64Helper:class {async decode(){return new Uint8Array();}}}};
+  const port=adapter({}, {'@kit.ImageKit':{image},'@kit.ArkTS':ark});
+  await assert.rejects(port.save('photo','AQID'),/image save failed/);
+  await assert.rejects(port.prepareReference!('data:image/png;base64,AQID'),/image reference failed/);
+  assert.equal(calls,0);
+});

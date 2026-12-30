@@ -131,7 +131,7 @@ export class ImageStudioPort implements ImagePort {
     try{
       const packer=image.createImagePacker();
       try{await packer.packToFile(source,file.fd,{format:'image/png',quality:100});}
-      finally{await packer.release();}
+      finally{try{await packer.release();}catch(_){}}
       await fs.fsync(file.fd);
       const size=(await fs.stat(file.fd)).size;
       if(!Number.isSafeInteger(size)||size<=0)throw Error('image write failed');
@@ -140,6 +140,7 @@ export class ImageStudioPort implements ImagePort {
   async save(id:string,data:string):Promise<image.Size>{
     if(data.length>Math.ceil(MAX_BYTES/3)*4)throw Error('image too large');
     const bytes=await new util.Base64Helper().decode(data);
+    if(!bytes.length)throw Error('image save failed');
     if(bytes.length>MAX_BYTES)throw Error('image too large');
     const source=image.createImageSource(selectedBytes(bytes));
     try{
@@ -157,15 +158,16 @@ export class ImageStudioPort implements ImagePort {
           if(!png.byteLength)throw Error('empty image');
           if(!await fs.access(this.root))await fs.mkdir(this.root,true);
           await this.write(this.path(id),png);
-        }finally{await packer.release();}
-      }finally{await pixels.release();}
+        }finally{try{await packer.release();}catch(_){}}
+      }finally{try{await pixels.release();}catch(_){}}
       return size;
     }catch(_){throw Error('image save failed');}
-    finally{await source.release();}
+    finally{try{await source.release();}catch(_){}}
   }
   async prepareReference(url:string,dimensions?:(width:number,height:number)=>void):Promise<string>{
     const helper=new util.Base64Helper();
     const bytes=await helper.decode(url.slice(url.indexOf(',')+1));
+    if(!bytes.length)throw Error('image reference failed');
     const source=image.createImageSource(selectedBytes(bytes));
     try{
       const info=await source.getImageInfo(),size=info.size;
@@ -198,12 +200,12 @@ export class ImageStudioPort implements ImagePort {
             if(!body)throw Error('empty reference');
             dimensions?.(decoded.size.width,decoded.size.height);
             return 'data:'+mime+';base64,'+body;
-          }finally{await packer.release();}
+          }finally{try{await packer.release();}catch(_){}}
         }
         throw Error('reference too large');
-      }finally{await pixels.release();}
+      }finally{try{await pixels.release();}catch(_){}}
     }catch(_){throw Error('image reference failed');}
-    finally{await source.release();}
+    finally{try{await source.release();}catch(_){}}
   }
   async reference(id:string):Promise<string>{
     return 'data:image/png;base64,'+await new util.Base64Helper().encodeToString(new Uint8Array(await this.read(id,true)));

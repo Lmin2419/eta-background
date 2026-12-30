@@ -14,7 +14,7 @@ const src='file:///sandbox/generated-images/page.png',second='file:///sandbox/ge
 const dst='file://photos/first',other='file://photos/second';
 function gallery(){
   const calls:string[]=[];
-  const state={targets:[dst],deny:false,short:false,size:100,openedSize:undefined as number|undefined,emptyAfterStart:false,failCopy:false,releaseFailure:''};
+  const state={targets:[dst],deny:false,short:false,size:100,openedSize:undefined as number|undefined,emptyAfterStart:false,failCopy:false,releaseFailure:'',imageRelease:'',width:5};
   const modules:Record<string,object>={
     '@kit.CoreFileKit':{fileIo:{
       OpenMode:{READ_ONLY:1,NOFOLLOW:2,WRITE_ONLY:4,TRUNC:8},
@@ -27,8 +27,12 @@ function gallery(){
     },fileUri:{FileUri:class {constructor(readonly uri:string){} get path(){return this.uri.slice(7);}},
       getUriFromPath:(path:string)=>'file://'+path}},
     '@kit.ArkTS':{util:{generateRandomUUID:()=> 'ticket',Base64Helper:class {decodeSync(){return new Uint8Array();}}}},
-    '@kit.ImageKit':{image:{createImageSource:()=>({getImageInfo:async()=>({mimeType:'image/png'}),
-      release:async()=>{calls.push('release image');}})}},
+    '@kit.ImageKit':{image:{createImageSource:()=>({getImageInfo:async()=>({mimeType:'image/png',size:{width:state.width,height:8}}),
+      release:()=>{calls.push('release image');
+        if(state.imageRelease==='sync')throw Error('closed');
+        if(state.imageRelease==='async')return Promise.reject(Error('closed'));
+        return Promise.resolve();
+      }})}},
     '@kit.MediaLibraryKit':{photoAccessHelper:{PhotoType:{IMAGE:1},getPhotoAccessHelper:()=>({
       async showAssetsCreationDialog(){calls.push('consent');if(state.deny)throw Error('declined');return state.targets;},
       release(){
@@ -130,3 +134,16 @@ for(const failure of ['sync','async']){
     assert.equal(calls.filter(call=>call==='copy').length,2);
   });
 }
+
+test('unreadable image dimensions cannot request album access and source cleanup preserves a valid decision',async()=>{
+ for(const failure of ['sync','async']){
+   const {state,calls,single}=gallery();
+   state.imageRelease=failure;state.width=0;
+   await assert.rejects(single(),/bad image/);
+   assert.deepEqual(calls,['release image']);
+   state.width=5;state.targets=[];assert.equal(await single(),false);
+   state.targets=[dst];assert.equal(await single(),true);
+   assert.equal(calls.filter(x=>x==='consent').length,2);
+   assert.equal(calls.filter(x=>x==='release image').length,3);
+ }
+});
