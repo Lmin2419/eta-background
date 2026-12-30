@@ -12,6 +12,9 @@ export interface VoicePreferences {
   tts?:SpeechRenderer;
   speed:number;
   autoSpeak:boolean;
+  // Independent from autoSpeak, which applies only to spoken questions.
+  // Preserve the earlier silent behavior for typed chat on upgrade.
+  chatAutoSpeak?:boolean;
   continuous:boolean;
 }
 export function voiceDefaults():VoicePreferences {
@@ -20,9 +23,10 @@ export function voiceDefaults():VoicePreferences {
 function validated(value:VoicePreferences):VoicePreferences {
   if(!value||value.engine!==undefined&&!['system','bound','file','flash','qwenRealtime','doubao','deepseek','mimo','openai'].includes(value.engine)||typeof value.recognition!=='boolean'||typeof value.synthesis!=='boolean'||typeof value.autoSpeak!=='boolean'||
     typeof value.continuous!=='boolean'||!Number.isFinite(value.speed)||value.speed<0.5||value.speed>2)throw Error('speech preferences');
+  if(value.chatAutoSpeak!==undefined&&typeof value.chatAutoSpeak!=='boolean')throw Error('speech preferences');
   if(value.refineTranscript!==undefined&&typeof value.refineTranscript!=='boolean')throw Error('speech preferences');
   if(value.tts!==undefined&&value.tts!=='system'&&value.tts!=='bound'&&!allTtsProviders.includes(value.tts))throw Error('speech preferences');
-  return {...(value.refineTranscript?{refineTranscript:true}:{}),...(value.tts&&value.tts!=='system'?{tts:value.tts}:{}),engine:value.engine||'system',recognition:value.recognition,synthesis:value.synthesis,speed:value.speed,autoSpeak:value.autoSpeak,continuous:value.continuous};
+  return {...(value.chatAutoSpeak?{chatAutoSpeak:true}:{}),...(value.refineTranscript?{refineTranscript:true}:{}),...(value.tts&&value.tts!=='system'?{tts:value.tts}:{}),engine:value.engine||'system',recognition:value.recognition,synthesis:value.synthesis,speed:value.speed,autoSpeak:value.autoSpeak,continuous:value.continuous};
 }
 export class VoicePreferencesRepository {
   private settings=voiceDefaults();

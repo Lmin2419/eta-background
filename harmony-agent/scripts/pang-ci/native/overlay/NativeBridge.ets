@@ -54,6 +54,16 @@ export class NativeBridge {
   static regenerateModels: boolean = false;
   static reasoningModel: boolean = false;
   static old: boolean = false;
+  private static rejectChatSpeechWrite: boolean = false;
+  static refuseChatSpeechWrite(raw: string): boolean {
+    // The user first saves a real synthesis service. Reject only the first
+    // attempt to turn on chat speech, before the SQLite write takes place.
+    if (!NativeBridge.rejectChatSpeechWrite) return false;
+    const speech = JSON.parse(raw) as Record<string, Object>;
+    if (speech.chatAutoSpeak !== true) return false;
+    NativeBridge.rejectChatSpeechWrite = false;
+    return true;
+  }
   private static rejectAtPresetRead: number = 0;
   static refusePresetRead(): boolean {
     if (NativeBridge.rejectAtPresetRead === 0) return false;
@@ -69,6 +79,7 @@ export class NativeBridge {
 
   static launched(context: common.UIAbilityContext, want: Want): void {
     NativeBridge.filesDir = context.filesDir;
+    NativeBridge.rejectChatSpeechWrite = want.parameters?.pangSeed === 'rejectChatSpeechWrite';
     // The first read initializes the app. Only the next read, from the open
     // model picker, fails. Retry, save and restart use the real SQLite data.
     NativeBridge.rejectAtPresetRead = want.parameters?.pangSeed === 'rejectPresetRead' ? 2 : 0;

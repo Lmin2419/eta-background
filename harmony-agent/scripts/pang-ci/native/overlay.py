@@ -101,6 +101,13 @@ class CommandRoleStorage extends DatabaseDocumentStorage {
     }
     return this.db.read(this.key);
   }"""))
+    write = 'write(raw:string):Promise<void>{return this.db.write(this.key,raw);}'
+    storage.write_text(once(storage.read_text(), write, """write(raw:string):Promise<void>{
+    if(this.key==='speech_preferences' && NativeBridge.refuseChatSpeechWrite(raw)){
+      return Promise.reject(new Error('Native test speech storage unavailable'));
+    }
+    return this.db.write(this.key,raw);
+  }"""))
     pages = main_dir / 'resources/base/profile/main_pages.json'
     listed = json.loads(pages.read_text())['src']
     # The installed test build also exercises Gallery49 and Preview49

@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "voice38_code",
+      "value": "I included a code sample."
+    },
+    {
+      "name": "voice38_table",
+      "value": "I included a table."
+    },
+    {
+      "name": "voice38_link",
+      "value": "I included a link."
+    },
+    {
+      "name": "model_chat_read_save_failed",
+      "value": "Couldn’t save the read-aloud setting. Please try again."
+    }
+  ]
+}

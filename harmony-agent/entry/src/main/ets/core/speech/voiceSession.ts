@@ -23,6 +23,7 @@ export interface VoiceDevice {
   resume():void;
   stopSpeaking():void;
 }
+export interface SentenceCompletion {next:()=>void}
 export interface VoiceTurn {owner:string;run:string;continuous:boolean}
 export interface VoiceState {
   continuous:boolean;
@@ -115,13 +116,13 @@ export class VoiceSession {
     this.state.text=message;
     this.changed();
   }
-  async read(owner:string,text:string,speed:number=1,completed?:()=>void,engine:SpeechRenderer='system',preview?:TtsConnection,binding?:SpeechBinding):Promise<void>{
+  async read(owner:string,text:string,speed:number=1,completed?:(()=>void)|SentenceCompletion,engine:SpeechRenderer='system',preview?:TtsConnection,binding?:SpeechBinding):Promise<void>{
     if(!this.device||!(engine==='system'?this.device.available:this.device.cloudAvailable)||!owner)return;
     this.reset();
     this.owner=owner;
     const token=this.generation;
     this.state.phase='preparing';
-    this.state.continuous=!!completed;
+    this.state.continuous=typeof completed==='function';
     this.changed();
     if(token!==this.generation)return;
     try{
@@ -132,7 +133,8 @@ export class VoiceSession {
           this.changed();
         }else if(event==='completed'){
           this.reset();
-          completed?.();
+          if(typeof completed==='function')completed();
+          else completed?.next();
           this.changed();
         }else if(event==='failed')this.failed(token,message);
       },speed,engine,preview,binding);

@@ -162,5 +162,9 @@
   {
     "file": "model51-search-default-in-app.json",
     "page": "pages/PangModelPickerProductPreview"
+  },
+  {
+    "file": "model51-chat-auto-read-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
