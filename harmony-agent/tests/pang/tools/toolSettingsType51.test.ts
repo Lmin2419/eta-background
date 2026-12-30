@@ -1,7 +1,7 @@
 // Android screenshot pages5/{subagent,mcp}-large-after, 398x824 at 2x type.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toolFootnoteLine,toolGroupLine,toolGroupSize,toolHostLine,toolRowSpacing } from '../../../entry/src/main/ets/core/pang/tools/toolSettingsType';
+import { toolFootnoteLine,toolGroupLine,toolGroupSize,toolHostLine,toolRowSpacing,toolFirstHeadingSpacing,toolMenuHeadingOffset } from '../../../entry/src/main/ets/core/pang/tools/toolSettingsType';
 import { homeSpacing,scaledTextLength } from '../../../entry/src/main/ets/core/pang/shell/homeType50';
 
 import { PangTypography as T } from '../../../entry/src/main/ets/core/eta/pangTokens';
@@ -39,4 +39,23 @@ test('ordinary size keeps native fp, intermediate and larger text continue to gr
   const lengths=[1.31,1.5,1.75,2,2.4].map(scale=>parseFloat(measure(scale)));
   lengths.slice(1).forEach((line,index)=>assert.ok(line>lengths[index]));
  }
+});
+
+
+test('200% title ink centers and stacked dropdown values stay at their measured offsets',()=>{
+ for(const server of [false,true]){
+  const first=toolFirstHeadingSpacing(2,server);
+  const line=parseFloat(toolGroupLine(2));
+  assert.equal(115.5+first.top+line+first.bottom,159);
+  assert.ok(Math.abs(115.5+first.top+line/2-135.5)<1);
+  assert.equal(toolFirstHeadingSpacing(1,server).top,server?3:4);
+ }
+ const row=toolRowSpacing(2,false,true,false);
+ assert.equal(238+row.top+43+row.summaryGap,296);
+ assert.equal(296+70+row.bottom,375);
+ const menu=toolRowSpacing(2,false,false,true);
+ for(const [start,target] of [[375.5,407.5],[761.5,793.5]]){
+  assert.ok(Math.abs(start+menu.top+43/2+toolMenuHeadingOffset(2)-target)<1.5);
+ }
+ assert.equal(Math.abs(toolMenuHeadingOffset(1)),0);
 });
