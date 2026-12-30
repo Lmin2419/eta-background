@@ -197,6 +197,285 @@
       "expect": {
         "text": "notes.md"
       }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "settle": 1.5,
+      "expectChange": false
+    },
+    {
+      "type": "paths51",
+      "delay": 0.11
+    },
+    {
+      "only": "device",
+      "hideKeyboard": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "paths51"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-preview-add"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-pick-path"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-pick-path"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "attachment-absolute-path"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "attachment-absolute-path"
+      },
+      "settle": 1.5,
+      "expectChange": false
+    },
+    {
+      "type": "invalid51",
+      "delay": 0.11
+    },
+    {
+      "only": "device",
+      "hideKeyboard": true
+    },
+    {
+      "waitFor": {
+        "id": "attachment-absolute-path",
+        "text": "invalid51"
+      },
+      "timeout": 18
+    },
+    {
+      "expect": {
+        "id": "attachment-confirm-path",
+        "enabled": false
+      }
+    },
+    {
+      "screenshot": "invalid-path-rejected"
+    },
+    {
+      "tap": {
+        "id": "attachment-cancel-path"
+      },
+      "settle": 1.5
+    },
+    {
+      "expectMissing": {
+        "id": "attachment-absolute-path"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "paths51"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "workspace/"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "notes.md"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1.5
+    },
+    {
+      "only": "device",
+      "hideKeyboard": true
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-new-conversation-menu"
+      },
+      "settle": 1.5
+    },
+    {
+      "only": "device",
+      "hideKeyboard": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 18
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "paths51",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "paths51",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "paths51",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "workspace/"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "workspace/"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-page",
+        "contains": "notes.md"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-close"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "notes.md"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "notes.md"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-page",
+        "contains": "Synthetic attachment text."
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "file-after-restart"
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-close"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "workspace/"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "notes.md"
+      },
+      "timeout": 18
     }
   ]
 }
