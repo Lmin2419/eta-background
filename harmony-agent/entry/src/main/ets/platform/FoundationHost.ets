@@ -184,6 +184,7 @@ export class FoundationHost {
       language:():string=>i18n.System.getAppPreferredLanguage(),
       setLanguage:(language:string):void=>{i18n.System.setAppPreferredLanguage(language);if(language!=='default')context.getApplicationContext().setLanguage(language);},
       exportName:(title:string):string=>etaConversations.fileName(title),
+      chatText:(name:string):string=>context.resourceManager.getStringByNameSync(name),
       paneDate:():PaneDateContext=>etaConversations.dateContext(),exportLabels:():ExportLabels=>etaConversations.labels(),
       noticeSearch:(query:string):SystemNoticeCode[]=>etaConversations.noticeSearch(query),
       backup:new HarmonyBackup(context,db),

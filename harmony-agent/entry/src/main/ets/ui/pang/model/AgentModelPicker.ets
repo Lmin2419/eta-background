@@ -50,10 +50,12 @@ export struct AgentModelPicker {
   @State private presets:ModelPreset[]=[];
   @State private presetsLoaded:boolean=false;
   @State private presetReadFailed:boolean=false;
+  @State private autoReadFailed:boolean=false;
   private presetSession=false;
   private presetGeneration=0;
   private syncPresets():void{
     if(this.state.sheet!=='models'){
+      this.autoReadFailed=false;
       if(this.presetSession){this.closePresetDialog();this.presetGeneration++;this.presetSession=false;this.presets=[];this.presetsLoaded=false;this.presetReadFailed=false;}
       return;
     }
@@ -183,9 +185,13 @@ export struct AgentModelPicker {
     const owner=this.controller;if(!owner||this.saving)return;
     const state=owner.snapshot();
     if(state.sheet!=='models'||!state.voice.ready||!state.voice.preferences.synthesis)return;
-    this.saving=true;
-    try{await owner.saveVoiceSettings({autoSpeak:!state.voice.preferences.autoSpeak});}
-    finally{this.saving=false;}
+    const generation=this.presetGeneration;
+    this.saving=true;this.autoReadFailed=false;
+    try{await owner.saveVoiceSettings({chatAutoSpeak:!state.voice.preferences.chatAutoSpeak});}
+    catch(_){
+      owner.log('storage','model.chatAutoSpeak.save');
+      if(generation===this.presetGeneration&&owner.snapshot().sheet==='models')this.autoReadFailed=true;
+    }finally{this.saving=false;}
   }
   aboutToAppear():void{this.sync();}
   aboutToDisappear():void{this.closePresetDialog();this.presetGeneration++;this.presetSession=false;this.opened=undefined;this.dragging=false;}
@@ -408,12 +414,18 @@ export struct AgentModelPicker {
           ListItem(){
             Row(){
               Text($r('app.string.eta_auto_read')).fontSize(F.Headline1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-              if(this.state.voice.preferences.autoSpeak){
-                Image($r('app.media.ic_rounded_check')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_primary'))
+              if(this.state.voice.preferences.chatAutoSpeak){
+                Image($r('app.media.ic_rounded_check')).id('model-picker-auto-read-on').width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_primary'))
               }
             }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
-              .accessibilitySelected(this.state.voice.preferences.autoSpeak).enabled(!this.saving)
+              .accessibilitySelected(!!this.state.voice.preferences.chatAutoSpeak).enabled(!this.saving)
               .id('model-picker-auto-read').onClick(()=>{void this.toggleAutoRead();})
+          }
+          if(this.autoReadFailed){
+            ListItem(){
+              Text($r('app.string.model_chat_read_save_failed')).id('model-picker-auto-read-error').fontSize(F.Body2)
+                .fontColor($r('app.color.miuix_error')).padding({left:S.Dp12,right:S.Dp12})
+            }
           }
         }
         ListItem(){

@@ -5,6 +5,7 @@ import { normalizeSharedContent,ShareRecord } from '../pang/shell/incomingShare'
 import { voiceReply } from '../speech/voiceConversation';
 import { VoicePreferencesRepository, VoicePreferences } from '../speech/voicePreferences';
 import { readableAnswer } from '../speech/readableAnswer';
+import { ChatSentenceReader } from '../speech/spokenSentences';
 import { VoiceDevice, VoiceSession, VoiceState, VoiceTurn, canDictate, emptyVoice } from '../speech/voiceSession';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppState.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -125,6 +126,7 @@ export interface FoundationDependencies {
   workspace?:import('../pang/tools/workspaceFiles').WorkspaceFiles;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
+  chatText?:(name:string)=>string;
   attachments?:AttachmentShelf;
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
   load(): Promise<void>; transport(): HttpTransport; titleTransport?():HttpTransport; uuid(): string;
@@ -157,6 +159,7 @@ export class FoundationController {
   readonly community:CommunityCatalogStore|undefined;
   readonly runtime: FoundationChatRuntime;
   readonly voice:VoiceSession;
+  private chatReader?:ChatSentenceReader;
   readonly mcp:McpUiStore|undefined;
   private mcpRouteActive=false;
   readonly memory:AgentMemoryUiStore|undefined;
@@ -239,7 +242,7 @@ export class FoundationController {
     const name=this.navigation.linePages.snapshot()[this.navigation.linePages.size-1]?.name;
     return name==='McpServers'||name==='McpServerDetail';
   }
-  changed(): void { this.voice.sync(this.speechScope());const isMcp=this.mcpPage()||this.navigation.screen==='mcp'||this.navigation.screen==='mcpDetail';if(this.mcpRouteActive&&!isMcp){this.mcpRouteActive=false;this.mcp?.close();}this.mcpRouteActive=isMcp;for (const listener of this.listeners) listener(); }
+  changed(): void { const scope=this.speechScope();this.voice.sync(scope);this.syncChatReader(scope);const isMcp=this.mcpPage()||this.navigation.screen==='mcp'||this.navigation.screen==='mcpDetail';if(this.mcpRouteActive&&!isMcp){this.mcpRouteActive=false;this.mcp?.close();}this.mcpRouteActive=isMcp;for (const listener of this.listeners) listener(); }
   private selection(id=this.ports.chats.selectedId,conversation=this.ports.chats.modelBinding(id)): ModelChoice | undefined {
     const profileId = conversation?.profileId || this.ports.profiles.document.selectedId;
     const profile = this.ports.profiles.document.profiles.find(p => p.id === profileId);
@@ -814,6 +817,36 @@ export class FoundationController {
       await this.discardUnused(id,[key]);
     });
   }
+  private watchChatReader(id:string,run:string):void{
+    const preferences=this.ports.voicePreferences?.snapshot();
+    if(!preferences?.chatAutoSpeak||id!==this.voiceOwner()||!this.canReadReply()||this.voice.snapshot().phase!=='idle')return;
+    const label=(name:string,fallback:string):string=>{
+      try{return this.ports.chatText?.(name)||fallback;}catch(_){return fallback;}
+    };
+    this.chatReader=new ChatSentenceReader(id,run,{
+      code:label('voice38_code','写好了一段代码。'),table:label('voice38_table','给你列了张表。'),link:label('voice38_link','附上了链接。')
+    },(text:string,next:()=>void)=>{void this.voice.read(id,text,preferences.speed,{next});});
+  }
+  private syncChatReader(scope:string):void{
+    const reader=this.chatReader;
+    if(!reader)return;
+    const activity=this.runtime.activity(reader.owner);
+    reader.observe(scope,this.voice.snapshot().phase,activity?.id||'',activity?.active?activity.reply:undefined);
+    if(!reader.active&&this.chatReader===reader)this.chatReader=undefined;
+  }
+  private finishChatReader(id:string,stopped:boolean,saved:boolean):void{
+    const reader=this.chatReader;
+    if(!reader||reader.owner!==id)return;
+    const turn=this.ports.chats.get(id)?.turns.find(t=>t.id===reader.run);
+    if(stopped||!saved||turn?.status!=='completed'||id!==this.voiceOwner()||!this.canReadReply()||
+      this.runtime.activity(id)?.id!==reader.run||!this.ports.voicePreferences?.snapshot().chatAutoSpeak){
+      this.chatReader=undefined;
+      if(reader.cancel())this.voice.stop();
+      return;
+    }
+    reader.finish(turn.reply);
+    if(!reader.active&&this.chatReader===reader)this.chatReader=undefined;
+  }
   private voiceView():VoiceState {
     const state=this.voice.snapshot(),store=this.ports.voicePreferences;
     if(store){state.preferences=store.snapshot();state.ready=store.ready;}
@@ -857,6 +890,7 @@ export class FoundationController {
     const chat=this.snapshot().chat;
     const answer=chat.messages.find(m=>m.id===messageId);
     if(!answer||answer.kind!=='assistant'||answer.isStreaming||answer.content!==rendered)return;
+    this.chatReader?.cancel();
     void this.voice.read(conversationId,readableAnswer(answer.content),this.voiceView().preferences.speed);
   }
   startVoiceConversation():void{
@@ -1159,6 +1193,7 @@ export class FoundationController {
     if(voiceTurn&&(this.voice.waiting()!==voiceTurn||id!==this.voiceOwner()))return;
     const run=this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id);
     if(voiceTurn)voiceTurn.run=run;
+    else this.watchChatReader(id,run);
     await this.runtime.admitted(id);
     if(before)await this.discardUnused(id,before);
     this.ports.drafts.setViewport(id,0,true);
@@ -1221,6 +1256,7 @@ export class FoundationController {
     });
   }
   private async runSettled(id:string,stopped:boolean,saved:boolean):Promise<void>{
+    this.finishChatReader(id,stopped,saved);
     this.completeVoiceReply(id,stopped,saved);
     if(!saved||!this.isForeground)return;
     if(!stopped)void this.titles?.generate(id);
@@ -1333,7 +1369,7 @@ export class FoundationController {
       this.mutation=null;
     });
   }
-  stop(): void { this.voice.stop();const id=this.ports.chats.selectedId;const handoff=this.queuedHandoffs.get(id);if(handoff)handoff.cancelled=true;this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));this.runtime.stop(id); }
+  stop(): void { this.chatReader?.cancel();this.voice.stop();const id=this.ports.chats.selectedId;const handoff=this.queuedHandoffs.get(id);if(handoff)handoff.cancelled=true;this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));this.runtime.stop(id); }
   reuse(text: string): void { if(this.localSelection.active())return;this.draft(text); this.inputVersion++; this.changed(); }
   async openProvider(id = '',protocol?:import('../protocols').ModelProtocol): Promise<void> {
     if (this.busy) return;
@@ -1388,6 +1424,7 @@ export class FoundationController {
     this.isForeground=value;
     this.ports.desktop?.foreground(value);
     void this.ports.localMcp?.foreground(value).catch(()=>{});
+    if(!value)this.chatReader?.cancel();
     this.voice.foreground(value);
     if(value&&this.promptOnForeground){
       const expected=this.promptOnForeground;this.promptOnForeground='';

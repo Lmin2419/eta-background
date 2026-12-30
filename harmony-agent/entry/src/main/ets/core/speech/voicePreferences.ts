@@ -9,6 +9,9 @@ export interface VoicePreferences {
   synthesis:boolean;
   speed:number;
   autoSpeak:boolean;
+  // Independent from autoSpeak, which applies only to spoken questions.
+  // Preserve the earlier silent behavior for typed chat on upgrade.
+  chatAutoSpeak?:boolean;
   continuous:boolean;
 }
 export function voiceDefaults():VoicePreferences {
@@ -17,7 +20,8 @@ export function voiceDefaults():VoicePreferences {
 function validated(value:VoicePreferences):VoicePreferences {
   if(!value||value.engine!==undefined&&!['system','file','flash'].includes(value.engine)||typeof value.recognition!=='boolean'||typeof value.synthesis!=='boolean'||typeof value.autoSpeak!=='boolean'||
     typeof value.continuous!=='boolean'||!Number.isFinite(value.speed)||value.speed<0.5||value.speed>2)throw Error('speech preferences');
-  return {engine:value.engine||'system',recognition:value.recognition,synthesis:value.synthesis,speed:value.speed,autoSpeak:value.autoSpeak,continuous:value.continuous};
+  if(value.chatAutoSpeak!==undefined&&typeof value.chatAutoSpeak!=='boolean')throw Error('speech preferences');
+  return {...(value.chatAutoSpeak?{chatAutoSpeak:true}:{}),engine:value.engine||'system',recognition:value.recognition,synthesis:value.synthesis,speed:value.speed,autoSpeak:value.autoSpeak,continuous:value.continuous};
 }
 export class VoicePreferencesRepository {
   private settings=voiceDefaults();

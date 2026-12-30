@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "voice38_code",
+      "value": "寫好了一段程式碼。"
+    },
+    {
+      "name": "voice38_table",
+      "value": "幫你列了張表。"
+    },
+    {
+      "name": "voice38_link",
+      "value": "附上了連結。"
+    },
+    {
+      "name": "model_chat_read_save_failed",
+      "value": "朗讀設定未儲存，請重試。"
+    }
+  ]
+}
