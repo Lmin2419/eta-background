@@ -357,31 +357,45 @@ export struct AgentChatInputBar {
       this.resetCommands();this.text='/';this.controller?.draft('/');this.putCursorAtEnd('/');this.changeCommands();
     }}) }
   }
+  @Builder private actionGlyph(){
+    Stack() {
+      Image(this.primaryStop()?$r('app.media.pang_native_stop'):$r('app.media.pang_native_arrow_upward'))
+        .width(this.primaryStop()?C.StopIconSize:C.SendIconSize).height(this.primaryStop()?C.StopIconSize:C.SendIconSize)
+        .fillColor(this.primaryStop()?$r('app.color.miuix_surface'):this.canSend()?$r('app.color.miuix_on_primary'):$r('app.color.miuix_on_surface_variant_actions'))
+    }.width(C.ActionIconSize).height(C.ActionIconSize).borderRadius(C.ActionIconSize)
+      .backgroundColor(this.primaryStop()?$r('app.color.miuix_on_surface'):this.canSend()?$r('app.color.miuix_primary'):$r('app.color.miuix_surface_container_high'))
+  }
   @Builder private trailingActions(){
     if(this.canConverse()){this.converse()}
     if(this.home()&&!this.state.picker.selectedModel){this.modelButton(false)}
     if(canDictate(this.state.voice)&&!this.state.chat.messageEdit&&!this.state.chat.active&&(!this.canSend()||this.recording())){
       this.microphone()
     }else{
-      if(this.state.chat.active&&this.canSend()) { this.stop() }
-      Button({type:ButtonType.Normal}) {
-        Stack() {
-          Image(this.primaryStop()?$r('app.media.pang_native_stop'):$r('app.media.pang_native_arrow_upward'))
-            .width(this.primaryStop()?C.StopIconSize:C.SendIconSize).height(this.primaryStop()?C.StopIconSize:C.SendIconSize)
-            .fillColor(this.primaryStop()?$r('app.color.miuix_surface'):this.canSend()?$r('app.color.miuix_on_primary'):$r('app.color.miuix_on_surface_variant_actions'))
-        }.width(C.ActionIconSize).height(C.ActionIconSize).borderRadius(C.ActionIconSize)
-          .backgroundColor(this.primaryStop()?$r('app.color.miuix_on_surface'):this.canSend()?$r('app.color.miuix_primary'):$r('app.color.miuix_surface_container_high'))
-      }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
-        .enabled(this.primaryStop()||(!this.state.busy&&this.canSend()))
-        .id(this.primaryStop()?'eta-stop':(!this.state.busy&&this.canSend()?'eta-send':'eta-send-disabled'))
-        .accessibilityDescription(this.primaryStop()?$r('app.string.chat_stop'):$r('app.string.focus_send'))
-        .accessibilityText(this.primaryStop()?$r('app.string.chat_stop'):$r('app.string.chat_send'))
-        .accessibilityDescription(this.composerAction())
-        .gesture(GestureGroup(GestureMode.Exclusive,
-          LongPressGesture().onAction(()=>this.armInterrupt()).onActionEnd(()=>this.releaseInterrupt())
-            .onActionCancel(()=>{this.interruptArmed=false;}),
-          TapGesture().onAction(()=>{if(this.primaryStop())this.controller?.stop();else if(!this.state.busy&&this.canSend())this.send();})
-        ))
+      // ChatComposerAction.kt only arms a hold for the queue and microphone.
+      // Splitting the buttons also drops an unfinished gesture if the action changes.
+      if(this.state.chat.active&&this.canSend()) {
+        this.stop()
+        Button({type:ButtonType.Normal}) { this.actionGlyph() }
+          .width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+          .enabled(!this.state.busy).id(this.state.busy?'eta-send-disabled':'eta-send')
+          .accessibilityText($r('app.string.chat_send')).accessibilityDescription(this.composerAction())
+          .gesture(GestureGroup(GestureMode.Exclusive,
+            LongPressGesture().onAction(()=>this.armInterrupt()).onActionEnd(()=>this.releaseInterrupt())
+              .onActionCancel(()=>{this.interruptArmed=false;}),
+            TapGesture().onAction(()=>{if(this.state.chat.active&&!this.state.busy&&this.canSend())this.send();})
+          ))
+      }else if(this.primaryStop()){
+        Button({type:ButtonType.Normal}) { this.actionGlyph() }
+          .width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+          .id('eta-stop').accessibilityText($r('app.string.chat_stop')).accessibilityDescription(this.composerAction())
+          .onClick(()=>{if(this.primaryStop())this.controller?.stop();})
+      }else{
+        Button({type:ButtonType.Normal}) { this.actionGlyph() }
+          .width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+          .enabled(!this.state.busy&&this.canSend()).id(!this.state.busy&&this.canSend()?'eta-send':'eta-send-disabled')
+          .accessibilityText($r('app.string.chat_send')).accessibilityDescription(this.composerAction())
+          .onClick(()=>{if(!this.state.chat.active&&!this.state.busy&&this.canSend())this.send();})
+      }
     }
   }
   @Builder private composer() {
