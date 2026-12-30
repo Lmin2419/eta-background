@@ -13,7 +13,7 @@ const uri='file://docs/Projects/Garden';
 function adapter(){
   const calls:string[]=[];
   const observed:string[]=[];
-  const state={selection:[uri],granted:[false],deny:false,cancel:false,failOpen:false,failRead:false,size:undefined as number|undefined,reported:undefined as number|undefined,guide:''};
+  const state={rejectPermission:false,rejection:undefined as unknown,selection:[uri],granted:[false],deny:false,cancel:false,failOpen:false,failRead:false,size:undefined as number|undefined,reported:undefined as number|undefined,guide:''};
   const fs={
     OpenMode:{READ_ONLY:1,NOFOLLOW:2},
     async lstat(path:string){
@@ -33,7 +33,7 @@ function adapter(){
     OperationMode:{READ_MODE:1},
     async checkPersistentPermission(policies:{uri:string;operationMode:number}[]){
       assert.equal(policies.length,1);assert.equal(policies[0].uri,uri);assert.equal(policies[0].operationMode,1);
-      calls.push('check');return state.granted;
+      calls.push('check');if(state.rejectPermission)throw state.rejection;return state.granted;
     },
     async persistPermission(){calls.push('persist');if(state.deny)throw Error(uri);state.granted=[true];},
     async activatePermission(){calls.push('activate');if(state.failOpen)throw Error(uri);},
@@ -134,5 +134,24 @@ test('A malformed result is distinct from dismissing the directory picker',async
     await assert.rejects(directory.choose(),/picker/);
     await assert.rejects(directory.retain(uri),/permission/);
     assert.deepEqual(calls,['choose','check']);
+  }
+});
+
+test('a stale grant that rejects without an error object cannot block reselection or leak a folder in diagnostics',async()=>{
+  for(const error of [undefined,null,{code:uri},{get code(){throw Error(uri);}}]){
+    const {directory,state,calls,observed}=adapter();
+    state.rejectPermission=true;
+    state.rejection=error;
+    assert.equal(await directory.choose(uri),uri);
+    assert.deepEqual(calls,['check','choose']);
+    await assert.rejects(directory.retain(uri),/project permission/);
+    assert.deepEqual(calls,['check','choose','check']);
+    await assert.rejects(directory.load(uri),/project guide unavailable/);
+    assert.ok(!observed.join(' ').includes(uri));
+    state.rejectPermission=false;
+    await assert.rejects(directory.retain(uri),/project permission/);
+    assert.ok(!calls.includes('persist'));
+    assert.equal(await directory.choose(uri),uri);
+    assert.equal(await directory.retain(uri),true);
   }
 });

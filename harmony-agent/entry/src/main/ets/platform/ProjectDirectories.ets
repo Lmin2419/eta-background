@@ -14,6 +14,15 @@ export class ProjectDirectories implements ProjectDirectory {
   constructor(context:common.UIAbilityContext,diagnostics:DiagnosticLog){
     this.context=context;this.diagnostics=diagnostics;
   }
+  // A failed picker or grant lookup can reject without a BusinessError.
+  // Never echo paths, arbitrary payloads or messages into diagnostics.
+  private failureCode(error:BusinessError):string{
+    try{
+      const code=error?.code;
+      if(typeof code==='number'&&Number.isSafeInteger(code))return String(code);
+    }catch(_){}
+    return '';
+  }
   private policy(uri:string):fileShare.PolicyInfo[]{
     if(!uri)throw Error('empty directory');
     return [{uri:projectUri(uri),operationMode:fileShare.OperationMode.READ_MODE}];
@@ -32,7 +41,7 @@ export class ProjectDirectories implements ProjectDirectory {
       if(initial){
         try{
           if(await this.granted(this.policy(initial)))options.defaultFilePathUri=initial;
-        }catch(e){this.diagnostics.record('storage','project.directory.initial',String((e as BusinessError).code));}
+        }catch(e){this.diagnostics.record('storage','project.directory.initial',this.failureCode(e as BusinessError));}
       }
       const uris=await new picker.DocumentViewPicker(this.context).select(options);
       if(!uris?.length)return '';
@@ -41,7 +50,7 @@ export class ProjectDirectories implements ProjectDirectory {
       if(!this.picked)throw Error('project picker');
       return this.picked;
     }catch(e){
-      this.diagnostics.record('storage','project.directory.choose',String((e as BusinessError).code));
+      this.diagnostics.record('storage','project.directory.choose',this.failureCode(e as BusinessError));
       throw Error('project picker');
     }
   }
@@ -62,7 +71,7 @@ export class ProjectDirectories implements ProjectDirectory {
       return fresh;
     }catch(e){
       if(fresh)await this.release(uri).catch(()=>{});
-      this.diagnostics.record('storage','project.directory.retain',String((e as BusinessError).code));
+      this.diagnostics.record('storage','project.directory.retain',this.failureCode(e as BusinessError));
       throw Error('project permission');
     }
   }
@@ -73,7 +82,7 @@ export class ProjectDirectories implements ProjectDirectory {
       await fileShare.deactivatePermission(policies).catch(()=>{});
       await fileShare.revokePermission(policies);
     }catch(e){
-      this.diagnostics.record('storage','project.directory.revoke',String((e as BusinessError).code));
+      this.diagnostics.record('storage','project.directory.revoke',this.failureCode(e as BusinessError));
       throw Error('project permission');
     }
   }
@@ -108,11 +117,11 @@ export class ProjectDirectories implements ProjectDirectory {
       if(!root.isDirectory()||root.isSymbolicLink())throw Error('project directory');
       for(const name of projectGuideCandidates){
         try{return await this.read(uri,name);}
-        catch(e){if((e as BusinessError).code!==13900002)throw Error('project guide read');}
+        catch(e){if(this.failureCode(e as BusinessError)!=='13900002')throw Error('project guide read');}
       }
       return null;
     }catch(e){
-      this.diagnostics.record('storage','project.directory.guide',String((e as BusinessError).code));
+      this.diagnostics.record('storage','project.directory.guide',this.failureCode(e as BusinessError));
       throw Error('project guide unavailable');
     }
   }
