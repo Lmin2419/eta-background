@@ -367,6 +367,14 @@ class Native(unittest.TestCase):
             self.assertLess(storage.index('NativeBridge.rejectFirstDelete = false;'), storage.index('await store.save(before,after,'))
             pages = json.loads((app / 'entry/src/main/resources/base/profile/main_pages.json').read_text())['src']
             self.assertEqual(pages[0], 'pages/Index'); self.assertIn('pages/FoundationPreview', pages)
+            selected = plan.scenes('refs/heads/harmony/pang')
+            required = {drive.device_page(json.loads((plan.PROJECT / scene).read_text())) for scene in selected}
+            self.assertEqual(required - set(pages), set())
+            self.assertIn('pages/PangSettingsGallery49', pages)
+            self.assertEqual(len(set(pages)), len(pages))
+            official = json.loads((plan.PROJECT / 'entry/src/main/resources/base/profile/main_pages.json').read_text())['src']
+            self.assertNotIn('pages/PangSettingsGallery49', official)
+            self.assertFalse(set(pages).difference(official) & {'pages/PangMemoryLongImageSelectionFixture'})
             self.assertTrue((app / 'entry/src/main/ets/platform/SampleImages.ts').is_file())
             selected_storage = (app / 'entry/src/main/ets/platform/RuntimeStorage.ets').read_text()
             self.assertIn("this.key==='pang_image_studio'&&NativeBridge.trialImages&&!this.galleryReadAttempted", selected_storage)

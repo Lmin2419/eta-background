@@ -52,7 +52,18 @@ def main(app, overlay):
   }"""))
     pages = main_dir / 'resources/base/profile/main_pages.json'
     listed = json.loads(pages.read_text())['src']
-    extra = sorted('pages/' + p.stem for p in (main_dir / 'ets/pages').glob('*Preview.ets'))
+    # The installed test build also exercises Gallery49 and Preview49
+    # components. Use the same page selection as the runner, including the
+    # Index override for a full journey. Never modify the product manifest.
+    from drive import device_page
+    from plan import PROJECT, scenes
+    files = {'pages/' + p.stem for p in (main_dir / 'ets/pages').glob('*.ets')}
+    required = {device_page(json.loads((PROJECT / path).read_text()))
+                for path in scenes('refs/heads/harmony/pang')}
+    missing = required - files
+    if missing:
+        raise SystemExit('缺少场景入口文件 ' + ', '.join(sorted(missing)))
+    extra = sorted(required | {p for p in files if p.endswith('Preview')})
     pages.write_text(json.dumps({'src': listed + [p for p in extra if p not in listed]}))
     ability = main_dir / 'ets/entryability/EntryAbility.ets'
     text = ability.read_text()
