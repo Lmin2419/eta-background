@@ -4,6 +4,7 @@
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController,ShellState,emptyShellState } from '../../../core/foundation/controller';
 import { ModelPresetRepository,ModelPreset,PresetTarget,validPresetName,availablePresetModel,presetGroupRenderKey } from '../../../core/pang/model/modelPresets';
+import { reasoningEffortLevel } from './ReasoningLabels';
 import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
 import { EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -17,6 +18,8 @@ export struct PresetNameDialog{
   controller?:CustomDialogController;
   @Prop title:ResourceStr='';
   @Prop initial:string='';
+  @Prop targetModel:string='';
+  @Prop targetEffort:ResourceStr='';
   @State private name:string='';
   private typedName:TypedText=new TypedText();
   @State private busy:boolean=false;
@@ -51,7 +54,19 @@ export struct PresetNameDialog{
       onCancel:()=>{this.controller?.close();},onConfirm:()=>{void this.save();}}).margin({top:S.Dp16})
   }
   build(){
-    EtaDialogContent({title:this.title,content:()=>{this.content();}}).margin(S.Dp24)
+    EtaDialogContent({title:this.title,content:()=>{
+      if(this.targetModel){
+        Row({space:S.Dp4}){
+          Text(this.targetModel).flexShrink(1).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          if(this.targetEffort){
+            Text('·').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+            Text(this.targetEffort).id('model-preset-target-effort').fontSize(F.Body2)
+              .fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          }
+        }.width('100%').margin({bottom:S.Dp8})
+      }
+      this.content();
+    }}).margin(S.Dp24)
   }
 }
 @CustomDialog
@@ -175,19 +190,6 @@ export struct ModelPresetsScreen{
     return current!==null&&current.chatId===target.chatId&&current.profileId===target.profileId&&
       current.modelId===target.modelId&&current.currentEffort===target.currentEffort;
   }
-  private effortLabel(value:ReasoningEffort|null):Resource{
-    switch(value){
-      case null:return $r('app.string.pang_reasoning_inherit');
-      case 'off':return $r('app.string.eta_effort_off');
-      case 'default':return $r('app.string.eta_effort_auto');
-      case 'minimal':return $r('app.string.eta_effort_minimal');
-      case 'low':return $r('app.string.eta_effort_low');
-      case 'medium':return $r('app.string.eta_effort_medium');
-      case 'high':return $r('app.string.eta_effort_high');
-      case 'xhigh':return $r('app.string.eta_effort_xhigh');
-      case 'max':return $r('app.string.eta_effort_max');
-    }
-  }
   private modelLabel(preset:ModelPreset):ResourceStr{
     const option=availablePresetModel(this.state.providers,this.state.picker,preset);
     return option?option.displayName:$r('app.string.model_presets_unavailable');
@@ -254,7 +256,7 @@ export struct ModelPresetsScreen{
   @Builder private renderPresetRows(rows:ModelPreset[]){
     ForEach(rows,(preset:ModelPreset,index:number)=>{
       if(index>0){EtaPreferenceDivider({hasLeading:false})}
-      PresetRow({preset,rowIndex:index,modelLabel:this.modelLabel(preset),effortLabel:this.effortLabel(preset.effort),rowEnabled:!this.busy,
+      PresetRow({preset,rowIndex:index,modelLabel:this.modelLabel(preset),effortLabel:reasoningEffortLevel(preset.effort),rowEnabled:!this.busy,
         onRename:()=>this.openName(preset),onRemove:()=>this.remove(preset)})
     },(preset:ModelPreset)=>preset.id+':'+preset.name+':'+String(preset.effort))
   }

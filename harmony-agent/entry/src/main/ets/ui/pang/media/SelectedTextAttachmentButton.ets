@@ -12,6 +12,7 @@ import { SelectedTextDocumentViewer } from './SelectedTextDocumentViewer';
 import { EtaChatDefaults as C,EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 
+import { reasoningEffortName } from '../model/ReasoningLabels';
 import { pickerEffortLevels,commitPickerEffort,EffortSnapshot,SliderChoice } from '../../../core/pang/model/modelPickerPresentation';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
@@ -25,6 +26,7 @@ struct AttachmentEffortSlider {
   @State private levels:SliderChoice[]=[];
   @State private levelIndex:number=0;
   @State private saving:boolean=false;
+  @State private saveFailed:boolean=false;
   private original:EffortSnapshot|undefined=undefined;
   private snapshot():EffortSnapshot|undefined{
     const owner=this.controller;
@@ -41,35 +43,30 @@ struct AttachmentEffortSlider {
   }
   private async select(index:number):Promise<void>{
     const now=this.snapshot(),owner=this.controller;
-    if(!now||!this.original||!owner||this.saving)return;
+    if(this.saving)return;
+    if(!now||!this.original||!owner){this.refresh();return;}
     const choice=commitPickerEffort(this.original,now,index);
-    if(choice===undefined){this.refresh();return;}
-    this.saving=true;
-    try{await owner.setConversationReasoning(now.chatId,choice);}
+    if(choice===undefined||choice===owner.reasoningChoices(now.chatId).override){this.refresh();return;}
+    this.saving=true;this.saveFailed=false;
+    try{this.saveFailed=!await owner.setConversationReasoning(now.chatId,choice);}
+    catch(_){this.saveFailed=true;}
     finally{this.saving=false;this.refresh();}
-  }
-  private label(choice:SliderChoice):Resource{
-    switch(choice){
-      case null:return $r('app.string.pang_reasoning_inherit');
-      case 'off':return $r('app.string.eta_effort_off');
-      case 'minimal':case 'low':return $r('app.string.eta_effort_quick');
-      case 'high':case 'xhigh':case 'max':return $r('app.string.eta_effort_deep');
-      default:return $r('app.string.eta_effort_standard');
-    }
   }
   build(){
     if(this.levels.length>1){
       Column(){
-        Row(){
-          Text($r('app.string.hig_reasoning')).fontColor($r('app.color.pang_text_primary')).fontSize(F.Headline1)
-          Blank()
-          Text(this.label(this.levels[this.levelIndex])).id('attachment-effort-caption')
+        Row({space:S.Dp8}){
+          Text($r('app.string.hig_reasoning')).fontColor($r('app.color.pang_text_primary')).fontSize(F.Headline1).layoutWeight(1)
+          Text(reasoningEffortName(this.levels[this.levelIndex])).id('attachment-effort-caption')
             .fontColor($r('app.color.pang_text_secondary')).fontSize(F.Body2)
         }.width('100%')
         Slider({min:0,max:this.levels.length-1,value:this.levelIndex,step:1,style:SliderStyle.OutSet})
-          .id('attachment-effort-slider').showSteps(true).width('100%').height(S.Dp44).enabled(!this.saving)
+          .id('attachment-effort-slider').showSteps(true).showTips(false)
+          .blockSize({width:S.Dp26,height:S.Dp26}).stepSize(S.Dp8).trackThickness(S.Dp4)
+          .selectedColor($r('app.color.pang_text_primary')).width('100%').height(S.Dp44).enabled(!this.saving)
           .accessibilityText($r('app.string.hig_reasoning'))
           .onChange((value:number,mode:SliderChangeMode)=>{
+            if(this.saving)return;
             if(value!==this.levelIndex&&mode===SliderChangeMode.Moving)EtaHaptics.perform(EtaHaptic.TextHandleMove);
             this.levelIndex=value;
             if(mode===SliderChangeMode.Click||mode===SliderChangeMode.End)void this.select(value);
@@ -78,7 +75,12 @@ struct AttachmentEffortSlider {
           Text($r('app.string.eta_effort_faster')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
           Text($r('app.string.eta_effort_deeper')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
         }.width('100%').justifyContent(FlexAlign.SpaceBetween)
-      }.padding(S.Dp16).width('100%')
+        if(this.saveFailed){
+          Text($r('app.string.provider_save_failed')).id('attachment-effort-error')
+            .fontSize(F.Footnote1).fontColor($r('app.color.miuix_error')).width('100%').margin({top:S.Dp8})
+        }
+      }.width('100%').backgroundColor($r('app.color.pang_control_fill')).borderRadius(S.Dp20)
+        .padding({left:S.Dp16,right:S.Dp16,top:S.Dp14,bottom:S.Dp12}).margin({bottom:S.Dp8})
     }
   }
 }

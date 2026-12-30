@@ -116,6 +116,10 @@
     "page": "pages/PangModelPickerProductPreview"
   },
   {
+    "file": "model51-attachment-effort.json",
+    "page": "pages/PangModelPickerProductPreview"
+  },
+  {
     "file": "model48-completion-review-in-app.json",
     "page": "pages/FoundationPreview"
   },

@@ -193,3 +193,24 @@ test('group order and removal from a group persist separately, including a rejec
     assert.equal(final.get('b')?.projectId,undefined);
   }finally{sql.close();}
 });
+
+test('an attachment effort stays with its model in SQLite, even across a failed change and a later reset',async()=>{
+  const sql=new SqliteConversationConnection();
+  try{
+    const open=async()=>{const chats=fixture(sql);await chats.load();return chats;};
+    const chats=await open();
+    await chats.setReasoningOverride('a','p','m','medium');
+    const saved=await open();
+    assert.equal(saved.get('a')?.preferredModel,'m');
+    assert.equal(saved.get('a')?.reasoningOverride,'medium');
+    sql.failCommit=true;
+    await assert.rejects(saved.setReasoningOverride('a','p','m','high'));
+    sql.failCommit=false;
+    const recovered=await open();
+    assert.equal(recovered.get('a')?.reasoningOverride,'medium');
+    assert.equal(recovered.get('b')?.reasoningOverride,undefined);
+    await assert.rejects(recovered.setReasoningOverride('a','p','stale','high'),/模型已变化/);
+    await recovered.setReasoningOverride('a','p','m',null);
+    assert.equal((await open()).get('a')?.reasoningOverride,undefined);
+  }finally{sql.close();}
+});
