@@ -190,3 +190,49 @@ test('network errors are isolated from power readings, including a genuine zero 
   assert.equal(status.batteryPercent,100);
   assert.equal(status.charging,null);
 });
+
+type KeyboardHeight = (height:number)=>void;
+interface KeyboardBinding{
+  attach(context:object,ui:object,render:(visible:boolean)=>void):Promise<void>;
+  detach():void;
+}
+function keyboardBinding(getLastWindow:()=>unknown):KeyboardBinding{
+  const kit={window:{getLastWindow},KeyboardAvoidMode:{RESIZE:1}};
+  const {WorkspaceKeyboard}=adapter<{WorkspaceKeyboard:new()=>KeyboardBinding}>('WorkspaceKeyboard',kit);
+  return new WorkspaceKeyboard();
+}
+test('a workspace opens without a window or keyboard permission, and unregisters only its listener',async()=>{
+  const faults=[()=>undefined,denied,async()=>denied(),()=>({on:denied,off:denied})];
+  for(const get of faults){
+    const binding=keyboardBinding(get);
+    await binding.attach({}, {setKeyboardAvoidMode:denied},()=>assert.fail('no event'));
+    assert.doesNotThrow(()=>binding.detach());
+  }
+  const changes:boolean[]=[];
+  let active:KeyboardHeight=()=>assert.fail('no listener'),offCalls=0;
+  const binding=keyboardBinding(()=>({
+    on:(name:string,cb:KeyboardHeight)=>{assert.equal(name,'keyboardHeightChange');active=cb;},
+    off:(name:string,cb:KeyboardHeight)=>{assert.equal(name,'keyboardHeightChange');assert.equal(cb,active);offCalls++;denied();}
+  }));
+  await binding.attach({}, {setKeyboardAvoidMode:denied},flag=>changes.push(flag));
+  active(250);active(Number.NaN);active(-2);active(0);
+  binding.detach();active(200);binding.detach();
+  assert.equal(offCalls,1);
+  assert.deepEqual(changes,[true,false]);
+});
+test('a late window lookup cannot install an old listener on a reopened workspace',async()=>{
+  let resolve!:(main:object)=>void;
+  const pending=new Promise<object>(done=>{resolve=done;});
+  let count=0;
+  const main={on:()=>{count++;},off:()=>{count--;}};
+  let first=true;
+  const binding=keyboardBinding(()=>{if(!first)return main;first=false;return pending;});
+  const ui={setKeyboardAvoidMode:()=>{}};
+  const old=binding.attach({},ui,()=>{});
+  binding.detach();
+  await binding.attach({},ui,()=>{});
+  resolve(main);await old;
+  assert.equal(count,1);
+  binding.detach();
+  assert.equal(count,0);
+});

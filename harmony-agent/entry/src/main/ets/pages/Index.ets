@@ -10,7 +10,7 @@ import { TrialPlatform } from '../platform/TrialPlatform';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaFonts.kt @ 3b1794d (font registration only).
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
-import { KeyboardAvoidMode, window } from '@kit.ArkUI';
+import { WorkspaceKeyboard } from '../platform/WorkspaceKeyboard';
 import { FoundationHost } from '../platform/FoundationHost';
 import { FoundationController, ShellState, emptyShellState } from '../core/foundation/controller';
 import { registerEtaFonts } from '../platform/EtaFonts';
@@ -20,11 +20,10 @@ import { registerEtaFonts } from '../platform/EtaFonts';
 @Component
 struct Index {
   @State private keyboardVisible: boolean = false;
-  private keyboardWindow: window.Window | undefined;
+  private keyboard:WorkspaceKeyboard=new WorkspaceKeyboard();
   @State private safe:boolean=StartupGuard.blocked;
   @State private diagnostics:boolean=false;
   private attached: boolean = false;
-  private keyboardChanged: (height:number)=>void = (height:number):void => { this.keyboardVisible=height>0; };
   @Provide('pangWorkspaceState') private state: ShellState = emptyShellState();
   private controller: FoundationController | undefined;
   private unsubscribe: (() => void) | undefined;
@@ -44,8 +43,8 @@ struct Index {
       const saved=Number(this.layoutStore.getSync('listVp',W.DefaultListWidth));
       if(saved>=W.ListMinWidth&&saved<=W.ListMaxWidth)this.preferredVp=saved;
     }catch(_){console.warn('Workspace layout unavailable');}
-    window.getLastWindow(context).then((main:window.Window)=>{if(this.attached){this.keyboardWindow=main;main.on('keyboardHeightChange',this.keyboardChanged);}}).catch(()=>{});
-    this.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
+    this.keyboardVisible=false;
+    void this.keyboard.attach(context,this.getUIContext(),(visible:boolean)=>{this.keyboardVisible=visible;});
     this.controller = FoundationHost.get(context).controller;
     this.unsubscribe = this.controller.subscribe((): void => {
       if (this.timer >= 0) return;
@@ -67,7 +66,15 @@ struct Index {
       this.layoutStore.flushSync();
     }catch(_){this.controller.log('app','onboarding.seen','Could not save first launch status');}
   }
-  aboutToDisappear(): void { this.attached=false;this.keyboardWindow?.off('keyboardHeightChange',this.keyboardChanged);this.keyboardWindow=undefined; this.unsubscribe?.(); clearTimeout(this.timer); this.timer = -1; this.controller?.editor.close(); void this.controller?.flush(); }
+  aboutToDisappear(): void {
+    this.attached=false;
+    this.keyboard.detach();
+    this.unsubscribe?.();
+    clearTimeout(this.timer);
+    this.timer=-1;
+    this.controller?.editor.close();
+    void this.controller?.flush();
+  }
   onBackPress(): boolean { if(this.resuming)return true;if(this.diagnostics){this.diagnostics=false;return true;} return this.controller?.back() || false; }
   private layoutStore:preferences.Preferences|undefined;
   @State private preferredVp:number=W.DefaultListWidth;
