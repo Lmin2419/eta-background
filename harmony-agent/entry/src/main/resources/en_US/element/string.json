@@ -3714,7 +3714,7 @@
     },
     {
       "name": "speech_overview_note",
-      "value": "Dictation in chat turns speech into editable text first. Answers can be read aloud manually; recording stops playback."
+      "value": "Tap the mic in chat to insert editable text, or hold to speak and release to send. Answers can be read aloud manually; recording stops playback."
     },
     {
       "name": "speech_preview_default_text",

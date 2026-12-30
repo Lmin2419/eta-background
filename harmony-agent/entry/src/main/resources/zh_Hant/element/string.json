@@ -3714,7 +3714,7 @@
     },
     {
       "name": "speech_overview_note",
-      "value": "聊天中的語音輸入會先轉成可編輯文字。回答可手動朗讀，開始錄音會停止播放。"
+      "value": "聊天中輕點麥克風可轉成可編輯文字，按住說話放開直接傳送。回答可手動朗讀，開始錄音會停止播放。"
     },
     {
       "name": "speech_preview_default_text",

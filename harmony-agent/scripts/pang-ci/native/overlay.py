@@ -37,6 +37,8 @@ def main(app, overlay):
     method = '  async request(wire:ImageWire):Promise<string>{\n'
     sample = '    const trial = NativeBridge.trialImages;\n    if (trial) return trial.reply(wire.url, wire.headers, wire.body);\n'
     studio.write_text("import { NativeBridge } from '../../NativeBridge';\n" + once(studio.read_text(), method, method + sample))
+    studio.write_text(once(studio.read_text(), '  cancel():void{this.active?.destroy();',
+                           '  cancel():void{NativeBridge.trialImages?.cancel();this.active?.destroy();'))
     emulator_services(main_dir)
     storage = main_dir / 'ets/platform/RuntimeStorage.ets'
     tasks = "await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');\n"

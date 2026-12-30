@@ -14,6 +14,7 @@ voice38_interrupt
 voice38_continuous
 voice38_continuous_hint
 speech_hold_recognizing_send
+speech_overview_note
 doc_page_number
 doc_paragraph_number
 doc_invalid

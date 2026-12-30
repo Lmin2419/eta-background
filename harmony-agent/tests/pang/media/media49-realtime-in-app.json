@@ -76,6 +76,14 @@
       "timeout": 15
     },
     {
+      "waitFor": {
+        "id": "speech-test-unavailable",
+        "enabled": false
+      },
+      "timeout": 15,
+      "only": "preview"
+    },
+    {
       "scrollTo": {
         "id": "speech-engine"
       },
@@ -120,6 +128,38 @@
     },
     {
       "screenshot": "RealtimeQwen"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-cloud-region"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-cloud-region"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-cloud-region-singapore",
+        "text": "新加坡"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-cloud-region-singapore"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-cloud-region-value",
+        "text": "新加坡"
+      },
+      "timeout": 20
     },
     {
       "scrollTo": {
@@ -297,6 +337,13 @@
       "timeout": 15
     },
     {
+      "waitFor": {
+        "id": "speech-cloud-region-value",
+        "text": "新加坡"
+      },
+      "timeout": 20
+    },
+    {
       "scrollTo": {
         "id": "speech-engine"
       },
@@ -337,6 +384,67 @@
       "tap": {
         "id": "speech-asr-model"
       },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-model-custom"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-asr-model-custom"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-submodel"
+      },
+      "timeout": 20
+    },
+    {
+      "scrollTo": {
+        "id": "speech-asr-submodel"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-asr-submodel"
+      },
+      "expectChange": false,
+      "settle": 1.4
+    },
+    {
+      "type": "customvoice",
+      "delay": 0.14
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-submodel",
+        "text": "customvoice"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "DoubaoCustomModel"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-asr-model"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-asr-model"
+      },
       "settle": 1
     },
     {
@@ -357,6 +465,11 @@
         "text": "流式识别 2.0 · 按并发计费"
       },
       "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "id": "speech-asr-submodel"
+      }
     },
     {
       "scrollTo": {
@@ -514,6 +627,42 @@
     },
     {
       "screenshot": "RealtimeRestored"
+    },
+    {
+      "scrollTo": {
+        "id": "speech-asr-model"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "speech-asr-model"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-model-custom"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-asr-model-custom"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-asr-submodel"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "speech-asr-submodel",
+        "text": "customvoice"
+      }
     }
   ]
 }

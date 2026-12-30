@@ -23,6 +23,7 @@ import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 
 @Component
 export struct ImageGenPages{
+  @Provide('pangSettingsRows49') private useSettingsRows:boolean=true;
   controller?:FoundationController;
   name:string='';
   @State private data:StudioState=emptyStudio();
@@ -542,7 +543,7 @@ export struct ImageGenPages{
         .responseRegion([{x:0,y:0,width:'100%',height:'100%'},{x:0,y:-2,width:'100%',height:48}])
         .backgroundColor($r('app.color.pang_control_fill')).enabled(!!this.controller?.ports.images&&!this.data.busy)
         .onClick(()=>this.openGenerationSettings())
-    }.width('100%').padding({left:24,right:24,top:27,bottom:32})
+    }.width('100%').padding({left:24,right:24,top:32,bottom:32})
   }
   @Builder private galleryViewer(){
     if(this.visible[this.page]){
@@ -607,7 +608,7 @@ export struct ImageGenPages{
   build(){
     Stack({alignContent:Alignment.Bottom}){
       MiuixScaffoldPage({title:this.name==='ImageGenGallery'?$r('app.string.image_gen_gallery_title'):$r('app.string.image_gen_settings_title'),
-        chevronBack:true,settingsInsets:this.name==='ImageGenGallery',capLargeHeading:true,tightTitle:true,tightTitleBottom:6,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();}})
+        chevronBack:true,capLargeHeading:true,tightTitle:true,tightTitleBottom:6,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();}})
       if(this.data.loaded&&this.name!=='ImageGenGallery'&&!this.noticeInView&&(this.error||this.data.error||this.hint)){
         Column(){this.notice()}.width('100%').padding({bottom:P.Lg}).hitTestBehavior(HitTestMode.None)
       }
