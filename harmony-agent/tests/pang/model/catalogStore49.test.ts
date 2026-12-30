@@ -78,3 +78,27 @@ test('Expired, duplicate, failed and retried imports cannot accidentally add two
   assert.equal(await store.importProvider(),'created');assert.equal(store.state.importIssue,undefined);
   assert.equal(saves,2);
 });
+test('Leaving a catalog and opening it again starts with no query or active provider',async()=>{
+  const store=new CommunityCatalogStore(new CommunityCatalogRepository(port()),async()=>'ok',()=>{});
+  await store.openCatalog();
+  store.search('Sample');store.choose('demo');store.searchModels('One');store.toggle('id');
+  assert.equal(store.state.query,'Sample');
+  await store.openCatalog();
+  assert.equal(store.state.query,'');assert.equal(store.state.modelQuery,'');
+  assert.equal(store.state.selection,null);assert.deepEqual(store.state.selectedIds,[]);
+  assert.equal(store.providers()[0].id,'demo');
+});
+test('Completion of an old import must not redirect a new visit to the same provider',async()=>{
+  let finish:(id:string)=>void=()=>{};let saves=0;
+  const store=new CommunityCatalogStore(new CommunityCatalogRepository(port()),async()=>{
+    saves++;
+    return new Promise<string>(resolve=>{finish=resolve;});
+  },()=>{});
+  await store.ensureLoaded();store.choose('demo');store.toggle('id');
+  const pending=store.importProvider();
+  store.choose('demo');store.searchModels('again');
+  finish('saved');
+  assert.equal(await pending,null);assert.equal(saves,1);
+  assert.equal(store.state.modelQuery,'again');assert.deepEqual(store.state.selectedIds,[]);
+  assert.equal(store.state.importing,false);assert.equal(store.state.importError,'');
+});

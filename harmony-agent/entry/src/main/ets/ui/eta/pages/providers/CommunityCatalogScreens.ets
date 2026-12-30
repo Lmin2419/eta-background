@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/CommunityCatalogScreens.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaListSkeleton } from '../../components/EtaSkeleton';
+import { EtaSearchField } from '../../components/EtaSearchField';
 import { TypedText } from '../../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
 import { intl,i18n } from '@kit.LocalizationKit';
@@ -114,7 +115,11 @@ export struct CommunityCatalogScreen {
     }.fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
   }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12})}
   @Builder private body(){List(){
-    ListItem(){TextInput({text:this.typedQuery.show(this.state.catalog.query),placeholder:$r('app.string.ui_search_provider_74e049')}).id('catalog-provider-query').fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8}).onChange((v:string)=>this.controller?.community?.search(this.typedQuery.typed(v)))}
+    ListItem(){
+      EtaSearchField({value:this.typedQuery.show(this.state.catalog.query),label:$r('app.string.ui_search_provider_74e049'),
+        controlId:'catalog-provider-query',onValueChange:(v:string)=>this.controller?.community?.search(this.typedQuery.typed(v))})
+        .padding({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8})
+    }
     ListItem(){ProviderSection({title:$r('app.string.eta_catalog_status'),content:() => { this.status(); }})}
     ListItem(){EtaPreferenceGroupTitle({title:$r('app.string.catalog_i18n_importable_providers',this.visibleCount)})}
     if(!this.state.catalog.info&&this.state.catalog.loading){
@@ -212,7 +217,11 @@ export struct CommunityCatalogProviderScreen {
           .id('catalog-import-error').fontSize(F.Body2).fontColor($r('app.color.miuix_error'))
       }
     }.padding({left:S.Dp20,right:S.Dp20,top:S.Dp4,bottom:S.Dp4}).width('100%').alignItems(HorizontalAlign.Start)}
-    ListItem(){TextInput({text:this.typedModelQuery.show(this.state.catalog.modelQuery),placeholder:$r('app.string.eta_catalog_search_models')}).id('catalog-model-query').fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8}).onChange((v:string)=>this.controller?.community?.searchModels(this.typedModelQuery.typed(v)))}
+    ListItem(){
+      EtaSearchField({value:this.typedModelQuery.show(this.state.catalog.modelQuery),label:$r('app.string.eta_catalog_search_models'),
+        controlId:'catalog-model-query',onValueChange:(v:string)=>this.controller?.community?.searchModels(this.typedModelQuery.typed(v))})
+        .padding({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8})
+    }
     if(catalogProtocols(this.selectedProvider()).length>1){
       ListItem(){
         Scroll(){
