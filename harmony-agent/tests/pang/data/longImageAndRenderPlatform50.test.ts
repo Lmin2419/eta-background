@@ -29,7 +29,7 @@ interface Device {
 function setup(){
   const calls:string[]=[],files=new Map<string,number>();
   const options={uri:'source',target:'new',png:png as ArrayBuffer,short:4,deny:false,empty:false,
-    failCopy:false,failRollback:false,throwShare:false,dir:false};
+    failCopy:false,failRollback:false,throwShare:false,dir:false,releaseMode:"normal"};
   async function close(path:string){calls.push('close '+path);}
   const fs={
     OpenMode:{READ_ONLY:0,WRITE_ONLY:1,TRUNC:2,CREATE:4},
@@ -65,7 +65,13 @@ function setup(){
         if(options.deny)throw Error('access denied');
         return options.empty?[]:[options.target];
       },
-      release:async()=>{calls.push('release album');}
+      release:()=>{
+        calls.push('release album');
+        if(options.releaseMode==='sync')throw Error('already disconnected');
+        if(options.releaseMode==='rejected')return Promise.reject(Error('cleanup failed'));
+        if(options.releaseMode==='empty')return undefined;
+        return Promise.resolve();
+      }
     })
   };
   const kit=adapter<Device>('ShareDevice',{
@@ -87,7 +93,7 @@ function setup(){
   const context={cacheDir:'cache'};
   const save=()=>saveArticle(1,()=>pixel,kit.articleAlbum(context),()=>true,()=>false);
   const share=()=>outputLongImage(pixel,true,()=>true,kit.imageOutputPort(context));
-  return {options,calls,files,save,share};
+  return {options,calls,files,save,share,single:kit.imageOutputPort(context)};
 }
 
 test('Opening a long image creates no album entries. First save makes a private directory and finishes short writes',async()=>{
@@ -180,5 +186,28 @@ test('Missing frame timestamps, backward clocks, unavailable displays and reject
     x.draw();x.draw();x.timer.stop();assert.deepEqual(x.hz,[],problem);
     assert.ok(x.seen.some(line=>line.startsWith('render ')),problem);
     assert.equal(x.seen.filter(line=>line==='off').length,problem==='subscribe'?0:1);
+  }
+});
+
+test('Gallery retains the exact system receipt even if the helper is already closed',async()=>{
+  for(const mode of ['sync','rejected','empty']){
+    const x=setup();x.options.releaseMode=mode;
+    assert.deepEqual(await x.save(),{state:'saved',pages:1,cleanupComplete:true},mode);
+    assert.equal(x.files.get('new'),png.byteLength);
+    assert.equal(x.calls.filter(v=>v==='release album').length,1);
+    const partial=setup();partial.options.releaseMode=mode;partial.options.failCopy=true;
+    assert.deepEqual(await partial.save(),{state:'failed',pages:0,cleanupComplete:true},mode);
+    assert.deepEqual(partial.calls.filter(v=>v.startsWith('rollback')),['rollback new']);
+  }
+});
+test('Helper disposal cannot replace approval, cancellation or the original error on one image',async()=>{
+  for(const mode of ['sync','rejected','empty']){
+    const x=setup();x.options.releaseMode=mode;
+    assert.equal(await x.single.choose('source'),'new');
+    x.options.empty=true;
+    assert.equal(await x.single.choose('source'),'');
+    x.options.deny=true;
+    await assert.rejects(x.single.choose('source'),/access denied/);
+    assert.equal(x.calls.filter(v=>v==='release album').length,3);
   }
 });

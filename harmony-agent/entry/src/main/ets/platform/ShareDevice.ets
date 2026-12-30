@@ -54,6 +54,13 @@ function prune(root:string):void{
   }catch(_){}
 }
 
+// Once the system has created album entries the caller needs their exact
+// URIs, even when closing the picker fails. Otherwise a failed copy cannot
+// be rolled back. Preserve a rejection from the dialog for the same reason.
+async function closePhotoPicker(library:photoAccessHelper.PhotoAccessHelper):Promise<void>{
+  try{await library.release();}catch(_){/* Disconnected helpers have nothing left to close. */}
+}
+
 export function imageOutputPort(context:common.UIAbilityContext):ImageOutputPort{
   const root=context.cacheDir+'/long-images';
   const path=root+'/'+String(Date.now())+'-'+util.generateRandomUUID()+'.png';
@@ -77,7 +84,7 @@ export function imageOutputPort(context:common.UIAbilityContext):ImageOutputPort
         const targets=await library.showAssetsCreationDialog([uri],[{title:'PANG-'+String(Date.now()),
           fileNameExtension:'png',photoType:photoAccessHelper.PhotoType.IMAGE}]);
         return targets.length===1?targets[0]:'';
-      }finally{await library.release();}
+      }finally{await closePhotoPicker(library);}
     },
     write:(target:string,bytes:ArrayBuffer):Promise<void>=>writePng(target,bytes,false),
     release:(_uri:string,shared:boolean):void=>{
@@ -105,7 +112,7 @@ export function articleAlbum(context:common.UIAbilityContext):AlbumPort{
           return {title:'PANG-'+stamp+'-'+String(offset+index+1),fileNameExtension:'png',photoType:photoAccessHelper.PhotoType.IMAGE};
         });
         return await library.showAssetsCreationDialog(uris,entries);
-      }finally{await library.release().catch(()=>{});}
+      }finally{await closePhotoPicker(library);}
     },
     copy:async(source:string,target:string):Promise<void>=>{
       const from=await fs.open(source,fs.OpenMode.READ_ONLY);
