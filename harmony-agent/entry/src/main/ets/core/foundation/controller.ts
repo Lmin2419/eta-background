@@ -913,7 +913,9 @@ export class FoundationController {
     if(name.startsWith('ScheduledTask')){
       const plan=this.ports.scheduled?.snapshot();
       const template=name==='ScheduledTaskEditor'&&(schedulePreset(argument)||argument.startsWith('turn:')&&!!this.taskPrompt(argument.slice(5)));
-      if(!plan?.loaded||argument&&!template&&!plan.tasks.some(t=>t.id===argument))return false;
+      // Recovery must be reachable, but no task may be edited from an unreadable store.
+      const recovery=name==='ScheduledTasks'&&!argument&&!!plan?.readFailures;
+      if(!plan||(!plan.loaded&&!recovery)||argument&&!template&&!plan.tasks.some(t=>t.id===argument))return false;
     }
     if((name==='McpServers'||name==='McpServerDetail')&&!this.mcp)return false;
     if(name==='McpServerDetail'&&!this.mcp?.snapshot().servers.some(s=>s.id===argument))return false;

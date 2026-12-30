@@ -162,7 +162,7 @@ export struct ScheduledPages{
   }
   private next(task:ScheduledTask):ResourceStr{
     if(this.data.active===task.id)return $r('app.string.pang_task_running_here');
-    if(task.failures>=5)return $r('app.string.port_task_failed_paused');
+    if(task.autoPaused)return $r('app.string.port_task_failed_paused');
     if(!task.enabled)return $r('app.string.port_task_paused');
     if(task.schedule.kind==='wifi')return this.waitingForWifi(task.schedule.cooldown??30);
     if(!task.next)return $r('app.string.port_task_ended');
@@ -308,7 +308,7 @@ export struct ScheduledPages{
     this.note($r('app.string.port_task_help'))
   }
   @Builder private taskMeta(task:ScheduledTask){
-    if(this.data.active===task.id||task.failures>=5){
+    if(this.data.active===task.id||task.autoPaused){
       Text(this.next(task)).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary'))
     }else if(task.history.length&&task.history[0].status!=='completed'){
       Text(){
@@ -615,7 +615,7 @@ export struct ScheduledPages{
         $r('app.string.scheduled_chain_detail',this.data.tasks.find((item:ScheduledTask)=>item.id===t.then)?.name||''),
         $r('app.string.scheduled_chain_hint',5))
     }
-    if(t.failures>=5){
+    if(t.autoPaused){
       EtaPreferenceDivider()
       this.information($r('app.media.ic_rounded_schedule'),$r('app.string.scheduled_auto_paused_title'),
         $r('app.string.port_task_failed_paused'))

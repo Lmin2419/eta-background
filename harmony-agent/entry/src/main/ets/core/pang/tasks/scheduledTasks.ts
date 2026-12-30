@@ -11,6 +11,7 @@ export { textTaskRunner } from './taskRun';
 
 // ScheduledTaskRepository.finishRun trims each task's run log independently.
 const RUN_HISTORY=100;
+const MAX_CONSECUTIVE_FAILURES=5;
 export interface TaskDraft {
   id:string;name:string;prompt:string;schedule:Schedule;enabled:boolean;
   profileId:string;model:string;then:string;remind:boolean;timeout:number;
@@ -30,7 +31,7 @@ function taskSummary(output:string):string{
 }
 export interface ScheduledTask extends TaskDraft{
   memo?:string;dedicatedId?:string;lastWifiAt?:number;
-  next:number|null;alarm?:number;failures:number;history:TaskRecord[];
+  next:number|null;alarm?:number;failures:number;autoPaused?:boolean;history:TaskRecord[];
 }
 export interface AlarmPort{
   publish(when:number,title:string,userAction:boolean):Promise<number>;
@@ -54,7 +55,7 @@ function validateTask(task:ScheduledTask):void{
   const plan=task.schedule;
   if(!plan||typeof plan.quiet!=='boolean'||typeof plan.catchUp!=='boolean'||!Array.isArray(plan.days)||
     !Number.isFinite(plan.once)||typeof plan.cron!=='string'||plan.kind==='wifi'&&task.next!==null||
-    [plan.charging,task.webTools,task.mcpTools,task.progress,task.followDefault].some(value=>value!==undefined&&typeof value!=='boolean')||
+    [plan.charging,task.webTools,task.mcpTools,task.progress,task.followDefault,task.autoPaused].some(value=>value!==undefined&&typeof value!=='boolean')||
     [task.dedicatedId,task.memo,plan.ssid].some(value=>value!==undefined&&typeof value!=='string')||
     task.lastWifiAt!==undefined&&!Number.isSafeInteger(task.lastWifiAt)||
     task.delivery!==undefined&&!['always','on_change','silent'].includes(task.delivery)||
@@ -146,6 +147,9 @@ export class ScheduledTasks {
         const now=this.now();
         let changed=false;
         for(const task of tasks){
+          // Older documents inferred the message from a counter. Preserve it for
+          // those paused plans, but track the reason independently from now on.
+          if(task.autoPaused===undefined)task.autoPaused=!task.enabled&&task.failures>=MAX_CONSECUTIVE_FAILURES;
           // Apply the same calendar and trigger checks as the editor, but never
           // replace a saved deadline that is eligible for catch-up.
           const next=nextRun(task.schedule,now);
@@ -247,7 +251,7 @@ export class ScheduledTasks {
       else{delete draft.schedule.ssid;delete draft.schedule.cooldown;}
       const item:ScheduledTask={...draft,memo:old?.memo,dedicatedId:old?.dedicatedId,
         lastWifiAt:old?.schedule.ssid===draft.schedule.ssid?old?.lastWifiAt:undefined,id:old?.id||this.uuid(),next:draft.enabled?next:null,history:old?.history||[],
-        failures:draft.enabled?0:old?.failures??0,alarm:undefined};
+        failures:draft.enabled?0:old?.failures??0,autoPaused:!draft.enabled&&old?.autoPaused===true,alarm:undefined};
       const tasks=old?rows.map(t=>t.id===old.id?item:t):[...rows,item];
       checkChain(tasks);
       this.state.error='';
@@ -378,10 +382,10 @@ export class ScheduledTasks {
         if(status==='completed'&&report.memo!==undefined)t.memo=report.memo;
         t.history[0]={...t.history[0],status,summary,duration:Math.max(0,this.now()-t.history[0].at),conversationId,model:report.model||t.model,outcome:report.outcome,...(status==='completed'&&output!==summary?{output}:{})};
         // A manual stop is neither a successful retry nor a model failure.
-        if(status==='completed')t.failures=0;
+        if(status==='completed'){t.failures=0;t.autoPaused=false;}
         if(status==='failed')t.failures++;
-        const pause=status==='failed'&&t.enabled&&t.failures>=5;
-        if(pause){t.enabled=false;t.next=null;t.alarm=undefined;}
+        const pause=status==='failed'&&t.enabled&&t.failures>=MAX_CONSECUTIVE_FAILURES;
+        if(pause){t.autoPaused=true;t.enabled=false;t.next=null;t.alarm=undefined;}
         await this.write(tasks);
         if(pause)await this.cancelAlarm(task.alarm);
       });
