@@ -227,16 +227,26 @@ export function validImageDownload(url:string):boolean{
   const origin=/^https:\/\/([^/?]+)(?:[/?]|$)/.exec(url)?.[1];
   return !!origin&&/^[a-z0-9.-]+\.[a-z]{2,}(?::443)?$/i.test(origin)&&!!safeChatBaseUrl('https://'+origin);
 }
-function settings(raw:ImageConfig):ImageConfig{
-  const baseUrl=safeChatBaseUrl(imageRoot(raw)),model=raw.model.trim();
+// ImageGenSettingsRepository resolves blank overrides at request time. Keep
+// them blank on disk so a region change still selects the correct endpoint.
+function settings(raw:ImageConfig,forStorage=false):ImageConfig{
+  const preset=IMAGE_PRESETS.find(p=>p.backend===raw.backend);
+  if(!preset)throw Error(STUDIO_FAILURES.config);
+  const scoped=raw.backend==='gemini'||raw.backend==='qwen';
+  const root=raw.baseUrl.trim()||scoped?imageRoot(raw):preset.baseUrl;
+  const baseUrl=safeChatBaseUrl(root),model=raw.model.trim()||preset.model;
   if(!baseUrl||/\/(?:generations|edits|interactions)$/.test(baseUrl))throw Error(STUDIO_FAILURES.base);
   if(!model||/[\u0000-\u001f]/.test(model))throw Error(STUDIO_FAILURES.model);
-  if(!IMAGE_PRESETS.some(p=>p.backend===raw.backend)||!RATIOS.includes(raw.ratio)||!RESOLUTIONS.includes(raw.resolution))throw Error(STUDIO_FAILURES.config);
-  const config:ImageConfig={backend:raw.backend,baseUrl:raw.baseUrl.trim()?baseUrl:'',model,enabled:raw.enabled===true,
-    ratio:raw.ratio,resolution:effectiveSize(raw),linkedProviderId:raw.linkedProviderId?.trim()??STANDALONE,
+  if(!RATIOS.includes(raw.ratio)||!RESOLUTIONS.includes(raw.resolution))throw Error(STUDIO_FAILURES.config);
+  const config:ImageConfig={backend:raw.backend,baseUrl,model,enabled:raw.enabled===true,
+    ratio:raw.ratio,resolution:effectiveSize({...raw,model}),linkedProviderId:raw.linkedProviderId?.trim()??STANDALONE,
     geminiVertex:raw.backend==='gemini'&&!!raw.geminiVertex,vertexProject:raw.vertexProject?.trim()||'',
     vertexLocation:raw.vertexLocation?.trim()||'global',singapore:!!raw.singapore,watermark:!!raw.watermark,promptExtend:raw.promptExtend!==false};
   if(config.geminiVertex)try{vertexImageUrl(config);}catch(_){throw Error(STUDIO_FAILURES.base);}
+  if(forStorage){
+    if(!raw.baseUrl.trim())config.baseUrl='';
+    if(!raw.model.trim())config.model='';
+  }
   return config;
 }
 export class ImageStudio{
@@ -301,7 +311,7 @@ export class ImageStudio{
         const doc=JSON.parse(text);
         if(!Array.isArray(doc.slots)||!Array.isArray(doc.gallery)||(doc.older!==undefined&&!Array.isArray(doc.older)))throw Error();
         for(const slot of doc.slots){
-          const config=settings(slot.config);
+          const config=settings(slot.config,true);
           if(typeof slot.ref!=='string'||slot.ref&&!/^image-key-[A-Za-z0-9_-]+$/.test(slot.ref))throw Error();
           if(slot.parts!==undefined&&(!slot.ref||!Number.isSafeInteger(slot.parts)||slot.parts<2))throw Error();
           this.slots.set(config.backend,{config,ref:slot.ref,parts:slot.parts});
@@ -356,7 +366,7 @@ export class ImageStudio{
   private resolve(draft:ImageDraft):Route{
     const config=settings(draft);
     const prior=this.slots.get(config.backend);
-    const local=prior?.ref&&!draft.clearKey&&imageRoot(prior.config)===imageRoot(config)&&
+    const local=prior?.ref&&!draft.clearKey&&imageRoot(settings(prior.config))===imageRoot(config)&&
       prior.config.geminiVertex===config.geminiVertex&&prior.config.vertexProject===config.vertexProject&&
       prior.config.vertexLocation===config.vertexLocation?prior:undefined;
     const chosen=this.linked({...draft,hasKey:!!local});
@@ -394,7 +404,7 @@ export class ImageStudio{
       if(/[\u0000-\u001f]/.test(draft.key))throw Error(STUDIO_FAILURES.key);
       const route=this.resolve(draft);
       if(active===draft.backend&&draft.enabled&&!draft.key&&!route.local&&!route.profile)throw Error(STUDIO_FAILURES.missing);
-      return {draft,config:settings(draft),route};
+      return {draft,config:settings(draft,true),route};
     });
     if(!requested.some(v=>v.config.backend===active)||new Set(requested.map(v=>v.config.backend)).size!==requested.length)
       throw Error(STUDIO_FAILURES.config);
@@ -444,6 +454,10 @@ export class ImageStudio{
   }
   async generate(args:Record<string,unknown>,owner='',turn='',userImage?:()=>Promise<string>,control=new RunControl()):Promise<ImageEntry[]>{
     return this.run(this.state.settings,args,owner,turn,userImage,control);
+  }
+  testTarget(draft:ImageDraft):{model:string;service:string}{
+    const {config}=this.resolve(draft);
+    return {model:config.model,service:imageRoot(config)};
   }
   async test(draft:ImageDraft,label:string,control=new RunControl()):Promise<ImageEntry>{
     return (await this.run({...draft},{prompt:CAT_PROMPT,aspect_ratio:'1:1',count:1},'','',undefined,control,label))[0];
@@ -520,15 +534,15 @@ export class ImageStudio{
     const definition=tool('generate_image','用用户已配置的生图服务生成图片并存入本机图库。需用户确认。',{
       prompt:field('string','描述主体、构图、风格和文字'),
       aspect_ratio:{type:'string',enum:RATIOS},resolution:{type:'string',enum:RESOLUTIONS},
-      count:{type:'integer',minimum:1,maximum:4},reference_images:{type:'array',maxItems:referenceLimit(c),
+      count:{type:'integer',minimum:1,maximum:4},reference_images:{type:'array',maxItems:referenceLimit(origin.config),
         description:'当前对话的 latest_user_image、latest_generated_image 或已生成图片 ID',items:{type:'string'}}
     },['prompt']);
     return {definitions:this.state.loaded&&c.enabled&&available?[definition]:[],device:{
       invalidate(){},execute:async(name,args,control)=>{
         const id=turn();control.check();
         if(name!=='generate_image'||!id||!visible()||revision!==this.revision||!c.enabled||!available||this.resolve(c).profile!==provider)return {ok:false,code:'DENIED'};
-        const r=input(c,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id));
-        if(!await approve('生成图片并保存到图库，服务方可能计费',{service:imageRoot(origin.config),model:c.model,...r})||
+        const r=input(origin.config,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id));
+        if(!await approve('生成图片并保存到图库，服务方可能计费',{service:imageRoot(origin.config),model:origin.config.model,...r})||
           revision!==this.revision||!visible()||turn()!==id||this.resolve(c).profile!==provider)return {ok:false,code:'DENIED'};
         control.check();
         const made=await this.generate(args,owner,id,userImage,control);
