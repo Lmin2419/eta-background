@@ -15,7 +15,7 @@ const source=transpileModule(readFileSync('entry/src/main/ets/platform/Scheduled
  {compilerOptions:{module:ModuleKind.CommonJS,target:ScriptTarget.ES2022}}).outputText;
 const at=new Date(2026,9,2,9).getTime();
 function draft(){return {...newTask(at),profileId:'p',model:'chosen',name:'Report',prompt:'Observe'};}
-function fixture(){
+function fixture(wifiManager:object={}){
  const state={enabled:false,grant:false,denied:false,requests:0,settings:0,raw:'',logs:[] as string[]};
  const manager={
   isNotificationEnabledSync:()=>state.enabled,isNotificationEnabled:async()=>state.enabled,
@@ -28,7 +28,7 @@ function fixture(){
  const modules:Record<string,object>={
   '@kit.ArkData':{},'@kit.AbilityKit':{},'@kit.NotificationKit':{notificationManager:manager},
   './SettingsPermissions':{openTaskNotificationSettings:async()=>{state.settings++;}},
-  './PrivateNotification':{},'@ohos.batteryInfo':{},'@ohos.wifiManager':{},
+  './PrivateNotification':{},'@ohos.batteryInfo':{},'@ohos.wifiManager':{default:wifiManager},
   '../core/pang/tasks/wifiSchedule':wifi,'../core/pang/tasks/taskNotificationAccess':notifications
  };
  const target={} as {ScheduledEnvironment:new(ctx:object,chats:object,logs:object)=>ScheduleHost};
@@ -86,4 +86,82 @@ test('a later settings grant clears the refusal without touching the saved notif
  state.enabled=true;svc.refreshHealth();
  assert.equal(svc.snapshot().error,'');assert.equal(svc.snapshot().notificationsOff,false);
  assert.equal(svc.snapshot().tasks[0].progress,true);assert.equal(state.requests,1);
+});
+
+test('the Wi-Fi adapter stays idle on startup, reads only on demand and never persists a queried name', async()=>{
+ for(const [answer,error] of [[{},'disabled'],[undefined,'disabled'],[{ssid:'<unknown ssid>'},'disabled'],
+                              [{code:201},'denied'],[{code:801},'unsupported'],[{code:2501000},'failed'],
+                              [{ssid:'"Sample network"'},'']] as const){
+  const calls:string[]=[];
+  const {state,open}=fixture({
+   isWifiActive:()=>{calls.push('enabled');return true;},
+   getLinkedInfo:async()=>{calls.push('read');if(answer&&'code' in answer)throw answer;return answer;},
+   on:()=>calls.push('subscribe')
+  });
+  const svc=await open();svc.foreground(true);
+  try{
+   await svc.save(draft());
+   assert.deepEqual(calls,[]);
+   if(error){
+    await assert.rejects(svc.currentWifi(),(cause:Error)=>cause.message===wifi.wifiNotice(error));
+    assert.ok(state.logs.includes('scheduled.wifi.read.'+error));
+   }else assert.equal(await svc.currentWifi(),'Sample network');
+   assert.deepEqual(calls,['enabled','read']);
+   assert.ok(!state.raw.includes('Sample network')&&!state.logs.join().includes('Sample network'));
+  }finally{svc.foreground(false);}
+ }
+});
+
+test('a rejected subscription cannot read a name through a leftover system callback',async()=>{
+ const callbacks:Array<(status:number)=>void>=[];
+ let reads=0,closed=0;
+ const {state,open}=fixture({
+  isWifiActive:()=>true,
+  getLinkedInfo:async()=>{reads++;return {ssid:'Unexpected network'};},
+  on:(event:string,callback:(status:number)=>void)=>{
+   assert.equal(event,'wifiConnectionChange');callbacks.push(callback);
+   throw {code:201};
+  },
+  off:(event:string,callback:(status:number)=>void)=>{
+   assert.equal(event,'wifiConnectionChange');assert.equal(callback,callbacks[closed]);closed++;
+   throw {code:801};
+  }
+ });
+ const svc=await open();svc.foreground(true);
+ try{
+  await svc.save({...draft(),schedule:{...draft().schedule,kind:'wifi',ssid:'Example',cooldown:15}});
+  assert.ok(callbacks.length>0);
+  assert.equal(scheduleNotice(svc.snapshot().error),'wifi_denied');
+  for(const callback of callbacks)callback(1);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(reads,0);assert.equal(closed,callbacks.length);
+  assert.ok(state.logs.includes('scheduled.wifi.listen.denied'));
+  assert.ok(state.logs.includes('scheduled.wifi.unsubscribe'));
+  assert.ok(!state.raw.includes('Unexpected network'));
+ }finally{svc.foreground(false);}
+});
+
+test('Wi-Fi disconnection, background and a late event after detach discard a pending network read',async()=>{
+ let listener!:(status:number)=>void,finish!:(value:{ssid:string})=>void;
+ let reads=0,closed=0;
+ const {state,open}=fixture({
+  isWifiActive:()=>true,
+  getLinkedInfo:()=>{reads++;return new Promise(resolve=>{finish=resolve;});},
+  on:(_event:string,callback:(status:number)=>void)=>{listener=callback;},
+  off:(_event:string,callback:(status:number)=>void)=>{assert.equal(callback,listener);closed++;}
+ });
+ const svc=await open();svc.foreground(true);
+ try{
+  await svc.save({...draft(),schedule:{...draft().schedule,kind:'wifi',ssid:'Example',cooldown:15}});
+  assert.equal(reads,0);
+  listener(0);assert.equal(reads,0);
+  listener(1);listener(0);finish({ssid:'Example'});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(svc.snapshot().tasks[0].history.length,0);
+  listener(1);svc.foreground(false);finish({ssid:'Example'});
+  listener(1);await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(reads,2);assert.equal(closed,1);
+  assert.equal(svc.snapshot().tasks[0].history.length,0);
+  assert.ok(!state.logs.join().includes('Example'));
+ }finally{svc.foreground(false);}
 });

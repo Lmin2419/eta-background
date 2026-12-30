@@ -46,18 +46,23 @@ export class ScheduledEnvironment implements ScheduleHost{
     return (await wifiManager.getLinkedInfo())?.ssid||'';
   }
   listen(connected:(ssid:string)=>void,failed:(reason?:WifiUnavailable)=>void):()=>void{
-    let generation=0,active=true;
+    let generation=0,active=false;
     const listener=(status:number):void=>{
       const at=++generation;
       if(!active||status!==1)return;
       this.wifi().then((ssid:string)=>{if(active&&at===generation)connected(readableNetwork(ssid));})
         .catch((cause:Error)=>{if(active&&at===generation)failed(wifiFailure(cause));});
     };
-    wifiManager.on('wifiConnectionChange',listener);
-    return ()=>{
+    const close=():void=>{
       active=false;
       try{wifiManager.off('wifiConnectionChange',listener);}catch(_){this.log('scheduled.wifi.unsubscribe');}
     };
+    // No network read until subscription has succeeded. The system can
+    // retain a callback even if registration or its cleanup reports an error.
+    try{wifiManager.on('wifiConnectionChange',listener);}
+    catch(cause){close();throw cause as Error;}
+    active=true;
+    return close;
   }
   async permission(userAction:boolean=false):Promise<boolean>{
     return notificationAccess(userAction,()=>notificationManager.isNotificationEnabled(),
