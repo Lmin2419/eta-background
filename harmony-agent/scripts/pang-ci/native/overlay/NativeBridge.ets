@@ -108,7 +108,8 @@ export class NativeBridge {
       } finally { fileIo.closeSync(file); }
     };
     save(readme, new util.TextEncoder().encodeInto('Synthetic old attachment.'));
-    save(preview, new util.Base64Helper().decodeSync('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+    const pixel = new util.Base64Helper().decodeSync('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+    save(preview, pixel);
     // 另一个文件存在，但正文不是合法的 UTF-8。
     save(broken, new Uint8Array([0xc3, 0x28]));
     // 故意只保留第二个文件的引用。单个附件已丢失时，正文和别的附件仍须可读。
@@ -143,6 +144,19 @@ export class NativeBridge {
     const tableTurn = `{"id":"table-1","request":"表格已上传","reply":"已收到","status":"completed","mode":"chat","modelLabel":"示例模型","startedAt":${tableTime},"endedAt":${tableTime + 500},"steps":[],"notice":"","reasoning":"","revisionOf":"","contextNote":"","attachments":${refs}}`;
     const tableChat = `{"id":"old-table","title":"旧版表格文档","createdAt":${tableTime},"updatedAt":${tableTime},"profileId":"","mode":"chat","turns":[${tableTurn}]}`;
     await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)', ['old-table', tableChat]);
+    // Only write pre-upgrade input. The second photo was deleted, while the
+    // third still exists but has only the PNG signature. Do not fabricate
+    // preview state, a retry result, an error code or a gallery position.
+    const photoDir = NativeBridge.filesDir + '/chat-attachments/old-photos';
+    fileIo.mkdirSync(photoDir, true);
+    const first = alias + '1.png', gone = alias + '2.png', cut = alias + '3.png';
+    save(first, pixel, photoDir);
+    save(cut, pixel.slice(0, 8), photoDir);
+    const photoTime = at - 4000;
+    const photos = JSON.stringify([first + '~first.png', gone + '~gone.png', cut + '~cut.png']);
+    const photoTurn = `{"id":"photos-1","request":"三张照片","reply":"已收到","status":"completed","mode":"chat","modelLabel":"示例模型","startedAt":${photoTime},"endedAt":${photoTime + 500},"steps":[],"notice":"","reasoning":"","revisionOf":"","contextNote":"","attachments":${photos}}`;
+    const photoChat = `{"id":"old-photos","title":"旧版三张照片","createdAt":${photoTime},"updatedAt":${photoTime},"profileId":"","mode":"chat","turns":[${photoTurn}]}`;
+    await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)', ['old-photos', photoChat]);
     await db.executeSql('INSERT INTO documents(id,payload) VALUES(?,?)', ['conversation_meta', '{"version":1,"selectedId":"old-media"}']);
   }
   static content(): string { return NativeBridge.page; }
