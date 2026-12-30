@@ -58,6 +58,7 @@ export struct ImageGenPages{
     const studio=this.controller?.ports.images;
     if(!studio)return;
     const snapshot=studio.snapshot();
+    if(!this.data.loaded&&snapshot.loaded)this.draft=studio.pageDraft(snapshot.settings.backend);
     this.data=snapshot;
     if(this.name!=='ImageGenGallery')return;
     const active=this.viewing?this.visible[this.page]?.id:'';
@@ -592,6 +593,10 @@ export struct ImageGenPages{
     if(!this.data.loaded){
       Text(this.data.error?this.failure(this.data.error):$r('app.string.imagegen_loading')).fontSize(T.Subhead)
         .fontColor($r('app.color.pang_text_secondary')).padding(P.Xxl).width('100%')
+      if(this.data.error){
+        EtaTextButton({controlId:'image-studio-retry',text:$r('app.string.action_retry'),
+          onAction:()=>{void this.controller?.ports.images?.load();}})
+      }
     }else if(this.name==='ImageGenGallery'){
       if(this.error||this.hint||this.data.error){this.notice()}
       this.gallery()

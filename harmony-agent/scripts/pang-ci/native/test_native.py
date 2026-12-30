@@ -133,6 +133,10 @@ class Native(unittest.TestCase):
             pages = json.loads((app / 'entry/src/main/resources/base/profile/main_pages.json').read_text())['src']
             self.assertEqual(pages[0], 'pages/Index'); self.assertIn('pages/FoundationPreview', pages)
             self.assertTrue((app / 'entry/src/main/ets/platform/SampleImages.ts').is_file())
+            selected_storage = (app / 'entry/src/main/ets/platform/RuntimeStorage.ets').read_text()
+            self.assertIn("this.key==='pang_image_studio'&&NativeBridge.trialImages&&!this.galleryReadAttempted", selected_storage)
+            self.assertEqual(selected_storage.count('this.galleryReadAttempted=true;'),1)
+            self.assertIn('return this.db.read(this.key);',selected_storage)
             studio = (app / 'entry/src/main/ets/platform/pang/media/ImageStudioPort.ets').read_text()
             self.assertIn('trial.reply(wire.url, wire.headers, wire.body)', studio)
             self.assertIn('await req.request(wire.url,options)', studio)
