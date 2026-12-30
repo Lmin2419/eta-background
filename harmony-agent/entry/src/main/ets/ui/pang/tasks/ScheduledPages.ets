@@ -498,7 +498,7 @@ export struct ScheduledPages{
   }
   private async clearMemo():Promise<void>{
     if(this.busy||!this.controller?.ports.scheduled)return;
-    this.busy=true;
+    this.busy=true;this.error='';
     try{
       await this.controller.ports.scheduled.clearMemo(this.argument);
       this.toast($r('app.string.scheduled_toast_memo_cleared'));
