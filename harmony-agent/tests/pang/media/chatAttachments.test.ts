@@ -110,3 +110,20 @@ test('file labels never act as paths, eight images allowed, ninth rejected',()=>
   assert.throws(()=>checkAttachmentKeys([keys[0],keys[0]]));
   assert.deepEqual(documentSlice('aa🤗bb',0,3),{text:'aa',next:2});
 });
+
+test('DocumentPreview displays 16,000 characters, preserves the next page and reloads a private draft',async()=>{
+  const f=await fixture('responses');
+  const c=await f.open();
+  assert.ok(await c.pickAttachment('file'));
+  await c.flush();
+  const key=c.snapshot().chat.attachments![0];
+  const first=await c.previewAttachment(key);
+  assert.equal(first.text.length,16000);
+  assert.equal(first.next,16000);
+  const reopened=await f.open();
+  assert.deepEqual(await reopened.previewAttachment(key),first);
+  const last=await reopened.previewAttachment(key,first.next);
+  assert.equal(last.next,undefined);
+  assert.equal(first.text+last.text,document);
+  await assert.rejects(reopened.previewAttachment(key,document.length+1),/文档位置无效/);
+});
