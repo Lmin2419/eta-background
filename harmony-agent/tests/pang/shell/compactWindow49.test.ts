@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chatInputLines49,compactDensity49 } from '../../../entry/src/main/ets/core/pang/shell/compactWindow49';
+import { chatInputLines49,compactDensity49,homeTouchHeight } from '../../../entry/src/main/ets/core/pang/shell/compactWindow49';
 
 test('normal phones and not-yet-sized windows keep the configured density',()=>{
   for(const width of [411*3.25,320*3.25,0,NaN])assert.equal(compactDensity49(3.25,width),3.25);
@@ -22,4 +22,17 @@ test('input can show eight lines or three to five on a short screen, without res
   assert.equal(chatInputLines49(560,true),8);
   assert.equal(chatInputLines49(480,false),5);
   assert.equal(chatInputLines49(480,true),3);
+});
+
+test('PangHome keeps 44 system dp available on a 250dp cover without enlarging the painted glyph',()=>{
+  const platform=3.25;
+  const ratio=platform/compactDensity49(platform,250*platform);
+  assert.equal(homeTouchHeight(ratio),56.32);
+  assert.equal(homeTouchHeight(ratio,44)/ratio,44);
+  assert.equal(homeTouchHeight(ratio,62),62);
+  assert.equal(homeTouchHeight(1),48);
+  assert.equal(homeTouchHeight(1,44),44);
+  assert.equal(homeTouchHeight(NaN,44),44);
+  assert.equal(homeTouchHeight(1/1.2),48);
+  assert.equal(homeTouchHeight(1/0.7)*0.7,44);
 });

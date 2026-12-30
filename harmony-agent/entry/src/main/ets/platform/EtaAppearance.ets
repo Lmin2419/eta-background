@@ -76,12 +76,15 @@ export class EtaAppearance implements AppearancePlatform {
       try{stage.setCustomDensity(density,true);}
       catch(e){
         this.lastDensity=previous;
+        AppStorage.setOrCreate('pangWindowUnitRatio51',platform/(previous||platform));
         if(!initial)throw e as Error;
         this.onFailure('appearance.initialDensity');
         if(Number.isFinite(size.height)&&size.height>0)AppStorage.setOrCreate('pangWindowHeight49',size.height/(previous||platform));
         return;
       }
     }
+    // Display density can change on unfold even if the layout density is unchanged.
+    AppStorage.setOrCreate('pangWindowUnitRatio51',platform/density);
     if(Number.isFinite(size.height)&&size.height>0)AppStorage.setOrCreate('pangWindowHeight49',size.height/density);
   }
   detach():void{

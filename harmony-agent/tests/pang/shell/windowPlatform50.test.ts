@@ -131,3 +131,22 @@ test('a missing main window after load is retried on the next configuration even
   assert.deepEqual(f.applied,[1.875,2]);
   assert.equal(f.read(),'');
 });
+test('cover touch bounds follow the applied density, including a rejected resize and unfold',async()=>{
+  const f=setup();
+  const ratio=()=>f.storage.get('pangWindowUnitRatio51');
+  f.resize(500,900);
+  f.control.applyFailed=true;
+  await f.instance.prepare(f.stage);
+  await f.instance.afterContent();
+  assert.equal(ratio(),1);
+  f.control.applyFailed=false;
+  f.resize(500,900);
+  assert.equal(ratio(),320/250);
+  f.control.applyFailed=true;
+  f.resize(1000,900);
+  assert.equal(ratio(),320/250);
+  f.control.applyFailed=false;
+  f.resize(1000,900);
+  assert.equal(ratio(),1);
+  assert.equal(f.read(),'');
+});
