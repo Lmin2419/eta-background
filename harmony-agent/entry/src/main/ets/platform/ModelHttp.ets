@@ -7,55 +7,98 @@ import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
 import { HttpGetOptions, HttpTransport } from '../core/model';
 
-/** The NetworkKit code (e.g. DNS, TLS, timeout) is what a device report needs; the text stays the same. */
-function errorCode(e:BusinessError|undefined):string{return e&&typeof e.code==='number'?'（错误码 '+e.code+'）':'';}
+// A rejected SDK promise may have no value, a BusinessError or an ordinary
+// exception. Never pass the latter's message or URL through to chat.
+function networkCode(error:BusinessError|undefined):number{
+  return error&&Number.isInteger(error.code)?error.code:Number.NaN;
+}
+function validStatus(code:number):boolean{
+  return Number.isInteger(code)&&code>=100&&code<600;
+}
+function decode(decoder:util.TextDecoder,data:Uint8Array,stream:boolean):string{
+  try{return decoder.decodeToString(data,{stream:stream});}
+  catch(_){throw AgentModelFailure.incompleteStream('服务返回的数据不完整，请检查模型接口再重试。');}
+}
+function openRequest():http.HttpRequest{
+  if(!Number.isInteger(deviceInfo.sdkApiVersion)||deviceInfo.sdkApiVersion<23){
+    throw new Error('模型网络连接需要 API 23 及以上系统，以禁止携带密钥的自动重定向');
+  }
+  try{
+    const request=http.createHttp();
+    if(request)return request;
+  }catch(e){throw modelNetworkFailure(networkCode(e as BusinessError));}
+  throw modelNetworkFailure(Number.NaN);
+}
 
 export class HarmonyHttpTransport implements HttpTransport {
-  private request: http.HttpRequest | undefined;
-  private abortStream: (()=>void) | undefined;
+  private abortRequest:(()=>void)|undefined;
   private web: WebHttpTransport | undefined;
   webGet(url:string,options:WebOptions):Promise<WebText>{
     if(!this.web)this.web=createWebHttp();
     return this.web.get(url,options);
   }
-  cancel(): void { this.web?.close(); this.web=undefined; this.abortStream?.(); this.request?.destroy(); this.request = undefined; }
-  async stream(url:string, headers:Record<string,string>, body:string, onChunk:(chunk:string)=>boolean|void,onStatus?:((status:number)=>void)):Promise<void> {
-    if(deviceInfo.sdkApiVersion<23)throw new Error('模型网络连接需要 API 23 及以上系统');
-    const request=http.createHttp();this.request=request;
-    const decoder=util.TextDecoder.create('utf-8',{fatal:true});
-    try {
+  cancel():void{
+    const web=this.web;
+    this.web=undefined;
+    this.abortRequest?.();
+    try{web?.close();}catch(_){/* The active model request already received cancellation. */}
+  }
+  private release(request:http.HttpRequest,abort:()=>void):void{
+    if(this.abortRequest===abort)this.abortRequest=undefined;
+    // NetworkKit may throw while releasing an already closed socket.
+    // A cleanup failure must not turn a delivered response into a retry.
+    try{request.destroy();}catch(_){/* Released once, including cancellation. */}
+  }
+  async stream(url:string,headers:Record<string,string>,body:string,onChunk:(chunk:string)=>boolean|void,
+    onStatus?:((status:number)=>void)):Promise<void>{
+    const request=openRequest();
+    let abort=():void=>{};
+    try{
       await new Promise<void>((resolve,reject)=>{
-        const parser=new ModelHttpStream(onChunk);
-        let settled=false,received=false;
+        let settled=false,received=false,hasBody=false;
         let timer:number=-1;
         const fail=(error:Error):void=>{if(settled)return;settled=true;clearTimeout(timer);reject(error);};
-        const finish=():void=>{if(!settled){settled=true;clearTimeout(timer);resolve();}};
+        const finish=():void=>{
+          if(!hasBody){fail(AgentModelFailure.incompleteStream('模型返回空消息'));return;}
+          if(!settled){settled=true;clearTimeout(timer);resolve();}
+        };
         const idle=():void=>{clearTimeout(timer);timer=setTimeout(()=>fail(modelNetworkFailure(2300028)),300000);};
-        this.abortStream=():void=>fail(new Error('CANCELLED'));
-        request.on('headersReceive',(value:Object):void=>{if(!settled){received=true;parser.headers(value);}});
-        request.on('dataReceive',(data:ArrayBuffer):void=>{
-          if(settled)return;
-          try {
-            received=true;
-            if(parser.push(decoder.decodeToString(new Uint8Array(data),{stream:true})))finish();
-            if(!settled)idle();
-          }catch(e){fail(e as Error);}
+        abort=():void=>fail(new Error('CANCELLED'));
+        this.abortRequest=abort;
+        const parser=new ModelHttpStream((text:string)=>{
+          if(text.trim())hasBody=true;
+          return onChunk(text);
         });
-        request.on('dataEnd',():void=>{
-          if(settled)return;
-          try {if(parser.end(decoder.decodeToString(new Uint8Array(0),{stream:false})))finish();}
-          catch(e){fail(e as Error);}
-        });
-        idle();
-        request.requestInStream(url,{method:http.RequestMethod.POST,header:headers,extraData:body,
-          connectTimeout:15000,readTimeout:300000,usingCache:false,maxRedirects:0})
-          .then((code:number):void=>{
+        try{
+          const decoder=util.TextDecoder.create('utf-8',{fatal:true});
+          request.on('headersReceive',(value:Object):void=>{
+            if(!settled){received=true;parser.headers(value);}
+          });
+          request.on('dataReceive',(data:ArrayBuffer):void=>{
             if(settled)return;
-            try {onStatus?.(code);if(parser.status(code))finish();}
+            try{
+              received=true;
+              if(parser.push(decode(decoder,new Uint8Array(data),true)))finish();
+              if(!settled)idle();
+            }catch(e){fail(e as Error);}
+          });
+          request.on('dataEnd',():void=>{
+            if(settled)return;
+            try{if(parser.end(decode(decoder,new Uint8Array(0),false)))finish();}
             catch(e){fail(e as Error);}
-          }).catch((e:BusinessError)=>fail(modelNetworkFailure(e.code,received)));
+          });
+          idle();
+          request.requestInStream(url,{method:http.RequestMethod.POST,header:headers,extraData:body,
+            connectTimeout:15000,readTimeout:300000,usingCache:false,maxRedirects:0})
+            .then((code:number):void=>{
+              if(settled)return;
+              if(!validStatus(code)){fail(modelNetworkFailure(Number.NaN,received));return;}
+              try{onStatus?.(code);if(parser.status(code))finish();}
+              catch(e){fail(e as Error);}
+            }).catch((e:BusinessError)=>fail(modelNetworkFailure(networkCode(e),received)));
+        }catch(e){fail(modelNetworkFailure(networkCode(e as BusinessError),received));}
       });
-    } finally {this.abortStream=undefined;request.destroy();if(this.request===request)this.request=undefined;}
+    }finally{this.release(request,abort);}
   }
   async post(url: string, headers: Record<string,string>, body: string): Promise<string> {
     return this.send(url,headers,http.RequestMethod.POST,body);
@@ -64,26 +107,28 @@ export class HarmonyHttpTransport implements HttpTransport {
     return this.send(url,headers,http.RequestMethod.GET,undefined,options);
   }
   private async send(url: string, headers: Record<string,string>, method: http.RequestMethod, body?: string, options?:HttpGetOptions): Promise<string> {
-    if (deviceInfo.sdkApiVersion < 23) throw new Error('模型网络连接需要 API 23 及以上系统，以禁止携带密钥的自动重定向');
-    const request = http.createHttp(); this.request = request;
-    try {
-      const response = await request.request(url, {
-        method: method, header: headers, extraData: body,
-        expectDataType: http.HttpDataType.STRING, connectTimeout: options?.timeoutMs ?? 15000, readTimeout: options?.timeoutMs ?? 60000,
-        usingCache: false, maxRedirects: 0, maxLimit: options?.maxBytes
+    const request=openRequest();
+    let abort=():void=>{};
+    try{
+      const response=await new Promise<http.HttpResponse>((resolve,reject)=>{
+        abort=():void=>reject(new Error('CANCELLED'));
+        this.abortRequest=abort;
+        try{
+          request.request(url,{
+            method:method,header:headers,extraData:body,
+            expectDataType:http.HttpDataType.STRING,connectTimeout:options?.timeoutMs??15000,readTimeout:options?.timeoutMs??60000,
+            usingCache:false,maxRedirects:0,maxLimit:options?.maxBytes
+          }).then((response:http.HttpResponse)=>resolve(response)).catch((e:BusinessError)=>reject(modelNetworkFailure(networkCode(e))));
+        }catch(e){reject(modelNetworkFailure(networkCode(e as BusinessError)));}
       });
-      if ((options?.rejectAccepted && response.responseCode === 202) || response.responseCode < 200 || response.responseCode >= 300) {
-        if(method===http.RequestMethod.POST)throw modelHttpFailure(response.responseCode,response.result as string,retryAfterMs(response.header));
-        throw new Error('模型服务返回 HTTP ' + response.responseCode + '，请检查 API 地址、密钥和额度');
+      if(!response||!validStatus(response.responseCode))throw modelNetworkFailure(Number.NaN);
+      const text=typeof response.result==='string'?response.result:'';
+      if((options?.rejectAccepted&&response.responseCode===202)||response.responseCode<200||response.responseCode>=300){
+        if(method===http.RequestMethod.POST)throw modelHttpFailure(response.responseCode,text,retryAfterMs(response.header));
+        throw new Error('模型服务返回 HTTP '+response.responseCode+'，请检查 API 地址、密钥和额度');
       }
-      return response.result as string;
-    } catch (e) {
-      if(e instanceof AgentModelFailure)throw e;
-      if(method===http.RequestMethod.POST)throw modelNetworkFailure((e as BusinessError).code);
-      const message = (e as Error).message;
-      if (message.startsWith('模型服务返回 HTTP ')) throw new Error(message);
-      throw new Error('模型请求失败'+errorCode(e as BusinessError)+'：请检查网络、证书和接口地址；不自动跟随重定向');
-    } finally { request.destroy(); if (this.request === request) this.request = undefined; }
+      if(!text.trim())throw AgentModelFailure.incompleteStream('模型返回空消息');
+      return text;
+    }finally{this.release(request,abort);}
   }
 }
-
