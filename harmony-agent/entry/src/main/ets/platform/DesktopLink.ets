@@ -111,6 +111,12 @@ class DesktopPlatform implements DesktopPorts {
     const values:asset.AssetMap=new Map();
     values.set(asset.Tag.ALIAS,this.codec.encode('pang-desktop-pair-v1'));return values;
   }
+  private async completed(operation:Promise<void>):Promise<void>{
+    // AssetStoreKit acknowledges changes via a Promise<void>. A missing
+    // operation is not the same as an operation that resolved to undefined.
+    if(!operation||typeof operation.then!=='function')throw new Error('storage');
+    await operation;
+  }
   async save(value:string):Promise<void>{
     const record=this.query(),data=this.codec.encode(value);
     try{
@@ -118,7 +124,7 @@ class DesktopPlatform implements DesktopPorts {
       record.set(asset.Tag.ACCESSIBILITY,asset.Accessibility.DEVICE_FIRST_UNLOCKED);
       record.set(asset.Tag.SYNC_TYPE,asset.SyncType.NEVER);
       record.set(asset.Tag.CONFLICT_RESOLUTION,asset.ConflictResolution.OVERWRITE);
-      await asset.add(record);
+      await this.completed(asset.add(record));
     }catch(_){throw new Error('storage');}
     finally{data.fill(0);}
   }
@@ -136,7 +142,7 @@ class DesktopPlatform implements DesktopPorts {
     }catch(e){if((e as BusinessError)?.code===24000002)return '';throw new Error('storage');}
   }
   async clear():Promise<void>{
-    try{await asset.remove(this.query());}
+    try{await this.completed(asset.remove(this.query()));}
     catch(e){if((e as BusinessError)?.code!==24000002)throw new Error('storage');}
   }
 }
