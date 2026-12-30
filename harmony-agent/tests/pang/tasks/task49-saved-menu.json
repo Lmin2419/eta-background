@@ -36,5 +36,15 @@
  {"tap":{"id":"pang-tasks-tab-running"}},
  {"tap":{"id":"pang-tasks-tab-saved"}},
  {"waitFor":{"text":"digest（副本）"}},
- {"expect":{"text":"digest"}}
+ {"expect":{"text":"digest"}},
+ {"tap":{"id":"pang-tasks-tab-running"},"settle":1},
+ {"restart":true,"only":"device"},
+ {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
+ {"tap":{"id":"pang-hub-tab-tasks"},"settle":1,"only":"device"},
+ {"waitFor":{"id":"pang-tasks-tab-saved"}},
+ {"tap":{"id":"pang-tasks-tab-saved"},"settle":1},
+ {"waitFor":{"text":"digest（副本）"}},
+ {"expect":{"text":"digest"}},
+ {"expect":{"id":"saved-toolbar-add","enabled":true}},
+ {"screenshot":"common-tasks-copy-reopened"}
 ]}

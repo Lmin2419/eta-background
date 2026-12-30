@@ -117,3 +117,11 @@
 | StartupGuard.ets | 无标记视为正常启动。 | 首次不报历史异常。 | 只访问应用私有标记，无授权弹框。 | 对失败作有限重试，已处理的异常不重复提示。 |
 
 操作手机使用的 TaskNotification.ets 不在本轮。API 调用行为由源码、模拟服务和已有场景交叉检查。系统设置、网络名、锁屏、文件选择和提醒出现在设备上的实际结果仍需安装包实测。新增停用后修改投递不申请、提醒返回损坏不误删两项测试，同组专项共 25 项通过。
+
+## 正式首页、错误和安装包重启的场景对应
+
+- task50-settings-home 从会话历史进设置的对话分类，更改启动页和完成后是否收起过程。回到分类后设备重启，再次进入，确认两项设置都保留，最后恢复原值。这个场景不发送消息，不依赖预置模型。task49-settings-rows 仍保留原来的实际消息和展开、折叠检查。
+- task49-saved-menu 从首页任务进入常用，创建任务，管理里复制一份。新建空白任务不能保存，点取消后原任务和副本仍在。切走后设备重启，从主页再次进入常用，确认两份名称和新增按钮。task50-parameters 和 task50-chain 检查模板参数与后续动作。task49-wifi-editor、task49-preset-editor、task49-run-archive 负责 Wi-Fi、预设任务和历史记录的重开。
+- 旧版还有 task48-cancel-invalid-reopen、task48-failed-history、task48-completed-history、task48-weekly、task48-capsule-stop 和 task48-switch-model。这些场景均走 pages/FoundationPreview 的正式首页映射并包含设备重启指令。设备模式才会结束进程。预览器退出并重进页面，不能替代设备重启和系统授权检查。
+
+本次 SDK 预览实际走到 task50-settings-home 第 33 步和 task49-saved-menu 第 48 步。原有步骤和断言全部保留。
