@@ -1,13 +1,14 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/data/provider/CommunityCatalog.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import type { ModelProfile } from '../profiles';
+import { normalizeBaseUrl } from './protocol/providerUrls';
 import type { ModelProtocol } from '../protocols';
 export function safeChatBaseUrl(raw:string):string|null{
-  if(raw.length>2048||/[\u0000-\u001f\u007f]/.test(raw))return null;
-  const m=/^https:\/\/([a-z\d.-]+)(?::(\d{1,5}))?([^\s\\?#]*)$/i.exec(raw.trim());if(!m)return null;
+  if(/[\u0000-\u001f\u007f]/.test(raw))return null;
+  const m=/^https:\/\/([a-z\d.-]+)(?::(\d{1,5}))?(\/[^\s\\?#]*)?$/i.exec(raw.trim());if(!m)return null;
   const host=m[1].toLowerCase();if(host==='localhost'||host.endsWith('.localhost')||host.endsWith('.local')||/^[\d.]+$/.test(host)||host.split('.').some(l=>!l||l.startsWith('-')||l.endsWith('-')))return null;
   if(m[2]&&(Number(m[2])<1||Number(m[2])>65535))return null;
-  const path=m[3].replace(/\/+$/,'');if(path&&!path.startsWith('/'))return null;
+  const path=normalizeBaseUrl(m[3]||'');
   if(['/chat/completions','/responses','/messages','/models'].some(p=>path.toLowerCase().endsWith(p)))return null;
   return 'https://'+host+(m[2]&&m[2]!=='443'?':'+m[2]:'')+path;
 }

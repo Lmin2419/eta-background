@@ -12,7 +12,7 @@ export interface CommunityCatalogModel {modelId:string;displayName:string;protoc
 export interface CommunityCatalogProvider {id:string;name:string;baseUrl:string;protocol:ModelProtocol;models:CommunityCatalogModel[]}
 export interface CommunityCatalog {providers:CommunityCatalogProvider[];source:CommunityCatalogSource;fetchedAt:number|null}
 function object(value:unknown):Record<string,unknown>|null{return value!==null&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:null;}
-function strings(value:unknown):string[]{return Array.isArray(value)?value.filter(v=>typeof v==='string'&&v).map(v=>(v as string).toLowerCase()):[];}
+function strings(value:unknown):string[]{return Array.isArray(value)?value.filter(v=>typeof v==='string'&&v.trim()).map(v=>(v as string).toLowerCase()):[];}
 function string(value:unknown):string{return typeof value==='string'?value:'';}
 function npmProtocol(npm:string):ModelProtocol|undefined{
   switch(npm.trim()){
@@ -106,7 +106,7 @@ export function parseCommunityCatalog(raw:string,source:CommunityCatalogSource,f
 export function newCommunityProvider(selection:CommunityCatalogProvider,modelIds:string[]):ModelDraft{
   const ids=new Set(modelIds);if(!ids.size)throw Error('请至少选择一个模型');const models=selection.models.filter(m=>ids.has(m.modelId));if(models.length!==ids.size)throw Error('选中的模型已不在目录中，请重新选择');
   return {...emptyModelDraft(),name:selection.name,baseUrl:selection.baseUrl,protocol:selection.protocol,isEnabled:false,apiKey:'',model:models[0].modelId,models:models.map(m=>m.modelId),metadata:models.map((m,sortOrder)=>({
-    id:m.modelId,name:m.displayName.slice(0,160),contextWindow:m.contextWindow,vision:m.inputModalities.includes('image'),source:'catalog',sortOrder,
+    id:m.modelId,name:m.displayName,contextWindow:m.contextWindow,vision:m.inputModalities.includes('image'),source:'catalog',sortOrder,
     protocolOverride:m.protocolOverride,baseUrlOverride:m.baseUrlOverride,geminiGenerateContent:(m.protocolOverride||selection.protocol)==='gemini'?true:undefined,maxOutputTokens:m.maxOutputTokens,
     inputModalities:m.inputModalities.slice(),toolCall:true,reasoning:m.reasoning,reasoningField:m.reasoningField,
     reasoningCapabilities:m.reasoningCapabilities,structuredOutput:m.structuredOutput??undefined,supportsTemperature:m.supportsTemperature??undefined

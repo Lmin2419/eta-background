@@ -20,3 +20,31 @@ test('Anthropic runtime saves user before sending, persists streamed answer and 
 test('Anthropic stop retains received text without retry and rejects early EOF without claiming completion',async()=>{for(const stopEarly of [true,false]){const entered=latch();let reject:(e:Error)=>void=()=>{},calls=0;const f=await fixture(()=>({async post(){throw Error('SSE');},async stream(_u,_h,_b,chunk){calls++;chunk(event('content_block_start',{index:0,content_block:{type:'text',text:'部分文字'}}));if(stopEarly){entered.done();await new Promise<void>((_r,j)=>{reject=j;});}},cancel(){reject(Error('CANCELLED'));}}));f.runtime.start(f.id,'问题',f.profile.id,'claude-sonnet-5');if(stopEarly){await entered.wait();f.runtime.stop(f.id);}await f.runtime.idle();const turn=f.chats.get(f.id)!.turns[0];assert.equal(turn.reply,'部分文字');assert.notEqual(turn.status,'completed');assert.equal(calls,1);}});
 test('Anthropic editor preserves its draft through test and model import, saves version and exposes native protocol',async()=>{const f=await fixture(()=>{throw Error('unused');}),draftStorage=new Storage(),drafts=new DraftRepository(draftStorage);await drafts.load();const editor=new ProviderEditor(f.profiles,drafts,()=>({async post(){throw Error('must stream');},async stream(_u,_h,_b,chunk){chunk(frame('OK'));},async get(){return '{"data":[{"id":"claude-sonnet-5"}]}';},cancel(){}}),()=>{});await editor.open('','anthropic');assert.equal(editor.state.draft.protocol,'anthropic');editor.text('name','自己的服务');editor.text('apiKey','transient');editor.text('anthropicVersion','2023-06-01');const before=editor.snapshot().draft;assert.equal(await editor.probe(true),true);assert.equal(editor.state.draft.name,before.name);assert.equal(editor.state.draft.apiKey,before.apiKey);editor.toggle('claude-sonnet-5');editor.importCatalog();assert.equal(await editor.save(),true);assert.equal(f.profiles.document.profiles.find(p=>p.name==='自己的服务')!.anthropicVersion,'2023-06-01');await editor.flush();editor.close();assert.ok(!draftStorage.raw.includes('transient'));});
 test('Anthropic refuses missing streaming transport and invalid credential headers before network',async()=>{let calls=0;const io:HttpTransport={async post(){calls++;return '';},cancel(){}};await assert.rejects(new OpenAIClient(settings,io,[]).complete([{role:'user',content:'hi'}],new RunControl()),/流式/);io.stream=async()=>{calls++;};for(const patch of [{apiKey:'bad\r\nheader'},{anthropicVersion:'bad\r\nheader'}])await assert.rejects(new OpenAIClient({...settings,...patch},io,[]).complete([{role:'user',content:'hi'}],new RunControl()),/无效/);assert.equal(calls,0);});
+
+test('long provider routes and version tokens survive save, startup, discovery and a streamed response',async()=>{
+ const path='group/'.repeat(379)+'tenant',root='https://fixture.example/'+path;
+ const version='2023-06-01-'+('preview-'.repeat(11))+'1';
+ const data=new Storage(),keys=new Map<string,string>();
+ let n=0;
+ const make=()=>new ProfileRepository(data,{async put(k,v){keys.set(k,v);},async get(k){return keys.get(k)||'';},async remove(k){keys.delete(k);}},()=>String(++n));
+ const profile={...settings,id:'',name:'Long',allowInsecureHttp:false,baseUrl:root+'/v1/',anthropicVersion:version};
+ await make().save(profile,settings.apiKey,true);
+ const repo=make();await repo.load();
+ const saved=repo.document.profiles[0];
+ assert.equal(saved.anthropicVersion,version);assert.equal(saved.baseUrl,root+'/v1/');
+ const request={...saved,apiKey:await repo.key(saved)};
+ const calls:string[]=[];
+ const io:HttpTransport={
+  async post(){throw Error('must stream');},cancel(){},
+  async get(url,headers){calls.push(url);assert.equal(headers['anthropic-version'],version);return JSON.stringify({data:[{id:settings.model}]});},
+  async stream(url,headers,body,chunk){calls.push(url);assert.equal(headers['anthropic-version'],version);chunk(frame('ok'));}
+ };
+ assert.deepEqual((await fetchModels(request,io)).ids,[settings.model]);
+ const reply=await new OpenAIClient(request,io,[]).complete([{role:'user',content:'hi'}],new RunControl());
+ assert.equal(reply.message.content,'ok');
+ assert.deepEqual(calls,[root+'/v1/models',root+'/v1/messages']);
+ const invalid={...request,anthropicVersion:version+'\r\ninvalid'};
+ await assert.rejects(fetchModels(invalid,io),/anthropic-version/);
+ await assert.rejects(repo.save(invalid,settings.apiKey,true),/anthropic-version/);
+ assert.equal(calls.length,2);assert.equal(repo.document.profiles[0].anthropicVersion,version);
+});
