@@ -37,8 +37,8 @@ def main(app, overlay):
     method = '  async request(wire:ImageWire):Promise<string>{\n'
     sample = '    const trial = NativeBridge.trialImages;\n    if (trial) return trial.reply(wire.url, wire.headers, wire.body);\n'
     studio.write_text("import { NativeBridge } from '../../NativeBridge';\n" + once(studio.read_text(), method, method + sample))
-    studio.write_text(once(studio.read_text(), '  cancel():void{this.active?.destroy();',
-                           '  cancel():void{NativeBridge.trialImages?.cancel();this.active?.destroy();'))
+    studio.write_text(once(studio.read_text(), '  cancel():void{if(this.active)this.detach(this.active);',
+                           '  cancel():void{NativeBridge.trialImages?.cancel();if(this.active)this.detach(this.active);'))
     emulator_services(main_dir)
     # This goes only into the disposable app. Leave the default no-service
     # emulator path intact for all other scenes, including restarts.
