@@ -21,6 +21,10 @@ export class FileProfileStorage implements ProfileStorage {
   }
 }
 export class AssetSecretStorage implements SecretStorage {
+  private async completed(operation: Promise<void>): Promise<void> {
+    if (!operation || typeof operation.then !== 'function') throw Error('ASSET unavailable');
+    await operation;
+  }
   private query(alias: string): asset.AssetMap {
     if(!alias)throw new Error('没有可用的安全存储标识');
     const map: asset.AssetMap = new Map();
@@ -36,7 +40,7 @@ export class AssetSecretStorage implements SecretStorage {
       map.set(asset.Tag.SECRET,bytes);
       map.set(asset.Tag.ACCESSIBILITY,asset.Accessibility.DEVICE_FIRST_UNLOCKED);
       map.set(asset.Tag.SYNC_TYPE,asset.SyncType.NEVER);
-      try { await asset.add(map); }
+      try { await this.completed(asset.add(map)); }
       catch (_) { throw new Error('系统安全存储写入失败，密钥未保存；可关闭保存密钥后重试'); }
     } finally { bytes.fill(0); }
   }
@@ -56,7 +60,7 @@ export class AssetSecretStorage implements SecretStorage {
     } catch (_) { throw new Error('无法读取已保存密钥，请重新填写；原配置尚未改动'); }
   }
   async remove(alias: string): Promise<void> {
-    try { await asset.remove(this.query(alias)); }
+    try { await this.completed(asset.remove(this.query(alias))); }
     catch (e) { if ((e as BusinessError)?.code !== 24000002) throw new Error('安全存储密钥清理失败'); }
   }
 }
