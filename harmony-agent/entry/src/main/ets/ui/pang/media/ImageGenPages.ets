@@ -11,7 +11,7 @@ import { ImageSettingField } from './ImageSettingField';
 import { EtaArrowPreference,EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
-import { ImageLink, ImageModel, STANDALONE, effectiveSize, imageRoot, imageModels, formatImageBytes, supportedSizes,
+import { ImageLink, ImageModel, STANDALONE, effectiveSize, imageModels, formatImageBytes, supportedSizes,
   qualityTier,deprecatedImage } from '../../../core/pang/media/imageOptions';
 import { settingText } from '../shell/SettingText';
 import { EtaDropdownItem, EtaOverlayDropdownPreference } from '../../eta/components/EtaDropdownPreference';
@@ -226,10 +226,16 @@ export struct ImageGenPages{
     if(!link&&!this.draft.key.trim()&&(!this.draft.hasKey||this.clearKey)){
       this.error=$r('app.string.imagegen_error_test_requires_api_key');return;
     }
-    const revision=this.revision;
+    const revision=this.revision,studio=this.controller?.ports.images;
+    if(!studio){this.error=$r('app.string.pang_studio_unavailable');return;}
+    let model='',service='';
+    try{
+      const target=studio.testTarget(this.draft);
+      model=target.model;service=target.service;
+    }catch(error){this.error=this.failure((error as Error).message);return;}
     this.confirmation=new CustomDialogController({customStyle:true,builder:ImageConfirmation({
       title:$r('app.string.imagegen_action_test'),
-      summary:$r('app.string.port_image_cost',this.draft.model,link?.baseUrl||imageRoot(this.draft)),
+      summary:$r('app.string.port_image_cost',model,service),
       onAccept:()=>{
         if(this.disposed||revision!==this.revision||this.link()?.baseUrl!==link?.baseUrl||this.link()?.id!==link?.id)return;
         void this.generate();

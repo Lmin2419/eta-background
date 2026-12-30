@@ -150,3 +150,37 @@ test('device-only trial service exercises image errors, normal saves, restart an
   assert.deepEqual(last.snapshot().gallery,[]);
   assert.equal(f.byId.size,0);
 });
+
+test('ImageGenSettingsStore keeps cleared fields empty but resolves the Android model and endpoint before consent and requests',async()=>{
+  for(const [i,defaults] of IMAGE_PRESETS.entries()){
+    const f=fixture(),studio=f.open();await studio.load();
+    await studio.save({...preset(i),baseUrl:'',model:'   ',enabled:true,key:'example',linkedProviderId:STANDALONE});
+    const next=f.open();await next.load();
+    const d=next.snapshot().settings;
+    assert.equal(d.backend,defaults.backend);
+    assert.equal(d.model,'');assert.equal(d.baseUrl,'');
+    assert.deepEqual(next.testTarget(d),{service:defaults.baseUrl,model:defaults.model});
+    const approvals:Record<string,unknown>[]=[];
+    const tools=next.tools('owner',()=> 'turn',async(_label,args)=>{approvals.push(args);return false;},()=>true,async()=> '');
+    assert.equal((await tools.device.execute('generate_image',{prompt:'flower'},new RunControl())).ok,false);
+    assert.equal(approvals.length,1);assert.equal(approvals[0].service,defaults.baseUrl);
+    assert.equal(approvals[0].model,defaults.model);
+    assert.equal(f.calls.length,0);
+    const received=await next.generate({prompt:'flower'});
+    assert.equal(received[0].model,defaults.model);
+    assert.ok(f.calls[0].url.startsWith(defaults.baseUrl+'/'),f.calls[0].url);
+    assert.ok((f.calls[0].url+JSON.stringify(f.calls[0].body)).includes(defaults.model));
+  }
+});
+
+test('Clearing the endpoint cannot move a previously saved image key to the default host',async()=>{
+  const f=fixture(),studio=f.open();await studio.load();
+  await studio.save({...preset(1),enabled:true,baseUrl:'https://images.example/v1',key:'fixture'});
+  const cleared={...studio.snapshot().settings,baseUrl:'',model:''};
+  await assert.rejects(studio.save(cleared),/密钥/);
+  await assert.rejects(studio.test(cleared,'default'));
+  assert.deepEqual(f.calls,[]);
+  const next=f.open();await next.load();
+  assert.equal(next.snapshot().settings.baseUrl,'https://images.example/v1');
+  assert.equal(await next.savedKey('openai_compatible'),'fixture');
+});

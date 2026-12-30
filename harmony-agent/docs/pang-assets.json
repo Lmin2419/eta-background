@@ -1484,6 +1484,12 @@
       "autoMirror": false
     },
     {
+      "symbol": "Language",
+      "path": "entry/src/main/resources/base/media/pang_symbol_language.svg",
+      "sha256": "a6014774fa02ae0bb6e26d77c1257656131d9fd2da3c85f005abed45acbe396c",
+      "autoMirror": false
+    },
+    {
       "symbol": "Link",
       "path": "entry/src/main/resources/base/media/pang_symbol_link.svg",
       "sha256": "707df4c72a84c971f4b3df5c6c187ad26032d90d3ebae1e530ab4e83c8565a45",
@@ -1556,6 +1562,12 @@
       "autoMirror": false
     },
     {
+      "symbol": "OpenInNew",
+      "path": "entry/src/main/resources/base/media/pang_symbol_open_in_new.svg",
+      "sha256": "c6d0f05c9bcfe4760fcfe8c4d5874e1997b299bcabdfa7b9ab2f9b40707a74fc",
+      "autoMirror": true
+    },
+    {
       "symbol": "PaletteFilled",
       "path": "entry/src/main/resources/base/media/pang_symbol_palette_filled.svg",
       "sha256": "5952ea5c3cc0ef0f8585cc4fb0d83bc8c46c0be6ac94b50d21eecc382327fd1f",
@@ -1565,6 +1577,18 @@
       "symbol": "PushPin",
       "path": "entry/src/main/resources/base/media/pang_symbol_push_pin.svg",
       "sha256": "6c7e87cbeb618e44a6824f2e2fc0f6a6a5b4e06c874d10523ace5d2afb0c7035",
+      "autoMirror": false
+    },
+    {
+      "symbol": "Refresh",
+      "path": "entry/src/main/resources/base/media/pang_symbol_refresh.svg",
+      "sha256": "e44c7044e6722115578a6ba12afc66c6d28b4d2cbe5380df64d2646b84ebf3c4",
+      "autoMirror": false
+    },
+    {
+      "symbol": "Remove",
+      "path": "entry/src/main/resources/base/media/pang_symbol_remove.svg",
+      "sha256": "b1ee83306e7b506633b2b96a9c7c616d2248b6b78081b67f72c0715017c7da92",
       "autoMirror": false
     },
     {

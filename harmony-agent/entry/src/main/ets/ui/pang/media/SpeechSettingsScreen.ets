@@ -10,15 +10,16 @@ import { SpeechCredentialWarning } from './SpeechCredentialWarning';
 // Adapted from ui/voice/SpeechSettingsScreen.kt, SpeechRecognitionScreen.kt and SpeechSynthesisScreen.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
-import { SpeechEngine, CloudAccount, cloudReady } from '../../../core/speech/cloudSpeech';
+import { SpeechEngine, CloudAccount } from '../../../core/speech/cloudSpeech';
 import { AsrConnections, AsrConnection, isProviderEngine, asrDefaults, speechRoot, changeConnection, connectionFor } from '../../../core/speech/providerAsr';
-import { TtsConnection, TtsConnections, SpeechRenderer, TtsEngine, ttsDefaults, ttsSpeed, ttsStyle, validTts, changeTts, ttsRoot, ttsModel } from '../../../core/speech/providerTts';
+import { TtsConnection, TtsConnections, SpeechRenderer, TtsEngine, ttsDefaults, ttsSpeed, ttsStyle, changeTts } from '../../../core/speech/providerTts';
 import { voiceGroup, reconcileVoice } from '../../../core/speech/voiceCatalog';
 import { SpeechVoiceFields,voiceNote } from './SpeechVoiceFields';
 import { SpeechAccountVoiceSheet } from './SpeechAccountVoiceSheet';
 import { SpeechField } from './SpeechOssScreen';
 import { EtaOverlayDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { speechSpeedChoices, speechSpeedLabel } from '../../../core/speech/voicePreferences';
+import { SpeechSettingsDraft, SpeechSaveQueue } from '../../../core/speech/speechSettingsDraft';
 import { VoiceState, emptyVoice } from '../../../core/speech/voiceSession';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaArrowPreference,EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
@@ -53,6 +54,7 @@ export struct SpeechSettingsScreen {
   private credentialFailure:SpeechCredentialsLost|undefined=undefined;
   private disposed:boolean=false;
   private change:number=0;
+  private writes:SpeechSaveQueue=new SpeechSaveQueue();
   @State private synthesis:boolean=false;
   @State private speaker:TtsEngine='system';
   @State private tts:TtsConnections=ttsDefaults();
@@ -82,7 +84,9 @@ export struct SpeechSettingsScreen {
       new EtaDropdownItem(String(speed),speechSpeedLabel(speed)));
     this.sample=settingText(this.getUIContext(),'speech_preview_default_text');
   }
-  aboutToDisappear():void{this.disposed=true;this.change++;this.keyText='';this.doubaoAsr=doubaoDefaults();this.connections=asrDefaults();this.tts=ttsDefaults();}
+  aboutToDisappear():void{
+    void this.writes.flush();
+    this.disposed=true;this.change++;this.keyText='';this.doubaoAsr=doubaoDefaults();this.connections=asrDefaults();this.tts=ttsDefaults();}
   private async loadAccount():Promise<void>{
     try{
       const saved=await this.controller?.ports.cloudSpeech?.read();
@@ -104,8 +108,11 @@ export struct SpeechSettingsScreen {
       }
     }
   }
-  private modified():void{
+  private modified(persist:boolean=true):void{
     this.change++;this.feedback=0;this.result='';this.controller?.voice.stop();
+    if(persist&&!this.disposed&&this.controller&&this.route!=='SpeechSettings'){
+      this.writes.schedule(()=>this.captureSave(true));
+    }
   }
   private label(engine:SpeechEngine):Resource{
     if(engine==='bound')return $r('app.string.speech_bound_source');
@@ -116,85 +123,46 @@ export struct SpeechSettingsScreen {
     if(engine==='openai')return $r('app.string.speech_asr_openai');
     return engine==='flash'?$r('app.string.speech_asr_qwen_flash'):engine==='file'?$r('app.string.speech_asr_qwen_file'):$r('app.string.speech_asr_system');
   }
+  private draft():SpeechSettingsDraft{
+    const input=this.route==='SpeechRecognition';
+    return new SpeechSettingsDraft({input:input,enabled:input?this.recognition:this.synthesis,
+      loaded:this.accountLoaded,engine:this.engine,refine:this.refine,connection:this.connection(),
+      binding:input?this.inputBinding:this.outputBinding,international:this.international,key:this.keyText,
+      qwen:this.qwenAsr,doubao:this.doubaoAsr,silenceMs:this.silenceMs,
+      speaker:this.boundOutput?'bound':this.speaker,output:this.speechConfig(),speed:this.speed},
+      this.controller?.ports.cloudSpeech);
+  }
   private async account():Promise<CloudAccount|undefined>{
     const token=this.change;
-    const saved=await this.controller?.ports.cloudSpeech?.read();
-    if(!saved||this.disposed||token!==this.change||!this.accountLoaded)return undefined;
-    if(this.engine==='bound'){
-      if(!this.inputBinding){this.feedback=-9;return undefined;}
-      saved.asrBinding=copyBinding(this.inputBinding);
+    const answer=await this.draft().input();
+    if(this.disposed||token!==this.change)return undefined;
+    if(!answer.account)this.feedback=answer.feedback;
+    return answer.account;
+  }
+  private captureSave(automatic:boolean):()=>Promise<void>{
+    const owner=this.controller,draft=this.draft(),token=this.change,route=this.route;
+    return async():Promise<void>=>{
+      if(!owner)return;
+      let status=-1;
       try{
-        const bound=await this.controller?.ports.cloudSpeech?.boundInput(saved);
-        if(this.disposed||token!==this.change)return undefined;
-        if(bound)return saved;
-      }catch(_){this.controller?.log('storage','speech.asr.binding');}
-      this.feedback=-9;return undefined;
-    }
-    if(isProviderEngine(this.engine)){
-      const connection=this.connection();
-      if(!speechRoot(connection.baseUrl)){this.feedback=-4;return undefined;}
-      if(this.engine==='openai'&&!connection.model.trim()){this.feedback=-5;return undefined;}
-      saved.asr=changeConnection(saved.asr,this.engine,connection);
-      const effective=await this.controller?.ports.cloudSpeech?.effective(this.engine,saved);
-      if(token!==this.change||this.disposed)return undefined;
-      if(!effective||!cloudReady(this.engine,effective)){this.feedback=-2;return undefined;}
-      return effective;
-    }
-    saved.silenceMs=this.silenceMs;
-    if(this.engine==='doubao'){
-      if(!speechRoot(this.doubaoAsr.baseUrl)){this.feedback=-4;return undefined;}
-      if(!this.doubaoAsr.key.trim()){this.feedback=-2;return undefined;}
-      if(this.doubaoAsr.legacyAuth&&!this.doubaoAsr.appId.trim()){this.feedback=-8;return undefined;}
-      saved.doubaoAsr=copyDoubao(this.doubaoAsr,true);
-      if(!cloudReady(this.engine,saved)){this.feedback=-2;return undefined;}
-      return saved;
-    }
-    if(this.qwenAsr.baseUrl.trim()&&!speechRoot(this.qwenAsr.baseUrl)){this.feedback=-4;return undefined;}
-    saved.qwenAsr=copyQwen(this.qwenAsr,true);
-    saved.key=this.keyText.trim();saved.international=this.international;
-    if(!cloudReady(this.engine,saved)){
-      this.feedback=cloudReady('flash',saved)?-3:-2;return undefined;
-    }
-    return saved;
+        if(automatic){
+          const pref=owner.ports.voicePreferences?.snapshot();
+          if(!pref||!await draft.allowsAutomatic(pref)||(!this.disposed&&token!==this.change))return;
+        }
+        status=await draft.persist(patch=>owner.saveVoiceSettings(patch));
+      }
+      catch(_){owner.log('storage','speech.settings.save',route);}
+      // A partial credential is not an error while typing. The explicit
+      // action reports validation, storage failures are always visible.
+      if(!this.disposed&&token===this.change&&(!automatic||status===-1))this.feedback=status;
+    };
   }
   private async save():Promise<void>{
     if(this.saving||!this.controller)return;
     this.saving=true;this.feedback=0;
-    try{
-      if(this.route==='SpeechRecognition'){
-        this.controller.voice.stop();
-        if(this.recognition&&this.engine!=='system'){
-          const account=await this.account();
-          if(!account)return;
-          if(this.engine==='bound'){
-            await this.controller.ports.cloudSpeech?.save({asrBinding:account.asrBinding});
-          }else if(isProviderEngine(this.engine)){
-            const separate=changeConnection(account.asr,this.engine,this.connection());
-            await this.controller.ports.cloudSpeech?.save({asr:separate});
-          }else if(this.engine==='doubao'){
-            await this.controller.ports.cloudSpeech?.save({doubaoAsr:account.doubaoAsr,silenceMs:account.silenceMs});
-          }else await this.controller.ports.cloudSpeech?.save({key:account.key,international:account.international,
-            qwenAsr:account.qwenAsr,silenceMs:account.silenceMs});
-        }
-        await this.controller.saveVoiceSettings({recognition:this.recognition,engine:this.engine,refineTranscript:this.refine});
-      }
-      else{
-        this.controller.voice.stop();
-        if(this.synthesis&&this.boundOutput){
-          if(!await this.validateBoundOutput())return;
-          await this.controller.ports.cloudSpeech?.save({ttsBinding:this.outputBinding});
-        }else if(this.synthesis&&this.speaker!=='system'){
-          const config=await this.validatedSpeaker();
-          const store=this.controller.ports.cloudSpeech;
-          if(!config||!store)return;
-          const saved=await store.read();
-          await store.save({tts:changeTts(saved.tts,this.speaker,config)});
-        }
-        await this.controller.saveVoiceSettings({synthesis:this.synthesis,tts:this.boundOutput?'bound':this.speaker,speed:this.speed});
-      }
-      this.feedback=1;
-    }catch(_){this.controller?.log('storage','speech.settings.save',this.route);this.feedback=-1;}
-    finally{this.saving=false;}
+    this.controller.voice.stop();
+    try{await this.writes.flush(()=>this.captureSave(false));}
+    finally{if(!this.disposed)this.saving=false;}
   }
   private async changeAssistant(autoSpeak:boolean,continuous:boolean):Promise<void>{
     if(!this.controller||this.saving)return;
@@ -209,6 +177,9 @@ export struct SpeechSettingsScreen {
       else this.controller?.voice.stop();
       return;
     }
+    const token=this.change;
+    await this.writes.flush();
+    if(this.disposed||this.saving||token!==this.change)return;
     this.result='';this.feedback=0;
     if(this.route==='SpeechRecognition'){
       let account:CloudAccount|undefined=undefined;
@@ -413,7 +384,7 @@ export struct SpeechSettingsScreen {
           change:(value:string)=>{this.modified();this.keyText=value;}}).padding(S.Dp16)
         if(this.engine==='file'){
           EtaArrowPreference({controlId:'speech-oss-open',title:$r('app.string.speech_oss_configure'),
-            onAction:()=>{this.modified();this.controller?.openLinePage('SpeechOss');}})
+            onAction:()=>{this.modified(false);this.controller?.openLinePage('SpeechOss');}})
         }
       }
       EtaArrowPreference({controlId:'speech-asr-advanced',title:$r('app.string.speech_advanced'),
@@ -464,12 +435,10 @@ export struct SpeechSettingsScreen {
     if(output)this.outputBinding=binding;else this.inputBinding=binding;
   }
   private async validateBoundOutput():Promise<boolean>{
-    const token=this.change;
-    try{
-      if(this.outputBinding&&this.accountLoaded&&await this.controller?.ports.cloudSpeech?.boundSpeaker(this.outputBinding))
-        return !this.disposed&&token===this.change;
-    }catch(_){this.controller?.log('storage','speech.tts.binding');}
-    this.feedback=-9;return false;
+    const token=this.change,status=await this.draft().output();
+    if(this.disposed||token!==this.change)return false;
+    if(status<0)this.feedback=status;
+    return status===1;
   }
   @Builder private bindingSelector(output:boolean){
     EtaOverlayDropdownPreference({controlId:output?'speech-bound-output':'speech-bound-input',
@@ -605,15 +574,9 @@ export struct SpeechSettingsScreen {
   }
   private async validatedSpeaker():Promise<TtsConnection|undefined>{
     if(this.speaker==='system'||!this.accountLoaded)return undefined;
-    const current=this.speechConfig(),token=this.change;
-    if(!ttsRoot(this.speaker,current)){this.feedback=-4;return undefined;}
-    if(this.speaker==='doubao'&&current.legacyAuth&&!current.appId?.trim()){this.feedback=-8;return undefined;}
-    if(!ttsModel(this.speaker,current)&&this.speaker!=='deepseek'){this.feedback=-6;return undefined;}
-    if(!current.voice.trim()){this.feedback=-7;return undefined;}
-    const effective=await this.controller?.ports.cloudSpeech?.effectiveTts(this.speaker,current);
+    const token=this.change,current=this.speechConfig(),status=await this.draft().output();
     if(this.disposed||token!==this.change)return undefined;
-    if(!effective||!validTts(this.speaker,effective)){this.feedback=-2;return undefined;}
-    // Never write an inherited DeepSeek key into the provider settings.
+    if(status<0){this.feedback=status;return undefined;}
     return current;
   }
   private chooseSpeaker(index:number):void{
@@ -784,7 +747,7 @@ export struct SpeechSettingsScreen {
   }
   private changeSample(text:string):void{
     if(this.voice.phase==='playing'||this.voice.phase==='paused'||this.voice.phase==='preparing')this.controller?.voice.stop();
-    this.modified();this.sample=text;
+    this.modified(false);this.sample=text;
   }
   @Builder private boundSample(){
     Column(){

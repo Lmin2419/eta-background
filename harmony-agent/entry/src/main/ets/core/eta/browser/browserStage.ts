@@ -32,3 +32,20 @@ export async function clearBrowserData(port:BrowserCleanup):Promise<boolean>{
   try{port.clearSites();}catch{ok=false;}
   return ok;
 }
+
+// AgentBrowserScreen closes only the current page. Clearing history before
+// ArkWeb commits the blank page would leave the previous page in Back.
+export class BrowserPageReset {
+  private pending=false;
+  request(loading:boolean,stop:()=>void,openBlank:()=>void):void{
+    this.pending=false;
+    if(loading)stop();
+    this.pending=true;
+    try{openBlank();}catch(error){this.pending=false;throw error;}
+  }
+  committed(url:string,clearHistory:()=>void):void{
+    if(!this.pending)return;
+    this.pending=false;
+    if(url==='about:blank')clearHistory();
+  }
+}

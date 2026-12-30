@@ -9,6 +9,7 @@ import { ChatCommand,chatCommands,commandDraft,commandQuery,matchingCommands } f
 import { ChatCommandPanel } from '../../pang/chat/ChatCommandPanel';
 import { settingText } from '../../pang/shell/SettingText';
 import { canDictate } from '../../../core/speech/voiceSession';
+import { isInHoldCancelZone, speechHoldThresholdMs } from '../../../core/speech/speechHold';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { PangShapes as PangComposerShapes, PangTypography } from '../../../core/eta/pangTokens';
 import { AgentChatQueueStrip } from './AgentChatQueueStrip';
@@ -258,7 +259,7 @@ export struct AgentChatInputBar {
   }
   @Builder private microphone(){
     Button({type:ButtonType.Normal}){
-      Image($r('app.media.ic_rounded_mic')).width(C.ActionIconSize).height(C.ActionIconSize)
+      Image(this.holdCancelling?$r('app.media.ic_rounded_close'):$r('app.media.ic_rounded_mic')).width(C.ActionIconSize).height(C.ActionIconSize)
         .fillColor(this.recording()?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
     }.id('pang-dictate').width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .accessibilityDescription($r('app.string.hub_compose_voice'))
@@ -269,13 +270,13 @@ export struct AgentChatInputBar {
         const touch=event.changedTouches[0];
         if(event.type===TouchType.Cancel){this.clearHold();this.controller?.voice.stop();return;}
         if(touch&&event.type===TouchType.Move){
-          const outside=touch.x<0||touch.y<0||touch.x>S.Dp48||touch.y>S.Dp48;
+          const outside=isInHoldCancelZone(touch.x,touch.y,S.Dp48,S.Dp48);
           if(this.holdCancelling!==outside)EtaHaptics.perform(EtaHaptic.LongPress);
           this.holdCancelling=outside;
         }
       })
       .gesture(GestureGroup(GestureMode.Exclusive,
-        LongPressGesture().onAction(()=>{
+        LongPressGesture({duration:speechHoldThresholdMs}).onAction(()=>{
           if(!this.recording()&&!this.holdingMic){
             this.holdingMic=true;this.holdCancelling=false;EtaHaptics.perform(EtaHaptic.LongPress);this.controller?.dictate(true,this.selectionStart,this.selectionEnd);
           }
