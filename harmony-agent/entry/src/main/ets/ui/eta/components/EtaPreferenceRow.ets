@@ -135,6 +135,7 @@ export struct EtaPreference {
 }
 @Component
 export struct EtaArrowPreference {
+  @Consume('pangSettingsRows49') private settings:boolean=false;
   @Prop controlId: string = '';
   @Prop title: ResourceStr = '';
   @Prop summary: ResourceStr = '';
@@ -151,8 +152,17 @@ export struct EtaArrowPreference {
   private trailing() {
     Row({ space: S.Dp8 }) {
       if (this.hasEndActions) { this.endActions() }
-      Image($r('app.media.ic_miuix_basic_arrow_right')).width(S.Dp8).height(S.Dp14)
-        .fillColor(this.isEnabled ? $r('app.color.eta_preference_arrow') : $r('app.color.miuix_disabled_on_surface')).matchTextDirection(true).accessibilityLevel('no')
+      if (this.settings) {
+        // EtaPreferenceRow.kt reserves the spacer even without an end action.
+        // The 7dp adjustment affects the glyph only, never the text or touch area.
+        Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20)
+          .margin({left:this.hasEndActions?0:S.Dp8}).offset({x:7})
+          .fillColor(this.isEnabled?$r('app.color.pang_text_tertiary'):$r('app.color.miuix_disabled_on_surface'))
+          .matchTextDirection(true).accessibilityLevel('no')
+      } else {
+        Image($r('app.media.ic_miuix_basic_arrow_right')).width(S.Dp8).height(S.Dp14)
+          .fillColor(this.isEnabled ? $r('app.color.eta_preference_arrow') : $r('app.color.miuix_disabled_on_surface')).matchTextDirection(true).accessibilityLevel('no')
+      }
     }
   }
   build() {
