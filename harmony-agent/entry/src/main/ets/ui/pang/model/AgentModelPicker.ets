@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentModelPicker.kt,
 // HomeConversationTopBar.kt and EtaEffortSlider.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { conversationSize } from '../chat/ConversationSize';
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -209,13 +210,16 @@ export struct AgentModelPicker {
   private sheetText(base:number):string {
     return this.fitSheet?conversationSize(this.getUIContext(),base):base+'fp';
   }
+  private displayedEffort():Resource{
+    return reasoningEffortName(this.levels[Math.max(0,Math.min(this.draftIndex,this.levels.length-1))]);
+  }
   @Builder private slider(){
     if(this.levels.length>1){
       Column(){
         Row({space:S.Dp8}){
-          Text($r('app.string.hig_reasoning')).fontSize(this.sheetText(F.Headline1)).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-          Text(reasoningEffortName(this.levels[Math.max(0,Math.min(this.draftIndex,this.levels.length-1))]))
-            .fontSize(this.sheetText(F.Body2)).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.End).id('model41-picker-effort-value')
+          Text($r('app.string.hig_reasoning')).fontSize(this.sheetText(T.RowTitle)).lineHeight(this.sheetText(T.RowTitleLineHeight)).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+          Text(this.displayedEffort())
+            .fontSize(this.sheetText(T.Subhead)).lineHeight(this.sheetText(T.SubheadLineHeight)).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.End).id('model41-picker-effort-value')
         }.width('100%')
         Slider({min:0,max:this.levels.length-1,value:this.draftIndex,step:1,style:SliderStyle.OutSet})
           .width('100%').height(this.fitSheet?S.Dp44:S.Dp40)
@@ -223,6 +227,7 @@ export struct AgentModelPicker {
           .stepSize(this.fitSheet?S.Dp8:S.Dp4).trackThickness(S.Dp4)
           .selectedColor($r('app.color.pang_text_primary')).showSteps(true).showTips(false)
           .enabled(!this.locked&&!this.saving).id('effort-slider').accessibilityText($r('app.string.hig_reasoning'))
+          .accessibilityDescription(this.displayedEffort())
           .onChange((value:number,mode:SliderChangeMode)=>{
             if(this.locked||this.saving)return;
             if(mode===SliderChangeMode.Begin){
@@ -238,8 +243,8 @@ export struct AgentModelPicker {
             }
           })
         Row(){
-          Text($r('app.string.eta_effort_faster')).fontSize(this.sheetText(F.Footnote1)).fontColor($r('app.color.pang_text_tertiary'))
-          Text($r('app.string.eta_effort_deeper')).fontSize(this.sheetText(F.Footnote1)).fontColor($r('app.color.pang_text_tertiary'))
+          Text($r('app.string.eta_effort_faster')).fontSize(this.sheetText(T.Caption)).lineHeight(this.sheetText(T.CaptionLineHeight)).fontColor($r('app.color.pang_text_tertiary'))
+          Text($r('app.string.eta_effort_deeper')).fontSize(this.sheetText(T.Caption)).lineHeight(this.sheetText(T.CaptionLineHeight)).fontColor($r('app.color.pang_text_tertiary'))
         }.width('100%').justifyContent(FlexAlign.SpaceBetween)
       }.width('100%').backgroundColor(this.fitSheet?$r('app.color.pang_control_fill'):$r('app.color.pang_surface_sunken'))
         .borderRadius(S.Dp20).padding({left:S.Dp16,right:S.Dp16,top:this.fitSheet?S.Dp14:S.Dp16,bottom:this.fitSheet?S.Dp12:S.Dp16})

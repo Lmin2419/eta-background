@@ -12,6 +12,8 @@ import { SelectedTextDocumentViewer } from './SelectedTextDocumentViewer';
 import { EtaChatDefaults as C,EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 
+import { conversationSize } from '../chat/ConversationSize';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { reasoningEffortName } from '../model/ReasoningLabels';
 import { pickerEffortLevels,commitPickerEffort,EffortSnapshot,SliderChoice } from '../../../core/pang/model/modelPickerPresentation';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
@@ -52,19 +54,23 @@ struct AttachmentEffortSlider {
     catch(_){this.saveFailed=true;}
     finally{this.saving=false;this.refresh();}
   }
+  private textSize(base:number):string{return conversationSize(this.getUIContext(),base);}
   build(){
     if(this.levels.length>1){
       Column(){
         Row({space:S.Dp8}){
-          Text($r('app.string.hig_reasoning')).fontColor($r('app.color.pang_text_primary')).fontSize(F.Headline1).layoutWeight(1)
+          Text($r('app.string.hig_reasoning')).fontColor($r('app.color.pang_text_primary')).fontSize(this.textSize(T.RowTitle))
+            .lineHeight(this.textSize(T.RowTitleLineHeight)).layoutWeight(1)
           Text(reasoningEffortName(this.levels[this.levelIndex])).id('attachment-effort-caption')
-            .fontColor($r('app.color.pang_text_secondary')).fontSize(F.Body2)
+            .fontColor($r('app.color.pang_text_secondary')).fontSize(this.textSize(T.Subhead))
+            .lineHeight(this.textSize(T.SubheadLineHeight))
         }.width('100%')
         Slider({min:0,max:this.levels.length-1,value:this.levelIndex,step:1,style:SliderStyle.OutSet})
           .id('attachment-effort-slider').showSteps(true).showTips(false)
           .blockSize({width:S.Dp26,height:S.Dp26}).stepSize(S.Dp8).trackThickness(S.Dp4)
           .selectedColor($r('app.color.pang_text_primary')).width('100%').height(S.Dp44).enabled(!this.saving)
           .accessibilityText($r('app.string.hig_reasoning'))
+          .accessibilityDescription(reasoningEffortName(this.levels[this.levelIndex]))
           .onChange((value:number,mode:SliderChangeMode)=>{
             if(this.saving)return;
             if(value!==this.levelIndex&&mode===SliderChangeMode.Moving)EtaHaptics.perform(EtaHaptic.TextHandleMove);
@@ -72,8 +78,10 @@ struct AttachmentEffortSlider {
             if(mode===SliderChangeMode.Click||mode===SliderChangeMode.End)void this.select(value);
           })
         Row(){
-          Text($r('app.string.eta_effort_faster')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
-          Text($r('app.string.eta_effort_deeper')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
+          Text($r('app.string.eta_effort_faster')).fontSize(this.textSize(T.Caption))
+            .lineHeight(this.textSize(T.CaptionLineHeight)).fontColor($r('app.color.pang_text_tertiary'))
+          Text($r('app.string.eta_effort_deeper')).fontSize(this.textSize(T.Caption))
+            .lineHeight(this.textSize(T.CaptionLineHeight)).fontColor($r('app.color.pang_text_tertiary'))
         }.width('100%').justifyContent(FlexAlign.SpaceBetween)
         if(this.saveFailed){
           Text($r('app.string.provider_save_failed')).id('attachment-effort-error')

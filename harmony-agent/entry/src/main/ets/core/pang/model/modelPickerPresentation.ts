@@ -3,7 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import type { AgentModelOptionUi, AgentModelPickerUiState } from '../../eta/modelPicker';
 import type { ModelProfile } from '../../profiles';
-import type { ReasoningEffort } from '../../eta/protocol/providerTypes';
+import { REASONING_EFFORTS, ReasoningEffort } from '../../eta/protocol/providerTypes';
 import { foundationReasoningChoices } from '../../eta/foundationReasoningConfig';
 export interface PickerCapabilities { vision:boolean; reasoning:boolean; tools:boolean }
 export function pickerShowsSearch(picker:AgentModelPickerUiState):boolean {
@@ -21,7 +21,10 @@ export interface EffortSnapshot {
 }
 export type SliderChoice=ReasoningEffort|null;
 export function pickerEffortLevels(efforts:readonly ReasoningEffort[]):SliderChoice[] {
-  return efforts.length?[null,...new Set(efforts)]:[];
+  // Reasoning.kt orders OFF before DEFAULT, then the available ranked
+  // levels. The protocol adapter can return DEFAULT first.
+  const levels=REASONING_EFFORTS.filter(level=>efforts.includes(level));
+  return levels.length?[null,...levels]:[];
 }
 /** No automatic submission, unsupported effort or stale chat/model. Null is the existing inherit state. */
 export function commitPickerEffort(opened:EffortSnapshot,current:EffortSnapshot,index:number):SliderChoice|undefined{

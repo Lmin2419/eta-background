@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ModuleKind, ScriptTarget, transpileModule } from 'typescript';
 import { modelPickerPreviewFixture } from '../../../entry/src/main/ets/core/pang/model/modelPickerPreviewFixture';
+import * as tokens from '../../../entry/src/main/ets/core/eta/pangTokens';
 import * as picker from '../../../entry/src/main/ets/core/pang/model/modelPickerPresentation';
 import type { FoundationController } from '../../../entry/src/main/ets/core/foundation/controller';
 
@@ -12,6 +13,7 @@ type Label=(choice:picker.SliderChoice)=>string;
 interface Slider {
   controller:FoundationController;owner:string;levelIndex:number;levels:picker.SliderChoice[];
   saveFailed:boolean;saving:boolean;
+  getUIContext:()=>{px2vp:(v:number)=>number;fp2px:(v:number)=>number};textSize(base:number):string;
   aboutToAppear():void;select(index:number):Promise<void>;
 }
 function source(path:string):string{
@@ -21,6 +23,8 @@ function load<T>(body:string):T{
   const js=transpileModule(body,{compilerOptions:{target:ScriptTarget.ES2022,module:ModuleKind.CommonJS}}).outputText;
   const exports={} as T;
   new Function('exports','require','$r',js)(exports,(module:string)=>{
+    if(module==='../chat/ConversationSize')return load<object>(source('chat/ConversationSize'));
+    if(module==='../../../core/eta/pangTokens')return tokens;
     assert.equal(module,'../../../core/pang/model/modelPickerPresentation');
     return picker;
   },(id:string)=>id.replace('app.string.',''));
@@ -49,13 +53,16 @@ test('failed attachment effort resets the thumb, retries, remounts and never wri
   const f=modelPickerPreviewFixture(true),c=f.controller;
   await c.initialize();
   const slider=mounted(c),chats=c.ports.chats,write=chats.setReasoningOverride.bind(chats);
+  slider.getUIContext=()=>({px2vp:value=>value/2,fp2px:value=>value*4});
+  assert.equal(slider.textSize(tokens.PangTypography.RowTitle),'29vp');
   let writes=0;
   chats.setReasoningOverride=async(...args)=>{
     writes++;
     if(writes===1)throw Error('storage unavailable');
     await write(...args);
   };
-  assert.deepEqual(slider.levels,[null,'default','off','low','medium','high']);
+  assert.deepEqual([null,...c.reasoningChoices().efforts],[null,'default','off','low','medium','high']);
+  assert.deepEqual(slider.levels,[null,'off','default','low','medium','high']);
   await slider.select(0);assert.equal(writes,0);
   slider.levelIndex=4;
   await slider.select(4);
@@ -75,4 +82,14 @@ test('failed attachment effort resets the thumb, retries, remounts and never wri
   assert.equal(c.reasoningChoices(slider.owner).override,'medium');
   assert.equal(f.requestCount(),0);
   await c.flush();
+});
+
+test('Reasoning.kt keeps OFF before DEFAULT and the exact order is used for commits on both sliders',()=>{
+  const opened:picker.EffortSnapshot={chatId:'c',profileId:'p',modelId:'m',locked:false,
+    efforts:['default','off','medium','low','high','low']};
+  const levels:picker.SliderChoice[]=[null,'off','default','low','medium','high'];
+  assert.deepEqual(picker.pickerEffortLevels(opened.efforts),levels);
+  for(const [index,expected] of levels.entries()){
+    assert.equal(picker.commitPickerEffort(opened,opened,index),expected);
+  }
 });
