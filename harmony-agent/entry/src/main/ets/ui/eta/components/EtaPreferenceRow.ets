@@ -2,7 +2,7 @@
 // PANG changes from ui/components/EtaPreferenceStyle.kt and EtaPreferenceRow.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaPreferenceDefaults as P, EtaComponentSizes as S, EtaComponentBehavior as B, MiuixFontSizes as F } from '../../../core/eta/tokens';
-import { homeTextLength } from '../../../core/pang/shell/homeType50';
+import { homeTextLength,scaledTextLength } from '../../../core/pang/shell/homeType50';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { measurePreferenceRow } from '../../../core/eta/etaPreferenceRowLayout';
 import { EmptyEtaSlot } from './EtaCard';
@@ -74,11 +74,11 @@ export struct EtaPreferenceRow {
           if (this.hasCustomTitle) { this.titleAction() }
           else if(this.settings){
             Text(this.title).width('100%').fontSize(homeTextLength(T.RowTitle,T.RowTitle,this.settingsScale()))
-              .lineHeight(homeTextLength(T.RowTitleLineHeight,T.RowTitle,this.settingsScale()))
+              .lineHeight(scaledTextLength(T.RowTitleLineHeight,T.RowTitleLineHeight,this.settingsScale(),43))
               .fontColor(this.isEnabled ? $r('app.color.miuix_on_background') : $r('app.color.miuix_disabled_on_secondary_variant'))
             if(this.summary!==''){
               Text(this.summary).width('100%').fontSize(homeTextLength(T.Footnote,T.Footnote,this.settingsScale()))
-                .lineHeight(homeTextLength(T.FootnoteLineHeight,T.Footnote,this.settingsScale())).margin({top:this.fullSummary()?4:2})
+                .lineHeight(scaledTextLength(T.FootnoteLineHeight,T.FootnoteLineHeight,this.settingsScale(),35)).margin({top:this.fullSummary()?4:2})
                 .fontColor(this.isEnabled ? $r('app.color.miuix_on_surface_variant_summary') : $r('app.color.miuix_disabled_on_secondary_variant'))
             }
           }else{
