@@ -4,7 +4,6 @@ import { DesktopClient,DeskState,emptyDesk } from '../../../core/pang/desktop/de
 import { DesktopServer,LinkOption,sessionTotals } from '../../../core/pang/desktop/desktopLink';
 import { DesktopLinkPrefs,linkPrefs } from '../../../core/pang/desktop/desktopReminders';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
-import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 
 @Component
 export struct DesktopNotificationPreferences {
@@ -53,24 +52,44 @@ export struct DesktopNotificationPreferences {
   private available(option:LinkOption):boolean{return !this.saving&&(this.prefs.enabled||option==='enabled');}
   @Builder private toggle(option:LinkOption,title:ResourceStr,summary:ResourceStr=''){
     Row({space:S.Lg}){
-      Column({space:S.Xxs}){
+      Column(){
         Text(title).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp')
           .fontColor($r('app.color.pang_text_primary')).width('100%')
-        if(option==='showStatus'&&this.statusIssue&&this.issue){
-          Text(this.issue).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
-            .fontColor($r('app.color.pang_danger')).width('100%').id('desktop-link-problem')
-        }else if(summary){
-          Text(summary).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
-            .fontColor($r('app.color.pang_text_secondary')).width('100%')
+        if(summary){
+          Stack({alignContent:Alignment.TopStart}){
+            Text(summary).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+              .fontColor($r('app.color.pang_text_secondary')).width('100%')
+              .visibility(option==='showStatus'&&this.statusIssue&&this.issue?Visibility.Hidden:Visibility.Visible)
+            if(option==='showStatus'&&this.statusIssue&&this.issue){
+              Text(this.issue).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+                .fontColor($r('app.color.pang_danger')).width('100%').id('desktop-link-problem')
+            }
+          }.width('100%')
         }
       }.layoutWeight(1)
       Toggle({type:ToggleType.Switch,isOn:this.checked(option)}).width(49).height(28).margin(0)
-        .selectedColor($r('app.color.eta_settings_primary')).switchPointColor($r('app.color.miuix_on_primary'))
+        .selectedColor($r('app.color.pang_success')).switchPointColor(Color.White).borderRadius(14)
         .backgroundColor($r('app.color.miuix_secondary_variant')).hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
-    }.width('100%').padding({left:S.Lg,right:S.Lg,top:9,bottom:9}).constraintSize({minHeight:S.MinTouchTarget})
+    }.width('100%').padding({left:S.Lg,right:S.Lg,top:8,bottom:9}).constraintSize({minHeight:S.MinTouchTarget})
       .enabled(this.available(option)).opacity(option==='enabled'||this.prefs.enabled?1:0.48)
       .id('desktop-link-'+option).accessibilityRole(AccessibilityRoleType.SWITCH).accessibilityChecked(this.checked(option))
       .accessibilityGroup(true).onClick(()=>{void this.change(option,!this.checked(option));})
+  }
+  // The Run Indicators row shares the title and summary typography of the
+  // adjacent switches. Let the summary wrap, including at larger font sizes.
+  @Builder private indicators(){
+    Row({space:S.Md}){
+      Column(){
+        Text($r('app.string.run_indicators_title')).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp')
+          .fontColor($r('app.color.pang_text_primary')).width('100%')
+        Text($r('app.string.run_indicators_desktop_entry_summary')).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+          .fontColor($r('app.color.pang_text_secondary')).width('100%')
+      }.layoutWeight(1)
+      Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).margin({left:S.Sm}).offset({x:7})
+        .fillColor($r('app.color.pang_text_tertiary')).matchTextDirection(true).accessibilityLevel('no')
+    }.width('100%').padding({left:S.Lg,right:S.Lg,top:7,bottom:8}).constraintSize({minHeight:S.MinTouchTarget})
+      .id('desktop-link-indicators').accessibilityRole(AccessibilityRoleType.BUTTON)
+      .accessibilityGroup(true).onClick(()=>this.openIndicators?.())
   }
   @Builder private segment(option:LinkOption,title:ResourceStr,value:boolean){
     Button({type:ButtonType.Normal}){
@@ -90,7 +109,7 @@ export struct DesktopNotificationPreferences {
   }
   @Builder private section(title:ResourceStr){
     Text(title).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').fontColor($r('app.color.pang_text_secondary'))
-      .width('100%').padding({left:S.Lg,right:S.Lg,bottom:S.Xs,top:S.Xl})
+      .width('100%').padding({left:S.Lg,right:S.Lg,bottom:S.Xs,top:S.Xl-1})
   }
   @Builder private note(text:ResourceStr){
     Text(text).fontSize(T.Caption).lineHeight(T.CaptionLineHeight+'fp').fontColor($r('app.color.pang_text_tertiary')).width('100%')
@@ -105,6 +124,7 @@ export struct DesktopNotificationPreferences {
               .padding({left:S.Lg,right:S.Lg,bottom:S.Md}).id('desktop-link-problem')
           }
         }.width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.miuix_surface_container'))
+          .margin({top:S.Sm})
         this.section($r('app.string.pang_desktop_link_style'))
         Column(){
           Column({space:10}){
@@ -113,20 +133,19 @@ export struct DesktopNotificationPreferences {
               .fontSize(T.Caption).lineHeight(T.CaptionLineHeight+'fp').fontColor($r('app.color.pang_text_tertiary')).width('100%')
           }.width('100%').padding(S.Lg)
           if(this.openIndicators){
-            EtaArrowPreference({title:$r('app.string.run_indicators_title'),summary:$r('app.string.run_indicators_desktop_entry_summary'),
-              controlId:'desktop-link-indicators',onAction:()=>this.openIndicators?.()})
+            this.indicators()
           }
           this.toggle('sound',$r('app.string.desktop_link_sound'),$r('app.string.pang_desktop_link_alert'))
         }.width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.miuix_surface_container'))
         this.section($r('app.string.desktop_link_reminders_title'))
         Column({space:S.Md}){
-          Text($r('app.string.desktop_remind_what')).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp')
+          Text($r('app.string.desktop_remind_what')).fontSize(T.Subhead).lineHeight('18fp')
             .fontColor($r('app.color.pang_text_secondary')).width('100%')
           this.toggle('completed',$r('app.string.desktop_link_remind_completed'))
           this.toggle('approval',$r('app.string.desktop_link_remind_approval'))
           this.toggle('question',$r('app.string.desktop_link_remind_question'))
           this.toggle('error',$r('app.string.desktop_link_remind_error'))
-          Text($r('app.string.desktop_remind_which')).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp')
+          Text($r('app.string.desktop_remind_which')).fontSize(T.Subhead).lineHeight('18fp')
             .fontColor($r('app.color.pang_text_secondary')).width('100%')
           this.selector('all',$r('app.string.desktop_remind_scope_watched'),$r('app.string.desktop_remind_scope_all'),false)
           this.note($r('app.string.desktop_remind_scope_summary'))
