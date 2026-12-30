@@ -366,7 +366,7 @@ export struct ImageGenPages{
     return count===1?$r('app.string.imagegen_gallery_summary_one',count,bytes):$r('app.string.imagegen_gallery_summary_other',count,bytes);
   }
   @Builder private imageIcon(){
-    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_image'),color:$r('app.color.eta_preference_orange')})
+    EtaPreferenceIcon({icon:$r('app.media.pang_symbol_image'),color:$r('app.color.eta_preference_orange')})
   }
   @Builder private galleryIcon(){
     EtaPreferenceIcon({icon:$r('app.media.pang_symbol_image'),color:$r('app.color.eta_preference_green')})
