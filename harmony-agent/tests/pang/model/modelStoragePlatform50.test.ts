@@ -51,7 +51,7 @@ function host(){
   modules['./Utf8']=run(encodingCode);
   const loaded=run(storageCode) as {AssetSecretStorage:new()=>Store};
   const open=()=>new loaded.AssetSecretStorage();
-  return {values,requests,buffers,failures,open,store:open()};
+  return {asset,values,requests,buffers,failures,open,store:open()};
 }
 test('empty ASSET key names and values cannot accidentally run an unscoped operation',async()=>{
   const {requests,store}=host();
@@ -85,4 +85,34 @@ test('a rejected oversized ASSET item leaves no uncleared transient data or part
   const {store,buffers,requests}=host();
   await assert.rejects(store.put('record','数'.repeat(342)),/1024/);
   assert.ok(buffers.at(-1)!.every(byte=>byte===0));assert.deepEqual(requests,[]);
+});
+
+test('a missing system completion cannot replace a saved profile or leave a temporary copy',async()=>{
+  for(const empty of [undefined,null,false,{}]){
+    const {store,asset,buffers,open}=host();
+    await store.put('record','previous');
+    const write=asset.add;
+    asset.add=()=>empty as unknown as Promise<void>;
+    await assert.rejects(store.put('replacement','candidate'),/系统安全存储写入失败/);
+    assert.ok(buffers.at(-1)!.every(byte=>byte===0));
+    assert.equal(await open().get('record'),'previous');
+    await assert.rejects(open().get('replacement'),/无法读取已保存密钥/);
+    asset.add=write;
+    await store.put('replacement','candidate');
+    assert.equal(await open().get('replacement'),'candidate');
+  }
+});
+
+test('clearing a saved profile requires the system to complete, with an explicit retry after no reply',async()=>{
+  const {store,asset,open}=host();
+  await store.put('record','previous');
+  const clear=asset.remove;
+  for(const empty of [null,undefined,0,{}]){
+    asset.remove=()=>empty as unknown as Promise<void>;
+    await assert.rejects(store.remove('record'),/安全存储密钥清理失败/);
+    assert.equal(await open().get('record'),'previous');
+  }
+  asset.remove=clear;
+  await store.remove('record');
+  await assert.rejects(open().get('record'),/无法读取已保存密钥/);
 });
