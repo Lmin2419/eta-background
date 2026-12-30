@@ -9,8 +9,7 @@ import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { notificationManager } from '@kit.NotificationKit';
-import { readSettingsPermissions } from '../../../platform/SettingsPermissions';
-import { abilityAccessCtrl } from '@kit.AbilityKit';
+import { readSettingsPermissions, requestMicrophoneAccess } from '../../../platform/SettingsPermissions';
 import { common } from '@kit.AbilityKit';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 
@@ -28,14 +27,15 @@ export struct ShellPages {
   @State private noticeBusy:boolean=false;
   @State private microphone:boolean=false;
   @State private readFailed:boolean=false;
+  @State private notificationKnown:boolean=false;
+  @State private microphoneKnown:boolean=false;
   @State private micFailed:boolean=false;
   private async requestMic():Promise<void>{
     if(this.pending||this.microphone)return;
     this.pending=true;this.micFailed=false;
     try{
       const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
-      const result=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(context,['ohos.permission.MICROPHONE']);
-      this.micFailed=result.authResults[0]!==0;
+      this.micFailed=!(await requestMicrophoneAccess(context));
     }catch(_){this.micFailed=true;this.controller?.log('app','settings.microphone','Request failed');}
     finally{this.pending=false;this.refresh();}
   }
@@ -48,8 +48,11 @@ export struct ShellPages {
     this.noticeFailed=notices?.failed===true;
     this.noticeBusy=notices?.busy===true;
     const access=readSettingsPermissions();
+    this.notificationKnown=access.notificationsKnown;
+    this.microphoneKnown=access.microphoneKnown;
     this.allowed=access.notifications;
     this.microphone=access.microphone;
+    if(this.microphone)this.micFailed=false;
     this.readFailed=access.missing<0;
   }
   private async changeNotices(on:boolean):Promise<void>{
@@ -72,7 +75,8 @@ export struct ShellPages {
   @Builder private permissions(){
     Column(){
       EtaArrowPreference({title:$r('app.string.background_notifications_title'),controlId:'permission-notifications',
-        summary:this.allowed?$r('app.string.background_notifications_enabled'):$r('app.string.background_notifications_disabled'),
+        summary:!this.notificationKnown?$r('app.string.pang49_unknown_permission'):
+          this.allowed?$r('app.string.background_notifications_enabled'):$r('app.string.background_notifications_disabled'),
         isEnabled:!this.pending,onAction:()=>{void this.manage();}})
       if(this.controller?.ports.chatNotifications){
         EtaSwitchPreference({title:$r('app.string.pang_local_notice_title'),checked:this.sending,
@@ -81,10 +85,11 @@ export struct ShellPages {
           onCheckedChange:(on:boolean)=>{void this.changeNotices(on);}})
       }
       EtaArrowPreference({controlId:'permission-microphone',title:$r('app.string.pang49_microphone'),
-        summary:this.microphone?$r('app.string.pang49_allowed'):$r('app.string.pang49_denied'),
+        summary:!this.microphoneKnown?$r('app.string.pang49_unknown_permission'):
+          this.microphone?$r('app.string.pang49_allowed'):$r('app.string.pang49_denied'),
         isEnabled:!this.pending&&!this.microphone,onAction:()=>{void this.requestMic();}})
-      if(this.readFailed||this.micFailed){
-        Text(this.micFailed?$r('app.string.pang49_permission_manage_failed'):$r('app.string.pang49_unknown_permission'))
+      if(this.micFailed&&!this.microphone){
+        Text($r('app.string.pang49_permission_manage_failed'))
           .fontColor($r('app.color.miuix_error')).padding(S.Dp12)
       }
       if(this.failed||this.noticeFailed){

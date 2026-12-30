@@ -78,3 +78,81 @@ test('a late palette read or event from a stopped listener cannot recolor a reop
   assert.deepEqual(errors,['wallpaper.unsubscribe','wallpaper.unsubscribe']);
   assert.deepEqual(seen,[0xff050607]);
 });
+
+interface PermissionPort {
+  readSettingsPermissions():{missing:number,notifications:boolean,microphone:boolean,
+    notificationsKnown:boolean,microphoneKnown:boolean};
+  requestMicrophoneAccess(context:object):Promise<boolean>;
+}
+const mic='ohos.permission.MICROPHONE';
+function permissionDevice(){
+  const state={notification:true as unknown,grant:0 as unknown,token:1 as unknown,requests:0,checks:0,
+    answer:{permissions:[mic],authResults:[0]} as unknown};
+  const value=(v:unknown)=>v instanceof Error?denied():v;
+  const kit={
+    notificationManager:{isNotificationEnabledSync:()=>value(state.notification)},
+    bundleManager:{BundleFlag:{GET_BUNDLE_INFO_WITH_APPLICATION:8},
+      getBundleInfoForSelfSync:()=>({appInfo:{accessTokenId:value(state.token)}})},
+    abilityAccessCtrl:{GrantStatus:{PERMISSION_GRANTED:0,PERMISSION_DENIED:-1},createAtManager:()=>({
+      checkAccessTokenSync:(id:number,permission:string)=>{
+        state.checks++;
+        assert.equal(id,state.token);assert.equal(permission,mic);return value(state.grant);
+      },
+      requestPermissionsFromUser:async(_context:object,permissions:string[])=>{
+        state.requests++;
+        assert.deepEqual([...permissions],[mic]);return value(state.answer);
+      }
+    })}
+  };
+  return {state,...adapter<PermissionPort>('SettingsPermissions',kit)};
+}
+
+test('first settings read never requests permissions, distinguishes a denial and rechecks on return',()=>{
+  const {state,readSettingsPermissions:read}=permissionDevice();
+  state.notification=false;state.grant=-1;
+  assert.equal(read().missing,2);
+  state.notification=true;
+  const one=read();
+  assert.equal(one.missing,1);assert.equal(one.microphoneKnown,true);assert.equal(one.microphone,false);
+  state.grant=0;
+  assert.equal(read().missing,0);assert.equal(state.requests,0);
+});
+test('empty or failed system reads leave only the affected row unknown and never publish a count',()=>{
+  const {state,readSettingsPermissions:read}=permissionDevice();
+  for(const unavailable of [undefined,null,'',42,new Error('unavailable')]){
+    state.notification=unavailable;
+    let result=read();
+    assert.equal(result.notificationsKnown,false);assert.equal(result.microphone,true);assert.equal(result.missing,-1);
+    state.notification=false;state.grant=unavailable;
+    result=read();
+    assert.equal(result.notificationsKnown,true);assert.equal(result.microphoneKnown,false);assert.equal(result.missing,-1);
+    state.grant=0;
+  }
+  state.checks=0;
+  for(const id of [undefined,0,-1,1.5,NaN,new Error('unavailable')]){
+    state.token=id;assert.equal(read().missing,-1);
+  }
+  assert.equal(state.checks,0);assert.equal(state.requests,0);
+});
+test('only an explicit mic action requests access and only a matching complete reply confirms it',async()=>{
+  const {state,requestMicrophoneAccess:request}=permissionDevice();
+  for(const answer of [undefined,{permissions:[],authResults:[]},{permissions:['other'],authResults:[0]},
+    {permissions:[mic],authResults:[1]},new Error('service failed')]){
+    state.answer=answer;await assert.rejects(request({}));
+  }
+  state.answer={permissions:[mic],authResults:[-1]};assert.equal(await request({}),false);
+  state.answer={permissions:[mic],authResults:[0]};assert.equal(await request({}),true);
+  assert.equal(state.requests,7);
+});
+test('keyboard dismissal tries both services even if the first service is absent or refused',async()=>{
+  let hideCalls=0,clearCalls=0;
+  const {hideKeyboard}=adapter<{hideKeyboard(ui:object):void}>('EtaKeyboard',{inputMethod:{
+    getController:()=>({hideTextInput:async()=>{hideCalls++;denied();}})
+  }});
+  for(const ui of [{},{getFocusController:denied},{getFocusController:()=>({clearFocus:denied})},
+    {getFocusController:()=>({clearFocus:()=>{clearCalls++;}})}]){
+    assert.doesNotThrow(()=>hideKeyboard(ui));
+  }
+  await Promise.resolve();
+  assert.equal(hideCalls,4);assert.equal(clearCalls,1);
+});
