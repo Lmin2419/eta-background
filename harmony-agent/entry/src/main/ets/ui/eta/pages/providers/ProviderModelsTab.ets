@@ -123,10 +123,19 @@ struct ModelEditDialog {
 }
 @Component
 export struct ProviderModelsTab {
+  // LazyForEach observes replace(), but sibling empty and count rows need a
+  // state dependency of their own when the search is cleared or cancelled.
+  @State private visibleCount:number=0;
   @Prop @Watch('refresh') state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   private source:EtaListDataSource<ProviderModelUi>=new EtaListDataSource<ProviderModelUi>();private entriesKey:string='';private dialog?:CustomDialogController;
   aboutToAppear():void{this.refresh();}aboutToDisappear():void{this.dialog?.close();}
-  private refresh():void{const models=this.controller?.editor.models()||[];const key=JSON.stringify(models);if(key!==this.entriesKey){this.entriesKey=key;this.source.replace(models);}}
+  private refresh():void{
+    const models=this.controller?.editor.models()||[],key=JSON.stringify(models);
+    if(key===this.entriesKey)return;
+    this.entriesKey=key;
+    this.visibleCount=models.length;
+    this.source.replace(models);
+  }
   private plural(resource:Resource,value:number):Resource{
     if(resource.id===$r('app.plural.provider_models_selected').id)return $r('app.plural.provider_models_selected',value,value);
     return $r('app.plural.provider_delete_models_action',value,value);
@@ -219,12 +228,12 @@ export struct ProviderModelsTab {
         ListItem(){Text(providerStatusText(this.state.editor.error)).fontSize(F.Footnote2).fontColor($r('app.color.miuix_error')).padding(S.Dp16)}
       }
       ListItem(){
-        Text(this.state.editor.modelQuery.trim()?$r('app.string.provider_model_list_matches',this.source.totalCount(),this.state.editor.draft.models.length):
+        Text(this.state.editor.modelQuery.trim()?$r('app.string.provider_model_list_matches',this.visibleCount,this.state.editor.draft.models.length):
           $r('app.string.provider_model_list_count',this.state.editor.draft.models.length))
           .id('provider-model-count').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
           .padding({left:S.Dp24,right:S.Dp24,top:S.Dp8,bottom:S.Dp8})
       }
-      if(this.source.totalCount()===0){
+      if(this.visibleCount===0){
         ListItem(){
           Text(this.state.editor.draft.models.length?$r('app.string.page_no_matching_model_found_ae7e96'):
             $r('app.string.page_there_is_no_model_yet_please_pull_it_from_the_remote_ced865'))
