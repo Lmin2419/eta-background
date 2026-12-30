@@ -530,6 +530,14 @@ class Native(unittest.TestCase):
             self.assertIn('NativeBridge.trialSpeech||SpeechService.supported', voice)
             self.assertIn('await req.request(wire.url,options)', studio)
             self.assertIn('NativeBridge.start', (app / 'entry/src/main/ets/entryability/EntryAbility.ets').read_text())
+            data_files = (app / 'entry/src/main/ets/platform/DataFiles.ets').read_text()
+            self.assertIn('NativeBridge.trialArtifact?NativeBridge.artifactDestination(name):await new picker.DocumentViewPicker(context).save', data_files)
+            self.assertIn('await fs.write(file.fd,part);', data_files)
+            self.assertIn('written.size!==bytes.byteLength', data_files)
+            bridge = (app / 'entry/src/main/ets/platform/NativeBridge.ets').read_text()
+            self.assertIn("throw Error('save permission denied')", bridge)
+            self.assertIn('return [fileUri.getUriFromPath(path)];', bridge)
+            self.assertNotIn('trialArtifact', (plan.PROJECT / 'entry/src/main/ets/platform/DataFiles.ets').read_text())
     def test_old_table_uses_only_local_input_files_in_the_disposable_app(self):
         import base64, io, zipfile
         with tempfile.TemporaryDirectory() as temp:
@@ -554,14 +562,6 @@ class Native(unittest.TestCase):
                 self.assertNotIn('galleryexample', text, path)
 
 
-            data_files = (app / 'entry/src/main/ets/platform/DataFiles.ets').read_text()
-            self.assertIn('NativeBridge.trialArtifact?NativeBridge.artifactDestination(name):await new picker.DocumentViewPicker(context).save', data_files)
-            self.assertIn('await fs.write(file.fd,part);', data_files)
-            self.assertIn('written.size!==bytes.byteLength', data_files)
-            bridge = (app / 'entry/src/main/ets/platform/NativeBridge.ets').read_text()
-            self.assertIn("throw Error('save permission denied')", bridge)
-            self.assertIn('return [fileUri.getUriFromPath(path)];', bridge)
-            self.assertNotIn('trialArtifact', (plan.PROJECT / 'entry/src/main/ets/platform/DataFiles.ets').read_text())
     def test_product_never_ships_the_bridge(self):
         for path in (plan.PROJECT / 'entry/src').rglob('*'):
             if path.suffix in ('.ets', '.ts', '.json', '.json5'): self.assertNotIn('NativeBridge', path.read_text(), path)
