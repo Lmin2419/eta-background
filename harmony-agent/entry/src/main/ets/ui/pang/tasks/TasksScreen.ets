@@ -6,6 +6,7 @@ import {
   LocalTaskPhase, LocalTaskRow, LocalTaskView, openLocalTask, stopSelectedLocalTask, unavailableLocalTaskView,
 } from '../../../core/tasks/localTaskView';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaCard } from '../../eta/components/EtaCard';
@@ -39,24 +40,29 @@ struct PangLocalTaskCard {
     Column({ space: S.Dp12 }) {
       Column({space:S.Dp4}){
         Text(this.row.title || $r('app.string.pang_tasks_untitled'))
-          .fontSize(F.Headline1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface'))
+          .fontSize(T.Headline).lineHeight(T.HeadlineLineHeight+'fp').fontWeight(600).fontColor($r('app.color.pang_text_primary'))
           .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
-        Row({space:S.Dp8}){
-          Text(localPhaseLabel(this.row.phase)).fontSize(F.Body2)
-            .fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(S.Dp8),cross:LengthMetrics.vp(S.Dp4)}}){
+          Text(localPhaseLabel(this.row.phase)).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp')
+            .fontColor($r('app.color.pang_text_secondary'))
           if(!this.row.current){
-            Text($r('app.string.eta_accessibility_background_running')).fontSize(F.Footnote1)
-              .fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
+            Text($r('app.string.eta_accessibility_background_running')).fontSize(T.Subhead)
+              .lineHeight(T.SubheadLineHeight+'fp').fontColor($r('app.color.pang_text_secondary'))
           }
         }.width('100%')
       }.width('100%')
       Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(S.Dp8),cross:LengthMetrics.vp(S.Dp4)}}){
-        Button($r('app.string.pang_tasks_open')).constraintSize({minHeight:S.Dp34}).fontSize(F.Footnote1)
-          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+        Button({type:ButtonType.Capsule}){
+          Text($r('app.string.pang_tasks_open'))
+            .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').fontWeight(600).fontColor($r('app.color.pang_text_primary'))
+            .textAlign(TextAlign.Center).padding({left:S.Dp12,right:S.Dp12,top:S.Dp6,bottom:S.Dp6})
+        }.height('auto').constraintSize({minHeight:S.Dp34}).padding(0).backgroundColor($r('app.color.pang_control_fill'))
           .enabled(!this.busy).onClick(this.onOpen)
-        Button(this.row.current?$r('app.string.pang_tasks_stop'):$r('app.string.overlay_stop_task'))
-          .constraintSize({minHeight:S.Dp34}).fontSize(F.Footnote1)
-          .backgroundColor(Color.Transparent).fontColor($r('app.color.pang_danger'))
+        Button({type:ButtonType.Capsule}){
+          Text(this.row.current?$r('app.string.pang_tasks_stop'):$r('app.string.overlay_stop_task'))
+            .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').fontWeight(600).fontColor($r('app.color.pang_danger'))
+            .textAlign(TextAlign.Center).padding({left:S.Dp12,right:S.Dp12,top:S.Dp6,bottom:S.Dp6})
+        }.height('auto').constraintSize({minHeight:S.Dp34}).padding(0).backgroundColor(Color.Transparent)
           .enabled(this.row.phase!=='stopping'&&(this.row.current||!this.busy)).onClick(this.onStop)
       }.width('100%')
     }.width('100%')
@@ -210,10 +216,13 @@ export struct TasksScreen {
           LoadingProgress().width(S.Dp14).height(S.Dp14).color($r('app.color.pang_primary_button'))
           Image($r('app.media.pang_symbol_computer')).width(S.Dp18).height(S.Dp18)
             .fillColor($r('app.color.pang_text_secondary')).accessibilityText($r('app.string.desktop_entry'))
-          Text(remote.title||$r('app.string.desktop_untitled')).fontSize(F.Body1).layoutWeight(1)
+          Text(remote.title||$r('app.string.desktop_untitled')).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp').layoutWeight(1)
             .fontColor($r('app.color.pang_text_primary')).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
-          Button($r('app.string.eta_task_view')).constraintSize({minHeight:S.Dp34}).fontSize(F.Footnote1)
-            .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+          Button({type:ButtonType.Capsule}){
+            Text($r('app.string.eta_task_view'))
+              .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').fontWeight(600).fontColor($r('app.color.pang_text_primary'))
+              .textAlign(TextAlign.Center).padding({left:S.Dp12,right:S.Dp12,top:S.Dp6,bottom:S.Dp6})
+          }.height('auto').constraintSize({minHeight:S.Dp34}).padding(0).backgroundColor($r('app.color.pang_control_fill'))
             .onClick(()=>this.controller?.openLinePage('DesktopChat',remote.id))
         }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp14,bottom:S.Dp14})
           .borderRadius(S.Dp20).backgroundColor($r('app.color.miuix_surface_container'))
