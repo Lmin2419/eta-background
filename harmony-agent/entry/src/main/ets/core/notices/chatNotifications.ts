@@ -70,7 +70,10 @@ export class ChatNotifications {
       this.offerPending=false;
       await this.queue;
       const target=!this.enabled;
-      if(target&&!await this.driver.request()){this.warn('permission.denied');return;}
+      if(target){
+        try{if(!await this.driver.request()){this.warn('permission.denied');return;}}
+        catch(_){this.warn('permission.request');return;}
+      }
       await this.preference.write(target?'1':'0');
       this.enabled=target;
       if(!target){
