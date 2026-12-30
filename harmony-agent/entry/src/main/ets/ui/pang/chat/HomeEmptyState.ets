@@ -1,5 +1,7 @@
 // Ported from ui/components/HomeEmptyState.kt and ui/app/AgentAppRoot.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ConversationUnseen } from './ConversationUnseen';
+import { LocalUnseen } from '../../../core/pang/chat/finishedUnseen';
 import { StatusRing } from '../../eta/components/StatusRing';
 import { FoundationController,ShellState,emptyShellState } from '../../../core/foundation/controller';
 import { ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
@@ -101,12 +103,13 @@ export struct HomeEmptyWorkbench {
     Text(label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
       .padding({left:4,top:20,bottom:8})
   }
-  @Builder private row(id:string,title:ResourceStr,time:string,desktop:boolean,active:boolean=false,first:boolean=false){
+  @Builder private row(id:string,title:ResourceStr,time:string,desktop:boolean,active:boolean=false,first:boolean=false,unseen?:LocalUnseen){
     Button({type:ButtonType.Normal}){
       Row({space:10}){
         if(desktop||active){StatusRing({diameter:12,announce:false,visible:first})}
         Text(title).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
           .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+        if(unseen){ConversationUnseen({level:unseen,target:'home-recent'})}
         if(desktop){Image($r('app.media.ic_rounded_computer')).width(16).height(16).fillColor($r('app.color.pang_text_tertiary'))}
         else{Text(time).fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary')).maxLines(1)}
       }.width('100%')
@@ -139,8 +142,8 @@ export struct HomeEmptyWorkbench {
             this.heading($r('app.string.home_workbench_recent'))
             Column(){
               ForEach(this.rows.recent,(row:ConversationSummaryUi)=>{
-                this.row(row.id,row.title,row.timeLabel,false)
-              },(row:ConversationSummaryUi)=>row.id+':'+row.title+':'+row.timeLabel)
+                this.row(row.id,row.title,row.timeLabel,false,false,false,row.unseen)
+              },(row:ConversationSummaryUi)=>JSON.stringify([row.id,row.title,row.timeLabel,row.unseen]))
             }.width('100%').borderRadius(16).clip(true).id('home-recent')
           }
           if(this.failed&&!this.selected){Text($r('app.string.pang_saved_run_failed')).fontColor($r('app.color.pang_text_secondary'))}

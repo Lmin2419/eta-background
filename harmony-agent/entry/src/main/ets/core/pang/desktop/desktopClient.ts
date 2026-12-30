@@ -236,6 +236,17 @@ export class DesktopClient {
     };
     return this.observePassive(sync);
   }
+  observeHistoryStatus(listener:(unread:boolean,pending:boolean)=>void):()=>void{
+    let lastRead:boolean|undefined,lastPending:boolean|undefined;
+    const sync=():void=>{
+      const pending=this.pendingActionCount()>0;
+      let unread=false;
+      for(const value of this.reading.values())if(value){unread=true;break;}
+      if(lastRead===unread&&lastPending===pending)return;
+      lastRead=unread;lastPending=pending;listener(unread,pending);
+    };
+    return this.observePassive(sync);
+  }
   observePendingActions(listener:(count:number)=>void):()=>void{
     let previous=-1;
     const sync=():void=>{

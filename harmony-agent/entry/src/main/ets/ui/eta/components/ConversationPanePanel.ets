@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ConversationPanePanel.kt,
 // ui/app/AgentAppRoot.kt (rename/delete dialogs) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ConversationUnseen } from '../../pang/chat/ConversationUnseen';
 import { StatusRing } from './StatusRing';
 import { PaneGroupPicker, PaneGroupDialog } from '../../pang/chat/ConversationGroupDialogs';
 import { ConversationSelectionControls } from '../../pang/chat/ConversationSelectionControls';
@@ -202,7 +203,10 @@ struct ConversationPaneRow {
   }}
   build(){Row(){
     if(this.quick){
-      Row(){if(this.item.isActiveRun){this.runningRing()}}.width(S.Dp24)
+      Row(){
+        if(this.item.isActiveRun){this.runningRing()}
+        else if(this.item.unseen){ConversationUnseen({level:this.item.unseen,target:'sidebar'})}
+      }.width(S.Dp24)
       Text(this.item.title.trim()||this.item.preview).fontSize(this.typeSize(T.Body)).lineHeight(this.sideLine()).onAreaChange(()=>this.readScale()).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
     }else{
       Column(){
@@ -210,6 +214,9 @@ struct ConversationPaneRow {
         if(this.item.runStatus){Text(this.item.runStatus).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')}
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       if(this.item.isActiveRun){Row(){}.width(M.ActiveDotSize).height(M.ActiveDotSize).borderRadius(M.ActiveDotSize/2).backgroundColor(this.runColors[2]||$r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
+      else if(this.item.unseen){
+        ConversationUnseen({level:this.item.unseen,target:'pane'}).margin({left:M.ActiveDotGap})
+      }
     }
   }.width('100%').constraintSize({minHeight:this.quick?45:M.RowMinHeight}).padding({left:this.quick?S.Dp12:M.RowHorizontalPadding,right:this.quick?S.Dp12:M.RowHorizontalPadding,top:this.quick?S.Dp10:M.RowVerticalPadding,bottom:this.quick?S.Dp10:M.RowVerticalPadding})
     .id('eta-conversation-row-'+this.item.id)
