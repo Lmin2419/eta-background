@@ -6,7 +6,7 @@ import {auxiliaryModels} from '../../../core/pang/chat/conversationTitle';
 import {EtaComponentSizes as S,MiuixFontSizes as F} from '../../../core/eta/tokens';
 import {MiuixScaffoldPage} from '../../eta/components/MiuixScaffoldPage';
 import {EtaPreferenceDivider,EtaPreferenceGroup,EtaPreferenceGroupTitle} from '../../eta/components/EtaPreferenceStyle';
-import {EtaArrowPreference} from '../../eta/components/EtaPreferenceRow';
+import {EtaDropdownItem,EtaOverlayDropdownPreference} from '../../eta/components/EtaDropdownPreference';
 import {EtaSwitchPreference} from '../../eta/components/EtaSelectionPreferences';
 import {AuxiliaryModelPicker} from './ConversationTitleSettings';
 
@@ -14,8 +14,8 @@ import {AuxiliaryModelPicker} from './ConversationTitleSettings';
 export struct PangContextCompactionSettings {
   @Prop state:ShellState=emptyShellState();
   controller:FoundationController|undefined=undefined;
-  @State private percentMenu:boolean=false;
-  @State private turnsMenu:boolean=false;
+  private readonly startOptions:number[]=[50,60,70];
+  private readonly keepOptions:number[]=[2,4,6];
   private available():boolean{return this.state.ready&&!this.state.busy&&!!this.controller?.ports.runtimePreferences;}
   private enabledBackground():boolean{return this.available()&&this.state.runtimePreferences.backgroundCompaction!==false;}
   private setAutomatic(enabled:boolean):void{
@@ -24,46 +24,52 @@ export struct PangContextCompactionSettings {
     if(!snap.ready||snap.busy||top?.name!=='ContextCompactionSettings'||snap.runtimePreferences.autoCompactionEnabled===enabled)return;
     void c.updateRuntimePreferences({autoCompactionEnabled:enabled});
   }
+  private editable(requireBackground:boolean):FoundationController|undefined{
+    const c=this.controller;if(!c?.ports.runtimePreferences)return undefined;
+    const state=c.snapshot();
+    if(!state.ready||state.busy||state.linePages[state.linePages.length-1]?.name!=='ContextCompactionSettings')return undefined;
+    if(requireBackground&&state.runtimePreferences.backgroundCompaction===false)return undefined;
+    return c;
+  }
+  private selected(options:number[],current:number):number{
+    const index=options.indexOf(current);
+    return index<0?1:index;
+  }
+  private selectThreshold(index:number,keep:boolean):void{
+    const options=keep?this.keepOptions:this.startOptions;
+    if(!Number.isInteger(index)||index<0||index>=options.length)return;
+    const c=this.editable(true);if(!c)return;
+    if(keep)void c.updateRuntimePreferences({keepRecentTurns:options[index]});
+    else void c.updateRuntimePreferences({startPercent:options[index]});
+  }
+  private thresholds():EtaDropdownItem[]{
+    return this.startOptions.map(value=>new EtaDropdownItem(String(value),String(value)+'%'));
+  }
+  private turns():EtaDropdownItem[]{
+    return this.keepOptions.map(count=>new EtaDropdownItem(String(count),$r('app.string.compaction_settings_keep_turns',count)));
+  }
   @Builder private switches(){
-    EtaSwitchPreference({title:$r('app.string.settings_auto_compaction'),checked:this.state.runtimePreferences.autoCompactionEnabled,
+    EtaSwitchPreference({controlId:'compaction-auto',title:$r('app.string.settings_auto_compaction'),checked:this.state.runtimePreferences.autoCompactionEnabled,
       isEnabled:this.available(),onCheckedChange:(enabled:boolean)=>this.setAutomatic(enabled)})
     EtaPreferenceDivider({hasLeading:false})
-    EtaSwitchPreference({title:$r('app.string.compaction_settings_background'),summary:$r('app.string.compaction_settings_background_summary'),
+    EtaSwitchPreference({controlId:'compaction-background',title:$r('app.string.compaction_settings_background'),summary:$r('app.string.compaction_settings_background_summary'),
       checked:this.state.runtimePreferences.backgroundCompaction!==false,isEnabled:this.available(),
-      onCheckedChange:(value:boolean)=>{void this.controller?.updateRuntimePreferences({backgroundCompaction:value});}})
-  }
-  @Builder private thresholds(){
-    Menu(){
-      ForEach([50,60,70],(percent:number)=>{
-        MenuItem({content:String(percent)+'%'}).onClick(()=>{
-          this.percentMenu=false;void this.controller?.updateRuntimePreferences({startPercent:percent});
-        })
-      },(percent:number)=>String(percent))
-    }
-  }
-  @Builder private turns(){
-    Menu(){
-      ForEach([2,4,6],(count:number)=>{
-        MenuItem({content:$r('app.string.compaction_settings_keep_turns',count)}).onClick(()=>{
-          this.turnsMenu=false;void this.controller?.updateRuntimePreferences({keepRecentTurns:count});
-        })
-      },(count:number)=>String(count))
-    }
+      onCheckedChange:(value:boolean)=>{void this.editable(false)?.updateRuntimePreferences({backgroundCompaction:value});}})
   }
   @Builder private model(){
     AuxiliaryModelPicker({state:this.state,modelTitle:$r('app.string.compaction_settings_model'),customEffortOnly:true,
       modelKey:this.state.runtimePreferences.compactionModel||'',effort:this.state.runtimePreferences.compactionEffort??null,
       isEnabled:this.enabledBackground(),onChange:(key:string,effort:ReasoningEffort|null)=>{
-        void this.controller?.updateRuntimePreferences({compactionModel:key,compactionEffort:effort});
+        void this.editable(true)?.updateRuntimePreferences({compactionModel:key,compactionEffort:effort});
       }})
     EtaPreferenceDivider({hasLeading:false})
-    EtaArrowPreference({controlId:'compaction-start',title:$r('app.string.compaction_settings_start'),
-      summary:String(this.state.runtimePreferences.startPercent??60)+'%',isEnabled:this.enabledBackground(),
-      onAction:()=>{this.percentMenu=true;}}).bindMenu(this.percentMenu,this.thresholds,{onDisappear:()=>{this.percentMenu=false;}})
+    EtaOverlayDropdownPreference({controlId:'compaction-start',title:$r('app.string.compaction_settings_start'),
+      items:this.thresholds(),selectedIndex:this.selected(this.startOptions,this.state.runtimePreferences.startPercent??60),
+      isEnabled:this.enabledBackground(),onSelectedIndexChange:(index:number)=>this.selectThreshold(index,false)})
     EtaPreferenceDivider({hasLeading:false})
-    EtaArrowPreference({controlId:'compaction-keep',title:$r('app.string.compaction_settings_keep'),
-      summary:$r('app.string.compaction_settings_keep_turns',this.state.runtimePreferences.keepRecentTurns??4),
-      isEnabled:this.enabledBackground(),onAction:()=>{this.turnsMenu=true;}}).bindMenu(this.turnsMenu,this.turns,{onDisappear:()=>{this.turnsMenu=false;}})
+    EtaOverlayDropdownPreference({controlId:'compaction-keep',title:$r('app.string.compaction_settings_keep'),
+      items:this.turns(),selectedIndex:this.selected(this.keepOptions,this.state.runtimePreferences.keepRecentTurns??4),
+      isEnabled:this.enabledBackground(),onSelectedIndexChange:(index:number)=>this.selectThreshold(index,true)})
   }
   @Builder private content(){
     EtaPreferenceGroupTitle({title:$r('app.string.compaction_settings_group')})

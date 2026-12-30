@@ -302,5 +302,13 @@
   {
     "file": "chat51-command-recovery.json",
     "page": "pages/PangConversationGallery49"
+  },
+  {
+    "file": "chat51-title-effort.json",
+    "page": "pages/PangConversationGallery49"
+  },
+  {
+    "file": "chat51-compaction-effort.json",
+    "page": "pages/PangConversationGallery49"
   }
 ]

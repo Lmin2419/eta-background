@@ -116,7 +116,8 @@ for(const first of ['text','selection']){
     }
     assert.equal(attempts,1);
     assert.equal(bar.showingCommands,true);assert.equal(bar.commandLoadFailed,true);
-    assert.deepEqual(bar.commands,[]);
+    const noMatches:ChatCommand[]=[];
+    assert.deepEqual(bar.commands,noMatches);
     bar.selectionStart=0;bar.changeCommands();await tick();
     assert.equal(bar.showingCommands,false);bar.retryCommands();assert.equal(attempts,1);
     bar.selectionStart=bar.selectionEnd;bar.changeCommands();await tick();
