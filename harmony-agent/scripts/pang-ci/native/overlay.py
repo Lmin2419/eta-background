@@ -39,6 +39,12 @@ def main(app, overlay):
     studio.write_text("import { NativeBridge } from '../../NativeBridge';\n" + once(studio.read_text(), method, method + sample))
     studio.write_text(once(studio.read_text(), '  cancel():void{if(this.active)this.detach(this.active);',
                            '  cancel():void{NativeBridge.trialImages?.cancel();if(this.active)this.detach(this.active);'))
+    # No replacement of the encoder or file writer. Only this scenario uses
+    # an in-app target in place of the system Save As dialog.
+    files = main_dir / 'ets/platform/DataFiles.ets'
+    picker = 'await new picker.DocumentViewPicker(context).save({newFileNames:[name]})'
+    selected = 'NativeBridge.trialArtifact?NativeBridge.artifactDestination(name):' + picker
+    files.write_text("import { NativeBridge } from './NativeBridge';\n" + once(files.read_text(), picker, selected))
     emulator_services(main_dir)
     # This goes only into the disposable app. Leave the default no-service
     # emulator path intact for all other scenes, including restarts.

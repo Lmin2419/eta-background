@@ -4,7 +4,7 @@ import { common, ConfigurationConstant, Want } from '@kit.AbilityKit';
 import { KeyboardAvoidMode, UIContext, window } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
-import { fileIo } from '@kit.CoreFileKit';
+import { fileIo, fileUri } from '@kit.CoreFileKit';
 import { i18n } from '@kit.LocalizationKit';
 import { relationalStore } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -19,6 +19,22 @@ import { trialTableCsv, trialTableXlsx } from './TableSamples';
 export class NativeBridge {
   static trialSpeech: boolean = false;
   static trialImages?: SampleImages;
+  static trialArtifact: boolean = false;
+  private static refusedExport: boolean = false;
+
+  // This stand-in chooses an output URI only. The saved bytes are produced
+  // by the chart snapshot, encoder and DataFiles in the installed app.
+  static artifactDestination(name: string): string[] {
+    if (!NativeBridge.trialArtifact || name !== 'PANG.png') throw Error('unexpected artifact request');
+    if (!NativeBridge.refusedExport) {
+      NativeBridge.refusedExport = true;
+      throw Error('save permission denied');
+    }
+    const path = NativeBridge.filesDir + '/pang-trial-chart.png';
+    if (fileIo.accessSync(path)) throw Error('unexpected existing chart');
+    return [fileUri.getUriFromPath(path)];
+  }
+
   static seed: boolean = true;
   private static sampleDocument: boolean = false;
 
@@ -62,6 +78,8 @@ export class NativeBridge {
     NativeBridge.old = want.parameters?.pangOld === 'yes';
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
     NativeBridge.sampleDocument = want.parameters?.pangSeed === 'sampleDocument';
+    NativeBridge.trialArtifact = want.parameters?.pangSeed === 'trialArtifact' && !NativeBridge.old && NativeBridge.page === 'pages/Index';
+    NativeBridge.refusedExport = false;
     NativeBridge.rejectFirstDelete = want.parameters?.pangSeed === 'rejectFirstDelete';
     NativeBridge.trialSpeech = want.parameters?.pangSeed === 'trialSpeech' && !NativeBridge.old && NativeBridge.page === 'pages/Index';
     NativeBridge.trialImages = want.parameters?.pangSeed === 'trialImages' && !NativeBridge.old &&

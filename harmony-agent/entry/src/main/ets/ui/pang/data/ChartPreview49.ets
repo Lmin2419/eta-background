@@ -174,8 +174,9 @@ export struct ChartPreview49 {
           if(this.chart.kind==='number'){
             Scroll(){
               Text(String(this.points[0].value)).fontSize(scaledTextLength(43,43,this.typeScale,48)).lineHeight((54+6*homeSpacing(this.typeScale))+'vp').letterSpacing('-1vp').fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary')).maxLines(1)
-            }.scrollable(ScrollDirection.Horizontal).width('100%').align(Alignment.TopStart)
-            Text(this.points[0].label).fontSize(this.textSize(15)).lineHeight(homeTextLength(20,15,this.typeScale)).fontColor($r('app.color.pang_text_secondary')).width('100%')
+            }.scrollable(ScrollDirection.Horizontal).width('100%').align(Alignment.TopStart).offset({x:-0.5,y:-1})
+            Text(this.points[0].label).fontSize(this.textSize(15)).lineHeight(homeTextLength(20,15,this.typeScale))
+              .fontColor($r('app.color.pang_text_secondary')).width('100%').offset({y:homeSpacing(this.typeScale)})
           }else{
             if(!this.table){this.graph()}
             if(this.table||this.isShare()){
@@ -193,7 +194,7 @@ export struct ChartPreview49 {
         }.width('100%').padding(this.exportLayer?8:0).backgroundColor(this.exportLayer?$r('app.color.pang_canvas'):$r('app.color.eta_transparent')).id(this.tag+'-export')
         if(this.chart.kind!=='number'){
           Button(this.table?$r('app.string.artifact_view_chart'):$r('app.string.artifact_view_table'))
-            .fontSize(scaledTextLength(16,16,this.typeScale,27.5)).padding({left:16,right:16,top:this.chartWidth<320?2:2+homeSpacing(this.typeScale)}).borderRadius(this.toggleHeight()/2).fontWeight(FontWeight.Normal)
+            .fontSize(this.textSize(16)).padding({left:16,right:16,top:this.chartWidth<320?2:2+homeSpacing(this.typeScale)}).borderRadius(this.toggleHeight()/2).fontWeight(FontWeight.Normal)
             .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
             .constraintSize({minHeight:this.toggleHeight()}).id(this.tag+'-toggle').onClick(()=>{this.table=!this.table;})
         }
