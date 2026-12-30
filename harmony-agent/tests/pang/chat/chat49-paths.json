@@ -473,6 +473,12 @@
     },
     {
       "waitFor": {
+        "text": "已读好"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
         "text": "notes.md"
       },
       "timeout": 18

@@ -1,0 +1,31 @@
+{
+  "plural": [
+    {
+      "name": "doc_lines",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%d 行"
+        }
+      ]
+    },
+    {
+      "name": "doc_paragraphs",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%d 段"
+        }
+      ]
+    },
+    {
+      "name": "doc_pages",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%d 頁"
+        }
+      ]
+    }
+  ]
+}
