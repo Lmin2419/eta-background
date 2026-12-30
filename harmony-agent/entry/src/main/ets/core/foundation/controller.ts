@@ -2177,7 +2177,13 @@ export class FoundationController {
     if (available && (this.navigation.screen === 'provider'||this.topModelPage()?.name==='ModelProviderNew') && this.editor.state.catalog.length) this.navigation.sheet = 'catalog';
     this.changed();
   }
-  importModels(): void { this.editor.importCatalog(); this.navigation.sheet = 'none'; this.changed(); }
+  async importModels(confirm:boolean=false):Promise<void>{
+    if(this.navigation.sheet!=='catalog')return;
+    this.navigation.sheet='none';
+    if(confirm)await this.editor.confirmCatalog();
+    else this.editor.importCatalog();
+    this.changed();
+  }
   /** Lifecycle from EntryAbility. Only the explicit text policy may preserve an in-flight reply. */
   canConfirmTool(id:string):boolean {
     return this.isForeground && this.ports.chats.selectedId===id && this.navigation.screen==='chat' && !this.navigation.drawer;
