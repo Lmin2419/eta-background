@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { realtime } from '../../../core/speech/realtimeAsr';
 import { canDictate } from '../../../core/speech/voiceSession';
+import { isInHoldCancelZone, speechHoldThresholdMs } from '../../../core/speech/speechHold';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { PangShapes as PangComposerShapes } from '../../../core/eta/pangTokens';
 import { AgentChatQueueStrip } from './AgentChatQueueStrip';
@@ -26,7 +27,9 @@ export struct AgentChatInputBar {
   private revision: number = -1;
   private selectionStart:number=-1;
   private selectionEnd:number=-1;
-  private holdingMic:boolean=false;
+  @State private holdingMic:boolean=false;
+  @State private holdCancelling:boolean=false;
+  private clearHold():void{this.holdingMic=false;this.holdCancelling=false;}
   private sentFromKeyboard: boolean = false;
   aboutToAppear(): void { this.syncInput(); }
   private syncInput(): void {
@@ -96,24 +99,32 @@ export struct AgentChatInputBar {
   }
   @Builder private microphone(){
     Button({type:ButtonType.Normal}){
-      Image($r('app.media.ic_rounded_mic')).width(C.ActionIconSize).height(C.ActionIconSize)
+      Image(this.holdCancelling?$r('app.media.ic_rounded_close'):$r('app.media.ic_rounded_mic')).width(C.ActionIconSize).height(C.ActionIconSize)
         .fillColor(this.recording()?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
     }.id('pang-dictate').width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .accessibilityText(this.recording()?$r('app.string.speech_dictation_finish'):$r('app.string.speech_dictation'))
       .onTouch((event:TouchEvent)=>{
         if(!this.holdingMic)return;
         const touch=event.changedTouches[0];
-        if(event.type===TouchType.Cancel||(touch&&(touch.x<0||touch.y<0||touch.x>S.Dp48||touch.y>S.Dp48))){
-          this.holdingMic=false;this.controller?.voice.stop();
+        if(event.type===TouchType.Cancel){this.clearHold();this.controller?.voice.stop();return;}
+        if(touch&&event.type===TouchType.Move){
+          const outside=isInHoldCancelZone(touch.x,touch.y,S.Dp48,S.Dp48);
+          if(this.holdCancelling!==outside)EtaHaptics.perform(EtaHaptic.LongPress);
+          this.holdCancelling=outside;
         }
       })
       .gesture(GestureGroup(GestureMode.Exclusive,
-        LongPressGesture().onAction(()=>{
+        LongPressGesture({duration:speechHoldThresholdMs}).onAction(()=>{
           if(!this.recording()&&!this.holdingMic){
-            this.holdingMic=true;EtaHaptics.perform(EtaHaptic.LongPress);this.controller?.dictate(true,this.selectionStart,this.selectionEnd);
+            this.holdingMic=true;this.holdCancelling=false;EtaHaptics.perform(EtaHaptic.LongPress);this.controller?.dictate(true,this.selectionStart,this.selectionEnd);
           }
-        }).onActionEnd(()=>{if(this.holdingMic)void this.controller?.voice.finish();this.holdingMic=false;})
-          .onActionCancel(()=>{if(this.holdingMic)this.controller?.voice.stop();this.holdingMic=false;}),
+        }).onActionEnd(()=>{
+          if(this.holdingMic){
+            if(this.holdCancelling)this.controller?.voice.stop();
+            else void this.controller?.voice.finish();
+          }
+          this.clearHold();
+        }).onActionCancel(()=>{if(this.holdingMic)this.controller?.voice.stop();this.clearHold();}),
         TapGesture().onAction(()=>{
           if(this.recording())void this.controller?.voice.finish();
           else this.controller?.dictate(false,this.selectionStart,this.selectionEnd);
