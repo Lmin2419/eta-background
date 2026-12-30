@@ -6,7 +6,7 @@ import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { image } from '@kit.ImageKit';
 import { http } from '@kit.NetworkKit';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { ImagePort, ImageWire, validImageDownload, IMAGE_DOWNLOAD_BYTES, IMAGE_REFERENCE_BYTES, IMAGE_RESPONSE_BYTES } from '../../../core/pang/media/imageGen';
 
 const MAX_BYTES=IMAGE_DOWNLOAD_BYTES;
@@ -208,9 +208,19 @@ export class ImageStudioPort implements ImagePort {
   async reference(id:string):Promise<string>{
     return 'data:image/png;base64,'+await new util.Base64Helper().encodeToString(new Uint8Array(await this.read(id,true)));
   }
+  async missing(id:string):Promise<boolean>{
+    try{await fs.stat(this.path(id));return false;}
+    catch(error){
+      if((error as BusinessError)?.code===13900002)return true;
+      throw Error('image lookup failed');
+    }
+  }
   async remove(id:string):Promise<void>{
     try{await fs.unlink(this.path(id));}
-    catch(_){throw Error('image removal failed');}
+    catch(error){
+      if((error as BusinessError)?.code===13900002)return;
+      throw Error('image removal failed');
+    }
   }
   async export(id:string):Promise<boolean>{
     const uris=await new picker.DocumentViewPicker(this.context).save({newFileNames:['PANG-'+id+'.png'],fileSuffixChoices:['PNG|.png']});

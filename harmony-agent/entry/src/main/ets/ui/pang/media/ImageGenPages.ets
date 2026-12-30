@@ -254,23 +254,28 @@ export struct ImageGenPages{
     })});
     this.confirmation.open();
   }
+  private galleryToast(message:Resource):void{
+    if(this.disposed)return;
+    try{this.getUIContext().getPromptAction().showToast({message});}catch(_){}
+  }
   private async exportEntry(entry:ImageEntry):Promise<void>{
     this.error='';this.hint='';
     try{
       const studio=this.controller?.ports.images;
       if(!studio){this.error=$r('app.string.pang_studio_unavailable');return;}
       const result=await studio.export(entry.id)?$r('app.string.port_image_saved'):$r('app.string.port_cancelled');
-      if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:result});
+      this.galleryToast(result);
     }
     catch(_){this.controller?.log('storage','image.gallery.export');
-      if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:$r('app.string.port_image_export_failed')});}
+      this.galleryToast($r('app.string.port_image_export_failed'));}
   }
   private async shareEntry(item:ImageEntry):Promise<void>{
     try{await shareGenerated(this.getUIContext().getHostContext() as common.UIAbilityContext,item.uri);}
     catch(_){this.controller?.log('storage','image.gallery.share');
-      if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:$r('app.string.imagegen_card_share_failed')});}
+      this.galleryToast($r('app.string.imagegen_card_share_failed'));}
   }
   private stageDeletion(item:ImageEntry):void{
+    this.error='';this.hint='';
     const ui=this.getUIContext();
     let timeout=4000;
     try{if(accessibility.isScreenReaderOpenSync())timeout=10000;}catch(_){}
@@ -281,12 +286,14 @@ export struct ImageGenPages{
   private async clearGallery(ids:string[]):Promise<void>{
     const studio=this.controller?.ports.images;
     if(!studio||this.disposed)return;
+    this.error='';this.hint='';
     try{
-      const current=studio.snapshot().gallery.filter((v:ImageEntry)=>ids.includes(v.id));
+      const selected=new Set(ids);
+      const current=studio.snapshot().gallery.filter((v:ImageEntry)=>selected.has(v.id));
       if(current.length)await studio.remove(current.map((v:ImageEntry)=>v.id));
       const count=current.length;
-      if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:count<1?$r('app.string.imagegen_gallery_nothing_to_clear'):
-        count===1?$r('app.string.imagegen_gallery_cleared_one',count):$r('app.string.imagegen_gallery_cleared_other',count)});
+      this.galleryToast(count<1?$r('app.string.imagegen_gallery_nothing_to_clear'):
+        count===1?$r('app.string.imagegen_gallery_cleared_one',count):$r('app.string.imagegen_gallery_cleared_other',count));
     }catch(_){if(!this.disposed)this.error=$r('app.string.imagegen_gallery_delete_failed');}
   }
   private totalSize():string{return formatImageBytes(this.data.gallery.reduce((sum:number,item:ImageEntry):number=>sum+(item.bytes||0),0));}

@@ -106,7 +106,8 @@ struct GeneratedBatch {
   aboutToAppear():void{this.mounted=true;}
   aboutToDisappear():void{this.mounted=false;this.confirmation?.close();this.confirmation=undefined;}
   private toast(message:Resource):void{
-    if(this.mounted)this.getUIContext().getPromptAction().showToast({message});
+    if(!this.mounted)return;
+    try{this.getUIContext().getPromptAction().showToast({message});}catch(_){}
   }
   private async save(entries:ImageEntry[]):Promise<void>{
     if(this.saving)return;
@@ -135,9 +136,9 @@ struct GeneratedBatch {
       title:$r('app.string.imagegen_gallery_delete_title'),summary:$r('app.string.imagegen_gallery_delete_message'),
       accept:$r('app.string.action_delete'),destructive:true,onAccept:()=>{
         void studio.remove([entry.id]).then(()=>{
-          ui.getPromptAction().showToast({message:$r('app.string.imagegen_gallery_deleted')});
-        }).catch(()=>{
-          ui.getPromptAction().showToast({message:$r('app.string.imagegen_gallery_delete_failed')});
+          try{ui.getPromptAction().showToast({message:$r('app.string.imagegen_gallery_deleted')});}catch(_){}
+        },()=>{
+          try{ui.getPromptAction().showToast({message:$r('app.string.imagegen_gallery_delete_failed')});}catch(_){}
         });
       }
     })});

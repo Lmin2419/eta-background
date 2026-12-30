@@ -72,6 +72,7 @@ export interface ImagePort{
   save(id:string,base64:string):Promise<{width:number;height:number}>;
   uri(id:string):string;
   size?(id:string):Promise<number>;
+  missing?(id:string):Promise<boolean>;
   remove(id:string):Promise<void>;
   export(id:string):Promise<boolean>;
   reference(id:string):Promise<string>;
@@ -295,8 +296,11 @@ export class ImageStudio{
       try{
         if(current.uri!==item.uri)throw Error();
         await this.remove([id]);
-        if(this.state.error===STUDIO_FAILURES.imageCleanup)failed();
-      }catch(_){this.changed();failed();}
+      }catch(_){
+        this.changed();
+        // The page that staged this operation may no longer own a window.
+        try{failed();}catch(_){}
+      }
     },Math.max(4000,timeout));
     this.deletions.set(id,handle);this.changed();
   }
@@ -308,13 +312,13 @@ export class ImageStudio{
   snapshot():StudioState{return {...this.state,pendingDeletion:[...this.deletions.keys()],settings:{...this.state.settings},gallery:this.state.gallery.map(v=>({...v}))};}
   observe(fn:()=>void):()=>void{this.listeners.add(fn);fn();return ()=>{this.listeners.delete(fn);};}
   private changed():void{for(const fn of this.listeners)fn();}
-  private serialize(active:Backend,slots:Map<Backend,Slot>,gallery:ImageEntry[]):string{
+  private serialize(active:Backend,slots:Map<Backend,Slot>,gallery:ImageEntry[],removing?:string[]):string{
     // Android's index holds 500 records. Its gallery also lists older files.
     // Keep their local aliases and links so these files remain accessible on
     // reopen, without enumerating unrelated or uncommitted sandbox files.
     const entries=gallery.map(({uri,...entry})=>entry);
     return JSON.stringify({active,slots:[...slots.values()],gallery:entries.slice(0,IMAGE_INDEX_RECORDS),
-      older:entries.length>IMAGE_INDEX_RECORDS?entries.slice(IMAGE_INDEX_RECORDS):undefined});
+      older:entries.length>IMAGE_INDEX_RECORDS?entries.slice(IMAGE_INDEX_RECORDS):undefined,removing});
   }
   private initializing?:Promise<void>;
   load():Promise<void>{
@@ -347,6 +351,21 @@ export class ImageStudio{
           if(!/^[a-zA-Z0-9_-]{1,80}$/.test(item.id)||typeof item.prompt!=='string'||typeof item.at!=='number')throw Error();
           return {...item,uri:this.files.uri(item.id)};
         });
+        // A stopped process may have unlinked just some of the selected files.
+        // Inspect those IDs only. A denied stat is not proof of a deletion and
+        // loading the index must never issue another delete on its own.
+        if(doc.removing!==undefined){
+          if(!Array.isArray(doc.removing))throw Error();
+          const pending=new Set<string>(doc.removing);
+          if(pending.size!==doc.removing.length)throw Error();
+          for(const id of pending)if(!ids.has(id))throw Error();
+          const gone=new Set<string>();
+          for(const id of pending){
+            try{if(await this.files.missing?.(id))gone.add(id);}catch(_){}
+          }
+          gallery=gallery.filter(item=>!gone.has(item.id));
+          if(gone.size!==pending.size)this.state.error=STUDIO_FAILURES.imageCleanup;
+        }
       }
       if(this.files.size){
         for(const item of gallery){
@@ -479,14 +498,29 @@ export class ImageStudio{
   async remove(ids:string[]):Promise<void>{
     this.start();
     try{
-      const kept=this.state.gallery.filter(v=>!ids.includes(v.id)),deleted=this.state.gallery.filter(v=>ids.includes(v.id));
-      await this.store.write(this.serialize(this.state.settings.backend,this.slots,kept));
-      this.state.gallery=kept;
-      for(const entry of deleted){
-        const handle=this.deletions.get(entry.id);
-        if(handle!==undefined){clearTimeout(handle);this.deletions.delete(entry.id);}
+      const selected=new Set(ids);
+      const pending=this.state.gallery.filter(item=>selected.has(item.id)).map(item=>item.id);
+      if(!pending.length)return;
+      const active=this.state.settings.backend;
+      // Clear-all has now been confirmed. A timer expiring during a slow
+      // write must not start a second removal or show a false failure.
+      for(const id of pending){
+        const handle=this.deletions.get(id);
+        if(handle!==undefined){clearTimeout(handle);this.deletions.delete(id);}
       }
-      for(const entry of deleted)await this.files.remove(entry.id).catch(()=>{this.state.error=STUDIO_FAILURES.imageCleanup;});
+      // Keep the records until we know which unlinks completed. A failed
+      // initial write leaves the files untouched, including during clear-all.
+      await this.store.write(this.serialize(active,this.slots,this.state.gallery,pending));
+      const gone=new Set<string>();
+      for(const id of pending){
+        try{await this.files.remove(id);gone.add(id);}catch(_){}
+      }
+      this.state.gallery=this.state.gallery.filter(item=>!gone.has(item.id));
+      await this.store.write(this.serialize(active,this.slots,this.state.gallery));
+      if(gone.size!==pending.length)throw Error(STUDIO_FAILURES.imageCleanup);
+    }catch(_){
+      this.state.error=STUDIO_FAILURES.imageCleanup;
+      throw Error(this.state.error);
     }finally{this.end();}
   }
   async export(id:string):Promise<boolean>{

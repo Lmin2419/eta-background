@@ -549,6 +549,9 @@ class Native(unittest.TestCase):
             self.assertIn('return this.db.read(this.key);',selected_storage)
             studio = (app / 'entry/src/main/ets/platform/pang/media/ImageStudioPort.ets').read_text()
             self.assertIn('trial.reply(wire.url, wire.headers, wire.body)', studio)
+            self.assertIn("if (NativeBridge.trialImages?.cancelledTrial) throw Error('sample removal denied');", studio)
+            self.assertLess(studio.index('NativeBridge.trialImages?.cancelledTrial'),studio.index('await fs.unlink(this.path(id));'))
+            self.assertNotIn('cancelledTrial',(plan.PROJECT / 'entry/src/main/ets/platform/pang/media/ImageStudioPort.ets').read_text())
             self.assertIn('cancel():void{NativeBridge.trialImages?.cancel();if(this.active)this.detach(this.active);}', studio)
             self.assertRegex(studio, r'if\(this\.active!==req\)return;\s*this\.active=undefined;\s*try\{req\.destroy\(\);\}catch\(_\)\{\}')
             platform = app / 'entry/src/main/ets/platform'

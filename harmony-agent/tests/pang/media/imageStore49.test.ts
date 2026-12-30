@@ -149,11 +149,13 @@ test('device-only trial service exercises image errors, normal saves, restart an
     const reply=service.reply(wire.url,wire.headers,wire.body);
     notify();return reply;
   };
+  assert.equal(service.cancelledTrial,false);
   f.port.cancel=()=>{cancelled++;service.cancel();};
   const running=studio.test(draft,label,control);
   await started;control.stop();
   await assert.rejects(running);
   assert.equal(cancelled,1);assert.equal(studio.snapshot().busy,false);
+  assert.equal(service.cancelledTrial,true);
   assert.equal(f.docs.raw,beforeCancel);assert.equal(f.byId.size,2);
   assert.deepEqual(inputs.slice(1),[blackPng,whitePng]);
   const next=f.open();await next.load();
@@ -205,6 +207,9 @@ test('Invalid gallery records cannot publish a partial channel or key reference 
   const saved=f.docs.raw,doc=JSON.parse(saved);
   for(const bad of [
     {...doc,gallery:[{id:'bad'}]},
+    {...doc,removing:'not a list'},
+    {...doc,removing:['unknown']},
+    {...doc,removing:['outside','outside']},
     {...doc,slots:[...doc.slots,...doc.slots]},
     {...doc,active:'missing'}
   ]){
