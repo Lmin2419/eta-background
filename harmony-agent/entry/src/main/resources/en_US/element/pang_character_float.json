@@ -1,0 +1,28 @@
+{
+  "float": [
+    {
+      "name": "pang_character_heading_line",
+      "value": "30fp"
+    },
+    {
+      "name": "pang_character_group_line",
+      "value": "15fp"
+    },
+    {
+      "name": "pang_character_message_line",
+      "value": "18.5fp"
+    },
+    {
+      "name": "pang_character_field_line",
+      "value": "21fp"
+    },
+    {
+      "name": "pang_character_summary_line",
+      "value": "16fp"
+    },
+    {
+      "name": "pang_character_summary_gap",
+      "value": "2fp"
+    }
+  ]
+}

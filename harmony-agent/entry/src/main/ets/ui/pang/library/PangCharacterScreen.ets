@@ -7,7 +7,6 @@ import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreference
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { CharacterDraft,CharacterField,editCharacter,writeCharacter } from '../../../core/pang/library/characterDraft';
 import { defaultCharacter } from '../../../core/pang/library/defaultCharacter';
-import { EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
 import { CardFormat } from '../../../core/pang/library/characterExport';
 import { saveCharacter } from '../../../platform/CharacterExport';
 import { CharacterQrPreference } from './CharacterQrPreference';
@@ -16,7 +15,7 @@ import { CompatibilityNote,compatibility,parseCharacter } from '../../../core/pa
 import { roleCard,roleNameProblem } from '../../../core/role/localRoleLibrary';
 import { MiuixDialogActions } from '../../eta/components/EtaDialogs';
 import { CharacterImportActions,compatibilityText } from './CharacterImportDialog';
-import { CharacterEditorFields,CharacterFieldPage } from './CharacterEditorFields';
+import { CharacterEditorFields,CharacterFieldPage,CharacterFieldLink } from './CharacterEditorFields';
 import { BookDraft, editBook, firstLine, writeBook } from '../../../core/pang/library/worldbook';
 import { CharacterWorldbookEditor, CharacterBookFieldPage, CharacterFormField } from './CharacterWorldbookEditor';
 import { FoundationController } from '../../../core/foundation/controller';
@@ -425,9 +424,6 @@ export struct PangCharacterScreen {
      }
    }.width('100%').padding(32)
  }
- @Builder private identityIcon(){
-   EtaPreferenceIcon({icon:$r('app.media.ic_rounded_face'),optical:true,color:$r('app.color.pang_text_secondary')})
- }
  @Builder private loadingLibrary(){
    Row({space:S.Md}){
      ForEach([0,1,2,3].slice(0,this.columns()),(_index:number)=>{
@@ -469,13 +465,13 @@ export struct PangCharacterScreen {
      }
      if(this.controller){
        Column(){
-         Text($r('app.string.character_library_section_mine')).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+         Text($r('app.string.character_library_section_mine')).fontSize(T.Footnote).lineHeight($r('app.float.pang_character_group_line'))
            .padding({top:S.Xs,bottom:6,left:S.Lg,right:S.Lg}).fontColor($r('app.color.pang_text_secondary')).width('100%')
          Column(){
-           EtaArrowPreference({controlId:'character-persona-entry',title:$r('app.string.character_persona_title'),
-             summary:$r('app.string.character_persona_entry_summary'),hasLeading:true,startAction:()=>{this.identityIcon();},
+           CharacterFieldLink({controlId:'character-persona-entry',title:$r('app.string.character_persona_title'),
+             summary:$r('app.string.character_persona_entry_summary'),hasLeading:true,
              onAction:()=>{this.controller?.openLinePage('CharacterPersona');}})
-         }.width('100%').padding({top:1,bottom:1}).id('character-persona-group').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
+         }.width('100%').id('character-persona-group').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
        }.width('100%')
      }
    }
@@ -686,10 +682,10 @@ export struct PangCharacterScreen {
       }.width(92).height(48).padding({right:4}).justifyContent(FlexAlign.End)
     }
   }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
-  Text($r('app.string.character_section_description')).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight)
-    .fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:16,right:16,top:4,bottom:7})
+  Text($r('app.string.character_section_description')).fontSize(T.Footnote).lineHeight($r('app.float.pang_character_group_line'))
+    .fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:16,right:16,top:4,bottom:6})
   Column(){
-    EtaArrowPreference({title:$r('app.string.character_field_description_label'),summary:firstLine(this.description),
+    CharacterFieldLink({title:$r('app.string.character_field_description_label'),summary:firstLine(this.description),
       controlId:'character-description-edit',isEnabled:!this.busy,onAction:()=>{this.descriptionEditing=true;}})
   }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
   CharacterEditorFields({draft:this.card,active:!this.busy,advanced:this.advanced,largeText:this.fontScale>1.3,
@@ -740,7 +736,7 @@ export struct PangCharacterScreen {
    }else if(this.descriptionEditing){this.descriptionEditor()}else if(this.reading){this.descriptionReader()}else if(this.editing){this.editor()}else if(this.selected){this.detail()}else{this.library()}
    if(!this.controller){Text($r('app.string.pang_role_scope')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%')}
  }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:this.detailsVisible()?0:this.editing?2:4,bottom:16})}
- build(){MiuixScaffoldPage({title:this.pageTitle(),tightTitle:true,tightTitleTop:3,tightTitleBottom:5,compactTitle:characterCompactTitle(this.route,!!this.selected,this.editing),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>{this.back()},actions:()=>{this.topActions()},content:()=>{this.body()},overlayContent:()=>{this.overlays()}})}
+ build(){MiuixScaffoldPage({title:this.pageTitle(),largeTitleLineHeight:$r('app.float.pang_character_heading_line'),tightTitle:true,tightTitleTop:2,tightTitleBottom:6,compactTitle:characterCompactTitle(this.route,!!this.selected,this.editing),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>{this.back()},actions:()=>{this.topActions()},content:()=>{this.body()},overlayContent:()=>{this.overlays()}})}
  @Builder private overlays(){
    if(this.cardField){
      CharacterFieldPage({field:this.cardField,draft:this.card,active:!this.busy,

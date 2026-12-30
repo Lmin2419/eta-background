@@ -45,6 +45,43 @@ export struct CharacterFieldPage {
   }
 }
 
+// Retain the preference row's focus, gesture, sizing and disabled state.
+// CharacterPagesRenderTest exercises both the CJK and Latin font metrics.
+// Let the actual title and summary wrap before measuring the row.
+@Component
+export struct CharacterFieldLink {
+  @Prop controlId:string='';
+  @Prop title:Resource=$r('app.string.character_editor_advanced_title');
+  @Prop summary:ResourceStr='';
+  @Prop isEnabled:boolean=true;
+  @Prop hasLeading:boolean=false;
+  onAction:()=>void=()=>{};
+  @Builder private labels(){
+    Column(){
+      Text(this.title).fontSize(T.RowTitle).lineHeight($r('app.float.pang_character_field_line')).width('100%')
+        .fontColor(this.isEnabled?$r('app.color.pang_text_primary'):$r('app.color.miuix_disabled_on_secondary_variant'))
+      if(this.summary!==''){
+        Text(this.summary).fontSize(T.Footnote).lineHeight($r('app.float.pang_character_summary_line')).width('100%')
+          .margin({top:$r('app.float.pang_character_summary_gap')})
+          .fontColor(this.isEnabled?$r('app.color.pang_text_secondary'):$r('app.color.miuix_disabled_on_secondary_variant'))
+      }
+    }.width('100%').constraintSize({minHeight:this.summary===''?0:46}).justifyContent(FlexAlign.Center)
+  }
+  @Builder private trailing(){
+    Image($r('app.media.ic_rounded_chevron_right')).width(S.Xl).height(S.Xl)
+      .margin({left:S.Sm}).offset({x:7}).matchTextDirection(true).accessibilityLevel('no')
+      .fillColor(this.isEnabled?$r('app.color.pang_text_tertiary'):$r('app.color.miuix_disabled_on_surface'))
+  }
+  @Builder private identity(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_face'),optical:true,color:$r('app.color.pang_text_secondary')})
+  }
+  build(){
+    EtaPreferenceRow({controlId:this.controlId,title:this.title,hasCustomTitle:true,titleAction:()=>{this.labels();},
+      isEnabled:this.isEnabled,hasLeading:this.hasLeading,startAction:()=>{this.identity();},
+      hasActions:true,endActions:()=>{this.trailing();},onAction:this.onAction})
+  }
+}
+
 @Component
 export struct CharacterEditorFields {
   @Prop draft:CharacterDraft=editCharacter();
@@ -55,8 +92,8 @@ export struct CharacterEditorFields {
   onForm:(field:CharacterField)=>void=()=>{};
   onToggle:()=>void=()=>{};
   @Builder private section(title:Resource){
-    Text(title).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary'))
-      .width('100%').padding({left:S.Lg,right:S.Lg,top:4,bottom:7})
+    Text(title).fontSize(T.Footnote).lineHeight($r('app.float.pang_character_group_line')).fontColor($r('app.color.pang_text_secondary'))
+      .width('100%').padding({left:S.Lg,right:S.Lg,top:4,bottom:6})
   }
   @Builder private choice(field:CharacterField){
     EtaArrowPreference({title:label(field),summary:firstLine(characterField(this.draft,field)),isEnabled:this.active,
@@ -110,7 +147,7 @@ export struct CharacterEditorFields {
           onAction:()=>this.onDraft(changeGreeting(this.draft,this.draft.alternatives.length,''))})
       }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
       Column(){
-        EtaArrowPreference({title:$r('app.string.character_editor_advanced_title'),summary:$r('app.string.character_editor_advanced_summary'),
+        CharacterFieldLink({title:$r('app.string.character_editor_advanced_title'),summary:$r('app.string.character_editor_advanced_summary'),
           controlId:'character-advanced',isEnabled:this.active,onAction:this.onToggle})
       }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
         .constraintSize({minHeight:66}).justifyContent(FlexAlign.Center).margin({top:8,bottom:8})
