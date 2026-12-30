@@ -71,6 +71,8 @@ class Preview:
         self.clients, self.tree, self.frame, self.frames = {}, None, None, 0
         self.errors, self.stopped, self.crashed = [], threading.Event(), False
         self.tree_event = threading.Event()
+        self.key_condition = threading.Condition()
+        self.keys_pending, self.key_rejected = 0, False
         self.pointer_event = threading.Event()
         self.pointer_pending, self.pointer_accepted = None, False
 
@@ -93,6 +95,8 @@ class Preview:
                     item = json.loads(part)
                     if item.get('command') == 'inspector':
                         self.tree = json.loads(item['result']); self.tree_event.set()
+                    elif item.get('command') == 'KeyPress':
+                        self.key_reply(item.get('result'))
                     elif item.get('command') in ('MousePress', 'MouseMove', 'MouseRelease', 'BackClicked'):
                         self.pointer_reply(item['command'], item.get('result'))
                 except (ValueError, KeyError): pass
@@ -102,6 +106,9 @@ class Preview:
     def command(self, cmd, args=None, kind='action'):
         c = self.clients.get('_commandPipe')
         if not c: raise RuntimeError('previewer command socket not connected')
+        if cmd == 'KeyPress':
+            with self.key_condition:
+                self.keys_pending += 1
         c.sendall(json.dumps({'version': '1.0.1', 'type': kind, 'command': cmd, 'args': args or {}}).encode() + b'\0')
 
     async def start(self):
@@ -317,6 +324,23 @@ class Preview:
                     + [(' ', 2050), ('.', 2044), (',', 2043), ('-', 2057), ('/', 2064), (';', 2062), ('=', 2058)])
     SHIFTED = {':': 2062, '_': 2057, '{': 2059, '}': 2060}  # typed as Shift + the base key
     SHIFT = 2047
+    def key_reply(self, accepted):
+        with self.key_condition:
+            if not self.keys_pending: return
+            self.key_rejected |= accepted is not True
+            self.keys_pending -= 1
+            if not self.keys_pending: self.key_condition.notify_all()
+
+    def keyboard_complete(self):
+        # Key presses can sit behind unsolicited inspector updates. Don't
+        # enqueue a fresh page query while the SDK is still processing input.
+        with self.key_condition:
+            if not self.key_condition.wait_for(lambda: self.keys_pending == 0, timeout=2.5):
+                raise RuntimeError('KeyPress did not answer')
+            if self.key_rejected:
+                self.key_rejected = False
+                raise RuntimeError('KeyPress rejected')
+
     async def key(self, key):
         # Explicit UI-test caret movement only; public OHOS KEYCODE_MOVE_END=2082.
         # See https://developer.huawei.com/consumer/en/doc/harmonyos-references/js-apis-keycode
@@ -327,6 +351,7 @@ class Preview:
             self.command('KeyPress', {'isInputMethod': False, 'keyCode': code, 'keyAction': action,
                                       'keyString': '', 'pressedCodes': [code]})
             await asyncio.sleep(0.02)
+        await asyncio.to_thread(self.keyboard_complete)
 
     async def type(self, text, delay=0.0):
         for ch in text:
@@ -342,6 +367,7 @@ class Preview:
                                           'keyString': ch, 'pressedCodes': pressed})
                 await asyncio.sleep(0.02)
             if shift: self.command('KeyPress', {'isInputMethod': False, 'keyCode': self.SHIFT, 'keyAction': 1, 'keyString': '', 'pressedCodes': [self.SHIFT]})
+        await asyncio.to_thread(self.keyboard_complete)
 
     def screenshot(self, name):
         if self.frame: (self.report / (name + '.jpg')).write_bytes(self.frame)

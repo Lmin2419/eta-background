@@ -184,6 +184,37 @@ class LongPressTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.events, [('MousePress', self.point), ('MouseRelease', self.point)])
 
 
+class KeyReceiptTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.p = Preview('.', 'pages/FoundationPreview', '.')
+        self.addCleanup(self.p.image_lease.close)
+        self.sent = asyncio.Queue()
+        class Pipe:
+            def sendall(pipe, data):
+                self.sent.put_nowait(data)
+        self.p.clients['_commandPipe'] = Pipe()
+
+    async def test_typing_waits_for_both_key_actions_before_next_inspection(self):
+        task = asyncio.create_task(self.p.type('a'))
+        for action in (0, 1):
+            self.assertIn(b'"keyAction": %d' % action, await asyncio.wait_for(self.sent.get(), 1))
+        self.p.key_reply(True)
+        self.p.pointer_reply('MouseRelease', True)
+        await asyncio.sleep(.05)
+        self.assertFalse(task.done())
+        self.p.key_reply(True)
+        await asyncio.wait_for(task, 1)
+
+    async def test_shift_or_caret_rejection_is_not_lost_behind_a_success(self):
+        for key, count in [('End', 2), ('A', 4)]:
+            task = asyncio.create_task(self.p.key(key) if key == 'End' else self.p.type(key))
+            for index in range(count):
+                await asyncio.wait_for(self.sent.get(), 1)
+                self.p.key_reply(index != 0)
+            with self.assertRaisesRegex(RuntimeError, 'KeyPress rejected'):
+                await asyncio.wait_for(task, 1)
+
+
 class PreviewCommandStreamTest(unittest.TestCase):
     def test_inspector_payload_split_in_utf8_and_followed_by_tap_ack(self):
         from uitest import command_frames
