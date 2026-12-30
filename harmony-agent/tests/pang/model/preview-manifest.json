@@ -92,6 +92,10 @@
     "page": "pages/PangModelPickerProductPreview"
   },
   {
+    "file": "model51-preset-read-in-app.json",
+    "page": "pages/PangModelPickerProductPreview"
+  },
+  {
     "file": "model44-picker-original-in-app.json",
     "page": "pages/FoundationPreview"
   },

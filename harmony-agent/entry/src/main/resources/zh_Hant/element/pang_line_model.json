@@ -5,6 +5,10 @@
       "value": "自動朗讀"
     },
     {
+      "name": "model_presets_read_failed",
+      "value": "無法讀取模型預設。請重試。"
+    },
+    {
       "name": "model_presets_save",
       "value": "存為預設…"
     },

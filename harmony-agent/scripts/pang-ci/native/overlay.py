@@ -22,6 +22,15 @@ def main(app, overlay):
     storage = main_dir / 'ets/platform/RuntimeStorage.ets'
     tasks = "await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');\n"
     storage.write_text("import { NativeBridge } from './NativeBridge';\n" + once(storage.read_text(), tasks, tasks + '    await NativeBridge.oldChats(db);\n'))
+    # Only the disposable app contains this one-shot storage failure. Keep
+    # production setup, picker, read retry, write and database code intact.
+    read = 'read():Promise<string>{return this.db.read(this.key);}'
+    storage.write_text(once(storage.read_text(), read, """read():Promise<string>{
+    if(this.key==='pang_model_presets_v1' && NativeBridge.refusePresetRead()){
+      return Promise.reject(new Error('Native test preset storage unavailable'));
+    }
+    return this.db.read(this.key);
+  }"""))
     module = main_dir / 'module.json5'
     module.write_text(once(module.read_text(), '"phone",', '"default",'))  # 公开模拟器的设备类型叫 default
     pages = main_dir / 'resources/base/profile/main_pages.json'

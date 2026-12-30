@@ -10,11 +10,12 @@ import { EtaComponentSizes as S } from '../core/eta/tokens';
 struct PangModelPickerProductPreview {
   private fixture=modelPickerPreviewFixture(true);
   @State private state:ShellState=emptyShellState();
+  @State private denyNextRead:boolean=false;
   private unsubscribe:(()=>void)|undefined=undefined;
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());
     AppStorage.setOrCreate('darkTheme',false);
-    this.unsubscribe=this.fixture.controller.subscribe(()=>{this.state=this.fixture.controller.snapshot();});
+    this.unsubscribe=this.fixture.controller.subscribe(()=>{this.state=this.fixture.controller.snapshot();if(this.state.sheet==='models')this.denyNextRead=false;});
     void this.fixture.controller.initialize();
   }
   aboutToDisappear():void{this.unsubscribe?.();}
@@ -22,7 +23,9 @@ struct PangModelPickerProductPreview {
   build(){
     Column(){
       Text(String(this.fixture.requestCount())).id('model44-product-requests').fontSize(S.Dp12)
-      Text(this.state.picker.selectedModel?.displayName||'').id('model44-product-selected').fontSize(S.Dp12)
+      Text(this.denyNextRead?'Preset read rejection armed':this.state.picker.selectedModel?.displayName||'')
+        .id('model44-product-selected').fontSize(S.Dp12)
+        .onClick(()=>{this.fixture.rejectNextPresetRead();this.denyNextRead=true;})
       AgentAppShell({state:this.state,keyboardVisible:false,preview:true,controller:this.fixture.controller}).layoutWeight(1)
     }.width('100%').height('100%')
   }

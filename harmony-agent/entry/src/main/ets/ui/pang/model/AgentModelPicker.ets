@@ -3,6 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
+import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaChoiceChip } from '../../eta/components/EtaSmallComponents';
 import { AgentModelOptionUi, AgentModelProviderGroupUi } from '../../../core/eta/modelPicker';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
@@ -45,24 +46,36 @@ export struct AgentModelPicker {
   private entriesKey: string = '';
   private dialog?:CustomDialogController;
   @State private presets:ModelPreset[]=[];
+  @State private presetsLoaded:boolean=false;
+  @State private presetReadFailed:boolean=false;
   private presetSession=false;
   private presetGeneration=0;
   private syncPresets():void{
     if(this.state.sheet!=='models'){
-      if(this.presetSession){this.presetGeneration++;this.presetSession=false;this.presets=[];}
+      if(this.presetSession){this.presetGeneration++;this.presetSession=false;this.presets=[];this.presetsLoaded=false;this.presetReadFailed=false;}
       return;
     }
     if(this.presetSession)return;
     this.presetSession=true;const token=++this.presetGeneration;
     void this.loadPresets(token);
   }
+  private retryPresets():void{
+    if(this.presetSession&&this.presetReadFailed&&this.state.sheet==='models'){
+      void this.loadPresets(++this.presetGeneration);
+    }
+  }
   private async loadPresets(token:number):Promise<void>{
+    this.presetsLoaded=false;this.presetReadFailed=false;
     try{
       const result=await this.controller?.ports.modelPresets?.list()||[];
       if(token!==this.presetGeneration||this.state.sheet!=='models')return;
-      this.presets=result;
+      this.presets=result;this.presetsLoaded=true;
       if(result.length>0)try{this.scroller.scrollEdge(Edge.Top);}catch(_){}
-    }catch(_){if(token===this.presetGeneration)this.presets=[];}
+    }catch(_){
+      if(token!==this.presetGeneration||this.state.sheet!=='models')return;
+      this.presetReadFailed=true;
+      this.controller?.log('storage','preset.read','unavailable');
+    }
   }
   private refreshEntries(): void {
     const entries: PickerEntry[]=[];
@@ -112,7 +125,7 @@ export struct AgentModelPicker {
   }
 
   private currentTarget():PresetTarget|null{
-    const owner=this.controller;if(!owner?.ports.modelPresets)return null;
+    const owner=this.controller;if(!owner?.ports.modelPresets||!this.presetsLoaded)return null;
     const s=owner.snapshot(),chat=s.chat;
     if(!s.ready||s.busy||s.pickerPending||chat.active||chat.queuedMessages.length||chat.messageEdit||s.sheet!=='models')return null;
     const choice=owner.reasoningChoices(chat.id);if(choice.locked)return null;
@@ -328,11 +341,20 @@ export struct AgentModelPicker {
             ListItem(){this.presetRow(preset,index,this.state.chat.id)}
           },(preset:ModelPreset,index:number)=>this.presetKey(preset,index))
           if(this.controller?.ports.modelPresets){
+            if(this.presetReadFailed){
+              ListItem(){
+                Row({space:S.Dp8}){
+                  Text($r('app.string.model_presets_read_failed')).id('model-picker-presets-unavailable')
+                    .fontSize(F.Body2).fontColor($r('app.color.miuix_error')).layoutWeight(1)
+                  EtaTextButton({controlId:'model-picker-presets-retry',text:$r('app.string.action_retry'),onAction:()=>this.retryPresets()})
+                }.width('100%').padding({left:S.Dp12,right:S.Dp12})
+              }
+            }
             ListItem(){
               Row(){
                 Text($r('app.string.model_presets_save')).fontSize(F.Headline1).fontColor($r('app.color.pang_text_primary'))
               }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
-                .enabled(!this.saving&&!this.state.busy&&!this.state.pickerPending&&!this.state.chat.active&&
+                .enabled(this.presetsLoaded&&!this.saving&&!this.state.busy&&!this.state.pickerPending&&!this.state.chat.active&&
                   !this.state.chat.messageEdit&&this.state.chat.queuedMessages.length===0&&!!this.state.picker.selectedModel)
                 .id('model-picker-save-preset').onClick(()=>this.openName())
             }

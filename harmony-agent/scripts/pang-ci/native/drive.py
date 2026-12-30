@@ -123,6 +123,13 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if scene.get('rejectPresetRead') is True:
+        if (scene.get('name') != 'model51-preset-read-in-app' or not scene.get('seed', True)
+                or scene.get('page') != 'pages/PangModelPickerProductPreview' or device_page(scene) != 'pages/Index'
+                or any(scene.get(k) for k in ('syntheticProfileKeys', 'reasoningModel', 'old', 'catalogUpgrade',
+                                               'sampleDocument', 'rejectFirstDelete', 'settingsModels', 'trialImages', 'trialSpeech'))):
+            raise Stop('拒绝读取预设只用于从正式首页打开模型选择器的独立验收')
+        return ' --ps pangSeed rejectPresetRead' if fresh else ' --ps pangSeed no'
     if scene.get('catalogUpgrade') is True:
         if (scene.get('name') != 'model49-catalog-empty' or scene.get('page') != 'pages/FoundationPreview'
                 or not scene.get('seed', True) or device_page(scene) != 'pages/Index'
