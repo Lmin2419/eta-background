@@ -187,7 +187,7 @@ export class ScheduledTasks {
       const enabled=this.host.notificationsEnabled();
       if(typeof enabled!=='boolean')throw Error('unavailable');
       const off=!enabled;
-      if(this.state.error==='NOTIFICATION_CHECK'){
+      if(this.state.error==='NOTIFICATION_CHECK'||(enabled&&this.state.error===permissionNotice)){
         this.state.error='';this.state.notificationsOff=off;this.changed();
       }else if(this.state.notificationsOff!==off){this.state.notificationsOff=off;this.changed();}
     }catch(_){
@@ -257,8 +257,13 @@ export class ScheduledTasks {
       this.state.error='';
       try{item.alarm=await this.publish(item,true);}catch(e){this.host.log?.('scheduled.alarm.publish');throw e;}
       if(item.enabled&&(item.delivery!=='silent'||item.progress)&&this.host.permission&&item.alarm===undefined&&(!old||old.delivery!==item.delivery||old.progress!==item.progress||!old.enabled&&item.enabled)){
+        const userAction=(!!item.progress&&!old?.progress)||
+          (old?.delivery==='silent'&&item.delivery!=='silent');
         try{
-          if(!await this.host.permission())this.warning('notification.disabled',permissionNotice);
+          const granted=await this.host.permission(userAction);
+          // The list already displays the disabled-notifications row after a
+          // passive check. Keep the explicit refusal visible after saving.
+          if(!granted&&(userAction||!this.host.notificationsEnabled))this.warning('notification.disabled',permissionNotice);
         }catch(error){this.warning('notification.request',notificationFailure(error));}
         this.refreshHealth();
       }

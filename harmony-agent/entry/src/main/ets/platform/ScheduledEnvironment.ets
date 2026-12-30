@@ -59,8 +59,8 @@ export class ScheduledEnvironment implements ScheduleHost{
       try{wifiManager.off('wifiConnectionChange',listener);}catch(_){this.log('scheduled.wifi.unsubscribe');}
     };
   }
-  async permission():Promise<boolean>{
-    return notificationAccess(true,()=>notificationManager.isNotificationEnabled(),
+  async permission(userAction:boolean=false):Promise<boolean>{
+    return notificationAccess(userAction,()=>notificationManager.isNotificationEnabled(),
       ()=>notificationManager.requestEnableNotification(this.context));
   }
   async dismiss():Promise<void>{await notificationManager.cancel(PROGRESS_ID);}

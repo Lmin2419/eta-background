@@ -32,7 +32,9 @@ export interface ScheduleHost {
   firstVisit?:()=>boolean;
   notificationsEnabled?:()=>boolean;
   openNotifications?:()=>Promise<void>;
-  permission?:()=>Promise<boolean>;
+  // Ordinary saves only check notification state. The system request
+  // belongs to an explicit change to delivery or progress notifications.
+  permission?:(userAction:boolean)=>Promise<boolean>;
   notify?:(task:ScheduledTask,running:boolean)=>Promise<void>;
   dismiss?:()=>Promise<void>;
   log?:(stage:string)=>void;
