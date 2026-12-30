@@ -34,6 +34,10 @@ export struct EtaDropdownPreference {
   // The bar editor places the selection under the title at large font sizes.
   @Prop stackedTextScale:number=1;
   @Prop singleLineValue: boolean = false;
+  // Custom title content includes the current value and the trailing glyph.
+  // Keep the original menu owner, selected item, haptics and dismissal logic.
+  @Prop hasCustomTitle: boolean = false;
+  @BuilderParam titleAction: () => void = EmptyEtaSlot;
 // ArkUI bindMenu is window-managed in both cases; Eta selection/dismissal semantics are preserved.
   @Prop useWindow: boolean = true;
   @BuilderParam bottomAction: () => void = EmptyEtaSlot;
@@ -177,8 +181,9 @@ export struct EtaDropdownPreference {
       EtaPreferenceRow({ controlId: this.controlId, title: this.title, summary: this.summary,
         isEnabled: this.isEnabled && this.items.length > 0, holding: this.expanded,
         hasLeading: this.hasLeading, startAction: () => { this.startAction(); },
-        hasActions: !this.separateValue, settingsMenu:this.settingsScale>0,
-        hasBottom: this.hasBottom || this.separateValue || this.settingsScale>1.3,
+        hasCustomTitle: this.hasCustomTitle, titleAction: () => { this.titleAction(); },
+        hasActions: !this.separateValue && !this.hasCustomTitle, settingsMenu:this.settingsScale>0,
+        hasBottom: this.hasBottom || this.separateValue || (!this.hasCustomTitle && this.settingsScale>1.3),
         bottomAction: () => { this.valueBelow(); }, endActions: () => { this.valueTrailing(); },
         onAction: () => { this.expanded = !this.expanded; if (this.expanded) EtaHaptics.perform(EtaHaptic.ContextClick); } })
         .onAreaChange((_old, area) => {

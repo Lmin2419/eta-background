@@ -1,7 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderComponents.kt,
 // ModelProviderDetailScreen.kt @ 3b1794d. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { isShortPageWindow } from '../../../../core/eta/adaptivePageLayout';
-import { providerTextFp, providerCaptionInset, providerSideInset } from '../../../../core/pang/model/providerSizing';
+import { providerTextFp, providerCaptionInset, providerSideInset, catalogTitleInsets } from '../../../../core/pang/model/providerSizing';
+import { PangTypography as T } from '../../../../core/eta/pangTokens';
 import { TypedText } from '../../../../core/eta/typedText';
 import { EtaComponentSizes as S, EtaPageDefaults as P, MiuixFontSizes as F } from '../../../../core/eta/tokens';
 import { EmptyEtaSlot } from '../../components/EtaCard';
@@ -45,9 +46,9 @@ export struct ProviderBrandIcon {
 @Component
 export struct ProviderPage {
   @Provide('etaPreferenceTheme') preferenceTheme:boolean=true;
-  @Provide('pangSettingsRows49') private settingsRows:boolean=true;
   @Prop title:ResourceStr='';
   @Prop compactTitle:boolean=false;
+  @Prop maximumAction:ResourceStr='';
   @Prop blurEnabled:boolean=true;
   @BuilderParam content:()=>void=EmptyEtaSlot;
   @BuilderParam actions:()=>void=EmptyEtaSlot;
@@ -58,7 +59,6 @@ export struct ProviderPage {
   @State private catalogScroll:number=0;
   @State private expanded:number=101;
   @State private actionsWidth:number=0;
-  @State private compactHeight:number=52;
 
   private compact():boolean{
     return this.compactTitle||this.widthVp>=P.WideScreenMinWidth||isShortPageWindow(this.heightVp);
@@ -67,13 +67,45 @@ export struct ProviderPage {
     const ui=this.getUIContext();
     return providerTextFp(F.Body1,27,ui.px2vp(ui.fp2px(F.Body1))/F.Body1);
   }
+  private actionFont():number{
+    const ui=this.getUIContext();
+    return providerTextFp(T.Callout,24,ui.px2vp(ui.fp2px(T.Callout))/T.Callout);
+  }
+  private reservedHeight():number{
+    if(this.maximumAction===''||this.widthVp<=0)return 52;
+    try{
+      const ui=this.getUIContext(),font=this.actionFont();
+      const size=ui.getMeasureUtils().measureTextSize({textContent:this.maximumAction,fontSize:font+'fp',
+        lineHeight:(font*T.CalloutLineHeight/T.Callout)+'fp',constraintWidth:Math.max(1,(this.widthVp-16)*0.42-20)+'vp'});
+      const height=ui.px2vp(Number(size.height));
+      return Number.isFinite(height)?Math.max(52,Math.ceil(height)+12):52;
+    }catch(_){return 52;}
+  }
+  private titleInsets():Padding{
+    try{return this.measuredInsets();}
+    catch(_){
+      const inset=Math.max(S.Dp48,this.actionsWidth)+S.Dp12;
+      return {left:inset,right:inset};
+    }
+  }
+  private measuredInsets():Padding{
+    const ui=this.getUIContext();
+    const last=this.maximumAction===''?0:ui.px2vp(Number(ui.getMeasureUtils().measureTextSize({
+      textContent:this.maximumAction,fontSize:this.actionFont()+'fp'
+    }).width));
+    const name=ui.px2vp(Number(ui.getMeasureUtils().measureTextSize({
+      textContent:this.title,fontSize:this.headingFont()+'fp',fontWeight:600
+    }).width));
+    const inset=catalogTitleInsets(this.widthVp,this.actionsWidth,last,name);
+    return {left:inset.left,right:inset.right};
+  }
   @Builder private back(){MiuixBackButton({chevron:true,onAction:this.onBack})}
   @Builder private bar(){
     if(this.compact()){
       Stack(){
         Text(this.title).fontSize(this.headingFont()).fontWeight(600).textAlign(TextAlign.Center)
           .fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
-          .width('100%').padding({left:Math.max(S.Dp48,this.actionsWidth)+S.Dp12,right:Math.max(S.Dp48,this.actionsWidth)+S.Dp12})
+          .width('100%').padding(this.titleInsets())
           .hitTestBehavior(HitTestMode.None)
         Row(){
           this.back()
@@ -81,8 +113,7 @@ export struct ProviderPage {
           Row(){this.actions()}.constraintSize({maxWidth:'42%'})
             .onAreaChange((_old,area)=>{this.actionsWidth=Number(area.width);})
         }.width('100%').padding({left:S.Dp8,right:S.Dp8})
-      }.width('100%').constraintSize({minHeight:52})
-        .onAreaChange((_old,area)=>{this.compactHeight=Number(area.height);})
+      }.width('100%').constraintSize({minHeight:this.reservedHeight()})
     }else{
       Column(){
         AdaptiveTopAppBar({title:this.title,capLargeHeading:true,tightTitle:true,tightTitleBottom:7,
@@ -93,19 +124,31 @@ export struct ProviderPage {
     }
   }
   build(){
-    Stack({alignContent:Alignment.Top}){
-      // Keep the expanded list inset while the header collapses. Moving the
-      // viewport edge during a swipe would change which row is under the finger.
-      List({scroller:this.list}){this.content()}
-        .width('100%').height('100%').edgeEffect(EdgeEffect.Spring).scrollBar(BarState.Auto)
-        .contentStartOffset(this.compact()?this.compactHeight+S.Dp4:this.expanded)
-        .contentEndOffset(S.Dp24)
-        .padding({left:providerSideInset(this.widthVp),right:providerSideInset(this.widthVp)})
-        .onDidScroll(()=>{
-          const y=this.list.currentOffset().yOffset;
-          if(Number.isFinite(y))this.catalogScroll=Math.min(this.expanded,Math.max(0,y));
-        })
-      TopBarBackdrop({pageKind:'grouped',isEnabled:this.blurEnabled,content:()=>{this.bar();}})
+    // The compact catalog toolbar can gain a second line at large type or
+    // when the selection count grows. Lay it out with the list in one pass.
+    Column(){
+      if(this.compactTitle){
+        TopBarBackdrop({pageKind:'grouped',isEnabled:this.blurEnabled,content:()=>{this.bar();}})
+        List({scroller:this.list}){this.content()}
+          .width('100%').layoutWeight(1).edgeEffect(EdgeEffect.Spring).scrollBar(BarState.Auto)
+          .contentStartOffset(S.Dp7).contentEndOffset(S.Dp24)
+          .padding({left:providerSideInset(this.widthVp),right:providerSideInset(this.widthVp)})
+      }else{
+        Stack({alignContent:Alignment.Top}){
+          // Keep the expanded list inset while the header collapses. Moving the
+          // viewport edge during a swipe would change which row is under the finger.
+          List({scroller:this.list}){this.content()}
+            .width('100%').height('100%').edgeEffect(EdgeEffect.Spring).scrollBar(BarState.Auto)
+            .contentStartOffset(this.compact()?S.Dp56:this.expanded)
+            .contentEndOffset(S.Dp24)
+            .padding({left:providerSideInset(this.widthVp),right:providerSideInset(this.widthVp)})
+            .onDidScroll(()=>{
+              const y=this.list.currentOffset().yOffset;
+              if(Number.isFinite(y))this.catalogScroll=Math.min(this.expanded,Math.max(0,y));
+            })
+          TopBarBackdrop({pageKind:'grouped',isEnabled:this.blurEnabled,content:()=>{this.bar();}})
+        }.width('100%').height('100%')
+      }
     }.width('100%').height('100%').backgroundColor($r('app.color.eta_settings_background'))
       .onAreaChange((_old,area)=>{this.widthVp=Number(area.width);this.heightVp=Number(area.height);})
   }

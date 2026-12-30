@@ -1,6 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/CommunityCatalogScreens.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaListSkeleton } from '../../components/EtaSkeleton';
+import { LengthMetrics } from '@kit.ArkUI';
+import { providerTextFp } from '../../../../core/pang/model/providerSizing';
 import { EtaSearchField } from '../../components/EtaSearchField';
 import { PangTypography as T } from '../../../../core/eta/pangTokens';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
@@ -28,13 +30,17 @@ struct CatalogAction {
   @Prop inToolbar:boolean=false;
   @Prop controlId:string='';
   onAction:()=>void=()=>{};
+  private fontSizeFp():number{
+    const ui=this.getUIContext();
+    return providerTextFp(T.Callout,24,ui.px2vp(ui.fp2px(T.Callout))/T.Callout);
+  }
   build(){
     Button({type:ButtonType.Capsule}){
-      Text(this.text).fontSize(T.Callout).lineHeight(T.CalloutLineHeight+'fp').textAlign(TextAlign.Center)
+      Text(this.text).fontSize(this.fontSizeFp()).lineHeight((this.fontSizeFp()*T.CalloutLineHeight/T.Callout)+'fp').textAlign(TextAlign.Center)
         .fontColor(this.isEnabled?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
     }.constraintSize({minHeight:S.Dp44}).padding(this.inToolbar?
       {left:S.Dp10,right:S.Dp10,top:S.Dp6,bottom:S.Dp6}:{left:S.Dp16,right:S.Dp16,top:S.Dp10,bottom:S.Dp10})
-      .backgroundColor($r('app.color.pang_control_fill')).enabled(this.isEnabled).id(this.controlId)
+      .backgroundColor($r('app.color.pang_control_fill')).enabled(this.isEnabled).opacity(1).id(this.controlId)
       .onClick(this.onAction)
   }
 }
@@ -187,10 +193,18 @@ export struct CommunityCatalogProviderScreen {
     const main=protocolName(current.protocol);
     return other.length?$r('app.string.catalog_i18n_protocol_mixed',main,other.join(' / ')):main;
   }
+  @Builder private infoRow(title:ResourceStr,summary:ResourceStr,control:string){
+    Column(){
+      Text(title).width('100%').fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp')
+        .fontColor($r('app.color.miuix_on_surface'))
+      Text(summary).width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').letterSpacing(-0.2)
+        .margin({top:S.Dp1}).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+    }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp11,bottom:S.Dp10}).id(control)
+  }
   @Builder private url(){
     Column(){
       Text($r('app.string.eta_provider_base_url')).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface'))
-      Text(this.state.catalog.selection?.baseUrl||'').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      Text(this.state.catalog.selection?.baseUrl||'').fontSize(F.Body2).letterSpacing(0.4).fontColor($r('app.color.miuix_on_surface_variant_summary'))
         .copyOption(CopyOptions.LocalDevice)
     }.alignItems(HorizontalAlign.Start).width('100%')
   }
@@ -206,9 +220,11 @@ export struct CommunityCatalogProviderScreen {
     }
   }
   @Builder private providerInfo(){Column(){
-    EtaPreferenceRow({title:$r('app.string.ui_name_1be7ae'),summary:this.state.catalog.selection?.name||''});EtaPreferenceDivider({hasLeading:false})
+    this.infoRow($r('app.string.ui_name_1be7ae'),this.state.catalog.selection?.name||'','catalog-provider-name')
+    EtaPreferenceDivider({hasLeading:false})
     if(this.state.catalog.selection){
-      EtaPreferenceRow({controlId:'catalog41-protocol-row',title:$r('app.string.provider_i18n_api_protocol'),summary:this.protocolSummary()});EtaPreferenceDivider({hasLeading:false})
+      this.infoRow($r('app.string.provider_i18n_api_protocol'),this.protocolSummary(),'catalog41-protocol-row')
+      EtaPreferenceDivider({hasLeading:false})
     }
     EtaPreferenceRow({hasCustomTitle:true,titleAction:()=>{this.url();}})
   }}
@@ -233,7 +249,7 @@ export struct CommunityCatalogProviderScreen {
         Text(this.state.catalog.importIssue==='expired'?$r('app.string.catalog_i18n_selection_expired'):$r('app.string.pang_catalog_save_error'))
           .id('catalog-import-error').fontSize(F.Body2).fontColor($r('app.color.miuix_error'))
       }
-    }.padding({left:S.Dp20,right:S.Dp20,top:S.Dp4,bottom:S.Dp4}).width('100%').alignItems(HorizontalAlign.Start)}
+    }.padding({left:S.Dp20,right:S.Dp20,top:S.Dp4,bottom:S.Dp6}).width('100%').alignItems(HorizontalAlign.Start)}
     ListItem(){
       EtaSearchField({value:this.state.catalog.modelQuery,label:$r('app.string.eta_catalog_search_models'),
         controlId:'catalog-model-query',onValueChange:(v:string)=>this.controller?.community?.searchModels(v)})
@@ -251,8 +267,16 @@ export struct CommunityCatalogProviderScreen {
         }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).padding({left:S.Dp16,right:S.Dp16,top:S.Dp4,bottom:S.Dp4})
       }
     }
-    ListItem(){Row(){CatalogAction({controlId:'catalog-select-visible',text:$r('app.string.eta_catalog_select_visible'),isEnabled:!!this.visibleCount&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.selectVisible()});Blank();CatalogAction({controlId:'catalog-clear-selection',text:$r('app.string.eta_catalog_clear'),isEnabled:!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.clear()})}.padding({left:S.Dp16,right:S.Dp16}).width('100%')}
-    ListItem(){EtaPreferenceGroupTitle({titleSize:T.Footnote,title:$r('app.string.catalog_i18n_models_count',this.visibleCount)})}
+    ListItem(){
+      Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.SpaceBetween,alignItems:ItemAlign.Center,
+        space:{main:LengthMetrics.vp(S.Dp8),cross:LengthMetrics.vp(S.Dp8)}}){
+        CatalogAction({controlId:'catalog-select-visible',text:$r('app.string.eta_catalog_select_visible'),
+          isEnabled:!!this.visibleCount&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.selectVisible()})
+        CatalogAction({controlId:'catalog-clear-selection',text:$r('app.string.eta_catalog_clear'),
+          isEnabled:!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.clear()})
+      }.padding({left:S.Dp16,right:S.Dp16}).width('100%')
+    }
+    ListItem(){EtaPreferenceGroupTitle({titleSize:T.Footnote,title:$r('app.string.catalog_i18n_models_count',this.visibleCount)}).padding({top:S.Dp1})}
     if(!this.visibleCount){
       ListItem(){ListEmptyState({title:$r('app.string.catalog_i18n_no_matching_models'),hasAction:true,action:()=>{this.clearModelSearch();}})}
     }
@@ -263,11 +287,16 @@ export struct CommunityCatalogProviderScreen {
     },(model:CommunityCatalogModel,index:number)=>renderKey(String(index)+'-'+this.visibleCount+'-'+model.modelId,model))
     }
   }
-  build(){ProviderPage({compactTitle:true,title:this.state.catalog.selection?.name||$r('app.string.eta_catalog_pick'),blurEnabled:this.state.appearance.blurEnabled,actions:() => { this.importButton(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})}
+  build(){ProviderPage({compactTitle:true,
+    maximumAction:$r('app.string.catalog_i18n_import_count',this.selectedProvider()?.models.length||0),
+    title:this.state.catalog.selection?.name||$r('app.string.eta_catalog_pick'),blurEnabled:this.state.appearance.blurEnabled,actions:() => { this.importButton(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})}
 }
 
 @Component
 struct CatalogChoice {
+  // Lazy rows are created by the catalog screen's builder. Provide the
+  // compact row metrics here, next to the actual preference child.
+  @Provide('pangSettingsRows49') private settingsRows:boolean=true;
   @Prop model:CommunityCatalogModel={modelId:'',displayName:'',contextWindow:0,inputModalities:[],releaseDate:null,
     reasoning:false,structuredOutput:null,supportsTemperature:null};
   @Prop selected:boolean=false;
@@ -288,7 +317,7 @@ struct CatalogChoice {
   }
   @Builder private modelTitle(){
     Column(){
-      Text(this.model.displayName).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp').fontColor($r('app.color.miuix_on_surface'))
+      Text(this.model.displayName).fontSize(T.RowTitle).lineHeight((T.RowTitleLineHeight-1)+'fp').fontColor($r('app.color.miuix_on_surface'))
       Text(){
         Span(this.model.modelId)
         if(this.model.protocolOverride){Span(' · '+catalogProtocolLabel(this.model.protocolOverride))}
