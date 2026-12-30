@@ -47,6 +47,10 @@
     {
       "name": "project_picker_unavailable",
       "value": " — allow read access to the selected folder or choose again."
+    },
+    {
+      "name": "project_grant_unconfirmed",
+      "value": "Project changes saved. The app may still have access to the previous folder. Check permissions in system settings."
     }
   ]
 }

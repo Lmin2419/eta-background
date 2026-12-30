@@ -47,6 +47,10 @@
     {
       "name": "project_picker_unavailable",
       "value": "。請允許讀取所選目錄，或重新選擇。"
+    },
+    {
+      "name": "project_grant_unconfirmed",
+      "value": "專案變更已儲存。系統可能仍允許讀取原資料夾，請到系統設定檢查權限。"
     }
   ]
 }

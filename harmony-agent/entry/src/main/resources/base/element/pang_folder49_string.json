@@ -47,6 +47,10 @@
     {
       "name": "project_picker_unavailable",
       "value": "。请允许读取所选目录，或重新选择。"
+    },
+    {
+      "name": "project_grant_unconfirmed",
+      "value": "项目更改已保存。系统可能仍允许读取原文件夹，请在系统设置中检查权限。"
     }
   ]
 }
