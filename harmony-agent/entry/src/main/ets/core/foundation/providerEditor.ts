@@ -17,7 +17,9 @@ import { RunControl } from '../types';
 import { redactSecrets } from '../conversations';
 
 export type ModelEditNotice='added'|'saved'|'deleted'|'current'|'empty'|'syncError';
+export type ProviderConnectionInput='name'|'baseUrl';
 export interface ProviderEditorState {
+  inputSession?:number;
   outcome?:'created'|'saved'|'disabled'|'reset'|'resetError'|'deleteError'|'missing';
   checking?:boolean;resetting?:boolean;deleting?:boolean;vertexTestModel?:string;testCount?:number;
   modelNotice?:ModelEditNotice;modelNoticeName?:string;
@@ -27,12 +29,13 @@ export interface ProviderEditorState {
 export interface ModelRequestEdit {maxOutput:string;customBody:string;protocol?:ModelProtocol;baseUrl:string}
 export type ProviderText = 'vertexProject' | 'vertexLocation' | 'customBody' | 'name' | 'baseUrl' | 'apiKey' | 'model' | 'systemPrompt' | 'anthropicVersion';
 export type ProviderFlag = 'hostedWebSearchEnabled' | 'rememberKey' | 'streaming' | 'allowInsecureHttp' | 'isEnabled';
-function fresh(): ProviderEditorState { return {headersExpanded:false,modelQuery:'',selectionMode:false,modelSelection:[], draft: emptyModelDraft(), busy: false, working: '', error: '', message: '', connection: '', catalog: [], selected: [], query: '', tab: 'config' }; }
+export function emptyProviderEditor(): ProviderEditorState { return {headersExpanded:false,modelQuery:'',selectionMode:false,modelSelection:[], draft: emptyModelDraft(), busy: false, working: '', error: '', message: '', connection: '', catalog: [], selected: [], query: '', tab: 'config' }; }
 
 /** Provider edits never change the conversation's model. Results belong to a specific editor epoch. */
 export class ProviderEditor {
-  state = fresh();
+  state = emptyProviderEditor();
   private pendingRemote:RemoteModelCatalog|undefined;
+  private formSequence=0;
   private epoch = 0;private headerSequence=0;
   private io: HttpTransport | undefined;
   private control: RunControl | undefined;
@@ -54,7 +57,7 @@ export class ProviderEditor {
   }
   async open(id = '',newProtocol?:ModelProtocol): Promise<void> {
     this.cancelRequest(); const epoch = this.epoch;
-    this.state = fresh(); this.state.busy = true; this.state.working = '载入'; this.publish();
+    this.state = emptyProviderEditor(); this.state.inputSession=++this.formSequence; this.state.busy = true; this.state.working = '载入'; this.publish();
     try {
       const profile = this.profiles.document.profiles.find(p => p.id === id);
       if(id&&!profile){this.state.outcome='missing';throw new Error('服务已删除，请重新选择');}
@@ -74,12 +77,28 @@ export class ProviderEditor {
     finally { if (epoch === this.epoch) { this.state.busy = false; this.state.working = ''; this.publish(); } }
   }
   text(field: ProviderText, value: string): void {
-    if (this.state.working === '保存' || this.state.working === '删除' || this.state.working === '载入' || value === this.state.draft[field]) return;
+    if(this.changeText(field,value))this.publish();
+  }
+  // Name/address edits only affect this form until save. Return the complete
+  // current view to its owner without rebuilding conversations and hidden pages.
+  // An input event from an unmounted, saved or reset form must be ignored.
+  connectionInput(session:number,field:ProviderConnectionInput,value:string):ProviderEditorState|undefined{
+    if(!session||session!==this.state.inputSession||this.state.busy||this.state.outcome==='missing')return undefined;
+    const old=this.state.draft;
+    if(!this.changeText(field,value))return undefined;
+    // Also invalidate any retained copy of credentials immediately on a
+    // destination change, including custom headers and request bodies.
+    if(field==='baseUrl'&&old.headerDrafts!==this.state.draft.headerDrafts&&
+      (old.apiKey||old.headerDrafts?.length||old.customBody||old.modelBodies?.length))this.publish();
+    return this.snapshot();
+  }
+  private changeText(field:ProviderText,value:string):boolean{
+    if (this.state.working === '保存' || this.state.working === '删除' || this.state.working === '载入' || value === this.state.draft[field]) return false;
     this.cancelRequest();
     this.state.draft = field === 'baseUrl' ? editModelAddress(this.state.draft, value) : { ...this.state.draft, [field]: value };
     this.state.outcome=undefined;this.state.vertexTestModel=undefined;this.state.testCount=undefined;
     this.state.modelNotice=undefined;this.state.catalog = []; this.state.selected = []; this.state.error = ''; this.state.message = ''; this.state.connection = '';
-    this.cache(); this.publish();
+    this.cache(); return true;
   }
   private savedRequestBody():string {
     const draft=this.state.draft;
@@ -333,6 +352,7 @@ export class ProviderEditor {
       const saved = await this.profiles.save(profile, draft.apiKey, draft.rememberKey);
       if (epoch !== this.epoch) return false;
       if (!draft.id) this.drafts.removeProvider('');
+      if(this.state.inputSession!==undefined)this.state.inputSession=++this.formSequence;
       this.state.draft = {...profileDraft(saved, draft.apiKey),headerDrafts:draft.headerDrafts}; this.cache();
       this.state.outcome=saved.isEnabled===false?'disabled':draft.id?'saved':'created';
       this.state.message = this.profiles.warning || '服务已保存'; return true;
@@ -356,7 +376,8 @@ export class ProviderEditor {
       if(epoch!==this.epoch)return;
       // Replace all fields together. open() first publishes an empty, custom
       // provider, unmounting built-in fields while ArkUI is laying them out.
-      const next=fresh();
+      const next=emptyProviderEditor();
+      if(this.state.inputSession!==undefined)next.inputSession=++this.formSequence;
       next.draft=profileDraft(restored,key);
       next.draft.headerDrafts=[];
       next.message='已重置';next.outcome='reset';
@@ -374,5 +395,5 @@ export class ProviderEditor {
     catch (e) { this.state.error = (e as Error).message;this.state.outcome='deleteError';return false; }
     finally { this.state.deleting=false;this.state.busy = false; this.state.working = ''; this.publish(); }
   }
-  close(): void { if (!['保存', '删除'].includes(this.state.working)) this.cancelRequest(); clearTimeout(this.timer); void this.flush().catch(() => {}); }
+  close(): void { this.state.inputSession=undefined; if (!['保存', '删除'].includes(this.state.working)) this.cancelRequest(); clearTimeout(this.timer); void this.flush().catch(() => {}); }
 }

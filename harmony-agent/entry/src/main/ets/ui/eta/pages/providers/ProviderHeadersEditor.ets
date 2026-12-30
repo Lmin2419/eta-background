@@ -1,6 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderHeadersEditor.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
+import { FoundationController } from '../../../../core/foundation/controller';
 import { ProviderHeaderDraft } from '../../../../core/eta/providerConfigDraft';
 import { syncSlots } from '../../../../core/eta/renderKey';
 import { EtaComponentSizes as S, EtaProviderDefaults as P } from '../../../../core/eta/tokens';
@@ -28,16 +28,19 @@ struct ProviderHeaderRow {
 }
 @Component
 export struct ProviderHeadersEditor {
-  @Prop state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
+  @Prop headers:ProviderHeaderDraft[]=[];
+  @Prop busy:boolean=false;
+  @Prop expanded:boolean=false;
+  controller:FoundationController|undefined=undefined;
   private slots:ProviderHeaderSlot[]=[];
-  private slotsFor():ProviderHeaderSlot[]{return syncSlots(this.slots,this.state.editor.draft.headerDrafts||[],(h:ProviderHeaderDraft)=>h.id,(v:ProviderHeaderDraft)=>new ProviderHeaderSlot(v));}
-  @Builder private chevron(){Image($r('app.media.ic_rounded_expand_more')).width(S.Dp24).height(S.Dp24).rotate({angle:this.state.editor.headersExpanded?P.HeadersExpandedRotation:0}).fillColor($r('app.color.miuix_on_surface_variant_actions'))}
+  private slotsFor():ProviderHeaderSlot[]{return syncSlots(this.slots,this.headers,(h:ProviderHeaderDraft)=>h.id,(v:ProviderHeaderDraft)=>new ProviderHeaderSlot(v));}
+  @Builder private chevron(){Image($r('app.media.ic_rounded_expand_more')).width(S.Dp24).height(S.Dp24).rotate({angle:this.expanded?P.HeadersExpandedRotation:0}).fillColor($r('app.color.miuix_on_surface_variant_actions'))}
   @Builder private content(){Column(){
-    EtaPreferenceRow({controlId:'provider-header-toggle',isEnabled:!this.state.editor.busy,title:this.state.editor.draft.headerDrafts?.length?$r('app.string.eta_provider_headers_count',this.state.editor.draft.headerDrafts.length):$r('app.string.eta_provider_headers_none'),summary:$r('app.string.eta_provider_headers_summary'),hasActions:true,endActions:() => { this.chevron(); },onAction:()=>this.controller?.editor.toggleHeaders()})
-    if(this.state.editor.headersExpanded){
-      ForEach(this.slots=this.slotsFor(),(slot:ProviderHeaderSlot)=>{ProviderHeaderRow({slot:slot,controller:this.controller,busy:this.state.editor.busy})},(slot:ProviderHeaderSlot)=>slot.value.id)
+    EtaPreferenceRow({controlId:'provider-header-toggle',isEnabled:!this.busy,title:this.headers.length?$r('app.string.eta_provider_headers_count',this.headers.length):$r('app.string.eta_provider_headers_none'),summary:$r('app.string.eta_provider_headers_summary'),hasActions:true,endActions:() => { this.chevron(); },onAction:()=>this.controller?.editor.toggleHeaders()})
+    if(this.expanded){
+      ForEach(this.slots=this.slotsFor(),(slot:ProviderHeaderSlot)=>{ProviderHeaderRow({slot:slot,controller:this.controller,busy:this.busy})},(slot:ProviderHeaderSlot)=>slot.value.id)
       EtaPreferenceDivider({hasLeading:false})
-      EtaPreferenceRow({controlId:'provider-header-add',title:$r('app.string.eta_provider_header_add'),isEnabled:!this.state.editor.busy,onAction:()=>this.controller?.editor.addHeader()})
+      EtaPreferenceRow({controlId:'provider-header-add',title:$r('app.string.eta_provider_header_add'),isEnabled:!this.busy,onAction:()=>this.controller?.editor.addHeader()})
     }
   }}
   build(){ProviderSection({formCaption:true,title:$r('app.string.eta_provider_headers'),content:() => { this.content(); }})}
