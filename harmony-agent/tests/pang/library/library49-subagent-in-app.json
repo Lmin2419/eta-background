@@ -49,6 +49,8 @@
   {"waitFor":{"id":"eta-new-conversation-menu"},"timeout":20},
   {"tap":{"id":"eta-new-conversation-menu"},"settle":1.4},
   {"waitFor":{"id":"pang-home-greeting"},"timeout":20},
+  {"restart":true,"only":"device"},
+  {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
   {"waitFor":{"id":"eta-history-open"},"timeout":20},
   {"tap":{"id":"eta-history-open"},"settle":1.4},
   {"waitFor":{"text":"child49","within":{"id":"pang-sidebar-list"}},"timeout":20},

@@ -8,3 +8,9 @@
 | CharacterImportDialog.kt、CharacterPortraitCard.kt | 会话历史→设置→工具与扩展→角色。用 library50-card-in-app.json 中的 V3 测试链接导入 Nova，确认前可取消。另在空库恢复默认角色，检查小满卡片只显示前两个标签，搜“元气”仍能找到。 | 输入 invalid，提示补全链接。选空文件、选完取消或拒绝系统读取，不应新增角色。 | 重开角色库，Nova 的 Astronomy 标签和开场白 Welcome aboard. 仍在。 |
 | CharacterQrPreference.kt、CharacterRepository.kt | 进角色详情生成二维码，保存到自己选的测试文件。重新导入前核对名字后取消。 | 关闭系统保存框后留在原页面。分享只打开选择器并取消，绝不提交给联系人。 | 已保存的文件仍可选择，取消的导入不应产生副本。 |
 | AgentMemoryScreen.kt | 会话历史→设置→对话与记忆→记忆，输入一行测试内容，点完成并再次进入。 | 编辑后选放弃修改，旧内容不变。清空时先选取消，检查仍有原文。 | 确认只有先前保存的测试内容，已放弃的输入不应再出现。 |
+
+## 从首页重启后核对角色、来源和分身
+
+- library49-character-editor-in-app 从首页进设置的角色库，新建时先检查空名字不能保存，填入 muse，新增后删除一条问候语，保留 good night。保存后杀进程再从首页进角色库，选 muse，逐项核对问候、性格、历史后提示、标签、作者和版本。无效导入、保存并重启另由 library50-card-in-app 覆盖。
+- library49-citations、library49-sheet 和 library49-sheet-scroll 从聊天中的引文、来源列表及末条来源返回，杀进程重开，按标题进原会话。应保留消息和来源数，不能重新弹出旧菜单。library49-subagent 在首次返还报告和重新打开会话之间重启，继续检查失败和主动停止的结果。
+- 此处的重启步骤只在安装包运行。预览的 sources-49 和 child49 有专用搜索与子模型回复，本机通用测试模型尚不能重现其外部调用。不能把预览中的来源数量或分身状态当作真实服务验收通过。
