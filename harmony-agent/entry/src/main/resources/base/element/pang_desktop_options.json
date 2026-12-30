@@ -55,6 +55,10 @@
     {
       "name": "pang_desktop_notification_failure",
       "value": "系统通知服务暂不可用，提醒设置未更改，请稍后再试。"
+    },
+    {
+      "name": "pang_desktop_read_failed",
+      "value": "无法读取电脑设置，已失败 %1$d 次。"
     }
   ]
 }

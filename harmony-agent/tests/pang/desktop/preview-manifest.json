@@ -1,4 +1,5 @@
 [
+  {"file":"desktop-read-recovery.json","page":"pages/PangDesktopReadRecoveryPreview"},
   {"file":"desktop-overview.json","page":"pages/PangDesktopToolsReferencePreview"},
   {"file":"desktop-mode-strip.json","page":"pages/PangDesktopToolsReferencePreview"},
   {"file":"desktop-terminal-exit.json","page":"pages/PangDesktopToolsReferencePreview"},

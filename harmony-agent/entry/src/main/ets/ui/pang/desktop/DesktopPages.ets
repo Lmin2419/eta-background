@@ -322,6 +322,7 @@ export struct DesktopPages {
     this.waitDetail=false;
   }
   private statusLabel():ResourceStr{
+    if(this.desk.settingsReadFailures)return $r('app.string.pang_desktop_read_failed',this.desk.settingsReadFailures);
     if(this.desk.error==='pair')return $r('app.string.desktop_pairing_invalid');
     if(this.desk.error==='certificate')return $r('app.string.desktop_err_cert_mismatch_short');
     if(this.desk.error==='auth')return $r('app.string.desktop_pair_again');
@@ -345,7 +346,8 @@ export struct DesktopPages {
     }
     Button(){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
       .width(S.MinTouchTarget).height(S.MinTouchTarget).borderRadius(24).backgroundColor($r('app.color.pang_surface'))
-      .accessibilityText($r('app.string.desktop_settings_title')).id('desktop-settings').onClick(()=>this.configure())
+      .accessibilityText($r('app.string.desktop_settings_title')).id('desktop-settings')
+      .enabled(!this.desk.settingsReadFailures&&!this.desk.loading).onClick(()=>this.configure())
   }
   @Builder private status(){
     if(this.desk.error==='request'&&this.desk.failure&&(this.desk.failure.hint||this.desk.failure.detail)){
@@ -372,7 +374,11 @@ export struct DesktopPages {
           }
         }.layoutWeight(1).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-status')
           .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
-        if(!this.desk.online&&this.desk.address&&this.desk.prefs.enabled){
+        if(this.desk.settingsReadFailures){
+          Button($r('app.string.action_retry')).id('desktop-settings-retry').backgroundColor(Color.Transparent)
+            .fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+            .enabled(!this.desk.loading).onClick(()=>this.client()?.restoreSavedLink())
+        }else if(!this.desk.online&&this.desk.address&&this.desk.prefs.enabled){
           Button($r('app.string.desktop_retry')).id('desktop-retry').backgroundColor(Color.Transparent)
             .fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
             .enabled(!this.desk.loading).onClick(()=>{this.client()?.reconnect();})
@@ -380,6 +386,10 @@ export struct DesktopPages {
       }.width('100%').padding({left:12,right:12,top:8,bottom:8}).borderRadius(R.Md)
         .onClick(()=>{if(this.desk.online&&this.name==='DesktopSessions')void this.client()?.refreshList();})
     }
+  }
+  @Builder private settingsBody(){
+    if(this.desk.settingsReadFailures){this.status()}
+    else{this.settings()}
   }
   @Builder private settings(){
     Column({space:S.Md}){
@@ -528,7 +538,9 @@ export struct DesktopPages {
     Column(){
       this.tipCard()
       this.status()
-      if(!this.desk.address){this.unconfigured()}
+      if(this.desk.settingsReadFailures||this.desk.loading){
+        if(this.desk.loading){LoadingProgress().width(S.Xxl).height(S.Xxl).alignSelf(ItemAlign.Center)}
+      }else if(!this.desk.address){this.unconfigured()}
       else if(!this.desk.prefs.enabled){
         Button($r('app.string.desktop_link_enable')).id('desktop-link-enable').constraintSize({minHeight:S.MinTouchTarget})
           .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface'))
@@ -1034,7 +1046,7 @@ export struct DesktopPages {
           actions:()=>{this.scheduleActions()},content:()=>{this.schedulesPage()}})
       }else if(this.name==='DesktopBridgeSettings'){
         MiuixScaffoldPage({tightTitle:true,tightTitleBottom:0,title:$r('app.string.desktop_settings_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
-          content:()=>{this.settings()}})
+          content:()=>{this.settingsBody()}})
       }else if(this.name==='DesktopChat'){
         this.chat()
         if(this.desk.image||this.desk.imagePending){

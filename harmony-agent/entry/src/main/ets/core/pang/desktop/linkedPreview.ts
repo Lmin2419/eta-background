@@ -482,3 +482,23 @@ export function linkedDesktopPreview(exampleSchedules:boolean=false,tools:boolea
   controller.ports.desktop=new LinkedPreview(exampleSchedules,tools);
   return controller;
 }
+
+// The home shell and the real client, with only local storage available.
+// The first read fails, the second returns invalid preferences, then the
+// settings become readable. No network or external device is involved.
+export function desktopReadRecoveryPreview():FoundationController{
+  const controller=previewController();
+  let attempt=0;
+  controller.ports.desktop=new DesktopClient({
+    read:async()=>'',save:unavailable,clear:unavailable,tls:unavailable,uuid:unavailable,
+    codec:{encode:unavailable,decode:unavailable,base64:unavailable,random:unavailable,sha1:unavailable},
+    notices:{
+      read:async()=>{
+        if(++attempt===1)throw Error('storage unavailable');
+        if(attempt===2)return '{"muted":"invalid"}';
+        return '';
+      },write:unavailable,request:unavailable,show:unavailable,log:stage=>controller.log('storage',stage)
+    }
+  });
+  return controller;
+}

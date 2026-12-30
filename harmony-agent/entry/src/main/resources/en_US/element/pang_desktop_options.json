@@ -55,6 +55,10 @@
     {
       "name": "pang_desktop_notification_failure",
       "value": "Notifications are unavailable. Your reminder settings were not changed. Try again later."
+    },
+    {
+      "name": "pang_desktop_read_failed",
+      "value": "Could not read computer settings. Failed attempts: %1$d."
     }
   ]
 }
