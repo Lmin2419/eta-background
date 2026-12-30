@@ -372,8 +372,14 @@ async def run(build, scenario_file, report):
                         else: x, y, r = w / 2, h / 2, [0, 0, w, h]
                         dx, dy = {'up': (0, -1), 'down': (0, 1), 'left': (-1, 0), 'right': (1, 0)}[sw['direction']]
                         dist = sw.get('distance', 0.6)
-                        await p.swipe(x - dx * r[2] * dist / 2, y - dy * r[3] * dist / 2, x + dx * r[2] * dist / 2, y + dy * r[3] * dist / 2,
-                                      sw.get('duration', 0.3))
+                        if sw.get('fromCenter') is True:
+                            # Drag a compact handle beyond its own bounds. A symmetric
+                            # swipe of this length would begin on a different control.
+                            if 'on' not in sw: raise AssertionError('fromCenter needs a target')
+                            await p.swipe(x, y, x + dx * r[2] * dist, y + dy * r[3] * dist, sw.get('duration', 0.3))
+                        else:
+                            await p.swipe(x - dx * r[2] * dist / 2, y - dy * r[3] * dist / 2, x + dx * r[2] * dist / 2, y + dy * r[3] * dist / 2,
+                                          sw.get('duration', 0.3))
                     else:
                         target = step.get('tap') or step.get('longPress'); node = p.find(target)
                         if not node: raise AssertionError('%s target not found: %s' % ('tap' if 'tap' in step else 'longPress', json.dumps(target, ensure_ascii=False)))

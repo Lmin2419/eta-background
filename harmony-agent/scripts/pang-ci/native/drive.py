@@ -265,6 +265,9 @@ def act(phone, step, scale):
         else: w, h = phone.width, phone.height - phone.keyboard; x, y = w / 2, h / 2  # 键盘开着就只在键盘上面滑
         dx, dy = {'up': (0, -1), 'down': (0, 1), 'left': (-1, 0), 'right': (1, 0)}[sw['direction']]; dist = sw.get('distance', 0.6) / 2
         a, b, c, d = x - dx * w * dist, y - dy * h * dist, x + dx * w * dist, y + dy * h * dist
+        if sw.get('fromCenter') is True:
+            if 'on' not in sw: raise Stop('从中间开始拖动必须指定目标控件')
+            a, b, c, d = x, y, x + dx * w * sw.get('distance', 0.6), y + dy * h * sw.get('distance', 0.6)
         speed = max(200, min(40000, (abs(c - a) + abs(d - b)) / max(0.05, sw.get('duration', 0.3))))
         edge = lambda v, top: max(2, min(top - 3, v))
         return 'uitest uiInput swipe %d %d %d %d %d' % (edge(a, phone.width), edge(b, phone.height), edge(c, phone.width), edge(d, phone.height), speed)

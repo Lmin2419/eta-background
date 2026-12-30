@@ -129,6 +129,16 @@ class Native(unittest.TestCase):
     def test_random_ids_only_in_the_two_known_places(self):
         real = 'card-["0f5109ff-6743-47ba-aa46-e7941a6cd0f9","44cfea75-a706-4cb3-80c7-c5184e6a5071",25,"chart"]'
         self.assertTrue(drive.same_id(real, 'card-["c1","r2",25,"chart"]')); self.assertFalse(drive.same_id(real, 'card-["c1","r2",127,"table"]')); self.assertFalse(drive.same_id('row-' + real[6:42], 'row-c1'))
+    def test_dock_swipe_starts_inside_the_handle(self):
+        phone = drive.Phone(360, 720)
+        phone.nodes = drive.flatten(node('Button', '[96,512],[264,556]', id='handle'), (360, 720))
+        pull = {'fromCenter': True, 'direction': 'up', 'distance': 2, 'duration': .4}
+        with self.assertRaises(drive.Stop): drive.act(phone, {'swipe': pull}, 1)
+        pull['on'] = {'id': 'handle'}
+        self.assertEqual(drive.act(phone, {'swipe': pull}, 1), 'uitest uiInput swipe 180 534 180 446 220')
+        pull['direction'] = 'down'
+        self.assertEqual(drive.act(phone, {'swipe': pull}, 1), 'uitest uiInput swipe 180 534 180 622 220')
+
     def test_actions_stay_on_screen(self):
         phone = drive.Phone(360, 720); phone.nodes = drive.flatten(node('List', '[0,0],[360,720]', id='list'), (360, 720))
         self.assertEqual(drive.act(phone, {'swipe': {'direction': 'up', 'distance': 1.5}}, .5), 'uitest uiInput swipe 180 717 180 2 3600')

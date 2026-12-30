@@ -5,7 +5,9 @@ import { clearBrowserData,userBrowserTarget,browserDisplayHost } from '../core/e
 import { preferences } from '@kit.ArkData';
 import { BrowserNavigation,BrowserPageConfirmation } from '../core/eta/browser/browserPanelState';
 import { browserAgentForMode,desktopViewport,DesktopViewport } from '../core/eta/browser/browserViewport';
-import { BrowserDockTimeline,DockMode } from '../core/eta/browser/chatBrowserDock';
+import { EtaHaptics } from '../platform/EtaHaptics';
+import { EtaHaptic } from '../core/eta/hapticFeedback';
+import { BrowserDockTimeline,DockMode,dockDrag,dockRelease } from '../core/eta/browser/chatBrowserDock';
 import { BrowserHost } from '../platform/BrowserHost';
 import { browserAddress,browserNavigationAllowed,isExternalAppScheme } from '../core/pang/tools/chatBrowser';
 import { BrowserSites } from '../core/pang/tools/browserSites';
@@ -99,6 +101,35 @@ export struct BrowserPanel {
     this.setManual(!this.manual);
     this.syncDock();
   }
+  @State private dragY:number=0;
+  private dragMode:DockMode='hidden';
+  private dragChat:string='';
+  private beginDrag():void{
+    this.dragMode=this.inline()?this.mode:'hidden';
+    this.dragChat=this.chatId;
+  }
+  private canDrag():boolean{
+    return this.mounted&&this.inline()&&this.mode!=='hidden'&&this.dragMode===this.mode&&
+      this.chatId===this.dragChat&&!this.clearing&&!this.pageDialog;
+  }
+  private stretch():number{return Math.max(-.025,Math.min(.035,this.dragY/420));}
+  private finishDrag(offset:number,cancelled:boolean):void{
+    const action=dockRelease(this.dragMode,offset,cancelled||!this.canDrag());
+    this.dragMode='hidden';
+    if(this.mounted&&this.dragY!==0){
+      this.getUIContext().animateTo({duration:180,curve:Curve.EaseOut},()=>{this.dragY=0;});
+    }
+    if(action==='none')return;
+    EtaHaptics.perform(action==='full'?EtaHaptic.LongPress:EtaHaptic.TextHandleMove);
+    if(action==='full')this.showStage(true);
+    else if(action==='expand')this.expand();
+    else if(action==='collapse')this.collapse();
+    else{
+      this.dock.choose('dismissed');
+      if(!this.running&&!this.dock.agentActive)this.onClose();
+      else this.syncDock();
+    }
+  }
   private collapse():void{
     this.dock.choose('collapsed');this.syncDock();
   }
@@ -113,6 +144,10 @@ export struct BrowserPanel {
     this.browsing=this.dock.agentActive;
     const next=this.inline()?this.dock.mode(now,this.manual,!!this.pageDialog,
       this.keyboard&&!this.focused,this.hasAttachments&&!this.focused):'expanded';
+    if(next!==this.mode||!this.inline()||this.pageDialog){
+      this.dragMode='hidden';
+      this.dragY=0;
+    }
     if(next!==this.mode){this.mode=next;this.onDockMode(next);}
     this.host.setPaused(this.manual||next==='hidden');
     if(next==='hidden'&&this.dock.shouldRelease(now)){this.onClose();return;}
@@ -408,7 +443,11 @@ export struct BrowserPanel {
       }.constraintSize({minWidth:168,maxWidth:264}).height(44).padding({left:9,right:12})
     }.height(44).padding(0).backgroundColor($r('app.color.pang_surface_sunken'))
       .id('browser-dock-expand').accessibilityText($r('app.string.browser_stage_expand')).onClick(()=>this.expand())
-      .gesture(PanGesture({direction:PanDirection.Vertical}).onActionEnd((e:GestureEvent)=>{if(e.offsetY< -32)this.expand();}))
+      .gesture(PanGesture({direction:PanDirection.Vertical})
+        .onActionStart(()=>this.beginDrag())
+        .onActionUpdate((e:GestureEvent)=>{if(this.canDrag())this.dragY=dockDrag(e.offsetY);})
+        .onActionEnd((e:GestureEvent)=>this.finishDrag(e.offsetY,false))
+        .onActionCancel(()=>this.finishDrag(0,true)))
   }
   @Builder private dockControls(){
     Row({space:6}){
@@ -422,8 +461,12 @@ export struct BrowserPanel {
         Image($r('app.media.ic_rounded_chevron_right')).width(14).height(14).rotate({angle:90}).fillColor($r('app.color.pang_text_secondary'))
       }.width(44).height(44).padding(0).backgroundColor(Color.Transparent).id('browser-dock-collapse')
         .accessibilityText($r('app.string.browser_stage_collapse')).onClick(()=>this.collapse())
-    }.height(44).width('100%').padding({left:6})
-      .gesture(PanGesture({direction:PanDirection.Vertical}).onActionEnd((e:GestureEvent)=>{if(e.offsetY>32)this.collapse();}))
+    }.height(44).width('100%').padding({left:6}).id('browser-dock-controls')
+      .gesture(PanGesture({direction:PanDirection.Vertical})
+        .onActionStart(()=>this.beginDrag())
+        .onActionUpdate((e:GestureEvent)=>{if(this.canDrag())this.dragY=dockDrag(e.offsetY);})
+        .onActionEnd((e:GestureEvent)=>this.finishDrag(e.offsetY,false))
+        .onActionCancel(()=>this.finishDrag(0,true)))
   }
   @Builder private addressBar(){
     Row(){
@@ -644,6 +687,7 @@ export struct BrowserPanel {
       .border({width:{left:this.companion()?1:0},color:$r('app.color.pang_outline')})
       .backgroundColor(this.inline()&&this.mode==='expanded'?$r('app.color.pang_surface_raised'):$r('app.color.eta_transparent'))
       .borderRadius(this.inline()?24:0).clip(true)
+      .translate({y:this.dragY}).scale({x:1-this.stretch()*.6,y:1-this.stretch()*.35})
       .margin({left:0,right:0})
   }
 }

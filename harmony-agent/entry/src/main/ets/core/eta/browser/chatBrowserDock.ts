@@ -92,3 +92,18 @@ export class BrowserDockTimeline{
     return future.length?Math.min(...future)-now:0;
   }
 }
+
+// ChatBrowserDockStage.kt uses a shorter upward pull to open a capsule.
+// Keep the gesture in vp, including the 32dp threshold on high-density screens.
+export type DockRelease='none'|'collapse'|'expand'|'dismiss'|'full';
+export function dockDrag(offset:number):number{
+  return Number.isFinite(offset)?Math.min(68,Math.max(-36,offset*.52)):0;
+}
+export function dockRelease(mode:DockMode,offset:number,cancelled:boolean):DockRelease{
+  if(cancelled||mode==='hidden')return 'none';
+  const dy=dockDrag(offset);
+  if(dy>32)return mode==='expanded'?'collapse':'dismiss';
+  if(mode==='expanded'&&dy< -32)return 'full';
+  if(mode==='capsule'&&dy< -32*.65)return 'expand';
+  return 'none';
+}
