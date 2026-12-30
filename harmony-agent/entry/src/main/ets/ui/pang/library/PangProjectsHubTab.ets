@@ -43,7 +43,24 @@ export struct PangProjectsHubTab {
   @State private pickerCancelled:boolean=false;
   @State private guideName:string='';
   private operation:number=0;
+  private choosingFolder:boolean=false;
+  private folderReturnedAt:number=0;
+  private dismissFolderSheet(action:DismissSheetAction):void{
+    if(action.reason===DismissReason.PRESS_BACK&&this.sheetMode==='editor'){
+      if(this.choosingFolder)return;
+      // The same Back key can arrive at the sheet just after the file
+      // picker's cancellation callback. Consume only that trailing event.
+      const elapsed=Date.now()-this.folderReturnedAt;
+      if(this.folderReturnedAt>0&&elapsed>=0&&elapsed<250){
+        this.folderReturnedAt=0;
+        return;
+      }
+    }
+    this.folderReturnedAt=0;
+    action.dismiss();
+  }
   private folder(uri:string):void{
+    this.choosingFolder=false;this.folderReturnedAt=0;
     this.operation++;this.uri=uri;this.bound=!!uri;
     this.folderError=false;this.pickerError=false;this.pickerCancelled=false;this.guideName='';
   }
@@ -60,13 +77,20 @@ export struct PangProjectsHubTab {
     if(this.busy||!this.folders)return;
     const token=++this.operation;
     this.busy=true;this.pickerError=false;this.pickerCancelled=false;
+    this.choosingFolder=true;this.folderReturnedAt=0;
     try{
       const choice=await this.folders.choose(this.folderError?'':this.uri);
       if(token!==this.operation||!this.sheetVisible||this.sheetMode!=='editor')return;
       if(!choice){this.pickerCancelled=true;return;}
       this.uri=choice;this.guideName='';this.folderError=false;
     }catch(_){if(token===this.operation)this.pickerError=true;}
-    finally{if(token===this.operation)this.busy=false;}
+    finally{
+      if(token===this.operation){
+        this.choosingFolder=false;
+        if(this.pickerError||this.pickerCancelled)this.folderReturnedAt=Date.now();
+        this.busy=false;
+      }
+    }
   }
 
   @State private name:string='';
@@ -295,5 +319,6 @@ export struct PangProjectsHubTab {
     }.width('100%').alignItems(HorizontalAlign.Start).padding(16)}.width('100%')}
   build(){Scroll(){Column({space:12}){this.titleRow();if(!this.available){Text($r('app.string.pang_project_unavailable')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))}else if(this.cards.length===0){this.empty()}else{ForEach(this.cards,(card:ProjectHubCard)=>{this.card(card)},(card:ProjectHubCard)=>JSON.stringify(card))}
     if(this.failed&&!this.sheetVisible){Text($r('app.string.project_save_failed')).fontSize(T.Footnote).fontColor($r('app.color.pang_danger'))}
-    }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:8,bottom:24})}.width('100%').height('100%').align(Alignment.Top).backgroundColor($r('app.color.pang_grouped_canvas')).bindSheet($$this.sheetVisible,this.sheetContent,{height:SheetSize.FIT_CONTENT,showClose:false,onDisappear:()=>this.finishSheet(),backgroundColor:$r('app.color.pang_grouped_canvas')})}
+    }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:8,bottom:24})}.width('100%').height('100%').align(Alignment.Top).backgroundColor($r('app.color.pang_grouped_canvas')).bindSheet($$this.sheetVisible,this.sheetContent,{height:SheetSize.FIT_CONTENT,showClose:false,
+        onWillDismiss:(action:DismissSheetAction)=>this.dismissFolderSheet(action),onDisappear:()=>this.finishSheet(),backgroundColor:$r('app.color.pang_grouped_canvas')})}
 }
