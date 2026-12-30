@@ -72,3 +72,21 @@ export function updateTrash(next:ConversationDocument,targets:readonly TrashIden
   if(restore&&!next.selectedId)next.selectedId=next.conversations[0]?.id||'';
   return changed;
 }
+
+// Deleting the selection removes its controls and can start dialog teardown
+// before the persistence promise returns. A closing modal still owns taps.
+export class PaneDeleteFeedback {
+  private didSave=false;
+  private didDismiss=false;
+  private delivered=false;
+  private readonly notify:()=>void;
+  constructor(notify:()=>void){this.notify=notify;}
+  saved():void{this.didSave=true;this.tryNotify();}
+  dismissed():void{this.didDismiss=true;this.tryNotify();}
+  private tryNotify():void{
+    if(this.didSave&&this.didDismiss&&!this.delivered){
+      this.delivered=true;
+      this.notify();
+    }
+  }
+}

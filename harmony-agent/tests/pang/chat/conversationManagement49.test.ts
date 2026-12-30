@@ -6,6 +6,26 @@ import {RuntimeConversations} from '../../../entry/src/main/ets/core/eta/storage
 import {ConversationRepository,Conversation,ConversationDocument,parseConversationDocument} from '../../../entry/src/main/ets/core/conversations';
 import {previewController} from '../../../entry/src/main/ets/core/foundation/previewFixture';
 
+import { PaneDeleteFeedback } from '../../../entry/src/main/ets/core/pang/chat/conversationManagement';
+test('the undo target cannot appear behind a closing delete dialog',()=>{
+  for(const first of ['saved','dismissed']){
+    let shown=0;
+    const sequence=new PaneDeleteFeedback(()=>{shown++;});
+    if(first==='saved')sequence.saved();else sequence.dismissed();
+    assert.equal(shown,0);
+    if(first==='saved')sequence.dismissed();else sequence.saved();
+    assert.equal(shown,1);
+    sequence.dismissed();sequence.saved();
+    assert.equal(shown,1);
+  }
+});
+test('cancel and a failed delete never expose an undo action',()=>{
+  let shown=0;
+  const sequence=new PaneDeleteFeedback(()=>{shown++;});
+  sequence.dismissed();sequence.dismissed();
+  assert.equal(shown,0);
+});
+
 function item(id:string):Conversation{
   return {id,title:id,mode:'chat',profileId:'p',createdAt:20,updatedAt:20,turns:[{
     id:'turn-'+id,mode:'chat',request:'question '+id,reply:'reply '+id,modelLabel:'model',status:'completed',
