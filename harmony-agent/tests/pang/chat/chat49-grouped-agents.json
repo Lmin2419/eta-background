@@ -223,6 +223,139 @@
         "id": "child-title",
         "text": "行程助手"
       }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header"
+      },
+      "settle": 1.5
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-new-conversation-menu"
+      },
+      "settle": 1.5
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 18
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "parallel49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "parallel49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "parallel49",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "contains": "已核对两份报告。"
+      },
+      "timeout": 36
+    },
+    {
+      "waitFor": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "child-group-title",
+        "text": "并行运行了 2 个子智能体"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "summary-after-restart"
+    },
+    {
+      "tap": {
+        "id": "child-group-details"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "child-title",
+        "text": "天气助手"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "child-title",
+        "text": "行程助手"
+      }
+    },
+    {
+      "screenshot": "parallel-reports-after-restart"
     }
   ]
 }

@@ -130,6 +130,30 @@ class Native(unittest.TestCase):
             self.assertEqual(card, '```chart\n{"kind":"bar","title":"Weekly","data":[["Mon",'+str(amount)+'],["Tue",33]]}\n```')
             self.assertIn('data: [DONE]', rows)
             self.assertNotIn('Weekly', ask(text + '-other'))
+        def calls_for(text):
+            data = ask(text)
+            self.assertIn('[DONE]', data)
+            event = json.loads(data.splitlines()[0].removeprefix('data: '))['choices'][0]
+            self.assertEqual(event['finish_reason'], 'tool_calls')
+            return event['delta']['tool_calls']
+        note, = calls_for('file-fixture-49')
+        self.assertEqual(note['function']['name'], 'file_read')
+        self.assertEqual(json.loads(note['function']['arguments']), {'name': 'Notes.md'})
+        for question in ('plan-fixture-49', 'notice-fixture-49'):
+            plan_call, = calls_for(question)
+            self.assertEqual(plan_call['function']['name'], 'update_plan')
+            steps = json.loads(plan_call['function']['arguments'])['steps']
+            self.assertEqual([(s['text'], s['status']) for s in steps],
+                             [('Map', 'done'), ('Draft', 'doing'), ('Record', 'skipped'), ('Review', 'todo')])
+        for i, (label, entry) in enumerate(zip(('天气助手', '行程助手'), calls_for('parallel49'), strict=True)):
+            self.assertEqual(entry['id'], 'parallel-' + str(i))
+            self.assertEqual(entry['function']['name'], 'subagent')
+            self.assertEqual(json.loads(entry['function']['arguments']),
+                             dict(description=label, readonly=True, prompt='核对行程'))
+            result = ask('[' + label + ']\n核对行程')
+            self.assertLess(result.index('核对中。'), result.index('核对完成。'))
+        for text in ('file-fixture-49', 'plan-fixture-49', 'notice-fixture-49', 'parallel49'):
+            self.assertNotIn('tool_calls', ask(text + '-extra'))
         thinking = ask('thinking-fixture-41')
         self.assertLess(thinking.index('Recorded fixture thought A.'), thinking.index('Recorded fixture thought B.'))
         self.assertLess(thinking.index('Recorded fixture thought B.'), thinking.index('Synthetic final answer.'))
@@ -142,6 +166,55 @@ class Native(unittest.TestCase):
         self.assertEqual(streamed.count('旧版很多段。'), 1500)
         self.assertLess(streamed.index('到此为止'), streamed.index('[DONE]'))
         self.assertNotIn('旧版很多段。', ask('paragraphs-48-other'))
+    def test_home_document_seed_is_fresh_and_exclusive(self):
+        folder = plan.PROJECT / 'tests/pang/chat'
+        for name in ('chat49-file-full', 'chat49-file-preview'):
+            scene = json.loads((folder / (name + '.json')).read_text())
+            self.assertEqual(drive.device_page(scene), 'pages/Index')
+            self.assertEqual(drive.seed_options(scene), ' --ps pangSeed sampleDocument')
+            self.assertIn({'only': 'device', 'restart': True}, scene['steps'])
+            self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+            for invalid in ({'seed': False}, {'name': 'anything'}, {'reasoningModel': True},
+                            {'syntheticProfileKeys': True}, {'rejectFirstDelete': True},
+                            {'page': 'pages/PangSelectionFailurePreview'}):
+                with self.assertRaises(drive.Stop):
+                    drive.seed_options({**scene, **invalid})
+
+    def test_workspace_draft_uses_real_local_path_across_process_restart(self):
+        scene = json.loads((plan.PROJECT / 'tests/device/chat/workspace-draft.json').read_text())
+        self.assertEqual(drive.device_page(scene), 'pages/Index')
+        self.assertEqual(drive.seed_options(scene), ' --ps pangSeed sampleDocument')
+        self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+        rows = scene['steps']
+        start = rows.index({'restart': True})
+        self.assertIn({'type': '/workspace/Notes.md'}, rows[:start])
+        self.assertIn({'type': '/workspace'}, rows[:start])
+        self.assertNotIn({'type': '/workspace/Notes.md'}, rows[start:])
+        self.assertIn({'id': 'pang-attachment-page', 'contains': 'Preview row 1'},
+                      [r.get('waitFor') for r in rows[start:]])
+
+    def test_home_tool_responses_and_wait_states(self):
+        from unittest.mock import patch
+        def run(text, tool=None):
+            rows = [dict(role='user', content=text)]
+            if tool:
+                rows.append(dict(role='tool', tool_call_id=tool, content='ok'))
+            body = dict(messages=rows)
+            events = []
+            with patch.object(model_server.time, 'sleep') as sleep:
+                done = model_server.chat_stream(body, model_server.asked(body), events.append)
+            return done, events, sleep
+        self.assertFalse(run('wait-fixture-49')[0])
+        run('wait-fixture-49')[2].assert_called_once_with(7.5)
+        run('wait-fixture-49-extra')[2].assert_not_called()
+        run('notice-fixture-49', 'plan-49')[2].assert_called_once_with(13.75)
+        run('plan-fixture-49', 'plan-49')[2].assert_not_called()
+        done, events, _ = run('parallel49', 'parallel-1')
+        self.assertTrue(done)
+        self.assertIn('已核对两份报告。', events[0])
+        self.assertEqual(json.loads(events[1])['usage']['total_tokens'], 42)
+        self.assertFalse(run('parallel49', 'parallel-0')[0])
+
     def test_home_deletion_and_model_request_witness(self):
         folder = plan.PROJECT / 'tests/pang/chat'
         retry, mixed = (json.loads(next(folder.glob(f'{n}-*.json')).read_text()) for n in (80,81))

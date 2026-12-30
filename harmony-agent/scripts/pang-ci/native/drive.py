@@ -123,6 +123,13 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if scene.get('sampleDocument') is True:
+        if (scene.get('name') not in ('chat49-file-preview', 'chat49-file-full', 'device-chat-workspace-draft') or
+                scene.get('page') != 'pages/FoundationPreview' or device_page(scene) != 'pages/Index' or
+                not scene.get('seed', True) or scene.get('syntheticProfileKeys') or
+                scene.get('reasoningModel') or scene.get('rejectFirstDelete')):
+            raise Stop('样本文档只用于从正式首页读取测试工作区的独立验收')
+        return ' --ps pangSeed sampleDocument' if fresh else ' --ps pangSeed no'
     if scene.get('rejectFirstDelete') is True:
         if (scene.get('page') != 'pages/FoundationPreview' or device_page(scene) != 'pages/Index' or
                 not scene.get('seed', True) or scene.get('syntheticProfileKeys') or scene.get('reasoningModel')):

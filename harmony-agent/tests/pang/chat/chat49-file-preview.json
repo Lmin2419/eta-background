@@ -94,6 +94,131 @@
       "expectMissing": {
         "id": "workspace-activity-preview"
       }
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-new-conversation-menu"
+      },
+      "settle": 1.5
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 18
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "file-fixture-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "file-fixture-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "file-fixture-49",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 40
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "workspace-activity-title",
+        "text": "读取 Notes.md"
+      },
+      "timeout": 18
+    },
+    {
+      "expect": {
+        "text": "Preview row 1",
+        "within": {
+          "id": "workspace-activity-preview"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "Preview row 14",
+        "within": {
+          "id": "workspace-activity-preview"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Preview row 7",
+        "within": {
+          "id": "workspace-activity-preview"
+        }
+      }
+    },
+    {
+      "screenshot": "document-after-reopen"
     }
-  ]
+  ],
+  "sampleDocument": true
 }

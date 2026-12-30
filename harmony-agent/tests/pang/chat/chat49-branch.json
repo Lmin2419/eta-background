@@ -197,6 +197,364 @@
         "enabled": true
       },
       "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "only-branch"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "only-branch"
+      },
+      "timeout": 18
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-new-conversation-menu"
+      },
+      "settle": 1.5
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 18
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "answer99 · 分支",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "answer99",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "answer99",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-title",
+        "text": "answer99"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-composer",
+        "text": "only-branch"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "answer99 · 分支",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "answer99 · 分支",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-title",
+        "text": "answer99 · 分支"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "only-branch"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "screenshot": "branch-draft-only-after-reopen"
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-new-conversation-menu"
+      },
+      "settle": 1.5
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "lost-48"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "lost-48"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "contains": "服务返回的数据不完整，请检查模型接口再重试。"
+      },
+      "timeout": 25
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "expect": {
+        "contains": "stored source 48",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-answer-actions"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-answer-branch",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-answer-branch"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-title",
+        "text": "lost-48"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "contains": "服务返回的数据不完整，请检查模型接口再重试。"
+      },
+      "timeout": 25
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "expect": {
+        "contains": "stored source 48",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "lost-48",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "text": "lost-48 · 分支",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "text": "answer99",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "answer99 · 分支",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "no-branch-from-incomplete-reply"
     }
   ]
 }

@@ -60,6 +60,231 @@
         "id": "eta-composer"
       },
       "timeout": 14
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-close"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-close"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "archive50"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "archive50"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1.5
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-new-conversation-menu"
+      },
+      "settle": 1.5
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 18
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-view-all",
+        "a11y": "查看全部"
+      },
+      "timeout": 14
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all",
+        "a11y": "查看全部"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-search"
+      },
+      "timeout": 14
+    },
+    {
+      "waitFor": {
+        "text": "archive50",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-history-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "nomatch50"
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "没有匹配的对话"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "text": "archive50",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "screenshot": "history-no-matches"
+    },
+    {
+      "tap": {
+        "text": "清除搜索"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "archive50",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-history-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "archive5"
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "archive50",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "archive50",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "archive50",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "history-search-reopened"
     }
   ]
 }

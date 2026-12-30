@@ -104,6 +104,31 @@
     },
     {
       "tap": {
+        "id": "pane-selection-delete-cancel"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pane-selection-count",
+        "text": "已选 1 个"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-selection-delete"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "删除 1 个对话？"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
         "id": "pane-selection-delete-confirm"
       },
       "settle": 0.4
@@ -146,6 +171,97 @@
     },
     {
       "screenshot": "restored-by-undo"
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-new-conversation-menu"
+      },
+      "settle": 1.5
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 18
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "restore49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "restore49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "restore49",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "contains": "列表第二项"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "pane-undo-delete"
+      }
+    },
+    {
+      "screenshot": "restored-delete-after-restart"
     }
   ]
 }
