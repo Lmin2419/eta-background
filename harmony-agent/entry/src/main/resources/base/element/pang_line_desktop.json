@@ -777,6 +777,10 @@
       "value": "打开电脑同步"
     },
     {
+      "name": "desktop_link_notification_title",
+      "value": "常驻通知"
+    },
+    {
       "name": "desktop_link_remind_approval",
       "value": "需要审批"
     },
@@ -1943,6 +1947,10 @@
     {
       "name": "hig_desktop_workbench",
       "value": "会话详情"
+    },
+    {
+      "name": "run_indicators_desktop_entry_summary",
+      "value": "电脑任务的流光和悬浮胶囊在「外观」里选"
     },
     {
       "name": "run_indicators_title",

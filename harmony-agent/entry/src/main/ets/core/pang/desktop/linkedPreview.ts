@@ -38,6 +38,7 @@ class LinkedPreview extends DesktopClient {
   private settings=new Map<string,DeskControls>();
   private tasks=new Map<string,DeskFrame>();
   private reports=new Map<string,DeskFrame[]>();
+  private firstStatusWrite=true;
   private firstHistory=true;
   private firstReferenceSearch=true;
   private firstLogRead=true;
@@ -166,6 +167,7 @@ class LinkedPreview extends DesktopClient {
     this.view.prefs=toggleGroup(this.view.prefs,key);this.publish();return true;
   }
   override async linkOption(option:LinkOption,on:boolean):Promise<LinkResult>{
+    if(this.example&&option==='showStatus'&&this.firstStatusWrite){this.firstStatusWrite=false;return 'storage';}
     this.view={...this.view,prefs:changeLinkSetting(this.view.prefs,option,on)};
     if(option==='enabled')this.view.online=on;
     this.publish();return 'saved';

@@ -6,11 +6,11 @@
     },
     {
       "name": "pang_desktop_sync_help",
-      "value": "Sync status, approvals and reminders while PANG runs. The system may pause it in the background. Turning it off leaves the computer plugin running."
+      "value": "Sync status, approvals and alerts while PANG runs. Background sync may pause. Turning it off keeps the computer plugin running."
     },
     {
       "name": "pang_desktop_link_style",
-      "value": "Connection notification"
+      "value": "Persistent Notification"
     },
     {
       "name": "pang_desktop_link_quiet",
@@ -26,7 +26,7 @@
     },
     {
       "name": "pang_desktop_link_alert",
-      "value": "Use the system sound and vibration settings for service alerts. Turn off for silent reminders."
+      "value": "Use system sound and vibration for alerts."
     },
     {
       "name": "pang_desktop_link_failure",

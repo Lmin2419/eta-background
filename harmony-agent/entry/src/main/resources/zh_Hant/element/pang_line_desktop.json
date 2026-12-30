@@ -777,6 +777,10 @@
       "value": "開啟電腦同步"
     },
     {
+      "name": "desktop_link_notification_title",
+      "value": "常駐通知"
+    },
+    {
       "name": "desktop_link_remind_approval",
       "value": "需要審批"
     },
@@ -1943,6 +1947,10 @@
     {
       "name": "hig_desktop_workbench",
       "value": "工作階段詳情"
+    },
+    {
+      "name": "run_indicators_desktop_entry_summary",
+      "value": "電腦任務的流光和懸浮膠囊在「外觀」裡選"
     },
     {
       "name": "run_indicators_title",
