@@ -3,7 +3,7 @@
 // Compatibility intents for unported 0.9 pages; EtaNavigation owns the only page stack.
 import { EtaNavigation } from './etaNavigation';
 import { AppRoute, AppRouteName, NewProviderType, decodeRoutes, encodeRoutes } from './routes';
-import { PangLinePage, PangLinePageStack } from '../pang/base/linePages';
+import { PangLinePage, PangLinePageStack, linePageIdentity } from '../pang/base/linePages';
 import { PangSettingsCategoryKey, isPangSettingsCategoryKey } from '../pang/base/routeContract';
 import { workspaceSettingsCategoryAllowed } from '../pang/shell/workspaceRouting';
 
@@ -165,6 +165,11 @@ export class EtaShellNavigation {
   community(id=''):void{this.clearLocalPanel();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.eta.push(new AppRoute(id?AppRouteName.CommunityCatalogProvider:AppRouteName.CommunityCatalog,id||null));}
   mcp(id=''):void{this.clearLocalPanel();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.eta.push(new AppRoute(id?AppRouteName.McpServerDetail:AppRouteName.McpServers,id||null));}
   memory():void{this.leavePanelForSettingsChild();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.eta.push(new AppRoute(AppRouteName.Memory));}
+  // Keep the underlying ArkUI destinations mounted while Appearance owns
+  // back. They are not active line pages and must never enter saveStack().
+  appearanceParentIdentities():string[]{
+    return this.screen==='appearance'?this.desktopAppearanceReturn.map(linePageIdentity):[];
+  }
   appearance():void{
     const pages=this.linePages.snapshot();
     this.leavePanelForSettingsChild();
