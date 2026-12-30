@@ -3,7 +3,7 @@
 // Compatibility intents for unported 0.9 pages; EtaNavigation owns the only page stack.
 import { EtaNavigation } from './etaNavigation';
 import { AppRoute, AppRouteName, NewProviderType, decodeRoutes, encodeRoutes } from './routes';
-import { PangLinePageStack } from '../pang/base/linePages';
+import { PangLinePage, PangLinePageStack } from '../pang/base/linePages';
 import { PangSettingsCategoryKey, isPangSettingsCategoryKey } from '../pang/base/routeContract';
 import { workspaceSettingsCategoryAllowed } from '../pang/shell/workspaceRouting';
 
@@ -42,15 +42,18 @@ export class EtaShellNavigation {
   sheet: Sheet = 'none';
   private panel:PangLocalPanel|null=null;
   private panelOriginDrawer=false;
+  // Runtime only. A cold launch must not restore a link to an old computer.
+  private desktopAppearanceReturn:PangLinePage[]=[];
   private guideReturn:Screen|null=null;
   private suspendedSettingsCategory:PangSettingsCategoryKey|null=null;
   get localPanel():PangLocalPanel|null {
     const panel=this.panel;
     return panel?.kind==='settingsCategory'?{kind:'settingsCategory',category:panel.category}:panel?{kind:panel.kind}:null;
   }
-  clearLocalPanel():void {this.guideReturn=null;this.linePages.clear();this.panel=null;this.panelOriginDrawer=false;this.suspendedSettingsCategory=null;}
+  clearLocalPanel():void {this.desktopAppearanceReturn=[];this.guideReturn=null;this.linePages.clear();this.panel=null;this.panelOriginDrawer=false;this.suspendedSettingsCategory=null;}
   // Only the reviewed, existing local settings descendants may retain a category.
   private leavePanelForSettingsChild():void {
+    this.desktopAppearanceReturn=[];
     this.linePages.clear();
     if(this.panel?.kind==='settingsCategory')this.suspendedSettingsCategory=this.panel.category;
     else if(this.panel)this.suspendedSettingsCategory=null;
@@ -162,7 +165,11 @@ export class EtaShellNavigation {
   community(id=''):void{this.clearLocalPanel();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.eta.push(new AppRoute(id?AppRouteName.CommunityCatalogProvider:AppRouteName.CommunityCatalog,id||null));}
   mcp(id=''):void{this.clearLocalPanel();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.eta.push(new AppRoute(id?AppRouteName.McpServerDetail:AppRouteName.McpServers,id||null));}
   memory():void{this.leavePanelForSettingsChild();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.eta.push(new AppRoute(AppRouteName.Memory));}
-  appearance():void{this.leavePanelForSettingsChild();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.phoneOpsOpen=false;this.eta.push(new AppRoute(AppRouteName.AppearanceSettings));}
+  appearance():void{
+    const pages=this.linePages.snapshot();
+    this.leavePanelForSettingsChild();
+    if(pages[pages.length-1]?.name==='DesktopBridgeSettings')this.desktopAppearanceReturn=pages;
+    this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.phoneOpsOpen=false;this.eta.push(new AppRoute(AppRouteName.AppearanceSettings));}
   phoneOps():void{this.clearLocalPanel();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.phoneOpsOpen=true;}
   provider(id: string): void {
     this.leavePanelForSettingsChild();
@@ -184,9 +191,12 @@ export class EtaShellNavigation {
     if(this.probeOpen) { this.probeOpen = false; this.restoreSettingsCategory(); return true; }
     if(this.diagnostics) { this.diagnostics = false; this.restoreSettingsCategory(); return true; }
     if(this.phoneOpsOpen) { this.phoneOpsOpen = false; this.restoreSettingsCategory(); return true; }
+    const desktop=this.screen==='appearance'?this.desktopAppearanceReturn:[];
     const handled=this.eta.back();
     if(handled){
+      this.desktopAppearanceReturn=[];
       this.restoreSettingsCategory();
+      for(const page of desktop)this.linePages.open(page.name,page.argument);
       if(this.guideReturn===this.screen){
         this.guideReturn=null;
         this.linePages.open('Onboarding');

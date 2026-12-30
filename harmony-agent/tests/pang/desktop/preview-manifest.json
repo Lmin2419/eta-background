@@ -45,5 +45,6 @@
   {"file":"desktop-unconfigured-preview.json","page":"pages/PangDesktopUnconfiguredReferencePreview"},
   {"file":"desktop-grouped-preview.json","page":"pages/PangDesktopGroupedReferencePreview"},
   {"file":"chat49-interval.json","page":"pages/PangDesktopLinkedPreview"},
-  {"file":"chat49-pull.json","page":"pages/PangDesktopLinkedPreview"}
+  {"file":"chat49-pull.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop51-run-indicators.json","page":"pages/PangDesktopSchedulesReferencePreview"}
 ]

@@ -777,6 +777,10 @@
       "value": "Turn on"
     },
     {
+      "name": "desktop_link_notification_title",
+      "value": "Persistent Notification"
+    },
+    {
       "name": "desktop_link_remind_approval",
       "value": "Needs approval"
     },
@@ -1943,6 +1947,10 @@
     {
       "name": "hig_desktop_workbench",
       "value": "Session Details"
+    },
+    {
+      "name": "run_indicators_desktop_entry_summary",
+      "value": "Choose the glow and floating capsule for computer tasks in Appearance"
     },
     {
       "name": "run_indicators_title",

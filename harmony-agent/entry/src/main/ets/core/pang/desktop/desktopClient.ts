@@ -225,16 +225,16 @@ export class DesktopClient {
     this.listeners.add(listener);listener();
     return ()=>this.listeners.delete(listener);
   }
+  protected indicatorState():DeskState{return this.state;}
   observeRunIndicators(listener:(enabled:boolean,running:boolean)=>void):()=>void{
     let previous='';
     const sync=():void=>{
-      const s=this.state,enabled=!!s.address&&s.prefs.enabled;
+      const s=this.indicatorState(),enabled=!!s.address&&s.prefs.enabled;
       const running=enabled&&s.online&&(s.running||s.subagentsRunning>0||s.rows.some(row=>row.busy));
       const key=String(enabled)+String(running);
       if(key!==previous){previous=key;listener(enabled,running);}
     };
-    this.listeners.add(sync);sync();
-    return ()=>this.listeners.delete(sync);
+    return this.observePassive(sync);
   }
   observePendingActions(listener:(count:number)=>void):()=>void{
     let previous=-1;

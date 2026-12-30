@@ -111,11 +111,10 @@ export struct DesktopNotificationPreferences {
               .fontSize(T.Caption).lineHeight(T.CaptionLineHeight+'fp').fontColor($r('app.color.pang_text_tertiary')).width('100%')
           }.width('100%').padding(S.Lg)
           if(this.openIndicators){
-            EtaArrowPreference({title:$r('app.string.run_indicators_title'),summary:$r('app.string.pang_desktop_link_status'),
+            EtaArrowPreference({title:$r('app.string.run_indicators_title'),summary:$r('app.string.run_indicators_desktop_entry_summary'),
               controlId:'desktop-link-indicators',onAction:()=>this.openIndicators?.()})
-          }else{
-            this.toggle('showStatus',$r('app.string.run_indicators_title'),$r('app.string.pang_desktop_link_status'))
           }
+          this.toggle('showStatus',$r('app.string.desktop_link_notification_title'),$r('app.string.pang_desktop_link_status'))
           this.toggle('sound',$r('app.string.desktop_link_sound'),$r('app.string.pang_desktop_link_alert'))
         }.width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.miuix_surface_container'))
         this.section($r('app.string.desktop_link_reminders_title'))

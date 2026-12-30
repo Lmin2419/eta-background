@@ -417,7 +417,8 @@ export struct DesktopPages {
         Text(this.desk.address).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
         Button($r('app.string.desktop_forget')).id('desktop-forget').width('100%').constraintSize({minHeight:S.MinTouchTarget}).enabled(!this.desk.loading).backgroundColor($r('app.color.pang_surface'))
           .fontColor($r('app.color.miuix_error')).onClick(()=>this.forget())
-        DesktopNotificationPreferences({client:this.client()})
+        DesktopNotificationPreferences({client:this.client(),
+          openIndicators:this.controller?.ports.appearance?():void=>{this.controller?.openAppearance();}:undefined})
         if(this.desk.server){
           Button({type:ButtonType.Normal}){
             Column({space:S.Xxs}){

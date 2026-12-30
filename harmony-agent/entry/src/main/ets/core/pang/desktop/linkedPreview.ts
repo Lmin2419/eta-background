@@ -114,6 +114,8 @@ class LinkedPreview extends DesktopClient {
       this.sequence=4;this.listSchedules();
     }
   }
+  protected override indicatorState():DeskState{return this.view;}
+  override observePassive(fn:()=>void):()=>void{return this.observe(fn);}
   override observe(fn:()=>void):()=>void{
     this.observers.add(fn);fn();return ()=>this.observers.delete(fn);
   }
