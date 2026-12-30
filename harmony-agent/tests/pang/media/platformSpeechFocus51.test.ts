@@ -16,6 +16,7 @@ function source(name:string):string {
 const player=source('CloudSpeechPlayer'),device=source('CloudVoiceDevice');
 interface Device {
   start(...args:unknown[]):Promise<void>;
+  finish():Promise<void>;
   cancel():void;
   player:{speak(...args:unknown[]):Promise<void>;stop():void};
 }
@@ -26,7 +27,7 @@ const focus='failed:app.string.voice_i18n_audio_focus_unavailable';
 function trial(){
   const events:string[]=[],calls:string[]=[];
   const live:Record<string,Listener>={};
-  const options={empty:false,failRegistration:false,failStop:false};
+  const options={responseLimit:0,empty:false,failRegistration:false,failStop:false};
   function make(label:string){
     calls.push(label);
     return {
@@ -44,7 +45,7 @@ function trial(){
     '@kit.AbilityKit':{abilityAccessCtrl:{createAtManager:()=>({
       requestPermissionsFromUser:async()=>({authResults:[0]})
     })}},
-    '@kit.ArkTS':{util:{generateRandomUUID:()=>'sample'}},
+    '@kit.ArkTS':{util:{generateRandomUUID:()=>'sample',Base64Helper:class {encodeToStringSync(){return 'AA==';}}}},
     '@kit.BasicServicesKit':{deviceInfo:{sdkApiVersion:23}},
     '@kit.AudioKit':{audio:{
       AudioSamplingRate:{},AudioChannel:{},AudioSampleFormat:{},AudioEncodingType:{},SourceType:{},StreamUsage:{},
@@ -53,7 +54,11 @@ function trial(){
       createAudioCapturer:async()=>make('microphone'),createAudioRenderer:async()=>make('speaker')
     }},
     '@kit.NetworkKit':{http:{RequestMethod:{},HttpDataType:{},createHttp:()=>({
-      async request(){calls.push('http');return {responseCode:200,header:{},result:new ArrayBuffer(options.empty?0:4)};},
+      async request(url:string,input:{maxLimit:number}){
+        calls.push('http');options.responseLimit=input.maxLimit;
+        if(url.includes('chat/completions'))return {responseCode:200,header:{},result:'{}'};
+        return {responseCode:200,header:{},result:new ArrayBuffer(options.empty?0:4)};
+      },
       destroy(){calls.push('destroy');}
     })}},
     '@kit.CryptoArchitectureKit':{},'../core/speech/cloudSpeech':cloud,'../core/speech/realtimeAsr':realtime,
@@ -74,7 +79,7 @@ function trial(){
   const listen=()=>port.start(()=>assert.fail('interrupted audio must be discarded'),status,'flash',{key:'demo',international:false});
   const read=()=>port.player.speak('你好',status,'openai');
   const stop=()=>{port.cancel();port.player.stop();};
-  return {events,calls,options,live,listen,read,stop};
+  return {events,calls,options,live,listen,read,stop,finish:()=>port.finish()};
 }
 
 test('system interrupts recording before transcription, drops late frames and releases even on native stop exception',async t=>{
@@ -139,4 +144,12 @@ test('empty speech never opens a speaker and a new read succeeds',async t=>{
   options.empty=false;const retry=read();await tick();
   assert.equal(live.writeData(new ArrayBuffer(4)),1);await retry;
   assert.equal(events.at(-1),'completed:');
+});
+
+test('a malformed transcription response uses the Android 2 MiB JSON budget, reports failure and releases the request',async t=>{
+  const {events,calls,options,live,listen,finish,stop}=trial();t.after(stop);
+  await listen();live.readData(new ArrayBuffer(4));await finish();
+  assert.equal(options.responseLimit,2*1024*1024);
+  assert.deepEqual(calls,['microphone','start','stop','release','http','destroy']);
+  assert.deepEqual(events,['permissionGranted:','processing:','failed:app.string.voice_i18n_qwen_asr_failed']);
 });

@@ -200,14 +200,19 @@ export function asWav(pcm:Uint8Array):Uint8Array{
   return bytes;
 }
 const hex=(bytes:Uint8Array)=>Array.from(bytes).map(v=>v.toString(16).padStart(2,'0')).join('');
-const taskPattern=/^[A-Za-z0-9_-]{1,128}$/;
+// FileSpeechRecognition.kt times the entire recognition, including uploads.
+// SpeechHttp.kt caps JSON bytes. A task id has a character set but no length cap.
+export const speechFileTimeout=300000;
+const taskPattern=/^[A-Za-z0-9_-]+$/;
 const validKey=(name:string)=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.wav$/.test(name);
 interface Pending {account:string;name:string}
 export class CloudSpeech {
   private working=false;
   constructor(private crypto:SpeechCrypto,private journal:ConversationStorage,private uuid:()=>string,private now:()=>number=Date.now){}
   private async pending():Promise<Pending[]>{
-    const rows=JSON.parse(await this.journal.read()||'[]') as Pending[];
+    let rows:Pending[];
+    try{rows=JSON.parse(await this.journal.read()||'[]') as Pending[];}
+    catch(_){throw Error('speech cleanup');}
     if(!Array.isArray(rows)||rows.length>100||rows.some(r=>!r||typeof r.account!=='string'||!validKey(r.name)))throw Error('speech cleanup');
     return rows;
   }
@@ -242,34 +247,38 @@ export class CloudSpeech {
     await http.send('DELETE',request.url,request.headers);
     if(remove)await this.journal.write(JSON.stringify((await this.pending()).filter(r=>r.account!==row.account||r.name!==row.name)));
   }
-  async retry(http:SpeechHttp,oss:OssConfig):Promise<void>{
+  async retry(http:SpeechHttp,oss:OssConfig,alive:()=>boolean=()=>true):Promise<void>{
     if(this.working||!validOss(oss))return;
     this.working=true;
     try{
       const owner=await this.identity(oss);
-      for(const row of (await this.pending()).filter(r=>r.account===owner).slice(0,20))await this.cleanup(http,oss,row,true);
+      // SpeechOssUpload.kt retains a failed entry and keeps cleaning the rest.
+      for(const row of (await this.pending()).filter(r=>r.account===owner).slice(0,20)){
+        if(!alive())break;
+        await this.cleanup(http,oss,row,true).catch(()=>{});
+      }
     }finally{this.working=false;}
   }
   async transcribe(engine:SpeechEngine,account:CloudAccount,pcm:Uint8Array,http:SpeechHttp,alive:()=>boolean,bound?:BoundConnection):Promise<string>{
     if(this.working||engine==='system'||realtime(engine)||!cloudReady(engine,account)||!alive())throw Error('speech configuration');
-    this.working=true;
-    const check=()=>{if(!alive())throw Error('speech cancelled');};
+    const deadline=this.now()+speechFileTimeout;
+    const check=()=>{
+      if(!alive())throw Error('speech cancelled');
+      if(this.now()>=deadline)throw Error('speech timeout');
+    };
     const base=qwenEndpoint(account),language=account.qwenAsr?.language.trim()||undefined;
     const auth={Authorization:'Bearer '+account.key};
+    const wav=asWav(pcm);
+    this.working=true;
     try{
-      const wav=asWav(pcm);
       if(engine==='bound'){
-        try{
-          if(!bound)throw Error('speech binding');
-          const text=await boundTranscript(bound,account,wav,this.crypto,http,this.uuid);
-          check();return text;
-        }finally{wav.fill(0);}
+        if(!bound)throw Error('speech binding');
+        const text=await boundTranscript(bound,account,wav,this.crypto,http,this.uuid);
+        check();return text;
       }
       if(isProviderEngine(engine)){
-        try{
-          const text=await providerTranscript(engine,account.asr![engine],wav,this.crypto,http,this.uuid);
-          check();return text;
-        }finally{wav.fill(0);}
+        const text=await providerTranscript(engine,account.asr![engine],wav,this.crypto,http,this.uuid);
+        check();return text;
       }
       if(engine==='flash'){
         const audio={type:'input_audio',input_audio:{data:'data:audio/wav;base64,'+this.crypto.base64(wav)}};
@@ -281,7 +290,8 @@ export class CloudSpeech {
       if(rows.length>=100)throw Error('speech cleanup limit');
       const row={account:await this.identity(oss),name:this.uuid()+'.wav'};
       const request=await this.sign(oss,row.name,'PUT');check();
-      await this.journal.write(JSON.stringify([...rows,row]));
+      try{await this.journal.write(JSON.stringify([...rows,row]));}
+      catch(_){throw Error('speech cleanup');}
       let uploaded=false;
       try{
         check();await http.send('PUT',request.url,request.headers,wav);uploaded=true;check();
@@ -291,7 +301,7 @@ export class CloudSpeech {
           {...auth,'Content-Type':'application/json','X-DashScope-Async':'enable'},body));
         const task=data.output?.task_id;
         if(typeof task!=='string'||!taskPattern.test(task))throw Error('speech task');
-        for(let i=0;i<80;i++){
+        while(true){
           check();await http.pause();check();
           const status=JSON.parse(await http.send('GET',base+'/api/v1/tasks/'+task,auth)).output;
           check();if(status.task_status==='PENDING'||status.task_status==='RUNNING')continue;
@@ -301,8 +311,7 @@ export class CloudSpeech {
           if(!Array.isArray(result.transcripts)||result.transcripts.some((part:{text:string})=>typeof part?.text!=='string'))throw Error('speech result');
           check();return result.transcripts.map((part:{text:string})=>part.text).join('\n').trim();
         }
-        throw Error('speech timeout');
       }finally{await this.cleanup(http,oss,row,uploaded).catch(()=>{});}
-    }finally{this.working=false;}
+    }finally{wav.fill(0);this.working=false;}
   }
 }

@@ -119,6 +119,18 @@
     {
       "name": "voice_i18n_openai_asr_size_limit",
       "value": "Recording exceeds the 25 MiB recognition limit"
+    },
+    {
+      "name": "voice_i18n_oss_pending_cleanup_limit",
+      "value": "Too many recordings are pending cleanup. Check OSS delete permissions and try again."
+    },
+    {
+      "name": "voice_i18n_oss_cleanup_record_failed",
+      "value": "Unable to record recording cleanup info"
+    },
+    {
+      "name": "voice_i18n_file_transcription_invalid_task_id",
+      "value": "Invalid file transcription task ID"
     }
   ]
 }
