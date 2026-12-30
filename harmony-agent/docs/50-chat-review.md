@@ -158,3 +158,9 @@
 - 对照 AgentChatFileAttachments.kt 的 AttachmentCard。草稿和历史消息都能显示文件扩展名、实际页数、段数或行数以及读取状态。附件不可用与内容损坏分开提示，无预览的文件单独标记。文件夹保留名称、图标和清单入口。
 - 卡片按安卓的最小高度 56dp、最大宽度 276dp、8dp 间隔和两侧留白布局。末尾扩展名使用中间省略，错误最多四行。历史文档逐个读取，卡片消失后忽略迟到结果，不缓存正文与图片。
 - 状态、移除后的异步返回、错误及路径定向 7 条通过，安装脚本 20 条与资源打包通过。chat49-paths 增加重新进入后已读好，workspace-draft 在两次启动都要读出 14 行。新卡片的实装结果和截图待核对。
+
+## 首次打开、拒绝和读取错误
+
+- 正式入口 FoundationHost → RuntimeDatabase → DatabaseConversationStorage / RuntimeConversations。修前已复现数据库说有记录、游标却不前进时被当成空库。现核对实际行数、每段字符数和总长度。只在确实没有记录时走首次创建。已有空文件、旧会话有行却缺目录、分段短读和读取被拒都会中止，不覆盖原数据。
+- 聊天正文实际经 AgentChatBody → MarkdownRenderStore → EtaMarkdownParser。首次空文本、工作线程不支持、拒绝或结果格式错误均测过，失败时正文仍可读，下一条可继续排版。EtaConversationDatabase、EtaLegacyRdbSource、EtaLegacyFileSource 和 SettingsStore 在正式代码无调用。偏好走 RuntimePreferencesRepository 加 DatabaseDocumentStorage，未把独立适配器算作正式入口。
+- 使用真实 .ets 适配器和 SQLite，注入原生句柄失败，验证首次建库标记、重开、跨段 emoji、读写拒绝、游标异常、短读及回滚。含已有平台备份回归共 26 条通过，其中 4 条新增用例又单独通过。真机 RDB 游标与后台任务仍需实装复核。

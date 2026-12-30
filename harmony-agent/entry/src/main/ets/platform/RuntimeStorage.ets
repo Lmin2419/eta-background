@@ -19,8 +19,20 @@ function closeResult(result:relationalStore.ResultSet):void{
   catch(error){throw storageFailure(error,'cleanup','close cursor');}
 }
 
+// A false cursor step need not mean "no record". Counted RDB queries also
+// report how many rows the cursor should have delivered before it stopped.
+function verifyRows(result:relationalStore.ResultSet,read:number):void{
+  const count=result.rowCount;
+  if(count!==undefined&&count!==read)throw Error('数据库返回的记录不完整');
+}
+
 function legacyDocument(path:string):string|undefined{
-  try{return fs.accessSync(path)?fs.readTextSync(path):undefined;}
+  try{
+    if(!fs.accessSync(path))return undefined;
+    const raw=fs.readTextSync(path);
+    if(!raw)throw Error('旧版文件内容为空');
+    return raw;
+  }
   catch(error){throw storageFailure(error,'read','read legacy document');}
 }
 
@@ -88,6 +100,7 @@ class HarmonyConversationConnection implements ConversationSqlConnection {
         }
         rows.push(row);
       }
+      verifyRows(result,rows.length);
       return rows;
     }catch(error){throw storageFailure(error,'read','read row');}
     finally{closeResult(result);}
@@ -149,17 +162,26 @@ export class RuntimeDatabase {
     // including for a long unsent draft or a retained 0.9 conversation.
     const db=await this.database(),table=chat?'conversations':'documents';
     const parts:string[]=[];
+    let total=0;
     for(let offset=1;;offset+=16384){
       let rows:relationalStore.ResultSet;
       try{rows=await db.querySql('SELECT substr(payload,?,16384),length(payload) FROM '+table+' WHERE id=?',[offset,key]);}
       catch(error){throw storageFailure(error,'read','query document');}
       try{
-        if(!rows.goToFirstRow()){
+        const found=rows.goToFirstRow();
+        verifyRows(rows,found?1:0);
+        if(!found){
           if(offset===1&&!chat)return '';
           throw Error('会话记录不完整');
         }
-        parts.push(rows.getString(0));
-        if(offset+16384>rows.getLong(1))return parts.join('');
+        const part=rows.getString(0),length=rows.getLong(1);
+        // SQLite length/substr count code points, including a supplementary
+        // character as one, whereas JS string.length counts UTF-16 code units.
+        if(!Number.isSafeInteger(length)||length<offset||(offset>1&&total!==length)||
+          Array.from(part).length!==Math.min(16384,length-offset+1))throw Error('数据库文档分段不完整');
+        total=length;
+        parts.push(part);
+        if(offset+16384>total)return parts.join('');
       }catch(error){throw storageFailure(error,'read','read document');}
       finally{closeResult(rows);}
     }
@@ -257,13 +279,18 @@ export class RuntimeDatabase {
     catch(error){throw storageFailure(error,'read','query conversation IDs');}
     try{
       while(rows.goToNextRow())ids.push(rows.getString(0));
+      verifyRows(rows,ids.length);
       return ids;
     }catch(error){throw storageFailure(error,'read','read conversation IDs');}
     finally{closeResult(rows);}
   }
   private async readConversationsUnlocked():Promise<string>{
     const meta=await this.readUnlocked('conversation_meta');
-    if(!meta)return '';
+    if(!meta){
+      const existing=await (await this.writer()).query('SELECT id FROM conversations LIMIT 1');
+      if(existing.length)throw storageFailure(Error('旧会话目录缺失'),'read','missing conversation metadata');
+      return '';
+    }
     const document=JSON.parse(meta) as ConversationDocument;
     document.conversations=[];
     const ids=await this.conversationIds(true);
