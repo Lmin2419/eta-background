@@ -72,15 +72,17 @@ export struct EtaDropdownPreference {
   private actionColor(): ResourceColor {
     return this.isEnabled && this.items.length > 0 ? $r('app.color.miuix_on_surface_variant_actions') : $r('app.color.miuix_disabled_on_surface');
   }
-  @Builder private measuredValue(item: EtaDropdownItem) {
+  // Passing the item by value to a Builder freezes the first selection.
+  // Read the watched index inside the label, including after a failed save.
+  @Builder private measuredValue() {
     Row() {
-      if (item.valuePrefix) {
-        Text(item.valuePrefix).fontSize(F.Body2).fontColor(this.actionColor()).flexShrink(1)
+      if (this.items[this.selectedIndex].valuePrefix) {
+        Text(this.items[this.selectedIndex].valuePrefix).fontSize(F.Body2).fontColor(this.actionColor()).flexShrink(1)
       }
-      Text(item.label).id(this.controlId?this.controlId+'-value':'').fontSize(F.Body2).fontColor(this.actionColor())
+      Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'').fontSize(F.Body2).fontColor(this.actionColor())
         .margin({left:S.Dp4,right:S.Dp4})
-      if (item.valueSuffix) {
-        Text(item.valueSuffix).fontSize(F.Body2).fontColor(this.actionColor()).flexShrink(1)
+      if (this.items[this.selectedIndex].valueSuffix) {
+        Text(this.items[this.selectedIndex].valueSuffix).fontSize(F.Body2).fontColor(this.actionColor()).flexShrink(1)
       }
     }.flexShrink(1).accessibilityGroup(true)
   }
@@ -88,7 +90,7 @@ export struct EtaDropdownPreference {
     Row({ space: S.Dp8 }) {
       if (this.selectedIndex >= 0 && this.selectedIndex < this.items.length) {
         if (this.items[this.selectedIndex].valuePrefix || this.items[this.selectedIndex].valueSuffix) {
-          this.measuredValue(this.items[this.selectedIndex])
+          this.measuredValue()
         } else if (this.singleLineValue) {
           Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'')
             .fontSize(F.Body2).fontColor(this.actionColor()).textAlign(TextAlign.End).flexShrink(1)
