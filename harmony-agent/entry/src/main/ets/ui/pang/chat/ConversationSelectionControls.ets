@@ -3,7 +3,7 @@
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { ConversationSummary } from '../../../core/conversations';
 import { PaneGroupPicker, PaneGroupDialog } from './ConversationGroupDialogs';
-import { ConversationChange, ConversationChangeResult } from '../../../core/pang/chat/conversationManagement';
+import { ConversationChange, ConversationChangeResult, PaneDeleteFeedback } from '../../../core/pang/chat/conversationManagement';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaDialogContent, MiuixDialogActions } from '../../eta/components/EtaDialogs';
@@ -93,13 +93,14 @@ export struct ConversationSelectionControls {
     const ids=this.ids().slice(),owner=this.controller;
     if(!ids.length||!owner||this.state.busy)return;
     const deleted=this.onDeleted;
+    const feedback=new PaneDeleteFeedback(()=>deleted(ids));
     const active=this.visible().some(c=>ids.includes(c.id)&&owner.runtime.active(c.id));
     this.deleteDialog=new CustomDialogController({builder:PaneDeleteDialog({count:ids.length,active,
       confirm:async():Promise<boolean>=>{
         const saved=await owner.deletePaneRows(ids);
-        if(saved)deleted(ids);
+        if(saved)feedback.saved();
         return saved;
-      }}),customStyle:true,onDidDisappear:()=>{this.deleteDialog=undefined;}});
+      }}),customStyle:true,onDidDisappear:()=>{this.deleteDialog=undefined;feedback.dismissed();}});
     this.deleteDialog.open();
   }
   @Builder private extra(){
