@@ -13,7 +13,11 @@ import { CardFormat,characterFileName,characterPictureSize } from '../core/pang/
 import { validAvatarPng } from '../core/pang/data/backupImage';
 
 export function exportName(context:common.UIAbilityContext,name:string,format:CardFormat):string{
+  // Android resolves the translated fallback only if the sanitized name is empty.
+  const candidate=characterFileName(name,format,'');
+  if(candidate!=='.'+format)return candidate;
   const fallback=context.resourceManager.getStringSync($r('app.string.character_export_default_basename').id);
+  if(!fallback?.trim())throw Error('CARD_INVALID_NAME');
   return characterFileName(name,format,fallback);
 }
 
