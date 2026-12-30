@@ -220,14 +220,14 @@ export struct SpeechSettingsScreen {
       summary:this.voice.preferences.recognition?this.label(this.voice.preferences.engine):$r('app.string.speech_recognition_disabled'),
       hasLeading:true,startAction:()=>{this.micIcon();},
       onAction:()=>{this.controller?.openLinePage('SpeechRecognition');}})
-      .constraintSize({minHeight:66})
+      .padding({top:S.Dp2}).constraintSize({minHeight:S.Dp64+S.Dp2})
   }
   @Builder private synthesisRow(){
     EtaArrowPreference({controlId:'speech-open-synthesis',title:$r('app.string.speech_synthesis_title'),
       summary:this.voice.preferences.synthesis?this.ttsLabel(this.voice.preferences.tts||'system'):$r('app.string.speech_tts_none'),
       hasLeading:true,startAction:()=>{this.speakerIcon();},
       onAction:()=>{this.controller?.openLinePage('SpeechSynthesis');}})
-      .constraintSize({minHeight:66})
+      .padding({top:S.Dp2}).constraintSize({minHeight:S.Dp64+S.Dp2})
   }
   @Builder private assistantIcon(){
     EtaPreferenceIcon({icon:$r('app.media.ic_rounded_record_voice_over'),optical:true,color:$r('app.color.pang_text_secondary')})
@@ -238,6 +238,7 @@ export struct SpeechSettingsScreen {
         summary:$r('app.string.speech_auto_speak_summary'),hasLeading:true,startAction:()=>{this.assistantIcon();},
         checked:this.voice.preferences.autoSpeak,isEnabled:!this.saving&&this.voice.preferences.synthesis,
         onCheckedChange:(value:boolean)=>{void this.changeAssistant(value,this.voice.preferences.continuous);}})
+        .padding({top:S.Dp3,bottom:S.Dp1})
       EtaSwitchPreference({controlId:'speech-continuous',title:$r('app.string.voice38_continuous'),
         summary:$r('app.string.voice38_continuous_hint'),checked:this.voice.preferences.continuous,
         isEnabled:!this.saving&&(this.voice.preferences.engine==='system'||realtime(this.voice.preferences.engine))&&this.voice.preferences.recognition&&this.voice.preferences.synthesis&&this.voice.preferences.autoSpeak,
@@ -801,7 +802,7 @@ export struct SpeechSettingsScreen {
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
         EtaPreferenceGroup({content:()=>{this.recognitionRow();}})
         EtaPreferenceGroup({content:()=>{this.synthesisRow();}})
-        EtaPreferenceGroupTitle({title:$r('app.string.speech_group_assistant')})
+        EtaPreferenceGroupTitle({title:$r('app.string.speech_group_assistant')}).offset({y:S.Dp2})
         EtaPreferenceGroup({content:()=>{this.assistant();}})
         if(this.feedback<0){this.note($r('app.string.speech_save_retry'))}
         this.note($r('app.string.speech_overview_note'))
