@@ -67,6 +67,8 @@ struct PangCharacterOriginalLayoutPreview {
      return pages.length?pages[pages.length-1].name:'';
    });
    controller.ports.localRoles=new PangLocalRoleRepository(storage,()=> 'character-retry-'+String(++this.sequence),defaultCharacter);
+   controller.ports.pickCharacterFile=async():Promise<string>=>JSON.stringify({spec:'chara_card_v3',spec_version:'3.0',
+     data:{name:'Night watch',creator:'Field Notes',description:'star '.repeat(96)+'last observation',first_mes:'Welcome.'}});
    const shelf=controller.ports.attachments;
    if(shelf){
      let refused=false;
