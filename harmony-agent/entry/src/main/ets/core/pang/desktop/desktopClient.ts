@@ -376,10 +376,26 @@ export class DesktopClient {
     };
     this.heartbeat=setTimeout(()=>void tick(),intervalMs);
   }
+  private requestId(quiet=false):string{
+    // Both the protocol envelope and a queued prompt require an ID from
+    // the system. Never send a partial request or leave a local echo pending.
+    try{
+      const id=str(this.ports.uuid());
+      if(id.trim())return id;
+    }catch(_){/* Report a generic failure without exposing system details. */}
+    if(!quiet){
+      this.state.error='request';this.state.requestError='';this.state.failure=undefined;this.emit();
+    }
+    return '';
+  }
   private call(op:string,fields:Frame={},quiet=false,fallback?:(code:string)=>boolean):Promise<Frame|null>{
     const link=this.link;
     if(!link||(!this.state.online&&op!=='hello'))return Promise.resolve(null);
-    const id=this.ports.uuid();
+    const id=this.requestId(quiet);
+    if(!id){
+      if(op==='hello'||op==='sessions.follow')this.drop('request');
+      return Promise.resolve(null);
+    }
     if(op==='sessions.search'){this.lastSearch=id;this.state.searchFailure=undefined;}
     return new Promise(resolve=>{
       const limit=op==='commands.run'?300000:op==='sessions.fork'?60000:['hello','ping'].includes(op)?10000:op==='workspace.bytes'?120000:['attachments.image','team.set','workspace.read'].includes(op)||op.startsWith('schedule.')?60000:
@@ -625,7 +641,9 @@ export class DesktopClient {
         images.push(image);
       }
       if(!text.trim()&&!images.length)return branch;
-      const sent=await this.call('sessions.prompt',{sessionId:id,text,mode:'queue',requestId:this.ports.uuid(),
+      const requestId=this.requestId();
+      if(!requestId)return branch;
+      const sent=await this.call('sessions.prompt',{sessionId:id,text,mode:'queue',requestId,
         images:images.length?images:undefined});
       if(!active())return null;
       branch.sent=sent?.accepted===true;
@@ -869,7 +887,8 @@ export class DesktopClient {
     const active=()=>this.generation===version&&this.state===s;
     let fallback=false;
     try{
-      const requestId=this.ports.uuid(),sessionId=s.sessionId;
+      const requestId=this.requestId(),sessionId=s.sessionId;
+      if(!requestId)return 'failed';
       const response=await this.call('sessions.retry',{sessionId,requestId},false,code=>{
         fallback=code==='unsupported'||code==='unknown-op';
         return fallback;
@@ -917,8 +936,10 @@ export class DesktopClient {
     if(!this.state.sessionId||(!text.trim()&&!urls.length&&!files.length)||!this.state.loaded)return false;
     if(this.state.child){
       if(urls.length)return false;
+      const requestId=this.requestId();
+      if(!requestId)return false;
       const response=await this.mutate('subagents.prompt',{childSessionId:this.state.sessionId,text:text.trim(),mode:'queue',
-        requestId:this.ports.uuid(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+        requestId,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});
       return response?.accepted===true;
     }
     const line=!files.length&&!urls.length&&this.can('commands')?commandLine(this.state.commands,text):'';
@@ -933,8 +954,10 @@ export class DesktopClient {
       if(!image){this.state.error='request';this.emit();return false;}
       images.push(image);
     }
-    const s=this.state,requestId=this.ports.uuid();
+    const s=this.state;
     if(s.pending||!s.online)return false;
+    const requestId=this.requestId();
+    if(!requestId)return false;
     if(s.running&&s.features.includes('queue-by-request')){
       const echo:DeskQueued={id:'echo-'+requestId,rpcId:requestId,text:[text.trim(),...files.map(file=>file.name)].filter(Boolean).join('\n'),steering:false,echo:true,leaving:0};
       s.queue=s.queue.concat(echo);
