@@ -73,3 +73,21 @@ test('appearance upgrades old data, preserves last custom color across relaunch 
   assert.equal(normalizeAppearance({customAccentArgb:1}).customAccentArgb,INITIAL_ACCENT);
   assert.equal(normalizeAppearance({glowPalette:'invalid'}).glowPalette,'follow');
 });
+
+import { colorBarFraction, colorBarUpdate } from '../../../entry/src/main/ets/core/eta/appearanceColors';
+
+test('the full width of each Android color track maps to HSL, clamping the drawing never changes the value',()=>{
+  const source=[217,1,.6];
+  for(const i of [0,1,2]){
+    for(const fraction of [0,.01,.5, .99,1]){
+      const changed=colorBarUpdate(source,i,fraction);
+      assert.ok(Math.abs(colorBarFraction(changed,i)-fraction)<1e-8);
+      assert.deepEqual(source,[217,1,.6]);
+    }
+  }
+  assert.equal(colorBarFraction([0,1,0],2),0);
+  assert.equal(colorBarFraction([0,1,1],2),1);
+  assert.deepEqual(colorBarUpdate(source,2,.5),[217,1,.5]);
+  assert.deepEqual(colorBarUpdate(source,0,.5),[180,1,.6]);
+  assert.deepEqual(colorBarUpdate(source,1,.5),[217,.5,.6]);
+});

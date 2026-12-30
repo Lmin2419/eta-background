@@ -100,3 +100,16 @@ export function editBadgeInk(selected:boolean,color:number):string{
     });
     return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.55?'#1A1A1A':'#FFFFFF';
   }
+
+// AppearanceColorSection.kt, ColorBar. Track coordinates span the full width.
+// Only the painted circle is kept eleven dp away from the edge.
+export function colorBarFraction(hsl:number[],index:number):number{
+  const value=index===0?hsl[0]/360:index===1?hsl[1]:(hsl[2]-.15)/.7;
+  return Math.min(1,Math.max(0,value));
+}
+export function colorBarUpdate(hsl:number[],index:number,value:number):number[]{
+  const next=hsl.slice();
+  const fraction=Math.min(1,Math.max(0,value));
+  next[index]=index===0?fraction*360:index===1?fraction:.15+.7*fraction;
+  return next;
+}
