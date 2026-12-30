@@ -70,7 +70,7 @@ export struct PangSidebar {
           Image($r('app.media.ic_rounded_chevron_right')).width(G.Lg).height(G.Lg).fillColor($r('app.color.pang_text_secondary'))
         }
       }.constraintSize({minHeight:this.touch(44)}).padding({left:G.Sm,right:G.Xs}).backgroundColor($r('app.color.eta_transparent'))
-        .id('pang-sidebar-view-all').accessibilityText($r('app.string.theme_all_conversations')).onClick(this.onOpenHistory)
+        .id('pang-sidebar-view-all').accessibilityText($r('app.string.sidebar_view_all')).onClick(this.onOpenHistory)
     }.width('100%').constraintSize({minHeight:36}).padding({left:G.Sm,top:G.Xs})
   }
   @Builder private historyLink(){
