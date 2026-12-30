@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "character_action_clear_avatar",
+      "value": "Remove Avatar"
+    },
+    {
       "name": "character_action_change_avatar",
       "value": "Change Avatar"
     },

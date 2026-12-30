@@ -169,6 +169,14 @@
       "timeout": 10
     },
     {
+      "expect": {
+        "text": "synthetic gardening notes",
+        "within": {
+          "id": "character-description-edit"
+        }
+      }
+    },
+    {
       "screenshot": "character-create-ready"
     },
     {

@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { changeEntry, dialogueLines, editBook, emptyEntry, entryNumber, entryTokens, resolveBook,
+import { changeEntry, dialogueLines, editBook, emptyEntry, entryNumber, entryTokens, firstLine, resolveBook,
   unsupported, writeBook } from '../../../entry/src/main/ets/core/pang/library/worldbook';
 import { PangLocalRoleRepository } from '../../../entry/src/main/ets/core/role/localRoleLibrary';
 import { previewController } from '../../../entry/src/main/ets/core/foundation/previewFixture';
@@ -138,4 +138,12 @@ test('Home chat requests use the frozen saved worldbook, backups retain it, unre
   const story=restored.chats.conversations.find(item=>item.story)?.story;
   assert.ok(story);
   assert.equal(editBook(story.cardSnapshotJson).entries[0].content,'entry-{{char}}');
+});
+
+test('editor rows summarize only the first nonblank line, keeping the saved body intact',()=>{
+  const full='  \r\n'+'a'.repeat(79)+'星末\nsecond paragraph';
+  assert.equal(firstLine(full),'a'.repeat(79)+'星');
+  assert.equal(firstLine('\r \n\r\n'),'');
+  assert.equal(firstLine('  keep this indentation\rnext'),'  keep this indentation');
+  assert.equal(full.endsWith('星末\nsecond paragraph'),true);
 });

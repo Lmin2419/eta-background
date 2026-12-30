@@ -6,6 +6,7 @@ import { CharacterDraft,CharacterField,characterField,changeGreeting,editCharact
 import { firstLine } from '../../../core/pang/library/worldbook';
 import { PangSpacing as S,PangShapes as R,PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as D } from '../../../core/eta/tokens';
+import { EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaArrowPreference,EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { CharacterFormField } from './CharacterWorldbookEditor';
@@ -54,7 +55,8 @@ export struct CharacterEditorFields {
   onForm:(field:CharacterField)=>void=()=>{};
   onToggle:()=>void=()=>{};
   @Builder private section(title:Resource){
-    Text(title).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:S.Lg,right:S.Lg})
+    Text(title).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary'))
+      .width('100%').padding({left:S.Lg,right:S.Lg,top:4,bottom:7})
   }
   @Builder private choice(field:CharacterField){
     EtaArrowPreference({title:label(field),summary:firstLine(characterField(this.draft,field)),isEnabled:this.active,
@@ -93,12 +95,16 @@ export struct CharacterEditorFields {
     Image($r('app.media.pang_symbol_add')).width(S.Xl).height(S.Xl).fillColor($r('app.color.pang_text_primary'))
   }
   build(){
-    Column({space:S.Md}){
+    Column(){
       this.section($r('app.string.character_section_greetings'))
       Column(){
         this.choice('first_mes')
+        EtaPreferenceDivider({hasLeading:false})
         ForEach(this.draft.alternatives.map((_value:string,index:number)=>index),
-          (index:number)=>{this.alternative(index)},(index:number)=>String(index))
+          (index:number)=>{
+            this.alternative(index)
+            EtaPreferenceDivider({hasLeading:false})
+          },(index:number)=>String(index))
         EtaPreferenceRow({title:$r('app.string.character_greeting_add_alternate'),controlId:'character-greeting-add',
           hasLeading:true,startAction:()=>{this.plus();},isEnabled:this.active,
           onAction:()=>this.onDraft(changeGreeting(this.draft,this.draft.alternatives.length,''))})
@@ -107,22 +113,29 @@ export struct CharacterEditorFields {
         EtaArrowPreference({title:$r('app.string.character_editor_advanced_title'),summary:$r('app.string.character_editor_advanced_summary'),
           controlId:'character-advanced',isEnabled:this.active,onAction:this.onToggle})
       }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
+        .padding({top:2,bottom:2}).margin({top:8,bottom:8})
       if(this.advanced){
         Column(){
           this.choice('personality')
+          EtaPreferenceDivider({hasLeading:false})
           this.choice('scenario')
+          EtaPreferenceDivider({hasLeading:false})
           this.choice('mes_example')
         }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
         this.section($r('app.string.character_section_prompts'))
         Column(){
           this.choice('system_prompt')
+          EtaPreferenceDivider({hasLeading:false})
           this.choice('post_history_instructions')
         }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
         this.section($r('app.string.character_section_credits'))
         Column(){
           this.choice('creator_notes')
+          EtaPreferenceDivider({hasLeading:false})
           this.choice('tags')
+          EtaPreferenceDivider({hasLeading:false})
           this.single('creator')
+          EtaPreferenceDivider({hasLeading:false})
           this.single('character_version')
         }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
       }
