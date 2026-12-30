@@ -20,6 +20,7 @@ export struct ChatImageViewer {
   onEdit?:()=>void;
   onShare?:()=>void;
   onExport?:()=>void;
+  onSaveFailed?:()=>void;
   onPage?:(index:number)=>void;
   @State private showTools:boolean=true;
   @State private saving:boolean=false;
@@ -71,6 +72,7 @@ export struct ChatImageViewer {
         ui.getPromptAction().showToast({message:$r('app.string.ui_misc_image_saved_gallery')});
       }
     }catch(_){
+      this.onSaveFailed?.();
       if(this.mounted)ui.getPromptAction().showToast({message:$r('app.string.ui_misc_save_failed_retry')});
     }finally{if(this.mounted)this.saving=false;}
   }

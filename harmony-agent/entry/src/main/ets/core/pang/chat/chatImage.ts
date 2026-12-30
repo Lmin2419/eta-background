@@ -15,3 +15,10 @@ export function privatePhotoPath(path:string,filesDir:string):boolean{
   return parts[0]==='generated-images'&&parts.length===2&&parts[1].endsWith('.png')||
     parts[0]==='chat-attachments'&&parts.length===3&&/\.(jpg|jpeg|png|webp|heic|heif|gif|bmp)$/i.test(parts[2]);
 }
+
+// PhotoAccessHelper can return a per-item error code in place of a URI.
+// Reject the whole selection before opening any image for writing.
+export function photoDestinationsValid(targets:string[],sources:string[]):boolean{
+  if(targets.length!==sources.length||new Set(targets).size!==targets.length)return false;
+  return targets.every((target:string)=>typeof target==='string'&&/^(file|datashare):\/\/\S+$/.test(target)&&!sources.includes(target));
+}

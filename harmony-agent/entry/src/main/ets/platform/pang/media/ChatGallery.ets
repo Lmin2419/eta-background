@@ -5,15 +5,17 @@ import { fileIo as fs,fileUri } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { image } from '@kit.ImageKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
-import { privatePhotoPath } from '../../../core/pang/chat/chatImage';
+import { photoDestinationsValid,privatePhotoPath } from '../../../core/pang/chat/chatImage';
 
-async function stagedPhoto(context:common.UIAbilityContext,source:string,temporary:string):Promise<string>{
+interface PhotoFile {path:string;size:number;}
+
+async function stagedPhoto(context:common.UIAbilityContext,source:string,temporary:string):Promise<PhotoFile>{
   if(source.startsWith('file://')){
     const path=new fileUri.FileUri(source).path;
     if(!privatePhotoPath(path,context.filesDir))throw Error('invalid photo');
     const info=await fs.lstat(path);
     if(!info.isFile()||!Number.isSafeInteger(info.size)||info.size<=0)throw Error('invalid photo');
-    return path;
+    return {path,size:info.size};
   }
   if(!/^data:image\/(png|jpeg|webp|gif);base64,/.test(source))throw Error('invalid photo');
   const bytes=new util.Base64Helper().decodeSync(source.slice(source.indexOf(',')+1));
@@ -28,7 +30,7 @@ async function stagedPhoto(context:common.UIAbilityContext,source:string,tempora
     }
     await fs.fsync(file.fd);
   }finally{await fs.close(file);}
-  return temporary;
+  return {path:temporary,size:bytes.length};
 }
 
 // The system chooser grants one destination. Never open a caller-provided
@@ -36,7 +38,8 @@ async function stagedPhoto(context:common.UIAbilityContext,source:string,tempora
 export async function saveChatPhoto(context:common.UIAbilityContext,source:string):Promise<boolean>{
   const temporary=context.cacheDir+'/photo-'+util.generateRandomUUID();
   try{
-    const path=await stagedPhoto(context,source,temporary);
+    const staged=await stagedPhoto(context,source,temporary);
+    const path=staged.path;
     const picture=image.createImageSource(path);
     let suffix='';
     try{
@@ -47,17 +50,19 @@ export async function saveChatPhoto(context:common.UIAbilityContext,source:strin
     }finally{await picture.release();}
     const library=photoAccessHelper.getPhotoAccessHelper(context);
     try{
-      const targets=await library.showAssetsCreationDialog([fileUri.getUriFromPath(path)],
+      const sources=[fileUri.getUriFromPath(path)];
+      const targets=await library.showAssetsCreationDialog(sources,
         [{title:'PANG-'+String(Date.now()),fileNameExtension:suffix,photoType:photoAccessHelper.PhotoType.IMAGE}]);
       if(!targets.length)return false;
-      if(targets.length!==1||!targets[0])throw Error('Unexpected photo destination');
+      if(!photoDestinationsValid(targets,sources))throw Error('Unexpected photo destination');
       const from=await fs.open(path,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
       try{
+        if((await fs.stat(from.fd)).size!==staged.size)throw Error('incomplete photo');
         const to=await fs.open(targets[0],fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
         try{
           await fs.copyFile(from.fd,to.fd);await fs.fsync(to.fd);
           const size=(await fs.stat(from.fd)).size;
-          if(!Number.isSafeInteger(size)||size<=0||size!==(await fs.stat(to.fd)).size)throw Error('incomplete photo');
+          if(size!==staged.size||size!==(await fs.stat(to.fd)).size)throw Error('incomplete photo');
         }finally{await fs.close(to);}
       }finally{await fs.close(from);}
       return true;

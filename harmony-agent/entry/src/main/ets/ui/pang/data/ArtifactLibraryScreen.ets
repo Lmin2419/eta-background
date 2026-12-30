@@ -223,7 +223,8 @@ export struct ArtifactLibraryScreen {
     this.detail=entry;this.imageSource=uri;this.detailVisible=true;
   }
   @Builder private imageViewer(){
-    ChatImageViewer({source:this.imageSource,label:this.getUIContext().getHostContext()?.resourceManager
+    ChatImageViewer({onSaveFailed:()=>this.controller?.log('storage','image.gallery.save'),
+      source:this.imageSource,label:this.getUIContext().getHostContext()?.resourceManager
       .getStringSync($r('app.string.library39_image').id)||'',onDismiss:()=>{this.detailVisible=false;}})
   }
   private sampleOrNull(entry:CatalogEntry):LocalPreview|null{
