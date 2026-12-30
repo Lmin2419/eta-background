@@ -12,6 +12,7 @@ import { ModelPresetRepository } from './modelPresets';
 export interface ModelPickerPreviewFixture {
   controller:FoundationController;
   requestCount:()=>number;
+  rejectNextPresetRead:()=>void;
 }
 export function modelPickerPreviewFixture(many=false):ModelPickerPreviewFixture {
   let next=0,requests=0;
@@ -35,10 +36,16 @@ export function modelPickerPreviewFixture(many=false):ModelPickerPreviewFixture 
   const transport=():HttpTransport=>({post:reject,get:reject,cancel(){}});
   const runtimePreferences=new RuntimePreferencesRepository(memory(),()=>controller.changed());
   const appearance=new AppearanceSettingsRepository(memory(),{apply:async()=>{}},()=>controller.changed());
+  let rejectPreset=false;
+  const presets=memory(JSON.stringify({version:1,presets:[{
+    id:'fixture-preset',name:'Fixture preset',profileId:'model41-preview',modelId:'fixture-reasoning',effort:'medium'}]}));
+  const presetStore=new ModelPresetRepository({
+    async read(){if(rejectPreset){rejectPreset=false;throw Error('Preview preset storage unavailable');}return presets.read();},
+    write:presets.write
+  },()=>String(++next));
   controller=new FoundationController({chats,profiles,drafts,transport,runtimePreferences,appearance,
-    ...(many?{modelPresets:new ModelPresetRepository(memory(JSON.stringify({version:1,presets:[{
-      id:'fixture-preset',name:'Fixture preset',profileId:'model41-preview',modelId:'fixture-reasoning',effort:'medium'}]})),()=>String(++next))}:{}),
+    ...(many?{modelPresets:presetStore}:{}),
     uuid:()=>String(++next),
     load:async()=>{await profiles.load();await chats.load();await drafts.load();await runtimePreferences.load();await appearance.load();}});
-  return {controller,requestCount:()=>requests};
+  return {controller,requestCount:()=>requests,rejectNextPresetRead:()=>{rejectPreset=true;}};
 }

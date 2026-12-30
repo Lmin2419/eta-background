@@ -36,6 +36,12 @@ export class NativeBridge {
   static settingsModels: boolean = false;
   static reasoningModel: boolean = false;
   static old: boolean = false;
+  private static rejectAtPresetRead: number = 0;
+  static refusePresetRead(): boolean {
+    if (NativeBridge.rejectAtPresetRead === 0) return false;
+    NativeBridge.rejectAtPresetRead--;
+    return NativeBridge.rejectAtPresetRead === 0;
+  }
   private static page: string = 'pages/Index';
   private static filesDir: string = '';
   private static dark: boolean = false;
@@ -45,6 +51,9 @@ export class NativeBridge {
 
   static launched(context: common.UIAbilityContext, want: Want): void {
     NativeBridge.filesDir = context.filesDir;
+    // The first read initializes the app. Only the next read, from the open
+    // model picker, fails. Retry, save and restart use the real SQLite data.
+    NativeBridge.rejectAtPresetRead = want.parameters?.pangSeed === 'rejectPresetRead' ? 2 : 0;
     void NativeBridge.probe(context.filesDir);
     const page = want.parameters?.pangPage;
     if (typeof page === 'string' && page.startsWith('pages/')) NativeBridge.page = page;

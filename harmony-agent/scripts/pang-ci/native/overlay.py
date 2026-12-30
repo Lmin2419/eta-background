@@ -64,11 +64,14 @@ def main(app, overlay):
     storage.write_text("import { NativeBridge } from './NativeBridge';\n" + text)
     module = main_dir / 'module.json5'
     module.write_text(once(module.read_text(), '"phone",', '"default",'))  # 公开模拟器的设备类型叫 default
-    # The image trial deliberately loses just the first index read. Retry
-    # reaches the installed database without changing its files or keys.
+    # Both one-shot read failures share the same database adapter in the test
+    # copy. Each only affects its own key and seed. Retry reads the real store.
     read = '  read():Promise<string>{return this.db.read(this.key);}'
     storage.write_text(once(storage.read_text(), read, """  private galleryReadAttempted:boolean=false;
   read():Promise<string>{
+    if(this.key==='pang_model_presets_v1' && NativeBridge.refusePresetRead()){
+      return Promise.reject(new Error('Native test preset storage unavailable'));
+    }
     if(this.key==='pang_image_studio'&&NativeBridge.trialImages&&!this.galleryReadAttempted){
       this.galleryReadAttempted=true;
       return Promise.reject(new Error('Native test gallery unavailable'));

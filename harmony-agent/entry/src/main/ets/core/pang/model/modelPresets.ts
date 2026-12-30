@@ -81,11 +81,11 @@ export class ModelPresetRepository{
   }
   async list():Promise<ModelPreset[]>{
     return this.serial(async()=>{
-      try{
-        const rows=readStoredPresets(await this.storage.read()).presets;
-        this.populated=rows.length>0;
-        return rows;
-      }catch(error){this.populated=false;throw error;}
+      // A rejected read says nothing about the last known document. Keep
+      // the running-conversation entry available so the user can retry.
+      const rows=readStoredPresets(await this.storage.read()).presets;
+      this.populated=rows.length>0;
+      return rows;
     });
   }
   /** Keep the exact stored preset stable during one explicit local selection; no preset write. */

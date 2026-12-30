@@ -283,8 +283,9 @@ export struct ModelPresetsScreen{
     Column(){
       if(this.busy&&!this.loaded){LoadingProgress().width(S.Dp24).height(S.Dp24).padding(S.Dp16)}
       if(this.failed){
-        Text($r('app.string.provider_save_failed')).fontSize(F.Body2).fontColor($r('app.color.miuix_error')).padding(S.Dp16)
-        if(!this.loaded){EtaTextButton({text:$r('app.string.action_retry'),onAction:()=>{void this.load();}})}
+        Text(this.loaded?$r('app.string.provider_save_failed'):$r('app.string.model_presets_read_failed'))
+          .id('model-presets-error').fontSize(F.Body2).fontColor($r('app.color.miuix_error')).padding(S.Dp16)
+        if(!this.loaded){EtaTextButton({controlId:'model-presets-retry',text:$r('app.string.action_retry'),onAction:()=>{void this.load();}})}
       }
       if(this.loaded){
         if(this.rows.length===0){this.empty()}

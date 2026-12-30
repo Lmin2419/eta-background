@@ -61,3 +61,20 @@ test('settings use primary model capabilities and preserve an explicit conversat
   assert.equal(c.snapshot().runtimePreferences.thinkingEnabled,true);
   assert.equal(f.requestCount(),0);
 });
+
+test('a denied preset read is not an empty list, retry recovers the saved preset and the next save keeps both',async()=>{
+  const f=modelPickerPreviewFixture(true),c=f.controller;
+  await c.initialize();
+  const store=c.ports.modelPresets!;
+  const before=await store.list();assert.equal(before.length,1);assert.equal(store.hasSaved(),true);
+  f.rejectNextPresetRead();
+  c.chooseModel();
+  await assert.rejects(store.list(),/unavailable/);
+  assert.equal(store.hasSaved(),true);
+  assert.deepEqual(await store.list(),before);
+  const rows=await store.add('Saved after retry',before[0],()=>true);
+  assert.equal(rows.length,2);assert.deepEqual(rows[0],before[0]);
+  c.back();c.chooseModel();assert.deepEqual(await store.list(),rows);
+  assert.equal(f.requestCount(),0);
+  await c.flush();
+});
