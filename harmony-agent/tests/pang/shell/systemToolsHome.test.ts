@@ -61,3 +61,23 @@ test('calendar creation matches Android code points, offset instants and duratio
   await assert.rejects(create(title,start,'2028-02-29T15:00:30.123Z'),/日历时间范围/);
   assert.equal(recorded.length,1);
 });
+
+test('only a negative SDK event ID means the user cancelled the calendar editor',async()=>{
+  const run=(calendar:()=>Promise<number>)=>new SystemTools({foreground:()=>true,status:async()=>'',contact:async()=>'',
+    location:async()=>'',calendar},[]).execute('calendar_draft',{title:'test',start_time:'2032-01-01T01:00Z',
+    end_time:'2032-01-01T02:00Z'},{checkpoint:async()=>{},check:()=>{}} as RunControl);
+  for(const bad of [undefined,null,0,NaN,1.5,'5']){
+    const result=await run(async()=>bad as number);
+    assert.equal(result.ok,false);
+    assert.equal(result.code,'CALENDAR_UNAVAILABLE');
+    assert.doesNotMatch(result.message||'',/取消/);
+  }
+  const denied=await run(async()=>{throw new Error('private calendar data');});
+  assert.equal(denied.code,'CALENDAR_UNAVAILABLE');
+  assert.doesNotMatch(JSON.stringify(denied),/private|取消/);
+  const cancelled=await run(async()=>-1);
+  assert.equal(cancelled.ok,false);
+  assert.match(cancelled.message||'',/取消/);
+  const saved=await run(async()=>1);
+  assert.equal(saved.ok,true);
+});

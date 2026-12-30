@@ -156,3 +156,37 @@ test('keyboard dismissal tries both services even if the first service is absent
   await Promise.resolve();
   assert.equal(hideCalls,4);assert.equal(clearCalls,1);
 });
+
+interface SystemReader {
+  status():Promise<string>;
+}
+function systemReader(batteryInfo:object,connection:object):SystemReader {
+  const {HarmonySystemPort}=adapter<{HarmonySystemPort:new (context:()=>object,visible:()=>boolean)=>SystemReader}>(
+    'SystemPort',{batteryInfo:Object.assign(Object.create(batteryInfo),{BatteryChargeState:{NONE:0,FULL:3}}),connection});
+  return new HarmonySystemPort(()=>({}),()=>true);
+}
+test('missing battery, denied charge state or no network never advertises fabricated device properties',async()=>{
+  for(const info of [{},{batterySOC:-1,chargingStatus:-1},{batterySOC:101,chargingStatus:9},
+    {get batterySOC(){return denied();},get chargingStatus(){return denied();}}]){
+    const port=systemReader(info,{getDefaultNet:denied});
+    const status=JSON.parse(await port.status());
+    assert.equal(status.batteryPercent,null);
+    assert.equal(status.charging,null);
+    assert.equal(status.networkBearerTypes,'不可用');
+    assert.ok(Number.isFinite(Date.parse(status.time)));
+  }
+});
+test('network errors are isolated from power readings, including a genuine zero percent',async()=>{
+  for(const caps of [null,{}, {bearerTypes:[]},{bearerTypes:[null]}, {get bearerTypes(){return denied();}}]){
+    const status=JSON.parse(await systemReader({batterySOC:0,chargingStatus:1},
+      {getDefaultNet:()=>({netId:1}),getNetCapabilities:()=>caps}).status());
+    assert.equal(status.networkBearerTypes,'不可用');
+    assert.equal(status.batteryPercent,0);
+    assert.equal(status.charging,1);
+  }
+  const status=JSON.parse(await systemReader({batterySOC:100,get chargingStatus(){return denied();}},
+    {getDefaultNet:()=>({netId:1}),getNetCapabilities:()=>({bearerTypes:[0,1]})}).status());
+  assert.equal(status.networkBearerTypes,'[0,1]');
+  assert.equal(status.batteryPercent,100);
+  assert.equal(status.charging,null);
+});
