@@ -65,10 +65,12 @@ export struct SavedTaskList {
     try{
       await repo.save(this.template(),this.saved?.id,this.saved?.revision);
       this.editor=false;this.issue='';
-    }catch(e){this.failed(e as Error);}
+    }catch(e){this.failed(e as Error,'saved-task.save');}
   }
-  private failed(error:Error):void{
-    this.issue=error.message==='conflict'?$r('app.string.common_tasks_conflict'):$r('app.string.common_tasks_save_failed');
+  private failed(error:Error|null|undefined,stage:string):void{
+    const conflict=error?.message==='conflict';
+    if(!conflict)this.controller?.log('storage',stage);
+    this.issue=conflict?$r('app.string.common_tasks_conflict'):$r('app.string.common_tasks_save_failed');
   }
   private remove(row:SavedTask):void{
     this.dialog=new CustomDialogController({
@@ -83,7 +85,7 @@ export struct SavedTaskList {
     const repo=this.controller?.ports.savedTasks;
     if(!repo||this.view.busy)return;
     try{await repo.remove(row.id,row.revision);this.manage='';this.issue='';}
-    catch(e){this.failed(e as Error);}
+    catch(e){this.failed(e as Error,'saved-task.remove');}
   }
   private run(row:SavedTask):void{
     this.saved=row;this.values=row.parameters.map(()=>'');this.issue='';this.manage='';
@@ -104,6 +106,10 @@ export struct SavedTaskList {
   private change(index:number,value:string):void{
     const next=this.values.slice();next[index]=value;
     if(next.reduce((sum:number,v:string)=>sum+v.length,0)<=savedTaskInstructionLength)this.values=next;
+  }
+  @Builder private issueNote(){
+    Text(this.issue).width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+      .fontColor($r('app.color.pang_text_secondary'))
   }
   @Builder private note(message:ResourceStr){
     Text(message).width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
@@ -134,7 +140,7 @@ export struct SavedTaskList {
             checked:this.ask,isEnabled:!this.view.busy,onCheckedChange:(next:boolean)=>{this.ask=next;}})
           this.note($r('app.string.common_tasks_input_limit',savedTaskNameLength,savedTaskInstructionLength))
         }
-        if(this.issue){this.note(this.issue)}
+        if(this.issue){this.issueNote()}
         Row({space:S.Md}){
           Button($r('app.string.action_cancel')).layoutWeight(1).constraintSize({minHeight:S.MinTouchTarget})
             .backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary'))
@@ -236,7 +242,7 @@ export struct SavedTaskList {
       }
       ForEach(this.view.items,(row:SavedTask)=>{this.task(row)},(row:SavedTask)=>row.id+'-'+row.revision)
       if(this.view.items.length>=savedTaskLimit){this.note($r('app.string.common_tasks_limit',savedTaskLimit))}
-      if(this.issue&&!this.editor&&!this.parameters){this.note(this.issue)}
+      if(this.issue&&!this.editor&&!this.parameters){this.issueNote()}
     }.width('100%').padding({left:S.Lg,right:S.Lg,bottom:24})
       .bindSheet(this.editor||this.parameters,this.form,{height:SheetSize.FIT_CONTENT,
         title:{title:this.parameters?$r('app.string.common_tasks_run'):this.saved?$r('app.string.common_tasks_edit'):$r('app.string.common_tasks_create')},
