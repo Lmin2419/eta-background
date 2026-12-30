@@ -60,6 +60,7 @@ def compaction_fixture(body):
         if tail.get('content') == compaction_answer('compact-'+kind+'-48'): return kind
     return ''
 def chunks(text):
+    if text == 'running-strip-49': return ['Preparing\nCollecting sources', *REPLY]
     if text in ('compact-stop-48','compact-error-48','compact-save-48'): return [compaction_answer(text)]
     if text in CARDS: return CARDS[text]
     if text == BROKEN: return ['Retained incomplete fixture text.']
@@ -107,6 +108,7 @@ class Handler(BaseHTTPRequestHandler):
             if thought:
                 send(json.dumps({'choices': [{'delta': {'reasoning_content': 'Recorded thought 48.'}, 'finish_reason': None}]}))
             for part in ['预览摘要'] if summarizing(body) else [titled(body)] if titled(body) else chunks(text):
+                if text == 'running-strip-49' and part == REPLY[0]: time.sleep(60)
                 if thought and text == 'stop-48' and part.startswith('\n\n'): time.sleep(10)
                 time.sleep(pace(text)); send(json.dumps({'choices': [{'delta': {'content': part}, 'finish_reason': None}]}, ensure_ascii=False))
             if text == BROKEN or (thought and text == 'lost-48'): self.wfile.write(b'0\r\n\r\n'); return
