@@ -24,14 +24,14 @@ function validated(value:RuntimePreferences):RuntimePreferences {
   if(!value||typeof value.thinkingEnabled!=='boolean'||typeof value.autoCompactionEnabled!=='boolean'||
     (value.defaultEffort!==undefined&&!REASONING_EFFORTS.includes(value.defaultEffort))||
     (value.backgroundCompaction!==undefined&&typeof value.backgroundCompaction!=='boolean')||
-    (value.compactionModel!==undefined&&(typeof value.compactionModel!=='string'||value.compactionModel.length>385))||
+    (value.compactionModel!==undefined&&typeof value.compactionModel!=='string')||
     (value.compactionEffort!=null&&!REASONING_EFFORTS.includes(value.compactionEffort))||
     (value.startPercent!==undefined&&!Number.isInteger(value.startPercent))||
     (value.keepRecentTurns!==undefined&&!Number.isInteger(value.keepRecentTurns))||
     (value.titleEnabled!==undefined&&typeof value.titleEnabled!=='boolean')||
     (value.assistantModel!==undefined&&typeof value.assistantModel!=='string')||
     (value.assistantEffort!=null&&!REASONING_EFFORTS.includes(value.assistantEffort))||
-    (value.titleModel!==undefined&&(typeof value.titleModel!=='string'||value.titleModel.length>385))||
+    (value.titleModel!==undefined&&typeof value.titleModel!=='string')||
     (value.titleEffort!=null&&!REASONING_EFFORTS.includes(value.titleEffort)))throw Error('运行偏好无效，原文件已保留');
   const result:RuntimePreferences={thinkingEnabled:value.thinkingEnabled,autoCompactionEnabled:value.autoCompactionEnabled};
   // Settings.kt: missing or unrecognised values retain the previous selection.
