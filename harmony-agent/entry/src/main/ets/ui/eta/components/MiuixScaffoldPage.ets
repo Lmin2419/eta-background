@@ -12,6 +12,7 @@ import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EmptyEtaSlot } from './EtaCard';
 import { TopBarBackdrop } from './TopBarBackdrop';
 import { AdaptiveTopAppBar } from './AdaptiveTopAppBar';
+import { expandedBackMargin } from '../../../core/pang/shell/compactWindow49';
 import { MiuixBackButton } from './MiuixBackButton';
 
 // Stack measures the header first. Scroll measures its own gap next, so an
@@ -52,7 +53,8 @@ export struct MiuixScaffoldPage {
   @Prop title: ResourceStr = '';
   @Prop settingsInsets: boolean = false;
   @Prop settingsTitleBottom:number=11;
-  @Prop chevronBack:boolean=false;
+  @StorageProp('pangWindowUnitRatio51') private unitRatio:number=1;
+  @Prop chevronBack:boolean=true;
   @Prop capLargeHeading:boolean=false;
   @Prop toolbarTitleSize:number=0;
   @Prop compactTitle: boolean = false;
@@ -151,7 +153,9 @@ export struct MiuixScaffoldPage {
   @State private widthVp: number = S.Dp0;
   @State private barHeight: number = S.Dp0;
   @State private scrollOffset: number = S.Dp0;
-  @Builder private back() { MiuixBackButton({ chevron:this.chevronBack||this.headlineAfterTitle,onAction: this.onBack }).translate({y:this.headlineAfterTitle?-2:0}) }
+  @Builder private back() { MiuixBackButton({ chevron:this.chevronBack||this.headlineAfterTitle,onAction: this.onBack })
+      .margin({left:expandedBackMargin(this.unitRatio)}).translate({y:this.headlineAfterTitle?-2:0})
+  }
   @Builder private topBar() {
     Column() {
       Blank().height(this.topInset)

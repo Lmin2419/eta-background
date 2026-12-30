@@ -15,3 +15,10 @@ export function homeTouchHeight(unitRatio:number,normal:number=48):number{
   const physical=Number.isFinite(unitRatio)?44*unitRatio:0;
   return physical>48?Math.max(physical,normal):normal;
 }
+
+/** The normal chevron center is the 8dp inset plus half of a 48dp target.
+ * Keep it aligned as the target expands, without shifting its hit region. */
+export function expandedBackMargin(unitRatio:number):number{
+  const target=homeTouchHeight(unitRatio);
+  return target>48?Math.max(0,32*unitRatio-8-target/2):0;
+}

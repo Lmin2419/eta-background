@@ -36,3 +36,13 @@ test('PangHome keeps 44 system dp available on a 250dp cover without enlarging t
   assert.equal(homeTouchHeight(1/1.2),48);
   assert.equal(homeTouchHeight(1/0.7)*0.7,44);
 });
+
+import { expandedBackMargin } from '../../../entry/src/main/ets/core/pang/shell/compactWindow49';
+test('the scaffold chevron stays 32 physical dp from the leading edge on a density-adjusted cover',()=>{
+  for(const ratio of [1,320/250,1/.7]){
+    const left=8+expandedBackMargin(ratio);
+    const center=(left+homeTouchHeight(ratio)/2)/ratio;
+    assert.ok(Math.abs(center-32)<.01);
+  }
+  for(const ratio of [.85,0,NaN,Infinity])assert.equal(expandedBackMargin(ratio),0);
+});

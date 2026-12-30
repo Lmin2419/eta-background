@@ -362,6 +362,7 @@ export struct DesktopPages {
         .accessibilityText($r('app.string.desktop_settings_title')).id('desktop-settings')
         .enabled(!this.desk.settingsReadFailures&&!this.desk.loading).onClick(()=>this.configure())
     }.backgroundColor($r('app.color.pang_surface')).borderRadius(this.groupTouch()/2).margin({right:4})
+      .translate({y:this.connectedHeading()?-2:0})
   }
   @Builder private status(){
     if(this.desk.error==='request'&&this.desk.failure&&(this.desk.failure.hint||this.desk.failure.detail)){
