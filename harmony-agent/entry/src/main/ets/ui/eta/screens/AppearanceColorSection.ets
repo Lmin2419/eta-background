@@ -263,7 +263,9 @@ export struct AppearanceColorSection {
     }.width('100%')
   }
   @Builder private heading(title:Resource,accent:boolean){
+    // The shorter glow line box has extra space before its two-line summary at large font sizes.
     Text(title).width('100%').fontSize(this.textLength(17,17)).lineHeight(this.textLength(accent?22-this.largeText():19,17)).fontWeight(FontWeight.Medium)
+      .translate({y:accent?0:2*this.largeText()})
       .fontColor($r('app.color.pang_text_primary'))
     Text(accent?this.selectedName():$r('app.string.pang49_appearance_glow_palette_summary')).width('100%').fontSize(this.textLength(13,13)).lineHeight(this.textLength(accent?18-2*this.largeText():18,13))
       .margin({bottom:accent?7-2*this.largeText():9})
