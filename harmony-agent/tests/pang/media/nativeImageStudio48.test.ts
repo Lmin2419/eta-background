@@ -87,3 +87,75 @@ test('a native encoder error releases packer, pixels and source without exposing
   await assert.rejects(adapter({}, {'@kit.ImageKit':{image}}).save('photo','AQID'),/image save failed/);
   assert.deepEqual(events,['packer','pixels','source']);
 });
+
+test('photo writes must report an integer count and a matching durable size',async()=>{
+  for(const count of [NaN,0.5,0,-1,4]){
+    const d=disk([4,5,6]);
+    await assert.rejects(adapter({...d.fs,async write(){return count;}}).export('photo'),/image write failed/);
+    assert.equal(d.events.at(-1),'close2');
+  }
+  const d=disk([4,5,6]);
+  await assert.rejects(adapter({...d.fs,async stat(fd:number){
+    return {size:fd===2?1:3,isFile:()=>true};
+  }}).export('photo'),/image write failed/);
+  assert.equal(d.events.at(-1),'close2');
+});
+
+test('built-in file picker rejects ambiguous, whitespace and empty paths before reading a private image',async()=>{
+  for(const uris of [['file://'],['file:// '],['file://first','file://second']]){
+    const d=disk([4,5,6]);
+    const port=adapter(d.fs,{'@kit.CoreFileKit':{fileIo:d.fs,picker:{DocumentViewPicker:class {async save(){return uris;}}}}});
+    await assert.rejects(port.export('photo'),/invalid uri/);
+    assert.deepEqual(d.events,[]);
+  }
+});
+
+test('zero byte data and encoders returning no PNG leave the gallery and output folder empty',async()=>{
+  const actions:string[]=[];
+  const image={createImageSource:()=>{actions.push('decode');return {
+    async getImageInfo(){return {mimeType:'image/png',size:{width:100,height:100}};},
+    async createPixelMap(){return {async release(){actions.push('pixels');}};},
+    async release(){actions.push('source');}
+  };},createImagePacker:()=>({async packToData(){return new ArrayBuffer(0);},async release(){actions.push('packer');}})};
+  const port=adapter({async access(){actions.push('storage');return true;}},{'@kit.ImageKit':{image}});
+  await assert.rejects(port.save('photo',''));
+  assert.deepEqual(actions,[]);
+  await assert.rejects(port.save('photo','AQID'),/image save failed/);
+  assert.deepEqual(actions,['decode','packer','pixels','source']);
+});
+
+test('multipart uploads and the image decoder only receive the selected byte view',async()=>{
+  const part=new Uint8Array([255,1,2,3,254]).subarray(1,4);
+  const ark={util:{Base64Helper:class {async decode(){return part;}}}};
+  const sent:number[][]=[];
+  const http={RequestMethod:{POST:1},HttpDataType:{STRING:1},createHttp:()=>({
+    destroy(){},async request(_url:string,options:{multiFormDataList:{data:ArrayBuffer}[]}){
+      sent.push(Array.from(new Uint8Array(options.multiFormDataList[0].data)));
+      return {responseCode:200,result:'{}'};
+    }
+  })};
+  const image={createImageSource:(bytes:ArrayBuffer)=>{
+    sent.push(Array.from(new Uint8Array(bytes)));
+    return {async getImageInfo(){return {mimeType:'image/png',size:{width:32,height:32}};},async release(){}};
+  }};
+  const port=adapter({},{'@kit.ArkTS':ark,'@kit.NetworkKit':{http},'@kit.ImageKit':{image}});
+  const url='data:image/png;base64,AQID';
+  await port.request({url:'https://example.invalid',headers:{},body:{},edit:url});
+  assert.equal(await port.prepareReference!(url),url);
+  assert.deepEqual(sent,[[1,2,3],[1,2,3]]);
+});
+
+test('large and panoramic pictures use SDK file encoding when the default buffer is too small',async()=>{
+  for(const width of [9000,5000]){
+    const size={width,height:4000},actions:string[]=[];
+    const image={createImageSource:()=>({
+      async getImageInfo(){return {mimeType:'image/png',size};},
+      async release(){actions.push('release');}
+    }),createImagePacker:()=>({async packToFile(){actions.push('encode');},async release(){actions.push('packer');}})};
+    const d=disk([4,5,6]);
+    const port=adapter({...d.fs,async access(){return true;}},{'@kit.ImageKit':{image}});
+    assert.deepEqual(await port.save('image','AQID'),size);
+    assert.deepEqual(actions,['encode','packer','release']);
+    assert.deepEqual(d.events,['reader','synced','close1']);
+  }
+});
