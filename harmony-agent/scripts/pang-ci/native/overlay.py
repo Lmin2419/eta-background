@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""给一次性工程副本加上验收用的两个文件和三处小改动。改不上就直接失败，不猜。"""
+"""只给一次性工程副本加上原生验收所需的文件和接口。改不上就直接失败，不猜。"""
 import json, shutil, sys
 from pathlib import Path
 
@@ -24,6 +24,17 @@ def main(app, overlay):
     picker = 'await new picker.DocumentViewPicker(context).save({newFileNames:[name]})'
     selected = 'NativeBridge.trialArtifact?NativeBridge.artifactDestination(name):' + picker
     files.write_text("import { NativeBridge } from './NativeBridge';\n" + once(files.read_text(), picker, selected))
+    # The disposable document provider handles only the two pickers and
+    # resolves its own URI on open. Keep every product check and I/O mode.
+    backup = main_dir / 'ets/platform/HarmonyBackup.ets'
+    shutil.copy(overlay / 'TrialBackupPicker.ets', backup.parent)
+    source = backup.read_text()
+    for action in ('select', 'save'):
+        original = f'await new picker.DocumentViewPicker(this.context).{action}(options)'
+        source = once(source, original, f'NativeBridge.trialBackup?NativeBridge.trialBackup.{action}(options):' + original)
+    source = once(source, 'fs.open(uri,mode|fs.OpenMode.NOFOLLOW)',
+                  'fs.open(NativeBridge.trialBackup?NativeBridge.trialBackup.resolve(uri):uri,mode|fs.OpenMode.NOFOLLOW)')
+    backup.write_text("import { NativeBridge } from './NativeBridge';\n" + source)
     emulator_services(main_dir)
     storage = main_dir / 'ets/platform/RuntimeStorage.ets'
     tasks = "await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');\n"

@@ -11,7 +11,10 @@ import { BusinessError } from '@kit.BasicServicesKit';
 
 import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
+import { TrialBackupPicker } from './TrialBackupPicker';
+
 export class NativeBridge {
+  static trialBackup?: TrialBackupPicker;
   static trialArtifact: boolean = false;
   private static refusedExport: boolean = false;
 
@@ -49,6 +52,16 @@ export class NativeBridge {
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
     NativeBridge.trialArtifact = want.parameters?.pangSeed === 'trialArtifact' && !NativeBridge.old && NativeBridge.page === 'pages/Index';
     NativeBridge.refusedExport = false;
+    NativeBridge.trialBackup = undefined;
+    if (NativeBridge.page === 'pages/Index' && !NativeBridge.old) {
+      const seed = want.parameters?.pangSeed;
+      const read = want.parameters?.pangBackupRead;
+      if ((seed === 'trialBackupProtected' || seed === 'trialBackupPlain') && read === undefined) {
+        NativeBridge.trialBackup = new TrialBackupPicker(context.filesDir, seed === 'trialBackupProtected', true);
+      } else if (seed === 'no' && (read === 'protected' || read === 'plain')) {
+        NativeBridge.trialBackup = new TrialBackupPicker(context.filesDir, read === 'protected', false);
+      }
+    }
     NativeBridge.rejectFirstDelete = want.parameters?.pangSeed === 'rejectFirstDelete';
     NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';
     NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
