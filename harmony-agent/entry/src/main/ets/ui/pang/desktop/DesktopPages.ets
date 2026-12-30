@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/desktop/{DesktopSessionsScreen,DesktopBridgeSettingsScreen,DesktopChatScreen}.kt @ bc97071
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceWorkspace, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
-  referenceGroupStatus,projectDesktopReference } from '../../../core/pang/desktop/desktopReference';
+  referenceGroupStatus,recentDesktopWorkspace,projectDesktopReference } from '../../../core/pang/desktop/desktopReference';
 import { DesktopChange, DesktopChanges, DesktopDiff, DesktopResult, DesktopClient, DeskState, DeskMessage, DeskApproval, emptyDesk } from '../../../core/pang/desktop/desktopClient';
 import { modelCaption, DeskModelState } from '../../../core/pang/desktop/desktopModels';
 import { DesktopSessionSearch, DesktopSearchState, mergeSessionHits } from '../../../core/pang/desktop/desktopSessionSearch';
@@ -55,6 +55,7 @@ export struct DesktopPages {
   @State private desk:DeskState=emptyDesk();
   @State private tip:boolean=false;
   @State private query:string='';
+  @State private searchFocused:boolean=false;
   @State private showAttachments:boolean=false;
   @State private uploads:DesktopUpload[]=[];
   @State private showRewind:boolean=false;
@@ -337,17 +338,20 @@ export struct DesktopPages {
     return this.desk.address?$r('app.string.desktop_state_idle'):$r('app.string.desktop_not_configured');
   }
   @Builder private actions(){
-    if(this.desk.online){
-      Button({type:ButtonType.Circle}){
-        Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
-      }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface'))
-        .enabled(!this.desk.pending&&!this.preparingSession).id('desktop-create').accessibilityText($r('app.string.desktop_new_session'))
-        .onClick(()=>{void this.createConversation();})
-    }
-    Button(){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
-      .width(S.MinTouchTarget).height(S.MinTouchTarget).borderRadius(24).backgroundColor($r('app.color.pang_surface'))
-      .accessibilityText($r('app.string.desktop_settings_title')).id('desktop-settings')
-      .enabled(!this.desk.settingsReadFailures&&!this.desk.loading).onClick(()=>this.configure())
+    Row(){
+      if(this.desk.address&&this.desk.prefs.enabled){
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.pang_symbol_add')).width(24).height(24).fillColor($r('app.color.pang_text_secondary'))
+        }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
+          .enabled(this.desk.online&&!this.desk.pending&&!this.preparingSession).id('desktop-create')
+          .accessibilityText($r('app.string.desktop_new_session'))
+          .onClick(()=>{void this.createConversation(recentDesktopWorkspace(this.desk.rows,this.desk.workspaces));})
+      }
+      Button(){Image($r('app.media.pang_symbol_settings')).width(24).height(24).fillColor($r('app.color.pang_text_secondary'))}
+        .width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).borderRadius(24).backgroundColor(Color.Transparent)
+        .accessibilityText($r('app.string.desktop_settings_title')).id('desktop-settings')
+        .enabled(!this.desk.settingsReadFailures&&!this.desk.loading).onClick(()=>this.configure())
+    }.backgroundColor($r('app.color.pang_surface')).borderRadius(24).margin({right:4})
   }
   @Builder private status(){
     if(this.desk.error==='request'&&this.desk.failure&&(this.desk.failure.hint||this.desk.failure.detail)){
@@ -358,7 +362,7 @@ export struct DesktopPages {
         if(this.desk.refreshing){
           LoadingProgress().width(8).height(8).color($r('app.color.pang_accent'))
         }else{
-          Row().width(8).height(8).borderRadius(4).backgroundColor(this.desk.online?$r('app.color.pang_accent'):
+          Row().width(8).height(8).borderRadius(4).backgroundColor(this.desk.online?$r('app.color.pang_success'):
             this.desk.connecting?$r('app.color.pang_attention'):this.desk.error?$r('app.color.pang_danger'):$r('app.color.pang_text_tertiary'))
         }
         Text(){
@@ -455,10 +459,19 @@ export struct DesktopPages {
   private workspaceTitle(row:DesktopReferenceRow):string{
     return this.desk.workspaces.find((item:DesktopReferenceWorkspace)=>item.id===row.workspaceId)?.title||'';
   }
+  @Builder private attentionDot(){
+    Stack(){
+      Circle().width(12).height(12).fill($r('app.color.pang_attention'))
+      Text('!').fontSize('10vp').fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_on_accent'))
+    }.width(12).height(12).accessibilityLevel('no')
+  }
   @Builder private resultRow(row:DesktopReferenceRow,scope:string){
     Column({space:2}){
       Row({space:8}){
-        if(referenceRowStatus(row)!=='none'){Row().width(12).height(12).borderRadius(6).border({width:2,color:referenceRowStatus(row)==='attention'?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary')})}
+        if(referenceRowStatus(row)==='attention'){this.attentionDot()}
+        else if(referenceRowStatus(row)==='running'){
+          Row().width(12).height(12).borderRadius(6).border({width:2,color:$r('app.color.pang_text_secondary')})
+        }
         Text(row.title.length?row.title:$r('app.string.desktop_untitled')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         if(row.pinned){
           Text($r('app.string.desktop_pinned')).fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary')).maxLines(1)
@@ -482,26 +495,36 @@ export struct DesktopPages {
       .gesture(LongPressGesture().onAction(()=>this.sessionActions(row)))
   }
   @Builder private groupTitle(group:DesktopReferenceGroup){
-    Row({space:4}){
-      if(group.kind==='recent'){Text($r('app.string.desktop_recent')).layoutWeight(1).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).maxLines(1)}
-      else if(group.kind==='other'){Text($r('app.string.desktop_other_sessions')).layoutWeight(1).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).maxLines(1)}
-      else if(group.kind==='archived'){Text($r('app.string.desktop_archived_title')).layoutWeight(1).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).maxLines(1)}
-      else{Text(group.title).layoutWeight(1).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})}
-      if(group.kind!=='recent'){Text(' · '+group.rows.length.toString()).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))}
-      Stack(){
-        if(referenceGroupStatus(group)!=='none'){
-          Row().width(12).height(12).borderRadius(6).border({width:2,color:referenceGroupStatus(group)==='attention'?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary')})
-        }
-      }.width(16).height(16)
-      Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).fillColor($r('app.color.pang_text_secondary')).rotate({angle:group.expanded?90:0})
+    Row(){
+      Row({space:8}){
+        Text(){
+          if(group.kind==='recent'){Span($r('app.string.desktop_recent'))}
+          else if(group.kind==='other'){Span($r('app.string.desktop_other_sessions'))}
+          else if(group.kind==='archived'){Span($r('app.string.desktop_archived_title'))}
+          else{Span(group.title)}
+          if(group.kind!=='recent'){Span(' · '+group.rows.length.toString())}
+        }.layoutWeight(1).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+        Stack(){
+          if(referenceGroupStatus(group)==='attention'){this.attentionDot()}
+          else if(referenceGroupStatus(group)==='running'){
+            Row().width(12).height(12).borderRadius(6).border({width:2,color:$r('app.color.pang_text_secondary')})
+          }
+        }.width(16).height(16)
+        Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20)
+          .fillColor($r('app.color.pang_text_secondary')).rotate({angle:group.expanded?90:0})
+      }.layoutWeight(1).constraintSize({minHeight:S.MinTouchTarget}).padding({left:4,right:4,top:8,bottom:8})
+        .accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed'))
+        .id('desktop-group-'+group.key).onClick(()=>{void this.toggle(group.key);})
       if(group.kind==='workspace'&&this.desk.online){
         Button({type:ButtonType.Circle}){
           Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))
         }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
-          .accessibilityText($r('app.string.desktop_new_session_in',group.title)).enabled(!this.desk.pending)
+          .id('desktop-create-'+group.key).accessibilityText($r('app.string.desktop_new_session_in',group.title))
+          .enabled(!this.desk.pending&&!this.preparingSession)
           .onClick(()=>{void this.createConversation(group.key.slice(10));})
-      }else{Blank().width(48)}
-    }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-group-'+group.key).onClick(()=>{void this.toggle(group.key);})
+      }else{Blank().width(S.MinTouchTarget)}
+    }.width('100%').constraintSize({minHeight:S.MinTouchTarget})
   }
   @Builder private grouped(){
     if(this.projected.searching){
@@ -547,13 +570,44 @@ export struct DesktopPages {
           .onClick(()=>{void this.enableSync();})
       }else{
         if(!this.desk.online&&this.desk.rows.length){Text($r('app.string.desktop_offline_hint')).fontSize(T.Footnote).padding(S.Md)}
-        TextInput({text:this.query,placeholder:$r('app.string.desktop_search_hint')}).fontSize(T.Body).constraintSize({minHeight:S.MinTouchTarget}).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Lg).id('desktop-search').accessibilityText($r('app.string.desktop_search_hint')).onChange((text:string)=>{this.search(text);})
+        Row({space:8}){
+          Row({space:8}){
+            Image($r('app.media.pang_symbol_search')).width(20).height(20).fillColor($r('app.color.pang_text_tertiary'))
+              .accessibilityLevel('no')
+            TextInput({text:this.query,placeholder:$r('app.string.desktop_search_hint')}).fontSize(T.Subhead)
+              .layoutWeight(1).constraintSize({minHeight:44}).padding({left:0,right:4})
+              .fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_tertiary'))
+              .backgroundColor(Color.Transparent).id('desktop-search').accessibilityText($r('app.string.desktop_search_hint'))
+              .onFocus(()=>{this.searchFocused=true;}).onBlur(()=>{this.searchFocused=false;})
+              .onChange((text:string)=>{this.search(text);})
+            if(this.query){
+              Button({type:ButtonType.Circle}){
+                Image($r('app.media.pang_symbol_close')).width(20).height(20).fillColor($r('app.color.pang_text_tertiary'))
+              }.width(44).height(44).padding(0).backgroundColor(Color.Transparent).focusOnTouch(false)
+                .accessibilityText($r('app.string.eta_clear_search')).id('desktop-query-clear').onClick(()=>this.search(''))
+            }
+          }.layoutWeight(1).padding({left:14,right:4}).borderRadius(22).backgroundColor($r('app.color.pang_control_fill'))
+          if(this.searchFocused){
+            Button($r('app.string.action_cancel')).id('desktop-query-cancel').type(ButtonType.Normal)
+              .height(44).padding({left:8,right:8}).backgroundColor(Color.Transparent).focusOnTouch(false)
+              .fontColor($r('app.color.pang_text_primary')).onClick(()=>{
+                this.search('');this.getUIContext().getFocusController().clearFocus();
+              })
+          }
+        }.width('100%').margin({bottom:8})
         if(this.desk.online&&this.desk.features.includes('schedule')&&!this.projected.searching){
-          Column({space:S.Sm}){
-            Text($r('app.string.desktop_schedule_title')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-            Text(this.scheduleSummary()).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
-          }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_surface'))
-            .borderRadius(R.Lg).margin({top:S.Sm}).id('desktop-schedules').onClick(()=>this.controller?.openLinePage('DesktopSchedules'))
+          Row({space:12}){
+            Image($r('app.media.pang_symbol_schedule')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))
+              .accessibilityLevel('no')
+            Column({space:2}){
+              Text($r('app.string.desktop_schedule_title')).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary'))
+              Text(this.scheduleSummary()).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+            Image($r('app.media.ic_rounded_chevron_right')).width(16).height(16).fillColor($r('app.color.pang_text_secondary'))
+              .accessibilityLevel('no')
+          }.width('100%').padding({left:16,right:16,top:12,bottom:12}).constraintSize({minHeight:66})
+            .backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).margin({bottom:16})
+            .id('desktop-schedules').onClick(()=>this.controller?.openLinePage('DesktopSchedules'))
         }
         this.grouped()
         if(this.desk.online&&!this.projected.searching&&this.projected.groups.length===0){
@@ -1038,7 +1092,7 @@ export struct DesktopPages {
   build(){
     Stack(){
       if(this.name==='DesktopSessions'){
-        MiuixScaffoldPage({title:$r('app.string.desktop_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
+        MiuixScaffoldPage({title:this.desk.online&&this.desk.address.trim()?this.desk.address:$r('app.string.desktop_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           actions:()=>{this.actions()},content:()=>{this.sessions()}})
           .bindSheet($$this.showPresets,this.presetsPanel,{height:SheetSize.FIT_CONTENT,showClose:false})
       }else if(this.name==='DesktopSchedules'){

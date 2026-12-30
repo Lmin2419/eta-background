@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {desktopReferenceRows,desktopReferenceWorkspaces,projectDesktopReference,toggleDesktopReferenceGroup,DesktopReferenceRow,referenceListed,referenceRowStatus,referenceRowShowsUnread,referenceGroupStatus} from '../../../entry/src/main/ets/core/pang/desktop/desktopReference';
+import {recentDesktopWorkspace,desktopReferenceRows,desktopReferenceWorkspaces,projectDesktopReference,toggleDesktopReferenceGroup,DesktopReferenceRow,referenceListed,referenceRowStatus,referenceRowShowsUnread,referenceGroupStatus} from '../../../entry/src/main/ets/core/pang/desktop/desktopReference';
 const ids=(rows:DesktopReferenceRow[])=>rows.map(r=>r.id);
 test('Android recent attention, busy, activity ordering and workspace pinned order; blank and archive excluded',()=>{
  const rows=desktopReferenceRows(), before=JSON.stringify(rows),p=projectDesktopReference(rows,desktopReferenceWorkspaces(),'',[]);
@@ -55,4 +55,16 @@ test('Android collapsed group summarizes attention or running in the fixed statu
  assert.equal(referenceGroupStatus({...group,rows:running}),'running');
  assert.equal(referenceGroupStatus({...group,rows:running.map(row=>({...row,busy:false}))}),'none');
  assert.equal(referenceGroupStatus({...group,rows:[]}),'none');
+});
+
+test('toolbar creation follows the first listed recent workspace even when the group is closed',()=>{
+ const rows=desktopReferenceRows(),before=JSON.stringify(rows);
+ const workspaces=[{id:'default',title:'Default'},...desktopReferenceWorkspaces()];
+ assert.equal(recentDesktopWorkspace(rows,workspaces),'w1');
+ assert.equal(recentDesktopWorkspace(rows.filter(r=>r.id==='s2'),workspaces),'w1');
+ assert.equal(recentDesktopWorkspace(rows.filter(r=>r.id!=='s1'),workspaces),'default');
+ assert.equal(recentDesktopWorkspace(rows,[workspaces[0]]),'default');
+ assert.equal(recentDesktopWorkspace(rows.filter(r=>r.archived||r.blank),workspaces),'default');
+ assert.equal(recentDesktopWorkspace(rows,[]),'');
+ assert.equal(JSON.stringify(rows),before);
 });

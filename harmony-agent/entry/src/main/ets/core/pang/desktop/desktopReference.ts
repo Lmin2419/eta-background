@@ -29,6 +29,13 @@ export function referenceArchived(row:DesktopReferenceRow):boolean { return row.
 function updatedOrder(a:DesktopReferenceRow,b:DesktopReferenceRow):number{return b.updatedAt-a.updatedAt;}
 function groupOrder(a:DesktopReferenceRow,b:DesktopReferenceRow):number{return Number(b.pinned)-Number(a.pinned)||updatedOrder(a,b);}
 function recentOrder(a:DesktopReferenceRow,b:DesktopReferenceRow):number{return Number(b.attention)-Number(a.attention)||Number(b.busy)-Number(a.busy)||updatedOrder(a,b);}
+// DesktopSessionsScreen.kt uses the same recent order for the toolbar as for
+// the visible group. A query, a folded group or a missing workspace cannot
+// redirect the new session to whichever unrelated row happened to render first.
+export function recentDesktopWorkspace(rows:DesktopReferenceRow[],workspaces:DesktopReferenceWorkspace[]):string{
+  const workspace=rows.filter(referenceListed).sort(recentOrder)[0]?.workspaceId;
+  return (workspaces.find(item=>item.id===workspace)??workspaces[0])?.id??'';
+}
 export function projectDesktopReference(rows:DesktopReferenceRow[],workspaces:DesktopReferenceWorkspace[],query:string,toggled:string[]):DesktopReferenceProjection {
   const listed=rows.filter(referenceListed),archived=rows.filter(referenceArchived).sort(updatedOrder);
   const trimmed=query.trim().toLowerCase();
