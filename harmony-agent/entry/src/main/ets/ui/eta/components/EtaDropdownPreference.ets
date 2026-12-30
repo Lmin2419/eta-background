@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaDropdownPreference.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {homeTextLength,scaledTextLength} from '../../../core/pang/shell/homeType50';
-import { measurePreferenceRow, settingsMenuWidth } from '../../../core/eta/etaPreferenceRowLayout';
+import { measurePreferenceRow, measuredChoiceMenu, settingsMenuWidth } from '../../../core/eta/etaPreferenceRowLayout';
 import { EtaPreferenceDefaults as P, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
@@ -48,8 +48,15 @@ export struct EtaDropdownPreference {
   @Prop reserveChoiceSpace: boolean = false;
   @State private rowWidth: number = 0;
 
+  private reservedMenu():number{
+    if(!this.reserveChoiceSpace||this.settingsScale<=0||this.settingsScale>1.3||!this.rowWidth)return 0;
+    const ui=this.getUIContext();
+    const size=ui.getMeasureUtils().measureTextSize({textContent:this.title,fontSize:homeTextLength(17,17,this.settingsScale)});
+    const titleWidth=ui.px2vp(Number(size.width));
+    return measuredChoiceMenu(this.rowWidth,this.hasLeading,titleWidth);
+  }
   private menuWidth():number{
-    return settingsMenuWidth(this.rowWidth);
+    return this.reservedMenu()||settingsMenuWidth(this.rowWidth);
   }
   private inlineSpacing():number{
     return this.settingsScale>0&&this.settingsScale<=1.3&&this.rowWidth>0&&this.menuWidth()<98?S.Dp2:S.Dp4;
@@ -194,7 +201,7 @@ export struct EtaDropdownPreference {
         isEnabled: this.isEnabled && this.items.length > 0, holding: this.expanded,
         hasLeading: this.hasLeading, startAction: () => { this.startAction(); },
         hasCustomTitle: this.hasCustomTitle, titleAction: () => { this.titleAction(); },
-        hasActions: !this.separateValue && !this.hasCustomTitle, settingsMenu:this.settingsScale>0,
+        hasActions: !this.separateValue && !this.hasCustomTitle, settingsMenu:this.settingsScale>0,measuredMenu:this.reservedMenu(),
         hasBottom: this.hasBottom || this.separateValue || (!this.hasCustomTitle && this.settingsScale>1.3),
         bottomAction: () => { this.valueBelow(); }, endActions: () => { this.valueTrailing(); },
         onAction: () => { this.expanded = !this.expanded; if (this.expanded) EtaHaptics.perform(EtaHaptic.ContextClick); } })

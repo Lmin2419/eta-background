@@ -26,16 +26,29 @@ export function measurePreferenceRow(contentWidth: number, leadingWidth: number 
   return result;
 }
 
+// EtaPreferenceRow.kt @ bc970716. With a fixed list of choices the full
+// title can be measured before choosing a value. Give a short title just its
+// own width, or at least 55% of the shared width when the title wraps.
+// Keep the regular 38% for menus without measured text.
+export function measuredChoiceMenu(rowWidth:number,hasLeading:boolean,titleWidth:number):number{
+  if(!(titleWidth>0)||!Number.isFinite(titleWidth))return settingsMenuWidth(rowWidth);
+  const layout=measurePreferenceRow(rowWidth-2*P.SidePadding,hasLeading?P.IconSize:null,true);
+  const shared=layout.available-layout.actionGap;
+  const keep=Math.min(Math.ceil(titleWidth),Math.floor(shared*(1-B.ActionWidthFraction)));
+  return Math.max(S.Dp6,shared-keep);
+}
+
 export interface PreferenceActionBounds { gap:number; maxWidth:number|string }
 // The first layout runs before area events. Give ArkUI the same proportional
 // constraint immediately, then use the rounded measured limit for custom icons.
-export function preferenceActionBounds(width:number|null,leading:number|null,menu:boolean):PreferenceActionBounds{
+export function preferenceActionBounds(width:number|null,leading:number|null,menu:boolean,measuredMenu:number=0):PreferenceActionBounds{
+  const menuLimit:number|string=measuredMenu>0?measuredMenu:'38%';
   const icon=leading===null?null:leading>0?leading:P.IconSize;
   if(width===null){
     const inset=S.Dp12+(icon===null?0:icon+P.IconTextGap);
     const scaled=Math.round(inset*B.ActionWidthFraction*100)/100;
-    return {gap:S.Dp12,maxWidth:menu?'38%':'calc('+100*B.ActionWidthFraction+'% - '+scaled+'vp)'};
+    return {gap:S.Dp12,maxWidth:menu?menuLimit:'calc('+100*B.ActionWidthFraction+'% - '+scaled+'vp)'};
   }
   const layout=measurePreferenceRow(width,icon,true);
-  return {gap:layout.actionGap,maxWidth:menu?'38%':layout.actionMaxWidth};
+  return {gap:layout.actionGap,maxWidth:menu?menuLimit:layout.actionMaxWidth};
 }

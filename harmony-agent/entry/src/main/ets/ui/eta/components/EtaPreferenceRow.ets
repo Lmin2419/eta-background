@@ -31,6 +31,7 @@ export struct EtaPreferenceRow {
   @Consume('pangToolRows') private toolRows:boolean=false;
   @Prop hasSwitch:boolean=false;
   @Prop settingsMenu:boolean=false;
+  @Prop measuredMenu:number=0;
   private settingsScale():number{
     const ui=this.getUIContext();
     return ui.px2vp(ui.fp2px(16))/16;
@@ -69,7 +70,7 @@ export struct EtaPreferenceRow {
   @State private leadingWidth: number = S.Dp0;
   @State private availableWidth: number = -1;
   private actionBounds():PreferenceActionBounds{
-    return preferenceActionBounds(this.availableWidth<0?null:this.availableWidth,this.hasLeading?this.leadingWidth:null,this.settingsMenu);
+    return preferenceActionBounds(this.availableWidth<0?null:this.availableWidth,this.hasLeading?this.leadingWidth:null,this.settingsMenu,this.measuredMenu);
   }
   @State private pressed: boolean = false;
 
