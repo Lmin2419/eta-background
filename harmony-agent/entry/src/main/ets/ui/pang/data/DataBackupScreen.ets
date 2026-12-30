@@ -6,13 +6,14 @@ import { backupFailure } from '../../../core/pang/data/backupFailure';
 import { isEncryptedBackup } from '../../../core/pang/data/backupEncryption';
 import { BackupInventory } from '../../../core/import/backupInventory';
 import { EtaComponentSizes as D } from '../../../core/eta/tokens';
+import { homeTextLength, scaledTextLength } from '../../../core/pang/shell/homeType50';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { PangSpacing as S, PangShapes as R } from '../../../core/eta/pangTokens';
 import { MiuixDialogActions } from '../../eta/components/EtaDialogs';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaArrowPreference, EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
-import { EtaPreferenceGroup, EtaPreferenceDivider, EtaPreferenceGroupTitle, EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
+import { EtaPreferenceGroup, EtaPreferenceDivider, EtaPreferenceGroupTitle } from '../../eta/components/EtaPreferenceStyle';
 import { PangBackupInventoryScreen } from '../../harmony/PangBackupInventoryScreen';
 import { ExternalChatPreviewSheet } from './ExternalChatPreviewSheet';
 import { LocalConversationImportScreen } from '../../eta/pages/import/LocalConversationImportScreen';
@@ -21,6 +22,8 @@ interface IssueGroup { kind:SkipKind; rows:string; }
 type DataBackupSection='home'|'inventory'|'import'|'plain'|'protect'|'unlock'|'confirm';
 @Component
 export struct DataBackupScreen {
+  @Provide('pangSettingsRows49') private useSettingsRows:boolean=true;
+  @State private viewportWidth:number=0;
   @Prop state:ShellState=emptyShellState();
   @Prop pickerEnabled:boolean=false;
   controller:FoundationController|undefined=undefined;
@@ -246,45 +249,82 @@ export struct DataBackupScreen {
     if(this.section==='unlock')void this.inspect(false);
     else void this.commit();
   }
+  private typeScale():number{
+    const ui=this.getUIContext(),scale=ui.px2vp(ui.fp2px(16))/16;
+    return Number.isFinite(scale)&&scale>0?scale:1;
+  }
+  private scaledText(size:number):string{
+    return homeTextLength(size,size,this.typeScale());
+  }
+  private fieldHeight():number{
+    // The one-line EtaTextField is 57dp normally and 75dp at 200%.
+    return S.Jumbo+D.Dp1+D.Dp18*Math.max(0,this.typeScale()-1);
+  }
+  private feedbackHeight():number{
+    const ui=this.getUIContext();
+    return Math.max(S.Xxl,ui.px2vp(ui.fp2px(T.Caption)));
+  }
   @Builder private passwordHeading(){
     Row({space:S.Sm}){
       Button({type:ButtonType.Normal}){
-        Text($r('app.string.action_cancel')).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary'))
+        Text($r('app.string.action_cancel')).fontSize(this.scaledText(T.Body)).lineHeight(T.HeadlineLineHeight+'fp').fontColor($r('app.color.pang_text_primary'))
       }.id('pang-backup-cancel').backgroundColor(Color.Transparent).borderRadius(R.Sm)
-        .constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget,maxWidth:'28%'})
+        .padding({left:S.Sm,right:S.Sm,top:D.Dp10,bottom:D.Dp10})
+        .constraintSize({minHeight:D.Dp44,minWidth:D.Dp44,maxWidth:'28%'})
         .accessibilityText($r('app.string.action_cancel')).onClick(()=>this.back())
       Text(this.section==='protect'?$r('app.string.backup_encrypted_export'):$r('app.string.data_backup_import_confirm_title'))
-        .fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+        .fontSize(this.scaledText(T.Headline)).lineHeight(T.HeadlineLineHeight+'fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
         .layoutWeight(1).textAlign(TextAlign.Center)
       Button({type:ButtonType.Normal}){
-        Text(this.section==='protect'?$r('app.string.action_export'):$r('app.string.action_confirm'))
-          .fontSize(T.Callout).fontColor(this.canSubmitPassword()?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
+        Text(this.section==='protect'?$r('app.string.action_export'):$r('app.string.action_import'))
+          .fontSize(this.scaledText(T.Body)).lineHeight(T.HeadlineLineHeight+'fp').fontWeight(FontWeight.Medium)
+          .fontColor(!this.canSubmitPassword()?$r('app.color.pang_text_secondary'):this.section==='protect'?
+            $r('app.color.pang_text_primary'):$r('app.color.pang_danger'))
       }.id('pang-backup-accept').backgroundColor(Color.Transparent).borderRadius(R.Sm).enabled(this.canSubmitPassword())
-        .constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget,maxWidth:'28%'})
-        .accessibilityText(this.section==='protect'?$r('app.string.action_export'):$r('app.string.action_confirm'))
+        .padding({left:S.Sm,right:S.Sm,top:D.Dp10,bottom:D.Dp10})
+        .constraintSize({minHeight:D.Dp44,minWidth:D.Dp44,maxWidth:'28%'})
+        .accessibilityText(this.section==='protect'?$r('app.string.action_export'):$r('app.string.action_import'))
         .onClick(()=>this.submitPassword())
-    }.width('100%').padding({left:S.Md,right:S.Md})
+    }.width('100%').constraintSize({minHeight:D.Dp44})
   }
   @Builder private passwordBody(){
     Column({space:S.Sm}){
       Text(this.section==='protect'?$r('app.string.backup_password_keep'):$r('app.string.data_backup_import_confirm_summary'))
-        .fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
-        .margin({bottom:S.Xs})
-      TextInput({text:this.password,placeholder:$r('app.string.backup_password')}).type(InputType.Password)
+        .fontSize(this.scaledText(T.Subhead)).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+        .lineHeight(scaledTextLength(T.CalloutLineHeight,T.CalloutLineHeight,this.typeScale(),36))
+      TextInput({text:this.password,placeholder:$r('app.string.backup_password')}).type(InputType.Password).showPasswordIcon(false).enableAutoFill(false)
         .id('pang-backup-password').accessibilityText($r('app.string.backup_password')).onChange((value:string)=>{this.password=value;})
-        .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Sm).constraintSize({minHeight:S.MinTouchTarget})
+        .fontSize(this.scaledText(T.Body)).placeholderFont({size:this.scaledText(T.Body)}).padding({left:S.Lg,right:S.Lg,top:S.Md,bottom:S.Md})
+        .backgroundColor($r('app.color.pang_control_fill')).borderRadius(R.Md).constraintSize({minHeight:this.fieldHeight()})
       if(this.section==='protect'){
-        TextInput({text:this.repeat,placeholder:$r('app.string.backup_password_repeat')}).type(InputType.Password)
-          .id('pang-backup-repeat').accessibilityText($r('app.string.backup_password_repeat')).onChange((value:string)=>{this.repeat=value;})
-          .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Sm).constraintSize({minHeight:S.MinTouchTarget})
-        // Keep both input baselines fixed when the second password changes.
-        // A blank line follows the user's actual font scale on the sheet.
-        Text(this.repeat.length>0&&this.repeat!==this.password?$r('app.string.backup_password_mismatch'):' ')
-          .width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).textAlign(TextAlign.Center)
-          .fontColor($r('app.color.miuix_error')).accessibilityLevel(this.repeat.length>0&&this.repeat!==this.password?'auto':'no')
+        Column(){
+          TextInput({text:this.repeat,placeholder:$r('app.string.backup_password_repeat')}).type(InputType.Password).showPasswordIcon(false).enableAutoFill(false)
+            .id('pang-backup-repeat').accessibilityText($r('app.string.backup_password_repeat')).onChange((value:string)=>{this.repeat=value;})
+            .fontSize(this.scaledText(T.Body)).placeholderFont({size:this.scaledText(T.Body)}).padding({left:S.Lg,right:S.Lg,top:S.Md,bottom:S.Md})
+            .backgroundColor($r('app.color.pang_control_fill')).borderRadius(R.Md).constraintSize({minHeight:this.fieldHeight()})
+          // Keep both input baselines fixed when the second password changes.
+          Text(this.repeat.length>0&&this.repeat!==this.password?$r('app.string.backup_password_mismatch'):' ')
+            .width('100%').fontSize(T.Caption).lineHeight(this.feedbackHeight()+'vp').textAlign(TextAlign.Center)
+            .fontColor($r('app.color.miuix_error')).accessibilityLevel(this.repeat.length>0&&this.repeat!==this.password?'auto':'no')
+        }.width('100%')
       }
       if(this.notice!==''){Text(this.notice).fontSize(T.Subhead).fontColor($r('app.color.miuix_error'))}
-    }.id('pang-backup-password-body').width('100%').padding({left:S.Lg,right:S.Lg,top:S.Sm,bottom:S.Lg})
+    }.id('pang-backup-password-body').width('100%').padding({top:D.Dp18,bottom:this.section==='protect'?0:S.Xxl})
+  }
+
+  // EtaSheet.kt uses a 600dp outer width, 8dp outside and 16dp inside.
+  // Keep the system sheet for keyboard avoidance and the actual swipe-to-dismiss gesture.
+  @Builder private passwordSheet(){
+    Column(){
+      Column(){
+        Stack(){
+          Row().width(S.Huge).height(S.Xs).borderRadius(S.Xxs).backgroundColor($r('app.color.pang_outline_strong'))
+        }.width('100%').height(S.Xxl).accessibilityLevel('no')
+        this.passwordHeading()
+        this.passwordBody()
+      }.width('100%').padding({left:S.Lg,right:S.Lg})
+        .backgroundColor($r('app.color.pang_surface_raised')).borderRadius(R.Xl).clip(true)
+    }.width('100%').padding({bottom:S.Sm})
   }
   @Builder private transfer(){
     Text(this.section==='plain'?$r('app.string.data_backup_export'):$r('app.string.data_backup_import_confirm_title'))
@@ -308,45 +348,47 @@ export struct DataBackupScreen {
     })
   }
   @Builder private warning(){
-    Column({space:S.Xxs}){
-      Text($r('app.string.data_backup_warning_title')).fontSize(T.RowTitle).fontWeight(FontWeight.Medium)
+    Column({space:S.Xs}){
+      Text($r('app.string.data_backup_warning_title')).fontSize(this.scaledText(T.RowTitle)).lineHeight(T.RowTitleLineHeight+'fp')
         .fontColor($r('app.color.pang_text_primary')).width('100%')
-      Text($r('app.string.data_backup_warning_summary')).fontSize(T.Subhead)
+      Text($r('app.string.data_backup_warning_summary')).fontSize(this.scaledText(T.Footnote)).lineHeight(T.FootnoteLineHeight+'fp')
         .fontColor($r('app.color.pang_text_secondary')).width('100%')
     }.width('100%').padding({left:S.Lg,right:S.Lg,top:S.Md,bottom:S.Md}).accessibilityGroup(true)
   }
   @Builder private icon(resource:Resource){
-    EtaPreferenceIcon({icon:resource})
+    Image(resource).width(S.Xxl).height(S.Xxl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')
   }
   // ArkUI requires custom component construction inside a compiled @Builder,
   // as in ModelPresetsScreen and PangSettingsHome; ordinary nested callbacks
   // otherwise execute struct classes as functions in the preview/runtime.
   @Builder private rows(){
-    EtaArrowPreference({controlId:'pang-backup-protect',title:$r('app.string.backup_encrypted_export'),
-      hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_lock'));},
-      summary:$r('app.string.backup_encrypted_export_summary'),isEnabled:this.canOpen('protect'),onAction:()=>this.open('protect')})
-    EtaPreferenceDivider()
-    EtaArrowPreference({controlId:'pang-backup-plain',title:$r('app.string.data_backup_export'),
-      hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_download'));},
-      summary:$r('app.string.data_backup_export_summary'),isEnabled:this.canOpen('plain'),onAction:()=>this.open('plain')})
-    EtaPreferenceDivider()
-    EtaArrowPreference({controlId:'pang-backup-open',title:$r('app.string.data_backup_import'),
-      hasLeading:true,startAction:()=>{this.icon($r('app.media.pang_symbol_description'));},
-      summary:$r('app.string.data_backup_import_summary'),isEnabled:this.canOpen('home')&&!!this.controller?.ports.backup,onAction:()=>{void this.inspect(true);}})
-    EtaPreferenceDivider()
-    EtaArrowPreference({controlId:'pang-data-backup-inventory',title:$r('app.string.pang_backup_inventory_title'),
-      hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_manage_search'));},
-      summary:$r('app.string.pang_inventory_row_summary'),isEnabled:this.canOpen('inventory'),onAction:()=>this.open('inventory')})
-    EtaPreferenceDivider()
-    ExternalChatPreviewSheet({controller:this.controller,available:this.canOpen('home'),viewport:this.viewport,
-      onActive:(active:boolean)=>{this.externalActive=active;this.known=0;this.notice='';},
-      onReceipt:(imported:number,known:number)=>{
-        this.known=known;this.notice=$r('app.plural.external_chat_import_done',imported,imported);
-      }})
-    EtaPreferenceDivider()
-    EtaArrowPreference({controlId:'pang-data-backup-import',title:$r('app.string.pang_import_title'),
-      hasLeading:true,startAction:()=>{this.icon($r('app.media.pang_symbol_chat'));},
-      summary:$r('app.string.pang_import_row_summary'),isEnabled:this.canOpen('import'),onAction:()=>this.open('import')})
+    Column({space:D.Dp1}){
+      EtaArrowPreference({controlId:'pang-backup-protect',title:$r('app.string.backup_encrypted_export'),
+        hasLeading:true,startAction:()=>{this.icon($r('app.media.pang_symbol_lock'));},
+        summary:$r('app.string.backup_encrypted_export_summary'),isEnabled:this.canOpen('protect'),onAction:()=>this.open('protect')})
+      EtaPreferenceDivider()
+      EtaArrowPreference({controlId:'pang-backup-plain',title:$r('app.string.data_backup_export'),
+        hasLeading:true,startAction:()=>{this.icon($r('app.media.pang_symbol_download'));},
+        summary:$r('app.string.data_backup_export_summary'),isEnabled:this.canOpen('plain'),onAction:()=>this.open('plain')})
+      EtaPreferenceDivider()
+      EtaArrowPreference({controlId:'pang-backup-open',title:$r('app.string.data_backup_import'),
+        hasLeading:true,startAction:()=>{this.icon($r('app.media.pang_symbol_description'));},
+        summary:$r('app.string.data_backup_import_summary'),isEnabled:this.canOpen('home')&&!!this.controller?.ports.backup,onAction:()=>{void this.inspect(true);}})
+      EtaPreferenceDivider()
+      ExternalChatPreviewSheet({controller:this.controller,available:this.canOpen('home'),viewport:this.viewport,
+        onActive:(active:boolean)=>{this.externalActive=active;this.known=0;this.notice='';},
+        onReceipt:(imported:number,known:number)=>{
+          this.known=known;this.notice=$r('app.plural.external_chat_import_done',imported,imported);
+        }})
+      EtaPreferenceDivider()
+      EtaArrowPreference({controlId:'pang-data-backup-inventory',title:$r('app.string.pang_backup_inventory_title'),
+        hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_manage_search'));},
+        summary:$r('app.string.pang_inventory_row_summary'),isEnabled:this.canOpen('inventory'),onAction:()=>this.open('inventory')})
+      EtaPreferenceDivider()
+      EtaArrowPreference({controlId:'pang-data-backup-import',title:$r('app.string.pang_import_title'),
+        hasLeading:true,startAction:()=>{this.icon($r('app.media.pang_symbol_chat'));},
+        summary:$r('app.string.pang_import_row_summary'),isEnabled:this.canOpen('import'),onAction:()=>this.open('import')})
+    }.width('100%')
   }
   // EtaToast.kt uses an elevated capsule on top of the existing page. Keep
   // the action rows mounted during I/O and let canOpen disable each one.
@@ -390,7 +432,7 @@ export struct DataBackupScreen {
         if(this.restoreGuide&&this.section==='home'&&!this.working){
           EtaPreferenceGroup({content:()=>{this.guide();}})
         }
-        EtaPreferenceGroup({content:()=>{this.warning();}})
+        EtaPreferenceGroup({content:()=>{this.warning();}}).margin({bottom:D.Dp1-S.Sm})
         EtaPreferenceGroupTitle({title:$r('app.string.data_backup_actions')})
         EtaPreferenceGroup({content:()=>{this.rows();}})
         Column({space:S.Sm}){
@@ -401,7 +443,7 @@ export struct DataBackupScreen {
         Column({space:S.Md}){this.transfer()}.width('100%').padding(S.Lg)
       }
       if(!this.working){this.report()}
-    }.width('100%').padding({top:S.Sm,bottom:S.Lg})
+    }.width('100%').padding({top:D.Dp10,bottom:S.Lg})
   }
   build(){
     if(this.section==='inventory'){
@@ -410,13 +452,18 @@ export struct DataBackupScreen {
       LocalConversationImportScreen({state:this.state,controller:this.controller,onBack:()=>this.back(),
         attachCanLeave:(check:()=>boolean)=>this.attachImportBack(check)})
     }else{
-      MiuixScaffoldPage({title:$r('app.string.data_backup_title'),alignContentTop:true,blurEnabled:this.state.appearance.blurEnabled,
+      MiuixScaffoldPage({title:$r('app.string.data_backup_title'),alignContentTop:true,headlineAfterTitle:true,blurEnabled:this.state.appearance.blurEnabled,
         progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.content();},
         overlayContent:()=>{this.result();},onBack:()=>this.back()})
-        .onAreaChange((_before,area)=>{this.viewport=Number(area.height);})
-        .bindSheet(this.passwordVisible(),this.passwordBody,{
-          height:SheetSize.FIT_CONTENT,showClose:false,title:()=>this.passwordHeading(),
-          backgroundColor:$r('app.color.miuix_surface'),keyboardAvoidMode:SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL,
+        .onAreaChange((_before,area)=>{
+          const w=Number(area.width),h=Number(area.height);
+          if(w>S.Lg&&Number.isFinite(w)&&w!==this.viewportWidth)this.viewportWidth=w;
+          if(h>0&&Number.isFinite(h)&&h!==this.viewport)this.viewport=h;
+        })
+        .bindSheet(this.passwordVisible(),this.passwordSheet,{
+          height:SheetSize.FIT_CONTENT,showClose:false,dragBar:false,
+          width:this.viewportWidth?Math.min(S.ExpandedBreakpoint,this.viewportWidth)-S.Lg:undefined,
+          backgroundColor:Color.Transparent,keyboardAvoidMode:SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL,
           onWillDismiss:(action:DismissSheetAction)=>{
             if(!this.working){
               if(this.passwordVisible())this.consumeChildBack();
