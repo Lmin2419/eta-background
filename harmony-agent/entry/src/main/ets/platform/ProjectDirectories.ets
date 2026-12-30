@@ -18,6 +18,11 @@ export class ProjectDirectories implements ProjectDirectory {
     if(!uri)throw Error('empty directory');
     return [{uri:projectUri(uri),operationMode:fileShare.OperationMode.READ_MODE}];
   }
+  private async granted(policies:fileShare.PolicyInfo[]):Promise<boolean>{
+    const flags=await fileShare.checkPersistentPermission(policies);
+    if(!Array.isArray(flags)||flags.length!==1||typeof flags[0]!=='boolean')throw Error('project permission');
+    return flags[0];
+  }
   async choose(initial:string=''):Promise<string>{
     // DirectoryBrowserDialog.kt restarts at the folder belonging to this
     // project. A lost grant must not block reselecting a new directory.
@@ -26,13 +31,14 @@ export class ProjectDirectories implements ProjectDirectory {
       const options:picker.DocumentSelectOptions={maxSelectNumber:1,selectMode:picker.DocumentSelectMode.FOLDER};
       if(initial){
         try{
-          if((await fileShare.checkPersistentPermission(this.policy(initial)))[0])options.defaultFilePathUri=initial;
+          if(await this.granted(this.policy(initial)))options.defaultFilePathUri=initial;
         }catch(e){this.diagnostics.record('storage','project.directory.initial',String((e as BusinessError).code));}
       }
       const uris=await new picker.DocumentViewPicker(this.context).select(options);
       if(!uris?.length)return '';
-      if(uris.length!==1||!uris[0])throw Error('project picker');
+      if(!Array.isArray(uris)||uris.length!==1||!uris[0])throw Error('project picker');
       this.picked=projectUri(uris[0].replace(/\/+$/,''));
+      if(!this.picked)throw Error('project picker');
       return this.picked;
     }catch(e){
       this.diagnostics.record('storage','project.directory.choose',String((e as BusinessError).code));
@@ -45,9 +51,7 @@ export class ProjectDirectories implements ProjectDirectory {
     const policies=this.policy(uri);
     let fresh=false;
     try{
-      const granted=await fileShare.checkPersistentPermission(policies);
-      if(granted.length!==1)throw Error('project permission');
-      if(!granted[0]){
+      if(!await this.granted(policies)){
         if(selected!==uri)throw Error('project directory revoked');
         await fileShare.persistPermission(policies);
         fresh=true;
@@ -81,6 +85,7 @@ export class ProjectDirectories implements ProjectDirectory {
     try{
       const current=await fs.stat(file.fd);
       if(!current.isFile()||current.ino!==before.ino)throw Error('project guide');
+      if(!Number.isSafeInteger(current.size)||current.size<0)throw Error('project guide size');
       const size=Math.min(current.size,projectGuideBytes);
       if(!size)return null;
       const data=new Uint8Array(size);
@@ -88,7 +93,7 @@ export class ProjectDirectories implements ProjectDirectory {
       while(pos<size){
         const part=new ArrayBuffer(size-pos);
         const read=await fs.read(file.fd,part);
-        if(read<=0)throw Error('project guide incomplete');
+        if(!Number.isSafeInteger(read)||read<=0||read>part.byteLength)throw Error('project guide incomplete');
         data.set(new Uint8Array(part,0,read),pos);pos+=read;
       }
       return projectGuide(name,util.TextDecoder.create('utf-8').decodeToString(data.subarray(0,pos)),current.size>size);
@@ -97,7 +102,7 @@ export class ProjectDirectories implements ProjectDirectory {
   async load(uri:string):Promise<ProjectGuide|null>{
     try{
       const policies=this.policy(uri);
-      if(!(await fileShare.checkPersistentPermission(policies))[0])throw Error('project directory revoked');
+      if(!await this.granted(policies))throw Error('project directory revoked');
       await fileShare.activatePermission(policies);
       const root=await fs.lstat(uri);
       if(!root.isDirectory()||root.isSymbolicLink())throw Error('project directory');
