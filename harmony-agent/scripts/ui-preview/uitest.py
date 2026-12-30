@@ -308,11 +308,12 @@ class Preview:
             await asyncio.sleep(0.02)
 
     async def type(self, text, delay=0.0):
-        for ch in text.lower():
+        for ch in text:
             if delay: await asyncio.sleep(delay)
             code, shift = self.KEYCODES.get(ch), False
+            if 'A' <= ch <= 'Z': code, shift = self.KEYCODES[ch.lower()], True
             if code is None and ch in self.SHIFTED: code, shift = self.SHIFTED[ch], True
-            if code is None: raise AssertionError('type supports a-z, 0-9, space and . , - / ; = : _ only (no backspace in the previewer): %r' % ch)
+            if code is None: raise AssertionError('type supports A-Z, a-z, 0-9, space and . , - / ; = : _ only (no backspace in the previewer): %r' % ch)
             pressed = [self.SHIFT, code] if shift else [code]
             if shift: self.command('KeyPress', {'isInputMethod': False, 'keyCode': self.SHIFT, 'keyAction': 0, 'keyString': '', 'pressedCodes': [self.SHIFT]})
             for action in (0, 1):

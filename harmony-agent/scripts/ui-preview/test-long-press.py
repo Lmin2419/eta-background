@@ -19,6 +19,18 @@ class LongPressTest(unittest.IsolatedAsyncioTestCase):
         self.node = {'rect': [80, 212, 100, 50]}
         self.point = {'x': 78, 'y': 237}
 
+    async def test_mixed_case_uses_shift_only_for_uppercase_letters_and_symbols(self):
+        events = []
+        self.preview.command = lambda name, args: events.append((name, args))
+        await self.preview.type('AbZ:0')
+        typed = [event for name, event in events if event['keyCode'] != Preview.SHIFT]
+        self.assertEqual([event['keyString'] for event in typed], list('AAbbZZ::00'))
+        self.assertEqual([event['keyAction'] for event in typed], [0, 1] * 5)
+        self.assertEqual([event['pressedCodes'] for event in typed[::2]],
+                         [[Preview.SHIFT, 2017], [2018], [Preview.SHIFT, 2042], [Preview.SHIFT, 2062], [2000]])
+        shifts = [event['keyAction'] for _, event in events if event['keyCode'] == Preview.SHIFT]
+        self.assertEqual(shifts, [0, 1] * 3)
+
     async def test_back_waits_for_its_own_dispatch_result(self):
         sent = asyncio.Queue()
         self.preview.command = lambda name, args: sent.put_nowait((name, args))
