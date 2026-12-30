@@ -62,7 +62,7 @@ export struct DesktopNotificationPreferences {
             .fontColor($r('app.color.pang_text_secondary')).width('100%')
         }
       }.layoutWeight(1)
-      Toggle({type:ToggleType.Switch,isOn:this.checked(option)}).width(49).height(28)
+      Toggle({type:ToggleType.Switch,isOn:this.checked(option)}).width(49).height(28).margin(0)
         .selectedColor($r('app.color.eta_settings_primary')).switchPointColor($r('app.color.miuix_on_primary'))
         .backgroundColor($r('app.color.miuix_secondary_variant')).hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
     }.width('100%').padding({left:S.Lg,right:S.Lg,top:9,bottom:9}).constraintSize({minHeight:S.MinTouchTarget})

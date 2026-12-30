@@ -125,7 +125,7 @@ export struct DesktopPages {
       const scroll=this.name==='DesktopChat'&&(!this.desk.loaded||this.desk.live!==next.live||
         this.desk.items[this.desk.items.length-1]?.seq!==next.items[next.items.length-1]?.seq);
       const changedConnection=this.desk.online!==next.online||this.desk.address!==next.address;
-      if(this.desk.address!==next.address)this.showSessionMenu=false;
+      if(this.desk.address!==next.address){this.showSessionMenu=false;this.diagnostics=false;}
       if(changedConnection){this.showPresets=false;this.attachmentGeneration++;}
       if(!next.online||!next.features.includes('file-references'))this.showReferences=false;
       if(!next.online){this.showAttachments=false;this.showRewind=false;}
@@ -406,29 +406,39 @@ export struct DesktopPages {
     if(this.desk.settingsReadFailures){this.status()}
     else{this.settings()}
   }
+  @Builder private pairing(){
+    DesktopPairingCard({loading:this.desk.loading,authority:this.desk.address,
+      loadFingerprint:async(authority:string):Promise<string>=>await this.client()?.pairingPin(authority)||'',
+      useSaved:async(authority:string,pin:string):Promise<boolean>=>await this.client()?.reconnectSaved(authority,pin)||false,
+      submit:(code:string)=>this.pair(code)})
+  }
   @Builder private settings(){
-    Column({space:S.Md}){
-      DesktopPairingCard({loading:this.desk.loading,authority:this.desk.address,
-        loadFingerprint:async(authority:string):Promise<string>=>await this.client()?.pairingPin(authority)||'',
-        useSaved:async(authority:string,pin:string):Promise<boolean>=>await this.client()?.reconnectSaved(authority,pin)||false,
-        submit:(code:string)=>this.pair(code)})
+    Column({space:S.Sm}){
+      if(!this.desk.address){this.pairing()}
       if(this.desk.address||this.desk.loading||this.desk.error||this.unavailable){this.status()}
       if(this.desk.address){
-        Text(this.desk.address).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-        Button($r('app.string.desktop_forget')).id('desktop-forget').width('100%').constraintSize({minHeight:S.MinTouchTarget}).enabled(!this.desk.loading).backgroundColor($r('app.color.pang_surface'))
-          .fontColor($r('app.color.miuix_error')).onClick(()=>this.forget())
         DesktopNotificationPreferences({client:this.client(),
           openIndicators:this.controller?.ports.appearance?():void=>{this.controller?.openAppearance();}:undefined})
-        if(this.desk.server){
-          Button({type:ButtonType.Normal}){
+        // A saved computer can be offline, with no server details yet.
+        // Its manual setup and removal must remain accessible in that state.
+        Button({type:ButtonType.Normal}){
+          Row({space:S.Md}){
             Column({space:S.Xxs}){
               Text($r('app.string.desktop_advanced')).fontSize(T.RowTitle).width('100%').fontColor($r('app.color.pang_text_primary'))
               Text($r('app.string.desktop_advanced_summary')).fontSize(T.Footnote).width('100%').fontColor($r('app.color.pang_text_secondary'))
-            }.width('100%')
-          }.id('desktop-link-advanced').width('100%').padding(S.Lg).constraintSize({minHeight:S.MinTouchTarget})
-            .backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).accessibilitySelected(this.diagnostics)
-            .onClick(()=>{this.diagnostics=!this.diagnostics;})
-          if(this.diagnostics){DesktopDiagnostics({desk:this.desk})}
+            }.layoutWeight(1)
+            Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20)
+              .fillColor($r('app.color.pang_text_tertiary')).rotate({angle:this.diagnostics?-90:90}).accessibilityLevel('no')
+          }.width('100%')
+        }.id('desktop-link-advanced').width('100%').padding(S.Lg).constraintSize({minHeight:S.MinTouchTarget})
+          .backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).accessibilitySelected(this.diagnostics)
+          .onClick(()=>{this.diagnostics=!this.diagnostics;})
+        if(this.diagnostics){
+          if(this.desk.server){DesktopDiagnostics({desk:this.desk})}
+          this.pairing()
+          Text(this.desk.address).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+          Button($r('app.string.desktop_forget')).id('desktop-forget').width('100%').constraintSize({minHeight:S.MinTouchTarget}).enabled(!this.desk.loading).backgroundColor($r('app.color.pang_surface'))
+            .fontColor($r('app.color.miuix_error')).onClick(()=>this.forget())
         }
       }
     }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Lg,right:S.Lg,bottom:S.Lg})
