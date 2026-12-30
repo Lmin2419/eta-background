@@ -40,7 +40,7 @@ jobs:
         id: plan
         run: |
           python3 -B scripts/pang-ci/native/test_native.py
-          matrix="$(python3 -B scripts/pang-ci/native/plan.py "$GITHUB_REF" 6)"
+          matrix="$(python3 -B scripts/pang-ci/native/plan.py "$GITHUB_REF" 14)"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
       - name: 缓存模拟器用的 x86_64 库
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
