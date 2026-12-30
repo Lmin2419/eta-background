@@ -14,7 +14,7 @@ const src='file:///sandbox/generated-images/page.png',second='file:///sandbox/ge
 const dst='file://photos/first',other='file://photos/second';
 function gallery(){
   const calls:string[]=[];
-  const state={targets:[dst],deny:false,short:false,size:100,emptyAfterStart:false,failCopy:false};
+  const state={targets:[dst],deny:false,short:false,size:100,openedSize:undefined as number|undefined,emptyAfterStart:false,failCopy:false};
   const modules:Record<string,object>={
     '@kit.CoreFileKit':{fileIo:{
       OpenMode:{READ_ONLY:1,NOFOLLOW:2,WRITE_ONLY:4,TRUNC:8},
@@ -23,7 +23,7 @@ function gallery(){
       async close(){calls.push('close');},async access(){return false;},
       async copyFile(){calls.push('copy');if(state.failCopy)throw Error('copy failed');},
       async fsync(){calls.push('sync');},
-      async stat(path:string){return {size:state.emptyAfterStart?0:path===dst&&state.short?1:state.size};}
+      async stat(path:string){return {size:state.emptyAfterStart?0:path===dst&&state.short?1:state.openedSize??state.size};}
     },fileUri:{FileUri:class {constructor(readonly uri:string){} get path(){return this.uri.slice(7);}},
       getUriFromPath:(path:string)=>'file://'+path}},
     '@kit.ArkTS':{util:{generateRandomUUID:()=> 'ticket',Base64Helper:class {decodeSync(){return new Uint8Array();}}}},
@@ -79,4 +79,27 @@ test('A short copy counts only complete images. A disappearing source cannot cou
   await assert.rejects(single(),/copy failed/);assert.equal(await save(),0);
   state.failCopy=false;assert.equal(await single(),true);assert.equal(await save(),1);
   assert.equal(calls.filter(x=>x==='open').length,calls.filter(x=>x==='close').length);
+});
+
+test('A failure code returned instead of a photo URI never opens any destination, including a valid sibling',async()=>{
+  for(const invalid of ['   ','-3006','-2004','-203','file://','  '+dst,src]){
+    const {state,calls,save,single}=gallery();
+    state.targets=[invalid];
+    await assert.rejects(single(),/Unexpected/);
+    await assert.rejects(save(),/Unexpected/);
+    state.targets=[dst,invalid];
+    await assert.rejects(save([src,second]),/Unexpected/);
+    assert.ok(!calls.includes('open'));
+    assert.equal(calls.filter(call=>call==='release gallery').length,3);
+  }
+});
+
+test('A source emptied or replaced while the user considers permission leaves the destination untouched',async()=>{
+  for(const newSize of [0,23,131]){
+    const {state,calls,save,single}=gallery();
+    state.openedSize=newSize;
+    await assert.rejects(single(),/incomplete/);
+    assert.equal(await save(),0);
+    assert.deepEqual(calls.filter(call=>call==='open'||call==='close'||call==='copy'),['open','close','open','close']);
+  }
 });

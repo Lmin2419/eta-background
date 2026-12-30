@@ -245,11 +245,13 @@ export struct ImageGenPages{
       const result=await studio.export(entry.id)?$r('app.string.port_image_saved'):$r('app.string.port_cancelled');
       if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:result});
     }
-    catch(_){if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:$r('app.string.port_image_export_failed')});}
+    catch(_){this.controller?.log('storage','image.gallery.export');
+      if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:$r('app.string.port_image_export_failed')});}
   }
   private async shareEntry(item:ImageEntry):Promise<void>{
     try{await shareGenerated(this.getUIContext().getHostContext() as common.UIAbilityContext,item.uri);}
-    catch(_){if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:$r('app.string.imagegen_card_share_failed')});}
+    catch(_){this.controller?.log('storage','image.gallery.share');
+      if(!this.disposed)this.getUIContext().getPromptAction().showToast({message:$r('app.string.imagegen_card_share_failed')});}
   }
   private stageDeletion(item:ImageEntry):void{
     const ui=this.getUIContext();
@@ -537,7 +539,8 @@ export struct ImageGenPages{
   }
   @Builder private galleryViewer(){
     if(this.visible[this.page]){
-      ChatImageViewer({source:this.visible[this.page].uri,label:this.visible[this.page].prompt,count:this.visible.length,index:this.page,
+      ChatImageViewer({onSaveFailed:()=>this.controller?.log('storage','image.gallery.save'),
+      source:this.visible[this.page].uri,label:this.visible[this.page].prompt,count:this.visible.length,index:this.page,
         onPage:(index:number)=>{this.page=index;},onDismiss:()=>{this.viewing=false;},
         onShare:()=>{void this.shareEntry(this.visible[this.page]);},onExport:()=>{void this.exportEntry(this.visible[this.page]);}})
     }

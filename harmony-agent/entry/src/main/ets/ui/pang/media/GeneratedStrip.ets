@@ -114,14 +114,15 @@ struct GeneratedBatch {
     try{
       const count=await saveGenerated(this.getUIContext().getHostContext() as common.UIAbilityContext,entries.map((v:ImageEntry)=>v.uri));
       if(count<0)return;
+      if(count<entries.length)this.controller?.log('storage','image.batch.save',String(count)+'/'+String(entries.length));
       if(count>0)EtaHaptics.perform(EtaHaptic.Confirm);
       this.toast(count>1?$r('app.string.imagegen_card_saved_multiple',count):count===1?$r('app.string.imagegen_card_saved_single'):$r('app.string.imagegen_card_save_failed'));
-    }catch(_){this.toast($r('app.string.imagegen_card_save_failed'));}
+    }catch(_){this.controller?.log('storage','image.batch.save');this.toast($r('app.string.imagegen_card_save_failed'));}
     finally{if(this.mounted)this.saving=false;}
   }
   private async share(index:number):Promise<void>{
     try{await shareGenerated(this.getUIContext().getHostContext() as common.UIAbilityContext,this.entries[index].uri);}
-    catch(_){this.toast($r('app.string.imagegen_card_share_failed'));}
+    catch(_){this.controller?.log('storage','image.batch.share');this.toast($r('app.string.imagegen_card_share_failed'));}
   }
   private async edit(index:number):Promise<void>{
     if(await this.controller?.editGeneratedImage(this.entries[index].id))this.toast($r('app.string.imagegen_card_edit_loaded_hint'));
@@ -143,7 +144,8 @@ struct GeneratedBatch {
     this.confirmation.open();
   }
   @Builder private viewer(){
-    ChatImageViewer({source:this.entries[this.page].uri,label:this.entries[this.page].prompt,
+    ChatImageViewer({onSaveFailed:()=>this.controller?.log('storage','image.gallery.save'),
+      source:this.entries[this.page].uri,label:this.entries[this.page].prompt,
       index:this.page,count:this.entries.length,onPage:(index:number)=>{this.page=index;},
       onDismiss:()=>{this.showing=false;},onEdit:()=>{void this.edit(this.page);}})
   }
