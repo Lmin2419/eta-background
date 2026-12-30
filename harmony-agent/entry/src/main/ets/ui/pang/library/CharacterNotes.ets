@@ -4,7 +4,10 @@
 import { PangLocalRoleRepository } from '../../../core/role/localRoleLibrary';
 import { PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaTextButton } from '../../eta/components/EtaControls';
-import { EtaPreferenceGroup } from '../../eta/components/EtaPreferenceStyle';
+import { EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { CharacterFormField } from './CharacterWorldbookEditor';
+import { firstLine } from '../../../core/pang/library/worldbook';
+import { utf8Size } from '../../../core/eta/searchSuggestionsBudget';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 
 @Component
@@ -12,6 +15,10 @@ export struct CharacterNotes {
   repository:PangLocalRoleRepository|null=null;
   characterId:string='';
   onBack:()=>void=()=>{};
+  registerBack:(handler:()=>boolean)=>()=>void=(_handler:()=>boolean)=>()=>{};
+  private releaseBack:()=>void=()=>{};
+  @State private editing:boolean=false;
+  @State private largeText:boolean=false;
   @State private name:string='';
   @State private content:string='';
   @State private notice:Resource|null=null;
@@ -19,12 +26,25 @@ export struct CharacterNotes {
   @State private ready:boolean=false;
   private opened:string='';
   private generation:number=0;
-  aboutToAppear():void{void this.load();}
-  aboutToDisappear():void{this.generation++;this.name='';this.content='';this.opened='';}
+  aboutToAppear():void{
+    this.releaseBack=this.registerBack(()=>this.closeEditor());
+    const ui=this.getUIContext();
+    this.largeText=ui.px2vp(ui.fp2px(16))/16>1.3;
+    void this.load();
+  }
+  private closeEditor():boolean{
+    if(!this.editing)return false;
+    this.editing=false;return true;
+  }
+  aboutToDisappear():void{this.releaseBack();this.generation++;this.ready=false;this.name='';this.content='';this.opened='';}
   private async load():Promise<void>{
-    if(!this.repository||this.busy)return;
+    if(this.busy)return;
+    if(!this.repository){
+      this.notice=this.characterId?$r('app.string.character_error_load_memory'):$r('app.string.character_error_load_persona');
+      return;
+    }
     const token=++this.generation;
-    this.busy=true;this.notice=null;this.ready=false;
+    this.busy=true;this.notice=null;
     try{
       const notes=await this.repository.notes();
       if(token!==this.generation)return;
@@ -41,12 +61,14 @@ export struct CharacterNotes {
     this.busy=true;this.notice=null;
     try{
       if(this.characterId){
-        const saved=await this.repository.saveMemory(this.characterId,this.content,this.opened);
+        const saved=await this.repository.saveMemory(this.characterId,this.content,this.opened,()=>token===this.generation);
         if(token!==this.generation)return;
         if(!saved){this.notice=$r('app.string.character_notice_memory_conflict');return;}
         this.opened=this.content;this.notice=$r('app.string.character_notice_memory_saved');
       }else{
         const name=this.name.trim()||this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.character_default_user_name').id);
+        if(name.length>256){this.notice=$r('app.string.character_repo_persona_name_length');return;}
+        if(utf8Size(this.content)>1048576){this.notice=$r('app.string.character_repo_persona_too_large');return;}
         await this.repository.savePersona({name,description:this.content});
         if(token===this.generation)this.onBack();
       }
@@ -54,47 +76,77 @@ export struct CharacterNotes {
       if(token===this.generation)this.notice=this.characterId?$r('app.string.character_error_save_memory'):$r('app.string.character_error_save_persona');
     }finally{if(token===this.generation)this.busy=false;}
   }
-  @Builder private form(){
-    Column({space:S.Sm}){
-      if(this.characterId===''){
-        Text(this.labelName()).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-        TextInput({text:this.name}).id('character-persona-name').maxLength(256).enabled(this.ready&&!this.busy)
-          .accessibilityText(this.labelName()).onChange((value:string)=>{this.name=value;})
-      }
-      Text(this.labelContent()).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-      TextArea({text:this.content}).fontSize(T.Body).minLines(this.characterId?10:6)
-        .enabled(this.ready&&!this.busy).accessibilityText(this.labelContent())
-        .id('character-notes-content').onChange((value:string)=>{this.content=value;})
-    }.width('100%').padding(S.Lg).alignItems(HorizontalAlign.Start)
-  }
-  private labelName():Resource{return $r('app.string.character_persona_name_label');}
   private labelContent():Resource{
     return this.characterId?$r('app.string.character_memory_content_label'):$r('app.string.character_persona_identity_label');
   }
-  @Builder private fields(){
-    Column({space:S.Lg}){
-      Text(this.characterId?$r('app.string.character_memory_description_hint'):$r('app.string.character_persona_description_hint'))
-        .fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).padding({left:S.Lg,right:S.Lg})
-      EtaPreferenceGroup({content:()=>{this.form();}})
-      Row({space:S.Sm}){
-        if(this.characterId!==''){
-          Column(){
-            EtaTextButton({controlId:'character-notes-reload',text:$r('app.string.character_memory_reload'),
-              fill:true,isEnabled:!this.busy,onAction:()=>{void this.load();}})
-          }.layoutWeight(1)
-        }
-        Column(){
-          EtaTextButton({controlId:'character-notes-save',text:this.characterId?$r('app.string.character_memory_save'):$r('app.string.character_persona_save'),
-            fill:true,primary:true,isEnabled:this.ready&&!this.busy,onAction:()=>{void this.save();}})
-        }.layoutWeight(1)
-      }.width('100%').padding({left:S.Lg,right:S.Lg})
-      if(this.notice){
-        Text(this.notice).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).padding({left:S.Lg,right:S.Lg})
+  private title():Resource{
+    if(this.editing)return this.labelContent();
+    return this.characterId?$r('app.string.character_memory_title'):$r('app.string.character_persona_title');
+  }
+  @Builder private form(){
+    Column(){
+      if(!this.characterId){
+        CharacterFormField({label:$r('app.string.character_persona_name_label'),controlId:'character-persona-name',
+          value:this.name,active:this.ready&&!this.busy,largeText:this.largeText,
+          onEdit:(value:string)=>{this.name=value;this.notice=null;}})
+        EtaPreferenceDivider({hasLeading:false})
       }
-    }.width('100%').padding({top:S.Sm,bottom:S.Lg}).alignItems(HorizontalAlign.Start)
+      Row({space:S.Md}){
+        Column({space:S.Xxs}){
+          Text(this.labelContent()).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp')
+            .id(firstLine(this.content)?'character-notes-label':'character-notes-content')
+            .fontColor($r('app.color.pang_text_primary')).width('100%')
+          if(firstLine(this.content)){
+            Text(firstLine(this.content)).id('character-notes-content').fontSize(T.Footnote)
+              .lineHeight(T.FootnoteLineHeight+'fp').fontColor($r('app.color.pang_text_secondary')).width('100%')
+          }
+        }.layoutWeight(1)
+        Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).offset({x:7})
+          .fillColor($r('app.color.pang_text_tertiary')).matchTextDirection(true).accessibilityLevel('no')
+      }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).padding({left:S.Lg,right:S.Lg,top:10,bottom:10})
+        .id('character-notes-open').enabled(this.ready&&!this.busy).accessibilityRole(AccessibilityRoleType.BUTTON)
+        .accessibilityGroup(true).onClick(()=>{this.editing=true;})
+    }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(20)
+  }
+  @Builder private editor(){
+    TextArea({text:this.content,placeholder:this.labelContent()}).fontSize(T.Body).minLines(this.characterId?10:6)
+      .width('100%').enabled(this.ready&&!this.busy).accessibilityText(this.labelContent())
+      .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface'))
+      .id('character-notes-editor').onChange((value:string)=>{this.content=value;this.notice=null;})
+  }
+  @Builder private actions(){
+    Row({space:S.Sm}){
+      if(this.characterId!==''||!this.ready){
+        Column(){
+          EtaTextButton({controlId:'character-notes-reload',
+            text:this.characterId?$r('app.string.character_memory_reload'):$r('app.string.action_retry'),
+            fill:true,isEnabled:!this.busy,onAction:()=>{void this.load();}})
+        }.layoutWeight(1)
+      }
+      Column(){
+        EtaTextButton({controlId:'character-notes-save',text:this.characterId?$r('app.string.character_memory_save'):$r('app.string.character_persona_save'),
+          fill:true,primary:true,isEnabled:this.ready&&!this.busy,onAction:()=>{void this.save();}})
+      }.layoutWeight(1)
+    }.width('100%').padding({top:S.Lg,bottom:S.Lg})
+  }
+  @Builder private fields(){
+    if(this.editing){
+      Column(){this.editor()}.width('100%').padding(S.Lg)
+    }else{
+      Column(){
+        Text(this.characterId?$r('app.string.character_memory_description_hint'):$r('app.string.character_persona_description_hint'))
+          .fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp').fontColor($r('app.color.pang_text_secondary'))
+          .width('100%').padding({left:S.Xs,right:S.Xs,top:15,bottom:13})
+        if(this.ready){this.form()}
+        if(this.ready||!this.busy){this.actions()}
+        if(this.notice){
+          Text(this.notice).id('character-notes-notice').fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
+        }
+      }.width('100%').padding({left:S.Lg,right:S.Lg,bottom:S.Lg}).alignItems(HorizontalAlign.Start)
+    }
   }
   build(){
-    MiuixScaffoldPage({title:this.characterId?$r('app.string.character_memory_title'):$r('app.string.character_persona_title'),
-      onBack:()=>{if(!this.busy)this.onBack();},compactTitle:true,alignContentTop:true,content:()=>{this.fields();}})
+    MiuixScaffoldPage({title:this.title(),pageColor:$r('app.color.pang_grouped_canvas'),
+      onBack:()=>{if(!this.busy&&!this.closeEditor())this.onBack();},compactTitle:true,alignContentTop:true,content:()=>{this.fields();}})
   }
 }

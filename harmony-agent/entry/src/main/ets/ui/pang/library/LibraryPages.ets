@@ -12,7 +12,8 @@ export struct LibraryPages {
   build(){
     Column(){
       if(this.name==='CharacterMemory'||this.name==='CharacterPersona'){
-        CharacterNotes({repository:this.controller?.ports.localRoles??null,characterId:this.argument,onBack:()=>{this.controller?.back();}})
+        CharacterNotes({repository:this.controller?.ports.localRoles??null,characterId:this.argument,onBack:()=>{this.controller?.back();},
+          registerBack:(handler:()=>boolean)=>this.controller?.navigation.linePages.attachBack(handler)??(()=>{})})
       }else if(this.name==='Characters'||this.name==='CharacterDetail'||this.name==='CharacterEditor'){
         PangCharacterScreen({controller:this.controller,route:this.name,roleId:this.argument,
           activeRoute:this.state.linePages.length>0&&this.state.linePages[this.state.linePages.length-1].name===this.name,repository:this.controller?.ports.localRoles??null,language:this.state.language,onBack:()=>{this.controller?.back();},registerBack:(handler:()=>boolean)=>this.controller?.navigation.linePages.attachBack(handler)??(()=>{})})

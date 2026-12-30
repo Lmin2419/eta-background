@@ -121,6 +121,14 @@
       "value": "我的人设"
     },
     {
+      "name": "character_repo_persona_name_length",
+      "value": "用户名称需为 1 至 256 个字符"
+    },
+    {
+      "name": "character_repo_persona_too_large",
+      "value": "用户设定超过 1 MiB 限制"
+    },
+    {
       "name": "eta_characters",
       "value": "角色"
     },
