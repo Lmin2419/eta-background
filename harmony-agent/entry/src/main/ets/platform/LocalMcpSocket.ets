@@ -9,7 +9,8 @@ const MAX_CONNECTIONS=16;
 const IDLE_TIMEOUT_MS=60000;
 
 export class LocalMcpSocket implements LocalSocket {
-  constructor(private report:(stage:string)=>void=()=>{}){}
+  private report:(stage:string)=>void;
+  constructor(report:(stage:string)=>void=()=>{}){this.report=report;}
 
   private async release(client:socket.TCPSocketConnection):Promise<void>{
     try{await client.close();}catch(_){this.report('mcp.local.client.close');}

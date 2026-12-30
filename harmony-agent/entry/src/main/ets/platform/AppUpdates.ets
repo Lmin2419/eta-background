@@ -5,7 +5,8 @@ import { http } from '@kit.NetworkKit';
 import { AppUpdateSource, PANG_RELEASES_URL } from '../core/pang/shell/appUpdate';
 
 export class HarmonyAppUpdates implements AppUpdateSource {
-  constructor(private report:(stage:string)=>void=()=>{}){}
+  private report:(stage:string)=>void;
+  constructor(report:(stage:string)=>void=()=>{}){this.report=report;}
   installedCode():number{
     try{
       const info=bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
