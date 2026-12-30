@@ -198,3 +198,41 @@ test('a directory whose earlier permission cannot be checked may still be select
  await assert.rejects(directory.retain(uri),/permission/);
  assert.ok(observed.includes('project.directory.retain'));
 });
+
+test('folder selection cannot turn a missing or malformed system reply into a saved grant',async()=>{
+  for(const empty of [undefined,null,false,{}]){
+    const {directory,calls,fileShare,observed}=adapter();
+    const persist=fileShare.persistPermission;
+    fileShare.persistPermission=()=>{calls.push('persist');return empty as unknown as Promise<void>;};
+    assert.equal(await directory.choose(),uri);
+    await assert.rejects(directory.retain(uri),/permission/);
+    assert.deepEqual(calls,['choose','check','persist']);
+    fileShare.persistPermission=persist;
+    await assert.rejects(directory.retain(uri),/permission/);
+    assert.equal(await directory.choose(),uri);
+    assert.equal(await directory.retain(uri),true);
+    assert.ok(!observed.join(' ').includes(uri));
+  }
+});
+
+test('activation must complete before even opening a guide, undoing only a newly obtained grant',async()=>{
+  for(const fresh of [true,false]){
+    const {directory,state,calls,fileShare,observed}=adapter();
+    const activate=fileShare.activatePermission;
+    fileShare.activatePermission=()=>{calls.push('activate');return undefined as unknown as Promise<void>;};
+    state.granted=[!fresh];
+    if(fresh)await directory.choose();
+    await assert.rejects(directory.retain(uri),/permission/);
+    assert.deepEqual(calls,fresh?['choose','check','persist','activate','deactivate','revoke']:['check','activate']);
+    assert.deepEqual(state.granted,[!fresh]);
+    if(!fresh){
+      state.guide='Only after activation';
+      await assert.rejects(directory.load(uri),/unavailable/);
+      assert.deepEqual(calls,['check','activate','check','activate']);
+      fileShare.activatePermission=activate;
+      assert.ok(await directory.load(uri));
+      assert.deepEqual(calls.slice(-4),['check','activate','open','close']);
+    }
+    assert.ok(!observed.join(' ').includes(uri));
+  }
+});
