@@ -15,6 +15,7 @@ import { SampleImages } from './SampleImages';
 import { trialTableCsv, trialTableXlsx } from './TableSamples';
 
 export class NativeBridge {
+  static trialSpeech: boolean = false;
   static trialImages?: SampleImages;
   static seed: boolean = true;
   static syntheticProfiles: boolean = false;
@@ -34,6 +35,7 @@ export class NativeBridge {
     NativeBridge.dark = want.parameters?.pangColor === 'dark';
     NativeBridge.old = want.parameters?.pangOld === 'yes';
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
+    NativeBridge.trialSpeech = want.parameters?.pangSeed === 'trialSpeech' && !NativeBridge.old && NativeBridge.page === 'pages/Index';
     NativeBridge.trialImages = want.parameters?.pangSeed === 'trialImages' && !NativeBridge.old &&
       NativeBridge.page === 'pages/Index' ? new SampleImages() : undefined;
     NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';

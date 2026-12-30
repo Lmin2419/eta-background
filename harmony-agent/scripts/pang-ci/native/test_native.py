@@ -17,6 +17,16 @@ class Native(unittest.TestCase):
         with self.assertRaises(drive.Stop):
             drive.device_page({'page': 'pages/FoundationPreview', 'devicePage': wrapper})
 
+    def test_trial_speech_only_in_a_fresh_home_journey(self):
+        scene = {'page': 'pages/Index', 'trialSpeech': True}
+        self.assertEqual(drive.seed_options(scene), ' --ps pangSeed trialSpeech')
+        self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+        for override in ({'seed':False}, {'old':True}, {'page':'pages/FoundationPreview'},
+                         {'devicePage':'pages/PangBoundSpeechPreview'}, {'trialImages':True},
+                         {'settingsModels':True}, {'reasoningModel':True}, {'syntheticProfileKeys':True},
+                         {'sampleDocument':True}, {'rejectFirstDelete':True}, {'catalogUpgrade':True}, {'rejectPresetRead':True}):
+            with self.assertRaises(drive.Stop): drive.seed_options({**scene, **override})
+
     def test_trial_images_are_exclusive_and_not_recreated_on_restart(self):
         scene={'trialImages':True,'page':'pages/Index'}
         self.assertEqual(drive.seed_options(scene), ' --ps pangSeed trialImages')
@@ -142,6 +152,11 @@ class Native(unittest.TestCase):
             studio = (app / 'entry/src/main/ets/platform/pang/media/ImageStudioPort.ets').read_text()
             self.assertIn('trial.reply(wire.url, wire.headers, wire.body)', studio)
             self.assertIn('NativeBridge.trialImages?.cancel();this.active?.destroy();', studio)
+            platform = app / 'entry/src/main/ets/platform'
+            self.assertTrue((platform / 'SampleSpeech.ets').is_file())
+            voice = (platform / 'VoiceDevice.ets').read_text()
+            self.assertIn('NativeBridge.trialSpeech?new SampleSpeech():new SpeechService()', voice)
+            self.assertIn('NativeBridge.trialSpeech||SpeechService.supported', voice)
             self.assertIn('await req.request(wire.url,options)', studio)
             self.assertIn('NativeBridge.start', (app / 'entry/src/main/ets/entryability/EntryAbility.ets').read_text())
     def test_old_table_uses_only_local_input_files_in_the_disposable_app(self):
@@ -162,6 +177,8 @@ class Native(unittest.TestCase):
         for path in (plan.PROJECT / 'entry/src').rglob('*'):
             if path.suffix in ('.ets', '.ts', '.json', '.json5'):
                 text = path.read_text()
+                self.assertNotIn('SampleSpeech', text, path)
+                self.assertNotIn('trialSpeech', text, path)
                 self.assertNotIn('SampleImages', text, path)
                 self.assertNotIn('galleryexample', text, path)
 
