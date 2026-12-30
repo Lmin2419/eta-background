@@ -95,3 +95,20 @@ test('real gallery dialog actions keep the supplying page and all project slots 
   dialog.content(); assert.deepEqual(calls, ['closed']);
   assert.deepEqual(project.errors, []);
 });
+
+test('a component created directly by a slot arrow is a class call, not an ArkUI builder', () => {
+  const result = analyzeSources(sdk, [
+    { file: '/fixture/Slot.ets', text: slot },
+    { file: '/fixture/Host.ets', text: "import { Slot as Bar } from './Slot'; @Component struct Host { build() { Bar({content: () => { Bar({content: () => {this.row();}}) }}) } }" }
+  ]);
+  assert.deepEqual(result.errors.map(e => e.code), ['HA_BUILDER_COMPONENT_CALL']);
+  const wrapped = check('@Component struct Host { @Builder row() {} @Builder bar() { Slot({content: () => {this.row();}}) } build() { Slot({content: () => {this.bar();}}) } }');
+  assert.deepEqual(wrapped.errors, []);
+});
+test('first measure calls the owning scaffold builder, not a TopBarBackdrop constructor', () => {
+  const calls = [];
+  const owner = { backdrop() { calls.push('header'); } };
+  const header = { body: slotFunction('/components/MiuixScaffoldPage.ets', 'ScaffoldHeaderMeasure', 'body', owner) };
+  header.body();
+  assert.deepEqual(calls, ['header']);
+});

@@ -53,12 +53,15 @@ function analyzeSources(sdk, sources) {
       for (const item of bindings.elements) aliases.set(item.name.text,
         moduleFile + '#' + (item.propertyName?.text || item.name.text));
     }
+    function declaredComponent(name) {
+      return declarations.get(path.resolve(ast.fileName) + '#' + name) || declarations.get(aliases.get(name));
+    }
     function visit(node) {
       // Also inspect call expressions: a custom component inside a dialog initializer is not
       // necessarily an EtsComponentExpression. Ordinary object literals are not slot calls.
       if ((ts.isEtsComponentExpression(node) || ts.isCallExpression(node)) && ts.isIdentifier(node.expression)) {
         const name = node.expression.text;
-        const params = declarations.get(path.resolve(ast.fileName) + '#' + name) || declarations.get(aliases.get(name));
+        const params = declaredComponent(name);
         if (params) for (const arg of node.arguments || []) {
           if (!ts.isObjectLiteralExpression(arg)) continue;
           for (const property of arg.properties) {
@@ -70,6 +73,22 @@ function analyzeSources(sdk, sources) {
               line: position.line + 1, column: position.character + 1,
               start: value.getStart(ast), end: value.getEnd(), expression: value.getText(ast) };
             slots.push(entry);
+            // A slot arrow is compiled as a callback, not an @Builder body.
+            // The SDK accepts direct component calls here but generates an
+            // ordinary class invocation which throws on the first frame.
+            if (ts.isArrowFunction(value)) {
+              const inspectStatement = part => {
+                if (ts.isFunctionLike(part)) return;
+                if ((ts.isCallExpression(part) || ts.isEtsComponentExpression(part)) &&
+                    ts.isIdentifier(part.expression) && declaredComponent(part.expression.text)) {
+                  errors.push({ ...entry, code: 'HA_BUILDER_COMPONENT_CALL', message: name + '.' +
+                    property.name.text + ' calls ' + part.expression.text + ' directly. Use an @Builder method.' });
+                  return;
+                }
+                ts.forEachChild(part, inspectStatement);
+              };
+              inspectStatement(value.body);
+            }
             if (ts.isPropertyAccessExpression(value) && value.expression.kind === ts.SyntaxKind.ThisKeyword) {
               errors.push({ ...entry, code: 'HA_BUILDER_RECEIVER', message: name + '.' + property.name.text +
                 ' receives an unbound ' + value.getText(ast) + '; preserve the owner with () => { ' + value.getText(ast) + '(); }.' });
