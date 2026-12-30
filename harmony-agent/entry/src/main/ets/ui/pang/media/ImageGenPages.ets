@@ -14,7 +14,8 @@ import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreference
 import { ImageLink, ImageModel, STANDALONE, effectiveSize, imageModels, formatImageBytes, supportedSizes,
   qualityTier,deprecatedImage } from '../../../core/pang/media/imageOptions';
 import { settingText } from '../shell/SettingText';
-import { EtaDropdownItem, EtaOverlayDropdownPreference } from '../../eta/components/EtaDropdownPreference';
+import { ImageSettingChoice } from './ImageSettingChoice';
+import { EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { FoundationController } from '../../../core/foundation/controller';
 import { ImageDraft, ImageEntry, StudioState, STUDIO_FAILURES, IMAGE_PRESETS, RATIOS, emptyStudio, preset } from '../../../core/pang/media/imageGen';
@@ -365,17 +366,17 @@ export struct ImageGenPages{
   @Builder private enable(){
     EtaSwitchPreference({title:$r('app.string.imagegen_enable_title'),summary:$r('app.string.imagegen_enable_summary'),
       controlId:'image-enable',checked:this.draft.enabled,hasLeading:true,startAction:()=>{this.imageIcon();},
-      onCheckedChange:(value:boolean)=>{this.draft.enabled=value;this.changed();}}).padding({top:P.Xxs,bottom:P.Xxs})
+      onCheckedChange:(value:boolean)=>{this.draft.enabled=value;this.changed();}}).padding({top:P.Xs,bottom:P.Xxs})
   }
   @Builder private service(){
     Column(){
-      EtaOverlayDropdownPreference({controlId:'image-provider',title:$r('app.string.imagegen_provider_channel'),
-        items:this.channels(),singleLineValue:true,selectedIndex:this.providerIndex(),onSelectedIndexChange:(i:number)=>this.setBackend(i)})
+      ImageSettingChoice({controlId:'image-provider',title:$r('app.string.imagegen_provider_channel'),
+        items:this.channels(),selectedIndex:this.providerIndex(),onSelectedIndexChange:(i:number)=>this.setBackend(i)})
       EtaPreferenceDivider({hasLeading:false})
-      EtaOverlayDropdownPreference({controlId:'image-link',title:$r('app.string.imagegen_credential_source'),singleLineValue:true,
+      ImageSettingChoice({controlId:'image-link',title:$r('app.string.imagegen_credential_source'),
         items:this.credentialSources(),selectedIndex:this.credentialIndex(),onSelectedIndexChange:(i:number)=>this.selectCredential(i)})
       EtaPreferenceDivider({hasLeading:false})
-      EtaOverlayDropdownPreference({controlId:'image-presets',title:$r('app.string.imagegen_model_presets'),singleLineValue:true,
+      ImageSettingChoice({controlId:'image-presets',title:$r('app.string.imagegen_model_presets'),
         items:this.models(),selectedIndex:this.presetIndex(),onSelectedIndexChange:(i:number)=>{
           const preset=imageModels[this.draft.backend][i];this.setModel(preset?preset.id:'');
         }})
@@ -419,7 +420,7 @@ export struct ImageGenPages{
       }
       if(!this.link()&&this.draft.backend==='gemini'){
         EtaPreferenceDivider({hasLeading:false})
-        EtaOverlayDropdownPreference({controlId:'image-platform',title:$r('app.string.imagegen_gemini_platform'),
+        ImageSettingChoice({controlId:'image-platform',title:$r('app.string.imagegen_gemini_platform'),
           items:[new EtaDropdownItem('studio','Google AI Studio'),new EtaDropdownItem('vertex','Google Cloud Vertex AI')],
           selectedIndex:this.draft.geminiVertex?1:0,onSelectedIndexChange:(i:number)=>{
             if(!!this.draft.geminiVertex===(i===1))return;
@@ -430,7 +431,7 @@ export struct ImageGenPages{
       }
       if(!this.link()&&this.draft.backend==='qwen'){
         EtaPreferenceDivider({hasLeading:false})
-        EtaOverlayDropdownPreference({controlId:'image-region',title:$r('app.string.imagegen_qwen_region'),
+        ImageSettingChoice({controlId:'image-region',title:$r('app.string.imagegen_qwen_region'),
           items:[new EtaDropdownItem('beijing',$r('app.string.imagegen_qwen_region_beijing')),
             new EtaDropdownItem('singapore',$r('app.string.imagegen_qwen_region_singapore'))],
           selectedIndex:this.draft.singapore?1:0,onSelectedIndexChange:(i:number)=>{
@@ -444,12 +445,12 @@ export struct ImageGenPages{
   }
   @Builder private defaults(){
     Column(){
-      EtaOverlayDropdownPreference({controlId:'image-ratio',title:$r('app.string.imagegen_default_aspect_ratio'),
+      ImageSettingChoice({controlId:'image-ratio',title:$r('app.string.imagegen_default_aspect_ratio'),
         items:this.ratioOptions(),selectedIndex:RATIOS.indexOf(this.draft.ratio),
         onSelectedIndexChange:(i:number)=>{this.draft.ratio=RATIOS[i];this.changed();}})
       EtaPreferenceDivider({hasLeading:false})
       if(supportedSizes(this.draft).length>1){
-        EtaOverlayDropdownPreference({controlId:'image-resolution',title:qualityTier(this.draft)?
+        ImageSettingChoice({controlId:'image-resolution',title:qualityTier(this.draft)?
           $r('app.string.imagegen_default_quality_tier'):$r('app.string.imagegen_default_resolution'),
           items:this.sizes(),selectedIndex:supportedSizes(this.draft).indexOf(effectiveSize(this.draft)),
           onSelectedIndexChange:(i:number)=>{this.draft.resolution=supportedSizes(this.draft)[i];this.changed();}})
