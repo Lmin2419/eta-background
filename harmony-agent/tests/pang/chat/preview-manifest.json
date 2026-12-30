@@ -286,5 +286,9 @@
   {
     "file": "chat50-network.json",
     "page": "pages/PangNetworkPreview49"
+  },
+  {
+    "file": "chat51-group-order.json",
+    "page": "pages/FoundationPreview"
   }
 ]
