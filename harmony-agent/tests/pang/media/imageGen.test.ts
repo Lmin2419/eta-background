@@ -362,3 +362,19 @@ test('home → Qwen settings → chat image edit confirms before reading the pho
   assert.doesNotMatch(history.raw,/fixture|iVBORw/);
  }
 });
+
+test('a long generated asset URL reaches the downloader unchanged and only the saved image is retained',async()=>{
+ const f=fixture(),studio=f.open();await studio.load();await studio.save(openai);
+ const path='https://asset.example/gallery/'+('segment/'.repeat(520))+'page.png?format=png';
+ const fetched:string[]=[];
+ f.port.request=async()=>JSON.stringify({data:[{url:path}]});
+ f.port.download=async uri=>{fetched.push(uri);return png;};
+ await studio.generate({prompt:'scenic landscape'},'chat','turn');
+ assert.deepEqual(fetched,[path]);
+ assert.ok(!f.docs.raw.includes('segment/'));
+ const reopened=f.open();await reopened.load();
+ assert.equal(reopened.snapshot().gallery.length,1);
+ assert.equal(reopened.snapshot().gallery[0].prompt,'scenic landscape');
+ assert.equal(validImageDownload(path+'#fragment'),false);
+ assert.equal(validImageDownload(path+' bad'),false);
+});

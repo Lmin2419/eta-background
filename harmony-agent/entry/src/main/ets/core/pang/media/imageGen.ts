@@ -233,7 +233,9 @@ function credentialChunks(value:string):string[]{
 function alias(slot:Slot,i:number):string{return slot.parts?slot.ref+'-'+i:slot.ref;}
 export const IMAGE_CREDENTIAL_ERROR='IMAGE_CREDENTIAL_ERROR';
 export function validImageDownload(url:string):boolean{
-  if(url.length>4096||/[\s\\#\u0000-\u001f]/.test(url))return false;
+  // ImageGenClients bounds the response and downloaded bytes. A long
+  // provider path is valid and must reach the system downloader intact.
+  if(/[\s\\#\u0000-\u001f]/.test(url))return false;
   const origin=/^https:\/\/([^/?]+)(?:[/?]|$)/.exec(url)?.[1];
   return !!origin&&/^[a-z0-9.-]+\.[a-z]{2,}(?::443)?$/i.test(origin)&&!!safeChatBaseUrl('https://'+origin);
 }
