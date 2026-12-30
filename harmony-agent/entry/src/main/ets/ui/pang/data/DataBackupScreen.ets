@@ -3,12 +3,13 @@
 import { BackupIssue, BackupPlan, discardBackupPreview, prepareAndroidBackup, SkipKind } from '../../../core/pang/data/androidBackup';
 import { BODY_FAILURE, OVERRIDE_FAILURE } from '../../../core/pang/data/androidModelFields';
 import { accessibility } from '@kit.AccessibilityKit';
+import { LengthMetrics } from '@kit.ArkUI';
 import { backupNoticeDuration } from '../../../core/pang/data/backupNotice';
 import { backupFailure } from '../../../core/pang/data/backupFailure';
 import { isEncryptedBackup } from '../../../core/pang/data/backupEncryption';
 import { BackupInventory } from '../../../core/import/backupInventory';
 import { EtaComponentSizes as D } from '../../../core/eta/tokens';
-import { homeTextLength, scaledTextLength } from '../../../core/pang/shell/homeType50';
+import { homeSpacing, homeTextLength, scaledTextLength } from '../../../core/pang/shell/homeType50';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { PangSpacing as S, PangShapes as R } from '../../../core/eta/pangTokens';
@@ -267,6 +268,15 @@ export struct DataBackupScreen {
     // The one-line EtaTextField is 57dp normally and 75dp at 200%.
     return S.Jumbo+D.Dp1+D.Dp18*Math.max(0,this.typeScale()-1);
   }
+  // At 200% Text and the native password editor use opposite baseline
+  // adjustments. Keep the measured 57/75dp fields and their hit regions fixed.
+  private labelShift():number{
+    return D.Dp2*homeSpacing(this.typeScale());
+  }
+  private fieldPadding():Padding{
+    const shift=this.labelShift();
+    return {left:S.Lg,right:S.Lg,top:S.Md+shift,bottom:S.Md-shift};
+  }
   private feedbackHeight():number{
     const ui=this.getUIContext();
     return Math.max(S.Xxl,ui.px2vp(ui.fp2px(T.Caption)));
@@ -282,17 +292,21 @@ export struct DataBackupScreen {
       Text(this.section==='protect'?$r('app.string.backup_encrypted_export'):$r('app.string.data_backup_import_confirm_title'))
         .fontSize(this.scaledText(T.Headline)).lineHeight(T.HeadlineLineHeight+'fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
         .layoutWeight(1).textAlign(TextAlign.Center)
-      Button({type:ButtonType.Normal}){
+      // EtaSheetTextAction uses the tertiary ink once. A native disabled
+      // Button dims that ink a second time, even with a transparent fill.
+      Stack(){
         Text(this.section==='protect'?$r('app.string.action_export'):$r('app.string.action_import'))
           .fontSize(this.scaledText(T.Body)).lineHeight(T.HeadlineLineHeight+'fp').fontWeight(FontWeight.Medium)
-          .fontColor(!this.canSubmitPassword()?$r('app.color.pang_text_secondary'):this.section==='protect'?
+          .fontColor(!this.canSubmitPassword()?$r('app.color.pang_text_tertiary'):this.section==='protect'?
             $r('app.color.pang_text_primary'):$r('app.color.pang_danger'))
-      }.id('pang-backup-accept').backgroundColor(Color.Transparent).borderRadius(R.Sm).enabled(this.canSubmitPassword())
+      }.id('pang-backup-accept').backgroundColor(Color.Transparent).borderRadius(R.Sm)
+        .accessibilityGroup(true).accessibilityRole(AccessibilityRoleType.BUTTON)
+        .focusable(this.canSubmitPassword()).enabled(this.canSubmitPassword())
         .padding({left:S.Sm,right:S.Sm,top:D.Dp10,bottom:D.Dp10})
         .constraintSize({minHeight:D.Dp44,minWidth:D.Dp44,maxWidth:'28%'})
         .accessibilityText(this.section==='protect'?$r('app.string.action_export'):$r('app.string.action_import'))
         .onClick(()=>this.submitPassword())
-    }.width('100%').constraintSize({minHeight:D.Dp44})
+    }.width('100%').constraintSize({minHeight:D.Dp44}).offset({y:-this.labelShift()})
   }
   @Builder private passwordBody(){
     Column({space:S.Sm}){
@@ -301,13 +315,15 @@ export struct DataBackupScreen {
         .lineHeight(scaledTextLength(T.CalloutLineHeight,T.CalloutLineHeight,this.typeScale(),36))
       TextInput({text:this.password,placeholder:$r('app.string.backup_password')}).type(InputType.Password).showPasswordIcon(false).enableAutoFill(false)
         .id('pang-backup-password').accessibilityText($r('app.string.backup_password')).onChange((value:string)=>{this.password=value;})
-        .fontSize(this.scaledText(T.Body)).placeholderFont({size:this.scaledText(T.Body)}).padding({left:S.Lg,right:S.Lg,top:S.Md,bottom:S.Md})
+        .fontSize(this.scaledText(T.Body)).placeholderFont({size:this.scaledText(T.Body)})
+        .placeholderColor($r('app.color.pang_text_tertiary')).padding(this.fieldPadding())
         .backgroundColor($r('app.color.pang_control_fill')).borderRadius(R.Md).constraintSize({minHeight:this.fieldHeight()})
       if(this.section==='protect'){
         Column(){
           TextInput({text:this.repeat,placeholder:$r('app.string.backup_password_repeat')}).type(InputType.Password).showPasswordIcon(false).enableAutoFill(false)
             .id('pang-backup-repeat').accessibilityText($r('app.string.backup_password_repeat')).onChange((value:string)=>{this.repeat=value;})
-            .fontSize(this.scaledText(T.Body)).placeholderFont({size:this.scaledText(T.Body)}).padding({left:S.Lg,right:S.Lg,top:S.Md,bottom:S.Md})
+            .fontSize(this.scaledText(T.Body)).placeholderFont({size:this.scaledText(T.Body)})
+            .placeholderColor($r('app.color.pang_text_tertiary')).padding(this.fieldPadding())
             .backgroundColor($r('app.color.pang_control_fill')).borderRadius(R.Md).constraintSize({minHeight:this.fieldHeight()})
           // Keep both input baselines fixed when the second password changes.
           Text(this.repeat.length>0&&this.repeat!==this.password?$r('app.string.backup_password_mismatch'):' ')
@@ -472,7 +488,9 @@ export struct DataBackupScreen {
           if(h>0&&Number.isFinite(h)&&h!==this.viewport)this.viewport=h;
         })
         .bindSheet(this.passwordVisible(),this.passwordSheet,{
-          height:SheetSize.FIT_CONTENT,showClose:false,dragBar:false,
+          // The transparent native host also clips the top corners. Match
+          // EtaSheet's 28dp surface radius instead of the larger system default.
+          height:SheetSize.FIT_CONTENT,showClose:false,dragBar:false,radius:LengthMetrics.vp(R.Xl),
           width:this.viewportWidth?Math.min(S.ExpandedBreakpoint,this.viewportWidth)-S.Lg:undefined,
           backgroundColor:Color.Transparent,keyboardAvoidMode:SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL,
           onWillDismiss:(action:DismissSheetAction)=>{
