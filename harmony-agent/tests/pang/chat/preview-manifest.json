@@ -256,6 +256,10 @@
     "page": "pages/FoundationPreview"
   },
   {
+    "file": "chat51-model-review.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
     "file": "chat49-network.json",
     "page": "pages/PangNetworkPreview49"
   },

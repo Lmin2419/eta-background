@@ -164,3 +164,15 @@
 - 正式入口 FoundationHost → RuntimeDatabase → DatabaseConversationStorage / RuntimeConversations。修前已复现数据库说有记录、游标却不前进时被当成空库。现核对实际行数、每段字符数和总长度。只在确实没有记录时走首次创建。已有空文件、旧会话有行却缺目录、分段短读和读取被拒都会中止，不覆盖原数据。
 - 聊天正文实际经 AgentChatBody → MarkdownRenderStore → EtaMarkdownParser。首次空文本、工作线程不支持、拒绝或结果格式错误均测过，失败时正文仍可读，下一条可继续排版。EtaConversationDatabase、EtaLegacyRdbSource、EtaLegacyFileSource 和 SettingsStore 在正式代码无调用。偏好走 RuntimePreferencesRepository 加 DatabaseDocumentStorage，未把独立适配器算作正式入口。
 - 使用真实 .ets 适配器和 SQLite，注入原生句柄失败，验证首次建库标记、重开、跨段 emoji、读写拒绝、游标异常、短读及回滚。含已有平台备份回归共 26 条通过，其中 4 条新增用例又单独通过。真机 RDB 游标与后台任务仍需实装复核。
+
+## app/ModelIssueCard37.kt
+
+- 核对安卓的详情、复制详情、模型设置、重试和接着做。账单问题进入服务商设置，空回复重试原请求，已有半截回复时另发核对问题。正文和复制内容经过脱敏，复制被拒会提示失败。
+- 首页打开账单错误后返回、换会话、重开、复制，核对私密报错未显示。另从首页发出 743030，保留半截回复和未发草稿 keep51，再点接着做。重开核对原回复、新问题、新回复和草稿。安装包另测 503 无等待头时手动重试，两次请求后重启不重发。
+- ChatMessageItem 和 ModelIssueDetails 的现有预览包实跑 chat49-model-issue 47 步、chat51-model-review 37 步通过。首次并跑侧栏短按被识别成长按，原场景单跑通过。预览实测换会话，杀进程重启和服务端计数仍待实装。
+
+## app/RetryCountdown37.kt
+
+- 安卓 RetryWindows 只让当前请求拥有倒计时。逐秒向上取整、点现在重试、到期重试、终止和过期点击均核对。已提交的聊天事件保留重试记录，不把定时器写入历史。60 秒和 8 次来自安卓 RetryAfter37、AgentModelRetry。
+- 安装包增加三条首页场景。retry-now 由服务返回 503 及 55 秒等待头，点现在重试。retry-expiry 等 18 秒自动重试。retry-cold 在等待中重启。重开都只看见归档文字，没有活动倒计时，逐条核对实际请求数为 2、2、1。
+- 模型错误、倒计时、重试及剪贴板相关测试 18 条通过。真实本地 HTTP 服务和安装脚本测试 21 条通过，含两种等待头、无等待头和已完成流。安装包场景尚待设备执行。

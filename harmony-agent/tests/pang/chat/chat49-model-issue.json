@@ -257,6 +257,12 @@
     },
     {
       "screenshot": "billing-details-after-restart"
-    }
+    },
+    {"tap": {"id": "chat-issue-copy"}, "settle": 1.6},
+    {"waitFor": {"id": "chat-issue-details"}, "timeout": 20},
+    {"expectMissing": {"id": "chat-issue-safe-details"}},
+    {"expectMissing": {"contains": "SYNTHETIC PRIVATE BODY MUST NOT DISPLAY"}},
+    {"only": "device", "expectChatRequests": 1},
+    {"screenshot": "billing-copy-return"}
   ]
 }

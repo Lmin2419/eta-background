@@ -119,9 +119,11 @@ def usage(text): return {'prompt_tokens': 12, 'completion_tokens': 3, 'total_tok
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, form, *args): print(time.strftime('%H:%M:%S'), form % args, flush=True)
-    def answer(self, value, status=200):
+    def answer(self, value, status=200, retry_after=None):
         raw = json.dumps(value, ensure_ascii=False).encode()
-        self.send_response(status); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
+        self.send_response(status)
+        if retry_after is not None: self.send_header('Retry-After', str(retry_after))
+        self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
     def do_GET(self):
         if self.path == '/v1/models': return self.answer({'data': [{'id': m} for m in MODELS]})
         self.answer({'error': {'message': 'not found'}}, 404)
@@ -132,6 +134,17 @@ class Handler(BaseHTTPRequestHandler):
         if not titled(body) and not summarizing(body):
             # One anonymous marker per request, including retries and errors.
             self.log_message("PANG_CHAT_REQUEST")
+            # A real HTTP failure exercises the same stream, timer and journal as the product.
+            if text in ('retry-now-51', 'retry-expiry-51'):
+                waiting = getattr(self.server, 'retry_waiting', set())
+                self.server.retry_waiting = waiting
+                if text not in waiting:
+                    waiting.add(text)
+                    return self.answer({'error': {'message': PRIVATE}}, 503,
+                                       retry_after=55 if text == 'retry-now-51' else 18)
+                waiting.remove(text)
+            if text == 'retry-cold-51':
+                return self.answer({'error': {'message': PRIVATE}}, 503, retry_after=55)
         if text in FAILURES: return self.answer({'error': {'message': PRIVATE}}, FAILURES[text])
         if not body.get('stream'):
             return self.answer({'choices': [{'message': {'role': 'assistant', 'content': 'OK'}, 'finish_reason': 'stop'}]})
