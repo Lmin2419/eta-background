@@ -63,3 +63,9 @@ export function characterDuplicateCopyName(name:string,locale:string,resourceVal
  if(tag==='zh-hant'||tag.startsWith('zh-hant-')||tag==='zh-tw'||tag==='zh-hk'||tag==='zh-mo')return formatCharacterCopyName(name,CHARACTER_COPY_HANT);
  return null;
 }
+
+// The scaffold measures the header before the asynchronous role load has
+// selected a card. Keep the same height on first load, refusal and retry.
+export function characterCompactTitle(route:string,selected:boolean,editing:boolean):boolean{
+  return route==='CharacterEditor'||route==='CharacterDetail'||selected||editing;
+}

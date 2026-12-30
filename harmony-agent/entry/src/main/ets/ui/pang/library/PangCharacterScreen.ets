@@ -24,7 +24,7 @@ import { common } from '@kit.AbilityKit';
 import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
 import { i18n } from '@kit.LocalizationKit';
 import { LocalRole,PangLocalRoleRepository,validLocalRoleDraft,copyLocalRole } from '../../../core/role/localRoleLibrary';
-import { CharacterTile,CharacterTileRow,characterTags,characterColumns,characterMonogram,characterMonogramColor,characterMonogramFont,characterTileRows,filteredLocalCharacters,characterDuplicateCopyName } from '../../../core/pang/library/characterPresentation';
+import { characterCompactTitle,CharacterTile,CharacterTileRow,characterTags,characterColumns,characterMonogram,characterMonogramColor,characterMonogramFont,characterTileRows,filteredLocalCharacters,characterDuplicateCopyName } from '../../../core/pang/library/characterPresentation';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -133,7 +133,8 @@ export struct PangCharacterScreen {
  @State private records:LocalRole[]=[];
  @State @Watch('refreshHero') private selected:LocalRole|null=null;
  private pageScroller:Scroller=new Scroller();
- @State private editing:boolean=false;
+ // The editor uses Android preference rows even when a load is retried.
+ @Provide('pangSettingsRows49') private editing:boolean=false;
  @State private descriptionEditing:boolean=false;
  @State private reading:boolean=false;
  @State private name:string='';
@@ -737,7 +738,7 @@ export struct PangCharacterScreen {
    }else if(this.descriptionEditing){this.descriptionEditor()}else if(this.reading){this.descriptionReader()}else if(this.editing){this.editor()}else if(this.selected){this.detail()}else{this.library()}
    if(!this.controller){Text($r('app.string.pang_role_scope')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%')}
  }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:this.detailsVisible()?0:this.editing?2:4,bottom:16})}
- build(){MiuixScaffoldPage({scroller:this.pageScroller,title:this.pageTitle(),compactTitle:!!this.selected||this.editing,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>{this.back()},actions:()=>{this.topActions()},content:()=>{this.body()},overlayContent:()=>{this.overlays()}})}
+ build(){MiuixScaffoldPage({scroller:this.pageScroller,title:this.pageTitle(),compactTitle:characterCompactTitle(this.route,!!this.selected,this.editing),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>{this.back()},actions:()=>{this.topActions()},content:()=>{this.body()},overlayContent:()=>{this.overlays()}})}
  @Builder private overlays(){
    if(this.cardField){
      CharacterFieldPage({field:this.cardField,draft:this.card,active:!this.busy,

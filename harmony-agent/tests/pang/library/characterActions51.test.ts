@@ -2,6 +2,7 @@
 // CharacterCardImportMessages.kt and CharacterSharePreference.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import assert from 'node:assert/strict';
+import { characterCompactTitle } from '../../../entry/src/main/ets/core/pang/library/characterPresentation';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -104,4 +105,15 @@ test('share errors leave a retryable action, and an oversized card offers export
  assert.equal(previewCharacterLink(link,encoding).name,'Acacia');
  role.description='b'.repeat(50000);await target.share();assert.equal(target.showing,true);
  assert.equal(attempts,2);assert.equal(target.sharing,false);
+});
+
+test('the title stays compact while a detail or editor is loading and after retry, but the library starts expanded',()=>{
+ for(const route of ['CharacterDetail','CharacterEditor']){
+   assert.equal(characterCompactTitle(route,false,false),true);
+   assert.equal(characterCompactTitle(route,true,false),true);
+   assert.equal(characterCompactTitle(route,false,true),true);
+ }
+ assert.equal(characterCompactTitle('Characters',false,false),false);
+ assert.equal(characterCompactTitle('Characters',true,false),true);
+ assert.equal(characterCompactTitle('Characters',false,true),true);
 });

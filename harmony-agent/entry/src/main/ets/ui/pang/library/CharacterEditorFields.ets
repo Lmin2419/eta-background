@@ -113,7 +113,7 @@ export struct CharacterEditorFields {
         EtaArrowPreference({title:$r('app.string.character_editor_advanced_title'),summary:$r('app.string.character_editor_advanced_summary'),
           controlId:'character-advanced',isEnabled:this.active,onAction:this.onToggle})
       }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
-        .padding({top:2,bottom:2}).margin({top:8,bottom:8})
+        .constraintSize({minHeight:66}).justifyContent(FlexAlign.Center).margin({top:8,bottom:8})
       if(this.advanced){
         Column(){
           this.choice('personality')
