@@ -13,9 +13,12 @@ import {EtaTextButton} from '../components/EtaControls';
 import {ListEmptyState} from '../components/EtaSmallComponents';
 import {McpFormDialog,mcpNotice} from './McpDialogs';
 import { McpServerAddPage } from './McpServerAddPage';
+import { homeSpacing,homeTextLength } from '../../../core/pang/shell/homeType50';
+import { toolGroupLine,toolGroupSize,toolHostLine } from '../../../core/pang/tools/toolSettingsType';
 import { renderKey } from '../../../core/eta/renderKey';
 @Component
 export struct McpServersScreen {
+  @Provide('pangToolRows') private toolRows:boolean=true;
   @Provide('pangSettingsRows49') private useSettingsStyle:boolean=true;
  @Prop @Watch('sync') state:ShellState=emptyShellState();
  @Prop isDetail:boolean=false;
@@ -98,9 +101,13 @@ export struct McpServersScreen {
  private reauth(id:string):boolean{
    return this.state.mcp.authorization?.some(item=>item.id===id&&item.reauth)===true;
  }
+ private textScale():number{
+  const ui=this.getUIContext();
+  return ui.px2vp(ui.fp2px(16))/16;
+ }
  @Builder private hostState(){
       Text(this.hostReadFailed?$r('app.string.mcp_host_read_failed'):this.hostActive?$r('app.string.mcp_host_status_running'):$r('app.string.status_disabled'))
-        .width('100%').padding({left:40,top:1}).fontSize(16).lineHeight('22fp')
+        .width('100%').padding({left:40,top:1}).fontSize(homeTextLength(16,16,this.textScale())).lineHeight(toolHostLine(this.textScale()))
         .id('mcp-host-state').onVisibleAreaChange([0,1],(visible:boolean)=>{if(visible){this.hostActive=this.controller?.ports.localMcp?.active()===true;this.hostReadFailed=this.controller?.ports.localMcp?.settingsUnavailable===true;}}).fontColor(this.hostActive&&!this.hostReadFailed?$r('app.color.pang_success'):$r('app.color.miuix_on_surface_variant_summary'))
     }
  @Builder private host(){
@@ -181,13 +188,13 @@ export struct McpServersScreen {
   else if(this.isDetail){if(this.state.mcp.readFailed){this.readFailure()}else if(this.server()){this.detail()}else{ListEmptyState({title:$r('app.string.mcp_server_missing')})}}
   else{
    if(this.controller?.ports.localMcp){
-    Text($r('app.string.mcp_group_local_service')).width('100%').fontSize(F.Subtitle)
+    Text($r('app.string.mcp_group_local_service')).width('100%').fontSize(toolGroupSize(this.textScale())).lineHeight(toolGroupLine(this.textScale()))
      .fontColor($r('app.color.miuix_on_surface_variant_summary'))
-     .padding({left:S.Dp32,right:S.Dp32,top:3,bottom:5})
+     .padding({left:S.Dp32,right:S.Dp32,top:3+homeSpacing(this.textScale()),bottom:5-0.5*homeSpacing(this.textScale())})
     EtaPreferenceGroup({content:()=>{this.host();}})
    }
    Text(this.state.mcp.servers.length?$r('app.string.mcp_configured_servers',this.state.mcp.servers.length):$r('app.string.mcp_group_external_servers'))
-     .width('100%').fontSize(F.Subtitle).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+     .width('100%').fontSize(toolGroupSize(this.textScale())).lineHeight(toolGroupLine(this.textScale())).fontColor($r('app.color.miuix_on_surface_variant_summary'))
      .padding({left:S.Dp32,right:S.Dp32,top:S.Dp6,bottom:S.Dp6})
    EtaPreferenceGroup({content:() => { this.list(); }})
    if(this.activeCount()>DIRECT_LIMIT){
