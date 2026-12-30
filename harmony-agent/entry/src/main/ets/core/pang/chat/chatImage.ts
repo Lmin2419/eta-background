@@ -8,6 +8,14 @@ export function boundImagePan(viewWidth:number,viewHeight:number,aspect:number,s
   const maxX=Math.max(0,(width*scale-viewWidth)/2),maxY=Math.max(0,(height*scale-viewHeight)/2);
   return {x:Math.min(maxX,Math.max(-maxX,x)),y:Math.min(maxY,Math.max(-maxY,y))};
 }
+// Use the same swipe distance on a failed photo. The user can still go back
+// to a readable neighbour without dismissing the viewer.
+export function adjacentPhoto(index:number,count:number,width:number,x:number,y:number,velocityX:number):number|undefined{
+  if(width<=0||index<0||index>=count||Math.abs(x)<=Math.abs(y))return undefined;
+  if(Math.abs(x)<=width*0.18&&Math.abs(velocityX)<=600)return undefined;
+  const target=index+(x<0?1:-1);
+  return target>=0&&target<count?target:undefined;
+}
 export function privatePhotoPath(path:string,filesDir:string):boolean{
   if(!path.startsWith(filesDir+'/'))return false;
   const parts=path.slice(filesDir.length+1).split('/');

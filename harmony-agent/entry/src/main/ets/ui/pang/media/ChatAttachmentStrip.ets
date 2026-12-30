@@ -116,6 +116,8 @@ export struct ChatAttachmentStrip {
   }
   private async readPage(key:string,offsets:Cursor[]):Promise<void>{
     const generation=++this.generation;
+    // A failed next photo must never inherit the previous image or its save action.
+    if(isChatImage(key)){this.page={text:''};this.offsets=[];}
     this.selected=key;this.visibleSheet=true;this.loading=true;this.problem=null;
     try{
       const current=offsets[offsets.length-1];
@@ -215,7 +217,7 @@ export struct ChatAttachmentStrip {
   @Builder private preview(){
     if(isChatImage(this.selected)){
       ChatImageViewer({onSaveFailed:()=>this.controller?.log('storage','image.gallery.save'),
-            source:this.page.image||'',label:attachmentLabel(this.selected),pending:this.loading,
+        sourceIssue:this.problem??'',source:this.page.image||'',label:attachmentLabel(this.selected),pending:this.loading,
         count:this.photos().length,index:this.photos().indexOf(this.selected),onDismiss:()=>this.close(),
         onPage:(index:number)=>{const key=this.photos()[index];if(key)void this.readPage(key,[{offset:0,page:1}]);},
         onRetry:()=>{void this.readPage(this.selected,[{offset:0,page:1}]);}})

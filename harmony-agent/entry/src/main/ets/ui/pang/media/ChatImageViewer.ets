@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatImageViewer.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
-import { boundImagePan,imageScale } from '../../../core/pang/chat/chatImage';
+import { adjacentPhoto,boundImagePan,imageScale } from '../../../core/pang/chat/chatImage';
 import { saveChatPhoto } from '../../../platform/pang/media/ChatGallery';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
@@ -12,6 +12,7 @@ export struct ChatImageViewer {
   @Prop label:string='';
   @Prop pending:boolean=false;
   @Prop remote:boolean=false;
+  @Prop sourceIssue:ResourceStr='';
   @Prop index:number=0;
   @Prop count:number=1;
   @Prop closeId:string='pang-attachment-close';
@@ -51,18 +52,18 @@ export struct ChatImageViewer {
       else this.place(2.5,(this.viewWidth/2-x)*1.5,(this.viewHeight/2-y)*1.5);
     });
   }
+  private turnPage(event:GestureEvent):void{
+    const target=adjacentPhoto(this.index,this.count,this.viewWidth,event.offsetX,event.offsetY,event.velocityX);
+    if(target!==undefined)this.onPage?.(target);
+  }
   private endPan(event:GestureEvent):void{
     if(this.zoom>1)return;
     if(this.panY>=this.viewHeight*0.18&&this.panY>Math.abs(event.offsetX)){this.onDismiss();return;}
-    const target=this.index+(event.offsetX<0?1:-1);
-    if(this.onPage&&target>=0&&target<this.count&&Math.abs(event.offsetX)>Math.abs(event.offsetY)&&
-      (Math.abs(event.offsetX)>this.viewWidth*0.18||Math.abs(event.velocityX)>600)){
-      this.onPage(target);
-    }
+    this.turnPage(event);
     this.getUIContext().animateTo({duration:180,curve:Curve.EaseOut},()=>this.place(1,0,0));
   }
   private async save():Promise<void>{
-    if(this.saving||!this.source||this.pending||this.decodeFailed)return;
+    if(this.saving||!this.source||this.pending||this.decodeFailed||this.sourceIssue)return;
     this.saving=true;
     const ui=this.getUIContext(),source=this.source;
     try{
@@ -141,22 +142,24 @@ export struct ChatImageViewer {
   build(){
     Stack(){
       if(this.pending){LoadingProgress().width(40).height(40).color(Color.White)}
-      else if(this.decodeFailed||!this.source){
+      else if(this.sourceIssue||this.decodeFailed||!this.source){
         Column({space:16}){
-          Text(this.remote?$r('app.string.chat_image_remote_failed'):$r('app.string.doc_invalid'))
+          Text(this.sourceIssue||(this.remote?$r('app.string.chat_image_remote_failed'):$r('app.string.doc_invalid')))
             .id('chat-image-error').fontColor(Color.White).textAlign(TextAlign.Center)
           if(this.onRetry){
             Button($r('app.string.action_retry')).id('chat-image-retry').constraintSize({minHeight:48})
               .onClick(()=>{this.decodeFailed=false;this.onRetry?.();})
           }
-        }.padding(24)
+        }.width('100%').height('100%').justifyContent(FlexAlign.Center).padding(24)
+          .onAreaChange((_old,area)=>{this.viewWidth=Number(area.width);this.viewHeight=Number(area.height);})
+          .gesture(PanGesture({direction:PanDirection.Horizontal}).onActionEnd((event:GestureEvent)=>this.turnPage(event)))
       }else{
         this.photo()
         if(this.showTools){
           Row(){this.actions()}.width('100%').justifyContent(FlexAlign.Center).position({left:0,bottom:20})
         }
       }
-      if(this.showTools||this.pending||this.decodeFailed||!this.source){
+      if(this.showTools||this.pending||this.sourceIssue||this.decodeFailed||!this.source){
         Row(){
           Button({type:ButtonType.Circle}){
             Image($r('app.media.pang_symbol_close')).width(24).height(24).fillColor(Color.White)
