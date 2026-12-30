@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { characterCompactTitle } from '../../../entry/src/main/ets/core/pang/library/characterPresentation';
 import test from 'node:test';
+import { utf8Size } from '../../../entry/src/main/ets/core/eta/searchSuggestionsBudget';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { ScriptTarget,transpileModule } from 'typescript';
@@ -116,4 +117,81 @@ test('the title stays compact while a detail or editor is loading and after retr
  assert.equal(characterCompactTitle('Characters',false,false),false);
  assert.equal(characterCompactTitle('Characters',true,false),true);
  assert.equal(characterCompactTitle('Characters',false,true),true);
+});
+
+interface NotesPage {
+  name:string;content:string;ready:boolean;notice:string|null;busy:boolean;editing:boolean;backs:number;
+  closeEditor():boolean;load():Promise<void>;save():Promise<void>;aboutToDisappear():void;
+}
+function notesPage(repository:PangLocalRoleRepository,characterId=''):NotesPage {
+ const actions=section('CharacterNotes','  private closeEditor()', '  private labelContent()');
+ return instance<NotesPage>(`new class {
+   repository=repository;characterId=role;ready=false;busy=false;name='';content='';opened='';generation=0;backs=0;
+   editing=false;notice=null;
+   onBack(){this.backs++;}
+   releaseBack(){}
+   getUIContext(){return {getHostContext:()=>({resourceManager:{getStringSync:()=> '用户'}})};}
+   ${actions}
+ }`,{repository,role:characterId,utf8Size});
+}
+
+test('persona first load and write refusals keep the draft for retry, clearing the name restores the default on reopen',async()=>{
+ let raw='',readable=false,writable=false;
+ const store={read:async()=>{if(!readable)throw undefined;return raw;},
+   write:async(value:string)=>{if(!writable)throw null;raw=value;}};
+ const repository=()=>new PangLocalRoleRepository(store,()=> 'role');
+ const page=notesPage(repository());
+ await page.load();
+ assert.equal(page.notice,'app.string.character_error_load_persona');
+ assert.equal(page.ready,false);
+ await page.save();assert.equal(page.backs,0);
+ readable=true;await page.load();
+ assert.equal(page.ready,true);assert.equal(page.name,'用户');assert.equal(page.content,'');
+ page.editing=true;page.content='first line\nother lines';page.name='  river  ';
+ assert.equal(page.closeEditor(),true);assert.equal(page.closeEditor(),false);
+ await page.save();
+ assert.equal(page.notice,'app.string.character_error_save_persona');
+ assert.equal(page.backs,0);assert.equal(page.content,'first line\nother lines');assert.equal(raw,'');
+ writable=true;await page.save();
+ assert.equal(page.backs,1);
+ const next=notesPage(repository());await next.load();
+ assert.equal(next.name,'river');assert.equal(next.content,page.content);
+ next.name='   ';await next.save();
+ assert.equal((await repository().notes()).persona.name,'用户');
+});
+
+test('persona applies Android trimmed 256-character and UTF-8 1 MiB limits at save without truncating the editor',async()=>{
+ let raw='';
+ const storage={read:async()=>raw,write:async(value:string)=>{raw=value;}};
+ const repository=new PangLocalRoleRepository(storage,()=> 'role');
+ const page=notesPage(repository);await page.load();
+ page.name='役'.repeat(257);await page.save();
+ assert.equal(page.notice,'app.string.character_repo_persona_name_length');
+ assert.equal(page.name.length,257);assert.equal(raw,'');
+ page.name='  '+'役'.repeat(256)+' ';page.content='海'.repeat(349525)+'ab';await page.save();
+ assert.equal(page.notice,'app.string.character_repo_persona_too_large');
+ assert.equal(page.content.endsWith('ab'),true);assert.equal(raw,'');
+ page.content=page.content.slice(0,-1);await page.save();
+ assert.equal(page.backs,1);
+ const reopened=await new PangLocalRoleRepository(storage,()=> 'other').notes();
+ assert.equal(reopened.persona.name,'役'.repeat(256));
+ assert.equal(reopened.persona.description,page.content);
+});
+
+test('a failed memory reload and a concurrent edit leave the draft, an explicit successful reload adopts the newer revision',async()=>{
+ let raw='',readable=true;
+ const store={read:async()=>{if(!readable)throw undefined;return raw;},write:async(value:string)=>{raw=value;}};
+ const repository=new PangLocalRoleRepository(store,()=> 'role',defaultCharacter);
+ await repository.ensureDefaultCharacter();
+ const page=notesPage(repository,'role');await page.load();
+ page.content='kept';await page.save();assert.equal(page.notice,'app.string.character_notice_memory_saved');
+ page.content='draft';readable=false;await page.load();
+ assert.equal(page.notice,'app.string.character_error_load_memory');
+ assert.equal(page.content,'draft');assert.equal(page.ready,true);
+ readable=true;assert.equal(await repository.saveMemory('role','newer','kept'),true);
+ await page.save();
+ assert.equal(page.notice,'app.string.character_notice_memory_conflict');assert.equal(page.content,'draft');
+ await page.load();assert.equal(page.content,'newer');assert.equal(page.notice,null);
+ page.content='late';const pending=page.save();page.aboutToDisappear();await pending;
+ assert.equal((await repository.notes()).memories[0].memoryMd,'newer');
 });

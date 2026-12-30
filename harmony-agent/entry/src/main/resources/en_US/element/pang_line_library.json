@@ -121,6 +121,14 @@
       "value": "My Persona"
     },
     {
+      "name": "character_repo_persona_name_length",
+      "value": "Persona name must be 1 to 256 characters"
+    },
+    {
+      "name": "character_repo_persona_too_large",
+      "value": "Persona description exceeds the 1 MiB limit"
+    },
+    {
       "name": "eta_characters",
       "value": "Characters"
     },

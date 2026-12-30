@@ -282,7 +282,42 @@
       "expectChange": false
     },
     {
+      "waitFor": {
+        "id": "character-notes-editor",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "character-notes-editor"
+      },
+      "expectChange": false
+    },
+    {
       "type": "discard"
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "character-notes-editor",
+        "contains": "discard"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "character-notes-content",
+        "contains": "discard"
+      },
+      "timeout": 20
     },
     {
       "back": true
@@ -316,7 +351,42 @@
       "expectChange": false
     },
     {
+      "waitFor": {
+        "id": "character-notes-editor",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "character-notes-editor"
+      },
+      "expectChange": false
+    },
+    {
       "type": "guide"
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "character-notes-editor",
+        "contains": "guide"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "character-notes-content",
+        "contains": "guide"
+      },
+      "timeout": 20
     },
     {
       "waitFor": {
@@ -353,7 +423,42 @@
       "expectChange": false
     },
     {
+      "waitFor": {
+        "id": "character-notes-editor",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "character-notes-editor"
+      },
+      "expectChange": false
+    },
+    {
       "type": "sample"
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "character-notes-editor",
+        "contains": "sample"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "character-notes-content",
+        "contains": "sample"
+      },
+      "timeout": 20
     },
     {
       "waitFor": {
@@ -382,7 +487,42 @@
       "expectChange": false
     },
     {
+      "waitFor": {
+        "id": "character-notes-editor",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "character-notes-editor"
+      },
+      "expectChange": false
+    },
+    {
       "type": "pending"
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "character-notes-editor",
+        "contains": "pending"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "character-notes-content",
+        "contains": "pending"
+      },
+      "timeout": 20
     },
     {
       "waitFor": {

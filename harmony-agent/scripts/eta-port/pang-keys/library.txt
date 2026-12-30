@@ -42,3 +42,5 @@ character_notice_memory_conflict
 character_default_user_name
 ui_misc_tool_character_memory_get
 ui_misc_tool_character_memory_write
+character_repo_persona_name_length
+character_repo_persona_too_large

@@ -121,6 +121,14 @@
       "value": "我的人設"
     },
     {
+      "name": "character_repo_persona_name_length",
+      "value": "使用者名稱須為 1 至 256 個字元"
+    },
+    {
+      "name": "character_repo_persona_too_large",
+      "value": "使用者設定超過 1 MiB 限制"
+    },
+    {
       "name": "eta_characters",
       "value": "角色"
     },

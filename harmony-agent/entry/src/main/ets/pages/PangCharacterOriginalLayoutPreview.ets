@@ -34,18 +34,24 @@ interface PreviewCharacterCard { spec:string; spec_version:string; data:PreviewC
 // counter. Retry always passes through the same production repository.
 class InterruptedRoleDocument {
  private refused=new Set<string>();
+ private refusedPersonaWrite:boolean=false;
  private raw:string='';
  private route:()=>string;
  constructor(route:()=>string){this.route=route;}
  async read():Promise<string>{
    const page=this.route();
-   if(['Characters','CharacterEditor','CharacterDetail'].includes(page)&&!this.refused.has(page)){
+   if(['Characters','CharacterEditor','CharacterDetail','CharacterPersona'].includes(page)&&!this.refused.has(page)){
      this.refused.add(page);
      throw Error('READ_FAILED');
    }
    return this.raw;
  }
- async write(raw:string):Promise<void>{this.raw=raw;}
+ async write(raw:string):Promise<void>{
+   if(this.route()==='CharacterPersona'&&!this.refusedPersonaWrite){
+     this.refusedPersonaWrite=true;throw Error('WRITE_FAILED');
+   }
+   this.raw=raw;
+ }
 }
 class CharacterPreviewStorage{private raw:string='';async read():Promise<string>{return this.raw;}async write(value:string):Promise<void>{this.raw=value;}}
 @Entry
