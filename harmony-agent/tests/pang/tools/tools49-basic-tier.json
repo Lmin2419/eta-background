@@ -78,6 +78,50 @@
       }
     },
     {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Tools"
+      },
+      "settle": 1,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-mcp_host_title"
+      },
+      "only": "device"
+    },
+    {
       "tap": {
         "id": "pang-settings-row-mcp_host_title"
       },
