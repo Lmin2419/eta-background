@@ -261,6 +261,78 @@
       "screenshot": "models-filtered"
     },
     {
+      "waitFor": {
+        "id": "provider-model-search-clear"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "provider-model-search-clear"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "provider-model-search",
+        "text": ""
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "id": "provider-model-list-empty"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-model-search-cancel"
+      },
+      "timeout": 15
+    },
+    {
+      "type": "absent"
+    },
+    {
+      "waitFor": {
+        "id": "provider-model-search",
+        "text": "absent"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "provider-model-list-empty"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "provider-model-search-cancel"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "provider-model-search",
+        "text": ""
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "id": "provider-model-search-cancel"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "provider-model-list-empty"
+      }
+    },
+    {
+      "screenshot": "models-filter-cleared"
+    },
+    {
       "tap": {
         "a11y": "返回"
       },

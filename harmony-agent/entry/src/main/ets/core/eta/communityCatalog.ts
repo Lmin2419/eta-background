@@ -185,7 +185,17 @@ export class CommunityCatalogStore {
     const info:CatalogInfo|undefined=catalog?{source:catalog.source,fetchedAt:catalog.fetchedAt,providerCount:catalog.providers.length}:undefined;
     return {...this.state,info,selectedIds:this.state.selectedIds.slice()};
   }
-  async openCatalog():Promise<void>{await this.ensureLoaded();const now=this.now(),c=this.state.catalog;const stale=!c||c.source==='snapshot'||c.fetchedAt===null||c.fetchedAt>now||now-c.fetchedAt>=86400000;if(stale&&(this.lastAutomaticAttempt===null||now<this.lastAutomaticAttempt||now-this.lastAutomaticAttempt>=3600000)){this.lastAutomaticAttempt=now;void this.refresh();}}
+  async openCatalog():Promise<void>{
+    // Android keeps the query on the current route, not on the shared catalog.
+    this.state.query='';
+    this.resetSelection(null);
+    await this.ensureLoaded();
+    const now=this.now(),c=this.state.catalog;
+    const stale=!c||c.source==='snapshot'||c.fetchedAt===null||c.fetchedAt>now||now-c.fetchedAt>=86400000;
+    if(stale&&(this.lastAutomaticAttempt===null||now<this.lastAutomaticAttempt||now-this.lastAutomaticAttempt>=3600000)){
+      this.lastAutomaticAttempt=now;void this.refresh();
+    }
+  }
   async ensureLoaded():Promise<void>{
     if(this.state.catalog)return;
     if(this.loadJob)return this.loadJob;
@@ -217,7 +227,14 @@ export class CommunityCatalogStore {
   }
   search(query:string):void{this.state.query=query;this.changed();}
   providers():CommunityCatalogProvider[]{const q=this.state.query.trim().toLowerCase();return this.state.catalog?.providers.filter(p=>[p.name,p.id,p.baseUrl,catalogProtocolNames(p),...catalogProtocols(p).map(catalogProtocolLabel)].some(v=>v.toLowerCase().includes(q)))||[];}
-  choose(id:string):void{const p=this.state.catalog?.providers.find(p=>p.id===id);this.state.selection=p?{...p,models:p.models.map(m=>({...m,inputModalities:m.inputModalities.slice()}))}:null;this.state.selectedIds=[];this.state.modelQuery='';this.state.protocolFilter=undefined;this.state.importIssue=undefined;this.state.importError='';this.changed();}
+  private resetSelection(provider:CommunityCatalogProvider|null):void{
+    this.state.selection=provider;this.state.selectedIds=[];this.state.modelQuery='';
+    this.state.protocolFilter=undefined;this.state.importIssue=undefined;this.state.importError='';this.changed();
+  }
+  choose(id:string):void{
+    const p=this.state.catalog?.providers.find(p=>p.id===id);
+    this.resetSelection(p?{...p,models:p.models.map(m=>({...m,inputModalities:m.inputModalities.slice()}))}:null);
+  }
   filterProtocol(value?:ModelProtocol):void{
     if(this.state.importing||value&&!catalogProtocols(this.state.selection).includes(value))return;
     this.state.protocolFilter=value;this.changed();
@@ -236,7 +253,12 @@ export class CommunityCatalogStore {
       this.state.importIssue='expired';this.state.importError='模型选择已失效，请重新选择';this.changed();return null;
     }
     this.state.importing=true;this.state.importIssue=undefined;this.state.importError='';this.changed();
-    try{const id=await this.add(newCommunityProvider(selected,ids));this.state.importIssue=undefined;this.state.importError='';return id;}
+    try{
+      const id=await this.add(newCommunityProvider(selected,ids));
+      // A new visit creates a new selection even if it uses the same provider id.
+      if(this.state.selection!==selected)return null;
+      this.state.importIssue=undefined;this.state.importError='';return id;
+    }
     catch(_){
       if(this.state.selection===selected){this.state.importIssue='write';this.state.importError='保存提供商失败，请重试';}
       return null;

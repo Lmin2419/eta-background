@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderModelsTab.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { EtaSearchField } from '../../components/EtaSearchField';
 import { providerStatusText } from '../../../pang/model/ProviderStatus';
 import { ModelProtocol } from '../../../../core/protocols';
 import { ModelRequestEdit } from '../../../../core/foundation/providerEditor';
@@ -209,7 +210,11 @@ export struct ProviderModelsTab {
     }.width('100%').padding({left:S.Dp24,right:S.Dp24})}
     List(){
       if(!this.state.editor.selectionMode){ListItem(){ProviderSection({title:$r('app.string.ui_model_management_183414'),content:() => { this.actions(); }})}}
-      ListItem(){TextInput({text:this.typedQuery.show(this.state.editor.modelQuery),placeholder:$r('app.string.ui_search_model_df5586')}).id('provider-model-search').fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp4,bottom:S.Dp8}).onChange((v:string)=>this.controller?.editor.modelSearch(this.typedQuery.typed(v)))}
+      ListItem(){
+        EtaSearchField({value:this.typedQuery.show(this.state.editor.modelQuery),label:$r('app.string.ui_search_model_df5586'),
+          controlId:'provider-model-search',onValueChange:(v:string)=>this.controller?.editor.modelSearch(this.typedQuery.typed(v))})
+          .padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp8})
+      }
       if(this.state.editor.modelNotice||this.state.editor.message||this.state.editor.error){ListItem(){Text(this.status()).fontSize(F.Body2).fontColor(this.state.editor.error?$r('app.color.miuix_error'):$r('app.color.miuix_on_surface_variant_summary')).padding(S.Dp16)}}
       if(this.state.editor.modelNotice==='syncError'&&this.state.editor.error){
         ListItem(){Text(providerStatusText(this.state.editor.error)).fontSize(F.Footnote2).fontColor($r('app.color.miuix_error')).padding(S.Dp16)}
