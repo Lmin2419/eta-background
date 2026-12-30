@@ -3,6 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { settingText } from '../shell/SettingText';
 import { ChatImageViewer } from './ChatImageViewer';
+import { DocumentIssue } from '../../../core/pang/media/documentIssue';
 import { DocumentZoomImage } from './DocumentZoomImage';
 import { AttachmentTable } from './AttachmentTable';
 import { PreviewRow, tableRows, tablePreviewQuery, followingTableAddress } from '../../../core/pang/media/tablePreview';
@@ -105,6 +106,14 @@ export struct ChatAttachmentStrip {
   aboutToDisappear():void{this.close();}
   private refsChanged():void{if(this.selected&&!this.refs.includes(this.selected))this.close();}
   private close():void{this.generation++;this.visibleSheet=false;this.selected='';this.page={text:''};this.offsets=[];this.grid=[];this.rangeText='';}
+  private previewProblem(reason:string):Resource{
+    if(reason==='unavailable')return $r('app.string.doc_unavailable');
+    if(reason==='encrypted')return $r('app.string.doc_encrypted');
+    if(reason==='large')return $r('app.string.doc_large');
+    if(reason==='unsafe')return $r('app.string.doc_unsafe');
+    if(reason==='range')return $r('app.string.doc_range');
+    return $r('app.string.doc_invalid');
+  }
   private async readPage(key:string,offsets:Cursor[]):Promise<void>{
     const generation=++this.generation;
     this.selected=key;this.visibleSheet=true;this.loading=true;this.problem=null;
@@ -121,10 +130,10 @@ export struct ChatAttachmentStrip {
         this.page=page;this.offsets=offsets;this.rangeText=current.range||'';}
     }catch(error){
       if(generation===this.generation){
-        this.controller?.log('storage','attachment.preview',error instanceof AttachmentUnavailableError?'unavailable':
-          this.offsets.length?'range':'invalid');
-        this.problem=error instanceof AttachmentUnavailableError?$r('app.string.doc_unavailable'):
-          this.offsets.length?$r('app.string.doc_range'):$r('app.string.doc_invalid');
+        const reason=error instanceof AttachmentUnavailableError?'unavailable':error instanceof DocumentIssue?
+          error.reason:this.offsets.length?'range':'invalid';
+        this.controller?.log('storage','attachment.preview',reason);
+        this.problem=this.previewProblem(reason);
       }
     }
     finally{if(generation===this.generation)this.loading=false;}

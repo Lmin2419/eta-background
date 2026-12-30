@@ -1,5 +1,6 @@
 // Run the platform adapter itself. The fixtures are SDK results and temporary
 // streams only, never real photo grants, storage paths or user files.
+import * as issues from '../../../entry/src/main/ets/core/pang/media/documentIssue';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
@@ -26,6 +27,7 @@ function adapter(ports:Record<string,object>={},report:(stage:string)=>void=()=>
     '@kit.ArkTS':{util:{generateRandomUUID:()=>uuid}}, '@kit.CameraKit':{}, '@kit.MediaLibraryKit':{},
     '@kit.ImageKit':{}, '@kit.BasicServicesKit':{}, '@kit.CoreFileKit':{}, '../../PdfDevice':{},
     '../../Utf8':utf8,
+    '../../../core/pang/media/documentIssue':issues,
     '../../../core/pang/media/attachmentBatch':batch, '../../../core/pang/media/attachmentKeys':keys,
     '../../../core/pang/media/chatAttachments':attachments, '../../../core/pang/media/tableReader':{},
     '../../../core/pang/media/officeReader':{}, ...ports
@@ -225,4 +227,50 @@ test('missing workspace files or rejected system lookups never replace an existi
     {message:'state_ui_the_path_does_not_exist_or_is_no_longer_accessib_a9776e'});
   await assert.rejects(shelf.selectPath('a','/workspace/missing51.md'),{message:'capability_import_failed'});
   assert.deepEqual(stages,['attachment.path.select','attachment.path.select']);
+});
+test('empty legacy files do not masquerade as saved opaque files or trigger the PDF decoder',async()=>{
+  let opens=0;
+  const {shelf}=adapter({'@kit.CoreFileKit':{fileIo:{stat:async()=>({size:0,isFile:()=>true})}},
+    '../../PdfDevice':{pdfAttachment:async()=>{opens++;return {text:'',opaque:true};}}});
+  for(const ext of ['pdf','bin','jpg','txt']){
+    await assert.rejects(shelf.read('a',keys.attachmentKey(uuid,'fixture.'+ext),0,80,0),{reason:'invalid'});
+  }
+  assert.equal(opens,0);
+});
+test('oversize, missing and denied documents expose distinct safe outcomes without publishing paths',async()=>{
+  const key=keys.attachmentKey(uuid,'fixture.pdf');
+  const large=adapter({'@kit.CoreFileKit':{fileIo:{stat:async()=>({size:attachments.MAX_DOCUMENT_BYTES+1,isFile:()=>true})}}});
+  await assert.rejects(large.shelf.read('a',key,0,80,-1),{reason:'large'});
+  const denied=adapter({'@kit.CoreFileKit':{fileIo:{stat:fail}}});
+  await assert.rejects(denied.shelf.read('a',key,0,80,-1),attachments.AttachmentUnavailableError);
+  const deviceFailure=adapter({'@kit.CoreFileKit':{fileIo:{stat}},'../../PdfDevice':{pdfAttachment:fail}});
+  await assert.rejects(deviceFailure.shelf.read('a',key,0,80,-1),{message:'附件不可用，请重新选择'});
+});
+
+test('the native boundary carries only reader-created reasons and never an arbitrary device message',async()=>{
+  const key=keys.attachmentKey(uuid,'fixture.pdf');
+  for(const reason of ['invalid','encrypted','large','unsafe','range'] as const){
+    const known=new issues.DocumentIssue(reason);
+    const reader=adapter({'@kit.CoreFileKit':{fileIo:{stat}},'../../PdfDevice':{pdfAttachment:()=>{throw known;}}});
+    await assert.rejects(reader.shelf.read('a',key,0,80,-1),{reason,message:known.message});
+  }
+  const spoof=adapter({'@kit.CoreFileKit':{fileIo:{stat}},'../../PdfDevice':{
+    pdfAttachment:()=>{throw {reason:'encrypted',message:'file://private-fixture'};}
+  }});
+  await assert.rejects(spoof.shelf.read('a',key,0,80,-1),{message:'附件不可用，请重新选择'});
+});
+
+test('permission loss after stat is an unavailable attachment, including read and close failure',async()=>{
+  for(const phase of ['open','read','close']){
+    let closed=0,reads=0;
+    const deny=()=>{throw {code:13900012,message:'file://private-fixture'};};
+    const {shelf}=adapter({'@kit.CoreFileKit':{fileIo:{stat,OpenMode:{},
+      open:async()=>phase==='open'?deny():{fd:1},
+      read:async()=>phase==='read'?deny():++reads===1?3:0,
+      close:async()=>{closed++;if(phase==='close')deny();}
+    }}});
+    await assert.rejects(shelf.read('a',keys.attachmentKey(uuid,'fixture.txt'),0,80,0),(error:unknown)=>
+      error instanceof attachments.AttachmentUnavailableError&&error.message==='附件不可用，请重新选择');
+    assert.equal(closed,phase==='open'?0:1);
+  }
 });

@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/document/PageReader.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import {DocumentIssue} from './documentIssue';
 import type {AttachmentPage} from './chatAttachments';
 import {DocumentQuery,checkedQuery,Excerpt} from './tableReader';
 export interface PdfPageSource {
@@ -24,7 +25,8 @@ export function renderSize(width:number,height:number):number[]{
 export async function readPdf(source:PdfSource,q:DocumentQuery,offset:number,budget:number,imageLimit:number):Promise<AttachmentPage>{
   try{
     const selection=checkedQuery(q),first=selection.page!,last=Math.min(selection.through!,source.count);
-    if(!Number.isSafeInteger(source.count)||source.count<1||first>last)throw Error('PDF 页码无效');
+    if(!Number.isSafeInteger(source.count)||source.count<1)throw Error('PDF 页码无效');
+    if(first>last)throw new DocumentIssue('range');
     const out=new Excerpt(offset,budget);
     let image:string|undefined,through=first,scanned=false;
     for(let n=first;n<=last;n++){

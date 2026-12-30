@@ -33,8 +33,16 @@
       "value": "Attached · no preview"
     },
     {
+      "name": "doc_encrypted",
+      "value": "Unlock the file and export an unprotected copy"
+    },
+    {
       "name": "doc_invalid",
       "value": "Could not read this file. Export a new copy."
+    },
+    {
+      "name": "doc_large",
+      "value": "File too large. Split it into files under 50 MB."
     },
     {
       "name": "doc_legacy",

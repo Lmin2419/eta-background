@@ -1,4 +1,5 @@
 // Exercise the production PDF Kit adapter with local device API substitutes.
+import * as issues from '../../../entry/src/main/ets/core/pang/media/documentIssue';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {test} from 'node:test';
@@ -43,6 +44,7 @@ function fixture(){
     if(id==='@kit.PDFKit')return {pdfService};
     if(id==='@kit.ImageKit')return {image};
     if(id==='@kit.ArkTS')return {util};
+    if(id.endsWith('/documentIssue'))return issues;
     if(id.endsWith('/pdfPages'))return pages;
     throw Error(id);
   }});
@@ -85,4 +87,10 @@ test('the source byte limit is not a page index limit and Android page windows r
   assert.throws(()=>checkedQuery({page:1,through:11}));
   assert.throws(()=>checkedQuery({page:2147483648}));
   assert.deepEqual(pages.renderSize(900,601),[1440,961]);
+});
+
+test('a password-protected PDF reports a recoverable encryption error and closes the file',()=>{
+  const f=fixture();f.device.parse=1;
+  assert.throws(()=>f.read(),{reason:'encrypted',message:'请解锁后另存为无密码的副本'});
+  assert.deepEqual(f.log,['open','close']);
 });

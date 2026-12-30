@@ -33,8 +33,16 @@
       "value": "已附上 · 无预览"
     },
     {
+      "name": "doc_encrypted",
+      "value": "请解锁后另存为无密码的副本"
+    },
+    {
       "name": "doc_invalid",
       "value": "文件损坏或格式不符，请重新导出"
+    },
+    {
+      "name": "doc_large",
+      "value": "文件太大或解压超限，请拆成 50 MB 以内的小文件"
     },
     {
       "name": "doc_legacy",

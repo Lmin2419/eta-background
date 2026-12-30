@@ -144,3 +144,9 @@ test('XLSX grids order sparse columns, show the citation target and do not reint
   assert.equal(grid[2].cells[2].target,false);
   assert.equal(grid[0].cells[2].address,'AA');
 });
+test('password, unsafe archive and missing worksheet are separate from malformed data',async()=>{
+  await assert.rejects(readOffice(new Uint8Array([0xd0,0xcf]),'docx',{},0,100,office),{reason:'encrypted'});
+  await assert.rejects(readOffice(workbook('<!ENTITY foo>'),'xlsx',{},0,100,office),{reason:'unsafe'});
+  await assert.rejects(readOffice(workbook('<row/>'),'xlsx',{sheet:'Missing'},0,100,office),{reason:'range'});
+  assert.throws(()=>readDelimited('a,b','csv',{range:'C1'},0,100),{reason:'range'});
+});
