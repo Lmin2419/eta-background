@@ -13,10 +13,9 @@ struct PangDesktopWorkspacePreview {
   private release:(()=>void)|undefined;
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());
-    // The reference display uses 320dpi. Previewer starts after the window
-    // density adjustment, so expose the same ratio as the app window host.
-    const layoutPixels=this.getUIContext().vp2px(100);
-    AppStorage.setOrCreate('pangWindowUnitRatio51',layoutPixels>0?200/layoutPixels:1);
+    // Keep the fixture's physical-to-layout ratio stable on the native
+    // emulator (160dpi) and on the 320dpi SDK preview display.
+    AppStorage.setOrCreate('pangWindowUnitRatio51',1);
     AppStorage.setOrCreate('darkTheme',false);
     this.release=this.controller.subscribe(()=>{this.state=this.controller.snapshot();});
     void this.controller.initialize();
