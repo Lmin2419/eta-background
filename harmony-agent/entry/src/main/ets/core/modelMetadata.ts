@@ -30,8 +30,8 @@ function capability(value:unknown):ModelReasoningCapabilities|undefined {
 }
 function bool(v:unknown):boolean|undefined{return typeof v==='boolean'?v:undefined;}
 function positive(v:unknown):number|undefined{return typeof v==='number'&&Number.isSafeInteger(v)&&v>0&&v<=2147483647?v:undefined;}
-function modalities(v:unknown):string[]|undefined{return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.length<=32).slice(0,20):undefined;}
+function modalities(v:unknown):string[]|undefined{return Array.isArray(v)?v.filter(x=>typeof x==='string'):undefined;}
 function capabilityMetadata(v:Record<string,unknown>):Partial<ModelMetadata>{return {
  geminiGenerateContent:bool(v.geminiGenerateContent),protocolOverride:catalogProtocol(v.protocolOverride),baseUrlOverride:typeof v.baseUrlOverride==='string'?safeChatBaseUrl(v.baseUrlOverride)||undefined:undefined,
- maxOutputTokens:positive(v.maxOutputTokens),maxOutputTokensOverride:positive(v.maxOutputTokensOverride),reasoningField:catalogReasoningField(v.reasoningField),catalogId:typeof v.catalogId==='string'?v.catalogId.slice(0,256):undefined,sortOrder:typeof v.sortOrder==='number'?v.sortOrder:undefined,
+ maxOutputTokens:positive(v.maxOutputTokens),maxOutputTokensOverride:positive(v.maxOutputTokensOverride),reasoningField:catalogReasoningField(v.reasoningField),catalogId:typeof v.catalogId==='string'?v.catalogId:undefined,sortOrder:typeof v.sortOrder==='number'?v.sortOrder:undefined,
  catalogContextWindow:positive(v.catalogContextWindow),contextWindowOverride:positive(v.contextWindowOverride),ownedBy:typeof v.ownedBy==='string'?v.ownedBy:undefined,inputModalities:modalities(v.inputModalities),outputModalities:modalities(v.outputModalities),attachment:bool(v.attachment),toolCall:bool(v.toolCall),reasoning:bool(v.reasoning),structuredOutput:bool(v.structuredOutput),supportsTemperature:bool(v.supportsTemperature),reasoningOverride:bool(v.reasoningOverride),reasoningCapabilities:capability(v.reasoningCapabilities),reasoningCapabilitiesOverride:capability(v.reasoningCapabilitiesOverride)};}

@@ -106,3 +106,49 @@ test('import, explicitly enable and securely save, restart, select mixed protoco
  const third=make();await third.c.initialize();assert.equal(third.chats.get(third.chats.selectedId)?.preferredModel,'gemini');
  assert.ok(JSON.stringify(third.chats.get(third.chats.selectedId)).includes('Synthetic reply'));
 });
+
+test('a 200-character unnamed catalog model keeps its full fallback label when imported',()=>{
+ const id='vendor/'+ 'x'.repeat(193),name='示例'.repeat(61);
+ const model={...row,name:''};
+ const sample={...mixed,name,models:{[id]:model,[id+'x']:model,explicit:{...model,name}}};
+ const provider=parseCommunityCatalog(JSON.stringify({sample}),'online').providers[0];
+ assert.equal(provider.name,name.slice(0,120));
+ assert.equal(provider.models.length,2);
+ assert.equal(provider.models.find(m=>m.modelId==='explicit')?.displayName,name.slice(0,120));
+ assert.equal(provider.models.find(m=>m.modelId===id)?.displayName,id);
+ const imported=newCommunityProvider(provider,[id]);
+ assert.equal(imported.model,id);assert.equal(imported.metadata![0].name,id);
+});
+
+test('community model capabilities after the twentieth modality survive import, enable, save and relaunch',async()=>{
+ const id='sample-model',long='custom-'+ 'm'.repeat(42);
+ const input=['text',long,...Array.from({length:20},(_,i)=>'fixture-'+i),'image'];
+ const sample={...mixed,models:{[id]:{...row,modalities:{input:[...input,'  '],output:['text','  ']}}}};
+ const body=JSON.stringify({sample});
+ let serial=0;const uuid=()=>String(++serial),storage=memory(),threads=memory(),drafts=memory();
+ const make=()=>{
+  const profiles=new ProfileRepository(storage,{async put(){throw Error('unexpected key');},async get(){return '';},async remove(){}},uuid);
+  let c:FoundationController;
+  const chats=new ConversationRepository(threads,uuid,Date.now,()=>c?.changed(),2),draft=new DraftRepository(drafts);
+  const catalog=new CommunityCatalogRepository({readCache:async()=>({raw:body,fetchedAt:Date.now()}),readSnapshot:async()=>body,
+   fetch:async()=>{throw Error('offline');},writeCache:async()=>{},cancel(){}});
+  c=new FoundationController({profiles,chats,drafts:draft,uuid,communityCatalog:catalog,transport:()=>{throw Error('unexpected request');},
+   load:async()=>{await profiles.load();await chats.load();await draft.load();}});
+  return c;
+ };
+ const first=make();await first.initialize();first.openCommunity();await first.community!.ensureLoaded();
+ first.chooseCommunity('sample');first.community!.selectVisible();await first.importCommunity();
+ assert.equal(first.snapshot().screen,'provider');
+ assert.equal(first.editor.state.draft.isEnabled,false);
+ first.editor.flag('isEnabled',true);await first.saveProvider();await first.flush();
+ const second=make();await second.initialize();
+ const saved=second.ports.profiles.document.profiles[0];
+ assert.equal(saved.isEnabled,true);assert.equal(saved.model,id);
+ assert.deepEqual(saved.metadata![0].inputModalities,input);
+ assert.equal(saved.metadata![0].vision,true);
+ const catalogId='catalog-'+id.repeat(31),output=[...input,'audio'];
+ await second.ports.profiles.save({...saved,metadata:[{...saved.metadata![0],catalogId,outputModalities:output}]},'',false);
+ const after=make();await after.initialize();
+ const reopened=after.ports.profiles.document.profiles[0].metadata![0];
+ assert.equal(reopened.catalogId,catalogId);assert.deepEqual(reopened.outputModalities,output);
+});
