@@ -164,7 +164,8 @@ export struct ChatAttachmentStrip {
   private photos():string[]{return this.refs.filter((ref:string)=>isChatImage(ref));}
   @Builder private preview(){
     if(isChatImage(this.selected)){
-      ChatImageViewer({source:this.page.image||'',label:attachmentLabel(this.selected),pending:this.loading,
+      ChatImageViewer({onSaveFailed:()=>this.controller?.log('storage','image.gallery.save'),
+            source:this.page.image||'',label:attachmentLabel(this.selected),pending:this.loading,
         count:this.photos().length,index:this.photos().indexOf(this.selected),onDismiss:()=>this.close(),
         onPage:(index:number)=>{const key=this.photos()[index];if(key)void this.readPage(key,[{offset:0,page:1}]);},
         onRetry:()=>{void this.readPage(this.selected,[{offset:0,page:1}]);}})

@@ -1046,7 +1046,8 @@ export struct DesktopPages {
       }else if(this.name==='DesktopChat'){
         this.chat()
         if(this.desk.image||this.desk.imagePending||this.desk.imageRef){
-          ChatImageViewer({source:this.desk.image,label:this.desk.title||'',pending:this.desk.imagePending,remote:true,
+          ChatImageViewer({onSaveFailed:()=>this.controller?.log('storage','image.gallery.save'),
+            source:this.desk.image,label:this.desk.title||'',pending:this.desk.imagePending,remote:true,
             closeId:'desktop-image-close',onDismiss:()=>{void this.client()?.image('');},
             onRetry:()=>{void this.client()?.image(this.desk.imageRef||'');},
             index:this.photoGroup().indexOf(this.desk.imageRef||''),count:this.photoGroup().length,
