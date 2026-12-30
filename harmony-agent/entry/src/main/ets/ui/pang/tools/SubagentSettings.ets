@@ -8,7 +8,7 @@ import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaSwitchPreference, EtaRadioButtonPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaDropdownItem, EtaOverlayDropdownPreference } from '../../eta/components/EtaDropdownPreference';
-import { EtaPreferenceGroup, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { EtaPreferenceGroupTitle, EtaPreferenceGroup, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { toolFootnoteLine, toolGroupLine, toolGroupSize } from '../../../core/pang/tools/toolSettingsType';
 import { homeTextLength,homeSpacing } from '../../../core/pang/shell/homeType50';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
