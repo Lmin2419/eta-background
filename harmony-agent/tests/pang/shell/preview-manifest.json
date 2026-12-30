@@ -194,5 +194,9 @@
   {
     "file": "shell51-search-return.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell51-settings-entries.json",
+    "page": "pages/FoundationPreview"
   }
 ]
