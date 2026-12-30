@@ -1,3 +1,4 @@
+import { productProvidesModel } from '../platform/ChatProduct';
 import { firstGuide } from '../core/pang/shell/onboarding49';
 import { RuntimeHealth } from '../platform/RuntimeHealth';
 import { preferences } from '@kit.ArkData';
@@ -60,7 +61,7 @@ struct Index {
     if(current.screen!=='chat'||current.sheet!=='none'||current.localPanel||current.linePages.length||current.drawer)return;
     try{
       const seen=this.layoutStore.getSync('onboarding_seen',false)===true;
-      const guide=firstGuide(seen,StartupGuard.plainLaunch,current.ready,this.controller.ports.profiles.document.profiles);
+      const guide=firstGuide(seen,StartupGuard.plainLaunch,current.ready,this.controller.ports.profiles.document.profiles,productProvidesModel(current));
       if(!guide.remember)return;
       if(guide.show&&!this.controller.openLinePage('Onboarding'))return;
       this.layoutStore.putSync('onboarding_seen',true);
