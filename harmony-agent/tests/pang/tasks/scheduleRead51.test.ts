@@ -72,3 +72,13 @@ test('failed refresh clears stale Wi-Fi subscriptions and blocks writes until a 
    await tasks.wifiConnected('Home');assert.equal(data.stats().runs,1);
  }finally{tasks.foreground(false);}
 });
+
+test('task titles retain the exact typed case through saving and reopening',async()=>{
+ const data=fixture(),tasks=data.open();
+ await tasks.load();
+ await tasks.save({...draft,name:'Daily summary'});
+ assert.equal(tasks.snapshot().tasks[0].name,'Daily summary');
+ const reopened=data.open();
+ await reopened.load();
+ assert.equal(reopened.snapshot().tasks[0].name,'Daily summary');
+});
