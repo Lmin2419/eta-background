@@ -95,7 +95,7 @@ export struct CharacterImportActions {
       if(version===this.version)this.present(preview);
     }catch(error){
       this.controller?.log('storage','character.card.read');
-      if(version===this.version)this.onError(importMessage((error as Error).message));
+      if(version===this.version)this.onError(importMessage((error as Error)?.message||''));
     }finally{if(version===this.version)this.waiting=false;}
   }
   private previewLink():void{
@@ -105,7 +105,7 @@ export struct CharacterImportActions {
       this.present(selected);
     }catch(error){
       this.controller?.log('storage','character.card.link');
-      this.problem=importMessage((error as Error).message);
+      this.problem=importMessage((error as Error)?.message||'');
     }
   }
   private async save():Promise<void>{
@@ -120,7 +120,7 @@ export struct CharacterImportActions {
       this.saving=false;this.close();this.onImported(saved.record,saved.display);
     }catch(error){
       controller.log('storage','character.card.import');
-      if(version===this.version)this.problem=importMessage((error as Error).message);
+      if(version===this.version)this.problem=importMessage((error as Error)?.message||'');
     }finally{if(version===this.version)this.saving=false;}
   }
   @Builder private hint(text:ResourceStr,key:string){

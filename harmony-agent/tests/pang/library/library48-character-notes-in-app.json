@@ -80,6 +80,69 @@
     },
     {
       "waitFor": {
+        "text": "小满"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "text": "小满"
+      },
+      "settle": 1.3,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "character-detail-name",
+        "text": "小满"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "scrollTo": {
+        "text": "删除角色"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "text": "删除角色"
+      },
+      "settle": 1,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "character-delete-target-name",
+        "text": "小满"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "character-delete-confirm"
+      },
+      "settle": 1.5,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "角色资料已删除"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "expectMissing": {
+        "text": "小满"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
         "id": "character-create-empty"
       },
       "timeout": 10

@@ -31,6 +31,10 @@
     {
       "name": "character_error_save",
       "value": "角色保存失败，请重试"
+    },
+    {
+      "name": "character_repo_name_length",
+      "value": "角色名称需为 1 至 512 个字符"
     }
   ]
 }

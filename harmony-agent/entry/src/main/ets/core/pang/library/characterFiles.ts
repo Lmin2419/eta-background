@@ -43,7 +43,7 @@ function readPng(bytes:Uint8Array,encoding:CardEncoding):CardPreview|null{
     const bytes=encoding.decode64(encoded+'='.repeat((4-encoded.length%4)%4));
     return previewCharacter(bytes,encoding,'PNG');
   }catch(error){
-    if((error as Error).message==='CARD_TOO_LARGE')throw error;
+    if((error as Error)?.message==='CARD_TOO_LARGE')throw error;
     throw Error(v3?'CARD_V3_INVALID':'CARD_INVALID_PNG');
   }
 }
