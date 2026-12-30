@@ -3,7 +3,7 @@
 import { curves } from '@kit.ArkUI';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { EtaPaneDefaults as P, EtaComponentSizes as S } from '../../../core/eta/tokens';
-import { conversationPaneMotion } from '../../../core/eta/conversationPaneMotion';
+import { conversationPaneMotion, conversationPaneSpring } from '../../../core/eta/conversationPaneMotion';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EmptyEtaSlot } from './EtaCard';
@@ -25,7 +25,7 @@ export struct ConversationSidePaneScaffold {
   private dragStart: number = S.Dp0;
   private dragging: boolean = false;
   private paneWidth(): number { return Math.min(this.viewportWidth * P.PaneWidthFraction, P.PaneMaxWidth); }
-  private revealed(): boolean { return this.paneOffset > P.SettleVisibilityThresholdPx; }
+  private revealed(): boolean { return this.getUIContext().vp2px(this.paneOffset) > P.SettleVisibilityThresholdPx; }
   aboutToAppear(): void {
     this.mounted = true;
     this.paneMounted = this.isOpen;
@@ -58,14 +58,26 @@ export struct ConversationSidePaneScaffold {
       this.paneMounted = false;
       return;
     }
-    this.getUIContext().animateTo({
-      curve: curves.springCurve(0, 1, 2 * P.SettleDampingRatio * Math.sqrt(P.SettleStiffness), P.SettleStiffness),
+    const ui = this.getUIContext();
+    const target = this.isOpen ? this.paneWidth() : S.Dp0;
+    const spring = conversationPaneSpring(ui.vp2px(Math.abs(target - this.paneOffset)));
+    if (spring.duration === 0) {
+      this.paneOffset = target;
+      this.paneMounted = this.isOpen;
+      return;
+    }
+    // The closed drawer can sit behind a permanent left column. Remove it
+    // when the slide settles, without waiting for the renderer's tail.
+    ui.animateTo({
+      duration: spring.duration,
+      curve: curves.springCurve(0, 1, spring.stiffness, spring.damping),
+      finishCallbackType: FinishCallbackType.LOGICALLY,
       onFinish: () => {
         if (this.mounted && this.settleGeneration === generation && !this.isOpen &&
             !this.dragging && this.paneOffset === S.Dp0) this.paneMounted = false;
       }
     }, () => {
-      this.paneOffset = this.isOpen ? this.paneWidth() : S.Dp0;
+      this.paneOffset = target;
     });
   }
   private close(): void {
