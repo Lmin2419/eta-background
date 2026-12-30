@@ -22,6 +22,8 @@ def note(name, ok, detail=''):
 def shot(name):
     sh('rm -f /data/local/tmp/ci.jpeg; snapshot_display -f /data/local/tmp/ci.jpeg')
     hdc('-t', KEY, 'file', 'recv', '/data/local/tmp/ci.jpeg', str(REPORT / (name + '.jpeg')))
+    # 截图会叫出「问这张图」的胶囊，五秒后自己收起。等它走了再点，不然会点到它。
+    time.sleep(6)
 def nodes():
     sh('rm -f /data/local/tmp/ci.json; uitest dumpLayout -p /data/local/tmp/ci.json')
     raw = sh('cat /data/local/tmp/ci.json')
@@ -108,7 +110,6 @@ def to_trial():
     if find('onboarding-finish', 4): tap('onboarding-finish')
     menu = buttons(39, 100)
     if not menu: raise RuntimeError('没有左上角菜单')
-    # 上一张截图会叫出「问这张图」的胶囊；它亮着的时候，这两个角上的按钮也得点得到。
     press(menu[0]); shot('drawer')
     # 手机宽度下「设置」只有图标，没有字，按编号找；宽屏才有字。
     entry = next((w for w in ('eta-settings-open', '设置') if find(w, 4)), None)
