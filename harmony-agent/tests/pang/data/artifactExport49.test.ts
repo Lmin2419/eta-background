@@ -24,7 +24,7 @@ test('WebArtifactBar stacks only below 300dp of content or above 130% and scales
   assert.equal(artifactBar(324,1.3).stack,false);
   assert.equal(artifactBar(323,1).stack,true);
   assert.equal(artifactBar(380,1.31).stack,true);
-  assert.deepEqual(artifactBar(250,1),{stack:true,title:'17fp',version:'13fp',button:'16fp',minimum:44});
-  assert.deepEqual(artifactBar(250,2),{stack:true,title:'29vp',version:'25vp',button:'28vp',minimum:53});
+  assert.deepEqual(artifactBar(250,1),{stack:true,title:'17fp',version:'13fp',button:'16fp',minimum:44,titleRise:0});
+  assert.deepEqual(artifactBar(250,2),{stack:true,title:'29vp',version:'25vp',button:'28vp',minimum:53,titleRise:2});
   assert.deepEqual(artifactBar(900,2),artifactBar(250,2));
 });

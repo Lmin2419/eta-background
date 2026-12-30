@@ -46,9 +46,11 @@ export struct ExportActions49 {
   @Builder private title(){
     Column(){
       Text(this.card.title||(this.card.kind==='html'?$r('app.string.artifact_html'):$r('app.string.artifact_svg')))
-        .fontSize(this.bar.title).lineHeight('22fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+        .fontSize(this.bar.title).lineHeight('22fp').offset({y:-this.bar.titleRise})
+        .fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
         .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).id('artifact-web-title')
       Text($r('app.string.artifact_version',this.version)).fontSize(this.bar.version).lineHeight('18fp').offset({y:1})
+        .letterSpacing('-0.5vp')
         .fontColor($r('app.color.pang_text_secondary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         .id('artifact-view-version')
     }.width(this.bar.stack?'100%':undefined).layoutWeight(this.bar.stack?0:1).alignItems(HorizontalAlign.Start)

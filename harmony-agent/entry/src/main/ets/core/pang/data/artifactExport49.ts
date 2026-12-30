@@ -31,11 +31,12 @@ export function validateCapture(width:number,height:number):void{
 }
 
 export interface ArtifactBar {
-  stack:boolean; title:string; version:string; button:string; minimum:number;
+  stack:boolean; title:string; version:string; button:string; minimum:number; titleRise:number;
 }
 // Android compares the space inside the 12dp margins. A narrow window
 // stacks the actions, but does not itself imply that text is magnified.
 export function artifactBar(width:number,scale:number):ArtifactBar{
   return {stack:width-24<300||scale>1.3,title:homeTextLength(17,17,scale),
-    version:homeTextLength(13,13,scale),button:homeTextLength(16,16,scale),minimum:44+9*homeSpacing(scale)};
+    version:homeTextLength(13,13,scale),button:homeTextLength(16,16,scale),minimum:44+9*homeSpacing(scale),
+    titleRise:2*homeSpacing(scale)};
 }
