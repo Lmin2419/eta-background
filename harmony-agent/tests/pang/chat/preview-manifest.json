@@ -314,5 +314,9 @@
   {
     "file": "chat51-quota-prefix.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat51-pdf-pager.json",
+    "page": "pages/PangConversationGallery49"
   }
 ]
