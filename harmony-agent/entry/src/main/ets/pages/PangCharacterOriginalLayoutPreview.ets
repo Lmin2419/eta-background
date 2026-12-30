@@ -1,4 +1,5 @@
 // Previewer only; real local repository on isolated synthetic memory. Never production main_pages.
+import { defaultCharacter } from '../core/pang/library/defaultCharacter';
 import { CardEncoding,previewCharacterLink } from '../core/pang/library/characterCodec';
 import { base64Url,readBase64Url } from '../core/eta/portableBase64';
 import { previewUtf8Bytes } from '../platform/Utf8';
@@ -27,6 +28,23 @@ class PreviewCardEncoding implements CardEncoding {
     return bytes;
   }
 }
+// Test only: storage refusals are attached to a route, not a specific read
+// counter. Retry always passes through the same production repository.
+class InterruptedRoleDocument {
+ private refused=new Set<string>();
+ private raw:string='';
+ private route:()=>string;
+ constructor(route:()=>string){this.route=route;}
+ async read():Promise<string>{
+   const page=this.route();
+   if(['Characters','CharacterEditor','CharacterDetail'].includes(page)&&!this.refused.has(page)){
+     this.refused.add(page);
+     throw Error('READ_FAILED');
+   }
+   return this.raw;
+ }
+ async write(raw:string):Promise<void>{this.raw=raw;}
+}
 class CharacterPreviewStorage{private raw:string='';async read():Promise<string>{return this.raw;}async write(value:string):Promise<void>{this.raw=value;}}
 @Entry
 @Component
@@ -43,8 +61,30 @@ struct PangCharacterOriginalLayoutPreview {
  private repository:PangLocalRoleRepository=new PangLocalRoleRepository(this.storage,():string=>'fixture-character-'+String(++this.sequence));
  aboutToAppear():void{registerEtaFonts(this.getUIContext());AppStorage.setOrCreate('darkTheme',false);void this.prepare();}
  aboutToDisappear():void{this.appUnsubscribe?.();}
- private openApp():void{
+ private recovery(controller:FoundationController):void{
+   const storage=new InterruptedRoleDocument(()=>{
+     const pages=controller.navigation.linePages.snapshot();
+     return pages.length?pages[pages.length-1].name:'';
+   });
+   controller.ports.localRoles=new PangLocalRoleRepository(storage,()=> 'character-retry-'+String(++this.sequence),defaultCharacter);
+   const shelf=controller.ports.attachments;
+   if(shelf){
+     let refused=false;
+     controller.ports.attachments={
+       select:(owner,kind,directory)=>shelf.select(owner,kind,directory),
+       read:(owner,key,offset,budget,imageLimit,query)=>shelf.read(owner,key,offset,budget,imageLimit,query),
+       thumbnail:(owner,key)=>shelf.thumbnail(owner,key),
+       remove:(owner,key)=>shelf.remove(owner,key),
+       portrait:async(owner:string):Promise<string>=>{
+         if(!refused){refused=true;throw Error('PICKER_DENIED');}
+         return (await shelf.select(owner,'image'))[0]||'';
+       }
+     };
+   }
+ }
+ private openApp(retry:boolean=false):void{
   if(this.showApp)return;const controller=previewController(true,'zh-Hans');this.appController=controller;
+  if(retry)this.recovery(controller);
   const encoding=new PreviewCardEncoding();
   controller.ports.characterEncoding=encoding;
   controller.ports.shareSelectionText=async(text:string):Promise<void>=>{
@@ -64,5 +104,6 @@ struct PangCharacterOriginalLayoutPreview {
     .backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_text_primary'))
     .width('100%').height(48).onClick(()=>{this.shared='';})
   }
- }.width('100%').height('100%')}else if(this.shown){PangCharacterScreen({repository:this.repository,language:'zh-Hans',onBack:()=>{this.shown=false;}})}else{Button($r('app.string.character_library_title')).id('character-fixture-reopen').onClick(()=>{this.shown=true;});Button($r('app.string.eta_characters')).id('character-fixture-open-app').onClick(()=>{this.openApp();})}}}.width('100%').height('100%')}
+ }.width('100%').height('100%')}else if(this.shown){PangCharacterScreen({repository:this.repository,language:'zh-Hans',onBack:()=>{this.shown=false;}})}else{Button($r('app.string.character_library_title')).id('character-fixture-reopen').onClick(()=>{this.shown=true;});Button($r('app.string.eta_characters')).id('character-fixture-open-app').onClick(()=>{this.openApp();})
+ Button($r('app.string.action_retry')).id('character-fixture-open-recovery').onClick(()=>{this.openApp(true);})}}}.width('100%').height('100%')}
 }
