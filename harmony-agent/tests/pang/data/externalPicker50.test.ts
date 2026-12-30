@@ -18,13 +18,16 @@ const bytes=zip([['conversations.json',raw]],true);
 const code=ts.transpileModule(readFileSync('entry/src/main/ets/platform/LocalConversationJsonPicker.ets','utf8'),
   {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 function setup(data=bytes){
-  const state={deny:false,current:true,empty:false,fail:false,changed:false,opens:0,reads:0,closed:0,chunk:1,cancelAt:0};
+  const state={uris:['file://selected'],closeError:false,openError:false,statError:false,negativeSize:false,wrongType:false,deny:false,current:true,empty:false,fail:false,changed:false,opens:0,reads:0,closed:0,chunk:1,cancelAt:0};
   const picker={DocumentSelectOptions:class{},DocumentViewPicker:class{
-    async select(){if(state.deny)throw Error('file://private');return state.empty?[]:['file://selected'];}
+    async select(){if(state.deny)throw Error('file://private');return state.empty?[]:state.uris;}
   }};
-  const io={OpenMode:{},open:async()=>{state.opens++;state.reads=0;return {fd:5};},
-    stat:async()=>({isFile:()=>true,size:data.length,mtime:state.changed&&state.reads?8:3}),
-    close:async()=>{state.closed++;},
+  const io={OpenMode:{},open:async()=>{state.opens++;if(state.openError)throw Error('file://private');state.reads=0;return {fd:5};},
+    stat:async()=>{
+      if(state.statError)throw Error('file://private');
+      return {isFile:()=>!state.wrongType||!state.reads,size:state.negativeSize?-1:data.length,mtime:state.changed&&state.reads?8:3};
+    },
+    close:async()=>{state.closed++;if(state.closeError)throw Error('file://private');},
     read:async(_:number,buffer:ArrayBuffer,opt:{offset:number})=>{
       if(state.fail)throw Error('file://private');
       if(++state.reads===state.cancelAt)state.current=false;
@@ -72,4 +75,28 @@ test('cold start, picker cancellation, refusal, empty file and interrupted reads
   const empty=setup(new Uint8Array(0));
   await assert.rejects(empty.open(),e=>archive.externalProblem(e)==='invalid');
   assert.equal(empty.state.closed,1);
+});
+
+
+test('the picker refuses blank URI bodies before opening any file and still accepts a real selection',async()=>{
+  const {open,state}=setup(new TextEncoder().encode(raw));
+  for(const uris of [['file://'],['file://   '],[''],['file://one','file://two']]){
+    state.uris=uris;
+    await assert.rejects(open(),e=>archive.externalProblem(e)==='unreadable');
+    assert.equal(state.opens,0);
+  }
+  state.uris=['file://selected'];
+  assert.equal((await open())?.[0].conversations.length,1);
+  assert.equal(state.closed,1);
+});
+
+test('lost access, impossible size, changed type and close failures must not present importable chats or filenames',async()=>{
+  for(const key of ['openError','statError','negativeSize','wrongType','closeError'] as const){
+    const {open,state}=setup(new TextEncoder().encode(raw));
+    state[key]=true;
+    await assert.rejects(open(),e=>archive.externalProblem(e)==='unreadable'&&!String(e).includes('file://'),key);
+    assert.equal(state.closed,key==='openError'?0:1);
+    state[key]=false;
+    assert.equal((await open())?.[0].conversations.length,1);
+  }
 });

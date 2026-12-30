@@ -84,6 +84,125 @@
     },
     {
       "tap": {
+        "text": "选择 JSON 文件"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "id": "pang-import-previous",
+        "enabled": false
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-import-next",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "1 / 2"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "所有页面共选中 51 / 51 个会话"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-import-select-all-none"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "text": "所有页面共选中 0 / 51 个会话"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-import-next"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "text": "2 / 2"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-import-next",
+        "enabled": false
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-import-previous",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "Import page 51"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "text": "Import page 51"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "text": "所有页面共选中 1 / 51 个会话"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "last-page-single-selection"
+    },
+    {
+      "tap": {
+        "id": "pang-import-previous"
+      },
+      "settle": 1.3
+    },
+    {
+      "waitFor": {
+        "text": "1 / 2"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-import-previous",
+        "enabled": false
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "所有页面共选中 1 / 51 个会话"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "first-page-retains-selection"
+    },
+    {
+      "tap": {
         "text": "Claude JSON"
       }
     },

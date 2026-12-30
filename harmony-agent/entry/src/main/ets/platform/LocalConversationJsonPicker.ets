@@ -27,8 +27,11 @@ export async function chooseLocalConversationJson(context:common.UIAbilityContex
   let selected:string[];
   try{selected=await new picker.DocumentViewPicker(context).select(options);}
   catch(_){throw Error('Unable to read document');}
-  if(!stillCurrent()||selected.length===0)return null;
-  if(selected.length!==1||!selected[0]?.startsWith('file://'))throw new Error('请选择一个本地 JSON 文件。');
+  if(!stillCurrent())return null;
+  if(!Array.isArray(selected))throw Error('Unable to read document');
+  if(selected.length===0)return null;
+  if(selected.length!==1||typeof selected[0]!=='string'||!selected[0].startsWith('file://')||
+    !selected[0].slice('file://'.length).trim())throw Error('Unable to read document');
   // Use only the exact URI returned by this picker. Never take an arbitrary path.
   let file:fs.File;
   try{file=await fs.open(selected[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);}
@@ -37,8 +40,8 @@ export async function chooseLocalConversationJson(context:common.UIAbilityContex
     let before:fs.Stat;
     try{before=await fs.stat(file.fd);}catch(_){throw Error('Unable to read document');}
     const size=before.size;
-    if(!before.isFile()||!Number.isSafeInteger(size))throw Error('Unable to read document');
-    if(size<=0)throw Error('Invalid external chat file');
+    if(!before.isFile()||!Number.isSafeInteger(size)||size<0)throw Error('Unable to read document');
+    if(size===0)throw Error('Invalid external chat file');
     if(size>(source==='pang'?MAX_BACKUP_BYTES:CHAT_ARCHIVE_BYTES))throw Error('Export too large');
     if(source==='auto'){
       const sig=new Uint8Array(4);
@@ -75,7 +78,7 @@ export async function chooseLocalConversationJson(context:common.UIAbilityContex
     }
     let after:fs.Stat;
     try{after=await fs.stat(file.fd);}catch(_){throw Error('Unable to read document');}
-    if(after.size!==size||after.mtime!==before.mtime)throw new Error('文件已变化，请重新选择。');
+    if(!after.isFile()||after.size!==size||after.mtime!==before.mtime)throw new Error('文件已变化，请重新选择。');
     if(!stillCurrent())return null;
     const decode=(data:Uint8Array):string=>util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(data);
     if(reader&&selection){reader.finish();return selection.pages();}
