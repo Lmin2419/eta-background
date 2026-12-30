@@ -117,7 +117,7 @@ export struct CharacterImportActions {
       const pictures=new CharacterPictures(this.getUIContext().getHostContext() as common.UIAbilityContext,controller.ports.attachments);
       const saved=await importCharacter(file,repo,pictures);
       if(version!==this.version)return;
-      this.saving=false;this.close();this.onImported(saved.record,saved.records);
+      this.saving=false;this.close();this.onImported(saved.record,saved.display);
     }catch(error){
       controller.log('storage','character.card.import');
       if(version===this.version)this.problem=importMessage((error as Error).message);

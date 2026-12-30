@@ -33,8 +33,8 @@ export function filteredLocalCharacters(roles:LocalRole[],query:string):LocalRol
    if(!q||r.name.toLowerCase().includes(q))return true;
    return characterTags(r).some(tag=>tag.toLowerCase().includes(q));
  });
- // Android favorites-first. Local v1 records do not contain update times,
- // so preserve stored relative order within each section (never fabricate recency).
+ // The library view already carries the order of committed updates.
+ // A stable partition also keeps untouched legacy records in their supplied order.
  return matching.filter(r=>r.favorite===true).concat(matching.filter(r=>r.favorite!==true));
 }
 export function characterTileRows(roles:LocalRole[],query:string,columns:number):CharacterTileRow[]{

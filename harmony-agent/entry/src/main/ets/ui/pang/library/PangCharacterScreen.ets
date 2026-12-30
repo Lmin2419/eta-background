@@ -56,7 +56,7 @@ export struct PangCharacterScreen {
    this.busy=true;this.notice=null;
    try{
      const saved=await repository.save(defaultCharacter(),null);
-     if(version===this.generation){this.records=saved.records;this.query='';}
+     if(version===this.generation){this.records=saved.display;this.query='';}
    }catch(_){
      this.controller?.log('storage','character.default.restore');
      if(version===this.generation)this.notice=$r('app.string.character_error_restore_default');
@@ -96,7 +96,7 @@ export struct PangCharacterScreen {
      const previous=current.avatarKey;
      if(previous!==chosen)this.removeUnused(current.id,previous);
      chosen='';
-     if(token===this.generation){this.selected=saved.record;this.records=saved.records;}
+     if(token===this.generation){this.selected=saved.record;this.records=saved.display;}
    }catch(_){
      this.controller?.log('storage',chosen?'character.portrait.save':'character.portrait.choose');
      if(token===this.generation)this.notice=$r('app.string.character_error_change_avatar');
@@ -217,7 +217,7 @@ export struct PangCharacterScreen {
    this.query='';this.focusedSearch=false;
    this.getUIContext().getFocusController().clearFocus();
  }
- private async load():Promise<void>{if(this.busy)return;const repository=this.repository,token=this.generation;this.busy=true;this.notice=null;this.available=false;try{if(!repository)throw Error('not available');if(this.route==='Characters')await repository.ensureDefaultCharacter();const records=await repository.list();const notes=await repository.notes();if(token!==this.generation)return;this.persona=notes.persona;this.records=records;this.available=true;
+ private async load():Promise<void>{if(this.busy)return;const repository=this.repository,token=this.generation;this.busy=true;this.notice=null;this.available=false;try{if(!repository)throw Error('not available');if(this.route==='Characters')await repository.ensureDefaultCharacter();const records=await repository.list(true);const notes=await repository.notes();if(token!==this.generation)return;this.persona=notes.persona;this.records=records;this.available=true;
  if(this.route==='CharacterEditor'||this.route==='CharacterDetail'){
    const current=this.selected?.id||this.roleId;
    this.selected=current?records.find(r=>r.id===current)||null:null;
@@ -251,7 +251,7 @@ export struct PangCharacterScreen {
     const saved=await this.repository.save({name:this.name,description:this.description,avatarKey:key,cardJson},this.selected,id);
     if(previous!==key)this.removeUnused(id,previous);
     if(token!==this.generation)return;
-    this.records=saved.records;this.selected=saved.record;this.name='';this.description='';this.editing=false;
+    this.records=saved.display;this.selected=saved.record;this.name='';this.description='';this.editing=false;
     this.descriptionEditing=false;this.notice=$r('app.string.pang_role_saved');
   }catch(error){
     const code=(error as Error).message||'',limit=code==='CARD_TOO_LARGE',invalid=code.startsWith('WORLDBOOK_');
@@ -268,7 +268,7 @@ export struct PangCharacterScreen {
   try{
    const saved=await this.repository.toggleFavorite(record);
    if(token!==this.generation)return;
-   this.records=saved.records;
+   this.records=saved.display;
    if(this.selected?.id===saved.record.id)this.selected=saved.record;
   }catch(_){this.controller?.log('storage','character.favorite');if(token===this.generation)this.notice=$r('app.string.character_error_favorite');}
   finally{if(token===this.generation)this.busy=false;}
@@ -287,11 +287,11 @@ export struct PangCharacterScreen {
    if(name===null)throw Error('role copy name missing');
    const copied=await duplicatePortrait(this.repository,this.controller?.ports.attachments,this.selected,name,this.repository?.reserveId()||'');
    if(token!==this.generation)return;
-   this.records=copied.records;this.selected=copied.record;
+   this.records=copied.display;this.selected=copied.record;
   }catch(_){this.controller?.log('storage','character.duplicate');if(token===this.generation)this.notice=$r('app.string.character_error_duplicate');}
   finally{if(token===this.generation)this.busy=false;}
  }
- private async remove():Promise<void>{if(!this.confirmingDelete||this.busy||!this.selected||!this.repository)return;const token=this.generation;this.busy=true;this.notice=null;try{const removed=this.selected;const records=await this.repository.remove(removed,true);this.removeUnused(removed.id,removed.avatarKey);if(token!==this.generation)return;this.records=records;this.selected=null;this.confirmingDelete=false;this.notice=$r('app.string.pang_role_removed');}catch(_){
+ private async remove():Promise<void>{if(!this.confirmingDelete||this.busy||!this.selected||!this.repository)return;const token=this.generation;this.busy=true;this.notice=null;try{const removed=this.selected;const records=await this.repository.remove(removed,true,true);this.removeUnused(removed.id,removed.avatarKey);if(token!==this.generation)return;this.records=records;this.selected=null;this.confirmingDelete=false;this.notice=$r('app.string.pang_role_removed');}catch(_){
    this.controller?.log('storage','character.delete');
    if(token===this.generation)this.notice=$r('app.string.character_error_delete');
  }finally{if(token===this.generation)this.busy=false;}}
@@ -542,7 +542,7 @@ export struct PangCharacterScreen {
    this.busy=true;this.notice=null;
    let stage='character.export.load';
    try{
-     const records=await repository.list();
+     const records=await repository.list(true);
      const role=records.find(row=>row.id===source.id);
      if(!role)throw Error('character missing');
      if(this.generation!==version||!this.activeRoute)return;
