@@ -32,13 +32,13 @@ export struct EtaTextButton {
   private containerColor(): ResourceColor {
     if (this.ghost) return $r('app.color.eta_transparent');
     if (this.small && !this.primary && !this.destructive) return $r('app.color.pang_control_fill');
-    if (!this.isEnabled) return this.primary ? $r('app.color.miuix_disabled_primary_button') : $r('app.color.miuix_disabled_secondary_variant');
+    if (!this.isEnabled) return this.destructive ? $r('app.color.eta_transparent') : $r('app.color.pang_control_fill');
     return this.destructive ? $r('app.color.miuix_error') : this.primary ? (this.preferenceTheme ? $r('app.color.eta_settings_primary') : $r('app.color.miuix_primary')) : $r('app.color.miuix_secondary_variant');
   }
   private foreground(): ResourceColor {
     if (this.small && !this.primary && !this.destructive)
       return this.isEnabled ? $r('app.color.pang_text_primary') : $r('app.color.pang_text_tertiary');
-    if (!this.isEnabled) return this.primary ? $r('app.color.miuix_disabled_on_primary_button') : $r('app.color.miuix_disabled_on_secondary_variant');
+    if (!this.isEnabled) return $r('app.color.pang_text_tertiary');
     return this.destructive ? $r('app.color.miuix_on_error') : this.primary ? $r('app.color.miuix_on_primary') : $r('app.color.miuix_on_secondary_variant');
   }
   build() {
@@ -50,7 +50,7 @@ export struct EtaTextButton {
       .responseRegion(this.buttonHitArea()).borderRadius(C.ButtonCornerRadius)
       .padding({ left: this.small ? G.Md : C.ButtonPadding.horizontal, right: this.small ? G.Md : C.ButtonPadding.horizontal,
         top: this.small ? G.Xs + G.Xxs : C.ButtonPadding.vertical, bottom: this.small ? G.Xs + G.Xxs : C.ButtonPadding.vertical })
-      .backgroundColor(this.containerColor()).enabled(this.isEnabled)
+      .backgroundColor(this.containerColor()).enabled(this.isEnabled).opacity(1)
       .width(this.fill ? '100%' : undefined).id(this.controlId)
       .onClick(() => { if (this.isEnabled) { this.onAction(); } })
   }
