@@ -12,11 +12,14 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
 import { SampleImages } from './SampleImages';
+import { SampleAlbum, SampleClipboard } from './SampleOutputs';
 import { trialTableCsv, trialTableXlsx } from './TableSamples';
 
 export class NativeBridge {
   static trialSpeech: boolean = false;
   static trialImages?: SampleImages;
+  static trialClipboard?: SampleClipboard;
+  static trialAlbum?: SampleAlbum;
   static seed: boolean = true;
   static syntheticProfiles: boolean = false;
   static reasoningModel: boolean = false;
@@ -38,6 +41,17 @@ export class NativeBridge {
     NativeBridge.trialSpeech = want.parameters?.pangSeed === 'trialSpeech' && !NativeBridge.old && NativeBridge.page === 'pages/Index';
     NativeBridge.trialImages = want.parameters?.pangSeed === 'trialImages' && !NativeBridge.old &&
       NativeBridge.page === 'pages/Index' ? new SampleImages() : undefined;
+    NativeBridge.trialClipboard = undefined;
+    NativeBridge.trialAlbum = undefined;
+    if (NativeBridge.page === 'pages/Index' && !NativeBridge.old && want.parameters?.pangBackupRead === undefined) {
+      if (want.parameters?.pangSeed === 'trialOutputSpeech') {
+        NativeBridge.trialSpeech = true;
+        NativeBridge.trialClipboard = new SampleClipboard();
+      } else if (want.parameters?.pangSeed === 'trialOutputGenerated') {
+        NativeBridge.trialImages = new SampleImages();
+        NativeBridge.trialAlbum = new SampleAlbum(context.filesDir);
+      }
+    }
     NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';
     NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
     // 场景按中文写；用户在应用里自己选过语言就不动。

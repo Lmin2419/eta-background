@@ -9,6 +9,83 @@ import drive, model_server, overlay, plan  # noqa: E402
 def node(kind, box, children=(), **attrs): return {'$type': kind, '$rect': box, '$attrs': attrs, '$children': list(children)}
 
 class Native(unittest.TestCase):
+    def test_output_receivers_are_home_only_and_exclusive(self):
+        for mode, seed in [('speech','trialOutputSpeech'), ('generated','trialOutputGenerated')]:
+            path = 'tests/device/media/output-' + mode + '.json'
+            scene = json.loads((plan.PROJECT / path).read_text())
+            self.assertEqual(drive.seed_options(scene), ' --ps pangSeed ' + seed)
+            self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+            self.assertEqual(plan.scenes('refs/heads/harmony/pang-41-media').count(path), 1)
+            for other in ({'old':True}, {'seed':False}, {'page':'pages/FoundationPreview'}, {'devicePage':'pages/Other'},
+                          {'trialImages':True}, {'trialSpeech':True}, {'trialArtifact':True}, {'trialBackup':'plain'},
+                          {'trialOutput':'other'}, {'rejectChatSpeechWrite':True}, {'syntheticProfileKeys':True},
+                          {'name':'other'}, {'settingsModels':True}, {'rejectPresetRead':True}, {'sampleDocument':True}):
+                for fresh in (True, False):
+                    with self.assertRaises(drive.Stop): drive.seed_options({**scene, **other}, fresh)
+            steps = scene['steps']
+            self.assertFalse(any('only' in s or 'continueOnFailure' in s or 'tapAt' in s for s in steps))
+            self.assertEqual(steps.count({'restart':True}), 1)
+            taps = [step['tap'].get('id') for step in steps if 'tap' in step]
+            if mode == 'speech':
+                self.assertEqual(taps.count('speech-probe-copy'), 2)
+                self.assertEqual([s['waitFor']['text'] for s in steps if s.get('waitFor',{}).get('id') == 'speech-probe-copy-result'],
+                                 ['复制失败，请重试', '已复制'])
+            else:
+                self.assertEqual(taps.count('generated-save'), 2)
+                self.assertEqual(taps.count('generated-share'), 2)
+                self.assertEqual([s['expectImageOutput'] for s in steps if 'expectImageOutput' in s],
+                                 ['absent','cancelled','saved','refused','shared','reopened'])
+                self.assertIn({'type':'image-output-51'}, steps)
+                self.assertEqual([s['tap']['text'] for s in steps if 'text' in s.get('tap',{})], ['确认', 'image-output-51'])
+                self.assertEqual([s['tap'] for s in steps if s.get('tap', {}).get('text') == 'image-output-51'],
+                                 [{'text':'image-output-51', 'within':{'id':'pang-sidebar-list'}}])
+                self.assertIn({'waitFor':{'contains':'生成图片并保存到图库'},'timeout':25}, steps)
+    def test_generated_tool_only_for_matching_user_request_and_available_tool(self):
+        body = {'messages':[{'role':'user', 'content':'image-output-51'}]}
+        self.assertIsNone(model_server.requested_image(body))
+        body['tools'] = [{'type':'function','function':{'name':'generate_image'}}]
+        tool = model_server.requested_image(body)['function']
+        self.assertEqual(tool['name'], 'generate_image')
+        self.assertEqual(json.loads(tool['arguments']), {'prompt':'Tiny blue planet','count':1})
+        body['messages'].append({'role':'tool','content':'image-output-51'})
+        self.assertIsNone(model_server.requested_image(body))
+        body['messages'] = [{'role':'user','content':'image-output-51-other'}]
+        self.assertIsNone(model_server.requested_image(body))
+    def test_image_output_witness_rejects_empty_wrong_and_changed_files(self):
+        import base64
+        class Phone:
+            files = {}
+            event = ''
+            def hdc(self, *args):
+                if args[-2] in self.files: Path(args[-1]).write_bytes(self.files[args[-2]])
+            def sh(self, command):
+                if command.startswith('cat '): return self.event
+                path = command.split('test ! -e ')[1].split()[0]
+                return '' if path in self.files or (path.endswith('-event') and self.event) else 'absent'
+        phone = Phone()
+        scene = json.loads((plan.PROJECT / 'tests/device/media/output-generated.json').read_text())
+        def check(stage): return drive.do(phone, scene, {'expectImageOutput':stage}, None)
+        with self.assertRaises(drive.Stop): drive.do(None, {'page':'pages/Index'}, {'expectImageOutput':'absent'}, None)
+        with self.assertRaises(drive.Stop): check('path')
+        saved, shared = [f'{drive.FILES}/pang-trial-{kind}.png' for kind in ('saved','shared')]
+        check('absent')
+        phone.event = 'cancelled'
+        check('cancelled')
+        phone.files[saved] = b''
+        with self.assertRaises(drive.Stop): check('cancelled')
+        phone.event = 'saved'
+        with self.assertRaises(drive.Stop): check('saved')
+        phone.files[saved] = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+        check('saved')
+        phone.event = 'refused'
+        check('refused')
+        phone.files[shared] = phone.files[saved]
+        with self.assertRaises(drive.Stop): check('refused')
+        phone.event = 'shared'
+        check('shared'); check('reopened')
+        phone.files[shared] = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=')
+        with self.assertRaises(drive.Stop): check('reopened')
+
     def test_home_journey_maps_preview_only_setup_to_real_index(self):
         wrapper = 'pages/PangCharacterOriginalLayoutPreview'
         self.assertEqual(drive.device_page({'page': wrapper}), wrapper)
@@ -158,6 +235,20 @@ class Native(unittest.TestCase):
             self.assertRegex(studio, r'if\(this\.active!==req\)return;\s*this\.active=undefined;\s*try\{req\.destroy\(\);\}catch\(_\)\{\}')
             platform = app / 'entry/src/main/ets/platform'
             self.assertTrue((platform / 'SampleSpeech.ets').is_file())
+            self.assertEqual((platform / 'SampleOutputs.ets').read_text(), (HERE / 'overlay/SampleOutputs.ets').read_text())
+            bridge = (platform / 'NativeBridge.ets').read_text()
+            self.assertIn("want.parameters?.pangSeed === 'trialOutputSpeech'", bridge)
+            self.assertIn("want.parameters?.pangSeed === 'trialOutputGenerated'", bridge)
+            self.assertIn('NativeBridge.trialClipboard = undefined;', bridge)
+            self.assertIn('NativeBridge.trialAlbum = undefined;', bridge)
+            probe = (platform.parent / 'ui/pang/media/SpeechSystemProbe.ets').read_text()
+            self.assertIn('await (NativeBridge.trialClipboard||pasteboard.getSystemPasteboard()).setData(data);', probe)
+            self.assertIn('if(data.getProperty().shareOption!==pasteboard.ShareOption.LOCALDEVICE)', probe)
+            gallery = (platform / 'pang/media/GeneratedGallery.ets').read_text()
+            self.assertIn('NativeBridge.trialAlbum||photoAccessHelper.getPhotoAccessHelper(context)', gallery)
+            self.assertIn('NativeBridge.trialAlbum||imageOutputPort(context)', gallery)
+            self.assertIn('await fs.copyFile(from.fd,to.fd);await fs.fsync(to.fd);', gallery)
+            self.assertIn('if(!photoDestinationsValid(targets,sources))', gallery)
             voice = (platform / 'VoiceDevice.ets').read_text()
             self.assertIn('NativeBridge.trialSpeech?new SampleSpeech():new SpeechService()', voice)
             self.assertIn('NativeBridge.trialSpeech||SpeechService.supported', voice)
@@ -182,6 +273,9 @@ class Native(unittest.TestCase):
             if path.suffix in ('.ets', '.ts', '.json', '.json5'):
                 text = path.read_text()
                 self.assertNotIn('SampleSpeech', text, path)
+                self.assertNotIn('SampleOutputs', text, path)
+                self.assertNotIn('trialOutput', text, path)
+                self.assertNotIn('image-output-51', text, path)
                 self.assertNotIn('trialSpeech', text, path)
                 self.assertNotIn('SampleImages', text, path)
                 self.assertNotIn('galleryexample', text, path)

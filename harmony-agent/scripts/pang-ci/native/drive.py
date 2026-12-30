@@ -123,6 +123,13 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if 'trialOutput' in scene:
+        mode = scene.get('trialOutput')
+        if (mode not in ('speech', 'generated') or set(scene) != {'name', 'page', 'devicePage', 'trialOutput', 'steps'} or
+                scene['name'] != 'media51-device-output-' + mode or scene['page'] != 'pages/Index' or
+                device_page(scene) != 'pages/Index'):
+            raise Stop('复制、相册和分享替身只用于正式首页的独立验收包')
+        return ' --ps pangSeed trialOutput' + mode.capitalize() if fresh else ' --ps pangSeed no'
     if scene.get('trialSpeech') is True:
         if (scene.get('page') != 'pages/Index' or device_page(scene) != 'pages/Index' or not scene.get('seed', True)
                 or any(scene.get(k) for k in ('syntheticProfileKeys', 'reasoningModel', 'old', 'sampleDocument',
@@ -276,7 +283,46 @@ def home_want(name):
     return f'aa start -b {APP} -a EntryAbility ' + options[name]
 
 
+def verify_image_output(phone, scene, stage):
+    import tempfile
+    if ('trialOutput' not in scene or seed_options(scene) != ' --ps pangSeed trialOutputGenerated' or
+            stage not in ('absent', 'cancelled', 'saved', 'refused', 'shared', 'reopened')):
+        raise Stop('只能检查这次独立生图场景的输出')
+    event = f'{FILES}/pang-trial-image-event'
+    photo = f'{FILES}/pang-trial-saved.png'
+    shared = f'{FILES}/pang-trial-shared.png'
+    def missing(path):
+        if phone.sh(f'test -d {FILES} && test ! -e {path} && echo absent').strip() != 'absent':
+            raise Stop('点击前、取消或拒绝时不应有输出')
+    def png(path):
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / 'output.png'
+            phone.hdc('-t', KEY, 'file', 'recv', path, str(target))
+            if not target.is_file(): raise Stop('图片没有送达')
+            data = target.read_bytes()
+        if (not data.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01') or
+                b'IDAT' not in data or not data.endswith(b'\x00\x00\x00\x00IEND\xaeB`\x82')):
+            raise Stop('没有收到本次的单像素 PNG')
+        return data
+    if stage == 'absent':
+        phone.output_photo = None
+        missing(event)
+    else:
+        expected = 'shared' if stage == 'reopened' else stage
+        end = time.time() + 12
+        while phone.sh(f'cat {event} 2>/dev/null').strip() != expected:
+            if time.time() > end: raise Stop('没有收到对应的本地系统接口调用记录')
+            time.sleep(0.2)
+    if stage in ('absent', 'cancelled'): missing(photo)
+    elif stage == 'saved': phone.output_photo = png(photo)
+    elif png(photo) != getattr(phone, 'output_photo', None): raise Stop('保存的图片发生了变化')
+    if stage in ('shared', 'reopened'):
+        if png(shared) != phone.output_photo: raise Stop('保存和分享的不是同一张图')
+    else: missing(shared)
+    return '本地相册与分享接口记录已核对'
+
 def do(phone, scene, step, report):
+    if 'expectImageOutput' in step: return verify_image_output(phone, scene, step['expectImageOutput'])
     scale = 160 / scene.get('screen', {}).get('density', 320)  # 场景里的偏移按预览的 2 倍密度写，模拟器是 1 倍
     if 'wait' in step: time.sleep(step['wait'])
     elif 'waitFor' in step or 'expect' in step:

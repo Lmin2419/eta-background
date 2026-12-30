@@ -74,7 +74,7 @@ export struct SpeechSystemProbe {
     this.copied=0;
     try{
       this.getUIContext().getPromptAction().showToast({
-        message:success?$r('app.string.speech_probe_copied'):$r('app.string.eta_diagnostics_copy_failed')
+        message:success?$r('app.string.speech_probe_copied'):$r('app.string.pang_speech_probe_copy_failed')
       });
     }catch(_){this.copied=success?1:-1;}
   }
@@ -163,7 +163,7 @@ export struct SpeechSystemProbe {
             Text(this.device()).fontSize(T.Caption).lineHeight(T.CaptionLineHeight+'fp')
               .fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})
             if(this.copied!==0){
-              Text(this.copied===1?$r('app.string.speech_probe_copied'):$r('app.string.eta_diagnostics_copy_failed'))
+              Text(this.copied===1?$r('app.string.speech_probe_copied'):$r('app.string.pang_speech_probe_copy_failed'))
                 .id('speech-probe-copy-result').fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
             }
           }.width('100%')

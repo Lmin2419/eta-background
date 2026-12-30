@@ -59,6 +59,13 @@ def compaction_fixture(body):
     for kind in ('stop','error'):
         if tail.get('content') == compaction_answer('compact-'+kind+'-48'): return kind
     return ''
+def requested_image(body):
+    if asked(body) != 'image-output-51' or not any(
+            row.get('function', {}).get('name') == 'generate_image' for row in (body.get('tools') or [])):
+        return None
+    return dict(index=0, id='sample-image-51', type='function',
+                function=dict(name='generate_image', arguments=json.dumps({'prompt':'Tiny blue planet', 'count':1})))
+
 def chunks(text):
     if text in ('compact-stop-48','compact-error-48','compact-save-48'): return [compaction_answer(text)]
     if text in CARDS: return CARDS[text]
@@ -96,6 +103,10 @@ class Handler(BaseHTTPRequestHandler):
                 call = dict(index=0, id='check-'+text, type='function',
                             function=dict(name='system_status' if status else 'calendar_draft', arguments=json.dumps(params)))
                 send(json.dumps({'choices': [{'delta': {'tool_calls': [call]}, 'finish_reason': 'tool_calls'}]}))
+                send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
+            image = requested_image(body)
+            if image:
+                send(json.dumps({'choices': [{'delta': {'tool_calls': [image]}, 'finish_reason': 'tool_calls'}]}))
                 send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
             compact = compaction_fixture(body)
             if compact == 'stop': time.sleep(15)
