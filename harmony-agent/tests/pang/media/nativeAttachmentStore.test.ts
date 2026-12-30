@@ -155,3 +155,20 @@ test('permission loss after stat is an unavailable attachment, including read an
     assert.equal(closed,phase==='open'?0:1);
   }
 });
+
+test('legacy photo reads do not reuse a good neighbouring file after access is lost and retry the same photo',async()=>{
+  const first=keys.attachmentKey(uuid,'first.png'),second=keys.attachmentKey('aaaabbbb-cccc-dddd-eeee-fffffffffff0','second.png');
+  let missing=true;
+  const {shelf}=adapter({'@kit.CoreFileKit':{
+    fileUri:{getUriFromPath:(name:string)=>'file://'+name},
+    fileIo:{stat:async(path:string)=>missing&&path.includes('fffffffffff0')?fail():stat()}
+  }});
+  const firstOpen=await shelf.read('a',first,0,80,-1);
+  assert.ok(firstOpen.image?.includes('ffffffffffff'));
+  await assert.rejects(shelf.read('a',second,0,80,-1),attachments.AttachmentUnavailableError);
+  missing=false;
+  const retry=await shelf.read('a',second,0,80,-1);
+  assert.ok(retry.image?.includes('fffffffffff0'));
+  assert.notEqual(retry.image,firstOpen.image);
+  assert.equal((await shelf.read('a',first,0,80,-1)).image,firstOpen.image);
+});

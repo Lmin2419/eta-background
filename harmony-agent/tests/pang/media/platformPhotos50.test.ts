@@ -103,3 +103,13 @@ test('A source emptied or replaced while the user considers permission leaves th
     assert.deepEqual(calls.filter(call=>call==='open'||call==='close'||call==='copy'),['open','close','open','close']);
   }
 });
+
+test('a failed photo still permits a horizontal swipe back to an available neighbour, never a page past the edge',()=>{
+  assert.equal(photos.adjacentPhoto(0,3,320,-80,7,0),1);
+  assert.equal(photos.adjacentPhoto(1,3,320,80,7,0),0);
+  assert.equal(photos.adjacentPhoto(1,3,720,-20,3,-780),2);
+  assert.equal(photos.adjacentPhoto(2,3,720,-150,8,-780),undefined);
+  assert.equal(photos.adjacentPhoto(0,3,320,120,20,0),undefined);
+  assert.equal(photos.adjacentPhoto(1,3,320,55,20,0),undefined);
+  assert.equal(photos.adjacentPhoto(1,3,320,80,180,0),undefined);
+});

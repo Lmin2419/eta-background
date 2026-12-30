@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt,
 // AgentChatFileAttachments.kt and agent/document/DocumentPreview.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ChatImageViewer } from './ChatImageViewer';
 import { DocumentIssue } from '../../../core/pang/media/documentIssue';
 import { DocumentZoomImage } from './DocumentZoomImage';
 import { AttachmentTable } from './AttachmentTable';
@@ -43,6 +44,8 @@ export struct ChatAttachmentStrip {
   }
   private async readPage(key:string,offsets:Cursor[]):Promise<void>{
     const generation=++this.generation;
+    // A failed next photo must never inherit the previous image or its save action.
+    if(isChatImage(key)){this.page={text:''};this.offsets=[];}
     this.selected=key;this.visibleSheet=true;this.loading=true;this.problem=null;
     try{
       const current=offsets[offsets.length-1];
@@ -68,7 +71,7 @@ export struct ChatAttachmentStrip {
   // Page controls must not jump as we turn the last (shorter) page. An
   // image or a multi-page document needs the available reading viewport.
   private readingPages():boolean{
-    return !!this.page.image||this.page.unit==='Row'||this.offsets.length>1||this.canAdvance();
+    return isChatImage(this.selected)||!!this.page.image||this.page.unit==='Row'||this.offsets.length>1||this.canAdvance();
   }
   private sheetSize():SheetSize{
     return this.readingPages()?SheetSize.LARGE:SheetSize.FIT_CONTENT;
@@ -130,7 +133,17 @@ export struct ChatAttachmentStrip {
     Text(this.pagePosition()).id('attachment-page-position').fontSize(F.Footnote1)
       .fontColor($r('app.color.miuix_on_surface_variant_summary')).textAlign(TextAlign.Center).layoutWeight(1)
   }
+  private photos():string[]{return this.refs.filter((ref:string)=>isChatImage(ref));}
   @Builder private preview(){
+    if(isChatImage(this.selected)){
+      ChatImageViewer({onSaveFailed:()=>this.controller?.log('storage','image.gallery.save'),
+        sourceIssue:this.problem??'',source:this.page.image||'',label:attachmentLabel(this.selected),pending:this.loading,
+        count:this.photos().length,index:this.photos().indexOf(this.selected),onDismiss:()=>this.close(),
+        onPage:(index:number)=>{const key=this.photos()[index];if(key)void this.readPage(key,[{offset:0,page:1}]);},
+        onRetry:()=>{void this.readPage(this.selected,[{offset:0,page:1}]);}})
+    }else{this.documentPreview()}
+  }
+  @Builder private documentPreview(){
     Column({space:S.Dp12}){
       Row(){
         Text(attachmentLabel(this.selected)).fontSize(F.Headline1).fontWeight(FontWeight.Medium).maxLines(1)
