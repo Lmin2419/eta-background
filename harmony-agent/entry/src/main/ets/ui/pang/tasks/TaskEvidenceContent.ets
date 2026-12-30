@@ -148,7 +148,7 @@ export struct TaskEvidenceContent{
             .copyOption(CopyOptions.LocalDevice).wordBreak(WordBreak.BREAK_ALL)
           Button($r('app.string.task_evidence_open_document')).id('task-open-externally')
             .constraintSize({minHeight:S.MinTouchTarget}).enabled(!this.opening&&!this.loading&&!this.loadFailed).onClick(()=>{if(this.doc)void this.external(this.doc);})
-          if(this.issue){this.note(this.issue)}
+          if(this.issue){this.issueNote()}
         }else if(this.unreadable){
           this.note(this.currentPhoto?.kind==='image'?$r('app.string.task_evidence_unavailable'):$r('app.string.task_evidence_screenshot_unreadable'))
           Button($r('app.string.action_retry')).constraintSize({minHeight:S.MinTouchTarget})
@@ -159,6 +159,11 @@ export struct TaskEvidenceContent{
         }
       }.width('100%').padding(S.Lg)
     }.width('100%').constraintSize({maxHeight:620})
+  }
+  // The picker can report different errors on consecutive attempts without
+  // closing this sheet. A positional Builder argument would keep the first.
+  @Builder private issueNote(){
+    Text(this.issue).width('100%').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
   }
   @Builder private note(label:ResourceStr){
     Text(label).width('100%').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
@@ -198,7 +203,7 @@ export struct TaskEvidenceContent{
             .constraintSize({minHeight:S.MinTouchTarget}).width('100%').onClick(()=>this.link(item.url))
         },(item:EvidenceSource)=>item.url)
       }
-      if(this.issue&&!this.preview){this.note(this.issue)}
+      if(this.issue&&!this.preview){this.issueNote()}
       if(this.loadFailed){
         Button($r('app.string.action_retry')).id('task-evidence-retry').constraintSize({minHeight:S.MinTouchTarget})
           .enabled(!this.loading).onClick(()=>{void this.load();})
