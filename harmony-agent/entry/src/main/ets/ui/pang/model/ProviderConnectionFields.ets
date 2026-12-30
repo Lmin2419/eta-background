@@ -100,7 +100,7 @@ export struct ProviderConnectionFields {
       Row({space:S.Dp8}){
         Text($r('app.string.provider_i18n_api_protocol')).fontSize(this.protocolSize(T.RowTitle,29))
           .lineHeight(this.protocolSize(T.RowTitleLineHeight,42)+'fp').layoutWeight(1).fontColor($r('app.color.pang_text_primary'))
-        Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(S.Dp10).height(S.Dp16)
+        Image($r('app.media.ic_miuix_basic_arrow_up_down')).syncLoad(true).width(S.Dp10).height(S.Dp16)
           .fillColor($r('app.color.miuix_on_surface_variant_actions')).accessibilityLevel('no')
       }.width('100%')
       Text(this.selectedProtocolLabel()).id('provider-protocol-value').width('100%')
@@ -113,7 +113,8 @@ export struct ProviderConnectionFields {
   }
   @Builder private clear(field:string){
     Button({type:ButtonType.Normal}){
-      Image($r('app.media.ic_rounded_close')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_secondary'))
+      Image($r('app.media.ic_rounded_close')).syncLoad(field==='name').width(S.Dp20).height(S.Dp20)
+        .fillColor($r('app.color.pang_text_secondary'))
     }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .id('provider-clear-'+field).accessibilityText($r('app.string.tool_clear_text')).enabled(!this.state.editor.busy)
       .onClick(()=>{
