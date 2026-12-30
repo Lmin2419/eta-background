@@ -31,6 +31,10 @@
     {
       "name": "character_error_save",
       "value": "Failed to save character. Please try again"
+    },
+    {
+      "name": "character_repo_name_length",
+      "value": "Character name must be 1 to 512 characters"
     }
   ]
 }

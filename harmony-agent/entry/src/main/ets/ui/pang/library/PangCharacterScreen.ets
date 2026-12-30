@@ -12,7 +12,7 @@ import { saveCharacter } from '../../../platform/CharacterExport';
 import { CharacterQrPreference } from './CharacterQrPreference';
 import { CharacterSharePreference } from './CharacterSharePreference';
 import { CompatibilityNote,compatibility,parseCharacter } from '../../../core/pang/library/characterCodec';
-import { roleCard } from '../../../core/role/localRoleLibrary';
+import { roleCard,roleNameProblem } from '../../../core/role/localRoleLibrary';
 import { MiuixDialogActions } from '../../eta/components/EtaDialogs';
 import { CharacterImportActions,compatibilityText } from './CharacterImportDialog';
 import { CharacterEditorFields,CharacterFieldPage } from './CharacterEditorFields';
@@ -217,7 +217,21 @@ export struct PangCharacterScreen {
    this.query='';this.focusedSearch=false;
    this.getUIContext().getFocusController().clearFocus();
  }
- private async load():Promise<void>{if(this.busy)return;const repository=this.repository,token=this.generation;this.busy=true;this.notice=null;this.available=false;try{if(!repository)throw Error('not available');if(this.route==='Characters')await repository.ensureDefaultCharacter();const records=await repository.list(true);const notes=await repository.notes();if(token!==this.generation)return;this.persona=notes.persona;this.records=records;this.available=true;
+ private async load():Promise<void>{
+  if(this.busy)return;
+  const repository=this.repository,token=this.generation;
+  // Keep previously committed cards in place while returning from a child page.
+  this.busy=true;this.notice=null;
+  try{
+   if(!repository)throw Error('not available');
+   if(this.route==='Characters')await repository.ensureDefaultCharacter();
+   const records=await repository.list(true);
+   const notes=await repository.notes();
+   if(token!==this.generation)return;
+   if(this.route==='Characters'&&this.available&&this.records.length>records.length){
+     this.notice=$r('app.string.pang_role_removed');
+   }
+   this.persona=notes.persona;this.records=records;this.available=true;
  if(this.route==='CharacterEditor'||this.route==='CharacterDetail'){
    const current=this.selected?.id||this.roleId;
    this.selected=current?records.find(r=>r.id===current)||null:null;
@@ -254,7 +268,7 @@ export struct PangCharacterScreen {
     this.records=saved.display;this.selected=saved.record;this.name='';this.description='';this.editing=false;
     this.descriptionEditing=false;this.notice=$r('app.string.pang_role_saved');
   }catch(error){
-    const code=(error as Error).message||'',limit=code==='CARD_TOO_LARGE',invalid=code.startsWith('WORLDBOOK_');
+    const code=(error as Error)?.message||'',limit=code==='CARD_TOO_LARGE',invalid=code.startsWith('WORLDBOOK_');
     this.controller?.log('storage','character.card.save',limit?'limit':invalid?'worldbook':'write');
     if(token===this.generation)this.notice=limit?$r('app.string.world_reason_limit'):
       invalid?$r('app.string.character_error_invalid_worldbook'):$r('app.string.character_error_save');
@@ -291,7 +305,23 @@ export struct PangCharacterScreen {
   }catch(_){this.controller?.log('storage','character.duplicate');if(token===this.generation)this.notice=$r('app.string.character_error_duplicate');}
   finally{if(token===this.generation)this.busy=false;}
  }
- private async remove():Promise<void>{if(!this.confirmingDelete||this.busy||!this.selected||!this.repository)return;const token=this.generation;this.busy=true;this.notice=null;try{const removed=this.selected;const records=await this.repository.remove(removed,true,true);this.removeUnused(removed.id,removed.avatarKey);if(token!==this.generation)return;this.records=records;this.selected=null;this.confirmingDelete=false;this.notice=$r('app.string.pang_role_removed');}catch(_){
+ private async remove():Promise<void>{
+  if(!this.confirmingDelete||this.busy||!this.selected||!this.repository)return;
+  const token=this.generation,removed=this.selected;
+  this.busy=true;this.notice=null;
+  try{
+   const records=await this.repository.remove(removed,true,true);
+   this.removeUnused(removed.id,removed.avatarKey);
+   if(token!==this.generation)return;
+   this.confirmingDelete=false;
+   const pages=this.controller?.navigation.linePages.snapshot()||[];
+   if(this.activeRoute&&this.route==='CharacterDetail'&&pages[pages.length-2]?.name==='Characters'){
+     // Pop the detail route itself. Drawing a second library inside the detail page
+     // would leave a stale back target and discard the library's current search.
+     this.busy=false;this.onBack();return;
+   }
+   this.records=records;this.selected=null;this.notice=$r('app.string.pang_role_removed');
+  }catch(_){
    this.controller?.log('storage','character.delete');
    if(token===this.generation)this.notice=$r('app.string.character_error_delete');
  }finally{if(token===this.generation)this.busy=false;}}
@@ -639,7 +669,10 @@ export struct PangCharacterScreen {
     CharacterFormField({label:$r('app.string.character_field_name'),controlId:'character-name',value:this.name,active:!this.busy,
       largeText:this.fontScale>1.3,onEdit:(v:string)=>{
         this.name=v;
-        this.notice=v.trim()?null:$r('app.string.character_error_name_required');
+        const problem=roleNameProblem(v);
+        this.notice=problem==='required'?$r('app.string.character_error_name_required'):
+          problem==='length'?$r('app.string.character_repo_name_length'):
+          problem?$r('app.string.character_import_error_invalid_data'):null;
       }})
   }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
   Text($r('app.string.character_section_description')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:16})

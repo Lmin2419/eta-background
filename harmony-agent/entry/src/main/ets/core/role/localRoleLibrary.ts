@@ -12,10 +12,15 @@ const MAX_NAME=512;
 const validId=(id:string):boolean=>/^[A-Za-z0-9_-]{1,128}$/.test(id);
 function plainRecord(raw:unknown):raw is Record<string,unknown>{return raw!==null&&typeof raw==='object'&&!Array.isArray(raw);}
 function exact(raw:Record<string,unknown>,keys:string[]):boolean{return Object.keys(raw).length===keys.length&&keys.every(key=>Object.prototype.hasOwnProperty.call(raw,key));}
+export function roleNameProblem(name:string):string{
+  if(typeof name!=='string'||!name.trim())return 'required';
+  if(name.length>MAX_NAME)return 'length';
+  return /[\u0000-\u001f\u007f]/.test(name)?'invalid':'';
+}
 export function validLocalRoleDraft(draft:LocalRoleDraft):boolean {
-  return typeof draft.name==='string'&&typeof draft.description==='string'&&draft.name.trim().length>0&&
-    draft.name.length<=MAX_NAME&&(draft.avatarKey===undefined||draft.avatarKey===''||isChatImage(draft.avatarKey))&&
-    !/[\u0000-\u001f\u007f]/.test(draft.name)&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(draft.description);
+  return !roleNameProblem(draft.name)&&typeof draft.description==='string'&&
+    (draft.avatarKey===undefined||draft.avatarKey===''||isChatImage(draft.avatarKey))&&
+    !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(draft.description);
 }
 /** Existing v1 records remain valid and byte-shaped as before when unfavorited.
  * Never introduce another document or a schema version for this local flag. */
