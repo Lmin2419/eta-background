@@ -3,7 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaPreferenceDefaults as P, EtaComponentSizes as S, EtaComponentBehavior as B, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { toolRowSpacing, ToolRowSpacing } from '../../../core/pang/tools/toolSettingsType';
-import { homeTextLength, scaledTextLength } from '../../../core/pang/shell/homeType50';
+import { homeTextLength, scaledTextLength, summaryLineGap } from '../../../core/pang/shell/homeType50';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { measurePreferenceRow } from '../../../core/eta/etaPreferenceRowLayout';
 import { EmptyEtaSlot } from './EtaCard';
@@ -26,6 +26,8 @@ class PreferenceLongPress implements GestureModifier {
 @Component
 export struct EtaPreferenceRow {
   @Consume('pangSettingsRows49') private settings:boolean=false;
+  @Consume('etaSummaryTitleLine200') private summaryTitleLine:number=43;
+  private titleLine():number{return this.hasLeading&&this.summary!==''?this.summaryTitleLine:43;}
   @Consume('pangToolRows') private toolRows:boolean=false;
   @Prop hasSwitch:boolean=false;
   @Prop settingsMenu:boolean=false;
@@ -82,12 +84,12 @@ export struct EtaPreferenceRow {
           if (this.hasCustomTitle) { this.titleAction() }
           else if(this.settings){
             Text(this.title).width('100%').fontSize(homeTextLength(T.RowTitle,T.RowTitle,this.settingsScale()))
-              .lineHeight(scaledTextLength(T.RowTitleLineHeight,T.RowTitleLineHeight,this.settingsScale(),43))
+              .lineHeight(scaledTextLength(T.RowTitleLineHeight,T.RowTitleLineHeight,this.settingsScale(),this.titleLine()))
               .fontColor(this.isEnabled ? $r('app.color.miuix_on_background') : $r('app.color.miuix_disabled_on_secondary_variant'))
             if(this.summary!==''){
               Text(this.summary).width('100%').fontSize(homeTextLength(T.Footnote,T.Footnote,this.settingsScale()))
                 .lineHeight(scaledTextLength(T.FootnoteLineHeight,T.FootnoteLineHeight,this.settingsScale(),35))
-                .margin({top:this.spacing().summaryGap})
+                .margin({top:this.spacing().summaryGap+summaryLineGap(this.titleLine(),this.settingsScale())})
                 .fontColor(this.isEnabled ? $r('app.color.miuix_on_surface_variant_summary') : $r('app.color.miuix_disabled_on_secondary_variant'))
             }
           }else{

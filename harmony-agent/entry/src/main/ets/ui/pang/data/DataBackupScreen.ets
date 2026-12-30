@@ -25,6 +25,7 @@ interface IssueGroup { kind:SkipKind; rows:string; }
 type DataBackupSection='home'|'inventory'|'import'|'plain'|'protect'|'unlock'|'confirm';
 @Component
 export struct DataBackupScreen {
+  @Provide('etaSummaryTitleLine200') private summaryTitleLine:number=38;
   @Provide('pangSettingsRows49') private useSettingsRows:boolean=true;
   @State private viewportWidth:number=0;
   @Prop state:ShellState=emptyShellState();

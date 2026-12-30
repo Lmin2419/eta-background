@@ -38,3 +38,15 @@ test('a large page title keeps increasing through 130% and 200%',()=>{
   });
   assert.ok(measured.every((v,i)=>!i||v>measured[i-1]));
 });
+
+import { scaledTextLength,summaryLineGap } from '../../../entry/src/main/ets/core/pang/shell/homeType50';
+test('backup titles wrap on a shorter line at large sizes without moving the single-line summary',()=>{
+  for(const scale of [0,1,1.3,1.5,1.8,2,2.25,3]){
+    const original=parseFloat(scaledTextLength(22,22,scale,43));
+    const backup=parseFloat(scaledTextLength(22,22,scale,38));
+    assert.ok(Math.abs(backup+summaryLineGap(38,scale)-original)<1e-6);
+    assert.equal(summaryLineGap(43,scale),0);
+  }
+  assert.equal(summaryLineGap(38,2),5);
+  assert.equal(summaryLineGap(38,NaN),0);
+});

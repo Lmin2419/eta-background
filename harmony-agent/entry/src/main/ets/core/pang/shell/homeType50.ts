@@ -27,3 +27,9 @@ export function sidebarLineHeight(scale:number):string{
   if(!Number.isFinite(scale)||scale<=1)return '25vp';
   return (scale>2?43*scale/2:25+18*(scale-1))+'vp';
 }
+
+// Keep the summary baseline when the row uses tighter leading between
+// wrapped title lines. Match scaledTextLength above, including scales over 2.
+export function summaryLineGap(large:number,scale:number):number{
+  return (43-large)*(Number.isFinite(scale)&&scale>2?scale/2:homeSpacing(scale));
+}
