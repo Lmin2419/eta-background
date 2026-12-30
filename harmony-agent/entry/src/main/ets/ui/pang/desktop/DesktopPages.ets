@@ -82,6 +82,12 @@ export struct DesktopPages {
   @State private preparingSession:boolean=false;
   private targetWorkspace:string='';
   @State private viewport:number=0;
+  @State private pageWidth:number=0;
+  // The connected host is a compact heading on phone. The cover screen
+  // and the unconfigured title use the regular title to banner spacing.
+  private connectedHeading():boolean{
+    return this.name==='DesktopSessions'&&this.desk.online&&!!this.desk.address.trim()&&this.unitRatio<=1&&this.pageWidth<S.ExpandedBreakpoint;
+  }
   @State private menuSession:string='';
   @State private showSessionMenu:boolean=false;
   @State private renaming:boolean=false;
@@ -391,7 +397,7 @@ export struct DesktopPages {
             .fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
             .enabled(!this.desk.loading).onClick(()=>{this.client()?.reconnect();})
         }
-      }.width('100%').padding({left:12,right:12,top:8,bottom:8}).borderRadius(R.Md)
+      }.width('100%').padding({left:12,right:12,top:this.connectedHeading()?10:8,bottom:this.connectedHeading()?10:8}).borderRadius(R.Md)
         .onClick(()=>{if(this.desk.online&&this.name==='DesktopSessions')void this.client()?.refreshList();})
     }
   }
@@ -550,7 +556,10 @@ export struct DesktopPages {
       ForEach(this.projected.groups,(group:DesktopReferenceGroup)=>{
         if(this.projected.showRecent&&group.kind==='workspace'&&group.key===this.projected.groups[1].key){Text($r('app.string.desktop_workspaces')).width('100%').fontSize(T.Caption).fontColor($r('app.color.pang_text_tertiary')).padding({top:16,left:12,bottom:4})}
         this.groupTitle(group)
-        if(group.expanded&&group.rows.length===0){Text($r('app.string.desktop_group_empty')).fontSize(T.Footnote).padding(S.Md).fontColor($r('app.color.pang_text_secondary'))}
+        if(group.expanded&&group.rows.length===0){
+          Text($r('app.string.desktop_group_empty')).fontSize(T.Caption).lineHeight(T.CaptionLineHeight+'fp')
+            .padding({left:44-S.Lg,top:4,bottom:8}).fontColor($r('app.color.pang_text_tertiary'))
+        }
         if(group.expanded){ForEach(group.rows,(row:DesktopReferenceRow)=>{this.resultRow(row,group.key)},(row:DesktopReferenceRow)=>renderKey(group.key+'/'+row.id,row))}
       },(group:DesktopReferenceGroup)=>renderKey(group.key,group))
     }
@@ -1112,7 +1121,8 @@ export struct DesktopPages {
   build(){
     Stack(){
       if(this.name==='DesktopSessions'){
-        MiuixScaffoldPage({title:this.desk.online&&this.desk.address.trim()?this.desk.address:$r('app.string.desktop_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
+        MiuixScaffoldPage({tightTitle:true,tightTitleBottom:8,headlineAfterTitle:this.connectedHeading(),
+          title:this.desk.online&&this.desk.address.trim()?this.desk.address:$r('app.string.desktop_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           refreshEnabled:this.desk.online&&!this.desk.refreshing&&!this.desk.pending,
           onRefresh:async():Promise<void>=>{await this.client()?.refreshList();},
           actions:()=>{this.actions()},content:()=>{this.sessions()}})
@@ -1137,6 +1147,8 @@ export struct DesktopPages {
         }
       }
     }.width('100%').height('100%').onAreaChange((_old,area)=>{
+      const width=Number(area.width);
+      if(width>0&&width!==this.pageWidth)this.pageWidth=width;
       const height=Number(area.height);
       if(height>0&&height!==this.viewport)this.viewport=height;
     })

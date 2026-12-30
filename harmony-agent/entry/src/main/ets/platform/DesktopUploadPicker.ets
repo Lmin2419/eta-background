@@ -13,7 +13,11 @@ export function chooseDesktopUploads(context:common.UIAbilityContext,existing:De
     select:async(limit:number):Promise<string[]>=>{
       const options=new picker.DocumentSelectOptions();
       options.maxSelectNumber=limit;
-      return new picker.DocumentViewPicker(context).select(options);
+      const selected=await new picker.DocumentViewPicker(context).select(options);
+      // Validate the entire selection before opening even the first file.
+      // An empty list is a normal dismissal. A missing reply is an error.
+      if(!Array.isArray(selected)||selected.some((uri:string)=>typeof uri!=='string'||!uri.trim()))throw Error('selection');
+      return selected;
     },
     open:async(uri:string):Promise<DesktopInput>=>{
       const name=new fileUri.FileUri(uri).name;
