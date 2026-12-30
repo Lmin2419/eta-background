@@ -11,7 +11,7 @@ import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaCard } from '../../eta/components/EtaCard';
 import { DesktopReferenceRow } from '../../../core/pang/desktop/desktopReference';
 import { DesktopConfirmDialog } from '../desktop/DesktopConfirmDialog';
-import { activeDesktopTasks, initialTaskTab } from '../../../core/pang/tasks/taskTabs';
+import { activeDesktopTasks, initialTaskTab, taskActionLayout } from '../../../core/pang/tasks/taskTabs';
 import { savedTaskLimit } from '../../../core/pang/tasks/savedTasks';
 import { SavedTaskList } from './SavedTaskList';
 import { CompletedTaskList } from './CompletedTaskList';
@@ -76,6 +76,9 @@ export struct TasksScreen {
   controller: FoundationController | undefined = undefined;
   onBack: () => void = () => {};
   @State private notice: ResourceStr = '';
+  @Prop cover:boolean=false;
+  @StorageProp('pangWindowUnitRatio51') private unitRatio:number=1;
+  private actionSide():number{return taskActionLayout(this.cover,this.unitRatio).side;}
   showSaved:boolean=false;
   savedTarget:string='';
   @State private remote:DesktopReferenceRow[]=[];
@@ -236,7 +239,7 @@ export struct TasksScreen {
           .width('100%').padding(S.Dp3).borderRadius(S.Dp32).backgroundColor($r('app.color.pang_control_fill'))
       }.width('100%').padding({left:S.Dp16,right:S.Dp16})
       if(this.tab==='running'){this.runningContent()}
-      else if(this.tab==='saved'){SavedTaskList({controller:this.controller,target:this.savedTarget,createRequest:this.createRequest})}
+      else if(this.tab==='saved'){SavedTaskList({cover:this.cover,controller:this.controller,target:this.savedTarget,createRequest:this.createRequest})}
       else{this.completedContent({rows:completedTasksFor(this.controller,this.shell)})}
       if(this.notice!==''){Text(this.notice).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp16,right:S.Dp16})}
     }.width('100%')
@@ -246,20 +249,21 @@ export struct TasksScreen {
     if(this.tab==='saved'&&this.hasSavedRows){
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_add')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.pang_text_primary'))
-      }.width(S.Dp48).height(S.Dp48).padding(0).id('saved-toolbar-add').enabled(this.canAddSaved)
+      }.width(this.actionSide()).height(this.actionSide()).padding(0).id('saved-toolbar-add').enabled(this.canAddSaved)
         .accessibilityText($r('app.string.common_tasks_create')).backgroundColor(Color.Transparent)
         .onClick(()=>{this.createRequest++;})
     }
     Button({type:ButtonType.Circle}){
       Image($r('app.media.pang_symbol_schedule')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.pang_text_primary'))
-    }.id('tasks-schedule').width(S.Dp48).height(S.Dp48).padding(0)
+    }.id('tasks-schedule').width(this.actionSide()).height(this.actionSide()).padding(0)
+      .margin({right:taskActionLayout(this.cover,this.unitRatio).right})
       .accessibilityText($r('app.string.route_scheduled_tasks')).backgroundColor(Color.Transparent)
       .onClick(()=>this.controller?.openLinePage('ScheduledTasks'))
   }
   build() {
     MiuixScaffoldPage({
       actions:()=>{this.scheduledAction();},
-      title: $r('app.string.eta_tasks'), tightTitle:true,tightTitleBottom:0,alignContentTop:true, blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
+      title: $r('app.string.eta_tasks'), tightTitle:true,tightTitleTop:this.cover?7:0,tightTitleBottom:this.cover?7:0,alignContentTop:true, blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
       content: () => { this.content(); }, onBack: this.onBack,
     })
   }
