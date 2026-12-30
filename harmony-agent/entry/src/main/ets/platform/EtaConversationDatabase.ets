@@ -14,9 +14,14 @@ class RdbConversationConnection implements ConversationSqlConnection {
   execute(sql: string, args: SqlValue[] = []): Promise<void> { return this.store.executeSql(sql, args); }
   async query(sql: string, args: SqlValue[] = []): Promise<SqlRow[]> {
     const result = await this.store.querySql(sql, args); const rows: SqlRow[] = [];
+    if (!result) throw new Error('Missing conversation cursor');
     try {
-      const columns = result.columnNames;
+      const columns = result.columnNames, count = result.rowCount;
+      if (!Number.isSafeInteger(count) || count < 0 || (count > 0 && !columns.length)) {
+        throw new Error('Invalid conversation cursor');
+      }
       while (result.goToNextRow()) {
+        if (rows.length >= count) throw new Error('Inconsistent conversation cursor');
         const row: SqlRow = {};
         for (let index = 0; index < columns.length; index++) {
           const value = result.getValue(index);
@@ -27,6 +32,7 @@ class RdbConversationConnection implements ConversationSqlConnection {
         }
         rows.push(row);
       }
+      if (rows.length !== count) throw new Error('Incomplete conversation cursor');
       return rows;
     } finally { result.close(); }
   }
@@ -40,6 +46,7 @@ export class EtaConversationDatabase extends SqlConversationDatabase {
   private constructor(store: relationalStore.RdbStore) { super(new RdbConversationConnection(store)); this.nativeStore = store; }
   static async open(context: common.UIAbilityContext): Promise<EtaConversationDatabase> {
     const store = await relationalStore.getRdbStore(context, { name: 'eta_conversations_v1.db', securityLevel: relationalStore.SecurityLevel.S1 });
+    if (!store) throw new Error('Conversation database unavailable');
     return new EtaConversationDatabase(store);
   }
   // Owner must stop callers and await all transactions before closing.
@@ -51,6 +58,7 @@ export class EtaLegacyRdbSource implements LegacySnapshotSource {
   private constructor(store: relationalStore.RdbStore) { this.nativeStore = store; this.source = new SqlLegacySnapshotSource(new RdbConversationConnection(store)); }
   static async open(context: common.UIAbilityContext): Promise<EtaLegacyRdbSource> {
     const store = await relationalStore.getRdbStore(context, { name: 'assistant.db', securityLevel: relationalStore.SecurityLevel.S1, isReadOnly: true });
+    if (!store) throw new MigrationFailure('source_invalid');
     return new EtaLegacyRdbSource(store);
   }
   read(): Promise<LegacySnapshot> { return this.source.read(); }
@@ -61,7 +69,11 @@ export class EtaLegacyFileSource implements LegacySnapshotSource {
   private path: string;
   constructor(context: common.UIAbilityContext) { this.path = context.filesDir + '/conversations.json'; }
   async read(): Promise<LegacySnapshot> {
-    try { const raw = fs.readTextSync(this.path); return { document: raw, evidence: raw }; }
+    try {
+      const raw = fs.readTextSync(this.path);
+      if (!raw || !raw.trim()) throw new MigrationFailure('source_invalid');
+      return { document: raw, evidence: raw };
+    }
     catch (_) { throw new MigrationFailure('source_invalid'); }
   }
 }
