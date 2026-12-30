@@ -1,4 +1,7 @@
 {"name":"device-model51-bundled-catalog","page":"pages/FoundationPreview","seed":false,"steps":[
+  {"waitFor": {"id": "onboarding-finish"}, "timeout": 25},
+  {"tap": {"id": "onboarding-finish"}, "settle": 1.7},
+  {"waitFor": {"id": "eta-composer"}, "timeout": 20},
   {"waitFor": {"a11y": "会话历史"}, "timeout": 20},
   {"tap": {"a11y": "会话历史"}, "settle": 1.7},
   {"waitFor": {"a11y": "设置"}, "timeout": 10},

@@ -47,6 +47,10 @@ class Native(unittest.TestCase):
         previous = json.loads((plan.PROJECT / 'tests/pang/model/model49-catalog-empty.json').read_text())
         bundled = json.loads((plan.PROJECT / 'tests/device/model/catalog-snapshot.json').read_text())
         self.assertEqual(drive.device_page(previous), 'pages/Index')
+        self.assertEqual(bundled['steps'][:3], [
+            {'waitFor':{'id':'onboarding-finish'},'timeout':25},
+            {'tap':{'id':'onboarding-finish'},'settle':1.7},
+            {'waitFor':{'id':'eta-composer'},'timeout':20}])
         self.assertEqual(drive.device_page(bundled), 'pages/Index')
         self.assertEqual(drive.seed_options(previous), ' --ps pangSeed catalogUpgrade')
         self.assertEqual(drive.seed_options(previous, False), ' --ps pangSeed no')
