@@ -1,7 +1,7 @@
 // EtaPreferenceRow.kt @ bc970716, fixed-choice settings menus.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {measuredChoiceMenu,preferenceActionBounds,settingsMenuWidth} from '../../../entry/src/main/ets/core/eta/etaPreferenceRowLayout';
+import {choiceLetterSpacing,measuredChoiceMenu,preferenceActionBounds,settingsMenuWidth} from '../../../entry/src/main/ets/core/eta/etaPreferenceRowLayout';
 
 test('a six-character title on 320 dp gives the menu value the same room as Android without moving the arrow',()=>{
  const row=320-32;
@@ -31,5 +31,15 @@ test('measured menus preserve short titles and at least the Android title share 
        assert.equal(measuredChoiceMenu(row,leading,missing),settingsMenuWidth(row));
      }
    }
+ }
+});
+
+test('an overflowing label just short of another full glyph shares the rounding gap without reallocating its column',()=>{
+ const width=measuredChoiceMenu(288,true,102)-22-6;
+ const spacing=choiceLetterSpacing(width,90,15);
+ assert.ok(spacing<0&&spacing>=-15/16);
+ assert.ok(5*15+4*spacing<=width);
+ for(const [available,natural,size] of [[width,30,15],[width,74,15],[width,90,0],[60,90,15],[61,90,15],[NaN,90,15],[width,Infinity,15]]){
+   assert.equal(choiceLetterSpacing(available,natural,size),0);
  }
 });
