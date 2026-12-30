@@ -125,14 +125,17 @@ class DesktopPlatform implements DesktopPorts {
     query.set(asset.Tag.RETURN_TYPE,asset.ReturnType.ALL);
     try{
       const records=await asset.query(query);
+      if(!Array.isArray(records))throw Error('storage');
+      if(!records.length)return '';
+      // An incomplete record is not a new installation. Preserve it for retry.
       const data=records[0]?.get(asset.Tag.SECRET) as Uint8Array;
-      if(!data)return '';
+      if(!(data instanceof Uint8Array)||!data.length)throw Error('storage');
       try{return this.codec.decode(data);}finally{data.fill(0);}
-    }catch(e){if((e as BusinessError).code===24000002)return '';throw new Error('storage');}
+    }catch(e){if((e as BusinessError)?.code===24000002)return '';throw new Error('storage');}
   }
   async clear():Promise<void>{
     try{await asset.remove(this.query());}
-    catch(e){if((e as BusinessError).code!==24000002)throw new Error('storage');}
+    catch(e){if((e as BusinessError)?.code!==24000002)throw new Error('storage');}
   }
 }
 
