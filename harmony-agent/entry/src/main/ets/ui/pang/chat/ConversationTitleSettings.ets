@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/ConversationTitleSettingsScreen.kt
 // @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {SubagentModelPickerContent} from './SubagentModelPickerContent';
+import {settingText} from '../shell/SettingText';
 import {FoundationController,ShellState,emptyShellState} from '../../../core/foundation/controller';
 import {AuxiliaryModel,auxiliaryModels} from '../../../core/pang/chat/conversationTitle';
 import {foundationReasoningChoices} from '../../../core/eta/foundationReasoningConfig';
@@ -94,7 +95,7 @@ export struct AuxiliaryModelPicker {
       EtaArrowPreference({controlId:'aux-model',title:this.modelTitle,summary:this.modelSummary(),
         isEnabled:this.isEnabled,onAction:()=>{this.sheet=true;}})
         .accessibilityDescription(!this.customEffortOnly&&!this.primaryName()&&!this.selected()?
-          $r('app.string.conversation_title_settings_follow_conversation_hint'):'')
+          settingText(this.getUIContext(),'conversation_title_settings_follow_conversation_hint'):'')
         .bindSheet($$this.sheet,this.picker,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface')})
       EtaPreferenceDivider({hasLeading:false})
       if(this.customEffortOnly||this.options(this.modelKey).length>0){
