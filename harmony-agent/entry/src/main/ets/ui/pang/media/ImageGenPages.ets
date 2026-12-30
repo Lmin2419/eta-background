@@ -609,7 +609,7 @@ export struct ImageGenPages{
   build(){
     Stack({alignContent:Alignment.Bottom}){
       MiuixScaffoldPage({title:this.name==='ImageGenGallery'?$r('app.string.image_gen_gallery_title'):$r('app.string.image_gen_settings_title'),
-        chevronBack:true,capLargeHeading:true,tightTitle:true,tightTitleBottom:6,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();}})
+        chevronBack:true,capLargeHeading:true,tightTitle:true,tightTitleTop:2,tightTitleBottom:4,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();}})
       if(this.data.loaded&&this.name!=='ImageGenGallery'&&!this.noticeInView&&(this.error||this.data.error||this.hint)){
         Column(){this.notice()}.width('100%').padding({bottom:P.Lg}).hitTestBehavior(HitTestMode.None)
       }

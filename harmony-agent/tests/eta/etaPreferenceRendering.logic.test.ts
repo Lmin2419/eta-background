@@ -26,3 +26,21 @@ test('trailingSlotIsPlacedAfterTitleWithOrWithoutAnIcon (measurement logic only)
     assert.equal(actionRight, 304);
   }
 });
+
+import { preferenceActionBounds } from '../../entry/src/main/ets/core/eta/etaPreferenceRowLayout';
+test('the switch, arrow and menu reserve their gap even before the first area callback',()=>{
+  for(const menu of [false,true]){
+    for(const leading of [null,0]){
+      const first=preferenceActionBounds(null,leading,menu);
+      assert.equal(first.gap,12);
+      assert.equal(first.maxWidth,menu?'38%':leading===null?'calc(45% - 5.4vp)':'calc(45% - 23.4vp)');
+      for(const available of [320-64,411-64,800-64]){
+        const measured=preferenceActionBounds(available,leading===null?null:24,menu);
+        assert.equal(measured.gap,first.gap);
+        if(menu)assert.equal(measured.maxWidth,first.maxWidth);
+        else assert.equal(measured.maxWidth,Math.floor((available-12-(leading===null?0:40))*0.45));
+      }
+    }
+  }
+  assert.deepEqual(preferenceActionBounds(0,null,false),{gap:0,maxWidth:0});
+});

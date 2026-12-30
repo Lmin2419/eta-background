@@ -136,6 +136,7 @@ export struct MiuixScaffoldPage {
     this.edgeHaptic.reset();this.generation++;clearTimeout(this.pullTimer);this.pull.finished();this.pull.release(true);
   }
   private inset:ExpandedHeaderInset=new ExpandedHeaderInset();
+  @Consume('pangDetailWidthVp') private detailWidthVp:number=0;
   @Consume('pangViewportVp') private windowWidth:number=0;
   aboutToAppear():void{
     // The page root API requires 24. The workspace pane is available on
@@ -150,6 +151,7 @@ export struct MiuixScaffoldPage {
         this.viewportHeight=ui.px2vp(pane.height);
       }
     }catch(_){/* A detached pane will supply its dimensions on layout. */}
+    if(this.detailWidthVp>0)this.widthVp=this.detailWidthVp;
   }
   @State private widthVp: number = S.Dp0;
   @State private barHeight: number = S.Dp0;

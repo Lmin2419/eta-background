@@ -18,3 +18,17 @@ export function measurePreferenceRow(contentWidth: number, leadingWidth: number 
   result.titleMaxWidth = Math.max(0, result.available - result.actionGap - Math.min(measuredActionWidth, result.actionMaxWidth));
   return result;
 }
+
+export interface PreferenceActionBounds { gap:number; maxWidth:number|string }
+// The first layout runs before area events. Give ArkUI the same proportional
+// constraint immediately, then use the rounded measured limit for custom icons.
+export function preferenceActionBounds(width:number|null,leading:number|null,menu:boolean):PreferenceActionBounds{
+  const icon=leading===null?null:leading>0?leading:P.IconSize;
+  if(width===null){
+    const inset=S.Dp12+(icon===null?0:icon+P.IconTextGap);
+    const scaled=Math.round(inset*B.ActionWidthFraction*100)/100;
+    return {gap:S.Dp12,maxWidth:menu?'38%':'calc('+100*B.ActionWidthFraction+'% - '+scaled+'vp)'};
+  }
+  const layout=measurePreferenceRow(width,icon,true);
+  return {gap:layout.actionGap,maxWidth:menu?'38%':layout.actionMaxWidth};
+}

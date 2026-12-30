@@ -10,7 +10,7 @@ import { PangSettingsCategoryKey, PangSettingsCategory, PangSettingsSection, ava
 import { PangTypography as T, PangSpacing as G, PangShapes as SH } from '../../../core/eta/pangTokens';
 import { preferredLanguageChoice, preferredLanguageIndex, languageChoiceAt } from '../../../core/pang/shell/languageSelection';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
-import { EtaComponentSizes as S } from '../../../core/eta/tokens';
+import { EtaComponentSizes as S, EtaPageDefaults as P } from '../../../core/eta/tokens';
 import { HapticSetting49 } from './HapticSetting49';
 import { EtaCard } from '../../eta/components/EtaCard';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -61,6 +61,7 @@ export struct PangSettingsHome {
   @State private browserNext:boolean=false;
   @State private contentWidth:number=360;
   @State private contentHeight:number=0;
+  @Consume('pangDetailWidthVp') private detailWidthVp:number=0;
   @Consume('pangViewportVp') private windowWidth:number=0;
   @Consume('pangSettingsGallery') private gallery:boolean=false;
   @Consume('pangSettingsPreview') private simulated:boolean=false;
@@ -89,6 +90,8 @@ export struct PangSettingsHome {
   private releaseImages?:()=>void;
   @State private imageSummary:ResourceStr='';
   aboutToAppear():void{
+    const width=this.detailWidthVp||this.windowWidth;
+    if(width>0)this.contentWidth=Math.min(width,P.MaxPageContentWidth);
     this.readTypeScale();
     this.refreshPermissions();
     const studio=this.controller?.ports.images;

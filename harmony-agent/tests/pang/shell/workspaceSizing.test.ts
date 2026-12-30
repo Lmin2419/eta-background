@@ -69,3 +69,16 @@ test('draft witness reads written data on existing delayed flush without shell k
   assert.equal(fixture.transportAttempts(),0);
   unsubscribe();unsubShell();
 });
+
+test('a new settings route starts with its own detail width, including when it closes the list',()=>{
+  const shell=(file:string)=>readFileSync(new URL('../../../entry/src/main/ets/ui/'+file+'.ets',import.meta.url),'utf8');
+  const split=shell('pang/shell/PangAdaptiveWorkspace');
+  assert.match(split,/@Provide\('pangDetailWidthVp'\)/);
+  assert.match(split,/@Watch\('publishDetailWidth'\) showList/);
+  assert.match(split,/this\.detailWidthVp=this\.sizes\(\)\.detailVp/);
+  assert.match(shell('pang/shell/PangSettingsHome'),/this\.contentWidth=Math\.min\(width,P\.MaxPageContentWidth\)/);
+  assert.match(shell('eta/components/MiuixScaffoldPage'),/if\(this\.detailWidthVp>0\)this\.widthVp=this\.detailWidthVp/);
+  assert.equal(workspacePaneSizes(320,312,true).detailVp,320);
+  assert.equal(workspacePaneSizes(840,312,true).detailVp,448);
+  assert.equal(workspacePaneSizes(840,312,false).detailVp,840);
+});

@@ -6,19 +6,22 @@ import { EmptyEtaSlot } from '../../eta/components/EtaCard';
 
 @Component
 export struct PangAdaptiveWorkspace {
-  @Prop showList:boolean=true;
-  @Prop preferredListVp:number=W.DefaultListWidth;
+  @Prop @Watch('publishDetailWidth') showList:boolean=true;
+  @Prop @Watch('publishDetailWidth') preferredListVp:number=W.DefaultListWidth;
   @BuilderParam listContent:()=>void=EmptyEtaSlot;
   @BuilderParam railContent:()=>void=EmptyEtaSlot;
   @BuilderParam detailContent:()=>void=EmptyEtaSlot;
   initialViewportVp:number=0;
   @Prop canResize:boolean=true;
   onMeasureWidth:(width:number)=>void=()=>{};
-  @State private viewportVp:number=0;
-  aboutToAppear():void{this.viewportVp=this.initialViewportVp;}
+  @State @Watch('publishDetailWidth') private viewportVp:number=0;
+  // A route may add or remove the list before the previous frame node is remeasured.
+  @Provide('pangDetailWidthVp') private detailWidthVp:number=0;
+  private publishDetailWidth():void{this.detailWidthVp=this.sizes().detailVp;}
+  aboutToAppear():void{this.viewportVp=this.initialViewportVp;this.publishDetailWidth();}
 
   onResizeEnd:(width:number)=>void=()=>{};
-  @State private draggingVp:number=0;
+  @State @Watch('publishDetailWidth') private draggingVp:number=0;
   private startWidth:number=0;
   private sizes():WorkspacePaneSizes{return workspacePaneSizes(this.viewportVp,this.draggingVp||this.preferredListVp,this.showList);}
   build(){
