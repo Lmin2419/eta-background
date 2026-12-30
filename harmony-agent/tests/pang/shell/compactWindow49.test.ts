@@ -46,3 +46,11 @@ test('the scaffold chevron stays 32 physical dp from the leading edge on a densi
   }
   for(const ratio of [.85,0,NaN,Infinity])assert.equal(expandedBackMargin(ratio),0);
 });
+
+import { coverChevronOffset } from '../../../entry/src/main/ets/core/pang/shell/compactWindow49';
+test('only the chevron ink moves when the cover target grows, keeping its full touch area',()=>{
+  for(const ratio of [0,.85,1,48/44,NaN,Infinity])assert.equal(coverChevronOffset(ratio),0);
+  assert.equal(coverChevronOffset(320/250),3);
+  assert.equal(coverChevronOffset(1/.7),3);
+  assert.ok(coverChevronOffset(1.1)>0&&coverChevronOffset(1.1)<1);
+});

@@ -22,3 +22,9 @@ export function expandedBackMargin(unitRatio:number):number{
   const target=homeTouchHeight(unitRatio);
   return target>48?Math.max(0,32*unitRatio-8-target/2):0;
 }
+
+// The outer 44dp target stays centered. Optically align the left-facing
+// chevron on the reduced-density cover without changing its hit bounds.
+export function coverChevronOffset(unitRatio:number):number{
+  return Math.min(3,(homeTouchHeight(unitRatio)-48)/2);
+}

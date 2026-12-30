@@ -33,3 +33,9 @@ export function sidebarLineHeight(scale:number):string{
 export function summaryLineGap(large:number,scale:number):number{
   return (43-large)*(Number.isFinite(scale)&&scale>2?scale/2:homeSpacing(scale));
 }
+
+// Compensate the first baseline of the tighter, wrapping backup headings.
+// This is drawn inside the existing gap above the summary.
+export function summaryTitleOffset(large:number,scale:number):number{
+  return large===38?2*homeSpacing(scale):0;
+}
