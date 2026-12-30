@@ -50,6 +50,7 @@ export class NativeBridge {
   static syntheticProfiles: boolean = false;
   static rejectFirstDelete: boolean = false;
   static settingsModels: boolean = false;
+  static rejectCommandRole: boolean = false;
   static regenerateModels: boolean = false;
   static reasoningModel: boolean = false;
   static old: boolean = false;
@@ -86,6 +87,7 @@ export class NativeBridge {
       NativeBridge.page === 'pages/Index' ? new SampleImages() : undefined;
     NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';
     NativeBridge.settingsModels = want.parameters?.pangSeed === 'settingsModels';
+    NativeBridge.rejectCommandRole = want.parameters?.pangSeed === 'rejectCommandRole';
     NativeBridge.regenerateModels = want.parameters?.pangSeed === 'regenerateModels';
     NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
     NativeBridge.catalogUpgrade = want.parameters?.pangSeed === 'catalogUpgrade' ? context : undefined;
@@ -138,6 +140,10 @@ export class NativeBridge {
   /** 照 0.9 的写法放三条编好的老对话，看新版打开时搬不搬得过来。已经有对话记录就不放。 */
   static async oldChats(db: relationalStore.RdbStore): Promise<void> {
     await NativeBridge.restoreCatalog(db);
+    if (NativeBridge.rejectCommandRole && NativeBridge.page === 'pages/Index') {
+      await db.executeSql('INSERT OR IGNORE INTO documents(id,payload) VALUES(?,?)',
+        ['pang_local_role_library_v1', '{"version":1,"roles":[{"id":"command-role-51","name":"reader51","description":"Role command sample"}]}']);
+    }
     if (!NativeBridge.old) return;
     const found = await db.querySql("SELECT id FROM documents WHERE id='conversation_meta'");
     try { if (found.goToFirstRow()) return; } finally { found.close(); }

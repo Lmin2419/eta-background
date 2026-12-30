@@ -6,13 +6,19 @@ import { PangTypography as T } from '../../../core/eta/pangTokens';
 
 @Component
 export struct ChatCommandPanel {
-  @Prop items:ChatCommand[]=[];
+  @Prop @Watch('scrollToActive') items:ChatCommand[]=[];
+  @Prop failed:boolean=false;
+  @Prop loading:boolean=false;
+  retry:()=>void=()=>{};
   @Prop @Watch('scrollToActive') active:number=0;
   onChoose:(item:ChatCommand)=>void=()=>{};
   dismiss:()=>void=()=>{};
   private scroll:Scroller=new Scroller();
+  private listMounted:boolean=false;
   private scrollToActive():void{
-    if(this.active>=0&&this.active<this.items.length)this.scroll.scrollToIndex(this.active,false,ScrollAlign.AUTO);
+    if(this.active<0||this.active>=this.items.length)return;
+    // A retry can replace an empty error row with the list in this same frame.
+    if(this.listMounted)this.scroll.scrollToIndex(this.active,false,ScrollAlign.AUTO);
   }
   private maxListHeight():number{
     try{return Math.max(96,Math.min(220,this.getUIContext().px2vp(display.getDefaultDisplaySync().height)/4));}
@@ -31,10 +37,19 @@ export struct ChatCommandPanel {
           .backgroundColor(Color.Transparent).constraintSize({minHeight:48,minWidth:48})
           .padding({left:12,right:12}).focusable(false).onClick(this.dismiss)
       }.width('100%')
-      if(!this.items.length){
+      if(this.failed){
+        Row({space:8}){
+          Text($r('app.string.chat_commands_read_failed')).id('chat-command-unavailable').layoutWeight(1)
+            .fontSize(T.Subhead).fontColor($r('app.color.miuix_error'))
+          Button($r('app.string.action_retry')).id('chat-command-retry').enabled(!this.loading)
+            .fontSize(T.Footnote).fontColor($r('app.color.pang_accent')).backgroundColor(Color.Transparent)
+            .constraintSize({minHeight:48,minWidth:48}).focusable(false).focusOnTouch(false).onClick(this.retry)
+        }.width('100%').padding({left:16,right:4})
+      }
+      if(!this.items.length&&!this.failed){
         Text($r('app.string.command_empty')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
           .width('100%').padding({left:16,bottom:12}).id('chat-command-none')
-      }else{
+      }else if(this.items.length){
         List({scroller:this.scroll}){
           ForEach(this.items,(item:ChatCommand,index:number)=>{
             ListItem(){
@@ -49,7 +64,9 @@ export struct ChatCommandPanel {
             }
           },(item:ChatCommand,index:number)=>JSON.stringify([index,item.key,item.name,item.draft]))
         }.width('100%').constraintSize({maxHeight:this.maxListHeight()}).padding({left:6,right:6,bottom:6})
+          .onAppear(()=>{this.listMounted=true;}).onDisAppear(()=>{this.listMounted=false;})
       }
-    }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(16).id('chat-command-panel')
+    }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(16)
+      .border({width:1,color:$r('app.color.pang_outline')}).id('chat-command-panel')
   }
 }

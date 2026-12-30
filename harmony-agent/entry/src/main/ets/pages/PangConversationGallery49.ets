@@ -4,6 +4,7 @@ import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { previewController } from '../core/foundation/previewFixture';
 import { VoiceDevice, VoiceStatus } from '../core/speech/voiceSession';
 import { agentMessage, thinkingMessage, toolActivityMessage, userMessage, AgentChatMessageUi } from '../core/eta/model/conversation';
+import { LocalRoleStorage, PangLocalRoleRepository } from '../core/role/localRoleLibrary';
 import { registerEtaFonts } from '../platform/EtaFonts';
 import { PangShellWorkspace } from '../ui/pang/shell/PangShellWorkspace';
 
@@ -34,6 +35,15 @@ function processMessages():AgentChatMessageUi[]{
     agentMessage('p-assistant',processReply,false)
   ];
 }
+class CommandRoleSource implements LocalRoleStorage {
+  private refuse:boolean=true;
+  private raw:string='{"version":1,"roles":[{"id":"command-role-51","name":"reader51","description":"Role command sample"}]}';
+  async read():Promise<string>{
+    if(this.refuse){this.refuse=false;throw Error('First command role read unavailable');}
+    return this.raw;
+  }
+  async write(raw:string):Promise<void>{this.raw=raw;}
+}
 class ConversationVoice implements VoiceDevice {
   readonly available:boolean=true;
   foreground(_active:boolean):void{}
@@ -62,6 +72,7 @@ struct PangConversationGallery49 {
     registerEtaFonts(this.getUIContext());
     void this.controller.initialize().then(()=>{this.ready=true;});
   }
+  onBackPress():boolean{return this.scene==='commands'&&this.controller.back();}
   aboutToDisappear():void{this.unsubscribe();}
   private async seed(question:string,reply:string,turn:string):Promise<void>{
     const chats=this.controller.ports.chats,id=chats.selectedId;
@@ -70,7 +81,7 @@ struct PangConversationGallery49 {
   }
   private sync():void{
     const next=this.controller.shellProperties();
-    if(this.scene==='regeneration'){this.state=next;return;}
+    if(this.scene==='regeneration'||this.scene==='commands'){this.state=next;return;}
     // The static Android sample has no measured transport durations.
     next.appearance.showTurnStats=false;
     next.contextUsage={contextTokens:12500,contextWindow:128000};
@@ -103,6 +114,12 @@ struct PangConversationGallery49 {
     AppStorage.setOrCreate('darkTheme',this.dark);
     const chats=this.controller.ports.chats,doc=this.controller.ports.profiles.document;
     const profile=doc.profiles[0];
+    if(kind==='commands'){
+      this.controller.ports.localRoles=new PangLocalRoleRepository(new CommandRoleSource(),()=> 'gallery-command-role');
+      this.scene=kind;
+      this.subscribe();
+      return;
+    }
     if(kind==='regeneration'){
       const selected=doc.profiles.find(p=>p.id===doc.selectedId);
       if(!selected)throw Error('No selected preview profile');
@@ -141,7 +158,7 @@ struct PangConversationGallery49 {
         PangShellWorkspace({controller:this.controller,preview:true}).layoutWeight(1)
       }else{
         Button(this.dark?'Light':'Dark').id('gallery-theme').onClick(()=>{this.dark=!this.dark;})
-        ForEach(['chat','process','recheck','queued','selection','regeneration'],(kind:string)=>{
+        ForEach(['chat','process','recheck','queued','selection','regeneration','commands'],(kind:string)=>{
           Button(kind).id('gallery-'+kind).enabled(this.ready).onClick(()=>{void this.open(kind);})
         })
       }

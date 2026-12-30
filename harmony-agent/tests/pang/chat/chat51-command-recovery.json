@@ -1,0 +1,271 @@
+{
+  "name": "chat51-command-recovery",
+  "page": "pages/PangConversationGallery49",
+  "devicePage": "pages/Index",
+  "rejectCommandRole": true,
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "gallery-commands",
+        "enabled": true
+      },
+      "timeout": 16,
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "id": "gallery-commands"
+      },
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "/reader51",
+      "delay": 0.13
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "/reader51"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "id": "chat-command-unavailable",
+        "text": "部分指令未能加载，请重试。"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "id": "chat-command-retry",
+        "enabled": true
+      },
+      "timeout": 16
+    },
+    {
+      "expectMissing": {
+        "id": "chat-command-none"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-command-0"
+      }
+    },
+    {
+      "screenshot": "command-role-failure"
+    },
+    {
+      "tap": {
+        "id": "chat-command-retry"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-command-0"
+      },
+      "timeout": 16
+    },
+    {
+      "expect": {
+        "text": "reader51",
+        "within": {
+          "id": "chat-command-panel"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-command-unavailable"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-command-retry"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-command-none"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "/reader51"
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "recovered-matched"
+    },
+    {
+      "tap": {
+        "id": "chat-command-0"
+      },
+      "settle": 1.2
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "character-detail-name",
+        "text": "reader51"
+      },
+      "timeout": 16
+    },
+    {
+      "expectChatRequests": 0,
+      "only": "device"
+    },
+    {
+      "screenshot": "recovered-role"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "/reader51"
+      },
+      "timeout": 16
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-preview-add"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-attachment-pick-commands"
+      },
+      "timeout": 16
+    },
+    {
+      "tap": {
+        "id": "pang-attachment-pick-commands"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "/"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "id": "chat-command-panel"
+      },
+      "timeout": 16
+    },
+    {
+      "type": "reader51",
+      "delay": 0.13
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "/reader51"
+      },
+      "timeout": 16
+    },
+    {
+      "waitFor": {
+        "id": "chat-command-0"
+      },
+      "timeout": 16
+    },
+    {
+      "expect": {
+        "text": "reader51",
+        "within": {
+          "id": "chat-command-panel"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-command-unavailable"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-command-retry"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "chat-command-none"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "/reader51"
+      },
+      "timeout": 16
+    },
+    {
+      "screenshot": "reopened-matched"
+    },
+    {
+      "tap": {
+        "id": "chat-command-0"
+      },
+      "settle": 1.2
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "character-detail-name",
+        "text": "reader51"
+      },
+      "timeout": 16
+    },
+    {
+      "expectChatRequests": 0,
+      "only": "device"
+    },
+    {
+      "screenshot": "reopened-role"
+    }
+  ]
+}

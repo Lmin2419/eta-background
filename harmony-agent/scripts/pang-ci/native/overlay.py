@@ -55,6 +55,23 @@ def main(app, overlay):
     before = once(before, 'service:SpeechService=new SpeechService();',
                   'service:SpeechService=NativeBridge.trialSpeech?new SampleSpeech():new SpeechService();')
     voice.write_text("import { NativeBridge } from './NativeBridge';\nimport { SampleSpeech } from './SampleSpeech';\n" + before)
+    # The disposable app alone rejects one role read. The real repository,
+    # query, command selection and every subsequent database access stay intact.
+    role = main_dir / 'ets/platform/PangLocalRoles.ets'
+    original = "new DatabaseDocumentStorage(db,'pang_local_role_library_v1')"
+    wrapped = "NativeBridge.rejectCommandRole?new CommandRoleStorage(db,'pang_local_role_library_v1'):" + original
+    roles = once(role.read_text(), original, wrapped)
+    role.write_text("import { NativeBridge } from './NativeBridge';\n" + roles + """
+class CommandRoleStorage extends DatabaseDocumentStorage {
+  async read():Promise<string>{
+    if(NativeBridge.rejectCommandRole){
+      NativeBridge.rejectCommandRole=false;
+      throw Error('First command role read unavailable');
+    }
+    return super.read();
+  }
+}
+""")
     storage = main_dir / 'ets/platform/RuntimeStorage.ets'
     tasks = "await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');\n"
     text = once(storage.read_text(), tasks, tasks + '    await NativeBridge.oldChats(db);\n')

@@ -123,6 +123,13 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if scene.get('rejectCommandRole') is True:
+        others = ('syntheticProfileKeys', 'old', 'reasoningModel', 'sampleDocument', 'rejectFirstDelete',
+                  'settingsModels', 'trialImages', 'trialSpeech', 'trialArtifact', 'catalogUpgrade', 'rejectPresetRead', 'regenerateModels')
+        if (scene.get('name') != 'chat51-command-recovery' or scene.get('page') != 'pages/PangConversationGallery49' or
+                device_page(scene) != 'pages/Index' or not scene.get('seed', True) or any(scene.get(k) for k in others)):
+            raise Stop('首次拒读角色只用于从正式首页输入指令的独立场景')
+        return ' --ps pangSeed rejectCommandRole' if fresh else ' --ps pangSeed no'
     if scene.get('trialArtifact') is True:
         others = ('syntheticProfileKeys', 'reasoningModel', 'old', 'sampleDocument', 'rejectFirstDelete',
                   'trialSpeech', 'trialImages', 'settingsModels', 'catalogUpgrade', 'rejectPresetRead', 'regenerateModels')
@@ -132,7 +139,7 @@ def seed_options(scene, fresh=True):
         return ' --ps pangSeed trialArtifact' if fresh else ' --ps pangSeed no'
     if scene.get('regenerateModels') is True:
         others = ('syntheticProfileKeys', 'old', 'reasoningModel', 'sampleDocument', 'rejectFirstDelete',
-                  'settingsModels', 'trialImages', 'trialSpeech', 'catalogUpgrade', 'rejectPresetRead')
+                  'settingsModels', 'trialImages', 'trialSpeech', 'catalogUpgrade', 'rejectPresetRead', 'trialArtifact', 'rejectCommandRole')
         if (scene.get('name') != 'chat51-regenerate-search' or scene.get('page') != 'pages/PangConversationGallery49' or
                 device_page(scene) != 'pages/Index' or not scene.get('seed', True) or any(scene.get(k) for k in others)):
             raise Stop('多模型重答样本只用于从正式首页进入的独立场景')
