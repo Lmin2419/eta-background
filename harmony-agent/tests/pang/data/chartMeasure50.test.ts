@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseLocalChart } from '../../../entry/src/main/ets/core/eta/presentation/localArtifactCatalog';
-import { chartSelection, plotLayout } from '../../../entry/src/main/ets/core/pang/data/chart49';
+import { chartSelection, chartToggleText, plotLayout } from '../../../entry/src/main/ets/core/pang/data/chart49';
 
 test('Weekly chart measures all its tick labels and selects the same visible bar after changing font scale',()=>{
   const chart=parseLocalChart('{"kind":"bar","title":"本周","data":[["周一",12],["周二",7],["周三",15],["周四",6]]}')!;
@@ -30,4 +30,13 @@ test('Wide scientific notation never takes more than the Android axis gutter or 
   assert.deepEqual(plot.grid.map(t=>t.label),['0','5.0e+13','1.0e+14','1.5e+14']);
   const selected=chartSelection(chart,chart.points,plot.dots[0].x,plot.dots[0].y,288,254,plot.left);
   assert.deepEqual(chart.points[selected],{label:'非常长的中文分类名称',value:123456789012345});
+});
+
+test('the 250dp Android cover and the standard chart keep their measured toggle text at large font scale',()=>{
+  for(const width of [288,319,320,348]){
+    assert.equal(chartToggleText(width,1),'16fp');
+    assert.equal(chartToggleText(width,1.3),'16fp');
+    assert.equal(chartToggleText(width,2),width<320?'27.5vp':'28vp');
+  }
+  assert.equal(chartToggleText(288,2.4),'33vp');
 });

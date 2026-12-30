@@ -1,6 +1,13 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/artifact/{Chart,ChartPlot}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ChartMark,LocalChart } from '../../eta/presentation/localArtifactCatalog';
+import { homeTextLength, scaledTextLength } from '../shell/homeType50';
+
+// Compact panels use the same small width breakpoint as the toggle padding.
+// At 200% the 250dp Android cover leaves a slightly narrower four-letter label.
+export function chartToggleText(width:number,scale:number):string{
+  return width<320?scaledTextLength(16,16,scale,27.5):homeTextLength(16,16,scale);
+}
 
 export function chartSeries(chart:LocalChart,other:string):ChartMark[]{
   const source=chart.points;
