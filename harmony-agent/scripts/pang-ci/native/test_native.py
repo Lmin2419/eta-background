@@ -43,6 +43,34 @@ class Native(unittest.TestCase):
         with self.assertRaises(drive.Stop):
             drive.seed_options({'page':scene['page'],'reasoningModel':True})
 
+    def test_only_disposable_home_scene_can_reject_one_chat_speech_write(self):
+        scene = json.loads((plan.PROJECT / 'tests/device/model/chat-read-retry.json').read_text())
+        self.assertEqual(drive.device_page(scene), 'pages/Index')
+        self.assertEqual(drive.seed_options(scene), ' --ps pangSeed rejectChatSpeechWrite')
+        self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+        others = ('syntheticProfileKeys', 'old', 'reasoningModel', 'sampleDocument', 'rejectFirstDelete',
+                  'settingsModels', 'trialImages', 'trialSpeech', 'trialArtifact', 'catalogUpgrade',
+                  'rejectPresetRead', 'regenerateModels', 'rejectCommandRole')
+        invalid = [{'seed':False}, {'name':'wrong'}, {'page':'pages/Index'}, {'devicePage':'pages/PangModelPickerProductPreview'}]
+        for patch in invalid + [{key:True} for key in others]:
+            with self.assertRaises(drive.Stop):
+                drive.seed_options({**scene,**patch})
+        self.assertEqual(sum(bool(step.get('restart')) for step in scene['steps']), 2)
+        self.assertEqual(sum(step.get('tap',{}).get('id') == 'model-picker-auto-read' for step in scene['steps']), 2)
+        self.assertTrue(any(step.get('waitFor',{}).get('id') == 'model-picker-auto-read-error' for step in scene['steps']))
+        regular = json.loads((plan.PROJECT / 'tests/pang/model/model51-chat-auto-read-in-app.json').read_text())
+        self.assertEqual(drive.seed_options(regular), '')
+        storage = Path('entry/src/main/ets/platform/RuntimeStorage.ets')
+        self.assertNotIn('refuseChatSpeechWrite', (plan.PROJECT / storage).read_text())
+        import shutil
+        with tempfile.TemporaryDirectory() as folder:
+            app = Path(folder)
+            shutil.copytree(plan.PROJECT / 'entry/src', app / 'entry/src')
+            overlay.main(app, HERE / 'overlay')
+            result = (app / storage).read_text()
+            self.assertEqual(result.count("this.key==='speech_preferences' && NativeBridge.refuseChatSpeechWrite(raw)"), 1)
+            self.assertIn('return this.db.write(this.key,raw);', result)
+
     def test_preset_rejection_is_exclusive_one_shot_storage_failure_in_test_copy(self):
         scene = json.loads((plan.PROJECT / 'tests/pang/model/model51-preset-read-in-app.json').read_text())
         self.assertEqual(drive.device_page(scene), 'pages/Index')

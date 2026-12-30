@@ -31,6 +31,13 @@ def main(app, overlay):
     }
     return this.db.read(this.key);
   }"""))
+    write = 'write(raw:string):Promise<void>{return this.db.write(this.key,raw);}'
+    storage.write_text(once(storage.read_text(), write, """write(raw:string):Promise<void>{
+    if(this.key==='speech_preferences' && NativeBridge.refuseChatSpeechWrite(raw)){
+      return Promise.reject(new Error('Native test speech storage unavailable'));
+    }
+    return this.db.write(this.key,raw);
+  }"""))
     module = main_dir / 'module.json5'
     module.write_text(once(module.read_text(), '"phone",', '"default",'))  # 公开模拟器的设备类型叫 default
     pages = main_dir / 'resources/base/profile/main_pages.json'
