@@ -38,6 +38,18 @@ export function measuredChoiceMenu(rowWidth:number,hasLeading:boolean,titleWidth
   return Math.max(S.Dp6,shared-keep);
 }
 
+// The ArkUI ellipsis consumes a full em. If a long value would lose one
+// whole glyph to rounding, share that small shortfall over its visible text.
+// Keep the menu box, font size, accessibility label and arrow unchanged.
+export function choiceLetterSpacing(width:number,natural:number,em:number):number{
+  if(!Number.isFinite(width)||!Number.isFinite(natural)||!Number.isFinite(em)||
+    width<=0||natural<=width||em<=0)return 0;
+  const count=Math.ceil(width/em);
+  const shortfall=count*em-width;
+  if(count<3||shortfall<=0||shortfall>em/8)return 0;
+  return -Math.min(em/16,shortfall);
+}
+
 export interface PreferenceActionBounds { gap:number; maxWidth:number|string }
 // The first layout runs before area events. Give ArkUI the same proportional
 // constraint immediately, then use the rounded measured limit for custom icons.
