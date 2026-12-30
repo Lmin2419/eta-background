@@ -123,6 +123,13 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if scene.get('catalogUpgrade') is True:
+        if (scene.get('name') != 'model49-catalog-empty' or scene.get('page') != 'pages/FoundationPreview'
+                or not scene.get('seed', True) or device_page(scene) != 'pages/Index'
+                or any(scene.get(key) for key in ('syntheticProfileKeys', 'old', 'reasoningModel',
+                                                  'rejectFirstDelete', 'sampleDocument'))):
+            raise Stop('旧模型目录只用于独立的首页升级场景')
+        return ' --ps pangSeed catalogUpgrade' if fresh else ' --ps pangSeed no'
     if scene.get('sampleDocument') is True:
         if (scene.get('name') not in ('chat49-file-preview', 'chat49-file-full', 'device-chat-workspace-draft') or
                 scene.get('page') != 'pages/FoundationPreview' or device_page(scene) != 'pages/Index' or

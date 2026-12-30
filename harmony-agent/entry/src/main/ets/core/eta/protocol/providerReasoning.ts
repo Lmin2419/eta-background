@@ -2,11 +2,11 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { resolveProviderSource } from '../providerSourceRegistry';
 import { JsonObject, ProviderModelConfig, ReasoningEffort, selectableEfforts, object, integer } from './providerTypes';
-const label = (e: ReasoningEffort): string => e === 'xhigh' ? 'XHigh' : e[0].toUpperCase() + e.slice(1);
-function unsupported(provider: string, effort: ReasoningEffort): never { throw Error(provider + ' 不支持 ' + label(effort) + ' thinking effort'); }
+export const reasoningEffortName = (e: ReasoningEffort): string => e === 'xhigh' ? 'XHigh' : e[0].toUpperCase() + e.slice(1);
+function unsupported(provider: string, effort: ReasoningEffort): never { throw Error(provider + ' 不支持 ' + reasoningEffortName(effort) + ' thinking effort'); }
 export function validatedEffort(config: ProviderModelConfig): ReasoningEffort {
   const effort = config.reasoningEffort ?? (config.thinkingEnabled ? 'default' : 'off'), capabilities = config.reasoningCapabilities;
-  if (capabilities && !selectableEfforts(capabilities).includes(effort)) throw Error('当前模型不支持 ' + label(effort) + ' thinking effort');
+  if (capabilities && !selectableEfforts(capabilities).includes(effort)) throw Error('当前模型不支持 ' + reasoningEffortName(effort) + ' thinking effort');
   if (capabilities?.mandatory && effort === 'off') throw Error('当前模型强制启用思考，不能选择 Off'); return effort;
 }
 function named(r: JsonObject, e: ReasoningEffort): void { r.reasoning_effort = e === 'off' ? 'none' : e; }

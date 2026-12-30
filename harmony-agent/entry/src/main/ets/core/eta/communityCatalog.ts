@@ -185,10 +185,12 @@ export class CommunityCatalogStore {
     const info:CatalogInfo|undefined=catalog?{source:catalog.source,fetchedAt:catalog.fetchedAt,providerCount:catalog.providers.length}:undefined;
     return {...this.state,info,selectedIds:this.state.selectedIds.slice()};
   }
-  async openCatalog():Promise<void>{
+  beginVisit():void{
     // Android keeps the query on the current route, not on the shared catalog.
     this.state.query='';
     this.resetSelection(null);
+  }
+  async openCatalog():Promise<void>{
     await this.ensureLoaded();
     const now=this.now(),c=this.state.catalog;
     const stale=!c||c.source==='snapshot'||c.fetchedAt===null||c.fetchedAt>now||now-c.fetchedAt>=86400000;

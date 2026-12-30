@@ -43,6 +43,38 @@ class Native(unittest.TestCase):
         with self.assertRaises(drive.Stop):
             drive.seed_options({'page':scene['page'],'reasoningModel':True})
 
+    def test_cached_catalog_upgrade_and_fresh_catalog_play_the_same_home_journey(self):
+        previous = json.loads((plan.PROJECT / 'tests/pang/model/model49-catalog-empty.json').read_text())
+        bundled = json.loads((plan.PROJECT / 'tests/device/model/catalog-snapshot.json').read_text())
+        self.assertEqual(drive.device_page(previous), 'pages/Index')
+        self.assertEqual(drive.device_page(bundled), 'pages/Index')
+        self.assertEqual(drive.seed_options(previous), ' --ps pangSeed catalogUpgrade')
+        self.assertEqual(drive.seed_options(previous, False), ' --ps pangSeed no')
+        self.assertEqual(drive.seed_options(bundled), ' --ps pangSeed no')
+        self.assertEqual(drive.seed_options(bundled, False), ' --ps pangSeed no')
+        for invalid in ({'seed':False}, {'name':'different'}, {'page':'pages/PangModelCatalogPreview'},
+                        {'syntheticProfileKeys':True}, {'old':True}, {'reasoningModel':True},
+                        {'rejectFirstDelete':True}, {'sampleDocument':True}):
+            with self.assertRaises(drive.Stop):
+                drive.seed_options({**previous, **invalid})
+        self.assertIn({'waitFor':{'text':'可导入提供商（173）'}, 'timeout':15}, previous['steps'])
+        self.assertIn({'waitFor':{'text':'可导入提供商（186）'}, 'timeout':15}, bundled['steps'])
+        for rows, source, count in ((previous['steps'],'本地缓存目录',173), (bundled['steps'],'内置目录快照',186)):
+            split = rows.index({'restart':True, 'only':'device'})
+            for section in (rows[:split], rows[split+1:]):
+                texts = [s.get('waitFor',{}).get('text') for s in section if s.get('only') != 'preview']
+                self.assertIn(source, texts)
+                self.assertIn('可导入提供商（%d）' % count, texts)
+                self.assertIn('已选 0 / 113 个模型', texts)
+                if count == 186:
+                    self.assertIn('思考 Off/Low/High/Max', [s.get('waitFor',{}).get('contains') for s in section])
+        fresh = iter(bundled['steps'])
+        for step in previous['steps']:
+            if step.get('only') == 'preview':
+                continue
+            expected = json.dumps(step, ensure_ascii=False).replace('本地缓存目录', '内置目录快照')
+            self.assertIn(json.loads(expected.replace('可导入提供商（173）', '可导入提供商（186）')), fresh)
+
     def test_rects_from_both_engines(self):
         self.assertEqual(drive.rect('10,20,30,40'), [10, 20, 30, 40])
         self.assertEqual(drive.rect('[10.00, 20.00],[40.00,60.00]'), [10, 20, 30, 40]); self.assertEqual(drive.rect(''), [0, 0, 0, 0])

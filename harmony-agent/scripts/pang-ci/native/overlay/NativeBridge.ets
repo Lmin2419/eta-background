@@ -10,6 +10,7 @@ import { relationalStore } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 
 import { WorkspaceStore } from './WorkspaceStore';
+import { CatalogCache } from '../core/eta/communityCatalog';
 import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
 export class NativeBridge {
@@ -34,6 +35,7 @@ export class NativeBridge {
   private static dark: boolean = false;
   private static front: boolean = false;
   private static last: string = '';
+  private static catalogUpgrade: common.UIAbilityContext | undefined = undefined;
 
   static launched(context: common.UIAbilityContext, want: Want): void {
     NativeBridge.filesDir = context.filesDir;
@@ -47,6 +49,7 @@ export class NativeBridge {
     NativeBridge.rejectFirstDelete = want.parameters?.pangSeed === 'rejectFirstDelete';
     NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';
     NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
+    NativeBridge.catalogUpgrade = want.parameters?.pangSeed === 'catalogUpgrade' ? context : undefined;
     // 场景按中文写；用户在应用里自己选过语言就不动。
     try {
       // 记下刚装好时的语言。和它一样就是没选过，按中文开；不一样就是用户自己选过，不动。
@@ -79,8 +82,23 @@ export class NativeBridge {
       fileIo.writeSync(file.fd, lines.join('\n') + '\n'); fileIo.closeSync(file);
     } catch (_) {}
   }
+  /** Reproduce a recent cache written by the earlier catalog. Insert only on a fresh test install. */
+  private static async restoreCatalog(db: relationalStore.RdbStore): Promise<void> {
+    const context = NativeBridge.catalogUpgrade;
+    if (!context) return;
+    NativeBridge.catalogUpgrade = undefined;
+    if (NativeBridge.old || !NativeBridge.seed || NativeBridge.page !== 'pages/Index') {
+      throw Error('Expected a fresh catalog upgrade test');
+    }
+    const bytes = await context.resourceManager.getRawFileContent('catalog/models-dev-api.json');
+    const raw = util.TextDecoder.create('utf-8', {fatal:true}).decodeToString(bytes);
+    if (!raw) throw Error('Missing previous catalog snapshot');
+    const cached: CatalogCache = {raw:raw, fetchedAt:Date.now()};
+    await db.executeSql('INSERT INTO documents(id,payload) VALUES(?,?)', ['eta_community_catalog', JSON.stringify(cached)]);
+  }
   /** 照 0.9 的写法放三条编好的老对话，看新版打开时搬不搬得过来。已经有对话记录就不放。 */
   static async oldChats(db: relationalStore.RdbStore): Promise<void> {
+    await NativeBridge.restoreCatalog(db);
     if (!NativeBridge.old) return;
     const found = await db.querySql("SELECT id FROM documents WHERE id='conversation_meta'");
     try { if (found.goToFirstRow()) return; } finally { found.close(); }

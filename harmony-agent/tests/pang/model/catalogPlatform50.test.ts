@@ -104,3 +104,55 @@ test('a cancelled request resolving late cannot overwrite the next successful re
   await assert.rejects(old,{kind:'io'});
   assert.equal(state.writes,1);assert.equal(state.closed,2);assert.doesNotMatch(state.cache,/Stale/);
 });
+
+test('an old installation cache is read once, while a fresh installation loads the complete Android snapshot',async()=>{
+  const {reasoningEffortName}=await import('../../../entry/src/main/ets/core/eta/protocol/providerReasoning');
+  const native=transpileModule(readFileSync('scripts/pang-ci/native/overlay/NativeBridge.ets','utf8'),
+    {compilerOptions:{target:ScriptTarget.ES2022,module:ModuleKind.CommonJS}}).outputText;
+  const reads:string[]=[],writes:string[]=[];
+  let cache='';
+  const context={resourceManager:{async getRawFileContent(name:string){
+    reads.push(name);return readFileSync('entry/src/main/resources/rawfile/'+name);
+  }}};
+  const db={
+    async executeSql(sql:string,args:string[]){
+      assert.equal(sql,'INSERT INTO documents(id,payload) VALUES(?,?)');
+      assert.equal(args[0],'eta_community_catalog');assert.equal(cache,'');
+      cache=args[1];writes.push(args[0]);
+    },
+    async read(id:string){assert.equal(id,'eta_community_catalog');return cache;}
+  };
+  const load=(id:string)=>{
+    if(id==='@kit.ArkTS')return {util:{TextDecoder:{create:()=>({
+      decodeToString:(bytes:Uint8Array)=>new TextDecoder('utf-8',{fatal:true}).decode(bytes)
+    })}}};
+    if(id==='../core/eta/communityCatalog')return catalog;
+    return {};
+  };
+  const install={} as {NativeBridge:{catalogUpgrade?:object;oldChats(db:object):Promise<void>}};
+  const app={} as {EtaCommunityCatalog:new(context:object,db:object)=>catalog.CommunityCatalogPort};
+  runInNewContext(native,{exports:install,require:load});
+  runInNewContext(code,{exports:app,require:load});
+  const reopen=async()=>new catalog.CommunityCatalogRepository(new app.EtaCommunityCatalog(context,db)).loadLocal();
+  await install.NativeBridge.oldChats(db);
+  assert.deepEqual(reads,[]);assert.deepEqual(writes,[]);
+  const full=await reopen();
+  assert.equal(full.source,'snapshot');assert.equal(full.providers.length,186);
+  assert.deepEqual(reads,['catalog/models-dev-api.json','catalog/models-dev-pang.json']);
+  const first=full.providers.find(p=>p.id==='302ai')!;
+  assert.equal(first.models.length,113);
+  const caps=first.models.find(m=>m.modelId==='deepseek-flash')!.reasoningCapabilities!;
+  assert.ok(caps.canDisable&&!caps.mandatory);
+  assert.equal(['Off',...caps.supportedEfforts.map(reasoningEffortName)].join('/'),'Off/Low/High/Max');
+  assert.equal(reasoningEffortName('xhigh'),'XHigh');
+  install.NativeBridge.catalogUpgrade=context;
+  await install.NativeBridge.oldChats(db);
+  assert.equal(JSON.parse(cache).raw,readFileSync('entry/src/main/resources/rawfile/catalog/models-dev-api.json','utf8'));
+  const saved=await reopen();assert.equal(saved.source,'cache');assert.equal(saved.providers.length,173);
+  await install.NativeBridge.oldChats(db);
+  const again=await reopen();
+  assert.equal(again.source,'cache');assert.equal(again.providers.length,173);
+  assert.equal(again.fetchedAt,saved.fetchedAt);
+  assert.deepEqual(writes,['eta_community_catalog']);
+  assert.deepEqual(reads,['catalog/models-dev-api.json','catalog/models-dev-pang.json','catalog/models-dev-api.json']);
+});

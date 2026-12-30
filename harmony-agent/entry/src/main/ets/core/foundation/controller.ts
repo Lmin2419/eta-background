@@ -921,7 +921,7 @@ export class FoundationController {
     if((name==='ContextCompactionSettings'||name==='ConversationTitleSettings')&&!this.ports.runtimePreferences)return false;
     if(!this.localPanelAllowed()||this.navigation.sheet!=='none'||!this.navigation.linePages.open(name,argument))return false;
     if(name==='ModelProviderNew')void this.editor.open('',argument as import('../protocols').ModelProtocol);
-    if(name==='CommunityCatalog'){this.editor.close();void this.community?.openCatalog();}
+    if(name==='CommunityCatalog'){this.editor.close();this.community?.beginVisit();void this.community?.openCatalog();}
     if(name==='CommunityCatalogProvider')this.community?.choose(argument);
     if(name==='McpServers'||name==='McpServerDetail')void this.mcp?.open(argument);
     this.error='';this.changed();return true;
@@ -2143,7 +2143,7 @@ export class FoundationController {
     if (this.busy) return;
     this.navigation.provider(id); await this.editor.open(id,protocol); this.changed();
   }
-  openCommunity():void{this.editor.close();this.navigation.community();void this.community?.openCatalog();this.changed();}
+  openCommunity():void{this.editor.close();this.navigation.community();this.community?.beginVisit();void this.community?.openCatalog();this.changed();}
   chooseCommunity(id:string):void{
     if(this.topModelPage()?.name==='CommunityCatalog'){this.openLinePage('CommunityCatalogProvider',id);return;}
     this.community?.choose(id);this.navigation.community(id);this.changed();}

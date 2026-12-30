@@ -1,4 +1,4 @@
-{"name":"model49-catalog-empty","page":"pages/FoundationPreview","steps":[
+{"name":"model49-catalog-empty","page":"pages/FoundationPreview","catalogUpgrade":true,"steps":[
   {"waitFor": {"a11y": "会话历史"}, "timeout": 20},
   {"tap": {"a11y": "会话历史"}, "settle": 1.7},
   {"waitFor": {"a11y": "设置"}, "timeout": 10},
@@ -9,6 +9,8 @@
   {"tap": {"id": "pang-settings-row-provider"}, "settle": 1.7},
   {"waitFor": {"id": "provider-catalog"}, "timeout": 20},
   {"tap": {"id": "provider-catalog"}, "settle": 1.8},
+  {"waitFor": {"text": "本地缓存目录"}, "timeout": 20, "only": "device"},
+  {"waitFor": {"text": "可导入提供商（173）"}, "timeout": 20},
   {"waitFor": {"text": "在线目录更新失败，仍可使用当前目录"}, "timeout": 20, "only": "preview"},
   {"waitFor": {"text": "内置目录快照"}, "timeout": 20, "only": "preview"},
   {"waitFor": {"text": "302.AI"}, "timeout": 20},
@@ -89,6 +91,8 @@
   {"tap": {"a11y": "返回"}, "settle": 1.5},
   {"waitFor": {"id": "provider-catalog"}, "timeout": 15},
   {"tap": {"id": "provider-catalog"}, "settle": 1.4},
+  {"waitFor": {"text": "本地缓存目录"}, "timeout": 20, "only": "device"},
+  {"waitFor": {"text": "可导入提供商（173）"}, "timeout": 20},
   {"waitFor": {"id": "catalog-provider-query", "text": ""}, "timeout": 15},
   {"waitFor": {"text": "302.AI"}, "timeout": 20},
   {"expectMissing": {"text": "没有找到匹配的提供商"}},
@@ -103,6 +107,8 @@
   {"tap": {"id": "pang-settings-row-provider"}, "settle": 1.7, "only": "device"},
   {"waitFor": {"id": "provider-catalog"}, "timeout": 20, "only": "device"},
   {"tap": {"id": "provider-catalog"}, "settle": 1.8, "only": "device"},
+  {"waitFor": {"text": "本地缓存目录"}, "timeout": 20, "only": "device"},
+  {"waitFor": {"text": "可导入提供商（173）"}, "timeout": 20},
   {"waitFor": {"id": "catalog-provider-query", "text": ""}, "timeout": 15},
   {"waitFor": {"text": "302.AI"}, "timeout": 20},
   {"tap": {"text": "302.AI"}, "settle": 1.4},

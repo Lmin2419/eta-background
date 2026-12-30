@@ -8,7 +8,6 @@ import { customBodyError, outputOverride } from '../../../../core/pang/model/cus
 import { sameCatalogOrigin } from '../../../../core/eta/catalogRouting';
 import { ProviderCustomBody } from '../../../pang/model/ProviderCustomBody';
 import { EtaDropdownPreference, EtaDropdownItem } from '../../components/EtaDropdownPreference';
-import { TypedText } from '../../../../core/eta/typedText';
 import { implementedProtocol } from '../../../../core/eta/protocol/foundationProviderBridge';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
 import { ProviderModelUi, contextWindowInputError, contextWindowPresets } from '../../../../core/eta/providerConfigDraft';
@@ -124,7 +123,6 @@ struct ModelEditDialog {
 }
 @Component
 export struct ProviderModelsTab {
-  private typedQuery:TypedText=new TypedText();
   @Prop @Watch('refresh') state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   private source:EtaListDataSource<ProviderModelUi>=new EtaListDataSource<ProviderModelUi>();private entriesKey:string='';private dialog?:CustomDialogController;
   aboutToAppear():void{this.refresh();}aboutToDisappear():void{this.dialog?.close();}
@@ -211,8 +209,8 @@ export struct ProviderModelsTab {
     List(){
       if(!this.state.editor.selectionMode){ListItem(){ProviderSection({title:$r('app.string.ui_model_management_183414'),content:() => { this.actions(); }})}}
       ListItem(){
-        EtaSearchField({value:this.typedQuery.show(this.state.editor.modelQuery),label:$r('app.string.ui_search_model_df5586'),
-          controlId:'provider-model-search',onValueChange:(v:string)=>this.controller?.editor.modelSearch(this.typedQuery.typed(v))})
+        EtaSearchField({value:this.state.editor.modelQuery,label:$r('app.string.ui_search_model_df5586'),
+          controlId:'provider-model-search',onValueChange:(v:string)=>this.controller?.editor.modelSearch(v)})
           .padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp8})
       }
       if(this.state.editor.modelNotice||this.state.editor.message||this.state.editor.error){ListItem(){Text(this.status()).fontSize(F.Body2).fontColor(this.state.editor.error?$r('app.color.miuix_error'):$r('app.color.miuix_on_surface_variant_summary')).padding(S.Dp16)}}

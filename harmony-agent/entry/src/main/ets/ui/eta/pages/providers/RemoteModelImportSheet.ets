@@ -1,7 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/RemoteModelImportSheet.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaSearchField } from '../../components/EtaSearchField';
-import { TypedText } from '../../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../../core/eta/tokens';
 import { EtaListDataSource } from '../../components/EtaListDataSource';
@@ -9,7 +8,6 @@ import { EtaCheckboxPreference } from '../../components/EtaSelectionPreferences'
 import { EtaTextButton } from '../../components/EtaControls';
 @Component
 export struct RemoteModelImportSheet {
-  private typedQuery:TypedText=new TypedText();
   @Prop @Watch('refresh') state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   private source:EtaListDataSource<string>=new EtaListDataSource<string>();private entriesKey:string='';
   aboutToAppear():void{this.refresh();}
@@ -21,8 +19,8 @@ export struct RemoteModelImportSheet {
     Row(){Text($r('app.string.remote_model_import_summary',this.state.editor.catalog.length)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
       EtaTextButton({text:this.allSelected()?$r('app.string.page_select_none_ba20eb'):$r('app.string.page_select_all_3e44b2'),isEnabled:!!this.source.totalCount(),onAction:()=>this.controller?.editor.toggleVisible()})
     }.padding({left:S.Dp24,right:S.Dp12})
-    EtaSearchField({value:this.typedQuery.show(this.state.editor.query),label:$r('app.string.ui_search_model_df5586'),
-        controlId:'remote-model-search',onValueChange:(v:string)=>this.controller?.editor.search(this.typedQuery.typed(v))})
+    EtaSearchField({value:this.state.editor.query,label:$r('app.string.ui_search_model_df5586'),
+        controlId:'remote-model-search',onValueChange:(v:string)=>this.controller?.editor.search(v)})
         .padding({left:S.Dp20,right:S.Dp20,top:S.Dp4,bottom:S.Dp6})
     List(){
       if(!this.source.totalCount()){ListItem(){Text($r('app.string.page_no_matching_model_found_ae7e96')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp20,right:S.Dp20,top:S.Dp48,bottom:S.Dp48})}}
