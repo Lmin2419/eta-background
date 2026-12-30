@@ -16,7 +16,7 @@ import { DesktopRegistry,DesktopRegistryPort } from './desktopRegistry';
 import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession, persistentGroup, toggleGroup } from './desktopReminders';
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 import {DeskCommand,commandLine,failedPrompt,readCommands} from './desktopInline';
-import {DeskFileCandidate,fileCandidates} from './desktopFileReference';
+import {DESK_FILE_QUERY_LENGTH,DeskFileCandidate,fileCandidates} from './desktopFileReference';
 import { WorkflowEvent,WorkflowRun,workflowCards,workflowEvent } from './desktopWorkflow';
 import {BranchResult,DesktopUpload,createdSession,filesAllowed,recoveredSession,rewindPoint} from './desktopBranches';
 import { DeskCard,CardAnswer,DetailLine,ToolFields,ToolDetail,toolFields,detailFor,splitCard,readCards,canActCard,cardAnswer,unifiedLines } from './desktopToolDetail';
@@ -783,10 +783,10 @@ export class DesktopClient {
   private can(feature:string):boolean{
     return this.online&&this.state.loaded&&!!this.state.sessionId&&this.state.features.includes(feature);
   }
-  private async query(feature:string,op:string,fields:Frame):Promise<Frame|null>{
+  private async query(feature:string,op:string,fields:Frame,fallback?:(code:string)=>boolean):Promise<Frame|null>{
     if(!this.can(feature))return null;
     const selected=this.selected;
-    const data=await this.call(op,{...fields,sessionId:this.state.sessionId});
+    const data=await this.call(op,{...fields,sessionId:this.state.sessionId},false,fallback);
     return selected===this.selected?data:null;
   }
   private project(frame:Frame):void{
@@ -803,9 +803,16 @@ export class DesktopClient {
     if(!id||this.snapshot().sessionId!==id)return;
     if(text)this.drafts.set(id,text);else this.drafts.delete(id);
   }
-  async completeFiles(id:string,query:string):Promise<DeskFileCandidate[]|null>{
-    if(this.state.sessionId!==id||this.state.child)return null;
-    const data=await this.query('file-references','files.complete',{query:query.trim()});
+  async completeFiles(id:string,query:string,onError?:(code:string)=>void):Promise<DeskFileCandidate[]|null>{
+    if(this.state.sessionId!==id||this.state.child||query.length>DESK_FILE_QUERY_LENGTH)return null;
+    // The dialog owns its errors. A stale response must not replace the current session's notice.
+    const selected=this.selected;
+    let issue='';
+    const data=await this.query('file-references','files.complete',{query:query.trim()},code=>{
+      issue=code;
+      return !!onError;
+    });
+    if(issue&&onError&&this.selected===selected)onError(issue);
     return data&&Array.isArray(data.items)?fileCandidates(data.items):null;
   }
   async files(path:string,search=''):Promise<DeskDirectory|null>{

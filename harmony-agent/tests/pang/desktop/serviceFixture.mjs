@@ -7,6 +7,7 @@ export function serviceFixture(png){
   const presetChanges=[],commands=[],runs=[],teams=[];
   const job={id:'fixture-job',status:'running',label:'Fixture job',output:{total:9,earliest:0}};
   let goal=null,task;
+  let refuseNextReference=false;
   // An unmodified bridge accepts ScheduleTiming for create/edit, but reads
   // ScheduleCatalogEntry on list. The DSH host normalizes the nested fields.
   function catalogTiming(timing){
@@ -29,6 +30,10 @@ export function serviceFixture(png){
     }},
     fileReferences:{async list(target,query,signal){
       assert.equal(target,agent);assert.equal(query,'doc');assert.ok(signal instanceof AbortSignal);
+      if(refuseNextReference){
+        refuseNextReference=false;
+        throw Object.assign(new Error('sample request refused'),{code:'refused'});
+      }
       return [{path:'docs/my notes.md',kind:'file',body:'hidden'},{path:'docs',kind:'directory'}];
     }},
     agentOf:id=>id===agent.id?agent:undefined,
@@ -111,6 +116,16 @@ export function serviceFixture(png){
     assert.deepEqual(await client.completeFiles('s1',' doc '),[
       {path:'docs/my notes.md',directory:false},{path:'docs',directory:true}]);
     assert.equal(await client.completeFiles('other','doc'),null);
+    const beforeLookup=client.snapshot(),lookupIssues=[];
+    const reportIssue=code=>lookupIssues.push(code);
+    refuseNextReference=true;
+    assert.equal(await client.completeFiles('s1','doc',reportIssue),null);
+    assert.deepEqual(lookupIssues,['refused']);
+    assert.equal(client.snapshot().error,beforeLookup.error);
+    assert.equal(client.snapshot().requestError,beforeLookup.requestError);
+    assert.deepEqual(await client.completeFiles('s1','doc',reportIssue),[
+      {path:'docs/my notes.md',directory:false},{path:'docs',directory:true}]);
+    assert.deepEqual(lookupIssues,['refused']);
     await client.permissions();
     assert.equal(await client.permission('full-access'),false);
     assert.equal(await client.permission('read-only'),true);

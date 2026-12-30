@@ -31,3 +31,40 @@ test('references stay local until explicit send and cannot cross a session or an
  await client.pair('');
  assert.equal(client.draft('desk'),'');
 });
+
+test('a refused path lookup reports the local error, retries the same query and leaves no stale global warning',async t=>{
+ const host=new DeskPeer();t.after(()=>host.client.stop());
+ let first=true;
+ host.reply=r=>{
+   if(r.op!=='files.complete')return undefined;
+   if(first){
+     first=false;
+     host.push({t:'res',id:r.id,ok:false,error:{code:'refused',message:'test detail'}});
+     return null;
+   }
+   return {items:[{path:'README.md',kind:'file'}]};
+ };
+ const client=await host.open(['file-references']);
+ client.setDraft('desk','unsent');
+ const issues:string[]=[];
+ const report=(code:string)=>{issues.push(code);};
+ assert.equal(await client.completeFiles('desk',' README ',report),null);
+ assert.deepEqual(issues,['refused']);
+ assert.equal(client.snapshot().error,'');
+ assert.equal(client.snapshot().requestError,'');
+ assert.deepEqual(await client.completeFiles('desk',' README ',report),[{path:'README.md',directory:false}]);
+ assert.deepEqual(host.all('files.complete').map(r=>r.query),['README','README']);
+ assert.deepEqual(issues,['refused']);
+ assert.equal(client.draft('desk'),'unsent');
+ assert.equal(client.snapshot().error,'');
+});
+
+test('path lookup obeys the Android dialog query limit and never sends a truncated path',async t=>{
+ const host=new DeskPeer();t.after(()=>host.client.stop());
+ host.reply=r=>r.op==='files.complete'?{items:[]}:undefined;
+ const client=await host.open(['file-references']);
+ const query='甲'.repeat(1024);
+ assert.deepEqual(await client.completeFiles('desk',query),[]);
+ assert.equal(await client.completeFiles('desk',query+'x'),null);
+ assert.deepEqual(host.all('files.complete').map(r=>r.query),[query]);
+});
