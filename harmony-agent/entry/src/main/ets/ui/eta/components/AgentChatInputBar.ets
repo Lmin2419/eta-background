@@ -57,15 +57,21 @@ export struct AgentChatInputBar {
     this.commandModified=false;this.commandLoadFailed=false;this.commandLoading=false;
     this.currentCommand=0;this.commandDismissed=null;this.commandFilter=null;this.commandKeyDown=false;
   }
+  private commandCursorAtEnd():boolean{
+    return this.selectionStart===this.selectionEnd&&this.selectionEnd===this.text.length;
+  }
   private changeCommands():void{
     const owner=this.controller;
     const query=commandQuery(this.text);
     if(query!==this.commandDismissed)this.commandDismissed=null;
-    if(!owner||!this.commandFocused||this.state.chat.messageEdit||query===null||
-      this.selectionStart!==this.selectionEnd||this.selectionEnd!==this.text.length||query===this.commandDismissed){
+    if(!owner||!this.commandFocused||this.state.chat.messageEdit||query===null||query===this.commandDismissed){
       if(this.commandFilter!==null){this.commandGeneration++;this.commandFilter=null;this.showingCommands=false;}
       return;
     }
+    // TextArea reports text and selection separately, in either order. A
+    // transient mismatch must not reread storage or silently retry an error.
+    if(!this.commandCursorAtEnd()){this.showingCommands=false;return;}
+    if(this.commandFilter!==null&&!this.commandLoading)this.showingCommands=true;
     if(query===this.commandFilter)return;
     const start=this.commandFilter===null;
     this.commandFilter=query;this.currentCommand=0;
@@ -84,7 +90,7 @@ export struct AgentChatInputBar {
       this.currentCommand=Math.max(0,this.commands.findIndex(row=>row.key===active));
       this.commandLoadFailed=result.failed;
       this.commandLoading=false;
-      this.showingCommands=true;
+      this.showingCommands=this.commandCursorAtEnd();
     });
   }
   private retryCommands():void{
