@@ -32,6 +32,6 @@ export struct AttachmentTable {
       }.padding(S.Dp12)
     }.id('attachment-table-grid').align(Alignment.TopStart).width('100%')
       .scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto)
-      .onAppear(()=>{this.attached=true;}).onDisappear(()=>{this.attached=false;})
+      .onAppear(()=>{this.attached=true;}).onDisAppear(()=>{this.attached=false;})
   }
 }
