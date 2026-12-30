@@ -173,3 +173,9 @@
 - TaskNotification.ets 只剩旧版操作手机代码，无正式调用，按范围不接入。聊天从 FoundationHost 进入 ChatNotifications 和 ChatNoticeDriver，定时任务使用 ScheduledEnvironment、ScheduledReminder。授权只在用户点开时请求。
 - 首次打开不打扰，授权结果为空不追问，拒绝和系统异常分开记录。无有效目标、文案或操作按钮时停止发布。查询活动卡片返回坏记录时保留原状态，屏幕状态不明时隐藏私密内容且不弹横幅。
 - 用本地系统替身加载实际 ChatNoticeDriver 和 PrivateNotification，覆盖授权拒绝、重新允许后重开、撤权、异常状态恢复和发布失败。32 项聊天通知、定时通知和任务交付测试及严格类型检查通过，真机系统弹窗仍待验。
+
+## 任务存储、附件与日历提醒的正式系统接口
+
+- TaskStorageDevice 首次无缓存目录时显示为空。路径空、读取被拒、异常对象为空、文件属性损坏时停止计算。清空前先读取两个目录，后一个被拒时不会误删前一个目录。
+- TaskEvidenceDevice 不把系统取消当错误。输出目录缺失、选中无效图片、图片编码为空、文件名或预览地址无效时均停止下一步。ScheduledReminder 首次查询不请求授权，用户拒绝时不发布，拦截空标题、无效包名、空标识、无效回执和会滚到下月的日期。
+- taskSystemAdapters51 直接加载上述三个正式模块并替换系统接口。新增 6 项修改前均复现问题，修改后连同 personalReminders、taskEvidence49 共 16 项及严格类型检查通过，任务清单仍为零。真机文件选择和系统提醒待实测。

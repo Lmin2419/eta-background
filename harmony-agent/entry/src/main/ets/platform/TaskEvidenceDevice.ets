@@ -14,6 +14,7 @@ export class TaskEvidenceDevice implements EvidenceDevice {
   constructor(context:common.UIAbilityContext){this.context=context;}
   private async path(id:string,create:boolean=false):Promise<string>{
     if(!cleanupOwned('evidence',id))throw Error('Unknown evidence file');
+    if(!this.context.filesDir?.trim())throw Error('Evidence directory unavailable');
     const root=this.context.filesDir+'/evidence';
     if(create&&!await fs.access(root))await fs.mkdir(root);
     const dir=await fs.lstat(root);
@@ -23,7 +24,7 @@ export class TaskEvidenceDevice implements EvidenceDevice {
       if(await fs.access(path))throw Error('Duplicate evidence file');
     }else{
       const stat=await fs.lstat(path);
-      if(stat.isSymbolicLink()||!stat.isFile()||stat.size>evidenceBytes)throw Error('Invalid evidence file');
+      if(stat.isSymbolicLink()||!stat.isFile()||!Number.isSafeInteger(stat.size)||stat.size<0||stat.size>evidenceBytes)throw Error('Invalid evidence file');
     }
     return path;
   }
@@ -50,27 +51,34 @@ export class TaskEvidenceDevice implements EvidenceDevice {
     options.MIMEType=photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
     options.maxSelectNumber=1;
     const result=await new photoAccessHelper.PhotoViewPicker().select(options);
+    if(!Array.isArray(result?.photoUris))throw Error('Photo selection unavailable');
     if(!result.photoUris.length)return undefined;
+    if(!result.photoUris[0]?.trim())throw Error('Invalid photo selection');
     const file=await fs.open(result.photoUris[0],fs.OpenMode.READ_ONLY);
     try{
       const source=image.createImageSource(file.fd);
       try{
         const info=(await source.getImageInfo()).size;
-        if(!info.width||!info.height)throw Error('Invalid image');
+        if(!Number.isSafeInteger(info.width)||info.width<1||!Number.isSafeInteger(info.height)||info.height<1)throw Error('Invalid image');
         const scale=Math.min(1,1280/Math.max(info.width,info.height));
         const pixel=await source.createPixelMap({desiredSize:{width:Math.max(1,Math.floor(info.width*scale)),
           height:Math.max(1,Math.floor(info.height*scale))}});
         try{
           const packer=image.createImagePacker();
-          try{return new Uint8Array(await packer.packToData(pixel,{format:'image/jpeg',quality:82}));}
+          try{
+            const packed=await packer.packToData(pixel,{format:'image/jpeg',quality:82});
+            if(!packed?.byteLength||packed.byteLength>evidenceBytes)throw Error('Invalid screenshot size');
+            return new Uint8Array(packed);
+          }
           finally{await packer.release();}
         }finally{await pixel.release();}
       }finally{await source.release();}
     }finally{await fs.close(file);}
   }
   async open(doc:EvidenceDoc):Promise<'opened'|'choose'|'unavailable'>{
-    const name=safeWorkspaceName(doc.name);
     try{
+      const name=safeWorkspaceName(doc.name);
+      if(!this.context.filesDir?.trim())return 'unavailable';
       let uri='';
       if(doc.copy)uri=fileUri.getUriFromPath(await this.path(doc.copy));
       else{
@@ -86,6 +94,7 @@ export class TaskEvidenceDevice implements EvidenceDevice {
           uri=selected[0];
         }
       }
+      if(!uri?.trim())return 'unavailable';
       await this.context.startAbility({action:'ohos.want.action.viewData',uri:uri,type:'text/plain',
         flags:wantConstant.Flags.FLAG_AUTH_READ_URI_PERMISSION});
       return 'opened';
