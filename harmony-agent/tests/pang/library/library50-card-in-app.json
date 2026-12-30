@@ -424,7 +424,20 @@
     },
     {
       "screenshot": "ImportedAfterReopen"
-    }
+    },
+    {"scrollTo":{"id":"character-share-link"},"only":"device"},
+    {"waitFor":{"id":"character-share-link","enabled":true},"timeout":20,"only":"device"},
+    {"scrollTo":{"id":"character-qr-open"},"only":"device"},
+    {"waitFor":{"id":"character-qr-open"},"timeout":20,"only":"device"},
+    {"tap":{"id":"character-qr-open"},"settle":1.6,"only":"device"},
+    {"waitFor":{"id":"character-qr-image"},"timeout":20,"only":"device"},
+    {"waitFor":{"id":"character-qr-info","text":"在角色库点「导入」，选择这张二维码图片即可预览角色。"},"timeout":20,"only":"device"},
+    {"expect":{"id":"character-qr-share","enabled":true},"only":"device"},
+    {"expect":{"id":"character-qr-save","enabled":true},"only":"device"},
+    {"screenshot":"ReopenedCardQr","only":"device"},
+    {"tap":{"id":"character-qr-close"},"settle":1.6,"only":"device"},
+    {"expectMissing":{"id":"character-qr-image"},"only":"device"},
+    {"waitFor":{"id":"character-share-link"},"timeout":20,"only":"device"}
   ],
   "screen": {
     "width": 822,
