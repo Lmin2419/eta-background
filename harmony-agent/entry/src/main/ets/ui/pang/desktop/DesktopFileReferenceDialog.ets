@@ -1,7 +1,8 @@
 // Ported from DesktopFileReferenceDialog.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
-import { DeskFileCandidate, fileLabel } from '../../../core/pang/desktop/desktopFileReference';
+import { desktopErrorLabel } from './DesktopFailureDetails';
+import { DESK_FILE_QUERY_LENGTH, DeskFileCandidate, fileLabel } from '../../../core/pang/desktop/desktopFileReference';
 import { PangSpacing as S,PangTypography as T,PangShapes as R } from '../../../core/eta/pangTokens';
 
 @Component
@@ -12,22 +13,28 @@ export struct DesktopFileReferenceDialog {
   @State private queryText:string='';
   @State private rows:DeskFileCandidate[]=[];
   @State private pending:boolean=true;
-  @State private failed:boolean=false;
+  @State private issue:string='';
   private timer:number=-1;
   private attempt:number=0;
 
   aboutToAppear():void{this.load('');}
   aboutToDisappear():void{this.attempt++;clearTimeout(this.timer);}
   private load(query:string):void{
-    this.queryText=query;this.rows=[];this.pending=true;this.failed=false;
+    this.queryText=query;this.rows=[];this.pending=true;this.issue='';
     const attempt=++this.attempt;
     clearTimeout(this.timer);
     this.timer=setTimeout(()=>{void this.fetch(query,attempt);},180);
   }
   private async fetch(query:string,attempt:number):Promise<void>{
-    const data=await this.client?.completeFiles(this.sessionId,query.trim());
+    let issue='';
+    let data:DeskFileCandidate[]|null|undefined;
+    try{
+      data=await this.client?.completeFiles(this.sessionId,query,(code:string)=>{issue=code;});
+    }catch{
+      issue='request';
+    }
     if(attempt!==this.attempt)return;
-    this.pending=false;this.failed=!data;this.rows=data||[];
+    this.pending=false;this.issue=data?'':issue||'request';this.rows=data||[];
   }
   @Builder private candidate(file:DeskFileCandidate){
     Row({space:S.Sm}){
@@ -46,11 +53,12 @@ export struct DesktopFileReferenceDialog {
         TextInput({text:this.queryText,placeholder:$r('app.string.desktop_file_query')}).width('100%')
           .backgroundColor($r('app.color.pang_control_fill')).borderRadius(R.Md).enterKeyType(EnterKeyType.Done)
           .fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
-          .id('desktop-reference-query').onChange((text:string)=>this.load(text))
-        if(this.failed){
+          .id('desktop-reference-query').maxLength(DESK_FILE_QUERY_LENGTH).onChange((text:string)=>this.load(text))
+        if(this.issue){
           Column({space:S.Xs}){
             Text($r('app.string.desktop_file_retry')).fontSize(T.Body).fontColor($r('app.color.pang_accent'))
-            Text($r('app.string.desktop_err_request_failed')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            Text(this.issue==='request'?$r('app.string.desktop_err_request_failed'):desktopErrorLabel(this.issue))
+              .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).id('desktop-reference-error')
           }.width('100%').alignItems(HorizontalAlign.Start).id('desktop-reference-retry')
             .constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>this.load(this.queryText))
         }else if(this.pending||!this.rows.length){

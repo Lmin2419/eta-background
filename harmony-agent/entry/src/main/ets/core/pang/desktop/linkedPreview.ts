@@ -39,6 +39,7 @@ class LinkedPreview extends DesktopClient {
   private tasks=new Map<string,DeskFrame>();
   private reports=new Map<string,DeskFrame[]>();
   private firstHistory=true;
+  private firstReferenceSearch=true;
   private firstLogRead=true;
   private firstPermissionRead=true;
   private terminalLogs=false;
@@ -383,8 +384,12 @@ class LinkedPreview extends DesktopClient {
     this.projectQueue(steer?rows.map(row=>row.id===id?{...row,steering:true}:row):rows.filter(row=>row.id!==id));
     return true;
   }
-  override async completeFiles(id:string,query:string):Promise<DeskFileCandidate[]|null>{
+  override async completeFiles(id:string,query:string,onError?:(code:string)=>void):Promise<DeskFileCandidate[]|null>{
     if(!this.example||!this.view.online||id!=='s1'||id!==this.view.sessionId)return null;
+    query=query.trim();
+    if(this.firstReferenceSearch&&query==='README'){
+      this.firstReferenceSearch=false;onError?.('refused');return null;
+    }
     const entries=[{path:'docs',kind:'directory'},{path:'docs/my notes.md',kind:'file'},{path:'README.md',kind:'file'}];
     return fileCandidates(entries.filter(e=>query?e.path.includes(query):!e.path.includes('/')));
   }

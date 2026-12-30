@@ -1,6 +1,8 @@
 // DesktopBridge.kt FileCandidate and DesktopFileReferenceDialog.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {list,str} from './desktopControls';
+// DesktopFileReferenceDialog.kt checks Kotlin String.length before starting a search.
+export const DESK_FILE_QUERY_LENGTH=1024;
 export interface DeskFileCandidate {path:string;directory:boolean;}
 export function fileCandidates(raw:unknown):DeskFileCandidate[]{
   const paths:DeskFileCandidate[]=[],seen=new Set<string>();
