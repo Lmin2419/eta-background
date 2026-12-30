@@ -81,14 +81,24 @@ export struct PangHomeTabs {
     if(target==='desktop')return $r('app.string.hub_tab_desktop');
     return barName(target);
   }
+  // MainHub.kt confines the 1.3 scale to the bar. PangBadge uses the
+  // 11/13 micro style with a 16dp minimum circle, including for 9+.
+  private badgeLine():number{
+    const ui=this.getUIContext();
+    const height=ui.px2vp(ui.fp2px(13));
+    return Number.isFinite(height)&&height>0?Math.min(height,13*1.3):13;
+  }
+  private badgeDiameter():number{return Math.max(16,this.badgeLine());}
   @Builder private cell(target:PangDisplayTab){
     Button({type:ButtonType.Normal}){
       Stack(){
         Image(this.icon(target)).width(PangHomeTabMetrics.IconSize).height(PangHomeTabMetrics.IconSize)
           .fillColor(this.active===target?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
         if(this.count(target)>0){
-          Text(this.count(target)>9?'9+':String(this.count(target))).fontSize(11).lineHeight(16)
-            .fontColor(Color.White).textAlign(TextAlign.Center).constraintSize({minWidth:16,minHeight:16})
+          Text(this.count(target)>9?'9+':String(this.count(target)))
+            .fontSize(11).maxFontScale(1.3).fontWeight(FontWeight.Bold).maxLines(1).lineHeight(this.badgeLine()+'vp')
+            .fontColor(Color.White).textAlign(TextAlign.Center)
+            .constraintSize({minWidth:this.badgeDiameter(),minHeight:this.badgeDiameter()})
             .backgroundColor($r('app.color.pang_danger')).borderRadius(48).padding({left:3,right:3})
             .offset({x:12,y:-10}).id('hub-badge-'+target).accessibilityLevel('no')
         }
