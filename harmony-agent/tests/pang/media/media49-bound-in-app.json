@@ -202,6 +202,65 @@
       "screenshot": "BoundOutput"
     },
     {
+      "waitFor": {
+        "id": "speech-sample",
+        "contains": "你好，我是 PANG"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-sample-clear"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "speech-sample-clear",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "speech-test",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "speech-sample"
+      },
+      "expectChange": false,
+      "settle": 1.4
+    },
+    {
+      "type": "hello",
+      "delay": 0.14
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "speech-sample",
+        "text": "hello"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "speech-sample-clear",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "BoundSampleDraft"
+    },
+    {
       "tap": {
         "id": "speech-bound-output"
       },
@@ -262,6 +321,19 @@
         "text": "我的语音服务 · API · tts-1"
       },
       "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "speech-sample",
+        "contains": "你好，我是 PANG"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "speech-sample",
+        "text": "hello"
+      }
     },
     {
       "tap": {
