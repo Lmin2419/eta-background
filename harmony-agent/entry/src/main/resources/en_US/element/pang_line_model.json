@@ -5,10 +5,6 @@
       "value": "Read replies aloud automatically"
     },
     {
-      "name": "model_presets_read_failed",
-      "value": "Couldn’t load model presets. Try again."
-    },
-    {
       "name": "model_presets_save",
       "value": "Save as preset…"
     },

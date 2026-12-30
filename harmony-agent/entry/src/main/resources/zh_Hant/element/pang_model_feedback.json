@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "model_provider_confirm_unavailable",
+      "value": "無法開啟確認視窗，請重試。"
+    },
+    {
+      "name": "model_presets_read_failed",
+      "value": "無法讀取模型預設。請重試。"
+    }
+  ]
+}
