@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt, AgentAppRoot.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { SearchReturn } from '../../../core/pang/shell/globalSearch';
 import { browserCompanionPaneWidth } from '../../../core/eta/browser/browserCompanion';
 import { BrowserPanel } from '../../../components/BrowserPanel';
 import { ConversationPanePanel } from '../components/ConversationPanePanel';
@@ -108,10 +109,10 @@ export struct AgentAppShell {
   private localCategoryAction():((key:PangSettingsCategoryKey)=>void)|undefined{
     return this.localPanelsReady()?(key:PangSettingsCategoryKey):void=>{this.controller?.openSettingsCategory(key);}:undefined;
   }
-  private openSearchSetting(category:PangSettingsCategoryKey,row:string):void{
+  private openSearchSetting(category:PangSettingsCategoryKey,row:string,origin:SearchReturn):void{
     if(!this.localPanelsReady()||this.state.localPanel?.kind!=='localSearch')return;
     const known=availableSettingsCategories(availableShellSettingRows(this.settingAvailability())).find(item=>item.key===category);
-    if(known?.sections.some(section=>section.rows.includes(row)))this.controller?.openSettingsCategory(category);
+    if(known?.sections.some(section=>section.rows.includes(row)))this.controller?.openSettingsCategory(category,origin);
   }
   private historyArchiveMode(archived:boolean):void{
     if(archived&&this.state.localPanel?.kind==='history')this.controller?.openArchive();
@@ -265,7 +266,7 @@ export struct AgentAppShell {
             PangLocalSearch({controller:this.controller,hapticEnabled:this.state.appearance.hapticsEnabled!==false,saving:this.state.busy,conversations:this.state.conversations,availableSettingRows:availableShellSettingRows(this.settingAvailability()),resultQuery:this.state.search,
               ready:this.state.ready,pending:this.controller?.searchPending()||false,failed:this.controller?.searchFailed()||false,onSearchChange:(query:string)=>this.controller?.searchConversations(query),
               onSelectConversation:(id:string)=>{void this.controller?.selectConversation(id);},
-              onOpenSetting:(category:PangSettingsCategoryKey,row:string)=>this.openSearchSetting(category,row),onBack:()=>{this.controller?.back();}})
+              onOpenSetting:(category:PangSettingsCategoryKey,row:string,origin:SearchReturn)=>this.openSearchSetting(category,row,origin),onBack:()=>{this.controller?.back();}})
           }
           else if (name === 'PangLocalHistory'||name === 'PangLocalArchive') { this.localHistory(name === 'PangLocalArchive') }
           else if (name === AppRouteName.McpServers || name === AppRouteName.McpServerDetail) { McpServersScreen({state:this.state,controller:this.controller,isDetail:name===AppRouteName.McpServerDetail}) }

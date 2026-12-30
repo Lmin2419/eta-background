@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { previewController } from '../../../entry/src/main/ets/core/foundation/previewFixture';
-import { matchingCommands, GlobalRow,globalKey } from '../../../entry/src/main/ets/core/pang/shell/globalSearch';
+import { matchingCommands, GlobalRow,globalKey,restoredSearchOffset } from '../../../entry/src/main/ets/core/pang/shell/globalSearch';
 function origin(row:GlobalRow,query:string){return {query,key:globalKey(row),expanded:[row.kind],offset:27};}
 test('Android exact, prefix, contains and in-order sparse search is stable and ignores instruction text',()=>{
  const names=['Xde','D_e','Dec','de','ed','DE','desk','desk2'];
@@ -54,4 +54,36 @@ test('an enabled installed skill drafts localized text only if the current selec
  const current=shell.ports.chats.selectedId;
  assert.equal(shell.ports.drafts.message(current).text,'Use skill-creator');
  assert.equal(shell.ports.chats.get(current)?.turns.length,0);
+});
+
+test('a settings hit returns to the exact search, including its expanded group and bottom alignment',async()=>{
+ const shell=previewController();await shell.initialize();
+ assert.equal(shell.openLocalSearch(),true);shell.searchConversations('MCP');
+ const opened={query:'MCP',key:'setting-route_mcp_servers',expanded:['task'],offset:212,atEnd:true};
+ assert.equal(shell.openSettingsCategory('Tools',opened),true);
+ assert.equal(shell.snapshot().localPanel?.kind,'settingsCategory');
+ assert.equal(shell.back(),true);
+ assert.equal(shell.snapshot().localPanel?.kind,'localSearch');
+ assert.deepEqual(shell.restoredSearch(),opened);
+ assert.equal(shell.back(),true);
+ assert.equal(shell.restoredSearch(),undefined);
+ assert.equal(shell.snapshot().localPanel,null);
+});
+
+test('a regular settings visit cannot revive a previous search',async()=>{
+ const shell=previewController();await shell.initialize();
+ shell.navigateHub('settings');
+ assert.equal(shell.openSettingsCategory('Tools'),true);
+ assert.equal(shell.back(),true);
+ assert.equal(shell.restoredSearch(),undefined);
+ assert.equal(shell.snapshot().screen,'settings');
+});
+
+test('late results keep the chosen item at the same height without jumping backwards past the start',()=>{
+ const position={query:'task',key:'task-a',offset:90,rowTop:155,expanded:[]};
+ assert.equal(restoredSearchOffset(position,238),173);
+ assert.equal(restoredSearchOffset(position,110),45);
+ assert.equal(restoredSearchOffset(position,20),0);
+ assert.equal(restoredSearchOffset(position,undefined),90);
+ assert.equal(restoredSearchOffset(position,NaN),90);
 });

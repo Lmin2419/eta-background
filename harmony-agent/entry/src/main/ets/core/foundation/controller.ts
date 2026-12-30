@@ -178,7 +178,7 @@ export class FoundationController {
   private searchReturn?:SearchReturn;
   private searchRestore?:SearchReturn;
   private creationSearch?:{revision:number;catalog:CatalogResult};
-  private searchLanding?:{screen:'chat'|'gallery';id:string};
+  private searchLanding?:{screen:'chat'|'gallery'|'settings';id:string;category?:PangSettingsCategoryKey};
   private libraryFocus?:{query:string;id:string};
   private providerSearch = '';
   private pickerSession = new ModelPickerSession();
@@ -490,8 +490,14 @@ export class FoundationController {
   }
   private backToSearch():boolean{
     const landing=this.searchLanding,origin=this.searchReturn;
-    if(!landing||!origin||this.navigation.localPanel||this.navigation.drawer||this.navigation.sheet!=='none'||this.navigation.screen!==landing.screen)return false;
+    if(!landing||!origin||this.navigation.drawer||this.navigation.sheet!=='none'||this.navigation.screen!==landing.screen)return false;
     if(this.ports.chats.selectedId!==landing.id){this.clearSearchPath();return false;}
+    if(landing.screen==='settings'){
+      const current=this.navigation.localPanel;
+      if(current?.kind!=='settingsCategory'||current.category!==landing.category)return false;
+      this.navigation.back();
+      this.navigation.back();
+    }else if(this.navigation.localPanel)return false;
     if(landing.screen==='gallery')this.navigation.back();
     if(!this.navigation.openLocalSearch())return false;
     this.clearSearchPath();this.searchRestore=origin;this.search=origin.query;this.changed();return true;
@@ -630,7 +636,19 @@ export class FoundationController {
   openLocalSearch():boolean{if(!this.localPanelAllowed()||!this.navigation.openLocalSearch())return false;this.clearSearchPath();this.search='';this.changed();return true;}
   openHistory():boolean{if(!this.localPanelAllowed()||!this.navigation.openHistory())return false;this.search='';this.changed();return true;}
   openArchive():boolean{if(!this.localPanelAllowed()||!this.navigation.openArchive())return false;this.search='';this.changed();return true;}
-  openSettingsCategory(key:PangSettingsCategoryKey):boolean{const search=this.navigation.localPanel?.kind==='localSearch';if(!this.localPanelAllowed()||!this.navigation.openSettingsCategory(key))return false;if(search)this.search='';this.changed();return true;}
+  openSettingsCategory(key:PangSettingsCategoryKey,origin?:SearchReturn):boolean{
+    const search=this.navigation.localPanel?.kind==='localSearch';
+    if(!this.localPanelAllowed()||!this.navigation.openSettingsCategory(key))return false;
+    if(search){
+      this.clearSearchPath();
+      if(origin&&origin.query===this.search){
+        this.searchReturn=origin;
+        this.searchLanding={screen:'settings',id:this.ports.chats.selectedId,category:key};
+      }
+      this.search='';
+    }
+    this.changed();return true;
+  }
   /** Explicit own-app workspace settings list intent, not the root/search API. */
   selectWorkspaceSettingsCategory(key:PangSettingsCategoryKey,available?:readonly PangSettingsCategoryKey[]):boolean{
     if(!this.localPanelAllowed()||!this.navigation.selectWorkspaceSettingsCategory(key,available))return false;
