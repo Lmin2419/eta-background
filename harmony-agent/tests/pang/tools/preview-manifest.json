@@ -146,5 +146,17 @@
   {
     "file": "tools50-host-read.json",
     "page": "pages/PangToolsRecoveryPreview"
+  },
+  {
+    "file": "tools51-settings36-narrow.json",
+    "page": "pages/PangToolsReferencePreview"
+  },
+  {
+    "file": "tools51-settings36-dark.json",
+    "page": "pages/PangToolsReferencePreview"
+  },
+  {
+    "file": "tools51-settings36-unfolded.json",
+    "page": "pages/PangToolsReferencePreview"
   }
 ]

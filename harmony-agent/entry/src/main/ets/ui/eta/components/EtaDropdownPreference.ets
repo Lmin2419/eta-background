@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaDropdownPreference.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import {homeTextLength,scaledTextLength} from '../../../core/pang/shell/homeType50';
 import { measurePreferenceRow } from '../../../core/eta/etaPreferenceRowLayout';
 import { EtaPreferenceDefaults as P, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
@@ -30,12 +31,16 @@ export struct EtaDropdownPreference {
   @Prop hasLeading: boolean = false;
   @Prop hasBottom: boolean = false;
   @Prop separateValue: boolean = false;
+  // The bar editor places the selection under the title at large font sizes.
+  @Prop stackedTextScale:number=1;
+  @Prop singleLineValue: boolean = false;
 // ArkUI bindMenu is window-managed in both cases; Eta selection/dismissal semantics are preserved.
   @Prop useWindow: boolean = true;
   @BuilderParam bottomAction: () => void = EmptyEtaSlot;
   @BuilderParam startAction: () => void = EmptyEtaSlot;
   onSelectedIndexChange: (index: number) => void = () => {};
   @State private expanded: boolean = false;
+  @Prop settingsScale:number=0;
   @Prop reserveChoiceSpace: boolean = false;
   @State private rowWidth: number = 0;
 
@@ -44,14 +49,15 @@ export struct EtaDropdownPreference {
   private choiceSize(): ConstraintSizeOptions {
     if (!this.reserveChoiceSpace || !this.rowWidth) return {};
     const layout = measurePreferenceRow(this.rowWidth - 2 * P.SidePadding, this.hasLeading ? P.IconSize : null, true);
-    const width = layout.actionMaxWidth - S.Dp8 - S.Dp10;
+    const width = this.settingsScale>0 ? (this.rowWidth-2*P.SidePadding)*0.38-S.Dp22-S.Dp6 :
+      layout.actionMaxWidth - S.Dp8 - S.Dp10;
     if (width <= 0) return {};
     const ui = this.getUIContext();
     let height = 0;
     let widest = 0;
     for (const item of this.items) {
       const size = ui.getMeasureUtils().measureTextSize({ textContent: item.label,
-        fontSize: F.Body2 + 'fp', constraintWidth: width + 'vp' });
+        fontSize: (this.settingsScale>0?15:F.Body2) + 'fp', constraintWidth: width + 'vp' });
       // Hold the title column steady too. Reflowing the title can move
       // the following rows even when the value itself keeps its height.
       const span = ui.px2vp(Number(size.width));
@@ -59,7 +65,7 @@ export struct EtaDropdownPreference {
       const value = ui.px2vp(Number(size.height));
       if (Number.isFinite(value)) height = Math.max(height, value);
     }
-    return { minWidth: Math.min(width, Math.ceil(widest)), minHeight: Math.ceil(height) };
+    return { minWidth: Math.min(width, Math.ceil(widest)), minHeight: this.settingsScale>0?0:Math.ceil(height) };
   }
 
   private availabilityChanged(): void {
@@ -68,24 +74,53 @@ export struct EtaDropdownPreference {
   private actionColor(): ResourceColor {
     return this.isEnabled && this.items.length > 0 ? $r('app.color.miuix_on_surface_variant_actions') : $r('app.color.miuix_disabled_on_surface');
   }
-  @Builder private measuredValue(item: EtaDropdownItem) {
+  // An ArkUI Builder parameter would retain the first item when selectedIndex changes.
+  @Builder private measuredValue() {
     Row() {
-      if (item.valuePrefix) {
-        Text(item.valuePrefix).fontSize(F.Body2).fontColor(this.actionColor()).flexShrink(1)
+      if (this.items[this.selectedIndex].valuePrefix) {
+        Text(this.items[this.selectedIndex].valuePrefix).fontSize(this.settingsScale>0?homeTextLength(15,15,this.settingsScale):F.Body2).fontColor(this.actionColor()).flexShrink(1)
       }
-      Text(item.label).id(this.controlId?this.controlId+'-value':'').fontSize(F.Body2).fontColor(this.actionColor())
+      Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'').fontSize(this.settingsScale>0?homeTextLength(15,15,this.settingsScale):F.Body2).fontColor(this.actionColor())
         .margin({left:S.Dp4,right:S.Dp4})
-      if (item.valueSuffix) {
-        Text(item.valueSuffix).fontSize(F.Body2).fontColor(this.actionColor()).flexShrink(1)
+      if (this.items[this.selectedIndex].valueSuffix) {
+        Text(this.items[this.selectedIndex].valueSuffix).fontSize(this.settingsScale>0?homeTextLength(15,15,this.settingsScale):F.Body2).fontColor(this.actionColor()).flexShrink(1)
       }
     }.flexShrink(1).accessibilityGroup(true)
+  }
+  // EtaDropdownPreference.kt keeps the current value in the trailing column
+  // at regular sizes and gives it the full detail width above 1.3x.
+  @Builder private settingsValue() {
+    if(this.selectedIndex>=0&&this.selectedIndex<this.items.length){
+      if(this.items[this.selectedIndex].valuePrefix||this.items[this.selectedIndex].valueSuffix){
+        this.measuredValue()
+      }else if(this.settingsScale>1.3){
+        Text(this.items[this.selectedIndex].label).id(this.controlId+'-value').width('100%')
+          .fontSize(homeTextLength(15,15,this.settingsScale)).lineHeight(homeTextLength(20,15,this.settingsScale))
+          .fontColor(this.actionColor())
+      }else{
+        Text(this.items[this.selectedIndex].label).id(this.controlId+'-value')
+          .fontSize(15).fontColor(this.actionColor()).textAlign(TextAlign.End).flexShrink(1)
+          .constraintSize(this.choiceSize()).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+      }
+    }
+  }
+  @Builder private settingsActions(){
+    Row({space:S.Dp22}){
+      if(this.settingsScale<=1.3){this.settingsValue()}
+      Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(S.Dp6).height(S.Dp14)
+        .fillColor(this.actionColor()).accessibilityLevel('no').flexShrink(0)
+    }
   }
   @Builder private selectedLabel() {
     Row({ space: S.Dp8 }) {
       if (this.selectedIndex >= 0 && this.selectedIndex < this.items.length) {
         if (this.items[this.selectedIndex].valuePrefix || this.items[this.selectedIndex].valueSuffix) {
-          this.measuredValue(this.items[this.selectedIndex])
-        } else {
+          this.measuredValue()
+        } else if (this.singleLineValue) {
+          Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'')
+            .fontSize(F.Body2).fontColor(this.actionColor()).textAlign(TextAlign.End).flexShrink(1)
+            .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+        }else{
           Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'').fontSize(F.Body2).fontColor(this.actionColor()).textAlign(TextAlign.End).flexShrink(1)
             .constraintSize(this.choiceSize())
         }
@@ -107,18 +142,52 @@ export struct EtaDropdownPreference {
       }, (item: EtaDropdownItem) => item.id)
     }
   }
+  @Builder private valueBelow(){
+    if(this.separateValue){this.selectedLabel()}
+    if(this.settingsScale>1.3){
+      Column(){this.settingsValue()}.width('100%').alignItems(HorizontalAlign.Start).padding({left:P.IconSize+P.IconTextGap,top:2})
+    }
+    if(this.hasBottom){this.bottomAction()}
+  }
+  @Builder private valueTrailing(){
+    if(this.settingsScale>0){this.settingsActions()}else{this.selectedLabel()}
+  }
+  @Builder private accessibleSlot(){
+    Column(){
+      Row({space:S.Dp8}){
+        Text(this.title).fontSize(homeTextLength(17,17,this.stackedTextScale))
+          .fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(S.Dp10).height(S.Dp16)
+          .fillColor(this.actionColor()).accessibilityLevel('no')
+      }.width('100%')
+      if(this.selectedIndex>=0&&this.selectedIndex<this.items.length){
+        Text(this.items[this.selectedIndex].label).id(this.controlId+'-value')
+          .fontSize(scaledTextLength(15,15,this.stackedTextScale,26.75)).fontColor(this.actionColor()).width('100%')
+      }
+    }.width('100%').padding({left:16,right:16,top:13,bottom:13})
+      .constraintSize({minHeight:48}).enabled(this.isEnabled&&this.items.length>0).id(this.controlId)
+      .accessibilityGroup(true)
+      .onClick(()=>{this.expanded=!this.expanded;if(this.expanded)EtaHaptics.perform(EtaHaptic.ContextClick);})
+      .bindMenu(this.expanded,this.choices,{onDisappear:()=>{this.expanded=false;}})
+  }
   build() {
-    EtaPreferenceRow({ controlId: this.controlId, title: this.title, summary: this.summary,
-      isEnabled: this.isEnabled && this.items.length > 0, holding: this.expanded,
-      hasLeading: this.hasLeading, startAction: () => { this.startAction(); }, hasActions: !this.separateValue, hasBottom: this.hasBottom || this.separateValue, bottomAction: () => { if(this.separateValue){ this.selectedLabel() }
-        if(this.hasBottom){ this.bottomAction() } },
-      endActions: () => { this.selectedLabel(); }, onAction: () => { this.expanded = !this.expanded; if (this.expanded) EtaHaptics.perform(EtaHaptic.ContextClick); } })
-      .onAreaChange((_old, area) => {
-        if (!this.reserveChoiceSpace) return;
-        const width = Number(area.width);
-        if (Number.isFinite(width) && width !== this.rowWidth) this.rowWidth = width;
-      })
-      .bindMenu(this.expanded, this.choices, { onDisappear: () => { this.expanded = false; } })
+    if(this.stackedTextScale>=1.5){
+      this.accessibleSlot()
+    }else{
+      EtaPreferenceRow({ controlId: this.controlId, title: this.title, summary: this.summary,
+        isEnabled: this.isEnabled && this.items.length > 0, holding: this.expanded,
+        hasLeading: this.hasLeading, startAction: () => { this.startAction(); },
+        hasActions: !this.separateValue, settingsMenu:this.settingsScale>0,
+        hasBottom: this.hasBottom || this.separateValue || this.settingsScale>1.3,
+        bottomAction: () => { this.valueBelow(); }, endActions: () => { this.valueTrailing(); },
+        onAction: () => { this.expanded = !this.expanded; if (this.expanded) EtaHaptics.perform(EtaHaptic.ContextClick); } })
+        .onAreaChange((_old, area) => {
+          if (!this.reserveChoiceSpace) return;
+          const width = Number(area.width);
+          if (Number.isFinite(width) && width !== this.rowWidth) this.rowWidth = width;
+        })
+        .bindMenu(this.expanded, this.choices, { onDisappear: () => { this.expanded = false; } })
+    }
   }
 }
 
@@ -141,7 +210,9 @@ export struct EtaWindowSpinnerPreference {
 
 @Component
 export struct EtaOverlayDropdownPreference {
+  @Prop settingsScale:number=0;
   @Prop reserveChoiceSpace: boolean = false;
+  @Prop singleLineValue: boolean = false;
   @Prop controlId: string = '';
   @Prop title: ResourceStr = '';
   @Prop summary: ResourceStr = '';
@@ -154,6 +225,6 @@ export struct EtaOverlayDropdownPreference {
   build() {
     EtaDropdownPreference({ controlId: this.controlId, title: this.title, summary: this.summary, isEnabled: this.isEnabled, items: this.items,
       selectedIndex: this.selectedIndex, hasLeading: this.hasLeading, startAction: () => { this.startAction(); },
-      useWindow: false, reserveChoiceSpace: this.reserveChoiceSpace, onSelectedIndexChange: this.onSelectedIndexChange })
+      useWindow: false,settingsScale:this.settingsScale, singleLineValue:this.singleLineValue, reserveChoiceSpace: this.reserveChoiceSpace, onSelectedIndexChange: this.onSelectedIndexChange })
   }
 }

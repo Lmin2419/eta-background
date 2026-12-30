@@ -9,6 +9,7 @@ import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaSwitchPreference, EtaRadioButtonPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaDropdownItem, EtaOverlayDropdownPreference } from '../../eta/components/EtaDropdownPreference';
 import { EtaPreferenceGroupTitle, EtaPreferenceGroup, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { homeTextLength } from '../../../core/pang/shell/homeType50';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 
@@ -51,6 +52,10 @@ export struct SubagentSettings {
     if(!this.budgets.includes(this.config.maxSteps))this.budgets=this.budgets.concat(this.config.maxSteps).sort((a:number,b:number)=>a-b);
     this.primary=this.controller?.snapshot().chat.model||'';
     this.groups=childModels(this.controller?.ports.profiles.document.profiles||[]);
+  }
+  private textScale():number{
+    const ui=this.getUIContext();
+    return ui.px2vp(ui.fp2px(16))/16;
   }
   private modelSummary():ResourceStr{
     if(!this.config.profile)return this.primary?$r('app.string.subagent_settings_follow_primary_named',this.primary):
@@ -191,7 +196,7 @@ export struct SubagentSettings {
       .bindSheet($$this.sheet,this.modelSheet,{height:'68%',showClose:false,backgroundColor:$r('app.color.miuix_surface')})
     if(this.effortChoices().length>1){
     EtaPreferenceDivider()
-    EtaOverlayDropdownPreference({controlId:'subagent-effort',reserveChoiceSpace:true,title:$r('app.string.subagent_default_reasoning'),
+    EtaOverlayDropdownPreference({controlId:'subagent-effort',settingsScale:this.textScale(),reserveChoiceSpace:true,title:$r('app.string.subagent_default_reasoning'),
       isEnabled:this.canConfigure(),selectedIndex:Math.max(0,this.effortChoices().indexOf(this.config.effort)),hasLeading:true,
       startAction:()=>{this.effortIcon();},
       items:this.effortChoices().map((s:string)=>new EtaDropdownItem(s||'default',this.effortLabel(s))),
@@ -199,13 +204,13 @@ export struct SubagentSettings {
     }
   }
   @Builder private limitRows(){
-    EtaOverlayDropdownPreference({controlId:'subagent-concurrent',title:$r('app.string.subagent_settings_max_concurrent'),
+    EtaOverlayDropdownPreference({controlId:'subagent-concurrent',settingsScale:this.textScale(),title:$r('app.string.subagent_settings_max_concurrent'),
       hasLeading:true,startAction:()=>{this.concurrentIcon();},
       isEnabled:this.canConfigure(),selectedIndex:this.counts.indexOf(this.config.maxConcurrent),
       items:this.limits(this.counts,false),
       onSelectedIndexChange:(i:number)=>{if(this.canConfigure()&&this.counts[i]!==undefined){this.config.maxConcurrent=this.counts[i];void this.save();}}})
     EtaPreferenceDivider()
-    EtaOverlayDropdownPreference({controlId:'subagent-steps',title:$r('app.string.subagent_settings_max_steps'),
+    EtaOverlayDropdownPreference({controlId:'subagent-steps',settingsScale:this.textScale(),title:$r('app.string.subagent_settings_max_steps'),
       hasLeading:true,startAction:()=>{this.stepsIcon();},
       isEnabled:this.canConfigure(),selectedIndex:this.budgets.indexOf(this.config.maxSteps),
       items:this.limits(this.budgets,true),
@@ -218,7 +223,8 @@ export struct SubagentSettings {
         .padding({left:S.Dp32,right:S.Dp32,top:S.Dp4,bottom:3})
       EtaPreferenceGroup({content:()=>{this.enableRow();}})
       EtaPreferenceGroup({content:()=>{this.modelRows();}})
-      Text($r('app.string.subagent_settings_footer_hint')).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').width('100%')
+      Text($r('app.string.subagent_settings_footer_hint')).fontSize(homeTextLength(T.Footnote,T.Footnote,this.textScale()))
+        .lineHeight(homeTextLength(T.FootnoteLineHeight,T.Footnote,this.textScale())).width('100%')
         .fontColor($r('app.color.pang_text_secondary')).padding({left:S.Dp32,right:S.Dp32,top:S.Dp6,bottom:S.Dp2})
       EtaPreferenceGroupTitle({title:$r('app.string.subagent_settings_group_limits')})
       EtaPreferenceGroup({content:()=>{this.limitRows();}})

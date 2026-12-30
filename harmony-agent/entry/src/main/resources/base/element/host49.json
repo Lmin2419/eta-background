@@ -38,7 +38,7 @@
     },
     {
       "name": "mcp_host_entry_summary",
-      "value": "向本机客户端开放所选的只读工具"
+      "value": "向本机的其他客户端开放所选的只读工具"
     }
   ]
 }
