@@ -110,8 +110,10 @@ def to_trial():
     if not menu: raise RuntimeError('没有左上角菜单')
     # 上一张截图会叫出「问这张图」的胶囊；它亮着的时候，这两个角上的按钮也得点得到。
     press(menu[0]); shot('drawer')
-    if not find('设置', 8): raise RuntimeError('侧栏没打开；屏幕上有：' + ' | '.join(words())[:300])
-    tap('设置'); shot('settings'); scroll_to('pang-settings-category-PhoneTasks'); tap('pang-settings-category-PhoneTasks'); scroll_to('试一试'); tap('试一试')
+    # 手机宽度下「设置」只有图标，没有字，按编号找；宽屏才有字。
+    entry = next((w for w in ('eta-settings-open', '设置') if find(w, 4)), None)
+    if not entry: raise RuntimeError('侧栏没打开；屏幕上有：' + ' | '.join(words())[:300])
+    tap(entry); shot('settings'); scroll_to('pang-settings-category-PhoneTasks'); tap('pang-settings-category-PhoneTasks'); scroll_to('试一试'); tap('试一试')
     return ' | '.join(words())[:200]
 def address():
     guest = json.loads((REPORT / 'guest.json').read_text())
