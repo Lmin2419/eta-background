@@ -26,7 +26,7 @@ interface Artifact {
 }
 function setup(){
   const log:string[]=[],out:number[]=[];
-  const state={uris:['content://picked'],denied:false,max:2,failSync:false,shareFailed:false,grow:false};
+  const state={uris:['content://picked'],denied:false,max:2,failSync:false,shareFailed:false,grow:false,shortOutput:false};
   const input=new TextEncoder().encode('测试');
   const pick=async()=>{log.push('pick');if(state.denied)throw Error('denied');return state.uris;};
   const open=()=>{log.push('open');return {fd:9};};
@@ -38,7 +38,9 @@ function setup(){
   };
   const sync=()=>{log.push('sync');if(state.failSync)throw Error('provider');};
   const core={fileIo:{OpenMode:{},openSync:open,open,closeSync:close,close,fsyncSync:sync,fsync:sync,
-    writeSync:write,write,unlink:()=>log.push('unlink'),statSync:()=>({size:input.byteLength+(state.grow&&log.includes('read')?1:0)}),
+    writeSync:write,write,unlink:()=>log.push('unlink'),
+    stat:async()=>({size:out.length-(state.shortOutput?1:0),isFile:()=>true}),
+    statSync:()=>({size:input.byteLength+(state.grow&&log.includes('read')?1:0)}),
     readSync:(_:number,b:ArrayBuffer,opt:{offset:number})=>{
       log.push('read');const part=input.subarray(opt.offset,opt.offset+state.max);new Uint8Array(b).set(part);return part.length;
     }},picker:{DocumentViewPicker:class{save=pick;select=pick;}},fileUri:{getUriFromPath:(v:string)=>v}};
@@ -180,4 +182,24 @@ test('engine report reads short chunks, detects an empty or replaced report and 
   state.changed=false;
   assert.equal((await reports.readEngineReport({}))?.[0],engine.EngineStep.Passed);
   assert.equal(log.filter(e=>e==='close').length,3);
+});
+
+test('a picker returning an error code or multiple results cannot open or replace a document',async()=>{
+  for(const uris of [['file://'],['-2004'],['  '],['file://docs/a','file://docs/b'],['file://docs/name\n']]){
+    const {state,data,log,out,input}=setup();
+    state.uris=uris;
+    await assert.rejects(data.saveBinary({},'result.csv',input),/invalid/);
+    await assert.rejects(data.chooseData({},64),/invalid/);
+    assert.deepEqual(log,['pick','pick']);
+    assert.deepEqual(out,[]);
+  }
+});
+
+test('a short on-disk artifact is never reported saved or passed to a sharing app',async()=>{
+  for(const share of [false,true]){
+    const {art,ui,log,state}=setup();
+    state.shortOutput=true;
+    await assert.rejects(art.exportArtifact(ui,{complete:true,kind:'csv',body:'a,b'},share,''),/size/);
+    assert.deepEqual(log,share?['open','sync','close','unlink']:['pick','open','sync','close']);
+  }
 });
