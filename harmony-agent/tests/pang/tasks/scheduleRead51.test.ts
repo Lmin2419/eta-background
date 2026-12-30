@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/data/repository/ScheduledTaskRepository.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import assert from 'node:assert/strict';
+import {previewController} from '../../../entry/src/main/ets/core/foundation/previewFixture';
 import test from 'node:test';
 import { ScheduledTasks,newTask,ScheduledTask } from '../../../entry/src/main/ets/core/pang/tasks/scheduledTasks';
 
@@ -81,4 +82,23 @@ test('task titles retain the exact typed case through saving and reopening',asyn
  const reopened=data.open();
  await reopened.load();
  assert.equal(reopened.snapshot().tasks[0].name,'Daily summary');
+});
+
+test('only the read recovery list is reachable from the home controller until retry restores a valid plan',async()=>{
+ const data=fixture();const service=data.open();const c=previewController();
+ c.ports.scheduled=service;
+ data.set(JSON.stringify([{...row,enabled:false,next:null}]));data.deny(true);
+ try{
+  await c.initialize();assert.equal(service.snapshot().readFailures,1);
+  assert.equal(c.openLinePage('ScheduledTasks'),true);
+  assert.equal(c.openLinePage('ScheduledTaskEditor'),false);
+  assert.equal(c.openLinePage('ScheduledTaskDetail','plan'),false);
+  await service.load();assert.equal(service.snapshot().readFailures,2);
+  assert.equal(c.openLinePage('ScheduledTaskEditor','plan'),false);
+  data.deny(false);await service.load();
+  assert.equal(c.openLinePage('ScheduledTaskDetail','plan'),true);c.back();c.back();
+  assert.equal(c.openLinePage('ScheduledTasks'),true);
+  assert.equal(c.openLinePage('ScheduledTaskEditor','plan'),true);
+  assert.equal(data.stats().writes,0);
+ }finally{c.foreground(false);}
 });
