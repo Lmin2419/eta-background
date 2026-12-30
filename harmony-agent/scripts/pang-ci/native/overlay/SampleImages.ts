@@ -2,6 +2,7 @@
 // 仅扮演图像服务的响应方，不接触图片文件、图库索引或用户配置。
 export class SampleImages {
   private requests: number = 0;
+  cancelledTrial: boolean = false;
   private abort?: () => void;
   cancel(): void { this.abort?.(); }
   async reply(url: string, headers: Record<string, string>, body: Record<string, unknown>): Promise<string> {
@@ -20,6 +21,7 @@ export class SampleImages {
         this.abort = () => {
           clearTimeout(timer);
           this.abort = undefined;
+          this.cancelledTrial = true;
           reject(Error('sample cancelled'));
         };
       });

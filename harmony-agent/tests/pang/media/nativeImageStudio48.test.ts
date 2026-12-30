@@ -268,3 +268,18 @@ test('cancelling or refusing the document save dialog does not read or write an 
   await assert.rejects(port.export('photo'),/denied/);
   assert.deepEqual(d.events,[]);
 });
+
+test('only a missing gallery file counts as already removed, never denial, stat failure or invalid ID',async()=>{
+ const missing=()=>{throw Object.assign(Error('not found'),{code:13900002});};
+ const absent=adapter({stat:missing,unlink:missing});
+ assert.equal(await absent.missing!('photo'),true);await absent.remove('photo');
+ assert.equal(await adapter({stat:async()=>({size:0})}).missing!('photo'),false);
+ for(const code of [13900013,13900005,undefined]){
+   const failure=()=>{throw Object.assign(Error('private path'),{code});};
+   const blocked=adapter({stat:failure,unlink:failure});
+   await assert.rejects(blocked.missing!('photo'),/image lookup failed/);
+   await assert.rejects(blocked.remove('photo'),/image removal failed/);
+ }
+ await assert.rejects(absent.missing!('../outside'),/image lookup failed/);
+ await assert.rejects(absent.remove('../outside'),/image removal failed/);
+});

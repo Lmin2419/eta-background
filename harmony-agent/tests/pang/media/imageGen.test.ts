@@ -378,3 +378,82 @@ test('a long generated asset URL reaches the downloader unchanged and only the s
  assert.equal(validImageDownload(path+'#fragment'),false);
  assert.equal(validImageDownload(path+' bad'),false);
 });
+
+test('gallery keeps failed deletions and chat links, removes successful files, then permits a retry after reopen',async()=>{
+ const f=fixture(),studio=f.open();await studio.load();await studio.save(openai);
+ const [one]=await studio.generate({prompt:'keep'},'owner','turn');
+ const [two]=await studio.generate({prompt:'remove'},'owner','turn');
+ const [three]=await studio.generate({prompt:'also keep'},'owner','turn');
+ const attempted:string[]=[],unlink=f.port.remove;
+ f.port.remove=async id=>{attempted.push(id);if(id===one.id||id===three.id)throw Error('rejected');await unlink(id);};
+ await assert.rejects(studio.remove([one.id,two.id,three.id]),new RegExp(STUDIO_FAILURES.imageCleanup));
+ assert.deepEqual(attempted,[three.id,two.id,one.id]);assert.equal(studio.snapshot().busy,false);
+ assert.deepEqual(studio.snapshot().gallery.map(x=>x.id),[three.id,one.id]);
+ assert.equal(studio.snapshot().error,STUDIO_FAILURES.imageCleanup);
+ assert.deepEqual([...f.byId.keys()],[one.id,three.id]);
+ const reopened=f.open();await reopened.load();
+ assert.deepEqual(reopened.chatImages('owner','turn').map(x=>x.id),[one.id,three.id]);
+ assert.equal(reopened.chatImage('owner',two.id),undefined);
+ assert.equal(reopened.snapshot().gallery.length,2);
+ f.port.remove=unlink;await reopened.remove([one.id,three.id]);assert.equal(f.byId.size,0);
+ const empty=f.open();await empty.load();assert.deepEqual(empty.snapshot().gallery,[]);
+});
+
+test('after interruption, reopen consults only pending removals and drops only confirmed missing files',async()=>{
+ const f=fixture(),studio=f.open();await studio.load();await studio.save(openai);
+ const [untouched]=await studio.generate({prompt:'not selected'});
+ const [gone]=await studio.generate({prompt:'gone'});
+ const [blocked]=await studio.generate({prompt:'blocked'});
+ const [uncertain]=await studio.generate({prompt:'uncertain'});
+ const unlink=f.port.remove,checks:string[]=[];
+ f.port.remove=async id=>{
+   f.docs.fail=true; // The write after unlink cannot finish.
+   if(id!==gone.id)throw Error('no access');await unlink(id);
+ };
+ await assert.rejects(studio.remove([gone.id,blocked.id,uncertain.id]));
+ assert.equal(f.byId.has(gone.id),false);
+ f.port.missing=async id=>{
+   checks.push(id);if(id===uncertain.id)throw Error('stat failed');
+   return !f.byId.has(id);
+ };
+ const reopened=f.open();await reopened.load();
+ assert.deepEqual(checks.sort(),[gone.id,blocked.id,uncertain.id].sort());
+ assert.equal(reopened.snapshot().loaded,true);assert.equal(reopened.snapshot().error,STUDIO_FAILURES.imageCleanup);
+ assert.deepEqual(reopened.snapshot().gallery.map(x=>x.id),[uncertain.id,blocked.id,untouched.id]);
+ assert.deepEqual(reopened.snapshot().pendingDeletion,[]);
+ f.docs.fail=false;f.port.remove=unlink;await reopened.remove([blocked.id,uncertain.id]);
+ assert.equal(JSON.parse(f.docs.raw).removing,undefined);
+ const last=f.open();await last.load();assert.deepEqual(last.snapshot().gallery.map(x=>x.id),[untouched.id]);
+});
+
+test('a rejected deferred delete reports once even after the old gallery loses its toast service',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const f=fixture(),studio=f.open();await studio.load();await studio.save(openai);
+ const [one]=await studio.generate({prompt:'retry'});
+ let failed=0;
+ f.port.remove=async()=>{throw Error('rejected');};
+ studio.stageRemoval(one.id,4000,()=>{failed++;throw Error('page closed');});
+ t.mock.timers.tick(4000);await new Promise<void>(done=>setImmediate(done));
+ assert.equal(failed,1);assert.deepEqual(studio.snapshot().pendingDeletion,[]);
+ assert.deepEqual(studio.snapshot().gallery.map(x=>x.id),[one.id]);
+ assert.equal(studio.snapshot().error,STUDIO_FAILURES.imageCleanup);
+});
+
+test('a confirmed clear takes over queued gallery timers before a slow file deletion',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const f=fixture(),studio=f.open();await studio.load();await studio.save(openai);
+ const [older]=await studio.generate({prompt:'older'});
+ const [newer]=await studio.generate({prompt:'newer'});
+ let failures=0,release=()=>{},start=()=>{};
+ const held=new Promise<void>(resolve=>{release=resolve;});
+ const started=new Promise<void>(resolve=>{start=resolve;});
+ const remove=f.port.remove;
+ f.port.remove=async id=>{if(id===newer.id){start();await held;}await remove(id);};
+ studio.stageRemoval(older.id,4000,()=>{failures++;});
+ const clearing=studio.remove([newer.id,older.id]);
+ await started;
+ t.mock.timers.tick(5000);await new Promise<void>(done=>setImmediate(done));
+ release();await clearing;
+ assert.equal(failures,0);assert.equal(f.byId.size,0);
+ assert.deepEqual(studio.snapshot().pendingDeletion,[]);
+});

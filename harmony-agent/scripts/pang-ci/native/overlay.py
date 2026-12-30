@@ -37,6 +37,11 @@ def main(app, overlay):
     method = '  async request(wire:ImageWire):Promise<string>{\n'
     sample = '    const trial = NativeBridge.trialImages;\n    if (trial) return trial.reply(wire.url, wire.headers, wire.body);\n'
     studio.write_text("import { NativeBridge } from '../../NativeBridge';\n" + once(studio.read_text(), method, method + sample))
+    # Only after the sample has actually been cancelled. Earlier malformed
+    # responses must still run their normal cleanup. Restart uses real unlink.
+    unlink = '  async remove(id:string):Promise<void>{\n'
+    rejected = "    if (NativeBridge.trialImages?.cancelledTrial) throw Error('sample removal denied');\n"
+    studio.write_text(once(studio.read_text(), unlink, unlink + rejected))
     studio.write_text(once(studio.read_text(), '  cancel():void{if(this.active)this.detach(this.active);',
                            '  cancel():void{NativeBridge.trialImages?.cancel();if(this.active)this.detach(this.active);'))
     emulator_services(main_dir)
