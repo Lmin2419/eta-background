@@ -184,6 +184,37 @@ class LongPressTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.events, [('MousePress', self.point), ('MouseRelease', self.point)])
 
 
+class InspectorReceiptTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.p = Preview('.', 'pages/FoundationPreview', '.')
+        self.addCleanup(self.p.image_lease.close)
+
+    async def test_unsolicited_page_cannot_satisfy_new_request_or_change_previous_assertion(self):
+        self.p.tree = {'id': 'previous'}
+        self.p.inspector_reply('{"id":"unsolicited"}')
+        self.assertEqual(self.p.tree, {'id': 'previous'})
+        def command(name):
+            self.assertEqual(name, 'inspector')
+            self.assertFalse(self.p.tree_event.is_set())
+            self.p.inspector_reply('{"id":"current","$children":[{"text":"测"}]}')
+        self.p.command = command
+        self.assertEqual(await self.p.inspect(), {'id':'current','$children':[{'text':'测'}]})
+        self.p.inspector_reply('{"id":"later"}')
+        self.assertEqual(self.p.tree['id'], 'current')
+
+    async def test_malformed_inspection_does_not_reuse_a_good_page(self):
+        self.p.tree = {'id':'old'}
+        self.p.command = lambda name: self.p.inspector_reply('{"id":')
+        with self.assertRaisesRegex(RuntimeError, 'invalid inspector'):
+            await self.p.inspect()
+
+    async def test_complete_decoding_is_inside_the_inspector_deadline(self):
+        self.p.command = lambda name: self.p.inspector_reply('{"id":"late"}')
+        with patch('uitest.time.perf_counter', side_effect=[1, 3.51]):
+            with self.assertRaisesRegex(RuntimeError, 'inspector did not answer'):
+                await self.p.inspect()
+
+
 class KeyReceiptTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.p = Preview('.', 'pages/FoundationPreview', '.')

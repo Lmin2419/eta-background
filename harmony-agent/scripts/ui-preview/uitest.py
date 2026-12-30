@@ -71,6 +71,7 @@ class Preview:
         self.clients, self.tree, self.frame, self.frames = {}, None, None, 0
         self.errors, self.stopped, self.crashed = [], threading.Event(), False
         self.tree_event = threading.Event()
+        self.inspector_payload = None
         self.key_condition = threading.Condition()
         self.keys_pending, self.key_rejected = 0, False
         self.pointer_event = threading.Event()
@@ -94,7 +95,7 @@ class Preview:
                 try:
                     item = json.loads(part)
                     if item.get('command') == 'inspector':
-                        self.tree = json.loads(item['result']); self.tree_event.set()
+                        self.inspector_reply(item['result'])
                     elif item.get('command') == 'KeyPress':
                         self.key_reply(item.get('result'))
                     elif item.get('command') in ('MousePress', 'MouseMove', 'MouseRelease', 'BackClicked'):
@@ -163,10 +164,27 @@ class Preview:
         if self.proc.poll() is None: os.killpg(self.proc.pid, signal.SIGKILL)
         self.proc.wait(); self.log.close(); self.image_lease.close()
 
+    def inspector_reply(self, payload):
+        # The SDK also pushes full trees on every layout. Deliver the latest
+        # complete payload without constructing unused node graphs on the same
+        # thread that must read the next input acknowledgement.
+        self.inspector_payload = payload
+        self.tree_event.set()
+
     async def inspect(self):
+        start = time.perf_counter()
         self.tree_event.clear(); self.command('inspector')
         for _ in range(50):
-            if self.tree_event.is_set(): return self.tree
+            if self.tree_event.is_set():
+                try:
+                    tree = json.loads(self.inspector_payload)
+                except (ValueError, TypeError) as error:
+                    raise RuntimeError('invalid inspector reply') from error
+                if time.perf_counter() - start > 2.5: break
+                # Assertions, change detection and evidence all use precisely
+                # the snapshot obtained by this inspection until the next one.
+                self.tree = tree
+                return tree
             await asyncio.sleep(0.05)
         raise RuntimeError('inspector did not answer')
 
