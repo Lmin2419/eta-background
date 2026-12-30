@@ -14,6 +14,7 @@ import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { renderKey } from '../../../core/eta/renderKey';
 
 import { ModelPreset, PresetTarget } from '../../../core/pang/model/modelPresets';
+import { reasoningEffortName, reasoningEffortLevel } from './ReasoningLabels';
 import { PresetNameDialog } from './ModelPresetsScreen';
 import { EtaListDataSource } from '../../eta/components/EtaListDataSource';
 
@@ -99,7 +100,7 @@ export struct AgentModelPicker {
           Text(this.presetOption(preset)?.displayName||$r('app.string.model_presets_unavailable')).fontSize(F.Footnote1)
             .fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
           Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
-          Text(this.label(preset.effort)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          Text(reasoningEffortLevel(preset.effort)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
             .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
         }.width('100%')
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
@@ -146,6 +147,8 @@ export struct AgentModelPicker {
     const chatId=this.state.chat.id,token=this.presetGeneration;
     this.dialog=new CustomDialogController({builder:PresetNameDialog({title:$r('app.string.model_presets_save_title'),
       initial:this.state.picker.selectedModel?.displayName||target.modelId,
+      targetModel:this.state.picker.selectedModel?.displayName||target.modelId,
+      targetEffort:target.effort===null?'':reasoningEffortLevel(target.effort),
       onSave:(name:string)=>this.addPreset(name,target,chatId,token)}),customStyle:true});
     this.dialog.open();
   }
@@ -178,19 +181,6 @@ export struct AgentModelPicker {
     }
     if(!this.dragging)this.draftIndex=this.selectedIndex;
   }
-  private label(value:SliderChoice):Resource {
-    switch(value){
-      case null:return $r('app.string.pang_reasoning_inherit');
-      case 'off':return $r('app.string.eta_effort_off');
-      case 'default':return $r('app.string.eta_effort_auto');
-      case 'minimal':return $r('app.string.eta_effort_minimal');
-      case 'low':return $r('app.string.eta_effort_low');
-      case 'medium':return $r('app.string.eta_effort_medium');
-      case 'high':return $r('app.string.eta_effort_high');
-      case 'xhigh':return $r('app.string.eta_effort_xhigh');
-      case 'max':return $r('app.string.eta_effort_max');
-    }
-  }
   private async commit(index:number):Promise<void>{
     const owner=this.controller;
     const opened=this.opened;
@@ -211,7 +201,7 @@ export struct AgentModelPicker {
       Column(){
         Row({space:S.Dp8}){
           Text($r('app.string.hig_reasoning')).fontSize(this.sheetText(F.Headline1)).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-          Text(this.label(this.levels[Math.max(0,Math.min(this.draftIndex,this.levels.length-1))]))
+          Text(reasoningEffortName(this.levels[Math.max(0,Math.min(this.draftIndex,this.levels.length-1))]))
             .fontSize(this.sheetText(F.Body2)).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.End).id('model41-picker-effort-value')
         }.width('100%')
         Slider({min:0,max:this.levels.length-1,value:this.draftIndex,step:1,style:SliderStyle.OutSet})
