@@ -42,6 +42,7 @@ export struct DesktopSchedules {
   @State private next:string='';
   private original:DeskSchedule|undefined=undefined;
   private request:number=0;
+  private formScroller:Scroller=new Scroller();
   private days:number[]=[1,2,3,4,5,6,7];
   private reminders():boolean{return this.desk.features.includes('schedule-reminders');}
   private ready():boolean{return this.desk.online&&!this.desk.pending;}
@@ -71,6 +72,9 @@ export struct DesktopSchedules {
     const issue=await this.client.saveSchedule(this.draft,this.original);
     if(version!==this.request||!this.editing||!this.showSheet)return;
     this.issue=issue;
+    // The session selector is the last section of the form. A narrow
+    // viewport can leave only a sliver of its own scroll area on screen.
+    if(issue==='session')this.formScroller.scrollEdge(Edge.Bottom);
     if(!issue){
       this.showSheet=false;
       this.notify($r('app.string.desktop_schedule_saved'));
@@ -278,10 +282,11 @@ export struct DesktopSchedules {
           Column(){
             ForEach(this.rows(),(row:DesktopReferenceRow)=>{
               EtaRadioButtonPreference({title:row.title||$r('app.string.desktop_untitled'),selected:this.draft.sessionId===row.id,
-                onAction:()=>{this.draft.sessionId=row.id;}})
+                onAction:()=>{this.draft.sessionId=row.id;if(this.issue==='session')this.issue='';}})
             },(row:DesktopReferenceRow)=>renderKey(row.id,row))
           }.width('100%')
         }.width('100%').constraintSize({maxHeight:264}).align(Alignment.Top)
+          .nestedScroll({scrollForward:NestedScrollMode.PARENT_FIRST,scrollBackward:NestedScrollMode.SELF_FIRST})
       }
     }else if(this.desk.workspaces.length>1||(this.desk.workspaces.length&&!this.draft.cwd)){
       this.caption({label:$r('app.string.desktop_schedule_cwd')})
@@ -299,7 +304,7 @@ export struct DesktopSchedules {
   // A large font or the weekday picker must not move Save behind the keyboard.
   @Builder private editor(){
     Column(){
-      Scroll(){
+      Scroll(this.formScroller){
         Column({space:S.Sm}){
           this.caption({label:$r('app.string.scheduled_editor_section_content')})
           Column({space:S.Md}){
