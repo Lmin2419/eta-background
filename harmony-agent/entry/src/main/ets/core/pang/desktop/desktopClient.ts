@@ -355,6 +355,10 @@ export class DesktopClient {
     ++this.generation;clearTimeout(this.handoff);this.state.queuePending=false;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
     this.listing++;this.state.listFailed=false;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;this.state.imageRef=undefined;this.state.image='';
+    // A new hello may succeed before sessions.list or the resumed snapshot.
+    // Retain the last titles and drafts, never the old live activity.
+    this.state.running=false;this.state.subagentsRunning=0;
+    for(const row of this.state.rows)row.busy=false;
     if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
     this.roster=[];this.state.failure=undefined;this.state.searchFailure=undefined;this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
