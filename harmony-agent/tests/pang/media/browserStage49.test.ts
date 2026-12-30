@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { browserDisplayHost,clearBrowserData,userBrowserTarget } from '../../../entry/src/main/ets/core/eta/browser/browserStage';
+import { BrowserPageReset,browserDisplayHost,clearBrowserData,userBrowserTarget } from '../../../entry/src/main/ets/core/eta/browser/browserStage';
 
 test('browser address field distinguishes explicit URLs, user searches and unsafe destinations',()=>{
   assert.equal(userBrowserTarget(' www.example.com/story?q=42 '),'https://www.example.com/story?q=42');
@@ -17,4 +17,35 @@ test('clearing shared browser data closes pages first and reports failures witho
       clearCache:()=>record('cache'),clearSites:()=>record('sites')});
     assert.deepEqual(calls,['close','cookies','storage','cache','sites']);assert.equal(ok,!fail);
   }
+});
+
+test('AgentBrowserScreen closes the full-screen page only after the blank navigation commits',()=>{
+  const reset=new BrowserPageReset(),events:string[]=[];
+  const stop=()=>{events.push('stop');},blank=()=>{events.push('blank');},clear=()=>{events.push('history');};
+  reset.committed('about:blank',clear);
+  assert.deepEqual(events,[]);
+  reset.request(true,stop,blank);
+  assert.deepEqual(events,['stop','blank']);
+  reset.committed('about:blank',clear);
+  reset.committed('about:blank',clear);
+  assert.deepEqual(events,['stop','blank','history']);
+  reset.request(false,stop,blank);
+  reset.committed('https://new.example/',clear);
+  reset.committed('about:blank',clear);
+  assert.deepEqual(events,['stop','blank','history','blank']);
+});
+
+test('BrowserAddressBar reports failed native stop, load or history reset once and allows a retry',()=>{
+  const reset=new BrowserPageReset();
+  const fail=()=>{throw Error('not available');};
+  const unexpected=()=>assert.fail('stale reset');
+  assert.throws(()=>reset.request(true,fail,unexpected),/not available/);
+  assert.throws(()=>reset.request(false,unexpected,fail),/not available/);
+  reset.committed('about:blank',unexpected);
+  reset.request(false,unexpected,()=>{});
+  assert.throws(()=>reset.committed('about:blank',fail),/not available/);
+  reset.committed('about:blank',unexpected);
+  let cleared=false;
+  reset.request(false,unexpected,()=>reset.committed('about:blank',()=>{cleared=true;}));
+  assert.equal(cleared,true);
 });
