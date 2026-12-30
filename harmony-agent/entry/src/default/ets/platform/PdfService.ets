@@ -3,6 +3,7 @@
 import { pdfService } from '@kit.PDFKit';
 import { image } from '@kit.ImageKit';
 import { util } from '@kit.ArkTS';
+import { DocumentIssue } from '../../../main/ets/core/pang/media/documentIssue';
 import { PdfSource,PdfPageSource,renderSize } from '../../../main/ets/core/pang/media/pdfPages';
 class DevicePdfPage implements PdfPageSource {
   private source:pdfService.PdfPage;
@@ -43,7 +44,7 @@ export function openPdf(path:string):PdfSource|undefined{
   const document=new pdfService.PdfDocument();
   try{
     const result=document.loadDocument(path);
-    if(result===pdfService.ParseResult.PARSE_ERROR_PASSWORD)throw Error('请解锁后另存为无密码的副本');
+    if(result===pdfService.ParseResult.PARSE_ERROR_PASSWORD)throw new DocumentIssue('encrypted');
     if(result!==pdfService.ParseResult.PARSE_SUCCESS)throw Error('PDF 打开失败');
     return new DevicePdf(document);
   }catch(error){

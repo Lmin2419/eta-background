@@ -9,6 +9,7 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { image } from '@kit.ImageKit';
 import { pdfAttachment } from '../../PdfDevice';
 import { zlib } from '@kit.BasicServicesKit';
+import { DocumentIssue } from '../../../core/pang/media/documentIssue';
 import { readOffice,OfficeCodec } from '../../../core/pang/media/officeReader';
 import { readDelimited,readTextLines,DocumentQuery } from '../../../core/pang/media/tableReader';
 import { util } from '@kit.ArkTS';
@@ -107,7 +108,7 @@ async function documentBytes(path:string,size:number):Promise<Uint8Array>{
       if(await fs.read(file.fd,chunk)!==0)throw Error('附件已变化，请重新选择');
       return result;
     }finally{await fs.close(file);}
-  }catch(_){throw Error('文档读取失败');}
+  }catch(_){throw new AttachmentUnavailableError('附件不可用，请重新选择');}
 }
 
 export class ChatAttachmentStore implements AttachmentShelf {
@@ -195,7 +196,8 @@ export class ChatAttachmentStore implements AttachmentShelf {
       bytes=stat.size;
     }catch(_){throw new AttachmentUnavailableError('附件不可用，请重新选择');}
     try{
-      if(bytes>MAX_DOCUMENT_BYTES)throw Error('文件过大');
+      if(!Number.isSafeInteger(bytes)||bytes<=0)throw new DocumentIssue('invalid');
+      if(bytes>MAX_DOCUMENT_BYTES)throw new DocumentIssue('large');
       if(isChatImage(key))return {text:'',image:imageLimit>0?await encodePhoto(path,imageLimit):this.thumbnail(owner,key)};
       const ext=attachmentExt(key),codec=new DocumentCodec();
       if(ext==='pdf')return await pdfAttachment(path,bytes,query,offset,budget,imageLimit);
@@ -206,7 +208,11 @@ export class ChatAttachmentStore implements AttachmentShelf {
         return readTextLines(text,query,offset,budget);
       }
       return {text:'',bytes:bytes,opaque:true};
-    }catch(_){throw Error('附件不可用，请重新选择');}
+    }catch(error){
+      if(error instanceof AttachmentUnavailableError)throw new AttachmentUnavailableError('附件不可用，请重新选择');
+      if(error instanceof DocumentIssue)throw new DocumentIssue(error.reason);
+      throw Error('附件不可用，请重新选择');
+    }
   }
   async remove(owner:string,key:string):Promise<void>{
     const path=this.path(owner,key);

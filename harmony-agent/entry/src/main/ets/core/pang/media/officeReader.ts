@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/document/OfficeReader.kt,
 // OfficeLimits.kt @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import {DocumentIssue} from './documentIssue';
 import {visitZipMembers} from '../../eta/skills/skillZip';
 import type {AttachmentPage} from './chatAttachments';
 import {DocumentQuery,checkedQuery,cellWindow,cell,column,inside,Excerpt} from './tableReader';
@@ -11,8 +12,8 @@ export interface OfficeCodec {
 type Parts=Map<string,string>;
 type Attributes=Map<string,string>;
 type Visit=(type:'open'|'close'|'text',name:string,values:Attributes)=>void;
-const invalid=():never=>{throw Error('文档格式不符，请重新导出');};
-const unsafe=():never=>{throw Error('文档无法安全打开');};
+const invalid=():never=>{throw new DocumentIssue('invalid');};
+const unsafe=():never=>{throw new DocumentIssue('unsafe');};
 const local=(name:string)=>name.substring(name.lastIndexOf(':')+1);
 function unescapeXml(value:string):string{
   return value.replace(/&([^;<>&]{1,12});|&/g,(_match,key:string)=>{
@@ -144,9 +145,11 @@ function spreadsheet(parts:Parts,q:DocumentQuery,out:Excerpt):AttachmentPage{
   xml(parts,'xl/workbook.xml',(e,tag,attr)=>{
     if(e!=='open'||tag!=='sheet')return;
     const name=attr.get('name')||invalid();
-    if(sheets.has(name)||name.length>128||sheets.size>=5000)unsafe();
+    if(sheets.has(name))unsafe();
+    if(name.length>128||sheets.size>=5000)throw new DocumentIssue('large');
     sheets.set(name,links.get(attr.get('id')||'')||'xl/worksheets/sheet'+(sheets.size+1)+'.xml');
   });
+  if(q.sheet&&!sheets.has(q.sheet))throw new DocumentIssue('range');
   const sheet=q.sheet||[...sheets.keys()][0],path=sheets.get(sheet)||invalid();
   const w=cellWindow(q),cells:Cell[]=[],merged:string[]=[];
   let row=0,col=0,rows=0,columns=0,active:Cell|undefined,insideValue=false,chars=0,limited=false;
@@ -172,7 +175,7 @@ function spreadsheet(parts:Parts,q:DocumentQuery,out:Excerpt):AttachmentPage{
       if(tag==='v'||tag==='t')insideValue=false;
       if(tag==='c')active=undefined;
     }else if(insideValue&&active){
-      if(active.text.length+tag.length>65536)unsafe();
+      if(active.text.length+tag.length>65536)throw new DocumentIssue('large');
       chars+=tag.length;active.text+=tag;
     }
   });
@@ -187,7 +190,7 @@ function spreadsheet(parts:Parts,q:DocumentQuery,out:Excerpt):AttachmentPage{
       if(e==='open'&&tag==='t')insideText=true;
       if(e==='close'&&tag==='t')insideText=false;
       if(e==='text'&&insideText&&shared.has(index)){
-        chars+=tag.length;if(chars>512000)unsafe();
+        chars+=tag.length;if(chars>512000)throw new DocumentIssue('large');
         shared.set(index,shared.get(index)+tag);
       }
     });
@@ -205,7 +208,7 @@ function spreadsheet(parts:Parts,q:DocumentQuery,out:Excerpt):AttachmentPage{
 }
 
 export async function readOffice(bytes:Uint8Array,ext:string,query:DocumentQuery,offset:number,budget:number,codec:OfficeCodec):Promise<AttachmentPage>{
-  if(bytes[0]===0xd0&&bytes[1]===0xcf)throw Error('请解锁后另存为无密码的副本');
+  if(bytes[0]===0xd0&&bytes[1]===0xcf)throw new DocumentIssue('encrypted');
   if(!['docx','pptx','xlsx'].includes(ext))invalid();
   const q=checkedQuery(query),out=new Excerpt(offset,budget),parts:Parts=new Map<string,string>();
   await visitZipMembers(bytes,b=>codec.decode(b),(input,size)=>codec.inflateRaw(input,size),

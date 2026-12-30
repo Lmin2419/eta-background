@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/document/TableReader.kt,
 // DocumentReader.kt @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { DocumentIssue } from './documentIssue';
 import type { AttachmentPage } from './chatAttachments';
 import type { TableCell } from './tablePreview';
 export interface DocumentQuery { page?:number; through?:number; sheet?:string; range?:string; }
@@ -74,7 +75,7 @@ export class Excerpt{
     if(skip+take<value.length)this.more=true;
   }
   result(unit:string,count:number,page:number,through:number):AttachmentPage{
-    if(this.skipped<this.offset||page>count&&page!==1)throw Error('文档位置越界');
+    if(this.skipped<this.offset||page>count&&page!==1)throw new DocumentIssue('range');
     const text=this.text.replace(/[\ud800-\udbff]$/,'');
     return {text,unit,count,page,through:Math.min(through,count),next:this.more&&text.length&&this.offset+text.length<=52428800?this.offset+text.length:undefined};
   }
@@ -108,7 +109,7 @@ export function readDelimited(source:string,ext:string,q:DocumentQuery,offset:nu
   if(quoted)throw Error('表格引号未闭合');
   if(started)finish();
   const count=started?row:row-1;
-  if(window.top>count||window.left>columns)throw Error('文档位置越界');
+  if(window.top>count||window.left>columns)throw new DocumentIssue('range');
   return {...out.result('Row',count,window.top,window.bottom),columns,cells:out.cells,
     more:out.truncated||count>window.bottom||columns>window.right};
 }
