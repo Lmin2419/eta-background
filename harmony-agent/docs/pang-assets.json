@@ -1400,6 +1400,12 @@
       "autoMirror": false
     },
     {
+      "symbol": "Download",
+      "path": "entry/src/main/resources/base/media/pang_symbol_download.svg",
+      "sha256": "fb72be59824ddfaaa71505e19461ddcb264b8dbd297de9ba4783f1435885f483",
+      "autoMirror": false
+    },
+    {
       "symbol": "Edit",
       "path": "entry/src/main/resources/base/media/pang_symbol_edit.svg",
       "sha256": "58ec89f62e3aa8e65f50bd9e1bf3305ebbe180c60ceeb4b856c0fedfcb3d99e5",
@@ -1481,6 +1487,12 @@
       "symbol": "Link",
       "path": "entry/src/main/resources/base/media/pang_symbol_link.svg",
       "sha256": "707df4c72a84c971f4b3df5c6c187ad26032d90d3ebae1e530ab4e83c8565a45",
+      "autoMirror": false
+    },
+    {
+      "symbol": "Lock",
+      "path": "entry/src/main/resources/base/media/pang_symbol_lock.svg",
+      "sha256": "80dc027a525ee496ae9a6135acf8f36b53cf9aa809d82b18b2f5d130a39e4304",
       "autoMirror": false
     },
     {
