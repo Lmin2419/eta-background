@@ -138,8 +138,8 @@ export struct CharacterNotes {
     }else{
       Column(){
         Text(this.characterId?$r('app.string.character_memory_description_hint'):$r('app.string.character_persona_description_hint'))
-          .fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp').fontColor($r('app.color.pang_text_secondary'))
-          .width('100%').padding({left:S.Xs,right:S.Xs,top:15,bottom:13})
+          .fontSize(T.Subhead).lineHeight($r('app.float.pang_character_message_line')).fontColor($r('app.color.pang_text_secondary'))
+          .width('100%').padding({left:S.Xs,right:S.Xs,top:14,bottom:14})
         if(this.ready){this.form()}
         if(this.ready||!this.busy){this.actions()}
         if(this.notice){

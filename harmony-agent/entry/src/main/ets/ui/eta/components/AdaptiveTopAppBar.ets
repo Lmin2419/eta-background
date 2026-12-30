@@ -20,6 +20,7 @@ export struct AdaptiveTopAppBar {
   @Prop wide: boolean = false;
   @Prop compact: boolean = false;
   @Prop scrollOffset: number = S.Dp0;
+  @Prop largeTitleLineHeight:Resource|undefined=undefined;
   @Prop tightTitle:boolean=false;
   @Prop headlineAfterTitle:boolean=false;
   @Prop tightTitleTop:number=0;
@@ -87,7 +88,7 @@ export struct AdaptiveTopAppBar {
             .constraintSize({ minWidth: T.CollapsedHeight, maxWidth: '45%' }).justifyContent(FlexAlign.End)
         }.width('100%').height(this.toolbarHeight())
         if (!this.wide && !this.compact) {
-          Text(this.title).fontSize(this.titleLength(F.LargeTitle)).lineHeight(this.titleLength(F.LargeTitleLineHeight)).fontWeight(600)
+          Text(this.title).fontSize(this.titleLength(F.LargeTitle)).lineHeight(this.largeTitleLineHeight??this.titleLength(F.LargeTitleLineHeight)).fontWeight(600)
             .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
             .fontColor($r('app.color.pang_text_primary')).width('100%')
             .padding({ left: this.largeTitleHorizontalPadding, right: this.largeTitleHorizontalPadding,
