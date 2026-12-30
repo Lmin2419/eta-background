@@ -125,3 +125,27 @@ test('两个会话删除入口先检查分身数据，读失败主会话仍在�
     assert.equal(store.raw,stored);
   }
 });
+
+test('分身页逐次保存高强度、并发 6 与 32 步，写入失败不改变已保存的值',async()=>{
+  const {store,children}=fixture('');
+  await children.load();
+  await children.save({...childDefaults(),enabled:true});
+  await children.save({...children.snapshot(),effort:'high'});
+  assert.equal(children.snapshot().maxConcurrent,4);
+  const draft=children.snapshot();
+  draft.maxConcurrent=6;
+  assert.equal(children.snapshot().maxConcurrent,4);
+  await children.save(draft);
+  assert.equal(children.snapshot().maxConcurrent,6);
+  assert.equal(JSON.parse(store.raw).settings.maxConcurrent,6);
+  const prior=store.raw;
+  store.writeFailure=true;
+  await assert.rejects(children.save({...children.snapshot(),maxSteps:32}));
+  assert.equal(store.raw,prior);
+  assert.equal(children.snapshot().maxSteps,24);
+  store.writeFailure=false;
+  await children.save({...children.snapshot(),maxSteps:32});
+  const next=new Subagents(store);
+  await next.load();
+  assert.deepEqual(next.snapshot(),{...childDefaults(),enabled:true,effort:'high',maxConcurrent:6,maxSteps:32});
+});
