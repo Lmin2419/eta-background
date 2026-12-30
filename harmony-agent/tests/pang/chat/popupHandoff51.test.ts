@@ -118,3 +118,97 @@ test('changed membership or a failed window leaves a visible group error and all
     assert.equal(calls.at(-1),'rename');
   }
 });
+
+interface PaneRow {
+  moving:boolean;item:{id:string;isArchived?:boolean;isActiveRun?:boolean};busy:boolean;controller:object;
+  afterMenu(action:()=>void):void;finishMenu():void;createGroup():void;finishMove():void;aboutToDisappear():void;
+  getUIContext:()=>object;
+}
+function paneRow(){
+  const code=source('eta/components/ConversationPanePanel');
+  const logic=code.slice(code.indexOf('  private pendingMenu?'),code.indexOf('  @Builder private picker()')).replaceAll('@State ','');
+  const opened:string[]=[],log:string[]=[];
+  let fail=false;
+  class Dialog {
+    constructor(private params:{builder:{ids:string[]}}){}
+    open(){
+      if(fail)throw Error('window unavailable');
+      opened.push(...this.params.builder.ids);
+    }
+    close(){}
+  }
+  const row=mount<PaneRow>(logic,{CustomDialogController:Dialog,PaneGroupDialog:(o:object)=>o,'$r':(id:string)=>id});
+  row.item={id:'chat'};
+  row.getUIContext=()=>({getPromptAction:()=>({showToast:()=>log.push('notice')})});
+  row.controller={ports:{chats:{get:(id:string)=>id==='chat'}},log:(_area:string,stage:string)=>log.push(stage)};
+  return {row,opened,log,reject:(value:boolean)=>{fail=value;}};
+}
+test('single-row move waits independently for the context menu and group sheet, including window failure and retry',()=>{
+  const {row,opened,log,reject}=paneRow();
+  const move=()=>row.afterMenu(()=>{row.moving=true;});
+  move();row.afterMenu(()=>{throw Error('second command');});
+  assert.equal(row.moving,false);row.finishMenu();row.finishMenu();assert.equal(row.moving,true);
+  row.createGroup();assert.equal(row.moving,false);assert.deepEqual(opened,[]);
+  reject(true);row.finishMove();assert.deepEqual(log,['chat.group.create.open','notice']);
+  reject(false);move();row.finishMenu();row.createGroup();row.finishMove();row.finishMove();
+  assert.deepEqual(opened,['chat']);
+});
+test('moving or archiving a row during dismissal does not retarget a delayed confirmation',()=>{
+  for(const changed of ['row','archived','disposed','busy']){
+    const {row,opened}=paneRow();
+    row.afterMenu(()=>{throw Error('wrong destination');});
+    if(changed==='row')row.item.id='other';
+    if(changed==='archived')row.item.isArchived=true;
+    if(changed==='disposed')row.aboutToDisappear();
+    if(changed==='busy')row.busy=true;
+    row.finishMenu();assert.deepEqual(opened,[]);
+  }
+  const {row,opened}=paneRow();row.moving=true;row.createGroup();row.item.isActiveRun=true;row.finishMove();
+  assert.deepEqual(opened,[]);
+});
+test('rename callbacks keep draft edits local to the original conversation',async()=>{
+  const {previewController}=await import('../../../entry/src/main/ets/core/foundation/previewFixture');
+  const c=previewController();await c.initialize();
+  const chats=c.ports.chats,id=chats.selectedId;
+  await chats.begin(id,'original','示例模型','preview','chat','rename-test');
+  await chats.finish(id,'rename-test','completed','completed answer');
+  c.requestPaneMutation(id,'rename');
+  c.paneRenameInput('renamed',id);
+  c.paneRenameInput('wrong row','different');
+  assert.equal(c.snapshot().paneMutation?.input,'renamed');
+  await c.confirmPaneMutation();await c.flush();
+  assert.equal(chats.get(id)?.title,'renamed');
+  c.requestPaneMutation(id,'delete');c.paneRenameInput('too late',id);
+  assert.equal(c.snapshot().paneMutation?.input,'renamed');
+  c.dismissPaneMutation();assert.equal(chats.get(id)?.title,'renamed');
+});
+interface PaneDialogHost{
+  state:{paneMutation:{id:string;kind:string}|null};controller:object;syncDialog():void;
+  getUIContext:()=>object;shown:string;
+}
+test('a rejected rename or delete window releases the action and late cancellation leaves the new request alone',()=>{
+  const code=source('eta/components/ConversationPanePanel');
+  const logic=code.slice(code.indexOf('  private syncDialog()'),code.indexOf('  @Builder private section('));
+  for(const kind of ['delete','rename']){
+    let fail=true;
+    const windows:{cancel:()=>void}[]=[],seen:string[]=[];
+    class Dialog{
+      constructor(private config:{cancel:()=>void}){}
+      open(){
+        if(fail)throw Error('window unavailable');
+        windows.push(this.config);
+      }
+    }
+    const pane=mount<PaneDialogHost>(logic,{CustomDialogController:Dialog,ownsPaneMutation:()=>true,
+      RenameConversationDialog:(o:object)=>o,DeleteConversationDialog:(o:object)=>o,'$r':(id:string)=>id});
+    pane.getUIContext=()=>({getPromptAction:()=>({showToast:()=>seen.push('notice')})});
+    pane.state={paneMutation:{id:'first',kind}};
+    pane.controller={snapshot:()=>pane.state,log:(_area:string,stage:string)=>seen.push(stage),
+      dismissPaneMutation:()=>{pane.state.paneMutation=null;}};
+    pane.syncDialog();assert.equal(pane.state.paneMutation,null);assert.equal(pane.shown,'');
+    assert.deepEqual(seen,['chat.conversation.dialog.open','notice']);
+    fail=false;pane.state.paneMutation={id:'first',kind};pane.syncDialog();pane.syncDialog();assert.equal(windows.length,1);
+    pane.state.paneMutation={id:'second',kind};pane.syncDialog();windows[0].cancel();
+    assert.equal(pane.state.paneMutation.id,'second');windows[1].cancel();assert.equal(pane.state.paneMutation,null);
+  }
+});

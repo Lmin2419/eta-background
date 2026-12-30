@@ -3,6 +3,10 @@
     {
       "name": "pane_group_unavailable",
       "value": "Could not open the group action. Select the group again."
+    },
+    {
+      "name": "pane_conversation_window_unavailable",
+      "value": "Could not open this conversation action. Try again."
     }
   ]
 }

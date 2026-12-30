@@ -3,6 +3,10 @@
     {
       "name": "pane_group_unavailable",
       "value": "無法開啟群組操作，請重新選取群組。"
+    },
+    {
+      "name": "pane_conversation_window_unavailable",
+      "value": "無法開啟對話操作，請再試一次。"
     }
   ]
 }
