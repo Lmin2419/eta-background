@@ -57,7 +57,7 @@ function adapter(){
   const target={} as {ProjectDirectories:new(context:object,diagnostics:object)=>projects.ProjectDirectory};
   runInNewContext(code,{exports:target,require:(id:string)=>{assert.ok(Object.hasOwn(modules,id),id);return modules[id];}});
   const directory=new target.ProjectDirectories({}, {record(...args:string[]){observed.push(...args);}});
-  return {directory,calls,state,observed};
+  return {directory,calls,state,observed,fileShare};
 }
 
 test('Project folders start without grants. Empty selection and declined dialog leave no retained URI',async()=>{
@@ -154,4 +154,47 @@ test('a stale grant that rejects without an error object cannot block reselectio
     assert.equal(await directory.choose(uri),uri);
     assert.equal(await directory.retain(uri),true);
   }
+});
+test('deactivation failures still attempt revocation exactly once and leave anonymous diagnostics',async()=>{
+  for(const failure of ['sync','empty','reject']){
+    const {directory,calls,observed,fileShare}=adapter();
+    fileShare.deactivatePermission=()=>{
+      calls.push('deactivate');
+      if(failure==='sync')throw null;
+      if(failure==='empty')return undefined as unknown as Promise<void>;
+      return Promise.reject({code:uri,message:uri});
+    };
+    await assert.rejects(directory.release(uri),/permission/);
+    assert.deepEqual(calls,['deactivate','revoke']);
+    assert.ok(observed.includes('project.directory.deactivate'));
+    assert.ok(!observed.join(' ').includes(uri));
+  }
+});
+
+test('revocation can fail independently or after deactivation failure, without hiding a denied release',async()=>{
+  for(const failure of ['sync','empty','reject','both']){
+    const {directory,calls,observed,fileShare}=adapter();
+    if(failure==='both')fileShare.deactivatePermission=()=>{calls.push('deactivate');throw {code:201};};
+    fileShare.revokePermission=()=>{
+      calls.push('revoke');
+      if(failure==='sync')throw undefined;
+      if(failure==='empty')return null as unknown as Promise<void>;
+      return Promise.reject({code:uri,message:uri});
+    };
+    await assert.rejects(directory.release(uri),/permission/);
+    assert.deepEqual(calls,['deactivate','revoke']);
+    assert.ok(observed.includes('project.directory.revoke'));
+    assert.equal(observed.includes('project.directory.deactivate'),failure==='both');
+    if(failure==='both')assert.ok(observed.includes('201'));
+    assert.ok(!observed.join(' ').includes(uri));
+  }
+});
+
+test('a directory whose earlier permission cannot be checked may still be selected',async()=>{
+ const {directory,observed,fileShare}=adapter();
+ fileShare.checkPersistentPermission=()=>{throw undefined;};
+ assert.equal(await directory.choose(uri),uri);
+ assert.ok(observed.includes('project.directory.initial'));
+ await assert.rejects(directory.retain(uri),/permission/);
+ assert.ok(observed.includes('project.directory.retain'));
 });

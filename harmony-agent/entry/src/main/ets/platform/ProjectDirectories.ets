@@ -7,21 +7,27 @@ import { util } from '@kit.ArkTS';
 import { DiagnosticLog } from '../core/diagnostics';
 import { ProjectDirectory, ProjectGuide, projectGuide, projectGuideBytes, projectGuideCandidates, projectUri } from '../core/pang/library/projectDirectory';
 
+function projectPermissionCode(error:BusinessError|undefined):string{
+  // A picker may reject without a BusinessError or with an unreadable
+  // code. Keep arbitrary payloads, names and paths out of diagnostics.
+  try{
+    const code=error?.code;
+    if(typeof code==='number'&&Number.isSafeInteger(code))return String(code);
+  }catch(_){}
+  return '';
+}
+async function completed(operation:Promise<void>):Promise<void>{
+  // A missing promise is not a completed system permission change.
+  if(!operation||typeof operation.then!=='function')throw Error('project permission');
+  await operation;
+}
+
 export class ProjectDirectories implements ProjectDirectory {
   private context:common.UIAbilityContext;
   private diagnostics:DiagnosticLog;
   private picked:string='';
   constructor(context:common.UIAbilityContext,diagnostics:DiagnosticLog){
     this.context=context;this.diagnostics=diagnostics;
-  }
-  // A failed picker or grant lookup can reject without a BusinessError.
-  // Never echo paths, arbitrary payloads or messages into diagnostics.
-  private failureCode(error:BusinessError):string{
-    try{
-      const code=error?.code;
-      if(typeof code==='number'&&Number.isSafeInteger(code))return String(code);
-    }catch(_){}
-    return '';
   }
   private policy(uri:string):fileShare.PolicyInfo[]{
     if(!uri)throw Error('empty directory');
@@ -41,7 +47,7 @@ export class ProjectDirectories implements ProjectDirectory {
       if(initial){
         try{
           if(await this.granted(this.policy(initial)))options.defaultFilePathUri=initial;
-        }catch(e){this.diagnostics.record('storage','project.directory.initial',this.failureCode(e as BusinessError));}
+        }catch(e){this.diagnostics.record('storage','project.directory.initial',projectPermissionCode(e as BusinessError|undefined));}
       }
       const uris=await new picker.DocumentViewPicker(this.context).select(options);
       if(!uris?.length)return '';
@@ -50,7 +56,7 @@ export class ProjectDirectories implements ProjectDirectory {
       if(!this.picked)throw Error('project picker');
       return this.picked;
     }catch(e){
-      this.diagnostics.record('storage','project.directory.choose',this.failureCode(e as BusinessError));
+      this.diagnostics.record('storage','project.directory.choose',projectPermissionCode(e as BusinessError|undefined));
       throw Error('project picker');
     }
   }
@@ -71,20 +77,30 @@ export class ProjectDirectories implements ProjectDirectory {
       return fresh;
     }catch(e){
       if(fresh)await this.release(uri).catch(()=>{});
-      this.diagnostics.record('storage','project.directory.retain',this.failureCode(e as BusinessError));
+      this.diagnostics.record('storage','project.directory.retain',projectPermissionCode(e as BusinessError|undefined));
       throw Error('project permission');
     }
   }
   async release(uri:string):Promise<void>{
     const policies=this.policy(uri);
     if(this.picked===uri)this.picked='';
+    let failed=false;
     try{
-      await fileShare.deactivatePermission(policies).catch(()=>{});
-      await fileShare.revokePermission(policies);
-    }catch(e){
-      this.diagnostics.record('storage','project.directory.revoke',this.failureCode(e as BusinessError));
-      throw Error('project permission');
+      try{await completed(fileShare.deactivatePermission(policies));}
+      catch(e){
+        failed=true;
+        this.diagnostics.record('storage','project.directory.deactivate',projectPermissionCode(e as BusinessError|undefined));
+      }
+    }finally{
+      // Active and persisted grants are independent. Always try both, even
+      // when deactivation throws before returning a promise.
+      try{await completed(fileShare.revokePermission(policies));}
+      catch(e){
+        failed=true;
+        this.diagnostics.record('storage','project.directory.revoke',projectPermissionCode(e as BusinessError|undefined));
+      }
     }
+    if(failed)throw Error('project permission');
   }
   private async read(uri:string,name:string):Promise<ProjectGuide|null>{
     const target=uri+'/'+name;
@@ -117,11 +133,11 @@ export class ProjectDirectories implements ProjectDirectory {
       if(!root.isDirectory()||root.isSymbolicLink())throw Error('project directory');
       for(const name of projectGuideCandidates){
         try{return await this.read(uri,name);}
-        catch(e){if(this.failureCode(e as BusinessError)!=='13900002')throw Error('project guide read');}
+        catch(e){if((e as BusinessError|undefined)?.code!==13900002)throw Error('project guide read');}
       }
       return null;
     }catch(e){
-      this.diagnostics.record('storage','project.directory.guide',this.failureCode(e as BusinessError));
+      this.diagnostics.record('storage','project.directory.guide',projectPermissionCode(e as BusinessError|undefined));
       throw Error('project guide unavailable');
     }
   }

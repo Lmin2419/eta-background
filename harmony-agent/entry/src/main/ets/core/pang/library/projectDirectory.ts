@@ -39,7 +39,7 @@ export function guideText(guide:ProjectGuide|null):string{
 /** Persist only after explicit save, fail closed on a lost grant, and never
  * revoke while another project still references the same local directory. */
 export async function editProjectDirectory(chats:ConversationRepository,folders:ProjectDirectory|undefined,
-  id:string,uri:string,write:()=>Promise<void>):Promise<void>{
+  id:string,uri:string,write:()=>Promise<void>):Promise<'saved'|'savedWithGrantWarning'>{
   const old=chats.projectFor(id)?.directory||'',next=projectUri(uri);
   if(next&&!folders)throw Error('project directory');
   const fresh=next&&folders?await folders.retain(next):false;
@@ -48,10 +48,14 @@ export async function editProjectDirectory(chats:ConversationRepository,folders:
     if(fresh&&next!==old)await releaseUnused(chats,folders,next);
     throw error;
   }
-  if(old&&old!==next)await releaseUnused(chats,folders,old);
+  if(old&&old!==next&&!await releaseUnused(chats,folders,old))return 'savedWithGrantWarning';
+  return 'saved';
 }
-async function releaseUnused(chats:ConversationRepository,folders:ProjectDirectory|undefined,uri:string):Promise<void>{
-  if(!chats.snapshot().projects?.some(project=>project.directory===uri))await folders?.release(uri).catch(()=>{});
+async function releaseUnused(chats:ConversationRepository,folders:ProjectDirectory|undefined,uri:string):Promise<boolean>{
+  if(chats.snapshot().projects?.some(project=>project.directory===uri))return true;
+  if(!folders)return false;
+  try{await folders.release(uri);return true;}
+  catch(_){return false;}
 }
 export async function directoryGuide(project:LocalProject|undefined,folders:ProjectDirectory|undefined):Promise<string>{
   if(!project?.directory||!folders)return '';

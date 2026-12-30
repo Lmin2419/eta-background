@@ -434,11 +434,16 @@ export struct AgentAppShell {
     }).catch((error:Error)=>{c.log('storage','project.create');throw error;});
     return c.ports.chats.snapshot().projects?.some(p=>p.id===id)===true;
   }
+  private projectGrantWarning():void{
+    try{this.getUIContext().getPromptAction().showToast({message:$r('app.string.project_grant_unconfirmed')});}
+    catch(_){this.controller?.log('storage','project.directory.warning');}
+  }
   private async renameProject(id:string,name:string,guidance:string,uri:string):Promise<boolean> {
     const c=this.controller;if(!c||!this.state.ready||this.state.busy)return false;
-    await editProjectDirectory(c.ports.chats,c.ports.projectDirectory,id,uri,async()=>{
+    const result=await editProjectDirectory(c.ports.chats,c.ports.projectDirectory,id,uri,async()=>{
       await c.ports.chats.renameLocalProject(id,name,guidance,uri);
     }).catch((error:Error)=>{c.log('storage','project.edit');throw error;});
+    if(result==='savedWithGrantWarning')this.projectGrantWarning();
     return c.ports.chats.snapshot().projects?.some(p=>p.id===id)===true;
   }
   private async reorderProject(target:LocalProjectOrderTarget,direction:LocalProjectMoveDirection):Promise<boolean> {
@@ -450,9 +455,10 @@ export struct AgentAppShell {
   }
   private async deleteProject(target:LocalProjectDeletionTarget):Promise<boolean> {
     const c=this.controller;if(!c||!this.state.ready||this.state.busy)return false;
-    await editProjectDirectory(c.ports.chats,c.ports.projectDirectory,target.id,'',async()=>{
+    const result=await editProjectDirectory(c.ports.chats,c.ports.projectDirectory,target.id,'',async()=>{
       await c.ports.chats.deleteLocalProject(target,true);
     }).catch((error:Error)=>{c.log('storage','project.delete');throw error;});
+    if(result==='savedWithGrantWarning')this.projectGrantWarning();
     return !c.ports.chats.snapshot().projects?.some(p=>p.id===target.id);
   }
   private async moveProjectConversation(id:string,projectId:string|null):Promise<boolean> {

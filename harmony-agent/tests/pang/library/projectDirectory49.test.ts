@@ -116,3 +116,31 @@ test('Direct project editor routing requires an active member chat and consumes 
   assert.equal(c.takeProjectEditor(),id);assert.equal(c.takeProjectEditor(),'');
   c.back();assert.equal(c.snapshot().screen,'chat');assert.equal(c.snapshot().chat.projectId,id);
 });
+
+test('saved and deleted projects retain their committed state after release failure and surface a warning',async()=>{
+  for(const removing of [false,true]){
+    const disk=storage(),chats=await disk.open(),folders=directories();
+    const id=await chats.createLocalProject('旧名','',garden);
+    let attempts=0;
+    folders.api.release=()=>{attempts++;throw Error('permission');};
+    const result=await editProjectDirectory(chats,folders.api,id,'',async()=>{
+      if(removing)await chats.deleteLocalProject(localProjectDeletionTarget(chats.snapshot(),id)!,true);
+      else await chats.renameLocalProject(id,'改名','', '');
+    });
+    assert.equal(result,'savedWithGrantWarning');assert.equal(attempts,1);
+    const reopened=await disk.open();
+    assert.equal(!!reopened.projectFor(id),!removing);
+    if(!removing){
+      assert.equal(reopened.projectFor(id)?.name,'改名');
+      assert.ok(!reopened.projectFor(id)?.directory);
+    }
+  }
+});
+
+test('rollback failures preserve the original save error and leave the old directory attached',async()=>{
+  const disk=storage(),chats=await disk.open(),folders=directories();
+  const id=await chats.createLocalProject('旧名','',garden);
+  folders.api.release=()=>{throw Error('permission');};
+  await assert.rejects(editProjectDirectory(chats,folders.api,id,next,async()=>{throw Error('storage denied');}),/storage denied/);
+  assert.equal((await disk.open()).projectFor(id)?.directory,garden);
+});
