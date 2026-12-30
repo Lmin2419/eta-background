@@ -10,6 +10,7 @@ subagent_settings_group_limits
 subagent_settings_max_concurrent
 subagent_settings_max_steps
 subagent_default_model
+mcp_configured_servers
 mcp_host_title
 mcp_host_enable
 mcp_host_status_bind_failed
