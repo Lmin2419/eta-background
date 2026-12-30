@@ -32,6 +32,11 @@ export async function prepareProductChat(profiles:ProfileRepository,_chats:Conve
 }
 export type ProductChatStage='LOAD_START'|'DIAGNOSTICS_READY'|'PREFERENCES_READY'|'PROFILES_READY'|'CATALOG_READY'|'CONVERSATIONS_READY'|'FIXTURE_PREPARED'|'DRAFTS_READY'|'LEDGER_READY'|'LOAD_OK'|'LOAD_FAILED';
 export function recordProductChatStage(_stage:ProductChatStage):void{}
+export function productProvidesModel(state:ShellState):boolean{
+  if(!NativeBridge.seed||!state.ready||state.busy||state.selectedProviderId!=='preview')return false;
+  return state.providers.some((profile:ModelProfile)=>profile.id==='preview'&&profile.name==='示例模型服务'&&
+    profile.isEnabled!==false&&profile.model==='示例模型'&&profile.models?.includes(profile.model)===true);
+}
 export function productChatModelId(_state:ShellState):string{return 'eta-model-switch';}
 export function productChatFixtureBadge(_state:ShellState):string{return '';}
 export function productChatProcessWitness(_state:ShellState):string{return '';}

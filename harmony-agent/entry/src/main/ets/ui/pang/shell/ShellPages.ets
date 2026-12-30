@@ -4,6 +4,7 @@ import { AssistantOverlaySettings49 } from './AssistantOverlaySettings49';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaPreferenceGroup } from '../../eta/components/EtaPreferenceStyle';
+import { productProvidesModel } from '../../../platform/ChatProduct';
 import { onboardingModelReady } from '../../../core/pang/shell/onboarding49';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
@@ -103,7 +104,7 @@ export struct ShellPages {
     return Math.max(30,ui.px2vp(ui.fp2px(20))+6);
   }
   private modelReady():boolean{
-    return onboardingModelReady(this.controller?.ports.profiles.document.profiles||this.state.providers);
+    return productProvidesModel(this.state)||onboardingModelReady(this.controller?.ports.profiles.document.profiles||this.state.providers);
   }
   private done(model:boolean):boolean{return model?this.modelReady():!this.readFailed&&this.allowed&&this.microphone;}
   @Builder private step(model:boolean){
