@@ -237,7 +237,9 @@ export struct AgentAppShell {
     const localIdentity=this.localPanelIdentity();
     const special=SPECIAL_SCREENS[this.state.screen]||'';
     const pages=this.state.linePages.map((page:PangLinePage,depth:number)=>linePageIdentity(page,depth));
-    const key=[...routes.map(encodeRoute),special,localIdentity,...pages].join('\n');
+    const retained:string[]=this.state.screen==='appearance'&&routes[routes.length-1]?.name===AppRouteName.AppearanceSettings?
+      this.controller?.navigation.appearanceParentIdentities()??[]:[];
+    const key=[...routes.map(encodeRoute),...retained,special,localIdentity,...pages].join('\n');
     if (key === this.pathKey) return;
     this.pathKey = key;
     this.syncing = true;
@@ -246,6 +248,9 @@ export struct AgentAppShell {
     const path=(name:string,identity:string):NavPathInfo=>
       existing.find(item=>item.name===name&&item.param===identity)||new NavPathInfo(name,identity,()=>{this.nativePop(identity);});
     const paths:NavPathInfo[]=routes.map(route=>path(route.name,encodeRoute(route)));
+    // A settings child must push over the original desktop pages, not
+    // replace and rebuild both native destinations on every round trip.
+    for(const identity of retained)paths.splice(paths.length-1,0,path(identity,identity));
     if(special)paths.push(path(special,special));
     if(localIdentity)paths.push(path(localPanelDestination(this.state.localPanel),localIdentity));
     for(const identity of pages)paths.push(path(identity,identity));
