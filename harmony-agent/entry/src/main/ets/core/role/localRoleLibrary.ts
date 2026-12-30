@@ -2,7 +2,7 @@
 import { utf8Size } from '../eta/searchSuggestionsBudget';
 import { isChatImage } from '../pang/media/attachmentKeys';
 // Local role cards and persona/plot notes share one atomic document.
-import { StoryNotebook, StoryPersona, CharacterStory, notebook, parseStory, persona } from '../pang/library/story';
+import { StoryNotebook, StoryPersona, CharacterStory, defaultPersona, notebook, parseStory, persona } from '../pang/library/story';
 export interface LocalRole { id: string; name: string; description: string; favorite?:boolean; avatarKey?:string; cardJson?:string }
 export interface LocalRoleDraft { name: string; description: string; avatarKey?:string; cardJson?:string }
 export interface LocalRoleWriteResult { record:LocalRole; records:LocalRole[]; display:LocalRole[] }
@@ -144,12 +144,12 @@ export class PangLocalRoleRepository {
       doc.notebook=notebook(notes);if(!visible())return false;await this.write(doc);return true;
     });
   }
-  story(role:LocalRole,usePersona:boolean):Promise<CharacterStory>{
+  story(role:LocalRole,usePersona:boolean,defaultUserName=''):Promise<CharacterStory>{
     const expected=copyLocalRole(role);
     return this.serial(async()=>{
       const doc=parse(await this.storage.read()),current=doc.roles.find(r=>r.id===expected.id);
       if(!current||!same(current,expected))throw Error('role changed');
-      const user=notebook(usePersona?doc.notebook:undefined).persona;
+      const user=usePersona?notebook(doc.notebook).persona:defaultPersona(defaultUserName);
       return parseStory({characterId:current.id,avatarKey:current.avatarKey,characterName:current.name,userName:user.name,userDescription:user.description,
         cardSnapshotJson:roleCard(current)});
     });

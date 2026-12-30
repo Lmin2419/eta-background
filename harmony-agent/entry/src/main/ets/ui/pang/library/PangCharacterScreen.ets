@@ -1,6 +1,7 @@
 // Android CharacterLibraryScreen/CharacterPortraitCard/CharacterHero/CharacterEditorScreen @ bc970716.
 import { HeroCard,describeRole } from '../../../core/pang/library/characterHero';
-import { StoryPersona,notebook } from '../../../core/pang/library/story';
+import { settingText } from '../shell/SettingText';
+import { StoryPersona,defaultPersona,notebook } from '../../../core/pang/library/story';
 import { CharacterGreetings,greetingLabel } from './CharacterGreetings';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
@@ -63,13 +64,16 @@ export struct PangCharacterScreen {
    }finally{if(version===this.generation)this.busy=false;}
  }
  @State private persona:StoryPersona=notebook(undefined).persona;
+ private defaultUserName():string{
+   return settingText(this.getUIContext(),'character_default_user_name');
+ }
  private refreshHero():void{
    const role=this.selected;
    if(!role||role.id!==this.profile.id){this.greetingIndex=0;this.expandedWarnings=false;}
    try{this.warnings=role?compatibility(parseCharacter(roleCard(role))):[];}
    catch(_){this.warnings=[];this.controller?.log('storage','character.compatibility');}
    try{
-     this.profile=describeRole(role,this.usePersona?this.persona:undefined);
+     this.profile=describeRole(role,this.usePersona?this.persona:defaultPersona(this.defaultUserName()));
      if(this.greetingIndex>=this.profile.greetings.length)this.greetingIndex=0;
    }catch(_){
      this.controller?.log('storage','character.details.expand');
@@ -121,7 +125,7 @@ export struct PangCharacterScreen {
        frame.start();
      });
      if(token!==this.generation||!this.activeRoute)return;
-     const ok=await this.controller.startCharacterChat(role,persona,index);
+     const ok=await this.controller.startCharacterChat(role,persona,index,persona?'':this.defaultUserName());
      if(!ok&&token===this.generation)this.notice=$r('app.string.character_error_start_conversation');
    }finally{if(token===this.generation)this.busy=false;}
  }

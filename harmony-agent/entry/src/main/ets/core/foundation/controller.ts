@@ -981,11 +981,11 @@ export class FoundationController {
     return navigated;
   }
   restoreNavigation(encoded: string): void { this.navigation.restore(encoded); this.changed(); }
-  async startCharacterChat(role:LocalRole,usePersona:boolean,greetingIndex=0):Promise<boolean>{
+  async startCharacterChat(role:LocalRole,usePersona:boolean,greetingIndex=0,defaultUserName=''):Promise<boolean>{
     const roles=this.ports.localRoles,pages=this.navigation.linePages.snapshot();
     if(!this.localPanelAllowed()||!roles||!pages.length||!pages[pages.length-1].name.startsWith('Character'))return false;
     return this.action(async()=>{
-      const choice=this.selection(),story=await roles.story(role,usePersona);
+      const choice=this.selection(),story=await roles.story(role,usePersona,defaultUserName);
       await this.ports.chats.create(choice?.profileId||'','chat',story,choice?.model||'',storyGreeting(story,greetingIndex));
       this.navigation.clearLocalPanel();this.search='';this.inputVersion++;this.navigation.push('chat');
     });
