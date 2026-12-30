@@ -1,5 +1,6 @@
 // Ported from ui/screens/imagegen/{ImageGenSettingsScreen,ImageGenGalleryScreen}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ImageTypography, imageTypography } from '../../../core/pang/media/imageTypography';
 import { common } from '@kit.AbilityKit';
 import { accessibility } from '@kit.AccessibilityKit';
 import { shareGenerated } from '../../../platform/pang/media/GeneratedGallery';
@@ -24,6 +25,7 @@ import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 
 @Component
 export struct ImageGenPages{
+  @Provide('pangImageTypography') private typography:ImageTypography=imageTypography(1);
   @Provide('pangSettingsRows49') private useSettingsRows:boolean=true;
   controller?:FoundationController;
   name:string='';
@@ -94,7 +96,13 @@ export struct ImageGenPages{
       default:return $r('app.string.pang_studio_unavailable');
     }
   }
+  private refreshTypography():void{
+    const ui=this.getUIContext();
+    const measured=imageTypography(ui.px2vp(ui.fp2px(10))/10);
+    if(this.typography.title!==measured.title||this.typography.stack!==measured.stack)this.typography=measured;
+  }
   aboutToAppear():void{
+    this.refreshTypography();
     const studio=this.controller?.ports.images;
     if(!studio){this.error=$r('app.string.pang_studio_unavailable');return;}
     this.disposed=false;this.draft=studio.pageDraft(studio.snapshot().settings.backend);
@@ -616,7 +624,7 @@ export struct ImageGenPages{
       if(this.name==='ImageGenGallery'&&this.data.pendingDeletion?.length){this.undo()}
       if(this.zoom){Image(this.zoom).width('100%').height('100%').backgroundColor(Color.Black).objectFit(ImageFit.Contain)
         .accessibilityText($r('app.string.port_image_close')).onClick(()=>{this.zoom='';})}
-    }.width('100%').height('100%')
+    }.width('100%').height('100%').onAreaChange(()=>this.refreshTypography())
       .bindSheet($$this.viewing,this.galleryViewer,{height:SheetSize.LARGE,showClose:false,backgroundColor:Color.Black})
   }
 }
