@@ -66,7 +66,10 @@ export async function saveChatPhoto(context:common.UIAbilityContext,source:strin
         }finally{await fs.close(to);}
       }finally{await fs.close(from);}
       return true;
-    }finally{await library.release();}
+    }finally{
+      // A cleanup failure must not turn consent cancellation or a completed copy into an error.
+      try{await library.release();}catch(_){}
+    }
   }finally{
     try{if(await fs.access(temporary))await fs.unlink(temporary);}catch(_){}
   }
