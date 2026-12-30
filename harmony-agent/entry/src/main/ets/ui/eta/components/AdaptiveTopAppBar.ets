@@ -11,6 +11,7 @@ import { EmptyEtaSlot } from './EtaCard';
 @Component
 export struct AdaptiveTopAppBar {
   @Consume('pangToolRows') private toolRows:boolean=false;
+  @Prop homeActionSize:number=0;
   @Prop title: ResourceStr = '';
   @Prop settingsInsets: boolean = false;
   @Prop settingsTitleBottom:number=11;
@@ -51,7 +52,9 @@ export struct AdaptiveTopAppBar {
     const ui=this.getUIContext();
     return 1.5+2*homeSpacing(ui.px2vp(ui.fp2px(16))/16);
   }
-  private toolbarHeight():number{return this.settingsInsets?52:T.CollapsedHeight;}
+  private toolbarHeight():number{
+    return this.homeActionSize>0?this.homeActionSize+8:this.settingsInsets?52:T.CollapsedHeight;
+  }
   private fraction(): number { return titleCollapse(this.scrollOffset, this.expansion, this.wide || this.compact); }
   private scaleFactor(): number { return 1 - 0.14 * this.fraction(); }
   @Builder private line() {

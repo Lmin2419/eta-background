@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { homeTouchHeight } from '../../../core/pang/shell/compactWindow49';
 import { ChatFindHeader } from '../../pang/chat/ChatFind';
 import { ChatFindView } from '../../../core/pang/chat/chatFind';
 import { FoundationController } from '../../../core/foundation/controller';
@@ -16,6 +17,11 @@ import { etaRouteTitle } from './RouteTitles';
 
 @Component
 export struct AgentTopBar {
+  @StorageProp('pangWindowUnitRatio51') private unitRatio:number=1;
+  private homeTouch():number{
+    return this.route===AppRouteName.Home&&!this.diagnostics&&!this.conversationTitle?
+      homeTouchHeight(this.unitRatio):G.MinTouchTarget;
+  }
   @Prop find:ChatFindView|undefined=undefined;
   @Prop canFind:boolean=false;
   @Prop portrait:string='';
@@ -102,7 +108,7 @@ export struct AgentTopBar {
               .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
           }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
         }
-      }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
+      }.width(this.homeTouch()).height(this.homeTouch()).padding(S.Dp0).borderRadius(this.homeTouch()/2)
         .backgroundColor($r('app.color.eta_transparent'))
         .offset({x:this.conversationTitle?4:0,y:this.conversationTitle?2:0}).id('eta-history-open').accessibilityText($r('app.string.action_conversation_history'))
         .accessibilityDescription($r('app.string.sidebar_open'))
@@ -141,7 +147,7 @@ export struct AgentTopBar {
         Button({type:ButtonType.Normal}){
           Image($r('app.media.ic_rounded_language')).width(S.Dp22).height(S.Dp22).fillColor($r('app.color.pang_text_primary'))
         }.id('pang-chat-browser').accessibilityText($r('app.string.action_open_browser'))
-          .width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor($r('app.color.eta_transparent'))
+          .width(this.homeTouch()).height(this.homeTouch()).padding(0).backgroundColor($r('app.color.eta_transparent'))
           .enabled(this.isEnabled).onClick(()=>this.onBrowser?.())
       }
       if(this.portrait){
@@ -156,7 +162,7 @@ export struct AgentTopBar {
           Stack({alignContent:Alignment.Center}){
             Image($r('app.media.pang_symbol_search')).width(S.Dp22).height(S.Dp22).fillColor($r('app.color.pang_text_primary'))
           }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
-        }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
+        }.width(this.homeTouch()).height(this.homeTouch()).padding(S.Dp0).borderRadius(this.homeTouch()/2)
           .backgroundColor($r('app.color.eta_transparent')).id('pang-home-local-search').accessibilityText($r('app.string.hub_settings_search'))
           .enabled(this.isEnabled).onClick(()=>this.onOpenLocalSearch())
       }else{
@@ -164,7 +170,7 @@ export struct AgentTopBar {
         Stack(){
           Image($r('app.media.pang_symbol_more_horiz')).width(S.Dp22).height(S.Dp22).fillColor($r('app.color.miuix_on_background'))
         }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
-      }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
+      }.width(this.homeTouch()).height(this.homeTouch()).padding(S.Dp0).borderRadius(this.homeTouch()/2)
         .backgroundColor($r('app.color.eta_transparent')).offset({x:this.conversationTitle?-4:0,y:this.conversationTitle?2:0}).id('eta-conversation-more').accessibilityText($r('app.string.action_more'))
         .enabled(this.isEnabled).onClick(() => { this.openMenu(); })
         .bindMenu(this.menuOpen, this.menu, {
@@ -207,6 +213,7 @@ export struct AgentTopBar {
   }
   @Builder private bar() {
     AdaptiveTopAppBar({ title: this.diagnostics ? $r('app.string.background_diagnostics_title') : (this.route===AppRouteName.Home&&this.conversationTitle?this.conversationTitle:etaRouteTitle(this.route)),
+      homeActionSize:this.homeTouch()>G.MinTouchTarget?this.homeTouch():0,
       hasCompactTitle:this.conversationTitle.length>0,compactTitle:()=>{this.conversationHeading();},
       wide: this.isWide, compact: this.route === AppRouteName.Home && !this.diagnostics, navigationIcon: () => { this.navigationIcon(); }, actions: () => { this.actions(); } })
   }

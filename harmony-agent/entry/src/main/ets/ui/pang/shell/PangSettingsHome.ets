@@ -1,5 +1,6 @@
 // SettingsHome.kt, SettingsCategory.kt, SettingsCategoryRows.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { homeTouchHeight } from '../../../core/pang/shell/compactWindow49';
 import { i18n } from '@kit.LocalizationKit';
 import { readSettingsPermissions } from '../../../platform/SettingsPermissions';
 import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
@@ -33,6 +34,8 @@ import { HubBarEditor,barSummary } from './HubBarEditor';
 
 @Component
 export struct PangSettingsHome {
+  @StorageProp('pangWindowUnitRatio51') private unitRatio:number=1;
+  private touch(normal:number=48):number{return homeTouchHeight(this.unitRatio,normal);}
   @Provide('pangSettingsRows49') private useSettingsStyle:boolean=true;
   @Prop state:ShellState=emptyShellState();
   @Prop category:PangSettingsCategoryKey|''='';
@@ -401,7 +404,7 @@ export struct PangSettingsHome {
             if(this.categoryValue(key)!==''){Text(this.categoryValue(key)).fontSize(T.Footnote).letterSpacing(key==='Models'?'-0.45fp':'0fp').lineHeight('18fp').margin({top:2}).fontColor(key==='Permissions'&&this.missing>0?$r('app.color.eta_preference_blue'):$r('app.color.pang_text_secondary')).constraintSize({maxWidth:this.contentWidth*.42}).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})}
           }.layoutWeight(1)
         }
-      }.width('100%').constraintSize({minHeight:G.RowMinHeight}).padding({left:G.Lg,right:G.Lg,top:G.Sm,bottom:G.Sm})
+      }.width('100%').constraintSize({minHeight:this.touch(G.RowMinHeight)}).padding({left:G.Lg,right:G.Lg,top:G.Sm,bottom:G.Sm})
     }.width('100%').padding(0).backgroundColor($r('app.color.eta_transparent')).id('pang-settings-category-'+key)
       .accessibilityText(this.categoryLabel(key)).onClick(()=>this.open(key))
   }
@@ -600,7 +603,7 @@ export struct PangSettingsHome {
           .fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
         Button($r('app.string.action_cancel')).id('settings-model-close').type(ButtonType.Normal)
           .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
-          .constraintSize({minWidth:G.MinTouchTarget,minHeight:G.MinTouchTarget}).onClick(()=>{this.choosing=false;this.menuOpen=false;})
+          .constraintSize({minWidth:this.touch(),minHeight:this.touch()}).onClick(()=>{this.choosing=false;this.menuOpen=false;})
       }.width('100%')
       if(this.saveFailed){
         Text($r('app.string.settings_model_save_failed')).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
@@ -611,7 +614,7 @@ export struct PangSettingsHome {
                 Row({space:G.Sm}){
                   Text(label).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
                   if(this.selectedDefault(item)){Image($r('app.media.ic_rounded_check')).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')}
-                }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({top:G.Sm,bottom:G.Sm})
+                }.width('100%').constraintSize({minHeight:this.touch()}).padding({top:G.Sm,bottom:G.Sm})
               }.enabled(!this.state.busy).width('100%').backgroundColor($r('app.color.eta_transparent')).padding(0)
                 .accessibilityText(label).accessibilitySelected(this.selectedDefault(item))
                 .onClick(()=>{void this.pick(item);})
@@ -690,7 +693,7 @@ export struct PangSettingsHome {
             this.activityItem(stats.desktop,$r('app.string.hub_me_today_desktop'))
           }.width('100%').padding({top:this.stacked(284)?G.Xs:10,bottom:this.stacked(284)?G.Xs:10}).id('settings-activity')
         }
-      }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({top:G.Sm,bottom:G.Sm})
+      }.width('100%').constraintSize({minHeight:this.touch()}).padding({top:G.Sm,bottom:G.Sm})
     }.width('100%').padding(0).borderRadius(SH.Lg).backgroundColor($r('app.color.eta_transparent'))
       .id('settings-default-model').enabled(this.state.ready&&!this.state.busy&&!!this.controller)
       .onClick(()=>{
@@ -716,9 +719,9 @@ export struct PangSettingsHome {
       if(this.query.length>0){
         Button($r('app.string.action_cancel')).id('pang-settings-cancel-search').type(ButtonType.Normal)
           .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
-          .constraintSize({minWidth:G.MinTouchTarget,minHeight:G.MinTouchTarget}).padding(0).onClick(()=>this.clearSearch())
+          .constraintSize({minWidth:this.touch(),minHeight:this.touch()}).padding(0).onClick(()=>this.clearSearch())
       }
-    }.width('100%').height(Math.max(this.searchHeight(),G.MinTouchTarget)).constraintSize({minHeight:G.MinTouchTarget})
+    }.width('100%').height(Math.max(this.searchHeight(),this.touch())).constraintSize({minHeight:this.touch()})
       .padding({left:G.Lg,right:G.Lg}).margin({bottom:this.windowWidth>=600?14:16})
     if(this.query.trim().length===0){
       Column(){
@@ -731,7 +734,7 @@ export struct PangSettingsHome {
                 .fontColor($r('app.color.eta_preference_blue'))
               Image($r('app.media.ic_chevron_down')).rotate({angle:-90}).width(16).height(16)
                 .fillColor($r('app.color.eta_preference_blue')).accessibilityLevel('no')
-            }.padding({top:8,bottom:8}).width('100%').constraintSize({minHeight:44})
+            }.padding({top:8,bottom:8}).width('100%').constraintSize({minHeight:this.touch(44)})
           }.width('100%').padding(0).backgroundColor(Color.Transparent).id('settings-home-permissions')
             .onClick(()=>this.controller?.openLinePage('Permissions'))
         }
