@@ -4,6 +4,7 @@ import { DesktopNotices } from './DesktopNotices';
 import { UsageLedger } from '../core/pang/model/usageLedger';
 import { compactUsageCount } from '../core/pang/model/usagePresentation';
 import { ChatNetwork } from './pang/ChatNetwork';
+import { DesktopIntro } from './DesktopIntro';
 import { chatBrowserActions } from '../core/pang/tools/chatBrowserActions';
 import { chatSkills } from '../core/pang/tools/chatSkills';
 import { UserSkills } from '../core/pang/tools/userSkills';
@@ -158,6 +159,7 @@ export class FoundationHost {
       reminders,
       cloudSpeech,voice:new HarmonyVoiceDevice(context,cloudVoice),
       voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
+      desktopIntro:new DesktopIntro(context),
       desktop:createDesktopClient(new DesktopNotices(context,new DatabaseDocumentStorage(db,'desktop_link_options'),diagnostics)),
       localMcp:new LocalMcp(new DatabaseDocumentStorage(db,'mcp_local'),new AssetSecretStorage(),uuid,
         new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status(),Date.now,()=>toolSettings.disabledTools()),
