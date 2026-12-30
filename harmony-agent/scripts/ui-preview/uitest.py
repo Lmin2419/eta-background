@@ -63,7 +63,11 @@ def command_frames(chunks):
 
 class Preview:
     locale = 'zh_CN'
-    def __init__(self, build, page, report, width=1264, height=1848, density=320, color='light'):
+    def __init__(self, build, page, report, width=1264, height=1848, density=320, color='light', locale=None):
+        if locale is not None:
+            if locale not in ('zh_CN', 'zh_TW', 'en_US'):
+                raise ValueError('unsupported preview locale')
+            self.locale = locale
         self.build, self.page, self.report = pathlib.Path(build), page, pathlib.Path(report)
         self.width, self.height, self.density, self.color = width, height, density, color
         self.name = 'eta-uitest-%d' % os.getpid()

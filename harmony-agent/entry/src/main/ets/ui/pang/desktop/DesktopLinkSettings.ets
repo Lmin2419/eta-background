@@ -15,6 +15,7 @@ export struct DesktopNotificationPreferences {
   @State private prefs:DesktopLinkPrefs=linkPrefs();
   @State private saving:boolean=false;
   @State private issue:ResourceStr='';
+  @State private statusIssue:boolean=false;
   private unsubscribe?:()=>void;
   aboutToAppear():void{
     const update=():void=>{
@@ -28,7 +29,7 @@ export struct DesktopNotificationPreferences {
   aboutToDisappear():void{this.unsubscribe?.();this.unsubscribe=undefined;}
   private async change(option:LinkOption,on:boolean):Promise<void>{
     if(this.saving||!this.client)return;
-    this.saving=true;this.issue='';
+    this.saving=true;this.issue='';this.statusIssue=option==='showStatus';
     try{
       const result=await this.client.linkOption(option,on);
       if(!this.unsubscribe)return;
@@ -57,7 +58,10 @@ export struct DesktopNotificationPreferences {
       Column({space:S.Xxs}){
         Text(title).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp')
           .fontColor($r('app.color.pang_text_primary')).width('100%')
-        if(summary){
+        if(option==='showStatus'&&this.statusIssue&&this.issue){
+          Text(this.issue).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+            .fontColor($r('app.color.pang_danger')).width('100%').id('desktop-link-problem')
+        }else if(summary){
           Text(summary).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
             .fontColor($r('app.color.pang_text_secondary')).width('100%')
         }
@@ -98,7 +102,7 @@ export struct DesktopNotificationPreferences {
       if(this.configured&&this.client?.supportsNotices){
         Column(){
           this.toggle('enabled',$r('app.string.desktop_link_switch'),$r('app.string.pang_desktop_sync_help'))
-          if(this.issue){
+          if(this.issue&&!this.statusIssue){
             Text(this.issue).width('100%').fontSize(T.Footnote).fontColor($r('app.color.pang_danger'))
               .padding({left:S.Lg,right:S.Lg,bottom:S.Md}).id('desktop-link-problem')
           }
@@ -114,7 +118,6 @@ export struct DesktopNotificationPreferences {
             EtaArrowPreference({title:$r('app.string.run_indicators_title'),summary:$r('app.string.run_indicators_desktop_entry_summary'),
               controlId:'desktop-link-indicators',onAction:()=>this.openIndicators?.()})
           }
-          this.toggle('showStatus',$r('app.string.desktop_link_notification_title'),$r('app.string.pang_desktop_link_status'))
           this.toggle('sound',$r('app.string.desktop_link_sound'),$r('app.string.pang_desktop_link_alert'))
         }.width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.miuix_surface_container'))
         this.section($r('app.string.desktop_link_reminders_title'))
@@ -130,6 +133,11 @@ export struct DesktopNotificationPreferences {
           this.selector('all',$r('app.string.desktop_remind_scope_watched'),$r('app.string.desktop_remind_scope_all'),false)
           this.note($r('app.string.desktop_remind_scope_summary'))
         }.width('100%').padding(S.Lg).borderRadius(R.Lg).backgroundColor($r('app.color.miuix_surface_container'))
+        // Harmony also controls the status notification. Keep this separate
+        // so its errors cannot move the sync, sound or reminder settings.
+        Column(){
+          this.toggle('showStatus',$r('app.string.desktop_link_notification_title'),$r('app.string.pang_desktop_link_status'))
+        }.width('100%').margin({top:S.Lg}).borderRadius(R.Lg).backgroundColor($r('app.color.miuix_surface_container'))
       }
     }.width('100%')
   }

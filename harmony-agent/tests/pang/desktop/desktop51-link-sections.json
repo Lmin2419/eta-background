@@ -1,0 +1,15 @@
+{"name":"desktop51-link-sections","page":"pages/PangDesktopLinkSettingsReferencePreview","screen":{"width":822,"height":1792,"density":320,"color":"light","locale":"en_US"},"steps":[
+  {"waitFor":{"id":"desktop-link-enabled","enabled":true},"timeout":20},
+  {"expect":{"text":"电脑"}},
+  {"expect":{"text":"Computer sync","within":{"id":"desktop-link-enabled"}}},
+  {"expect":{"type":"Toggle","attrs":{"isOn":"true"},"within":{"id":"desktop-link-enabled"}}},
+  {"expect":{"text":"Quiet"}},
+  {"expect":{"text":"Low priority, with no sound or banner."}},
+  {"expect":{"text":"Run Indicators","within":{"id":"desktop-link-indicators"}}},
+  {"expect":{"type":"Toggle","attrs":{"isOn":"false"},"within":{"id":"desktop-link-sound"}}},
+  {"expect":{"type":"Toggle","attrs":{"isOn":"true"},"within":{"id":"desktop-link-completed"}}},
+  {"expect":{"type":"Toggle","attrs":{"isOn":"true"},"within":{"id":"desktop-link-approval"}}},
+  {"expect":{"type":"Toggle","attrs":{"isOn":"true"},"within":{"id":"desktop-link-question"}}},
+  {"expect":{"type":"Toggle","attrs":{"isOn":"true"},"within":{"id":"desktop-link-error"}}},
+  {"screenshot":"desktop-link-settings-light"}
+]}

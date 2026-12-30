@@ -29,7 +29,7 @@ LINE_PAGES = {
     "media": ("pages/PangSelectedPngPreview", "pages/PangSpeechRecoveryPreview", "pages/PangBoundSpeechPreview", "pages/PangGeneratedPreview"),
     "tasks": ("pages/PangPersonalRemindersPreview","pages/PangStartupNoticePreview","pages/PangScheduleReadRecoveryPreview"),
     "tools": ("pages/PangMcpSavedPreview","pages/PangSkillsGallery49","pages/PangToolsRecoveryPreview","pages/PangToolsReferencePreview"),
-    "desktop": ("pages/PangDesktopWorkspaceAdjustedPreview","pages/PangDesktopWorkspacePreview","pages/PangDesktopReadRecoveryPreview","pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview", "pages/PangDesktopLinkedPreview", "pages/PangDesktopSchedulesReferencePreview", "pages/PangDesktopToolsReferencePreview"),
+    "desktop": ("pages/PangDesktopLinkSettingsReferencePreview","pages/PangDesktopWorkspaceAdjustedPreview","pages/PangDesktopWorkspacePreview","pages/PangDesktopReadRecoveryPreview","pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview", "pages/PangDesktopLinkedPreview", "pages/PangDesktopSchedulesReferencePreview", "pages/PangDesktopToolsReferencePreview"),
     "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview", "pages/PangCharacterGridPreview", "pages/PangMemorySeededLifecyclePreview", "pages/PangProjectHubArchivePreview", "pages/PangMemoryInAppPreview"),
 }
 
