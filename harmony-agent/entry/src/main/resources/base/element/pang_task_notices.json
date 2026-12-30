@@ -95,6 +95,10 @@
     {
       "name": "pang_task_issue_run_error",
       "value": "任务执行失败，请检查模型、密钥和网络"
+    },
+    {
+      "name": "pang_task_issue_read_attempts",
+      "value": "无法读取定时任务，已失败 %1$d 次。原记录未更改。"
     }
   ]
 }

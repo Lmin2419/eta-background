@@ -49,6 +49,9 @@ function label(issue:ScheduleNotice):Resource{
     default:return $r('app.string.pang_task_issue_save');
   }
 }
+export function taskReadFailure(attempts:number):Resource{
+  return $r('app.string.pang_task_issue_read_attempts',attempts);
+}
 export function schedulerWarning(message:string):Resource{return label(scheduleNotice(message));}
 export function taskRecordText(record:TaskRecord):ResourceStr{
   const notice=historyNotice(record);

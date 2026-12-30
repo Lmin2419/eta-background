@@ -1,4 +1,5 @@
 [
+  {"file":"task51-read-recovery.json","page":"pages/PangScheduleReadRecoveryPreview"},
   {"file":"task51-failure-reopen.json","page":"pages/FoundationPreview"},
   {"file":"task50-grant.json","page":"pages/PangPersonalRemindersPreview"},
   {"file":"task50-chain.json","page":"pages/FoundationPreview"},

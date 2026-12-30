@@ -17,7 +17,7 @@ import { Schedule, Trigger, dateLabel, timeLabel } from '../../../core/pang/task
 import { EtaControlDefaults as C } from '../../../core/eta/tokens';
 import { PangShapes as R, PangSpacing as G, PangTypography as T } from '../../../core/eta/pangTokens';
 import { ScheduleTimeline, deliveryPolicy, sessionPolicy, runState, runStamp } from './ScheduleTimeline';
-import { schedulerWarning,taskRecordText } from './TaskNotices';
+import { schedulerWarning,taskRecordText,taskReadFailure } from './TaskNotices';
 import { PersonalReminderBox } from './PersonalReminderBox';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaArrowPreference, EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
@@ -285,7 +285,7 @@ export struct ScheduledPages{
     // Keep the fields under the user's fingers stationary, even after a failed
     // save at the bottom of a long editor. A full-height warning container
     // would intercept taps on the form and the back button behind it.
-    if(this.reminderError!==''||this.error!==''||(this.data.error!==''&&this.data.error!==this.dismissedNotice)){
+    if(this.reminderError!==''||this.error!==''||(this.data.error!==''&&this.data.error!==this.dismissedNotice&&!(this.name==='ScheduledTasks'&&this.data.readFailures))){
       Column(){
         Row({space:G.Sm}){
           Text(this.reminderError||this.error||schedulerWarning(this.data.error))
@@ -439,7 +439,7 @@ export struct ScheduledPages{
       this.row(t)
     },(t:ScheduledTask,index:number)=>renderKey(t.id+'-'+index+'-'+this.data.active+'-'+this.toggleRevision,t))
   }
-  @Builder private list(){
+  @Builder private plans(){
     if(this.firstVisit){
       Text($r('app.string.hig_schedule_tip')).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight)
         .fontColor($r('app.color.pang_text_secondary')).id('scheduled-intro-tip').width('100%')
@@ -468,6 +468,24 @@ export struct ScheduledPages{
       Text($r('app.string.layout_scheduled_intro')).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight)
         .fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:32,right:32,bottom:G.Lg})
     }
+  }
+  private async retryRead():Promise<void>{
+    const service=this.controller?.ports.scheduled;
+    if(this.busy||!service||!this.data.readFailures)return;
+    this.busy=true;
+    try{await service.load();service.refreshHealth();}
+    finally{this.busy=false;}
+  }
+  @Builder private list(){
+    if(this.data.readFailures){
+      Column({space:G.Md}){
+        Text(taskReadFailure(this.data.readFailures)).fontSize(T.Subhead).fontColor($r('app.color.miuix_error'))
+          .width('100%').id('scheduled-load-error')
+        Button($r('app.string.action_retry')).fontSize(T.Body).constraintSize({minHeight:G.MinTouchTarget})
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
+          .id('scheduled-load-retry').enabled(!this.busy).onClick(()=>{void this.retryRead();})
+      }.width('100%').padding(G.Lg)
+    }else{this.plans()}
     if(this.controller?.ports.reminders){
       PersonalReminderBox({service:this.controller?.ports.reminders,onWarning:(message:ResourceStr)=>{this.reminderError=message;}})
     }

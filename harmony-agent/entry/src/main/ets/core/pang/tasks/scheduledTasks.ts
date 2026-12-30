@@ -36,12 +36,35 @@ export interface AlarmPort{
   publish(when:number,title:string,userAction:boolean):Promise<number>;
   cancel(id:number):Promise<void>;
 }
-export interface ScheduleSnapshot {notificationsOff?:boolean;progress?:string;tasks:ScheduledTask[];loaded:boolean;error:string;active:string;}
+export interface ScheduleSnapshot {readFailures?:number;notificationsOff?:boolean;progress?:string;tasks:ScheduledTask[];loaded:boolean;error:string;active:string;}
 export function emptyTasks():ScheduleSnapshot{return {tasks:[],loaded:false,error:'',active:''};}
 export function newTask(now=Date.now()):TaskDraft{
   return {id:'',name:'',prompt:'',schedule:defaultSchedule(now),enabled:true,profileId:'',model:'',then:'',remind:false,timeout:300,delivery:'always',session:'isolated'};
 }
 function copy<T>(value:T):T{return JSON.parse(JSON.stringify(value));}
+// The RDB stores the full list as a document. Validate every record before
+// reconciling an interrupted run, starting a timer or requesting a Wi-Fi event.
+// Preferences added after the first version of the document are optional.
+function validateTask(task:ScheduledTask):void{
+  if(!task||[task.id,task.name,task.prompt,task.model,task.profileId].some(value=>typeof value!=='string'||!value.trim())||
+    typeof task.then!=='string'||typeof task.enabled!=='boolean'||typeof task.remind!=='boolean'||
+    !Number.isSafeInteger(task.failures)||task.failures<0||!Number.isInteger(task.timeout)||task.timeout<30||task.timeout>1800||
+    task.next!==null&&!Number.isSafeInteger(task.next)||task.alarm!==undefined&&(!Number.isSafeInteger(task.alarm)||task.alarm<0))
+    throw Error('Invalid scheduled task');
+  const plan=task.schedule;
+  if(!plan||typeof plan.quiet!=='boolean'||typeof plan.catchUp!=='boolean'||!Array.isArray(plan.days)||
+    !Number.isFinite(plan.once)||typeof plan.cron!=='string'||plan.kind==='wifi'&&task.next!==null||
+    [plan.charging,task.webTools,task.mcpTools,task.progress,task.followDefault].some(value=>value!==undefined&&typeof value!=='boolean')||
+    [task.dedicatedId,task.memo,plan.ssid].some(value=>value!==undefined&&typeof value!=='string')||
+    task.lastWifiAt!==undefined&&!Number.isSafeInteger(task.lastWifiAt)||
+    task.delivery!==undefined&&!['always','on_change','silent'].includes(task.delivery)||
+    task.session!==undefined&&!['isolated','dedicated'].includes(task.session))
+    throw Error('Invalid scheduled settings');
+  if(!Array.isArray(task.history)||task.history.some(row=>!row||!Number.isSafeInteger(row.at)||typeof row.summary!=='string'||
+    !['completed','failed','running','stopped','skipped'].includes(row.status)||!['manual','timer','chain','wifi'].includes(row.source)||
+    [row.output,row.conversationId,row.model].some(value=>value!==undefined&&typeof value!=='string')))
+    throw Error('Invalid scheduled history');
+}
 export class ScheduledTasks {
   private state=emptyTasks();
   private listeners=new Set<()=>void>();
@@ -107,24 +130,45 @@ export class ScheduledTasks {
     await this.storage.write(JSON.stringify(tasks));
     this.state.tasks=tasks;this.changed();this.arm();
   }
-  async load():Promise<void>{
-    try{
-      const raw=await this.storage.read(),tasks:ScheduledTask[]=raw?JSON.parse(raw):[];
-      if(!Array.isArray(tasks))throw Error('无效任务');
-      checkChain(tasks);let changed=false;
-      for(const task of tasks){
-        if(!task.id||typeof task.prompt!=='string'||!Array.isArray(task.history)||!task.schedule)throw Error('无效任务');
-        if(task.history.some(row=>!row||(row.output!==undefined&&typeof row.output!=='string')))throw Error('无效任务记录');
-        // reconcileAfterRestartOrClockChange distinguishes process loss from a user's
-        // stop. Do not replay these requests or count the interruption a second time.
-        for(const row of task.history)if(row.status==='running'){
-          row.status='failed';row.summary=row.summary.trim()||'上次运行被中断，未重复执行';
-          row.duration=Math.max(0,this.now()-row.at);changed=true;
+  load():Promise<void>{
+    return this.serial(async()=>{
+      if(this.state.active)return;
+      let stage='read';
+      try{
+        const raw=await this.storage.read();
+        if(typeof raw!=='string')throw Error('Missing schedule data');
+        stage='decode';
+        const tasks:ScheduledTask[]=raw?JSON.parse(raw):[];
+        if(!Array.isArray(tasks))throw Error('Invalid task list');
+        for(const task of tasks)validateTask(task);
+        if(new Set(tasks.map(task=>task.id)).size!==tasks.length)throw Error('Duplicate scheduled task');
+        checkChain(tasks);
+        const now=this.now();
+        let changed=false;
+        for(const task of tasks){
+          // Apply the same calendar and trigger checks as the editor, but never
+          // replace a saved deadline that is eligible for catch-up.
+          const next=nextRun(task.schedule,now);
+          if(task.enabled&&task.next===null&&task.schedule.kind!=='wifi'){
+            task.next=next;
+            if(next===null&&task.schedule.kind==='once')task.enabled=false;
+            changed=changed||next!==null||!task.enabled;
+          }
+          for(const row of task.history)if(row.status==='running'){
+            row.status='failed';row.summary=row.summary.trim()||'上次运行被中断，未重复执行';
+            row.duration=Math.max(0,now-row.at);changed=true;
+          }
         }
+        stage='reconcile';
+        if(changed)await this.storage.write(JSON.stringify(tasks));
+        this.state={...emptyTasks(),tasks,loaded:true,notificationsOff:this.state.notificationsOff};
+        this.changed();this.arm();
+      }catch(_){
+        this.state={...emptyTasks(),readFailures:(this.state.readFailures||0)+1,notificationsOff:this.state.notificationsOff};
+        this.arm();
+        this.warning('load.'+stage,'任务记录加载失败，请重新启动');
       }
-      if(changed)await this.storage.write(JSON.stringify(tasks));
-      this.state={tasks,active:'',error:'',loaded:true};this.changed();this.arm();
-    }catch(_){this.warning('load','任务记录加载失败，请重新启动');}
+    });
   }
   firstVisit():boolean{
     if(this.tipSeen)return false;

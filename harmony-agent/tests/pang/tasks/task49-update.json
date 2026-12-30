@@ -19,5 +19,16 @@
  {"waitFor":{"id":"settings-check-update","enabled":true}},
  {"tap":{"id":"settings-check-update"},"settle":1},
  {"waitFor":{"id":"update-confirm","enabled":true}},
- {"tap":{"id":"update-cancel"},"settle":1}
+ {"tap":{"id":"update-cancel"},"settle":1},
+  {"restart":true,"only":"device"},
+  {"waitFor":{"id":"eta-composer"},"timeout":20,"only":"device"},
+  {"tap":{"a11y":"会话历史"},"settle":1,"only":"device"},
+  {"tap":{"a11y":"设置"},"settle":1,"only":"device"},
+  {"waitFor":{"id":"pang-settings-search"},"timeout":20,"only":"device"},
+  {"scrollTo":{"id":"pang-settings-category-About"},"only":"device"},
+  {"waitFor":{"id":"pang-settings-category-About"},"timeout":20,"only":"device"},
+  {"tap":{"id":"pang-settings-category-About"},"settle":1,"only":"device"},
+  {"waitFor":{"id":"settings-check-update"},"timeout":20,"only":"device"},
+  {"expectMissing":{"id":"update-confirm"},"only":"device"},
+  {"expectMissing":{"id":"update-cancel"},"only":"device"}
 ]}
