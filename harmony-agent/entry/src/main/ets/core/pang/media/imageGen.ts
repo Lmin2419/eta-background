@@ -304,33 +304,49 @@ export class ImageStudio{
     return JSON.stringify({active,slots:[...slots.values()],gallery:entries.slice(0,IMAGE_INDEX_RECORDS),
       older:entries.length>IMAGE_INDEX_RECORDS?entries.slice(IMAGE_INDEX_RECORDS):undefined});
   }
-  async load():Promise<void>{
+  private initializing?:Promise<void>;
+  load():Promise<void>{
+    if(this.state.loaded)return Promise.resolve();
+    if(!this.initializing)this.initializing=Promise.resolve().then(()=>this.readStudio()).finally(()=>{this.initializing=undefined;});
+    return this.initializing;
+  }
+  private async readStudio():Promise<void>{
+    if(this.state.error){this.state.error='';this.changed();}
     try{
       const text=await this.store.read();
+      const slots=new Map<Backend,Slot>();
+      let active:Backend='gemini',gallery:ImageEntry[]=[];
       if(text){
         const doc=JSON.parse(text);
         if(!Array.isArray(doc.slots)||!Array.isArray(doc.gallery)||(doc.older!==undefined&&!Array.isArray(doc.older)))throw Error();
+        if(!IMAGE_PRESETS.some(p=>p.backend===doc.active))throw Error();
+        active=doc.active;
         for(const slot of doc.slots){
           const config=settings(slot.config,true);
+          if(slots.has(config.backend))throw Error();
           if(typeof slot.ref!=='string'||slot.ref&&!/^image-key-[A-Za-z0-9_-]+$/.test(slot.ref))throw Error();
           if(slot.parts!==undefined&&(!slot.ref||!Number.isSafeInteger(slot.parts)||slot.parts<2))throw Error();
-          this.slots.set(config.backend,{config,ref:slot.ref,parts:slot.parts});
+          slots.set(config.backend,{config,ref:slot.ref,parts:slot.parts});
         }
-        this.state.settings=this.draft(doc.active);
         const ids=new Set<string>();
-        this.state.gallery=doc.gallery.concat(doc.older||[]).map((item:ImageEntry)=>{
+        gallery=doc.gallery.concat(doc.older||[]).map((item:ImageEntry)=>{
           if(typeof item.id!=='string'||ids.has(item.id))throw Error();
           ids.add(item.id);
           if(!/^[a-zA-Z0-9_-]{1,80}$/.test(item.id)||typeof item.prompt!=='string'||typeof item.at!=='number')throw Error();
           return {...item,uri:this.files.uri(item.id)};
         });
       }
-      this.state.loaded=true;
       if(this.files.size){
-        for(const item of this.state.gallery){
+        for(const item of gallery){
           if(!Number.isFinite(item.bytes))item.bytes=await this.files.size(item.id).catch(()=>0);
         }
       }
+      // Nothing from a failed read may escape, including a valid slot at
+      // the beginning of an otherwise unreadable gallery document.
+      this.slots=slots;
+      this.state.settings=this.draft(active);
+      this.state.gallery=gallery;
+      this.state.loaded=true;
     }catch(_){this.state.error=STUDIO_FAILURES.load;}
     this.changed();
   }

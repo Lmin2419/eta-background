@@ -3,8 +3,10 @@
 import type { AttachmentPage } from './chatAttachments';
 export interface DocumentQuery { page?:number; through?:number; sheet?:string; range?:string; }
 export function checkedQuery(q:DocumentQuery):DocumentQuery {
+  // DocumentSelection.page and through are Int values. Only the offset
+  // uses the source file's byte limit.
   const page=q.page??1,through=q.through??page;
-  if(!Number.isSafeInteger(page)||!Number.isSafeInteger(through)||page<1||through<page||through-page>9||through>52428800||
+  if(!Number.isSafeInteger(page)||!Number.isSafeInteger(through)||page<1||through<page||through-page>9||through>2147483647||
     q.sheet!==undefined&&(typeof q.sheet!=='string'||!q.sheet||q.sheet.length>128)||
     q.range!==undefined&&(typeof q.range!=='string'||!q.range||q.range.length>30))throw Error('文档位置无效');
   if(q.range)cellWindow(q);
@@ -44,6 +46,7 @@ export class Excerpt{
     if(!Number.isInteger(offset)||offset<0||offset>52428800)throw Error('文档位置无效');
     this.budget=Math.max(1,Math.min(16000,budget));
   }
+  get truncated():boolean{return this.more;}
   append(value:string):void{
     const skip=Math.min(value.length,this.offset-this.skipped);
     this.skipped+=skip;
@@ -54,7 +57,7 @@ export class Excerpt{
   result(unit:string,count:number,page:number,through:number):AttachmentPage{
     if(this.skipped<this.offset||page>count&&page!==1)throw Error('文档位置越界');
     const text=this.text.replace(/[\ud800-\udbff]$/,'');
-    return {text,unit,count,page,through:Math.min(through,count),next:this.more&&text.length?this.offset+text.length:undefined};
+    return {text,unit,count,page,through:Math.min(through,count),next:this.more&&text.length&&this.offset+text.length<=52428800?this.offset+text.length:undefined};
   }
 }
 export function readDelimited(source:string,ext:string,q:DocumentQuery,offset:number,budget:number):AttachmentPage{

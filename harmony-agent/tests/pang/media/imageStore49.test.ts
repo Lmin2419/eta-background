@@ -184,3 +184,42 @@ test('Clearing the endpoint cannot move a previously saved image key to the defa
   assert.equal(next.snapshot().settings.baseUrl,'https://images.example/v1');
   assert.equal(await next.savedKey('openai_compatible'),'fixture');
 });
+
+test('Invalid gallery records cannot publish a partial channel or key reference before a fresh read',async()=>{
+  const f=fixture(),source=f.open();await source.load();
+  await source.save({...preset(1),enabled:true,key:'gallery-fixture',linkedProviderId:STANDALONE});
+  const saved=f.docs.raw,doc=JSON.parse(saved);
+  for(const bad of [
+    {...doc,gallery:[{id:'bad'}]},
+    {...doc,slots:[...doc.slots,...doc.slots]},
+    {...doc,active:'missing'}
+  ]){
+    const opened=f.open(),broken=JSON.stringify(bad);f.docs.raw=broken;
+    await opened.load();
+    assert.equal(opened.snapshot().loaded,false);
+    assert.ok(opened.snapshot().error);
+    assert.equal(opened.draft('openai_compatible').hasKey,false);
+    assert.equal(opened.snapshot().settings.enabled,false);
+    assert.equal(opened.tools('owner',()=> 'turn',async()=>true,()=>true,async()=> '').definitions.length,0);
+    await assert.rejects(opened.save({...preset(0),key:'replacement'}));
+    assert.equal(f.docs.raw,broken);
+    assert.equal(f.keys.size,1);
+    f.docs.raw=saved;
+    await opened.load();
+    assert.equal(opened.snapshot().loaded,true);
+    assert.equal(opened.snapshot().error,'');
+    assert.equal(await opened.savedKey('openai_compatible'),'gallery-fixture');
+  }
+});
+
+test('Concurrent attempts to reopen the image settings after a denied read share one retry and restore the saved channel',async()=>{
+  const f=fixture(),source=f.open();await source.load();
+  await source.save({...preset(4),model:'hand-picked',enabled:false});
+  let reads=0;
+  f.docs.read=async()=>{if(++reads===1)throw Error('denied');return f.docs.raw;};
+  const opened=f.open();await opened.load();
+  assert.equal(opened.snapshot().loaded,false);assert.ok(opened.snapshot().error);
+  await Promise.all([opened.load(),opened.load()]);
+  assert.equal(reads,2);assert.equal(opened.snapshot().loaded,true);
+  assert.equal(opened.snapshot().error,'');assert.equal(opened.snapshot().settings.model,'hand-picked');
+});

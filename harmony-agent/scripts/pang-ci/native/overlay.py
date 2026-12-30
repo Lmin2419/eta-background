@@ -39,6 +39,17 @@ def main(app, overlay):
     storage.write_text("import { NativeBridge } from './NativeBridge';\n" + text)
     module = main_dir / 'module.json5'
     module.write_text(once(module.read_text(), '"phone",', '"default",'))  # 公开模拟器的设备类型叫 default
+    # The image trial deliberately loses just the first index read. Retry
+    # reaches the installed database without changing its files or keys.
+    read = '  read():Promise<string>{return this.db.read(this.key);}'
+    storage.write_text(once(storage.read_text(), read, """  private galleryReadAttempted:boolean=false;
+  read():Promise<string>{
+    if(this.key==='pang_image_studio'&&NativeBridge.trialImages&&!this.galleryReadAttempted){
+      this.galleryReadAttempted=true;
+      return Promise.reject(new Error('Native test gallery unavailable'));
+    }
+    return this.db.read(this.key);
+  }"""))
     pages = main_dir / 'resources/base/profile/main_pages.json'
     listed = json.loads(pages.read_text())['src']
     extra = sorted('pages/' + p.stem for p in (main_dir / 'ets/pages').glob('*Preview.ets'))
