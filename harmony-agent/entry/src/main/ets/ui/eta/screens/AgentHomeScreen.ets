@@ -6,7 +6,7 @@ import { HomeEmptyWorkbench } from '../../pang/chat/HomeEmptyState';
 import { workbenchVisible } from '../../../core/pang/chat/homeEmptyState';
 import { ChatFindControls } from '../../pang/chat/ChatFind';
 import { HomeCompletion, completionTitle, showCompletion } from '../../../core/pang/shell/homeCompletion';
-import { HomeRun, runningAtHome } from '../../../core/pang/shell/homeRunning';
+import { runningAtHome } from '../../../core/pang/shell/homeRunning';
 import { HomeRunningStrip } from '../../pang/shell/HomeRunningStrip';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
@@ -182,7 +182,7 @@ export struct AgentHomeScreen {
         // Keep the lower spacer independent of the running/finished slot's height.
         Column(){
           if(this.notice){this.noticeCapsule()}
-          else{this.running(runningAtHome(this.controller,this.state,this.keyboardVisible))}
+          else{this.running()}
           if(workbenchVisible(this.state)){
             HomeEmptyWorkbench({controller:this.controller,state:this.state}).layoutWeight(1)
           }
@@ -190,13 +190,15 @@ export struct AgentHomeScreen {
       }
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas')).id('pang-home-layout')
   }
-  @Builder private running(rows:HomeRun[]){
-        if(rows.length>0){
-          Column(){
-            HomeRunningStrip({item:rows[0],busy:this.state.busy,onOpen:()=>{
-              if(runningAtHome(this.controller,this.state,this.keyboardVisible).length)this.controller?.navigate('tasks');
-            }})
-          }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp10}).id('home-running-strip')
-        }
+  // A positional @Builder argument would retain the first run after a
+  // background stop. Read current props for both visibility and contents.
+  @Builder private running(){
+    if(runningAtHome(this.controller,this.state,this.keyboardVisible).length>0){
+      Column(){
+        HomeRunningStrip({item:runningAtHome(this.controller,this.state,this.keyboardVisible)[0],busy:this.state.busy,onOpen:()=>{
+          if(runningAtHome(this.controller,this.state,this.keyboardVisible).length)this.controller?.navigate('tasks');
+        }})
+      }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp10}).id('home-running-strip')
+    }
   }
 }
