@@ -49,7 +49,16 @@ export class SystemTools implements DeviceTools{
    if(typeof args.title!=='string'||!args.title.trim()||args.title.includes('\u0000')||Array.from(args.title).length>200)throw new InvalidCalendarDraft('日历标题无效');
    const start=calendarInstant(args.start_time),end=calendarInstant(args.end_time);
    if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw new InvalidCalendarDraft('日历时间范围无效');
-   const id=await this.port.calendar(args.title,start,end);control.check();return {ok:id>0,...(id>0?{}:{code:'CANCELLED'}),message:id>0?'系统日历返回保存成功':'用户取消了日历编辑，未创建',data:{eventId:id}};
+   // CalendarKit.editEvent returns a negative ID only on explicit cancellation.
+   // No return value means the editor could not confirm a save.
+   let id:number|undefined;
+   try{id=await this.port.calendar(args.title,start,end);}catch(_){}
+   control.check();
+   if(typeof id!=='number'||!Number.isSafeInteger(id)||id===0){
+    return {ok:false,code:'CALENDAR_UNAVAILABLE',message:'系统日历没有确认保存，请先到日历里检查日程。'};
+   }
+   if(id<0)return {ok:false,code:'CANCELLED',message:'用户取消了日历编辑，未创建',data:{eventId:id}};
+   return {ok:true,message:'系统日历返回保存成功',data:{eventId:id}};
   }
   throw new Error('系统工具未注册');
  }
