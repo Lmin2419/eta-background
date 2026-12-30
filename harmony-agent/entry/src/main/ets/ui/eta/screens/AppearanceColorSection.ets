@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/AppearanceColorSection.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { homeTextLength, homeSpacing } from '../../../core/pang/shell/homeType50';
 import { LengthMetrics } from '@kit.ArkUI';
 import { AppearanceSettings, defaultAppearance } from '../../../core/eta/appearanceSettings';
 import { HUE_SWEEP, editBadgeInk, GLOWS, INITIAL_ACCENT, accentChoices, chosenAccent, accentChange, accentSample,
@@ -66,6 +67,15 @@ export struct AppearanceColorSection {
   private description(key:string,selected:boolean,isGlow:boolean=false):Resource{
     const label=isGlow?this.glowLabel(key):this.accentLabel(key);
     return selected?$r('app.string.pang49_appearance_accent_selected',this.name(key,isGlow)):label;
+  }
+  private textLength(base:number,style:number):string{
+    const ui=this.getUIContext();
+    return homeTextLength(base,style,ui.px2vp(ui.fp2px(16))/16);
+  }
+  private largeText():number{return homeSpacing(this.fontScaleRatio());}
+  private captionLine():string{
+    const scale=this.fontScaleRatio();
+    return (14+0.25*homeSpacing(scale))+'fp';
   }
   private fontScaleRatio():number{
     const ui=this.getUIContext();
@@ -156,7 +166,7 @@ export struct AppearanceColorSection {
             else if(key==='wallpaper'){Image($r('app.media.ic_rounded_image')).width(16).height(16).fillColor(Color.White).accessibilityLevel('no')}
           }
         }.width(44).height(44).borderRadius(22).border({width:selected?2:0,color:$r('app.color.pang_text_primary')})
-        Text(this.accentLabel(key)).fontSize(T.Caption).lineHeight('18fp').maxLines(1)
+        Text(this.accentLabel(key)).fontSize(T.Caption).lineHeight(this.captionLine()).maxLines(1)
           .textOverflow({overflow:TextOverflow.Ellipsis}).fontColor(selected?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
       }.padding({top:4,bottom:4})
     }.width(56*this.fontScaleRatio()).padding(0).borderRadius(14).backgroundColor(Color.Transparent)
@@ -170,7 +180,7 @@ export struct AppearanceColorSection {
           Row().width(48).height(18).borderRadius(10).linearGradient({angle:90,colors:gradient(glowColors(this.settings,this.wallpaper(),key))})
           if(selected){this.check(14)}
         }.height(26).width(56).borderRadius(14).border({width:selected?2:0,color:$r('app.color.pang_text_primary')})
-        Text(this.glowLabel(key)).fontSize(T.Caption).lineHeight('18fp').maxLines(1)
+        Text(this.glowLabel(key)).fontSize(T.Caption).lineHeight(this.captionLine()).maxLines(1)
           .fontColor(selected?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
       }.padding(4)
     }.width(64*this.fontScaleRatio()).padding(0).borderRadius(14).backgroundColor(Color.Transparent).id('appearance-glow-'+key)
@@ -178,7 +188,8 @@ export struct AppearanceColorSection {
       .enabled(!this.busy).onClick(()=>this.update({glowPalette:key}))
   }
   @Builder private accents(){
-    Text($r('app.string.pang49_appearance_accent_summary')).fontSize(T.Footnote).lineHeight('18fp').width('100%').fontColor($r('app.color.pang_text_secondary')).margin({bottom:10})
+    Text($r('app.string.pang49_appearance_accent_summary')).fontSize(this.textLength(13,13)).lineHeight(this.textLength(18.4,13)).width('100%').fontColor($r('app.color.pang_text_secondary'))
+      .margin({bottom:9-1.5*this.largeText()})
     Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(4),cross:LengthMetrics.vp(10)}}){
       ForEach(accentChoices(this.seed>=0),(key:string)=>{
         this.swatch(key,chosenAccent(this.settings)===key)
@@ -193,26 +204,27 @@ export struct AppearanceColorSection {
     }.width('100%')
   }
   @Builder private heading(title:Resource,accent:boolean){
-    Text(title).width('100%').fontSize(17).lineHeight('23fp').fontWeight(FontWeight.Medium)
+    Text(title).width('100%').fontSize(this.textLength(17,17)).lineHeight(this.textLength(22-this.largeText(),17)).fontWeight(FontWeight.Medium)
       .fontColor($r('app.color.pang_text_primary'))
-    Text(accent?this.selectedName():$r('app.string.pang49_appearance_glow_palette_summary')).width('100%').fontSize(14).lineHeight('20fp').margin({top:2,bottom:10})
+    Text(accent?this.selectedName():$r('app.string.pang49_appearance_glow_palette_summary')).width('100%').fontSize(this.textLength(13,13)).lineHeight(this.textLength(18-2*this.largeText(),13))
+      .margin({top:accent?0:2,bottom:accent?7-2*this.largeText():10})
       .fontColor($r('app.color.pang_text_secondary'))
   }
   @Builder private rows(){
     Column(){
       this.heading($r('app.string.pang49_appearance_accent_color'),true)
       this.accents()
-    }.width('100%').padding({left:16,right:16,top:12,bottom:12}).id('appearance-accent')
+    }.width('100%').padding({left:16,right:16,top:12,bottom:8}).id('appearance-accent')
     EtaPreferenceDivider({hasLeading:false})
     Column(){
       this.heading($r('app.string.pang49_appearance_glow_palette'),false)
       this.glows()
-    }.width('100%').padding({left:16,right:16,top:12,bottom:12}).id('appearance-glows')
+    }.width('100%').padding({left:16,right:16,top:8,bottom:12}).id('appearance-glows')
   }
   build(){
     Column(){
-      Text($r('app.string.pang49_appearance_group_color')).width('100%').fontSize(13).lineHeight('18fp')
-        .fontColor($r('app.color.pang_text_secondary')).padding({left:32,right:32,bottom:6})
+      Text($r('app.string.pang49_appearance_group_color')).width('100%').fontSize(this.textLength(13,13)).lineHeight(this.textLength(16,13))
+        .fontColor($r('app.color.pang_text_secondary')).padding({left:32,right:32,bottom:2})
       EtaPreferenceGroup({content:()=>{this.rows();}})
     }.width('100%').bindSheet($$this.editing,this.editor,{height:SheetSize.FIT_CONTENT,
       showClose:false,backgroundColor:$r('app.color.miuix_surface')})

@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { AssistantOverlaySettings49 } from './AssistantOverlaySettings49';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
+import { homeSpacing, homeTextLength } from '../../../core/pang/shell/homeType50';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaPreferenceGroup } from '../../eta/components/EtaPreferenceStyle';
 import { productProvidesModel } from '../../../platform/ChatProduct';
@@ -166,9 +167,17 @@ export struct ShellPages {
       }
     }
   }
+  private guideScale():number{
+    const ui=this.getUIContext();
+    return ui.px2vp(ui.fp2px(16))/16;
+  }
+  private guideLength(base:number,style:number):string{
+    return homeTextLength(base,style,this.guideScale());
+  }
   private circle():number{
     const ui=this.getUIContext();
-    return Math.max(30,ui.px2vp(ui.fp2px(20))+6);
+    const height=this.guideLength(20,15);
+    return Math.max(30,(height.endsWith('vp')?parseFloat(height):ui.px2vp(ui.fp2px(20)))+6);
   }
   private modelReady():boolean{
     return productProvidesModel(this.state)||onboardingModelReady(this.controller?.ports.profiles.document.profiles||this.state.providers);
@@ -181,19 +190,19 @@ export struct ShellPages {
           Image($r('app.media.ic_rounded_check')).width(this.circle()-12).height(this.circle()-12)
             .fillColor($r('app.color.pang_on_primary_button')).accessibilityText($r('app.string.onboarding_done_step'))
         }else{
-          Text(model?'1':'2').fontSize(15).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary'))
+          Text(model?'1':'2').fontSize(this.guideLength(15,15)).fontWeight(600).fontColor($r('app.color.pang_text_primary'))
         }
       }.width(this.circle()).height(this.circle()).borderRadius(this.circle()/2)
         .backgroundColor(this.done(model)?$r('app.color.pang_success'):$r('app.color.pang_surface_sunken'))
       Column({space:2}){
         Text(model?$r('app.string.onboarding_step_model_title'):$r('app.string.onboarding_step_permissions_title'))
-          .fontSize(17).lineHeight('22fp').fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+          .fontSize(this.guideLength(17,17)).lineHeight(this.guideLength(22,17)).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
         Text(model?$r('app.string.onboarding_step_model_summary'):$r('app.string.onboarding_step_permissions_harmony_summary'))
-          .fontSize(13).lineHeight('18fp').fontColor($r('app.color.pang_text_secondary'))
+          .fontSize(this.guideLength(13,13)).lineHeight(this.guideLength(18,13)).fontColor($r('app.color.pang_text_secondary'))
       }.alignItems(HorizontalAlign.Start).layoutWeight(1)
       Button({type:ButtonType.Capsule}){
         Text(this.done(model)?$r('app.string.onboarding_done_step'):model?$r('app.string.onboarding_action_setup'):$r('app.string.onboarding_action_open'))
-          .fontSize(16).textAlign(TextAlign.Center).fontColor($r('app.color.pang_accent'))
+          .fontSize(this.guideLength(16,16)).textAlign(TextAlign.Center).fontColor($r('app.color.pang_accent'))
       }.backgroundColor(this.done(model)?$r('app.color.eta_transparent'):$r('app.color.pang_control_fill'))
         .constraintSize({minHeight:44,maxWidth:'39%'}).padding({left:14,right:14,top:8,bottom:8})
         .id(model?'onboarding-provider':'onboarding-permissions')
@@ -202,11 +211,11 @@ export struct ShellPages {
   }
   @Builder private setup(){
     Column(){
-      Text($r('app.string.onboarding_intro')).fontSize(15).lineHeight('20fp').fontColor($r('app.color.pang_text_secondary'))
-        .width('100%').padding({left:16,right:16,top:8,bottom:8}).id('onboarding-intro')
+      Text($r('app.string.onboarding_intro')).fontSize(this.guideLength(15,15)).lineHeight(this.guideLength(20,15)).fontColor($r('app.color.pang_text_secondary'))
+        .width('100%').padding({left:16,right:16,top:6-2*homeSpacing(this.guideScale()),bottom:8}).id('onboarding-intro')
       this.step(true)
       this.step(false)
-      Button($r('app.string.onboarding_finish')).id('onboarding-finish').fontSize(17)
+      Button($r('app.string.onboarding_finish')).id('onboarding-finish').fontSize(this.guideLength(17,17))
         .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
         .width('100%').constraintSize({minHeight:50}).borderRadius(25).margin({top:16,bottom:16})
         .onClick(()=>{this.controller?.navigate('chat');})
@@ -226,7 +235,8 @@ export struct ShellPages {
     if(this.name==='AssistantOverlaySettings'){
       AssistantOverlaySettings49({state:this.state,controller:this.controller})
     }else{
-    MiuixScaffoldPage({title:this.name==='Permissions'?$r('app.string.ui_permission_health_3048bb'):$r('app.string.onboarding_title'),
+    MiuixScaffoldPage({settingsInsets:true,tightTitle:true,tightTitleBottom:2,capLargeHeading:true,chevronBack:true,
+      title:this.name==='Permissions'?$r('app.string.ui_permission_health_3048bb'):$r('app.string.onboarding_title'),
       content:()=>{this.body();},onBack:()=>{this.controller?.back();}})
     }
   }

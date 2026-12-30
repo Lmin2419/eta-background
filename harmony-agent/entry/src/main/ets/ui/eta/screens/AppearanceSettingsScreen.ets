@@ -107,5 +107,6 @@ export struct AppearanceSettingsScreen {
     }
     EtaPreferenceGroupTitle({title:$r('app.string.appearance_group_interface')});EtaPreferenceGroup({content:() => { this.interfaceGroup(); }})
   }}
-  build(){MiuixScaffoldPage({settingsInsets:true,title:$r('app.string.appearance_title'),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
+  build(){MiuixScaffoldPage({settingsInsets:true,tightTitle:true,tightTitleBottom:4,chevronBack:true,capLargeHeading:true,
+    title:$r('app.string.appearance_title'),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
 }

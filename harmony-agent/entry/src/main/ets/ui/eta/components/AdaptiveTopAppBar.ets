@@ -5,6 +5,7 @@ import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { PangTopBarDefaults as T } from '../../../core/eta/adaptivePageLayout';
 import { PangTypography as F } from '../../../core/eta/pangTokens';
 import { titleCollapse, smallTitleOpacity, largeTitleOpacity } from '../../../core/eta/adaptivePageLayout';
+import { homeSpacing } from '../../../core/pang/shell/homeType50';
 import { EmptyEtaSlot } from './EtaCard';
 
 @Component
@@ -40,7 +41,14 @@ export struct AdaptiveTopAppBar {
   @State private expansion: number = F.LargeTitleLineHeight + T.LargeTitleTopPadding + T.LargeTitleBottomPadding;
   private headingLength(base:number):string{
     const ui=this.getUIContext();
-    return Math.min(ui.px2vp(ui.fp2px(base)),base*1.28)+'vp';
+    // The Android compact heading is 36sp at 200%, on a 48dp line.
+    const large=this.tightTitle?(base===F.LargeTitle?36:48):base*1.28;
+    return Math.min(ui.px2vp(ui.fp2px(base)),large)+'vp';
+  }
+  private headingBaseline():number{
+    if(!this.capLargeHeading||!this.tightTitle)return 0;
+    const ui=this.getUIContext();
+    return 1.5+2*homeSpacing(ui.px2vp(ui.fp2px(16))/16);
   }
   private toolbarHeight():number{return this.settingsInsets?52:T.CollapsedHeight;}
   private fraction(): number { return titleCollapse(this.scrollOffset, this.expansion, this.wide || this.compact); }
@@ -77,7 +85,7 @@ export struct AdaptiveTopAppBar {
               top: this.tightTitle?0:this.settingsInsets?4:T.LargeTitleTopPadding, bottom: this.headlineAfterTitle?2:this.tightTitle?this.tightTitleBottom:this.settingsInsets?this.settingsTitleBottom:T.LargeTitleBottomPadding })
             .opacity(largeTitleOpacity(this.fraction()))
             .scale({ x: this.scaleFactor(), y: this.scaleFactor(), centerX: '0%', centerY: '100%' })
-            .translate({ y: this.toolbarHeight() - (this.headlineAfterTitle?6:0) - this.expansion * this.fraction() })
+            .translate({ y: this.toolbarHeight() - this.headingBaseline() - (this.headlineAfterTitle?6:0) - this.expansion * this.fraction() })
             .onAreaChange((_old, area) => {
               this.readTypeScale();
               const h = Number(area.height);
