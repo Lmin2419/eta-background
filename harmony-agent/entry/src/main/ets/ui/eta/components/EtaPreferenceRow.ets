@@ -5,7 +5,7 @@ import { EtaPreferenceDefaults as P, EtaComponentSizes as S, EtaComponentBehavio
 import { toolRowSpacing,toolMenuHeadingOffset, ToolRowSpacing } from '../../../core/pang/tools/toolSettingsType';
 import { homeTextLength, scaledTextLength } from '../../../core/pang/shell/homeType50';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
-import { measurePreferenceRow } from '../../../core/eta/etaPreferenceRowLayout';
+import { preferenceActionBounds, PreferenceActionBounds } from '../../../core/eta/etaPreferenceRowLayout';
 import { EmptyEtaSlot } from './EtaCard';
 
 // A recognizer with an empty action can still win against the row's tap,
@@ -29,6 +29,7 @@ export struct EtaPreferenceRow {
   @Consume('pangToolRows') private toolRows:boolean=false;
   @Prop hasSwitch:boolean=false;
   @Prop settingsMenu:boolean=false;
+  @Prop measuredMenu:number=0;
   private settingsScale():number{
     const ui=this.getUIContext();
     return ui.px2vp(ui.fp2px(16))/16;
@@ -65,7 +66,10 @@ export struct EtaPreferenceRow {
   onAction: () => void = () => {};
   onLongClick: (() => void) | undefined = undefined;
   @State private leadingWidth: number = S.Dp0;
-  @State private availableWidth: number = S.Dp0;
+  @State private availableWidth: number = -1;
+  private actionBounds():PreferenceActionBounds{
+    return preferenceActionBounds(this.availableWidth<0?null:this.availableWidth,this.hasLeading?this.leadingWidth:null,this.settingsMenu,this.measuredMenu);
+  }
   @State private pressed: boolean = false;
 
   build() {
@@ -100,14 +104,14 @@ export struct EtaPreferenceRow {
           }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
         if (this.hasActions) {
-          Row() { this.endActions() }.margin({ left: measurePreferenceRow(this.availableWidth, this.hasLeading ? this.leadingWidth : null, true).actionGap })
-            .constraintSize({ maxWidth: this.settingsMenu?'38%':measurePreferenceRow(this.availableWidth, this.hasLeading ? this.leadingWidth : null, true).actionMaxWidth })
+          Row() { this.endActions() }.margin({ left: this.actionBounds().gap })
+            .constraintSize({ maxWidth: this.actionBounds().maxWidth })
         }
       }.width('100%').constraintSize({ minHeight: this.minimumHeight() })
         .padding({ left: P.SidePadding, right: P.SidePadding, top:this.spacing().top, bottom:this.spacing().bottom })
         .translate({y:this.settings&&this.toolRows&&this.settingsMenu&&this.hasBottom?toolMenuHeadingOffset(this.settingsScale()):0})
         .onAreaChange((_old, area) => {
-          const width = Number(area.width) - P.SidePadding - P.SidePadding;
+          const width = Math.max(0,Number(area.width) - P.SidePadding - P.SidePadding);
           if (Number.isFinite(width) && width !== this.availableWidth) this.availableWidth = width;
         })
       if (this.hasBottom) {
