@@ -317,6 +317,49 @@ class Native(unittest.TestCase):
                 with self.assertRaises(drive.Stop): drive.do(phone, mixed, check, report)
             log.write_text(marker*2)
             self.assertIn('1 次',drive.do(phone, mixed, check, report))
+    def test_product_retry_window_and_replay_use_real_http_status_and_request_counts(self):
+        from unittest.mock import patch
+        import urllib.error
+        server = ThreadingHTTPServer(('127.0.0.1', 0), model_server.Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        def ask(text):
+            body = dict(stream=True, messages=[dict(role='user', content=text)])
+            req = urllib.request.Request(f'http://127.0.0.1:{server.server_port}/v1/chat/completions',
+                                         data=json.dumps(body).encode())
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req) as reply:
+                return reply.read().decode()
+        with patch.object(model_server.time, 'sleep', lambda _: None):
+            for text in ('retry-cold-51', 'retry-now-51', 'model-failure-503-fixture'):
+                with self.assertRaises(urllib.error.HTTPError) as failure:
+                    ask(text)
+                with failure.exception as result:
+                    self.assertEqual(result.code, 503)
+                    self.assertIn(model_server.PRIVATE, result.read().decode())
+                    self.assertEqual(result.headers.get('Retry-After'), '55' if text.startswith('retry-') else None)
+            with self.assertRaises(urllib.error.HTTPError) as failure:
+                ask('retry-expiry-51')
+            with failure.exception as result:
+                self.assertEqual(result.code, 503)
+                self.assertEqual(result.headers.get('Retry-After'), '18')
+                self.assertIn(model_server.PRIVATE, result.read().decode())
+            self.assertIn('列表第二项', ask('retry-now-51'))
+            self.assertIn('列表第二项', ask('retry-expiry-51'))
+        for name, requests in [('retry-now', 2), ('retry-cold', 1), ('retry-expiry', 2), ('model-outage', 2)]:
+            scene = json.loads((plan.PROJECT / ('tests/device/chat/' + name + '.json')).read_text())
+            self.assertEqual(drive.device_page(scene), 'pages/Index')
+            self.assertEqual(drive.seed_options(scene), '')
+            rows = scene['steps']
+            split = rows.index({'restart': True})
+            self.assertIn({'expectChatRequests': 1}, rows[:split])
+            self.assertIn({'expectChatRequests': requests}, rows[split+1:])
+            if name == 'retry-expiry':
+                self.assertFalse(any(step.get('tap', {}).get('id') == 'chat-retry-now' for step in rows))
+            if name.startswith('retry-'):
+                self.assertIn({'expectMissing': {'id':'chat-retry-now'}}, rows[split+1:])
+                self.assertIn({'expectMissing': {'id':'chat-retry-seconds'}}, rows[split+1:])
+
     def test_overlay_fits_the_current_source(self):
         with tempfile.TemporaryDirectory() as folder:
             import shutil; app = Path(folder); shutil.copytree(plan.PROJECT / 'entry/src', app / 'entry/src'); overlay.main(app, HERE / 'overlay'); self.assertIn('示例模型服务', (app / 'entry/src/main/ets/platform/ChatProduct.ets').read_text())
