@@ -34,7 +34,7 @@
     },
     {
       "name": "subagent_settings_footer_hint",
-      "value": "默认跟随主模型并复用前缀缓存。也可指定轻量快速模型，让分身并行检索或执行工具。派生模式始终沿用主对话模型。"
+      "value": "默认跟随主模型并复用前缀缓存；也可指定轻量快速模型，由主模型负责规划指挥、子智能体并行检索与编码执行。派生（Fork）模式始终沿用主对话模型。"
     },
     {
       "name": "subagent_settings_follow_primary_named",

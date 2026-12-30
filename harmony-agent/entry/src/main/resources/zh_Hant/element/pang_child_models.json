@@ -34,7 +34,7 @@
     },
     {
       "name": "subagent_settings_footer_hint",
-      "value": "預設跟隨主模型並重用前綴快取。也可指定輕量快速模型，讓分身平行檢索或執行工具。派生模式始終沿用主對話模型。"
+      "value": "預設跟隨主模型並重用前綴快取；也可指定輕量快速模型，由主模型負責規劃指揮、子智能體平行檢索與編碼執行。派生（Fork）模式始終沿用主對話模型。"
     },
     {
       "name": "subagent_settings_follow_primary_named",

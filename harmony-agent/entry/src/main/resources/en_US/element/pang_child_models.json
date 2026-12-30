@@ -34,7 +34,7 @@
     },
     {
       "name": "subagent_settings_footer_hint",
-      "value": "Subagents use the main model by default to reuse its prompt cache. Choose a faster model for parallel searches and tool calls. Forked subagents always use the main chat model."
+      "value": "Follows the main model by default to reuse prompt cache, or pick a lightweight fast model so the main model orchestrates while subagents search, code, and run tools in parallel. Forked subagents always reuse the main chat model."
     },
     {
       "name": "subagent_settings_follow_primary_named",

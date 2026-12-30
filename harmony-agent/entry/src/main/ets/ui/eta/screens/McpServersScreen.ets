@@ -6,7 +6,7 @@ import {DIRECT_LIMIT} from '../../../core/eta/mcp/mcpChatCatalog';
 import {McpModal} from '../../../core/eta/mcp/mcpUiStore';
 import {EtaComponentSizes as S,MiuixFontSizes as F,MiuixIconButtonDefaults as I} from '../../../core/eta/tokens';
 import {MiuixScaffoldPage} from '../components/MiuixScaffoldPage';
-import {EtaPreferenceGroup,EtaPreferenceGroupTitle,EtaPreferenceDivider} from '../components/EtaPreferenceStyle';
+import {EtaPreferenceGroup,EtaPreferenceGroupTitle,EtaPreferenceDivider,EtaPreferenceIcon} from '../components/EtaPreferenceStyle';
 import {EtaArrowPreference,EtaPreferenceRow} from '../components/EtaPreferenceRow';
 import {EtaSwitchPreference} from '../components/EtaSelectionPreferences';
 import {EtaTextButton} from '../components/EtaControls';
@@ -58,7 +58,7 @@ export struct McpServersScreen {
  }
  @Builder private icon(resource:Resource){Image(resource).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface'))}
  @Builder private actions(){Button({type:ButtonType.Normal}){this.icon(this.isDetail?$r('app.media.ic_rounded_refresh'):$r('app.media.ic_rounded_add'))}
-  .width(I.MinWidth).height(I.MinHeight).padding(S.Dp0).borderRadius(I.CornerRadius).backgroundColor($r('app.color.eta_transparent'))
+  .width(I.MinWidth).height(I.MinHeight).margin({right:S.Dp8}).padding(S.Dp0).borderRadius(I.CornerRadius).backgroundColor($r('app.color.eta_transparent'))
   .enabled(!this.state.mcp.readFailed&&!this.state.mcp.loading&&!this.state.mcp.working&&(!this.isDetail||!!this.server()))
   .accessibilityText(this.isDetail?$r('app.string.mcp_refresh_tools'):$r('app.string.mcp_add_server'))
   .onClick(()=>{if(this.isDetail)void this.controller?.mcp?.refreshTools();else this.controller?.mcp?.show('add');})}
@@ -79,7 +79,7 @@ export struct McpServersScreen {
    hasAction:true,action:()=>{this.retryButton();}})
  }
  @Builder private addButton(){EtaTextButton({text:$r('app.string.mcp_add_server'),onAction:()=>this.controller?.mcp?.show('add')})}
- @Builder private emptyIcon(){this.icon($r('app.media.ic_rounded_hub'))}
+ @Builder private emptyIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_hub')})}
  @Builder private refreshButton(){
   Button({type:ButtonType.Capsule}){
    Text($r('app.string.mcp_refresh_tools')).fontSize(F.Button).fontColor($r('app.color.miuix_on_secondary_variant'))
@@ -100,12 +100,12 @@ export struct McpServersScreen {
  }
  @Builder private hostState(){
       Text(this.hostReadFailed?$r('app.string.mcp_host_read_failed'):this.hostActive?$r('app.string.mcp_host_status_running'):$r('app.string.status_disabled'))
-        .width('100%').padding({left:40,top:3}).fontSize(16).lineHeight('22fp')
-        .id('mcp-host-state').onVisibleAreaChange([0,1],(visible:boolean)=>{if(visible){this.hostActive=this.controller?.ports.localMcp?.active()===true;this.hostReadFailed=this.controller?.ports.localMcp?.settingsUnavailable===true;}}).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        .width('100%').padding({left:40,top:1}).fontSize(16).lineHeight('22fp')
+        .id('mcp-host-state').onVisibleAreaChange([0,1],(visible:boolean)=>{if(visible){this.hostActive=this.controller?.ports.localMcp?.active()===true;this.hostReadFailed=this.controller?.ports.localMcp?.settingsUnavailable===true;}}).fontColor(this.hostActive&&!this.hostReadFailed?$r('app.color.pang_success'):$r('app.color.miuix_on_surface_variant_summary'))
     }
  @Builder private host(){
   EtaArrowPreference({controlId:'mcp-local-host',title:$r('app.string.mcp_host_title'),
-    summary:$r('app.string.mcp_host_entry_summary'),hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_hub'))},
+    summary:$r('app.string.mcp_host_entry_summary'),hasLeading:true,startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_hub')})},
     hasBottom:true,bottomAction:()=>{this.hostState();},onAction:()=>{this.controller?.openLinePage('McpServerHost');}})
  }
  @Builder private list(){Column(){
@@ -183,10 +183,12 @@ export struct McpServersScreen {
    if(this.controller?.ports.localMcp){
     Text($r('app.string.mcp_group_local_service')).width('100%').fontSize(F.Subtitle)
      .fontColor($r('app.color.miuix_on_surface_variant_summary'))
-     .padding({left:S.Dp32,right:S.Dp32,top:S.Dp4,bottom:S.Dp4})
+     .padding({left:S.Dp32,right:S.Dp32,top:3,bottom:5})
     EtaPreferenceGroup({content:()=>{this.host();}})
    }
-   EtaPreferenceGroupTitle({title:this.state.mcp.servers.length?$r('app.string.mcp_configured_servers',this.state.mcp.servers.length):$r('app.string.mcp_group_external_servers')})
+   Text(this.state.mcp.servers.length?$r('app.string.mcp_configured_servers',this.state.mcp.servers.length):$r('app.string.mcp_group_external_servers'))
+     .width('100%').fontSize(F.Subtitle).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+     .padding({left:S.Dp32,right:S.Dp32,top:S.Dp6,bottom:S.Dp6})
    EtaPreferenceGroup({content:() => { this.list(); }})
    if(this.activeCount()>DIRECT_LIMIT){
     Text($r('app.string.mcp_catalog_mode_hint',this.activeCount(),DIRECT_LIMIT)).fontSize(F.Footnote1)
