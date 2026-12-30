@@ -14,7 +14,7 @@ const src='file:///sandbox/generated-images/page.png',second='file:///sandbox/ge
 const dst='file://photos/first',other='file://photos/second';
 function gallery(){
   const calls:string[]=[];
-  const state={targets:[dst],deny:false,short:false,size:100,openedSize:undefined as number|undefined,emptyAfterStart:false,failCopy:false};
+  const state={targets:[dst],deny:false,short:false,size:100,openedSize:undefined as number|undefined,emptyAfterStart:false,failCopy:false,releaseFailure:''};
   const modules:Record<string,object>={
     '@kit.CoreFileKit':{fileIo:{
       OpenMode:{READ_ONLY:1,NOFOLLOW:2,WRITE_ONLY:4,TRUNC:8},
@@ -31,7 +31,12 @@ function gallery(){
       release:async()=>{calls.push('release image');}})}},
     '@kit.MediaLibraryKit':{photoAccessHelper:{PhotoType:{IMAGE:1},getPhotoAccessHelper:()=>({
       async showAssetsCreationDialog(){calls.push('consent');if(state.deny)throw Error('declined');return state.targets;},
-      async release(){calls.push('release gallery');}
+      release(){
+        calls.push('release gallery');
+        if(state.releaseFailure==='sync')throw Error('gallery cleanup');
+        if(state.releaseFailure==='async')return Promise.reject(Error('gallery cleanup'));
+        return Promise.resolve();
+      }
     })}},
     '../../ShareDevice':{imageOutputPort:()=>({share:async()=>{calls.push('share');}})},
     '../../../core/pang/chat/chatImage':photos
@@ -113,3 +118,15 @@ test('a failed photo still permits a horizontal swipe back to an available neigh
   assert.equal(photos.adjacentPhoto(1,3,320,55,20,0),undefined);
   assert.equal(photos.adjacentPhoto(1,3,320,80,180,0),undefined);
 });
+
+for(const failure of ['sync','async']){
+  test('Album cleanup '+failure+' errors preserve written, cancelled and denied outcomes for single and batch pictures',async()=>{
+    const {state,calls,save,single}=gallery();
+    state.releaseFailure=failure;
+    assert.equal(await save(),1);assert.equal(await single(),true);
+    state.targets=[];assert.equal(await save(),-1);assert.equal(await single(),false);
+    state.deny=true;await assert.rejects(save(),/declined/);await assert.rejects(single(),/declined/);
+    assert.equal(calls.filter(call=>call==='release gallery').length,6);
+    assert.equal(calls.filter(call=>call==='copy').length,2);
+  });
+}

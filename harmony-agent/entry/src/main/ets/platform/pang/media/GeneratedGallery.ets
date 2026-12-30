@@ -58,5 +58,8 @@ export async function saveGenerated(context:common.UIAbilityContext,uris:string[
       try{await copyAsset(files[index],targets[index]);saved++;}catch(_){}
     }
     return saved;
-  }finally{await library.release();}
+  }finally{
+    // A cleanup failure must not turn consent cancellation or a completed copy into an error.
+    try{await library.release();}catch(_){}
+  }
 }
