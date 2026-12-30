@@ -17,7 +17,9 @@
 | 对照脚本 | 首页点电脑后操作 | 失败和重开核对 |
 | --- | --- | --- |
 | desktop-connection-status、desktop-link-options | 设置 → 连接状态和通知 → 更改安静、声音、提醒范围。 | 拒绝通知时保留旧值。成功的选择重开还在，断开不显示在线。 |
-| desktop-forget | 设置 → 忘记电脑 → 先取消。确认只在专用测试配置上进行。 | 取消后配置仍在，确认忘记后重开回到未连接。首次提示不再次出现。 |
+| desktop51-run-indicators | 电脑 → 设置 → 运行提示，点电脑任务的提示样式，从整圈边框改为顶部光条。返回时仍在这台电脑的设置，常驻通知开关不跟着变。 | 关掉电脑同步，再进运行提示。电脑样式应停用并说明原因，本机样式仍可用。重新开启同步，退出并重开 PANG，从首页重进核对顶部光条。 |
+| desktop-link-options、desktop-schedule-offline | 电脑 → 设置。已配对时先看到同步和通知，展开高级才看到连接诊断、手填和忘记电脑。收起再展开。 | 暂停测试插件，重新打开 PANG。即使没取到服务信息，仍能展开高级。退出手填不提交，恢复插件后重进应仍是原配置。 |
+| desktop-forget | 设置 → 高级 → 忘记电脑 → 先取消。确认只在专用测试配置上进行。 | 取消后配置仍在，确认忘记后重开回到未连接。首次提示不再次出现。 |
 | desktop-search、desktop-session-actions | 展开工作区，搜索、清空。长按样例会话，查看置顶、重命名、归档。 | 无匹配时清空能回列表，取消改名保留原标题。重开核对分组、名称与归档。 |
 | desktop-preset-dialog、desktop-compose | 新建 → 取消 → 从样例预设新建。发送、排队、修改排队内容、移除、插话。 | 取消不建会话。离线不显示已发出，重开回原会话核对实际消息。 |
 | desktop-linked、desktop-controls | 打开有待处理项的样例会话，拒绝样例请求，从标题和按钮分别打开会话设置。 | 处理失败保留待处理项，成功后重开不重复弹出。 |
@@ -28,7 +30,7 @@
 | desktop-question-sheet、desktop-inline-cards | 点开示例问题，稍后回答、多选或自填，查看行内卡片。 | 空回答不提交。重进核对未答项仍在，已回答项不重复提交。 |
 | desktop-failure-hint、desktop-workflow、desktop-tool-details | 打开失败会话、展开失败原因、工作流阶段和工具完整结果。 | 缺详情不显示成功。重开按历史显示阶段和失败，展开状态只保留在当前页。 |
 | desktop-inspect、desktop-unreadable | 会话设置 → 文件 → 进空目录、上一级、打开示例文档、返回列表。 | 缺失和不可读给出不同提示，重进仍可查看其他文件。 |
-| desktop-file-reference、desktop-reask | 编辑区 → 引用 → 搜索样例文件。打开样例消息的修改重问，先取消。 | 无匹配可重新搜索。取消文件选择或编辑不改变已发送的记录，重开核对会话。 |
+| desktop-file-reference、desktop-reask | 编辑区 → 引用 → 搜索样例文件。打开样例消息的修改重问，先取消。 | 无匹配可重新搜索。测试插件拒绝一次文件查询后，用原词重试，成功后旧警告消失。取消文件选择或编辑不改变已发送的记录，重开核对会话。 |
 | desktop-session-sheets | 进入子会话再返回，会话设置 → 提醒、分支和上下文。 | 失败不产生空分支。重开按原会话核对提醒和已建立的分支。 |
 | desktop-schedule-life、desktop-schedule-details | 定时任务 → 新建 → 选择投递会话、试跑、查看历史。 | 空名称不能保存，旧版本不能覆盖新记录。重开核对任务和投递会话。 |
 | desktop-schedule-reference、desktop-schedule-rules、desktop-schedule-weekdays | 定时任务 → 修改 → 切换一次、间隔和每周。查看日期、小时和星期。 | 无效输入不提交，取消后原排期不动。重开仍为最后确认的排期。 |
