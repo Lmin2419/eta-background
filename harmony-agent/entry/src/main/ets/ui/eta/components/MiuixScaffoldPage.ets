@@ -60,6 +60,7 @@ export struct MiuixScaffoldPage {
   @Prop compactTitle: boolean = false;
   @Prop tightTitle:boolean=false;
   @Prop headlineAfterTitle:boolean=false;
+  @Prop tightTitleTop:number=0;
   @Prop tightTitleBottom:number=11;
   @Prop largeTitleHorizontalPadding: number = T.TitlePadding;
   @Prop alignContentTop:boolean=true;
@@ -159,7 +160,7 @@ export struct MiuixScaffoldPage {
   @Builder private topBar() {
     Column() {
       Blank().height(this.topInset)
-      AdaptiveTopAppBar({ title: this.title,toolbarTitleSize:this.toolbarTitleSize,capLargeHeading:this.capLargeHeading, settingsInsets: this.settingsInsets,settingsTitleBottom:this.settingsTitleBottom, tightTitle:this.tightTitle,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth,
+      AdaptiveTopAppBar({ title: this.title,toolbarTitleSize:this.toolbarTitleSize,capLargeHeading:this.capLargeHeading, settingsInsets: this.settingsInsets,settingsTitleBottom:this.settingsTitleBottom, tightTitle:this.tightTitle,tightTitleTop:this.tightTitleTop,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth,
         compact: this.compactTitle || isShortPageWindow(this.viewportHeight), scrollOffset: this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,
         navigationIcon: () => { this.back(); }, actions: () => { this.actions(); } })
       this.fixedHeader()

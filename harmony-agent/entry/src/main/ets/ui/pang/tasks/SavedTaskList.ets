@@ -10,6 +10,7 @@ import { settingText } from '../shell/SettingText';
 
 @Component
 export struct SavedTaskList {
+  @Prop cover:boolean=false;
   controller?:FoundationController;
   target:string='';
   @Prop @Watch('add') createRequest:number=0;
@@ -199,7 +200,7 @@ export struct SavedTaskList {
       Image($r('app.media.pang_tasks_working')).width(56).height(56).objectFit(ImageFit.Contain).accessibilityLevel('no')
       Text(this.view.failed?$r('app.string.common_tasks_load_failed'):$r('app.string.common_tasks_empty'))
         .fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
-        .textAlign(TextAlign.Center).margin({top:16})
+        .lineHeight(T.HeadlineLineHeight+'fp').textAlign(TextAlign.Center).margin({top:this.cover?20:16})
       if(this.view.failed){
         Text($r('app.string.common_tasks_load_preserved')).fontSize(T.Subhead).textAlign(TextAlign.Center)
           .fontColor($r('app.color.pang_text_secondary')).margin({top:6})
