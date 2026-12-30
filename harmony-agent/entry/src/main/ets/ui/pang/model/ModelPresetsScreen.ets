@@ -53,20 +53,21 @@ export struct PresetNameDialog{
       confirmText:$r('app.string.action_save'),cancelEnabled:!this.busy,confirmEnabled:!this.busy&&validPresetName(this.name),
       onCancel:()=>{this.controller?.close();},onConfirm:()=>{void this.save();}}).margin({top:S.Dp16})
   }
+  @Builder private presetContent(){
+    if(this.targetModel){
+      Row({space:S.Dp4}){
+        Text(this.targetModel).flexShrink(1).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        if(this.targetEffort){
+          Text('·').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          Text(this.targetEffort).id('model-preset-target-effort').fontSize(F.Body2)
+            .fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        }
+      }.width('100%').margin({bottom:S.Dp8})
+    }
+    this.content()
+  }
   build(){
-    EtaDialogContent({title:this.title,content:()=>{
-      if(this.targetModel){
-        Row({space:S.Dp4}){
-          Text(this.targetModel).flexShrink(1).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-          if(this.targetEffort){
-            Text('·').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-            Text(this.targetEffort).id('model-preset-target-effort').fontSize(F.Body2)
-              .fontColor($r('app.color.miuix_on_surface_variant_summary'))
-          }
-        }.width('100%').margin({bottom:S.Dp8})
-      }
-      this.content();
-    }}).margin(S.Dp24)
+    EtaDialogContent({title:this.title,content:()=>{this.presetContent();}}).margin(S.Dp24)
   }
 }
 @CustomDialog
