@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { HistoryUnseen } from '../../pang/chat/ConversationUnseen';
 import { ChatFindHeader } from '../../pang/chat/ChatFind';
 import { ChatFindView } from '../../../core/pang/chat/chatFind';
 import { FoundationController } from '../../../core/foundation/controller';
@@ -91,16 +92,19 @@ export struct AgentTopBar {
   @Builder private navigationIcon() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
       Button({ type: ButtonType.Normal }) {
-        if(this.conversationTitle.length===0){
-          Stack({alignContent:Alignment.Center}){
-            Image($r('app.media.pang_symbol_menu')).width(S.Dp22).height(S.Dp22)
-              .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
-          }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
-        }else{
-          Stack(){
-            Image($r('app.media.pang_symbol_chevron_left')).width(S.Dp22).height(S.Dp22)
-              .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
-          }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
+        Stack({alignContent:Alignment.TopEnd}){
+          if(this.conversationTitle.length===0){
+            Stack({alignContent:Alignment.Center}){
+              Image($r('app.media.pang_symbol_menu')).width(S.Dp22).height(S.Dp22)
+                .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
+            }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
+          }else{
+            Stack(){
+              Image($r('app.media.pang_symbol_chevron_left')).width(S.Dp22).height(S.Dp22)
+                .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
+            }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
+          }
+          HistoryUnseen({controller:this.controller})
         }
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
         .backgroundColor($r('app.color.eta_transparent'))

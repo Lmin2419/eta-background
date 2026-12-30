@@ -61,6 +61,7 @@ import type { DeleteSelectedResult } from '../pang/data/selectedMessageDeletion'
 import type { LocalMessageSelectionContext } from '../pang/data/localMessageSelection';
 import type { ExplicitLongImageSelection } from '../pang/data/selectedLongImageText';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
+import { FinishedUnseen,UnseenLevel } from '../pang/chat/finishedUnseen';
 import { chatFallback, ChatFeedback, historyPreview, revisionWasCompacted } from '../pang/chat/appState';
 import { NetworkAvailability,requiresNetwork,waitingMarker,waitingHost } from '../pang/chat/network';
 import { branchPoint,canRecheck } from '../pang/chat/replyActions';
@@ -203,6 +204,7 @@ export class FoundationController {
   private paneSelection:string[]=[];
   private paneArchived=false;
   private isForeground=true;
+  private readonly finishedUnseen=new FinishedUnseen();
   private messageCache = new Map<string,AgentChatMessageUi[]>();
   // Snapshotting on every token, scroll and draft change must not clone the
   // complete conversation each time. This copy never backs an edit or retry.
@@ -272,6 +274,20 @@ export class FoundationController {
       async (label,args)=>await ports.approveMemory?.(id,label,args)===true,
       ()=>this.canConfirmTool(id)&&!this.navigation.linePages.size&&!this.navigation.localPanel&&this.navigation.sheet==='none'&&!this.localSelection.active(),
       name=>ports.toolSettings?.snapshot().disabled.includes(name)===true):undefined,ports.projectDirectory);
+    this.runtime.observeCompletions(item=>{
+      if(this.finishedUnseen.record(item,this.shownConversation()))this.changed();
+    });
+    this.subscribe(()=>{
+      this.finishedUnseen.acknowledge(this.shownConversation());
+      this.finishedUnseen.reconcile(ports.chats.contentRevision,(id,turn)=>ports.chats.hasRun(id,turn));
+    });
+  }
+  private shownConversation():string{
+    return this.ready&&this.isForeground&&this.navigation.screen==='chat'&&!this.navigation.linePages.size?
+      this.ports.chats.selectedId:'';
+  }
+  historyNotice(desktopUnread:boolean,desktopNeedsYou:boolean):UnseenLevel|undefined{
+    return this.finishedUnseen.summary(this.ports.chats.selectedId,desktopUnread,desktopNeedsYou);
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   private mcpPage():boolean {
@@ -516,6 +532,10 @@ export class FoundationController {
   private paneGroups(summaries:ConversationSummary[]):ConversationDrawerGroup[]{
     if(!this.ready||!this.ports.paneDate)return [];const context=this.ports.paneDate();
     const values:ConversationSummaryUi[]=summaries.map(c=>({id:c.id,projectId:c.projectId,title:c.title,preview:c.preview,updatedAtMillis:c.updatedAt,timeLabel:conversationTimeLabel(c.updatedAt,context),isActiveRun:this.runtime.active(c.id),runStatus:this.runtime.active(c.id)?this.runtime.activity(c.id)?.phase||null:null,isPinned:Boolean(c.pinned),isArchived:Boolean(c.archived)}));
+    for(const value of values){
+      const level=this.finishedUnseen.level(value.id);
+      if(level)value.unseen=level;
+    }
     return groupForDrawer(values,context);
   }
   async savePaneGroup(name:string,groupId:string|null,ids:readonly string[]):Promise<boolean>{
@@ -1879,6 +1899,7 @@ export class FoundationController {
   }
   foreground(value: boolean): void {
     this.isForeground=value;
+    if(value&&this.finishedUnseen.acknowledge(this.shownConversation()))this.changed();
     if(value)this.ports.network?.resume?.();
     this.ports.desktop?.foreground(value);
     void this.ports.localMcp?.foreground(value).catch(()=>{});

@@ -202,6 +202,18 @@ export class DesktopClient {
     this.completions.add(listener);return ()=>this.completions.delete(listener);
   }
   // Watching a badge must never start a connection or restore a session.
+  observeHistoryStatus(listener:(unread:boolean,pending:boolean)=>void):()=>void{
+    let lastRead:boolean|undefined,lastPending:boolean|undefined;
+    const sync=():void=>{
+      const pending=this.pendingActionCount()>0;
+      let unread=false;
+      for(const value of this.reading.values())if(value){unread=true;break;}
+      if(lastRead===unread&&lastPending===pending)return;
+      lastRead=unread;lastPending=pending;listener(unread,pending);
+    };
+    this.listeners.add(sync);sync();
+    return ()=>this.listeners.delete(sync);
+  }
   observePendingActions(listener:(count:number)=>void):()=>void{
     let previous=-1;
     const sync=():void=>{
