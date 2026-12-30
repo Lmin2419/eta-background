@@ -196,3 +196,42 @@ test('restart reconciles interrupted records as failures once, without replaying
  const again=open(),before=store.value;await again.load();
  assert.deepEqual(again.snapshot().tasks,[saved]);assert.equal(store.value,before);assert.equal(calls,0);
 });
+
+test('disabled manual failures never create an automatic pause, and only a success clears a recorded pause while disabled',async()=>{
+ const store=memory();
+ let success=false;
+ const open=()=>new ScheduledTasks(store,()=> 'task',async()=>{if(success)return 'answer';throw Error('offline');},undefined,()=>at);
+ const first=open();await first.load();first.foreground(true);
+ try{
+   const id=await first.save({...draft(),enabled:false});
+   for(let n=0;n<5;n++)await first.run(id);
+   const manual=first.snapshot().tasks[0];
+   assert.equal(manual.failures,5);assert.equal(manual.autoPaused,false);
+   await first.save({...manual,name:'manual'});
+   const cold=open();await cold.load();
+   assert.equal(cold.snapshot().tasks[0].autoPaused,false);
+   await first.toggle(id,true);
+   for(let n=0;n<5;n++)await first.run(id);
+   const automatic=first.snapshot().tasks[0];
+   assert.equal(automatic.enabled,false);assert.equal(automatic.autoPaused,true);
+   await first.save({...automatic,name:'automatic'});
+   await first.run(id);
+   await cold.load();
+   assert.equal(cold.snapshot().tasks[0].autoPaused,true);
+   assert.equal(cold.snapshot().tasks[0].failures,6);
+   success=true;await first.run(id);await cold.load();
+   assert.equal(cold.snapshot().tasks[0].autoPaused,false);
+   assert.equal(cold.snapshot().tasks[0].enabled,false);
+   assert.equal(cold.snapshot().tasks[0].failures,0);
+ }finally{first.foreground(false);}
+});
+
+test('legacy five-failure pauses survive reload and malformed pause flags never start timers',async()=>{
+ const store=memory(),service=new ScheduledTasks(store,()=> 'task',async()=> 'answer',undefined,()=>at);
+ const old={...draft(),id:'old',enabled:false,next:null,history:[],failures:5};
+ store.value=JSON.stringify([old]);
+ await service.load();assert.equal(service.snapshot().tasks[0].autoPaused,true);
+ await service.toggle('old',true);assert.equal(service.snapshot().tasks[0].autoPaused,false);
+ store.value=JSON.stringify([{...old,autoPaused:'false'}]);
+ await service.load();assert.equal(service.snapshot().loaded,false);
+});
