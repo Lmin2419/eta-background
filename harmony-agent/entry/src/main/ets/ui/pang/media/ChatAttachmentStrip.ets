@@ -5,46 +5,79 @@ import { settingText } from '../shell/SettingText';
 import { ChatImageViewer } from './ChatImageViewer';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { FoundationController } from '../../../core/foundation/controller';
-import { attachmentExt, attachmentLabel, isChatImage } from '../../../core/pang/media/attachmentKeys';
+import { attachmentExt, attachmentLabel, isChatImage, validAttachment } from '../../../core/pang/media/attachmentKeys';
 import { fileSizeLabel,isFolderReference } from '../../../core/pang/media/chatPaths';
 import { CitationPreview } from '../../../core/pang/media/documentCitation';
 import { AttachmentPage, AttachmentUnavailableError } from '../../../core/pang/media/chatAttachments';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 
+import { DocumentReceipt, DocumentReceipts } from '../../../core/pang/chat/attachmentReceipt';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
+
+const receipts=new DocumentReceipts();
+
 @Component
 struct AttachmentReceipt {
   controller?:FoundationController;
   @Prop fileKey:string='';
-  @State private bytes:number=0;
-  @State private ready:boolean=false;
-  @State private failed:boolean=false;
-  @State private opaque:boolean=false;
-  private mounted:boolean=false;
-  aboutToAppear():void{this.mounted=true;void this.inspect();}
-  aboutToDisappear():void{this.mounted=false;}
-  private async inspect():Promise<void>{
-    const owner=this.controller;
-    if(!owner)return;
-    const size=await owner.attachmentBytes(this.fileKey);
-    if(!this.mounted)return;
-    this.bytes=size;
-    try{
-      const first=await owner.previewAttachment(this.fileKey);
-      if(!this.mounted)return;
-      this.opaque=!!first.opaque;
-      this.ready=true;
-    }catch(_){if(this.mounted)this.failed=true;}
+  @Prop draft:boolean=false;
+  @State private detail:DocumentReceipt={status:'reading'};
+  private generation:number=0;
+  aboutToAppear():void{
+    const reader=this.controller,key=this.fileKey,generation=++this.generation;
+    if(!reader||!validAttachment(key)){this.detail={status:'unavailable'};return;}
+    if(isFolderReference(key))return;
+    void receipts.inspect(reader,key,()=>this.generation===generation&&this.fileKey===key,
+      (value:DocumentReceipt)=>{this.detail=value;});
   }
+  aboutToDisappear():void{this.generation++;}
+  private folder():boolean{return validAttachment(this.fileKey)&&isFolderReference(this.fileKey);}
+  private failed():boolean{return this.detail.status==='invalid'||this.detail.status==='unavailable';}
   private label():Resource{
-    if(this.failed)return $r('app.string.doc_unavailable');
-    if(this.opaque)return $r('app.string.doc_attached');
-    if(this.ready)return $r('app.string.doc_ready');
-    if(this.bytes>0)return $r('app.string.doc_bytes',fileSizeLabel(this.bytes));
+    if(this.detail.status==='unavailable')return $r('app.string.doc_unavailable');
+    if(this.detail.status==='invalid')return $r('app.string.doc_invalid');
+    if(this.detail.status==='opaque')return $r('app.string.doc_attached');
+    if(this.detail.status==='ready')return $r('app.string.doc_ready');
+    if(this.detail.bytes)return $r('app.string.doc_bytes',fileSizeLabel(this.detail.bytes));
     return $r('app.string.doc_reading');
   }
+  private quantity():Resource{
+    const n=this.detail.count??0;
+    if(this.detail.unit==='pages')return $r('app.plural.doc_pages',n,n);
+    if(this.detail.unit==='paragraphs')return $r('app.plural.doc_paragraphs',n,n);
+    return $r('app.plural.doc_lines',n,n);
+  }
   build(){
-    Text(this.label()).fontSize(F.Footnote1).fontColor(this.failed?$r('app.color.pang_danger'):$r('app.color.pang_text_secondary'))
-      .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+    Row({space:S.Dp8}){
+      if(this.folder()){
+        Image($r('app.media.ic_rounded_folder_open')).width(S.Dp20).height(S.Dp20)
+          .fillColor($r('app.color.pang_text_secondary')).accessibilityLevel('no')
+      }else{
+        Text(validAttachment(this.fileKey)?attachmentExt(this.fileKey).toUpperCase():'')
+          .fontSize(T.Caption).lineHeight(T.CaptionLineHeight).maxLines(1)
+          .fontColor(this.failed()?$r('app.color.pang_danger'):$r('app.color.pang_attention'))
+      }
+      Column(){
+        Text(attachmentLabel(this.fileKey)+(this.folder()?'/':''))
+          .fontSize(T.Subhead).lineHeight(T.SubheadLineHeight).maxLines(1)
+          .textOverflow({overflow:TextOverflow.Ellipsis}).ellipsisMode(EllipsisMode.CENTER)
+          .fontColor($r('app.color.pang_text_primary'))
+        if(!this.folder()){
+          Row(){
+            if(this.detail.unit){
+              Text(this.quantity()).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight)
+                .maxLines(1).fontColor($r('app.color.pang_text_secondary'))
+              Text(' · ').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            }
+            Text(this.label()).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight)
+              .fontColor(this.failed()?$r('app.color.pang_danger'):$r('app.color.pang_text_secondary'))
+              .maxLines(this.failed()?4:1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+          }
+        }
+      }.alignItems(HorizontalAlign.Start).flexShrink(1)
+    }.constraintSize({minHeight:56,maxWidth:276})
+      .padding({left:12,right:this.draft?58:12,top:6,bottom:6})
+      .borderRadius(S.Dp12).backgroundColor($r('app.color.pang_control_fill'))
   }
 }
 
@@ -226,23 +259,16 @@ export struct ChatAttachmentStrip {
     Scroll(){
       Row({space:S.Dp8}){
         ForEach(this.refs,(key:string)=>{
-          Stack({alignContent:Alignment.TopEnd}){
+          Stack({alignContent:isChatImage(key)?Alignment.TopEnd:Alignment.End}){
             if(isChatImage(key)){
               // Reserve a separate tap target. A 48vp overlay would remove a 64vp image on a centre tap.
               Image(this.controller?.attachmentThumbnail(key)||'').width(S.Dp64).height(S.Dp64).borderRadius(S.Dp12).objectFit(ImageFit.Cover)
                 .margin({right:this.draft?S.Dp48:S.Dp0})
                 .accessibilityText(attachmentLabel(key)).accessibilityDescription($r('app.string.chat_view_image')).onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
             }else{
-              Row({space:S.Dp6}){
-                Image(isFolderReference(key)?$r('app.media.ic_rounded_folder_open'):$r('app.media.pang_symbol_description'))
-                  .width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_primary'))
-                Column({space:2}){
-                  Text(attachmentLabel(key)+(isFolderReference(key)?'/':'')).fontSize(F.Body2).maxLines(1)
-                    .textOverflow({overflow:TextOverflow.Ellipsis}).fontColor($r('app.color.miuix_on_surface'))
-                  if(this.draft){AttachmentReceipt({controller:this.controller,fileKey:key})}
-                }.alignItems(HorizontalAlign.Start).constraintSize({maxWidth:S.Dp120})
-              }.accessibilityGroup(true).accessibilityText(attachmentLabel(key))
-                .padding({left:S.Dp12,right:this.draft?S.Dp48:S.Dp12}).constraintSize({minHeight:S.Dp64}).borderRadius(S.Dp12).backgroundColor($r('app.color.miuix_surface_container_high')).onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
+              AttachmentReceipt({controller:this.controller,fileKey:key,draft:this.draft})
+                .accessibilityGroup(true).accessibilityText(attachmentLabel(key))
+                .onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
             }
             if(this.draft){
               Button({type:ButtonType.Circle}){

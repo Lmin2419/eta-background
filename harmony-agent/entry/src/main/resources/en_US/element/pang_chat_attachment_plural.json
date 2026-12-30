@@ -1,0 +1,43 @@
+{
+  "plural": [
+    {
+      "name": "doc_lines",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%d line"
+        },
+        {
+          "quantity": "other",
+          "value": "%d lines"
+        }
+      ]
+    },
+    {
+      "name": "doc_paragraphs",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%d paragraph"
+        },
+        {
+          "quantity": "other",
+          "value": "%d paragraphs"
+        }
+      ]
+    },
+    {
+      "name": "doc_pages",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%d page"
+        },
+        {
+          "quantity": "other",
+          "value": "%d pages"
+        }
+      ]
+    }
+  ]
+}
