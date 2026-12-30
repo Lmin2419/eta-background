@@ -37,7 +37,8 @@ struct CatalogAction {
   build(){
     Button({type:ButtonType.Capsule}){
       Text(this.text).fontSize(this.fontSizeFp()).lineHeight((this.fontSizeFp()*T.CalloutLineHeight/T.Callout)+'fp').textAlign(TextAlign.Center)
-        .fontColor(this.isEnabled?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
+        // The native disabled button already reduces contrast for all its children.
+        .fontColor($r('app.color.pang_text_primary'))
     }.constraintSize({minHeight:S.Dp44}).padding(this.inToolbar?
       {left:S.Dp10,right:S.Dp10,top:S.Dp6,bottom:S.Dp6}:{left:S.Dp16,right:S.Dp16,top:S.Dp10,bottom:S.Dp10})
       .backgroundColor($r('app.color.pang_control_fill')).enabled(this.isEnabled).opacity(1).id(this.controlId)
@@ -242,7 +243,7 @@ export struct CommunityCatalogProviderScreen {
     ListItem(){ProviderSection({formCaption:true,title:$r('app.string.eta_catalog_provider'),content:() => { this.providerInfo(); }})}
     ListItem(){Column(){
       Text($r('app.string.catalog_selected_of_total',this.state.catalog.selectedIds.length,this.selectedProvider()?.models.length||0)).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp').fontColor($r('app.color.miuix_on_surface_variant_summary'))
-      Text($r('app.string.eta_catalog_import_hint')).fontSize(12.75).lineHeight(T.FootnoteLineHeight+'fp').fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      Text($r('app.string.eta_catalog_import_hint')).fontSize(12.8).lineHeight(T.FootnoteLineHeight+'fp').fontColor($r('app.color.miuix_on_surface_variant_summary'))
       if(this.state.catalog.importing){
         Text($r('app.string.catalog_i18n_import_in_progress')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
       }else if(this.state.catalog.importError){
@@ -317,7 +318,7 @@ struct CatalogChoice {
   }
   @Builder private modelTitle(){
     Column(){
-      Text(this.model.displayName).fontSize(T.RowTitle).lineHeight((T.RowTitleLineHeight-1)+'fp').fontColor($r('app.color.miuix_on_surface'))
+      Text(this.model.displayName).fontSize(T.RowTitle).letterSpacing(-0.15).lineHeight((T.RowTitleLineHeight-1)+'fp').fontColor($r('app.color.miuix_on_surface'))
       Text(){
         Span(this.model.modelId)
         if(this.model.protocolOverride){Span(' · '+catalogProtocolLabel(this.model.protocolOverride))}
