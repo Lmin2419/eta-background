@@ -91,3 +91,32 @@ test('after a failed refresh chat does not use stale bundled guidance before the
   assert.deepEqual(reopened.snapshot(),['skill-creator']);
   assert.equal(writes,1);
 });
+
+test('empty registry, interrupted install, failed first rollback and reinstallation after a remount',async()=>{
+  let payload='[]',backup='',writes=0,picks=0;
+  const create=()=>new UserSkills({
+    read:async()=>payload,write:async value=>{if(++writes<=2){payload='[';throw Error('WRITE_FAILED');}payload=value;}},
+    async()=>{if(++picks===1)return Promise.reject();return item;},()=>{},
+    {read:async()=>backup,write:async value=>{backup=value;}});
+  const registry=create();
+  await registry.load();
+  await assert.rejects(registry.pick(),err=>skillProblem(err)==='read');
+  assert.equal(registry.unavailable,false);
+  assert.deepEqual(registry.list(),[]);
+  const preview=await registry.pick();
+  assert.ok(preview);
+  await assert.rejects(registry.installReviewed([preview],registry.version,undefined,true),/SKILL_RECOVERY_REQUIRED/);
+  assert.equal(backup,'[]');
+  assert.equal(registry.unavailable,true);
+  await assert.rejects(registry.load(),/WRITE_FAILED/);
+  assert.equal(registry.unavailable,true);
+  assert.equal(backup,'[]');
+  await registry.load();
+  assert.equal(registry.unavailable,false);
+  assert.deepEqual(registry.list(),[]);
+  assert.equal(backup,'');
+  await registry.installReviewed([preview],registry.version,undefined,true);
+  const reopened=create();
+  await reopened.load();
+  assert.deepEqual(reopened.list(),[{...item,active:true}]);
+});
