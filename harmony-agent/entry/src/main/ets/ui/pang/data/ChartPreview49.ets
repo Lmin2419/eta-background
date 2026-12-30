@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { homeTextLength,homeSpacing,scaledTextLength } from '../../../core/pang/shell/homeType50';
 import { ChartMark,LocalChart } from '../../../core/eta/presentation/localArtifactCatalog';
-import { tickLabel,chartSeries,chartSelection,plotLayout,PlotLayout,GridLine,PlotPoint } from '../../../core/pang/data/chart49';
+import { tickLabel,chartSeries,chartSelection,chartToggleText,plotLayout,PlotLayout,GridLine,PlotPoint } from '../../../core/pang/data/chart49';
 
 @Component
 export struct ChartPreview49 {
@@ -194,7 +194,7 @@ export struct ChartPreview49 {
         }.width('100%').padding(this.exportLayer?8:0).backgroundColor(this.exportLayer?$r('app.color.pang_canvas'):$r('app.color.eta_transparent')).id(this.tag+'-export')
         if(this.chart.kind!=='number'){
           Button(this.table?$r('app.string.artifact_view_chart'):$r('app.string.artifact_view_table'))
-            .fontSize(this.textSize(16)).padding({left:16,right:16,top:this.chartWidth<320?2:2+homeSpacing(this.typeScale)}).borderRadius(this.toggleHeight()/2).fontWeight(FontWeight.Normal)
+            .fontSize(chartToggleText(this.chartWidth,this.typeScale)).padding({left:16,right:16,top:this.chartWidth<320?2:2+homeSpacing(this.typeScale)}).borderRadius(this.toggleHeight()/2).fontWeight(FontWeight.Normal)
             .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
             .constraintSize({minHeight:this.toggleHeight()}).id(this.tag+'-toggle').onClick(()=>{this.table=!this.table;})
         }
