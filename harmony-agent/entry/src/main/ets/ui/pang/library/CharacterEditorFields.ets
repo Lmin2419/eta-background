@@ -6,7 +6,7 @@ import { CharacterDraft,CharacterField,characterField,changeGreeting,editCharact
 import { firstLine } from '../../../core/pang/library/worldbook';
 import { PangSpacing as S,PangShapes as R,PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as D } from '../../../core/eta/tokens';
-import { EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { EtaPreferenceDivider,EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
 import { EtaArrowPreference,EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { CharacterFormField } from './CharacterWorldbookEditor';
@@ -92,7 +92,7 @@ export struct CharacterEditorFields {
     }.width('100%').padding({left:S.Lg,right:S.Xs})
   }
   @Builder private plus(){
-    Image($r('app.media.pang_symbol_add')).width(S.Xl).height(S.Xl).fillColor($r('app.color.pang_text_primary'))
+    EtaPreferenceIcon({icon:$r('app.media.pang_symbol_add'),optical:true,color:$r('app.color.pang_text_secondary')})
   }
   build(){
     Column(){

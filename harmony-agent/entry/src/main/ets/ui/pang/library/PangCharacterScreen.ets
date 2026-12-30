@@ -134,7 +134,8 @@ export struct PangCharacterScreen {
  @State @Watch('refreshHero') private selected:LocalRole|null=null;
  private pageScroller:Scroller=new Scroller();
  // The editor uses Android preference rows even when a load is retried.
- @Provide('pangSettingsRows49') private editing:boolean=false;
+ @State private editing:boolean=false;
+ @Provide('pangSettingsRows49') private settingsRows:boolean=true;
  @State private descriptionEditing:boolean=false;
  @State private reading:boolean=false;
  @State private name:string='';
@@ -206,7 +207,7 @@ export struct PangCharacterScreen {
  @State private measuredWidth:number=0;
  @State private fontScale:number=1;
  private generation:number=0;
- aboutToAppear():void{this.generation++;this.releaseBack=this.registerBack(()=>this.consumeBack());this.refreshScale();void this.load();}
+ aboutToAppear():void{this.settingsRows=this.route!=='CharacterDetail';this.generation++;this.releaseBack=this.registerBack(()=>this.consumeBack());this.refreshScale();void this.load();}
  aboutToDisappear():void{if(this.editing&&!this.savingPortrait)this.replacePortrait('');this.releaseBack();this.releaseBack=()=>{};this.generation++;this.records=[];this.selected=null;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.reading=false;this.confirmingDelete=false;this.available=false;this.notice=null;this.busy=false;this.query='';}
  private refreshScale():void{
    try{
@@ -424,7 +425,7 @@ export struct PangCharacterScreen {
    }.width('100%').padding(32)
  }
  @Builder private identityIcon(){
-   EtaPreferenceIcon({icon:$r('app.media.ic_rounded_face'),color:$r('app.color.pang_character_persona_icon')})
+   EtaPreferenceIcon({icon:$r('app.media.ic_rounded_face'),optical:true,color:$r('app.color.pang_text_secondary')})
  }
  @Builder private loadingLibrary(){
    Row({space:S.Md}){
@@ -473,7 +474,7 @@ export struct PangCharacterScreen {
            EtaArrowPreference({controlId:'character-persona-entry',title:$r('app.string.character_persona_title'),
              summary:$r('app.string.character_persona_entry_summary'),hasLeading:true,startAction:()=>{this.identityIcon();},
              onAction:()=>{this.controller?.openLinePage('CharacterPersona');}})
-         }.width('100%').padding({top:1,bottom:3}).id('character-persona-group').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
+         }.width('100%').padding({top:1,bottom:1}).id('character-persona-group').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).clip(true)
        }.width('100%')
      }
    }
@@ -738,7 +739,7 @@ export struct PangCharacterScreen {
    }else if(this.descriptionEditing){this.descriptionEditor()}else if(this.reading){this.descriptionReader()}else if(this.editing){this.editor()}else if(this.selected){this.detail()}else{this.library()}
    if(!this.controller){Text($r('app.string.pang_role_scope')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%')}
  }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:this.detailsVisible()?0:this.editing?2:4,bottom:16})}
- build(){MiuixScaffoldPage({scroller:this.pageScroller,title:this.pageTitle(),compactTitle:characterCompactTitle(this.route,!!this.selected,this.editing),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>{this.back()},actions:()=>{this.topActions()},content:()=>{this.body()},overlayContent:()=>{this.overlays()}})}
+ build(){MiuixScaffoldPage({scroller:this.pageScroller,title:this.pageTitle(),tightTitle:true,tightTitleTop:3,tightTitleBottom:5,compactTitle:characterCompactTitle(this.route,!!this.selected,this.editing),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>{this.back()},actions:()=>{this.topActions()},content:()=>{this.body()},overlayContent:()=>{this.overlays()}})}
  @Builder private overlays(){
    if(this.cardField){
      CharacterFieldPage({field:this.cardField,draft:this.card,active:!this.busy,
