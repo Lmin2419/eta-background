@@ -98,6 +98,8 @@ export struct ChatMessageItem {
   @State private regenGroups:AgentModelProviderGroupUi[]=[];
   @State private regenModels:AgentModelPickerUiState={providerGroups:[],selectedModel:null,isChanging:false};
   private menuChoice:'branch'|'models'|'select'|'edit'|'delete'|'fragment'|'export'|'regenerate'|'read'|''='';
+  private pendingReplyModel:string='';
+  private pendingReplySheet:boolean=false;
   private menuSelectionToken:number=0;
   private menuSelectionConversation:string='';
   private menuSelectionMessage:string='';
@@ -110,7 +112,7 @@ export struct ChatMessageItem {
       this.revealed=!!state?.snapshot?.completedDocumentFor(this.message.content)&&state.revealCoordinator.drained;
     }
   }
-  aboutToDisappear():void {this.issueDialog?.close();this.issueDialog=undefined;this.exportDialog?.close();this.exportDialog=undefined;this.menuChoice='';this.selectingText=false;this.copyRequest++;clearTimeout(this.timer);}
+  aboutToDisappear():void {this.issueDialog?.close();this.issueDialog=undefined;this.exportDialog?.close();this.exportDialog=undefined;this.menuChoice='';this.pendingReplyModel='';this.selectingText=false;this.copyRequest++;clearTimeout(this.timer);}
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
   private copy():void {
     if(this.selection.active)return;
@@ -241,6 +243,7 @@ export struct ChatMessageItem {
   private captureSelectionMenu():void{
     // onAppear can be skipped when the user acts before the menu finishes
     // animating. Record the original conversation before the first frame.
+    this.pendingReplyModel='';
     this.menuSelectionToken=this.selection.pageToken;
     this.menuSelectionConversation=this.controller?.ports.chats.selectedId||'';
     this.menuSelectionMessage=this.message.id;
@@ -312,7 +315,17 @@ export struct ChatMessageItem {
     }
   }
   private pickReplyModel(key:string):void{
+    if(this.pendingReplyModel||(!this.modelSheet&&!this.modelMenu))return;
+    this.pendingReplyModel=key;
+    this.pendingReplySheet=this.modelSheet;
     this.modelSheet=false;this.modelMenu=false;
+  }
+  // Replaying an earlier answer opens a confirmation. Wait until the
+  // chooser has actually released its input mask, then recheck the target.
+  private finishReplyModel(sheet:boolean):void{
+    if(!this.pendingReplyModel||this.pendingReplySheet!==sheet)return;
+    const key=this.pendingReplyModel;
+    this.pendingReplyModel='';
     if(!this.controller||this.menuSelectionConversation!==this.controller.ports.chats.selectedId||
       this.menuSelectionMessage!==this.message.id||this.menuText!==this.content()||
       this.selection.active||!this.actionsEnabled||this.message.kind!=='assistant'||this.message.isStreaming)return;
@@ -646,9 +659,10 @@ export struct ChatMessageItem {
       bottomLeft:this.replyPage?.prefix?S.Dp0:S.Dp14,bottomRight:this.replyPage?.prefix?S.Dp0:S.Dp14}).backgroundColor(this.selection.selected?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent'))
       .id(this.selection.active?'pang-message-selection-row-'+this.message.id+(this.replyPage?.prefix?'-page-'+this.replyPage.start:''):'')
       .accessibilityGroup(this.selection.active).accessibilitySelected(this.selection.selected)
-      .bindMenu(this.modelMenu,this.smallModelList,{onDisappear:()=>{this.modelMenu=false;}})
+      .bindMenu(this.modelMenu,this.smallModelList,{onDisappear:()=>{this.modelMenu=false;this.finishReplyModel(false);}})
       .bindSheet(this.modelSheet,this.largeModelList,{height:this.modelExpanded?SheetSize.LARGE:SheetSize.FIT_CONTENT,
         showClose:false,dragBar:false,preferType:SheetType.BOTTOM,backgroundColor:$r('app.color.eta_transparent'),
+        onDisappear:()=>{this.modelSheet=false;this.finishReplyModel(true);},
         onWillDismiss:(dismiss:DismissSheetAction)=>{this.modelSheet=false;dismiss.dismiss();}})
       .onTouch(this.selection.active?(event:TouchEvent)=>{if(event.type===TouchType.Down)this.tappedSelection={active:this.selection.active,selectable:this.selection.selectable,selected:this.selection.selected,pageToken:this.selection.pageToken,session:this.selection.session,conversationId:this.selection.conversationId};else if(event.type===TouchType.Cancel)this.tappedSelection=null;}:undefined)
       .onClick(this.selection.active&&this.selection.selectable?()=>this.toggleSelection():undefined)

@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ConversationGroupDialogs.kt.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
-import { LocalProject, GroupNameError, groupNameError, LocalProjectDeletionTarget, LocalProjectOrderTarget, LocalProjectMoveDirection } from '../../../core/eta/presentation/localProjects';
+import { LocalProject, GroupNameError, groupNameError, sameLocalProjectDeletionTarget, LocalProjectDeletionTarget, LocalProjectOrderTarget, LocalProjectMoveDirection } from '../../../core/eta/presentation/localProjects';
 import { projectDirectoryLabel } from '../../../core/pang/library/projectDirectory';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { PangSpacing as P, PangTypography as T } from '../../../core/eta/pangTokens';
@@ -101,13 +101,16 @@ export struct PaneGroupHeader {
   @Prop group:LocalProject={name:'',id:'',createdAt:0,updatedAt:0};
   @Prop count:number=0;
   @State private open:boolean=false;
+  @State private dialogFailed:boolean=false;
+  private pendingAction?:()=>void;
   private dialog?:CustomDialogController;
   private order?:LocalProjectOrderTarget;
-  aboutToDisappear():void{this.dialog?.close();}
+  aboutToDisappear():void{this.pendingAction=undefined;this.dialog?.close();}
   private menu():void{
+    if(this.pendingAction||this.dialog||this.open)return;
     const order=this.owner?.ports.chats.groupOrderTarget(this.group.id);
     if(!order)return;
-    this.order=order;this.open=true;
+    this.order=order;this.dialogFailed=false;this.open=true;
   }
   private canMove(direction:LocalProjectMoveDirection):boolean{
     if(!this.order)return false;
@@ -115,19 +118,53 @@ export struct PaneGroupHeader {
     return index>=0&&index+direction>=0&&index+direction<this.order.orderedIds.length;
   }
   private move(direction:LocalProjectMoveDirection):void{
-    if(!this.order||!this.canMove(direction))return;
+    if(!this.open||this.pendingAction||!this.order||!this.canMove(direction))return;
     this.open=false;
     void this.owner?.reorderPaneGroup(this.order,direction);
+  }
+  private afterClose(action:()=>void):void{
+    if(!this.open||this.pendingAction||this.dialog)return;
+    this.pendingAction=action;
+    this.open=false;
+  }
+  private finishOptions():void{
+    const action=this.pendingAction;
+    this.pendingAction=undefined;
+    action?.();
   }
   private edit(remove:boolean):void{
     const owner=this.owner,group=this.group;
     if(!owner)return;
-    const target=remove?owner.ports.chats.groupDeletionTarget(group.id):undefined;
-    if(remove&&!target)return;
-    this.open=false;
-    this.dialog=new CustomDialogController({builder:PaneGroupDialog({owner,group,deletion:target||undefined}),
-      customStyle:true,onDidDisappear:()=>{this.dialog=undefined;}});
-    this.dialog.open();
+    const id=group.id,createdAt=group.createdAt,updatedAt=group.updatedAt;
+    const target=remove?owner.ports.chats.groupDeletionTarget(id):undefined;
+    if(remove&&!target){this.open=false;this.dialogFailed=true;return;}
+    this.afterClose(()=>{
+      if(owner!==this.owner||id!==this.group.id)return;
+      const current=owner.ports.chats.projectChoices().find(p=>p.id===id);
+      const latest=target?owner.ports.chats.groupDeletionTarget(id):undefined;
+      if(!current||current.createdAt!==createdAt||current.updatedAt!==updatedAt||
+        (target&&(!latest||!sameLocalProjectDeletionTarget(target,latest)))){
+        this.dialogFailed=true;
+        return;
+      }
+      try{
+        this.dialog=new CustomDialogController({builder:PaneGroupDialog({owner,group:current,deletion:target||undefined}),
+          customStyle:true,onDidDisappear:()=>{this.dialog=undefined;}});
+        this.dialog.open();
+      }catch(_){
+        this.dialog=undefined;
+        this.dialogFailed=true;
+        owner.log('ui','chat.group.dialog.open');
+      }
+    });
+  }
+  private selectGroup(edit:boolean):void{
+    const owner=this.owner,id=this.group.id;
+    this.afterClose(()=>{
+      if(!owner||owner!==this.owner||id!==this.group.id)return;
+      if(edit)owner.editPaneGroup(id);
+      else void owner.startPaneGroupChat(id);
+    });
   }
   private directory():string{return this.group.directory?projectDirectoryLabel(this.group.directory):'';}
   @Builder private options(){
@@ -135,9 +172,9 @@ export struct PaneGroupHeader {
       Column(){
         Text(this.group.name).fontSize(F.Body1).fontWeight(600).fontColor($r('app.color.miuix_on_surface'))
         EtaArrowPreference({controlId:'pane-group-new-chat',title:$r('app.string.project_new_chat_desc',this.group.name),
-          onAction:()=>{this.open=false;void this.owner?.startPaneGroupChat(this.group.id);}})
+          onAction:()=>this.selectGroup(false)})
         EtaArrowPreference({controlId:'pane-group-edit',title:$r('app.string.project_edit'),summary:this.directory(),
-          onAction:()=>{this.open=false;this.owner?.editPaneGroup(this.group.id);}})
+          onAction:()=>this.selectGroup(true)})
         EtaArrowPreference({controlId:'pane-group-rename',title:$r('app.string.eta_rename_group'),onAction:()=>this.edit(false)})
         EtaArrowPreference({controlId:'pane-group-up',title:$r('app.string.eta_move_group_up'),isEnabled:this.canMove(-1),onAction:()=>this.move(-1)})
         EtaArrowPreference({controlId:'pane-group-down',title:$r('app.string.eta_move_group_down'),isEnabled:this.canMove(1),onAction:()=>this.move(1)})
@@ -150,6 +187,10 @@ export struct PaneGroupHeader {
       Column(){
         Text($r('app.string.eta_group_count',this.group.name,this.count)).fontSize(T.Footnote)
           .fontColor($r('app.color.pang_text_secondary')).width('100%')
+        if(this.dialogFailed){
+          Text($r('app.string.pane_group_unavailable')).id('pane-group-unavailable')
+            .fontSize(T.Footnote).width('100%').fontColor($r('app.color.pang_danger'))
+        }
         if(this.directory()){Text(this.directory()).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_secondary')).width('100%')}
       }.layoutWeight(1)
       Image($r('app.media.ic_rounded_chevron_right')).rotate({angle:this.group.collapsed?0:90})
@@ -159,6 +200,6 @@ export struct PaneGroupHeader {
       .accessibilityDescription(this.group.collapsed?$r('app.string.eta_group_collapsed'):$r('app.string.eta_group_expanded'))
       .onClick(()=>{void this.owner?.togglePaneGroup(this.group.id);})
       .gesture(LongPressGesture().onAction(()=>{this.menu();}))
-      .bindSheet($$this.open,this.options(),{height:SheetSize.FIT_CONTENT,showClose:false})
+      .bindSheet($$this.open,this.options(),{height:SheetSize.FIT_CONTENT,showClose:false,onDisappear:()=>this.finishOptions()})
   }
 }
