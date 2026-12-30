@@ -48,6 +48,8 @@ export struct AgentModelPicker {
   private dataSource: EtaListDataSource<PickerEntry> = new EtaListDataSource<PickerEntry>();
   private entriesKey: string = '';
   private dialog?:CustomDialogController;
+  private dialogSerial:number=0;
+  @State private dialogFailed:boolean=false;
   @State private presets:ModelPreset[]=[];
   @State private presetsLoaded:boolean=false;
   @State private presetReadFailed:boolean=false;
@@ -55,7 +57,7 @@ export struct AgentModelPicker {
   private presetGeneration=0;
   private syncPresets():void{
     if(this.state.sheet!=='models'){
-      if(this.presetSession){this.presetGeneration++;this.presetSession=false;this.presets=[];this.presetsLoaded=false;this.presetReadFailed=false;}
+      if(this.presetSession){this.closePresetDialog();this.presetGeneration++;this.presetSession=false;this.presets=[];this.presetsLoaded=false;this.presetReadFailed=false;}
       return;
     }
     if(this.presetSession)return;
@@ -156,15 +158,36 @@ export struct AgentModelPicker {
       return true;
     }finally{this.saving=false;}
   }
+  private releasePresetDialog(serial:number):void{
+    if(serial!==this.dialogSerial)return;
+    this.dialogSerial++;
+    this.dialog=undefined;
+  }
+  private closePresetDialog():void{
+    const current=this.dialog;
+    this.releasePresetDialog(this.dialogSerial);
+    this.dialogFailed=false;
+    current?.close();
+  }
   private openName():void{
-    const target=this.currentTarget();if(!target||this.saving)return;
-    const chatId=this.state.chat.id,token=this.presetGeneration;
-    this.dialog=new CustomDialogController({builder:PresetNameDialog({title:$r('app.string.model_presets_save_title'),
-      initial:this.state.picker.selectedModel?.displayName||target.modelId,
-      targetModel:this.state.picker.selectedModel?.displayName||target.modelId,
-      targetEffort:target.effort===null?'':reasoningEffortLevel(target.effort),
-      onSave:(name:string)=>this.addPreset(name,target,chatId,token)}),customStyle:true});
-    this.dialog.open();
+    if(this.dialog||this.saving||!this.presetsLoaded||this.presetReadFailed)return;
+    const target=this.currentTarget();if(!target)return;
+    const chatId=this.state.chat.id,token=this.presetGeneration,serial=++this.dialogSerial;
+    this.dialogFailed=false;
+    try{
+      this.dialog=new CustomDialogController({builder:PresetNameDialog({title:$r('app.string.model_presets_save_title'),
+        initial:this.state.picker.selectedModel?.displayName||target.modelId,
+        targetModel:this.state.picker.selectedModel?.displayName||target.modelId,
+        targetEffort:target.effort===null?'':reasoningEffortLevel(target.effort),
+        onSave:(name:string)=>serial===this.dialogSerial?this.addPreset(name,target,chatId,token):Promise.resolve(false)}),
+        customStyle:true,onDidDisappear:()=>this.releasePresetDialog(serial)});
+      this.dialog.open();
+    }catch(_){
+      if(serial!==this.dialogSerial)return;
+      this.releasePresetDialog(serial);
+      this.dialogFailed=true;
+      this.controller?.log('ui','model.preset.picker.open');
+    }
   }
   private async toggleAutoRead():Promise<void>{
     const owner=this.controller;if(!owner||this.saving)return;
@@ -175,7 +198,7 @@ export struct AgentModelPicker {
     finally{this.saving=false;}
   }
   aboutToAppear():void{this.sync();}
-  aboutToDisappear():void{this.dialog?.close();this.presetGeneration++;this.presetSession=false;this.opened=undefined;this.dragging=false;}
+  aboutToDisappear():void{this.closePresetDialog();this.presetGeneration++;this.presetSession=false;this.opened=undefined;this.dragging=false;}
   private effortSnapshot():EffortSnapshot {
     const s=this.controller?.snapshot()||this.state;
     const choices=this.controller?.reasoningChoices(s.chat.id);
@@ -349,6 +372,12 @@ export struct AgentModelPicker {
             ListItem(){this.presetRow(preset,index,this.state.chat.id)}
           },(preset:ModelPreset,index:number)=>this.presetKey(preset,index))
           if(this.controller?.ports.modelPresets){
+            if(this.dialogFailed){
+              ListItem(){
+                Text($r('app.string.model_provider_confirm_unavailable')).id('model-picker-preset-window-error')
+                  .fontSize(F.Body2).fontColor($r('app.color.miuix_error')).padding(S.Dp12)
+              }
+            }
             if(this.presetReadFailed){
               ListItem(){
                 Row({space:S.Dp8}){

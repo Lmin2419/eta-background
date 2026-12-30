@@ -93,7 +93,7 @@ struct DeleteModelPresetDialog {
       EtaTextButton({controlId:'model-preset-cancel-delete',text:$r('app.string.action_cancel'),fill:true,
         onAction:()=>{this.controller?.close();}}).layoutWeight(1)
       EtaTextButton({controlId:'model-preset-confirm-delete',text:$r('app.string.ui_delete_3755f5'),fill:true,
-        primary:true,destructive:true,onAction:()=>{this.controller?.close();this.onDelete();}}).layoutWeight(1)
+        primary:true,destructive:true,onAction:()=>{this.onDelete();this.controller?.close();}}).layoutWeight(1)
     }.width('100%')
   }
   build(){
@@ -109,10 +109,28 @@ struct PresetRow{
   onRename:()=>void=()=>{};
   onRemove:()=>void=()=>{};
   @State private menuVisible:boolean=false;
+  private pending:'rename'|'remove'|''='';
+  private pendingId:string='';
+  aboutToDisappear():void{this.pending='';this.pendingId='';}
+  private choose(action:'rename'|'remove'):void{
+    if(!this.menuVisible||!this.rowEnabled||this.pending)return;
+    this.pendingId=this.preset.id;
+    this.pending=action;
+    this.menuVisible=false;
+  }
+  // MenuItem.onClick still runs behind the native menu's input mask.
+  private finishMenu():void{
+    this.menuVisible=false;
+    const id=this.pendingId,action=this.pending;
+    this.pending='';this.pendingId='';
+    if(!this.rowEnabled||!id||this.preset.id!==id)return;
+    if(action==='rename')this.onRename();
+    else if(action==='remove')this.onRemove();
+  }
   @Builder private menu(){
     Menu(){
-      MenuItem({content:$r('app.string.action_rename')}).onClick(()=>{this.menuVisible=false;this.onRename();})
-      MenuItem({content:$r('app.string.ui_delete_3755f5')}).onClick(()=>{this.menuVisible=false;this.onRemove();})
+      MenuItem({content:$r('app.string.action_rename')}).onClick(()=>this.choose('rename'))
+      MenuItem({content:$r('app.string.ui_delete_3755f5')}).onClick(()=>this.choose('remove'))
     }
   }
   @Builder private rowTitle(){
@@ -136,6 +154,7 @@ struct PresetRow{
   @State private slide:number=0;
   private dragStart:number=0;
   private closeOrShowMenu():void{
+    if(this.pending||!this.rowEnabled)return;
     if(this.slide!==0)this.slide=0;
     else this.menuVisible=true;
   }
@@ -150,7 +169,7 @@ struct PresetRow{
       Column(){
         EtaPreferenceRow({controlId:'model-preset-row-'+this.preset.id,isEnabled:this.rowEnabled,hasCustomTitle:true,hasActions:true,
           titleAction:()=>{this.rowTitle();},endActions:()=>{this.arrow();},
-          onAction:()=>this.closeOrShowMenu()}).bindMenu(this.menuVisible,this.menu,{onDisappear:()=>{this.menuVisible=false;}})
+          onAction:()=>this.closeOrShowMenu()}).bindMenu(this.menuVisible,this.menu,{onDisappear:()=>this.finishMenu()})
       }.width('100%').translate({x:this.slide})
         .gesture(PanGesture({direction:PanDirection.Horizontal})
           .onActionStart(()=>{this.dragStart=this.slide;})
@@ -173,10 +192,12 @@ export struct ModelPresetsScreen{
   @State private loaded:boolean=false;
   @State private failed:boolean=false;
   private generation:number=0;
+  @State private dialogFailed:boolean=false;
+  private dialogSerial:number=0;
   private dialog:CustomDialogController|undefined=undefined;
   aboutToAppear():void{this.generation++;void this.load();}
   aboutToDisappear():void{
-    this.generation++;this.dialog?.close();this.dialog=undefined;this.rows=[];this.loaded=false;this.busy=false;this.failed=false;
+    this.generation++;this.dialogSerial++;this.dialogFailed=false;this.dialog?.close();this.dialog=undefined;this.rows=[];this.loaded=false;this.busy=false;this.failed=false;
   }
   private async load():Promise<void>{
     const repository=this.repository,token=this.generation;
@@ -224,23 +245,46 @@ export struct ModelPresetsScreen{
     }catch(_){if(token===this.generation)this.failed=true;return false;}
     finally{if(token===this.generation)this.busy=false;}
   }
+  private releaseDialog(serial:number):void{
+    if(this.dialogSerial!==serial)return;
+    this.dialogSerial++;
+    this.dialog=undefined;
+  }
+  private windowFailed(serial:number):void{
+    if(this.dialogSerial!==serial)return;
+    this.releaseDialog(serial);
+    this.dialogFailed=true;
+    this.controller?.log('ui','model.preset.dialog.open');
+  }
   private openName(expected:ModelPreset|null):void{
-    if(!this.loaded||this.busy||!this.repository)return;
+    if(this.dialog||!this.loaded||this.busy||!this.repository)return;
     const captured=expected?null:this.capture();
     if(!expected&&!captured)return;
     const initial=expected?.name??(captured?availablePresetModel(this.state.providers,this.state.picker,captured)?.displayName||'':'');
-    const token=this.generation;
-    this.dialog=new CustomDialogController({builder:PresetNameDialog({
-      title:expected?$r('app.string.model_presets_rename'):$r('app.string.model_presets_save_title'),
-      initial,onSave:(name:string)=>this.save(name,expected,captured,token)}),customStyle:true});
-    this.dialog.open();
+    const token=this.generation,serial=++this.dialogSerial;
+    this.dialogFailed=false;
+    try{
+      this.dialog=new CustomDialogController({builder:PresetNameDialog({
+        title:expected?$r('app.string.model_presets_rename'):$r('app.string.model_presets_save_title'),
+        initial,onSave:(name:string)=>serial===this.dialogSerial?this.save(name,expected,captured,token):Promise.resolve(false)}),
+        customStyle:true,onDidDisappear:()=>this.releaseDialog(serial)});
+      this.dialog.open();
+    }catch(_){this.windowFailed(serial);}
   }
   private remove(expected:ModelPreset):void{
-    if(!this.repository||this.busy||!this.loaded)return;
-    const token=this.generation;
-    this.dialog=new CustomDialogController({builder:DeleteModelPresetDialog({name:expected.name,
-      onDelete:()=>{void this.removeConfirmed(expected,token);}}),customStyle:true});
-    this.dialog.open();
+    if(this.dialog||!this.repository||this.busy||!this.loaded)return;
+    const token=this.generation,serial=++this.dialogSerial;
+    this.dialogFailed=false;
+    let submitted=false;
+    try{
+      this.dialog=new CustomDialogController({builder:DeleteModelPresetDialog({name:expected.name,
+        onDelete:()=>{
+          if(submitted||serial!==this.dialogSerial)return;
+          submitted=true;
+          void this.removeConfirmed(expected,token);
+        }}),customStyle:true,onDidDisappear:()=>this.releaseDialog(serial)});
+      this.dialog.open();
+    }catch(_){this.windowFailed(serial);}
   }
   private async removeConfirmed(expected:ModelPreset,token:number):Promise<void>{
     const repository=this.repository;
@@ -282,6 +326,10 @@ export struct ModelPresetsScreen{
   }
   @Builder private content(){
     Column(){
+      if(this.dialogFailed){
+        Text($r('app.string.model_provider_confirm_unavailable')).id('model-presets-window-error')
+          .fontSize(F.Body2).fontColor($r('app.color.miuix_error')).padding(S.Dp16)
+      }
       if(this.busy&&!this.loaded){LoadingProgress().width(S.Dp24).height(S.Dp24).padding(S.Dp16)}
       if(this.failed){
         Text(this.loaded?$r('app.string.provider_save_failed'):$r('app.string.model_presets_read_failed'))
