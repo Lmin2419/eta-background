@@ -53,5 +53,19 @@
   {"waitFor":{"id":"project-empty-name","text":"project49"},"timeout":15},
   {"tap":{"id":"project-empty-files"},"settle":1.4,"only":"preview"},
   {"waitFor":{"text":"demo.txt"},"timeout":15,"only":"preview"},
-  {"screenshot":"EmptyProjectFilePicked"}
+  {"screenshot":"EmptyProjectFilePicked"},
+  {"restart":true,"only":"device"},
+  {"waitFor":{"id":"pang-hub-tab-projects"},"timeout":20,"only":"device"},
+  {"tap":{"id":"pang-hub-tab-projects"},"settle":1.4,"only":"device"},
+  {"waitFor":{"id":"project-hub-create"},"timeout":20,"only":"device"},
+  {"waitFor":{"a11y":"在「project49」中新建对话"},"timeout":15,"only":"device"},
+  {"tap":{"a11y":"在「project49」中新建对话"},"settle":1,"only":"device"},
+  {"waitFor":{"id":"eta-composer"},"timeout":15,"only":"device"},
+  {"waitFor":{"id":"project-empty-name","text":"project49"},"timeout":15,"only":"device"},
+  {"expectMissing":{"id":"project-empty-files"},"only":"device"},
+  {"tap":{"id":"project-empty-edit"},"settle":1.4,"only":"device"},
+  {"waitFor":{"id":"project-hub-name","text":"project49"},"timeout":15,"only":"device"},
+  {"waitFor":{"id":"project-hub-instructions","text":"new terms"},"timeout":20,"only":"device"},
+  {"expectMissing":{"id":"project-directory-picker"},"only":"device"},
+  {"screenshot":"ColdProjectInstructions","only":"device"}
 ]}

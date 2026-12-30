@@ -173,6 +173,20 @@ class Native(unittest.TestCase):
         self.assertEqual(streamed.count('旧版很多段。'), 1500)
         self.assertLess(streamed.index('到此为止'), streamed.index('[DONE]'))
         self.assertNotIn('旧版很多段。', ask('paragraphs-48-other'))
+        for name, count, last in [('sources-49', 2, '明日风力'), ('many-sources-49', 16, '气象报告 16')]:
+            stream = ask(name)
+            self.assertIn('天气晴朗 [1]。明天有风 [2]。', stream)
+            self.assertIn('天气晴朗 [1]。明天有风 [2]。', source)
+            self.assertNotIn('tool_calls', stream)
+            self.assertLess(stream.index('annotations'), stream.index('[DONE]'))
+            frames = [json.loads(line[6:])['choices'][0]['delta'] for line in stream.splitlines()
+                      if line.startswith('data: {') and 'annotations' in line]
+            self.assertEqual(len(frames), 1)
+            references = frames[0]['annotations']
+            self.assertEqual(len(references), count)
+            self.assertEqual(references[-1]['url_citation']['title'], last)
+            self.assertEqual(references, model_server.source_annotations(name))
+        self.assertNotIn('annotations', ask('sources-49-other'))
     def test_home_document_seed_is_fresh_and_exclusive(self):
         folder = plan.PROJECT / 'tests/pang/chat'
         for name in ('chat49-file-full', 'chat49-file-preview'):

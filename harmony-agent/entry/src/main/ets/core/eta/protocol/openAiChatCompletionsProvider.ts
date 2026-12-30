@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/model/OpenAiChatCompletionsProvider.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { JsonObject, ProviderRequest, ProviderModelConfig, ProviderEventSink, ProviderRunControl, ProviderUsage, AssistantBlockKind, object, array, string, integer, effectiveRequest } from './providerTypes';
+import { CitationSource, normalizedSources, providerSources } from '../../pang/chat/messageSources';
 import { ProviderSseReader } from './providerSseReader';
 import { ProviderStreamingTransport } from './openAiResponsesProvider';
 import { forChatCompletions } from './openAiRequestMessages';
@@ -36,6 +37,7 @@ let responseSequence = 0;
 function callPrefix(): string { return 'call_eta_' + Date.now().toString(36) + (++responseSequence).toString(36) + Math.random().toString(36).slice(2) + '_'; }
 export class OpenAiChatCompletionsStream {
   private reader: ProviderSseReader;
+  private citations: CitationSource[] = [];
   private calls = new Map<number, StreamCall>(); private nextIndex = 0;
   private active: { kind: AssistantBlockKind; index: number; content: string } | null = null;
   private content = ''; private reasoning = ''; private latestUsage: ProviderUsage | null = null;
@@ -60,6 +62,11 @@ export class OpenAiChatCompletionsStream {
     if (reason === 'error') throw AgentModelFailure.stream({});
     const delta = object(choice.delta);
     if (delta) {
+      // Some providers send the structured sources in a separate delta after the answer.
+      if (Array.isArray(delta.annotations)) {
+        const extra = providerSources([{ type: 'message', content: [delta] }]);
+        this.citations = normalizedSources(this.citations.concat(extra));
+      }
       const thinking = chatReasoning(delta); this.reasoning += thinking; this.visible('THINKING', thinking);
       const text = string(delta.content); this.content += text; this.visible('TEXT', text);
       const toolCalls = array(delta.tool_calls); if (toolCalls.length) this.endVisible();
@@ -80,6 +87,7 @@ export class OpenAiChatCompletionsStream {
     for (const call of calls) { if (!call.id || assigned.has(call.id)) { do { call.id = prefix + next++; } while (reserved.has(call.id)); reserved.add(call.id); } assigned.add(call.id); }
     for (const call of [...calls].sort((a, b) => a.contentIndex - b.contentIndex)) this.emit({ type: 'BlockEnd', kind: 'TOOL_CALL', index: call.contentIndex, blockId: call.id, name: call.name.trim() ? call.name : null, content: call.args, replaceContent: false });
     this.result = { role: 'assistant', content: this.content, reasoning_content: this.reasoning, finish_reason: this.finishReason || '',
+      ...(this.citations.length ? { annotations: this.citations.map(url_citation => ({ type: 'url_citation', url_citation })) } : {}),
       ...(this.latestUsage ? { usage: Object.fromEntries([['total_tokens', this.latestUsage.contextTokens], ['input_tokens', this.latestUsage.inputTokens], ['output_tokens', this.latestUsage.outputTokens], ['reasoning_tokens', this.latestUsage.reasoningTokens], ['cached_tokens', this.latestUsage.cachedTokens]].filter(pair => pair[1] !== null)) } : {}), ...(calls.length ? { tool_calls: calls.map(c => ({ id: c.id, type: c.type, function: { name: c.name.trim(), arguments: c.args } })) } : {}) };
     return this.result;
   }

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { OpenAIClient } from "../../../entry/src/main/ets/core/model";
+import { RunControl } from "../../../entry/src/main/ets/core/types";
 import { previewController } from '../../../entry/src/main/ets/core/foundation/previewFixture';
 import { parseConversationDocument } from '../../../entry/src/main/ets/core/conversations';
 import { normalizedSources,providerSources,toolSources,sourceDisplayHost } from '../../../entry/src/main/ets/core/pang/chat/messageSources';
@@ -54,4 +56,27 @@ test('Android sourcesJson round-trips and malformed source metadata cannot erase
   doc.messages[1].sourcesJson='{invalid';
   const restored=parse(JSON.stringify(doc)).chats.conversations[0].turns[0];
   assert.equal(restored.reply,'answer');assert.equal(restored.sources,undefined);
+});
+
+test('chat completions keep only structured URL citations across chunks, also for a non-streamed response',async()=>{
+  const a={url:'https://www.weather.example/today',title:'今日天气'};
+  const b={url:'https://wind.example/preview',title:'明日风力'};
+  const markers=[{type:'url_citation',url_citation:{url:a.url}},{type:'url_citation',url_citation:a},
+    {type:'url_citation',url_citation:{url:'file:///tmp/invalid'}},{type:'url_citation',...b}];
+  const content='天气晴朗 [1]。明天有风 [2]。 https://ignored.example/link';
+  for(const streaming of [true,false]){
+    const client=new OpenAIClient({baseUrl:'https://example.invalid/v1',model:'test',apiKey:'fixture',screenshots:false,streaming},{
+      async post(){return JSON.stringify({choices:[{message:{role:'assistant',content,annotations:markers}}]});},
+      async stream(_url,_headers,_body,chunk){
+        const send=(delta:object)=>chunk('data: '+JSON.stringify({choices:[{delta}]})+'\n\n');
+        send({content,annotations:markers.slice(0,1)});
+        send({annotations:markers.slice(1)});
+        chunk('data: '+JSON.stringify({choices:[{delta:{},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');
+      },
+      cancel(){}
+    },[]);
+    const reply=await client.complete([{role:'user',content:'sources-49'}],new RunControl());
+    assert.equal(reply.message.content,content);
+    assert.deepEqual(reply.sources,[a,b]);
+  }
 });
