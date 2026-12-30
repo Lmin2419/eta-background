@@ -90,3 +90,65 @@ test('unread markers have process lifetime, forget deleted turns and do not reta
   assert.equal(marks.summary('other',false,false),undefined);
   assert.equal(marks.level('chat'),undefined);
 });
+
+test('a successful full restore clears process-only dots even when both ids match, a failed restore leaves them intact',async()=>{
+  const {prepareAndroidBackup}=await import('../../../entry/src/main/ets/core/pang/data/androidBackup');
+  const c=previewController();await c.initialize();
+  const id=c.snapshot().chat.id;
+  c.draft('restore-unseen');await c.send();await c.newConversation();await c.runtime.idle();await c.flush();
+  const chats=c.ports.chats,turn=chats.get(id)!.turns[0].id;
+  assert.equal(c.historyNotice(false,false),'Done');
+  const port=c.ports.backup!;
+  assert.equal(await port.save(chats.snapshot(),c.ports.profiles.document,'',c.ports.subagents!.snapshot()),true);
+  const selected=await port.choose();assert.ok(selected);
+  const raw=await port.open!(selected,'');
+  assert.doesNotMatch(raw,/finishedUnseen|history-unseen|unseenLevel/i);
+  const plan=prepareAndroidBackup(raw,c.ports.uuid);
+  const restored=plan.chats.conversations.find(row=>row.id===id)!;
+  // A second backup of the same conversation can have the exact original turn id.
+  restored.turns[0].id=turn;
+  restored.turns[0].reply='restored text';
+  c.navigate('settings');c.openSettingsCategory('About');assert.equal(c.openLinePage('DataBackup'),true);
+  c.ports.backup={...port,apply:async()=>{throw Error('BACKUP_CHANGED');}};
+  await assert.rejects(c.applyAndroidBackup(plan),/BACKUP_CHANGED/);
+  assert.equal(c.historyNotice(false,false),'Done');
+  assert.notEqual(chats.get(id)!.turns[0].reply,'restored text');
+  c.ports.backup=port;await c.applyAndroidBackup(plan);
+  assert.ok(chats.hasRun(id,turn));assert.equal(chats.get(id)!.turns[0].reply,'restored text');
+  assert.equal(c.snapshot().paneGroups.flatMap(g=>g.items).find(row=>row.id===id)?.unseen,undefined);
+  assert.equal(c.historyNotice(false,false),undefined);
+  assert.equal(c.historyNotice(true,false),'Done');assert.equal(c.historyNotice(true,true),'Attention');
+});
+test('history status follows remote needs, read baselines and unpairing without acknowledging the other computer',async t=>{
+  const peer=new DeskPeer();t.after(()=>peer.client.stop());const changes:boolean[][]=[];
+  const stop=peer.client.observeHistoryStatus((unread,pending)=>changes.push([unread,pending]));
+  t.after(stop);
+  await peer.open();peer.client.foreground(false);await flush();
+  const count=peer.requests.length;
+  peer.push({t:'reading',baseline:true,items:[{sessionId:'other',unread:true,completedTurn:12}]});await flush();
+  assert.deepEqual(changes.at(-1),[true,false]);
+  peer.push({t:'approval',approval:{id:'review',sessionId:'other',toolName:'test'}});await flush();
+  assert.deepEqual(changes.at(-1),[true,true]);
+  peer.push({t:'approval-done',approvalId:'review'});await flush();
+  assert.deepEqual(changes.at(-1),[true,false]);
+  peer.push({t:'reading',baseline:true,items:[]});await flush();
+  assert.deepEqual(changes.at(-1),[false,false]);
+  peer.push({t:'reading',items:[{sessionId:'other',unread:true,completedTurn:13}]});await flush();
+  assert.deepEqual(changes.at(-1),[true,false]);assert.equal(peer.requests.length,count);
+  assert.equal(await peer.client.pair(''),true);
+  assert.deepEqual(changes.at(-1),[false,false]);
+});
+test('rebuilding the app over the persisted conversations keeps the completed turn but does not reissue its dot',async()=>{
+  const {FoundationController}=await import('../../../entry/src/main/ets/core/foundation/controller');
+  const c=previewController();await c.initialize();
+  const id=c.snapshot().chat.id;
+  c.draft('reopen-unseen');await c.send();await c.newConversation();await c.runtime.idle();await c.flush();
+  const turn=c.ports.chats.get(id)!.turns[0];
+  assert.equal(c.historyNotice(false,false),'Done');
+  const reopened=new FoundationController(c.ports);await reopened.initialize();
+  assert.notEqual(reopened.snapshot().chat.id,id);
+  assert.equal(reopened.ports.chats.get(id)!.turns[0].id,turn.id);
+  assert.equal(reopened.ports.chats.get(id)!.turns[0].reply,turn.reply);
+  assert.equal(reopened.historyNotice(false,false),undefined);
+  assert.equal(reopened.snapshot().paneGroups.flatMap(g=>g.items).find(row=>row.id===id)?.unseen,undefined);
+});

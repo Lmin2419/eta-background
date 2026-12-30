@@ -15,6 +15,8 @@ export class FinishedUnseen {
     this.notices.set(item.target,{turn:item.id,level:item.failed?'Failed':'Done'});
     return true;
   }
+  // A replacement database can reuse both ids for a different reply.
+  afterRestore():void{this.notices.clear();this.revision=-1;}
   acknowledge(id:string):boolean{return this.notices.delete(id);}
   reconcile(revision:number,exists:(chat:string,turn:string)=>boolean):void{
     if(this.revision===revision)return;

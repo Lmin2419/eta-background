@@ -1156,6 +1156,7 @@ export class FoundationController {
       await this.ports.drafts.flush();
       if(this.runtime.active()||this.ports.chats.hasRunningTurn())throw Error('BACKUP_BUSY');
       await this.ports.backup.apply(plan);
+      this.finishedUnseen.afterRestore();
       this.ports.subagents?.acceptRestore(plan.subagents);
       for(const id of this.ports.chats.conversationIds())this.runtime.forget(id);
       this.edits.clear();this.editAttachments.clear();this.recoveredQueue.clear();this.queueStates.clear();this.messageCache.clear();this.localSelection.clear();
