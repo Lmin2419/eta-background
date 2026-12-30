@@ -1,6 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderConnectionFields.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { providerTextFp } from '../../../core/pang/model/providerSizing';
+import { providerTextFp, providerCaptionInset } from '../../../core/pang/model/providerSizing';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -85,6 +85,10 @@ export struct ProviderConnectionFields {
     const ui=this.getUIContext();
     return providerTextFp(base,doubled,ui.px2vp(ui.fp2px(base))/base);
   }
+  private hintSpacing():number{
+    const ui=this.getUIContext();
+    return providerCaptionInset(ui.px2vp(ui.fp2px(T.Footnote))/T.Footnote)*5/8;
+  }
   private selectedProtocolLabel():string{
     const wire=this.selectedWire();
     return this.options().find(option=>option.id===wire)?.name||'';
@@ -95,14 +99,14 @@ export struct ProviderConnectionFields {
     Column({space:S.Dp2}){
       Row({space:S.Dp8}){
         Text($r('app.string.provider_i18n_api_protocol')).fontSize(this.protocolSize(T.RowTitle,29))
-          .lineHeight(T.RowTitleLineHeight+'fp').layoutWeight(1).fontColor($r('app.color.pang_text_primary'))
+          .lineHeight(this.protocolSize(T.RowTitleLineHeight,42)+'fp').layoutWeight(1).fontColor($r('app.color.pang_text_primary'))
         Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(S.Dp10).height(S.Dp16)
           .fillColor($r('app.color.miuix_on_surface_variant_actions')).accessibilityLevel('no')
       }.width('100%')
       Text(this.selectedProtocolLabel()).id('provider-protocol-value').width('100%')
-        .fontSize(this.protocolSize(T.Subhead,26)).lineHeight(this.protocolSize(T.SubheadLineHeight,35)+'fp')
+        .fontSize(this.protocolSize(T.Subhead,26.25)).lineHeight(this.protocolSize(T.SubheadLineHeight,32)+'fp')
         .fontColor($r('app.color.miuix_on_surface_variant_actions'))
-      Text(this.summary()).id('provider-protocol-summary').width('100%')
+      Text(this.summary()).id('provider-protocol-summary').width('100%').margin({top:this.hintSpacing()})
         .fontSize(this.protocolSize(T.Footnote,24.5)).lineHeight(this.protocolSize(T.FootnoteLineHeight,32)+'fp')
         .fontColor($r('app.color.miuix_on_surface_variant_summary'))
     }.width('100%').alignItems(HorizontalAlign.Start)

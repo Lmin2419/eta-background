@@ -25,9 +25,15 @@ export struct ProviderSection {
     Column(){
       if(this.title!==''){
         EtaPreferenceGroupTitle({title:this.title,titleSize:this.captionSize()})
-          .padding({top:this.captionInset()/4,bottom:this.captionInset()*3/4})
+          .padding({top:this.captionInset()/4})
       }
-      EtaPreferenceGroup({content:() => { this.content(); }})
+      EtaPreferenceGroup({content:()=>{
+        // Keep the field at the same baseline while painting the additional
+        // large-type breathing room inside the card, as on Android.
+        if(this.title!==''&&this.captionInset()>0){
+          Column(){this.content()}.width('100%').padding({top:this.captionInset()*3/4})
+        }else{this.content()}
+      }})
     }.width('100%')
   }
 }
