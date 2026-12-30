@@ -97,3 +97,32 @@ test('modified keys never move, accept, or close a command, held Enter chooses o
   assert.deepEqual(chosen,[bar.commands[1].id]);bar.commandKey({type:1,keyCode:13});
   assert.equal(bar.commandKey({type:0,keyCode:27}),true);assert.equal(bar.showingCommands,false);
 });
+for(const first of ['text','selection']){
+  test('typing /reader51 with '+first+' first does not retry a failed role read until requested',async()=>{
+    const c=previewController(true);await c.initialize();
+    const roles=c.ports.localRoles!;
+    await roles.save({name:'reader51',description:'command'},null);
+    const read=roles.list.bind(roles);
+    let attempts=0;
+    roles.list=async()=>{if(++attempts===1)throw Error('first read refused');return read();};
+    const bar=mount(c);bar.changeCommands();await tick();
+    assert.equal(bar.commandLoadFailed,true);
+    for(const ch of 'reader51'){
+      const value=bar.text+ch;
+      const change=()=>{bar.text=value;c.draft(value);bar.changeCommands();};
+      const selection=()=>{bar.selectionStart=bar.selectionEnd=value.length;bar.changeCommands();};
+      if(first==='text'){change();selection();}else{selection();change();}
+      await tick();
+    }
+    assert.equal(attempts,1);
+    assert.equal(bar.showingCommands,true);assert.equal(bar.commandLoadFailed,true);
+    assert.deepEqual(bar.commands,[]);
+    bar.selectionStart=0;bar.changeCommands();await tick();
+    assert.equal(bar.showingCommands,false);bar.retryCommands();assert.equal(attempts,1);
+    bar.selectionStart=bar.selectionEnd;bar.changeCommands();await tick();
+    assert.equal(bar.showingCommands,true);assert.equal(bar.commandLoadFailed,true);
+    bar.retryCommands();await tick();assert.equal(attempts,2);
+    assert.equal(bar.commandLoadFailed,false);assert.deepEqual(bar.commands.map(item=>item.name),['reader51']);
+    assert.equal(c.snapshot().chat.input,'/reader51');
+  });
+}
