@@ -4,7 +4,8 @@ import { FoundationRunProjection } from '../../../entry/src/main/ets/core/eta/fo
 import { ConversationRepository } from '../../../entry/src/main/ets/core/conversations';
 import { previewController } from '../../../entry/src/main/ets/core/foundation/previewFixture';
 import { chatToolSteps } from '../../../entry/src/main/ets/core/pang/chat/chatToolSteps';
-import { workSummary } from '../../../entry/src/main/ets/core/eta/agentWorkSteps';
+import { browserAction } from '../../../entry/src/main/ets/core/pang/chat/agentToolActivity';
+import { toWorkSteps, workSummary } from '../../../entry/src/main/ets/core/eta/agentWorkSteps';
 
 test('preview chat shows the running tool then its result and final answer under stable step identity',async()=>{
   const controller=previewController();
@@ -54,4 +55,34 @@ test('failed and interrupted steps survive reload without replaying or exposing 
   assert.equal(restored[0].argumentsSummary,search.detail);
   assert.equal(restored[0].resultSummary,'offline');
   assert.doesNotMatch(raw,/mcp_fixture/);
+});
+
+test('consecutive browser actions keep separate expandable rows and statuses after restarting chat',async()=>{
+  let raw='',serial=0;
+  const storage={read:async()=>raw,write:async(value:string)=>{raw=value;}};
+  async function load(){
+    const repo=new ConversationRepository(storage,()=>String(++serial));await repo.load();return repo;
+  }
+  const tools=['browser_open','browser_read','browser_snapshot','browser_input','browser_click','browser_scroll','browser_readable','browser_batch'];
+  const repo=await load(),id=await repo.create();
+  const turn=await repo.begin(id,'browser','model','preview','chat');
+  let index=0;
+  for(const toolName of tools){
+    for(const status of ['result','error']){
+      const event={kind:'tool',text:'',stepId:'step_0_'+index++,toolName,detail:'selected page'};
+      await repo.step(id,turn.turnId,event);
+      await repo.step(id,turn.turnId,{...event,kind:status,detail:status==='result'?'success':'cancelled'});
+    }
+  }
+  const cards=chatToolSteps(repo.get(id)).get(turn.turnId)!;
+  const before=toWorkSteps(cards);
+  assert.equal(before.length,tools.length*2);
+  assert.ok(before.every(row=>row.kind==='single'));
+  assert.equal(new Set(before.map(row=>row.key)).size,before.length);
+  for(const name of tools)assert.equal(browserAction(name),true);
+  assert.equal(browserAction('browser_unknown'),false);
+  const restarted=(await load()).get(id);
+  const restored=chatToolSteps(restarted).get(turn.turnId)!;
+  assert.deepEqual(restored.map(item=>item.status),tools.flatMap(()=>['Success','Failed']));
+  assert.deepEqual(toWorkSteps(restored),before);
 });

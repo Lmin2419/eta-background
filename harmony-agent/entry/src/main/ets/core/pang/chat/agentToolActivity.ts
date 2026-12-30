@@ -14,7 +14,8 @@ export function exitCodeBadge(tool:ToolActivityMessageUi):number|undefined{
 }
 export function browserAction(tool:string):boolean{
   return tool==='browser_use'||tool==='browser_open'||tool==='browser_snapshot'||tool==='browser_click'||
-    tool==='browser_input'||tool==='browser_scroll'||tool==='browser_back';
+    tool==='browser_input'||tool==='browser_scroll'||tool==='browser_back'||tool==='browser_read'||
+    tool==='browser_readable'||tool==='browser_batch';
 }
 export function activeSubagents(calls:ToolActivityMessageUi[]):number{
   return calls.filter(item=>item.toolName==='subagent'&&item.status==='Running').length;

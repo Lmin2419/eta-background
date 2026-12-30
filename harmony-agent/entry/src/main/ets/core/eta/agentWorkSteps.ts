@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentWorkSteps.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { browserAction } from '../pang/chat/agentToolActivity';
 import { AgentChatMessageUi, ToolActivityMessageUi } from './model/conversation';
 export interface WorkSingle { kind: 'single'; key: string; message: AgentChatMessageUi; }
 export interface WorkToolGroup { kind: 'group'; key: string; toolName: string; calls: ToolActivityMessageUi[]; running: boolean; failedCount: number; }
@@ -13,7 +14,8 @@ export function toWorkSteps(messages: AgentChatMessageUi[]): AgentWorkStep[] {
     run = [];
   };
   for (const message of messages) {
-    if (message.kind === 'tool' && message.toolName !== 'browser_use') {
+    // Android's browser_use actions have distinct wire names here. Keep every receipt separate.
+    if (message.kind === 'tool' && !browserAction(message.toolName)) {
       if (run.length > 0 && run[0].toolName !== message.toolName) flush();
       run.push(message);
     } else { flush(); result.push({ kind: 'single', key: message.id, message }); }
