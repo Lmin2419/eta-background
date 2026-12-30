@@ -20,6 +20,7 @@ import { CloudSpeechStore } from '../core/speech/cloudSpeech';
 import { CloudVoiceDevice } from './CloudVoiceDevice';
 import { HarmonyVoiceDevice } from './VoiceDevice';
 import {createDesktopClient} from './DesktopLink';
+import {DesktopRegistryDevice} from './DesktopRegistryDevice';
 import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/data/repository/RuntimeConfigRepository.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -129,7 +130,7 @@ export class FoundationHost {
       cloudSpeech,voice:new HarmonyVoiceDevice(context,cloudVoice),
       voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
       desktopIntro:new DesktopIntro(context),
-      desktop:createDesktopClient(new DesktopNotices(context,new DatabaseDocumentStorage(db,'desktop_link_options'),diagnostics)),
+      desktop:createDesktopClient(new DesktopNotices(context,new DatabaseDocumentStorage(db,'desktop_link_options'),diagnostics),new DesktopRegistryDevice(context)),
       localMcp:new LocalMcp(new DatabaseDocumentStorage(db,'mcp_local'),new AssetSecretStorage(),uuid,
         new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status(),Date.now,()=>toolSettings.disabledTools()),
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),

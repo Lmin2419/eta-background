@@ -12,6 +12,7 @@ import {DeskDraft,DeskHistory,DeskSchedule,checkDraft,readSchedule,readHistory} 
 import {DeskUsage,DeskDirectory,DeskLedger,DeskPreview,directory,emptyUsage,usageProjection,readLedger,
   workspaceType,workspacePath,workspacePreview} from './desktopInspect';
 import { ChildSession, childSessions, DisplayTool, describeTool, hiddenTrigger, Trace, traceFrame, TurnData, completedTurns } from './desktopSession';
+import { DesktopRegistry,DesktopRegistryPort } from './desktopRegistry';
 import { DesktopNoticePort, DesktopLinkPrefs, DesktopReminders, linkPrefs, watchSession, persistentGroup, toggleGroup } from './desktopReminders';
 import { DesktopServer,desktopServer,desktopTunnel,LinkOption,LinkResult,changeLinkSetting } from './desktopLink';
 import {DeskCommand,commandLine,failedPrompt,readCommands} from './desktopInline';
@@ -68,7 +69,7 @@ export function emptyDesk():DeskState{
     running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',questions:[],approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
-  notices?:DesktopNoticePort;
+  notices?:DesktopNoticePort;registry?:DesktopRegistryPort;
   read():Promise<string>;save(value:string):Promise<void>;clear():Promise<void>;
   tls():DesktopTls;codec:DesktopCodec;uuid():string;
 }
@@ -199,11 +200,13 @@ export class DesktopClient {
   private scheduleVersion=0;
   private children=new Map<string,ChildSession>();
   private reminders:DesktopReminders;
+  private registry:DesktopRegistry;
   private publishing:Promise<void>=Promise.resolve();
   private linkSetting=false;
   pendingActionCount():number{return this.state.approvals.length+this.state.questions.length;}
   constructor(private ports:DesktopPorts){
     this.reminders=new DesktopReminders(ports.notices,prefs=>{this.state.prefs=prefs;this.emit();});
+    this.registry=new DesktopRegistry(ports.registry,this.reminders,ports.notices,()=>this.requestId(true));
   }
   get online():boolean{return this.state.online;}
   snapshot():DeskState{
@@ -255,6 +258,13 @@ export class DesktopClient {
       const code=await this.ports.read();
       await this.reminders.load();
       if(version!==this.generation)return;
+      if(code&&this.ports.registry&&this.reminders.current.enabled&&!this.state.rowsLoaded&&desktopPair(code)){
+        const view=await this.registry.read();
+        if(version!==this.generation)return;
+        if(view&&!this.state.rowsLoaded){
+          this.state.rowsLoaded=true;this.state.rows=view.rows;this.state.workspaces=view.workspaces;this.state.workPaths=[];
+        }
+      }
       this.loaded=true;
       this.state.settingsReadFailures=0;
       if(this.state.error==='storage')this.state.error='';
@@ -297,6 +307,9 @@ export class DesktopClient {
     if(code&&!desktopPair(code)){this.state.error='pair';this.emit();return false;}
     this.busyStorage=true;this.state.loading=true;this.emit();
     try{
+      // Wait for older writes before changing profiles. Forgetting the computer
+      // remains available even if both the file and local preferences are locked.
+      if(this.ports.registry&&!await this.registry.reset()&&code)throw Error('registry');
       if(code)await this.ports.save(code.trim());else await this.ports.clear();
       if(this.ports.notices)await this.reminders.save(()=>linkPrefs());
       this.stop();this.children.clear();this.drafts.clear();this.moved.clear();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
@@ -483,6 +496,7 @@ export class DesktopClient {
     this.state.rowsLoaded=true;this.state.rows=rows;
     this.state.workPaths=validWorkspaces.map(w=>str(w.path));
     this.state.workspaces=validWorkspaces.map(w=>({id:str(w.id),title:str(w.title)}));
+    if(!this.busyStorage)this.registry.save(this.state);
     this.emit();
   }
   async search(query:string):Promise<DesktopReferenceRow[]>{
@@ -531,6 +545,7 @@ export class DesktopClient {
       row.archived=data.archived;
       row.pinned=!row.archived&&data.pinned;
     }
+    if(!this.busyStorage)this.registry.save(this.state);
     this.emit();
     return true;
   }

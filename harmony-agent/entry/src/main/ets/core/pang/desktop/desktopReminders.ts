@@ -7,6 +7,7 @@ import {DeskFrame,num,object,str} from './desktopControls';
 export type DesktopNoticeKind='completed'|'approval'|'question'|'error';
 export interface DesktopLinkPrefs {
   enabled:boolean;showStatus:boolean;quiet:boolean;sound:boolean;completed:boolean;approval:boolean;question:boolean;error:boolean;
+  registryTag?:string;
   all:boolean;watched:string[];muted:string[];toggledGroups:string[];
 }
 export interface DesktopNoticePort {
@@ -32,7 +33,7 @@ export function linkPrefs(raw=''):DesktopLinkPrefs{
   }
   if(value.toggledGroups!==undefined&&!Array.isArray(value.toggledGroups))throw Error('Invalid session groups');
   const ids=(items:unknown):string[]=>Array.isArray(items)?Array.from(new Set(items.map(str).filter(Boolean))):[];
-  return {enabled:value.enabled!==false,showStatus:value.showStatus!==false,quiet:value.quiet!==false,sound:value.sound===true,
+  return {registryTag:str(value.registryTag).trim()||undefined,enabled:value.enabled!==false,showStatus:value.showStatus!==false,quiet:value.quiet!==false,sound:value.sound===true,
     completed:value.completed!==false,approval:value.approval!==false,question:value.question!==false,error:value.error!==false,
     all:value.all===true,watched:ids(value.watched),muted:ids(value.muted),
     toggledGroups:ids(value.toggledGroups).filter(persistentGroup)};
