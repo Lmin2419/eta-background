@@ -333,8 +333,11 @@ def generate(root, output, check):
     report['strings']=current_strings(root,output,check)
     source=read(THEME+'EtaColors.kt').decode()
     read(THEME+'EtaMiuixColors.kt')
+    color_bar=read('app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/AppearanceColorSection.kt').decode().split('private fun ColorBar(',1)[1]
+    border_alpha=float(re.search(r'drawCircle\(Color.Black.copy\(alpha = ([\d.]+)f\)',color_bar)[1])
     for mode,destination in [('light','base'),('dark','dark')]:
         values=palette(source,mode)
+        values['accentThumbBorder']=f'#{int(border_alpha*255+.5):02X}000000'
         path=output/f'entry/src/main/resources/{destination}/element/pang_color.json'
         emit_json(path,{'color':[{'name':'pang_'+snake(key),'value':value} for key,value in sorted(values.items())]},check)
         report[mode+'MiuixAliases']=bridge_palette(root,output,mode,destination,values,check)

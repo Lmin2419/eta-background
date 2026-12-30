@@ -9,6 +9,10 @@
       "value": "#FF2B2A28"
     },
     {
+      "name": "pang_accent_thumb_border",
+      "value": "#2E000000"
+    },
+    {
       "name": "pang_attention",
       "value": "#FF8FB8FF"
     },

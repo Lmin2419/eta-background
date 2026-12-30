@@ -12,6 +12,7 @@
     "app/src/main/res/values-b+zh+Hant/strings.xml": "a83ac8f61c023cad3c8d1245ac317b537b4cf1c3d04d684a1d97d54f16166d84",
     "app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaColors.kt": "ed25ca855ba2f995405824f67aea52fc1d62b8e5132f284561f392e871766841",
     "app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaMiuixColors.kt": "9cb4ca3022c0c3a363894b7addc9bcc8b79aae715b69e8a353aebbf183abc019",
+    "app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/AppearanceColorSection.kt": "04ffb8cfd98f61fdbae06ef262a7f50aa4bb9b90a8423123bef4eb301c2a24e1",
     "app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaShapes.kt": "067c32f0fc9320d0252bec450f6bbf356eecb7900ad741347c7d92067310628c",
     "app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaSpacing.kt": "40c20a1d8e15f1b737eaec4b9e33b0d3c79015d369cb2ff5f63d314435132b89",
     "app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaTypography.kt": "9f84c678bb18e8837e530e06e241c81dee37ac56b37a53ad96bc9f6bb25bfeb6",

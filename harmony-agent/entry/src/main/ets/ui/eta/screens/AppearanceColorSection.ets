@@ -131,15 +131,15 @@ export struct AppearanceColorSection {
         Row().height(1).width((colorBarFraction(this.hsl,index)*100)+'%')
           .constraintSize({minWidth:11,maxWidth:'calc(100% - 11vp)'})
         Stack(){
-          Circle().width(22).height(22).fill(Color.White).stroke('#2E000000').strokeWidth(1)
+          Circle().width(22).height(22).fill(Color.White).stroke($r('app.color.pang_accent_thumb_border')).strokeWidth(1)
           Circle().width(16).height(16).fill(this.sample())
         }.width(22).height(22).margin({left:-11})
       }.width('100%').hitTestBehavior(HitTestMode.None).accessibilityLevel('no-hide-descendants')
-      Slider({value:colorBarFraction(this.hsl,index),style:SliderStyle.NONE,
-        min:0,max:1,step:.001}).id('appearance-color-slider-'+index).accessibilityText(label)
+      Slider({value:colorBarFraction(this.hsl,index)*1000,style:SliderStyle.NONE,
+        min:0,max:1000,step:1}).id('appearance-color-slider-'+index).accessibilityText(label)
         .width('100%').height(32).trackColor(Color.Transparent).selectedColor(Color.Transparent)
         .responseRegion({x:0,y:-6,width:'100%',height:44})
-        .onChange((v:number)=>this.setComponent(index,v))
+        .onChange((v:number)=>this.setComponent(index,v/1000))
     }.width('100%')
   }
   @Builder private editor(){
