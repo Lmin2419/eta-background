@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/home/AgentHomeScreen.kt,
 // ui/components/AgentChatBody.kt (EmptyChatState/SuggestionCard) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { HomeRun, runningAtHome } from '../../../core/pang/shell/homeRunning';
+import { runningAtHome } from '../../../core/pang/shell/homeRunning';
 import { HomeRunningStrip } from '../../pang/shell/HomeRunningStrip';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
@@ -96,18 +96,20 @@ export struct AgentHomeScreen {
           .padding({left:S.Dp16,right:S.Dp16,top:this.idleHome()?S.Dp8:S.Dp0,bottom:this.idleHome()?S.Dp8:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-home-composer-shell')
       }
       if(this.idleHome()){
-        this.running(runningAtHome(this.controller,this.state,this.keyboardVisible))
+        this.running()
         Blank().layoutWeight(1)
       }
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas')).id('pang-home-layout')
   }
-  @Builder private running(rows:HomeRun[]){
-        if(rows.length>0){
-          Column(){
-            HomeRunningStrip({item:rows[0],busy:this.state.busy,onOpen:()=>{
-              if(runningAtHome(this.controller,this.state,this.keyboardVisible).length)this.controller?.navigate('tasks');
-            }})
-          }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp10}).id('home-running-strip')
-        }
+  // A positional @Builder argument would retain the first run after a
+  // background stop. Read current props for both visibility and contents.
+  @Builder private running(){
+    if(runningAtHome(this.controller,this.state,this.keyboardVisible).length>0){
+      Column(){
+        HomeRunningStrip({item:runningAtHome(this.controller,this.state,this.keyboardVisible)[0],busy:this.state.busy,onOpen:()=>{
+          if(runningAtHome(this.controller,this.state,this.keyboardVisible).length)this.controller?.navigate('tasks');
+        }})
+      }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp10}).id('home-running-strip')
+    }
   }
 }
