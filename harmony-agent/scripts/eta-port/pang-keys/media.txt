@@ -17,6 +17,8 @@ speech_hold_recognizing_send
 doc_page_number
 doc_paragraph_number
 doc_invalid
+doc_encrypted
+doc_large
 doc_legacy
 doc_vision
 doc_range
