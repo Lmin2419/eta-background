@@ -88,3 +88,18 @@ test('large edits and late matches use the Android byte budget across workspace 
   await assert.rejects(()=>tools.execute('file_write',{name,text:boundary+'x'},new RunControl()));
   assert.equal(f.data.get(name),boundary);
 });
+
+test('long filenames keep their extension across save, edit and reopen, with the filesystem byte limit enforced',async()=>{
+ const f=fixture(),files=f.open();
+ const name='a'.repeat(249)+'字.md';
+ assert.equal(Buffer.byteLength(name),255);
+ await files.save({name,original:null,text:'first'});
+ const [row]=await f.open().list();
+ assert.equal(row.name,name);
+ const draft=await f.open().edit(row);
+ assert.deepEqual(draft,{name,original:'first',text:'first'});
+ await files.save({...draft,text:'second'});
+ assert.equal((await f.open().edit((await f.open().list())[0])).text,'second');
+ await assert.rejects(()=>files.save({name:'a'+name,original:null,text:'too long'}));
+ assert.deepEqual([...f.data],[[name,'second']]);
+});

@@ -113,7 +113,7 @@ export struct WorkspaceScreen {
         Text($r('app.string.mcp_delete_confirm',this.name)).fontSize(F.Body1)
           .fontColor($r('app.color.miuix_on_surface')).id('workspace-delete-summary')
       }else{
-        TextInput({text:this.name,placeholder:'notes.md'}).enabled(this.creating).maxLength(128)
+        TextInput({text:this.name,placeholder:'notes.md'}).enabled(this.creating)
           .onChange((value:string)=>{this.name=value;}).id('workspace-name')
         TextArea({text:this.text,placeholder:$r('app.string.tool_write_file')}).height(180)
           .onChange((value:string)=>{this.text=value;}).id('workspace-content')
