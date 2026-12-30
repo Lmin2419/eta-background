@@ -1,0 +1,639 @@
+{
+  "name": "chat51-group-order",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false,
+      "settle": 1.3
+    },
+    {
+      "type": "alpha51"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "alpha51"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-view-all"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "alpha51"
+      },
+      "timeout": 18
+    },
+    {
+      "longPress": {
+        "text": "alpha51",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1,
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-move-row",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-move-row"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-create"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-group-create"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-name"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-group-name"
+      },
+      "settle": 1.4
+    },
+    {
+      "type": "red51"
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-name",
+        "text": "red51"
+      },
+      "timeout": 18
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pane-group-confirm"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "red51 · 1"
+      },
+      "timeout": 18
+    },
+    {
+      "longPress": {
+        "text": "red51 · 1",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1,
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-up",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-down",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "only-group-no-move"
+    },
+    {
+      "tap": {
+        "id": "pane-group-new-chat"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false,
+      "settle": 1.3
+    },
+    {
+      "type": "beta51"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "beta51"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-view-all"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "red51 · 2"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "alpha51"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "beta51"
+      },
+      "timeout": 18
+    },
+    {
+      "longPress": {
+        "text": "beta51",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1,
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-move-row",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-move-row"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-create"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-group-create"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-name"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-group-name"
+      },
+      "settle": 1.4
+    },
+    {
+      "type": "blue51"
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-name",
+        "text": "blue51"
+      },
+      "timeout": 18
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pane-group-confirm"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "blue51 · 1"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "red51 · 1"
+      },
+      "timeout": 18
+    },
+    {
+      "longPress": {
+        "text": "blue51 · 1",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1,
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-up",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-down",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-group-up"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "pane-group-up"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "blue51 · 1"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "blue-first"
+    },
+    {
+      "longPress": {
+        "text": "beta51",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1,
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-move-row",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-move-row"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-create"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-unassign",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pane-group-unassign"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "text": "blue51 · 0"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "red51 · 1"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "beta51"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "blue-empty-message-retained"
+    },
+    {
+      "tap": {
+        "text": "beta51",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "beta51"
+      },
+      "timeout": 18
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-view-all"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "blue51 · 0"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "red51 · 1"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "alpha51"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "beta51"
+      },
+      "timeout": 18
+    },
+    {
+      "longPress": {
+        "text": "blue51 · 0",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1,
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-up",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-down",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "blue-reopened-first"
+    },
+    {
+      "tap": {
+        "id": "pane-group-down"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "pane-group-down"
+      }
+    },
+    {
+      "longPress": {
+        "text": "blue51 · 0",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1,
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-up",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "pane-group-down",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "blue-last"
+    },
+    {
+      "tap": {
+        "id": "pane-group-edit"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-name",
+        "text": "blue51"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-cancel"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "blue-project-editor"
+    },
+    {
+      "tap": {
+        "id": "project-hub-cancel"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "project-hub-name"
+      }
+    }
+  ]
+}

@@ -182,3 +182,38 @@ test('批量删除前无法读取分身时保留两条对话、选择、草稿�
   assert.equal(await c.deletePaneRows([first,second]),true);
   assert.equal(c.trashRows().length,2);
 });
+
+test('group order and removal from a group persist separately, including a rejected commit and stale ordering',async()=>{
+  const sql=new SqliteConversationConnection();
+  try{
+    const opened=async()=>{const chats=fixture(sql);await chats.load();return chats;};
+    const chats=await opened();
+    await chats.savePaneGroup('red51',null,['a'],()=>false);
+    await chats.savePaneGroup('blue51',null,['b'],()=>false);
+    const [red,blue]=chats.projectChoices(),prior=chats.groupOrderTarget(blue.id)!;
+    await assert.rejects(chats.reorderLocalProject(prior,1),/无法移动/);
+    sql.failCommit=true;
+    await assert.rejects(chats.reorderLocalProject(prior,-1));
+    sql.failCommit=false;
+    assert.deepEqual((await opened()).projectChoices().map(g=>g.id),[red.id,blue.id]);
+    await chats.reorderLocalProject(prior,-1);
+    const sorted=await opened();
+    assert.deepEqual(sorted.projectChoices().map(g=>g.id),[blue.id,red.id]);
+    await assert.rejects(sorted.reorderLocalProject(prior,-1),/顺序已变化/);
+    sql.failCommit=true;
+    await assert.rejects(sorted.changeList(['b'],'move',undefined,null));
+    sql.failCommit=false;
+    const recovered=await opened();
+    assert.equal(recovered.get('b')?.projectId,blue.id);
+    assert.deepEqual((await recovered.changeList(['b'],'move',undefined,null)).ids,['b']);
+    const free=await opened();
+    assert.equal(free.get('b')?.projectId,undefined);
+    assert.equal(free.get('b')?.turns[0].reply,'reply b');
+    assert.equal(free.get('a')?.projectId,red.id);
+    assert.equal(free.groupDeletionTarget(blue.id)?.count,0);
+    await free.reorderLocalProject(free.groupOrderTarget(blue.id)!,1);
+    const final=await opened();
+    assert.deepEqual(final.projectChoices().map(g=>g.id),[red.id,blue.id]);
+    assert.equal(final.get('b')?.projectId,undefined);
+  }finally{sql.close();}
+});

@@ -290,5 +290,9 @@
   {
     "file": "chat51-release.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat51-group-order.json",
+    "page": "pages/FoundationPreview"
   }
 ]
