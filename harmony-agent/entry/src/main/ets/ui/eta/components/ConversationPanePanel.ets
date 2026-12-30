@@ -25,14 +25,30 @@ struct RenameConversationDialog {
   controller?:CustomDialogController;
   owner:FoundationController|undefined=undefined;
   initial:string='';
+  targetId:string='';
   @State private text:string='';
   @State private error:string='';
   @State private saving:boolean=false;
   aboutToAppear():void{this.text=this.initial;}
+  private matches():boolean{
+    const pending=this.owner?.snapshot().paneMutation;
+    return !!pending&&pending.id===this.targetId&&pending.kind==='rename';
+  }
+  private async confirm():Promise<void>{
+    const owner=this.owner;
+    if(!owner||this.saving||!this.matches())return;
+    this.saving=true;
+    try{
+      await owner.confirmPaneMutation();
+      if(!this.matches())this.controller?.close();
+      else this.error=owner.snapshot().error;
+    }finally{this.saving=false;}
+  }
   @Builder private body(){Column({space:S.Dp16}){
-    TextInput({text:this.text,placeholder:$r('app.string.conversation_rename_hint')}).id('eta-conversation-rename-input').fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_high')).onChange((value:string)=>{this.text=value;this.owner?.paneRenameInput(value);})
+    TextInput({text:this.text,placeholder:$r('app.string.conversation_rename_hint')}).id('eta-conversation-rename-input').fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_high')).onChange((value:string)=>{this.text=value;this.owner?.paneRenameInput(value,this.targetId);})
     if(this.error){Text(this.error).fontSize(F.Body2).fontColor($r('app.color.miuix_error'))}
-    MiuixDialogActions({confirmText:$r('app.string.action_save'),cancelEnabled:!this.saving,confirmEnabled:!this.saving&&this.text.trim().length>0,onCancel:()=>{this.owner?.dismissPaneMutation();this.controller?.close();},onConfirm:()=>{this.saving=true;void this.owner?.confirmPaneMutation().then(()=>{this.saving=false;if(!this.owner?.snapshot().paneMutation)this.controller?.close();else this.error=this.owner.snapshot().error;});}})
+    MiuixDialogActions({confirmText:$r('app.string.action_save'),cancelEnabled:!this.saving,confirmEnabled:!this.saving&&this.text.trim().length>0,onCancel:()=>{if(this.matches())this.owner?.dismissPaneMutation();this.controller?.close();},
+      onConfirm:()=>{void this.confirm();}})
   }}
   build(){EtaDialogContent({title:$r('app.string.conversation_rename_title'),content:() => { this.body(); }})}
 }
@@ -64,7 +80,11 @@ struct DeleteConversationDialog {
       MiuixDialogActions({cancelId:'pane-delete-cancel',confirmId:'pane-delete-confirm',
         confirmText:this.active?$r('app.string.conversation_stop_and_delete'):$r('app.string.action_delete'),
         destructive:true,cancelEnabled:!this.saving,confirmEnabled:!this.saving,
-        onCancel:()=>{this.owner?.dismissPaneMutation();this.controller?.close();},
+        onCancel:()=>{
+          const pending=this.owner?.snapshot().paneMutation;
+          if(pending?.kind==='delete'&&pending.id===this.targetId)this.owner?.dismissPaneMutation();
+          this.controller?.close();
+        },
         onConfirm:()=>{void this.confirm();}})
     }
   }
@@ -95,48 +115,90 @@ struct ConversationPaneRow {
   aboutToAppear():void{if(this.quick)this.readScale();}
   controller:FoundationController|undefined=undefined;
   private createDialog?:CustomDialogController;
-  private createGroup():void{
-    const owner=this.controller,ids=[this.item.id];
-    if(!owner||!ids.length)return;
-    this.moving=false;
-    this.createDialog=new CustomDialogController({builder:PaneGroupDialog({owner,ids}),
-      customStyle:true,onDidDisappear:()=>{this.createDialog=undefined;}});
-    this.createDialog.open();
-  }
+  private pendingMenu?:()=>void;
+  private pendingGroup:string='';
   @State private moving:boolean=false;
-  aboutToDisappear():void{this.createDialog?.close();}
+  aboutToDisappear():void{
+    this.pendingMenu=undefined;
+    this.pendingGroup='';
+    this.createDialog?.close();
+  }
+  private afterMenu(action:()=>void):void{
+    const owner=this.controller,id=this.item.id,archived=!!this.item.isArchived;
+    if(this.pendingMenu||!owner||!id||this.busy)return;
+    this.pendingMenu=()=>{
+      if(owner!==this.controller||this.busy||this.item.id!==id||!!this.item.isArchived!==archived||
+        !owner.ports.chats.get(id))return;
+      action();
+    };
+  }
+  private finishMenu():void{
+    const action=this.pendingMenu;
+    this.pendingMenu=undefined;
+    action?.();
+  }
+  private createGroup():void{
+    if(!this.moving||this.createDialog||this.pendingGroup||this.busy||!this.item.id)return;
+    this.pendingGroup=this.item.id;
+    this.moving=false;
+  }
+  // The second input mask belongs to the group sheet. Its own dismissal
+  // must complete before the name field can accept the first keystroke.
+  private finishMove():void{
+    const owner=this.controller,id=this.pendingGroup;
+    this.pendingGroup='';
+    if(!owner||!id||this.createDialog||this.busy||this.item.id!==id||this.item.isActiveRun||!owner.ports.chats.get(id))return;
+    try{
+      this.createDialog=new CustomDialogController({builder:PaneGroupDialog({owner,ids:[id]}),
+        customStyle:true,onDidDisappear:()=>{this.createDialog=undefined;}});
+      this.createDialog.open();
+    }catch(_){
+      this.createDialog=undefined;
+      owner.log('ui','chat.group.create.open');
+      try{this.getUIContext().getPromptAction().showToast({message:$r('app.string.pane_group_unavailable')});}
+      catch(_){owner.log('ui','chat.group.create.notice');}
+    }
+  }
   @Builder private picker(){
     Scroll(){
       PaneGroupPicker({owner:this.controller,ids:[this.item.id],close:()=>{this.moving=false;},create:()=>this.createGroup()})
     }.width('100%').padding({top:S.Dp16,bottom:S.Dp24})
   }
+  private markdownNotice(message:Resource):void{
+    try{this.getUIContext().getPromptAction().showToast({message});}
+    catch(_){this.controller?.log('ui','chat.conversation.export.notice');}
+  }
   private confirmMarkdown():void{
     const id=this.item.id,title=this.item.title||this.item.preview;
     const owner=this.controller;
     if(!owner||!owner.canExportConversation()||this.busy)return;
-    this.getUIContext().showAlertDialog({title:$r('app.string.pang_markdown_export_title'),
+    try{this.getUIContext().showAlertDialog({title:$r('app.string.pang_markdown_export_title'),
       message:$r('app.string.pang_markdown_export_confirm',title),
       primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
       secondaryButton:{value:$r('app.string.pang_markdown_export_choose'),fontColor:$r('app.color.miuix_primary'),action:()=>{
         void owner.exportConversation(id).then(status=>{
           const message=status==='saved'?$r('app.string.pang_markdown_export_saved'):status==='cancelled'?$r('app.string.pang_markdown_export_cancelled'):
             status==='unavailable'?$r('app.string.pang_markdown_export_unavailable'):$r('app.string.pang_markdown_export_failed');
-          this.getUIContext().getPromptAction().showToast({message});
-        });
+          this.markdownNotice(message);
+        }).catch(()=>this.markdownNotice($r('app.string.pang_markdown_export_failed')));
       }}});
+    }catch(_){
+      owner.log('ui','chat.conversation.export.open');
+      this.markdownNotice($r('app.string.pane_conversation_window_unavailable'));
+    }
   }
   @Builder private menu(){Menu(){
     if(!this.item.isArchived){
       MenuItem({content:this.item.isPinned?$r('app.string.pang_conversation_unpin'):$r('app.string.pang_conversation_pin')}).enabled(!this.item.isActiveRun&&!this.busy).onClick(()=>{void this.controller?.setConversationListFlag(this.item.id,'pinned',!this.item.isPinned);})
     }
     MenuItem({content:this.item.isArchived?$r('app.string.pang_conversation_restore'):$r('app.string.pang_conversation_archive')}).enabled(!this.item.isActiveRun&&!this.busy).onClick(()=>{void this.controller?.setConversationListFlag(this.item.id,'archived',!this.item.isArchived);})
-    MenuItem({content:$r('app.string.action_rename'),startIcon:$r('app.media.ic_rounded_edit')}).id('eta-conversation-menu-rename').onClick(()=>this.controller?.requestPaneMutation(this.item.id,'rename'))
-    MenuItem({content:this.controller?.canExportConversation()?$r('app.string.pang_markdown_export_title'):$r('app.string.pang_markdown_export_unavailable'),startIcon:$r('app.media.ic_rounded_download')}).enabled(Boolean(this.controller?.canExportConversation())&&!this.busy).onClick(()=>{this.confirmMarkdown();})
+    MenuItem({content:$r('app.string.action_rename'),startIcon:$r('app.media.ic_rounded_edit')}).id('eta-conversation-menu-rename').onClick(()=>this.afterMenu(()=>this.controller?.requestPaneMutation(this.item.id,'rename')))
+    MenuItem({content:this.controller?.canExportConversation()?$r('app.string.pang_markdown_export_title'):$r('app.string.pang_markdown_export_unavailable'),startIcon:$r('app.media.ic_rounded_download')}).enabled(Boolean(this.controller?.canExportConversation())&&!this.busy).onClick(()=>this.afterMenu(()=>this.confirmMarkdown()))
     MenuItem({content:$r('app.string.eta_move_to_group')}).id('pane-move-row').enabled(!this.item.isActiveRun&&!this.busy)
-      .onClick(()=>{this.moving=true;})
+      .onClick(()=>this.afterMenu(()=>{if(!this.item.isActiveRun)this.moving=true;}))
     MenuItem({content:$r('app.string.conversation_select_multiple'),startIcon:$r('app.media.ic_rounded_checklist')})
-      .id('pane-select-multiple').onClick(()=>this.controller?.selectPaneRows([this.item.id],!!this.item.isArchived))
-    MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')}).id('eta-conversation-menu-delete').contentFontColor($r('app.color.miuix_error')).onClick(()=>this.controller?.requestPaneMutation(this.item.id,'delete'))
+      .id('pane-select-multiple').onClick(()=>this.afterMenu(()=>this.controller?.selectPaneRows([this.item.id],!!this.item.isArchived)))
+    MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')}).id('eta-conversation-menu-delete').contentFontColor($r('app.color.miuix_error')).onClick(()=>this.afterMenu(()=>this.controller?.requestPaneMutation(this.item.id,'delete')))
   }}
   build(){Row(){
     if(this.quick){
@@ -151,12 +213,13 @@ struct ConversationPaneRow {
     }
   }.width('100%').constraintSize({minHeight:this.quick?45:M.RowMinHeight}).padding({left:this.quick?S.Dp12:M.RowHorizontalPadding,right:this.quick?S.Dp12:M.RowHorizontalPadding,top:this.quick?S.Dp10:M.RowVerticalPadding,bottom:this.quick?S.Dp10:M.RowVerticalPadding})
     .id('eta-conversation-row-'+this.item.id)
-    .bindSheet($$this.moving,this.picker(),{height:SheetSize.FIT_CONTENT,showClose:false})
+    .bindSheet($$this.moving,this.picker(),{height:SheetSize.FIT_CONTENT,showClose:false,onDisappear:()=>this.finishMove()})
     // The platform reads the row description separately from its spoken label.
     .accessibilityLevel('yes').accessibilityDescription(this.item.title.trim()||this.item.preview)
     .accessibilityText((this.item.title.trim()||this.item.preview)+(this.item.runStatus?' '+this.item.runStatus:''))
     .borderRadius(M.RowCornerRadius).backgroundColor(!this.quick&&this.item.id===this.selectedId?$r('app.color.miuix_surface_container_highest'):$r('app.color.eta_transparent'))
-    .onClick(()=>{void this.controller?.selectConversation(this.item.id);}).bindContextMenu(this.menu,ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress)})
+    .onClick(()=>{void this.controller?.selectConversation(this.item.id);}).bindContextMenu(this.menu,ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress),
+      onDisappear:()=>this.finishMenu()})
   }
 }
 @Component
@@ -227,12 +290,27 @@ export struct ConversationPanePanel {
     const target=this.state.paneMutation;
     if(!target||!ownsPaneMutation(this.viewMode,this.state.localPanel)){this.shown='';return;}
     const key=target.id+target.kind;if(this.shown===key)return;this.shown=key;
-    if(target.kind==='rename'){
-      this.renameDialog=new CustomDialogController({builder:RenameConversationDialog({owner:this.controller,initial:target.input}),customStyle:true,cancel:()=>this.controller?.dismissPaneMutation()});this.renameDialog.open();
-    }else{
-      this.deleteDialog=new CustomDialogController({builder:DeleteConversationDialog({owner:this.controller,
-        targetId:target.id,active:target.active}),customStyle:true,cancel:()=>this.controller?.dismissPaneMutation()});
-      this.deleteDialog.open();
+    const owner=this.controller;
+    const cancel=():void=>{
+      const current=owner?.snapshot().paneMutation;
+      if(current?.kind===target.kind&&current.id===target.id)owner?.dismissPaneMutation();
+    };
+    try{
+      if(target.kind==='rename'){
+        this.renameDialog=new CustomDialogController({builder:RenameConversationDialog({owner,initial:target.input,targetId:target.id}),
+          customStyle:true,cancel});
+        this.renameDialog.open();
+      }else{
+        this.deleteDialog=new CustomDialogController({builder:DeleteConversationDialog({owner,
+          targetId:target.id,active:target.active}),customStyle:true,cancel});
+        this.deleteDialog.open();
+      }
+    }catch(_){
+      this.shown='';
+      cancel();
+      owner?.log('ui','chat.conversation.dialog.open');
+      try{this.getUIContext().getPromptAction().showToast({message:$r('app.string.pane_conversation_window_unavailable')});}
+      catch(_){owner?.log('ui','chat.conversation.dialog.notice');}
     }
   }
   @Builder private section(group:ConversationDrawerGroup){Row(){

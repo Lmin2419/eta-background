@@ -762,7 +762,10 @@ export class FoundationController {
     return this.action(async()=>{await this.ports.chats.setListFlag(id,flag,enabled);});
   }
   requestPaneMutation(id:string,kind:'rename'|'delete'):void{if(this.busy)return;const c=this.ports.chats.get(id);if(!c)return;this.paneMutation={id,kind,title:c.title,input:c.title,active:this.runtime.active(id)};this.changed();}
-  paneRenameInput(value:string):void{if(this.paneMutation?.kind==='rename')this.paneMutation={...this.paneMutation,input:value};}
+  paneRenameInput(value:string,expectedId?:string):void{
+    if(this.paneMutation?.kind!=='rename'||(expectedId!==undefined&&expectedId!==this.paneMutation.id))return;
+    this.paneMutation={...this.paneMutation,input:value};
+  }
   dismissPaneMutation():void{this.paneMutation=null;this.changed();}
   async confirmPaneMutation():Promise<void>{
     const target=this.paneMutation;if(!target)return;

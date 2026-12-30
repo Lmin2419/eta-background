@@ -3,6 +3,10 @@
     {
       "name": "pane_group_unavailable",
       "value": "无法打开分组操作，请重新选择分组。"
+    },
+    {
+      "name": "pane_conversation_window_unavailable",
+      "value": "无法打开会话操作，请重试。"
     }
   ]
 }
