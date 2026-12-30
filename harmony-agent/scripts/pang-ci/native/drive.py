@@ -127,12 +127,18 @@ def seed_options(scene, fresh=True):
         if (scene.get('name') != 'model51-search-default-in-app' or not scene.get('seed', True)
                 or scene.get('page') != 'pages/PangModelPickerProductPreview' or device_page(scene) != 'pages/Index'
                 or any(scene.get(k) for k in ('syntheticProfileKeys', 'reasoningModel', 'old', 'trialImages',
-                                               'sampleDocument', 'rejectFirstDelete', 'catalogUpgrade'))):
+                                               'trialSpeech', 'rejectPresetRead', 'sampleDocument', 'rejectFirstDelete', 'catalogUpgrade'))):
             raise Stop('长模型列表仅供独立验收包从正式首页首次启动')
         return ' --ps pangSeed settingsModels' if fresh else ' --ps pangSeed no'
+    if scene.get('trialSpeech') is True:
+        if (scene.get('page') != 'pages/Index' or device_page(scene) != 'pages/Index' or not scene.get('seed', True)
+                or any(scene.get(k) for k in ('syntheticProfileKeys', 'reasoningModel', 'old', 'sampleDocument',
+                                               'rejectFirstDelete', 'trialImages', 'settingsModels', 'catalogUpgrade', 'rejectPresetRead'))):
+            raise Stop('语音样本只供独立验收包从正式首页首次启动')
+        return ' --ps pangSeed trialSpeech' if fresh else ' --ps pangSeed no'
     if scene.get('trialImages') is True:
         if (scene.get('page') != 'pages/Index' or device_page(scene) != 'pages/Index' or not scene.get('seed', True)
-                or any(scene.get(k) for k in ('syntheticProfileKeys', 'reasoningModel', 'old', 'sampleDocument', 'rejectFirstDelete', 'catalogUpgrade'))):
+                or any(scene.get(k) for k in ('syntheticProfileKeys', 'reasoningModel', 'old', 'trialSpeech', 'rejectPresetRead', 'sampleDocument', 'rejectFirstDelete', 'catalogUpgrade'))):
             raise Stop('试画服务仅供独立验收包从正式首页首次启动')
         return ' --ps pangSeed trialImages' if fresh else ' --ps pangSeed no'
     if scene.get('catalogUpgrade') is True:

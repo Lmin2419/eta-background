@@ -40,6 +40,15 @@ def main(app, overlay):
     studio.write_text(once(studio.read_text(), '  cancel():void{this.active?.destroy();',
                            '  cancel():void{NativeBridge.trialImages?.cancel();this.active?.destroy();'))
     emulator_services(main_dir)
+    # This goes only into the disposable app. Leave the default no-service
+    # emulator path intact for all other scenes, including restarts.
+    shutil.copy(overlay / 'SampleSpeech.ets', main_dir / 'ets/platform/SampleSpeech.ets')
+    voice = main_dir / 'ets/platform/VoiceDevice.ets'
+    before = once(voice.read_text(), 'available:boolean=SpeechService.supported;',
+                  'available:boolean=NativeBridge.trialSpeech||SpeechService.supported;')
+    before = once(before, 'service:SpeechService=new SpeechService();',
+                  'service:SpeechService=NativeBridge.trialSpeech?new SampleSpeech():new SpeechService();')
+    voice.write_text("import { NativeBridge } from './NativeBridge';\nimport { SampleSpeech } from './SampleSpeech';\n" + before)
     storage = main_dir / 'ets/platform/RuntimeStorage.ets'
     tasks = "await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');\n"
     text = once(storage.read_text(), tasks, tasks + '    await NativeBridge.oldChats(db);\n')
