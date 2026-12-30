@@ -30,6 +30,7 @@ import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/t
 
 @Component
 export struct SpeechSettingsScreen {
+  @Provide('pangSettingsRows49') private useSettingsRows:boolean=true;
   @Prop voice:VoiceState=emptyVoice();
   controller:FoundationController|undefined=undefined;
   route:string='';
@@ -209,25 +210,27 @@ export struct SpeechSettingsScreen {
       .padding({left:S.Dp32,right:S.Dp32,top:S.Dp8,bottom:bottom})
   }
   @Builder private micIcon(){
-    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_mic'),color:$r('app.color.eta_preference_blue')})
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_mic'),optical:true,color:$r('app.color.pang_text_secondary')})
   }
   @Builder private speakerIcon(){
-    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_volume_up'),color:$r('app.color.eta_preference_orange')})
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_volume_up'),optical:true,color:$r('app.color.pang_text_secondary')})
   }
   @Builder private recognitionRow(){
     EtaArrowPreference({controlId:'speech-open-recognition',title:$r('app.string.speech_recognition_title'),
       summary:this.voice.preferences.recognition?this.label(this.voice.preferences.engine):$r('app.string.speech_recognition_disabled'),
       hasLeading:true,startAction:()=>{this.micIcon();},
       onAction:()=>{this.controller?.openLinePage('SpeechRecognition');}})
+      .constraintSize({minHeight:66})
   }
   @Builder private synthesisRow(){
     EtaArrowPreference({controlId:'speech-open-synthesis',title:$r('app.string.speech_synthesis_title'),
       summary:this.voice.preferences.synthesis?this.ttsLabel(this.voice.preferences.tts||'system'):$r('app.string.speech_tts_none'),
       hasLeading:true,startAction:()=>{this.speakerIcon();},
       onAction:()=>{this.controller?.openLinePage('SpeechSynthesis');}})
+      .constraintSize({minHeight:66})
   }
   @Builder private assistantIcon(){
-    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_record_voice_over'),color:$r('app.color.eta_preference_green')})
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_record_voice_over'),optical:true,color:$r('app.color.pang_text_secondary')})
   }
   @Builder private assistant(){
     Column(){
@@ -855,7 +858,7 @@ export struct SpeechSettingsScreen {
   build(){
     MiuixScaffoldPage({title:this.route==='SpeechRecognition'?$r('app.string.speech_recognition_title'):
       this.route==='SpeechSynthesis'?$r('app.string.speech_synthesis_title'):$r('app.string.speech_settings_title'),
-      tightTitle:this.route==='SpeechRecognition'||this.route==='SpeechSynthesis',tightTitleBottom:6,chevronBack:true,
+      tightTitle:true,tightTitleBottom:this.route==='SpeechSettings'?7:6,chevronBack:true,
       content:()=>{this.content();},onBack:()=>{this.controller?.back();}})
   }
 }

@@ -3734,7 +3734,7 @@
     },
     {
       "name": "speech_overview_note",
-      "value": "聊天中的语音输入会先转成可编辑文字。回答可手动朗读，开始录音会停止播放。"
+      "value": "聊天中轻点麦克风可转成可编辑文字，按住说话松手直接发送。回答可手动朗读，开始录音会停止播放。"
     },
     {
       "name": "speech_preview_default_text",
