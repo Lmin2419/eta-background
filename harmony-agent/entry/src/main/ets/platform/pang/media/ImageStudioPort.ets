@@ -156,24 +156,41 @@ export class ImageStudioPort implements ImagePort {
     }catch(_){throw Error('image save failed');}
     finally{await source.release();}
   }
-  async prepareReference(url:string):Promise<string>{
+  async prepareReference(url:string,dimensions?:(width:number,height:number)=>void):Promise<string>{
     const helper=new util.Base64Helper();
     const bytes=await helper.decode(url.slice(url.indexOf(',')+1));
     const source=image.createImageSource(selectedBytes(bytes));
     try{
       const info=await source.getImageInfo(),size=info.size;
       if(!['image/png','image/jpeg','image/webp'].includes(info.mimeType)||!validSize(size))throw Error('invalid reference');
-      const ratio=Math.min(1,2048/Math.max(size.width,size.height));
-      if(ratio===1&&bytes.length<=IMAGE_REFERENCE_BYTES)return url;
+      if(Math.max(size.width,size.height)<=2048&&bytes.length<=IMAGE_REFERENCE_BYTES){
+        dimensions?.(size.width,size.height);
+        return 'data:'+info.mimeType+';base64,'+url.slice(url.indexOf(',')+1);
+      }
+      // Mirror BitmapFactory.inSampleSize and query the decoded dimensions:
+      // the native decoder may round the two axes independently.
+      let sample=1;
+      while(Math.floor(Math.max(size.width,size.height)/sample)>2048)sample*=2;
       const pixels=await source.createPixelMap({desiredSize:{
-        width:Math.max(1,Math.floor(size.width*ratio)),height:Math.max(1,Math.floor(size.height*ratio))
+        width:Math.max(1,Math.floor(size.width/sample)),height:Math.max(1,Math.floor(size.height/sample))
       }});
       try{
-        for(const mime of ['image/png','image/jpeg']){
+        const decoded=await pixels.getImageInfo();
+        if(!validSize(decoded.size))throw Error('invalid reference');
+        const hasAlpha=info.mimeType==='image/png'&&
+          (decoded.alphaType===image.AlphaType.PREMUL||decoded.alphaType===image.AlphaType.UNPREMUL);
+        const formats:string[]=hasAlpha?['image/png','image/jpeg']:['image/jpeg'];
+        for(const mime of formats){
           const packer=image.createImagePacker();
           try{
             const result=await packer.packToData(pixels,{format:mime,quality:mime==='image/png'?100:90});
-            if(result.byteLength>0&&result.byteLength<=IMAGE_REFERENCE_BYTES)return 'data:'+mime+';base64,'+await helper.encodeToString(new Uint8Array(result));
+            // ImageGenClients.kt uses 4 MiB to decide whether a PNG needs
+            // JPEG fallback. It does not reject the final quality-90 JPEG.
+            if(!result.byteLength||mime==='image/png'&&result.byteLength>IMAGE_REFERENCE_BYTES)continue;
+            const body=await helper.encodeToString(new Uint8Array(result));
+            if(!body)throw Error('empty reference');
+            dimensions?.(decoded.size.width,decoded.size.height);
+            return 'data:'+mime+';base64,'+body;
           }finally{await packer.release();}
         }
         throw Error('reference too large');

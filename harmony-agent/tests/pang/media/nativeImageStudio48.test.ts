@@ -159,3 +159,66 @@ test('large and panoramic pictures use SDK file encoding when the default buffer
     assert.deepEqual(d.events,['reader','synced','close1']);
   }
 });
+
+test('system image preparation reports the uploaded reference dimensions, preserves PNG alpha and uses JPEG otherwise',async()=>{
+  const url='data:image/png;base64,AQID';
+  for(const variant of ['small','alpha','opaque','bad','broken map']){
+    const events:string[]=[];
+    const image={AlphaType:{OPAQUE:1,PREMUL:2,UNPREMUL:3},createImageSource:()=>({
+      async getImageInfo(){
+        return {mimeType:'image/png',size:variant==='small'?{width:720,height:960}:
+          variant==='bad'?{width:0,height:720}:{width:3000,height:4000}};
+      },
+      async createPixelMap(){
+        events.push('map');
+        return {
+          async getImageInfo(){if(variant==='broken map')throw Error('private image name');
+            return {size:{width:1500,height:2000},alphaType:variant==='alpha'?2:1};},
+          async release(){events.push('pixels released');}
+        };
+      },
+      async release(){events.push('source released');}
+    }),createImagePacker:()=>({
+      async packToData(_pixels:object,options:{format:string;quality:number}){
+        events.push(options.format+' '+options.quality);return new Uint8Array([1,2,3]).buffer;
+      },
+      async release(){events.push('packer released');}
+    })};
+    const port=adapter({}, {'@kit.ImageKit':{image}});
+    const prepared=port.prepareReference!(url,(w,h)=>events.push(w+'x'+h));
+    if(variant==='bad'||variant==='broken map'){
+      await assert.rejects(prepared,/image reference failed/);
+      assert.deepEqual(events,variant==='bad'?['source released']:['map','pixels released','source released']);
+      continue;
+    }
+    assert.equal(await prepared,variant==='opaque'?url.replace('png','jpeg'):url);
+    if(variant==='small')assert.deepEqual(events,['720x960','source released']);
+    else{
+      assert.ok(events.includes(variant==='alpha'?'image/png 100':'image/jpeg 90'));
+      assert.ok(events.includes('1500x2000'));
+      for(const item of ['source','pixels','packer'])assert.equal(events.filter(x=>x===item+' released').length,1);
+    }
+  }
+});
+
+test('the Android 4 MiB PNG fallback keeps its final JPEG and reports its actual dimensions',async()=>{
+  const events:string[]=[];
+  const image={AlphaType:{PREMUL:2,UNPREMUL:3},createImageSource:()=>({
+    async getImageInfo(){return {mimeType:'image/png',size:{width:4096,height:4096}};},
+    async createPixelMap(options:{desiredSize:{width:number;height:number}}){
+      assert.equal(options.desiredSize.width,2048);assert.equal(options.desiredSize.height,2048);
+      return {async getImageInfo(){return {size:options.desiredSize,alphaType:3};},async release(){events.push('pixels');}};
+    },async release(){events.push('source');}
+  }),createImagePacker:()=>({
+    async packToData(_pixels:object,options:{format:string;quality:number}){
+      events.push(options.format+' '+options.quality);return new ArrayBuffer(studio.IMAGE_REFERENCE_BYTES+1);
+    },async release(){events.push('packer');}
+  })};
+  const ark={util:{Base64Helper:class {
+    async decode(){return new Uint8Array([1,2,3]);}
+    async encodeToString(bytes:Uint8Array){assert.equal(bytes.length,studio.IMAGE_REFERENCE_BYTES+1);return 'AAEC';}
+  }}};
+  const port=adapter({}, {'@kit.ImageKit':{image},'@kit.ArkTS':ark});
+  assert.equal(await port.prepareReference!('data:image/png;base64,AQID',(w,h)=>events.push(w+'x'+h)),'data:image/jpeg;base64,AAEC');
+  assert.deepEqual(events,['image/png 100','packer','image/jpeg 90','2048x2048','packer','pixels','source']);
+});

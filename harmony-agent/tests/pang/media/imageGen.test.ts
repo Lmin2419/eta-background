@@ -281,3 +281,84 @@ test('gallery undo spans navigation but never commits before its accessibility w
  t.mock.timers.tick(4000);await new Promise<void>(done=>setImmediate(done));
  assert.equal(f.byId.size,0);assert.deepEqual(studio.snapshot().pendingDeletion,[]);assert.equal(failures,1);
 });
+
+test('Qwen AUTO 2K edits use the last prepared image after reopening and never reuse dimensions from an earlier edit',async()=>{
+ const f=fixture(),first=f.open();
+ await first.load();
+ await first.save({...preset(4),key:'fixture',enabled:true,ratio:'auto',resolution:'2K'});
+ const [record]=await first.generate({prompt:'first'},'chat','one');
+ const reopened=f.open();await reopened.load();
+ const requests:Record<string,unknown>[]=[];
+ f.port.request=async wire=>{
+   requests.push(wire.body.parameters as Record<string,unknown>);
+   return JSON.stringify({data:[{b64_json:png}]});
+ };
+ const user=async()=>'data:image/png;base64,'+png;
+ const edits=[[1024,768],[768,1024],[768,1024],[1024,768],[960,1280],[960,1280]];
+ f.port.prepareReference=async(url,report)=>{
+   const size=edits.shift();
+   if(size)report?.(size[0],size[1]);
+   return url;
+ };
+ const ref=[record.id,'latest_user_image'];
+ const edit=(options:Record<string,unknown>)=>reopened.generate({prompt:'edit',reference_images:ref,...options},'chat','edit',user);
+ await edit({});await edit({reference_images:ref.slice().reverse()});
+ await edit({resolution:'1K',reference_images:[record.id]});
+ await edit({aspect_ratio:'16:9',reference_images:[record.id]});
+ await edit({reference_images:['latest_user_image']});
+ await edit({reference_images:[]});
+ assert.deepEqual(requests.map(params=>params.size),['1728*2304','2304*1728',undefined,'2688*1536',undefined,'2048*2048']);
+ for(const params of requests.slice(0,2)){
+  const [w,h]=String(params.size).split('*').map(Number);
+  assert.equal(w%16+h%16,0);assert.ok(w*h<=2048*2048);
+ }
+});
+
+test('Qwen reference size follows Android bounds without reading a tool-supplied dimension',()=>{
+ const req={prompt:'edit',ratio:'auto',resolution:'2K',count:1,reference:'latest_user_image'};
+ const size=(ratio:number)=>(imageRequest(preset(4),'key',req,'data:image/png;base64,'+png,ratio).body.parameters as Record<string,unknown>).size;
+ for(const bad of [NaN,Infinity,0,-1,0.1])assert.equal(size(bad),undefined);
+ assert.equal(size(.2),'1184*3072');
+ assert.equal(size(5),'3072*1184');
+ assert.equal(size(1),'2000*2000');
+});
+
+test('home → Qwen settings → chat image edit confirms before reading the photo and restores only the approved gallery item',async()=>{
+ for(const approved of [false,true]){
+  const f=fixture(),studio=f.open(),history=memory(),profiles=new ProfileRepository(memory(),f.secrets,f.uuid);
+  const chats=new ConversationRepository(history,f.uuid,Date.now,()=>{},2),drafts=new DraftRepository(memory());
+  await studio.load();
+  await profiles.save({id:'',name:'local',model:'chat',models:['chat'],baseUrl:'https://chat.example/v1',
+    streaming:false,screenshots:false,allowInsecureHttp:false},'',false);
+  const events:string[]=[];
+  let modelCalls=0;
+  f.port.prepareReference=async (url,report)=>{events.push('decode');report?.(768,1024);return url;};
+  f.port.request=async wire=>{
+    events.push('send');
+    assert.equal((wire.body.parameters as {size?:string}).size,'1728*2304');
+    return JSON.stringify({data:[{b64_json:png}]});
+  };
+  const c:FoundationController=new FoundationController({chats,profiles,drafts,images:studio,uuid:f.uuid,
+    load:async()=>{await profiles.load();await chats.load();await drafts.load();},
+    chatTools:id=>studio.tools(id,()=>chats.get(id)?.turns.at(-1)?.id||'',async(_title,details)=>{
+      events.push('confirm');assert.equal(details.resolution,'2K');assert.equal(details.ratio,'auto');return approved;
+    },()=>c.canConfirmTool(id),async()=>{events.push('read');return 'data:image/png;base64,'+png;}),
+    transport:()=>({cancel(){},async post(){
+      const first=modelCalls++===0;
+      const call={id:'edit',type:'function',function:{name:'generate_image',arguments:JSON.stringify({
+        prompt:'make a sketch',reference_images:['latest_user_image'],referenceAspectRatio:1
+      })}};
+      return JSON.stringify({choices:[{message:first?{role:'assistant',content:null,tool_calls:[call]}:
+        {role:'assistant',content:'Done'},finish_reason:first?'tool_calls':'stop'}]});
+    }})});
+  await c.initialize();assert.equal(c.openLinePage('ImageGenSettings'),true);
+  await studio.save({...preset(4),key:'fixture',enabled:true,ratio:'auto',resolution:'2K'});c.back();
+  c.draft('Sketch this picture');await c.send();await c.runtime.idle();await c.flush();
+  assert.deepEqual(events,approved?['confirm','read','decode','send']:['confirm']);
+  assert.equal(c.openLinePage('ImageGenGallery'),true);
+  const reopened=f.open();await reopened.load();
+  const snapshot=reopened.snapshot();
+  assert.equal(snapshot.settings.resolution,'2K');assert.equal(snapshot.gallery.length,approved?1:0);
+  assert.doesNotMatch(history.raw,/fixture|iVBORw/);
+ }
+});
