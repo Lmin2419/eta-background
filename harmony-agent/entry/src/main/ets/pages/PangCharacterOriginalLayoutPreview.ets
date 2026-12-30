@@ -28,6 +28,8 @@ class PreviewCardEncoding implements CardEncoding {
     return bytes;
   }
 }
+interface PreviewCardContent { name:string; creator:string; description:string; first_mes:string; }
+interface PreviewCharacterCard { spec:string; spec_version:string; data:PreviewCardContent; }
 // Test only: storage refusals are attached to a route, not a specific read
 // counter. Retry always passes through the same production repository.
 class InterruptedRoleDocument {
@@ -67,8 +69,9 @@ struct PangCharacterOriginalLayoutPreview {
      return pages.length?pages[pages.length-1].name:'';
    });
    controller.ports.localRoles=new PangLocalRoleRepository(storage,()=> 'character-retry-'+String(++this.sequence),defaultCharacter);
-   controller.ports.pickCharacterFile=async():Promise<string>=>JSON.stringify({spec:'chara_card_v3',spec_version:'3.0',
-     data:{name:'Night watch',creator:'Field Notes',description:'star '.repeat(96)+'last observation',first_mes:'Welcome.'}});
+   const card:PreviewCharacterCard={spec:'chara_card_v3',spec_version:'3.0',
+     data:{name:'Night watch',creator:'Field Notes',description:'star '.repeat(96)+'last observation',first_mes:'Welcome.'}};
+   controller.ports.pickCharacterFile=async():Promise<string>=>JSON.stringify(card);
    const shelf=controller.ports.attachments;
    if(shelf){
      let refused=false;
