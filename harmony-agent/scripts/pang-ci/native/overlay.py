@@ -50,6 +50,17 @@ def main(app, overlay):
     picker = 'await new picker.DocumentViewPicker(context).save({newFileNames:[name]})'
     selected = 'NativeBridge.trialArtifact?NativeBridge.artifactDestination(name):' + picker
     files.write_text("import { NativeBridge } from './NativeBridge';\n" + once(files.read_text(), picker, selected))
+    # The disposable document provider handles only the two pickers and
+    # resolves its own URI on open. Keep every product check and I/O mode.
+    backup = main_dir / 'ets/platform/HarmonyBackup.ets'
+    shutil.copy(overlay / 'TrialBackupPicker.ets', backup.parent)
+    source = backup.read_text()
+    for action in ('select', 'save'):
+        original = f'await new picker.DocumentViewPicker(this.context).{action}(options)'
+        source = once(source, original, f'NativeBridge.trialBackup?NativeBridge.trialBackup.{action}(options):' + original)
+    source = once(source, 'fs.open(uri,mode|fs.OpenMode.NOFOLLOW)',
+                  'fs.open(NativeBridge.trialBackup?NativeBridge.trialBackup.resolve(uri):uri,mode|fs.OpenMode.NOFOLLOW)')
+    backup.write_text("import { NativeBridge } from './NativeBridge';\n" + source)
     emulator_services(main_dir)
     # This goes only into the disposable app. Leave the default no-service
     # emulator path intact for all other scenes, including restarts.

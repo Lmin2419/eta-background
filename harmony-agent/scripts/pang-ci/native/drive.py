@@ -123,6 +123,15 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if 'trialBackup' in scene:
+        mode = scene.get('trialBackup')
+        if (mode not in ('protected', 'plain') or set(scene) != {'name', 'page', 'devicePage', 'trialBackup', 'steps'} or
+                scene['name'] != 'device-data51-backup-' + mode or scene['page'] != 'pages/Index' or
+                device_page(scene) != 'pages/Index'):
+            raise Stop('备份文件只用于独立安装包的正式首页专用验收')
+        if fresh: return ' --ps pangSeed trialBackup' + mode.capitalize()
+        return ' --ps pangSeed no --ps pangBackupRead ' + mode
+
     if scene.get('rejectChatSpeechWrite') is True:
         others = ('syntheticProfileKeys', 'old', 'reasoningModel', 'sampleDocument', 'rejectFirstDelete',
                   'settingsModels', 'trialImages', 'trialSpeech', 'trialArtifact', 'catalogUpgrade',
@@ -350,6 +359,48 @@ def chat_requests(report):
     except OSError as error:
         raise Stop('读不到隔离模型服务的请求记录') from error
 
+def verify_trial_backup(phone, scene, stage):
+    import hashlib
+    if 'trialBackup' not in scene or stage not in ('absent', 'saved', 'cancelled', 'restored'):
+        raise Stop('只检查本次备份验收保存的文档')
+    seed_options(scene)  # Require a dedicated scene. Neither URI nor path can come from scene input.
+    mode = scene['trialBackup']
+    suffix = 'enc' if mode == 'protected' else 'json'
+    path = f'{FILES}/pang-trial-backup.eta-backup.{suffix}'
+    if stage == 'absent':
+        if phone.sh(f'test -d {FILES} && test ! -e {path} && echo absent').strip() != 'absent':
+            raise Stop('确认导出前不应有备份文件')
+        phone.exported_backup = None
+        return '尚未导出'
+    with tempfile.TemporaryDirectory() as folder:
+        target = Path(folder) / 'backup'
+        phone.hdc('-t', KEY, 'file', 'recv', path, str(target))
+        if not target.is_file(): raise Stop('没有取到本次导出的备份')
+        data = target.read_bytes()
+    if stage == 'saved':
+        if mode == 'protected':
+            if len(data) <= 81 or not data.startswith(b'ETABACK!\x01'):
+                raise Stop('未生成受保护的备份')
+        else:
+            try:
+                doc = json.loads(data)
+                valid = (doc['format'] == 'eta-backup' and doc['schemaVersion'] == 6 and
+                         any(p['provider']['name'] == '示例模型服务' for p in doc['providers']) and
+                         all(p['provider']['apiKey'] == '' for p in doc['providers']) and
+                         len(doc['conversations']) == 1 and len(doc['messages']) == 2 and
+                         all(row['conversationId'] == doc['conversations'][0]['id'] for row in doc['messages']) and
+                         doc['messages'][0]['type'] == 'user' and doc['messages'][0]['content'] == 'trialplain51' and
+                         doc['messages'][1]['type'] == 'assistant' and '列表第二项' in doc['messages'][1]['content'])
+            except (ValueError, TypeError, KeyError, IndexError):
+                valid = False
+            if not valid: raise Stop('普通备份未包含首页刚发送的一问一答')
+        # Keep only the fingerprint of this generated document, never its content in reports.
+        phone.exported_backup = hashlib.sha256(data).digest()
+    else:
+        if getattr(phone, 'exported_backup', None) != hashlib.sha256(data).digest():
+            raise Stop('重开后备份文件与导出时不同')
+    return f'本次备份 {len(data)} 字节'
+
 def verify_trial_chart(phone, scene, stage, report):
     if seed_options(scene) != ' --ps pangSeed trialArtifact' or stage not in ('absent', 'saved', 'reopened'):
         raise Stop('只检查本次图表验收保存的图片')
@@ -387,6 +438,7 @@ def verify_trial_chart(phone, scene, stage, report):
 
 def do(phone, scene, step, report):
     scale = 160 / scene.get('screen', {}).get('density', 320)  # 场景里的偏移按预览的 2 倍密度写，模拟器是 1 倍
+    if 'expectTrialBackup' in step: return verify_trial_backup(phone, scene, step['expectTrialBackup'])
     if 'expectTrialChart' in step: return verify_trial_chart(phone, scene, step['expectTrialChart'], report)
     if 'expectChatRequests' in step:
         actual = chat_requests(report) - phone.initial_chat_requests

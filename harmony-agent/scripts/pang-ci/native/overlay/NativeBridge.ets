@@ -13,12 +13,14 @@ import { WorkspaceStore } from './WorkspaceStore';
 import { CatalogCache } from '../core/eta/communityCatalog';
 import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
+import { TrialBackupPicker } from './TrialBackupPicker';
 import { SampleImages } from './SampleImages';
 import { trialTableCsv, trialTableXlsx } from './TableSamples';
 
 export class NativeBridge {
   static trialSpeech: boolean = false;
   static trialImages?: SampleImages;
+  static trialBackup?: TrialBackupPicker;
   static trialArtifact: boolean = false;
   private static refusedExport: boolean = false;
 
@@ -92,6 +94,16 @@ export class NativeBridge {
     NativeBridge.sampleDocument = want.parameters?.pangSeed === 'sampleDocument';
     NativeBridge.trialArtifact = want.parameters?.pangSeed === 'trialArtifact' && !NativeBridge.old && NativeBridge.page === 'pages/Index';
     NativeBridge.refusedExport = false;
+    NativeBridge.trialBackup = undefined;
+    if (NativeBridge.page === 'pages/Index' && !NativeBridge.old) {
+      const seed = want.parameters?.pangSeed;
+      const read = want.parameters?.pangBackupRead;
+      if ((seed === 'trialBackupProtected' || seed === 'trialBackupPlain') && read === undefined) {
+        NativeBridge.trialBackup = new TrialBackupPicker(context.filesDir, seed === 'trialBackupProtected', true);
+      } else if (seed === 'no' && (read === 'protected' || read === 'plain')) {
+        NativeBridge.trialBackup = new TrialBackupPicker(context.filesDir, read === 'protected', false);
+      }
+    }
     NativeBridge.rejectFirstDelete = want.parameters?.pangSeed === 'rejectFirstDelete';
     NativeBridge.trialSpeech = want.parameters?.pangSeed === 'trialSpeech' && !NativeBridge.old && NativeBridge.page === 'pages/Index';
     NativeBridge.trialImages = want.parameters?.pangSeed === 'trialImages' && !NativeBridge.old &&

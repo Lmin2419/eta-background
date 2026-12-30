@@ -9,6 +9,82 @@ import drive, model_server, overlay, plan  # noqa: E402
 def node(kind, box, children=(), **attrs): return {'$type': kind, '$rect': box, '$attrs': attrs, '$children': list(children)}
 
 class Native(unittest.TestCase):
+    def test_disposable_backup_scenes_only_open_home_and_read_after_two_cold_restarts(self):
+        for mode in ('plain', 'protected'):
+            path = 'tests/device/data/backup-' + mode + '.json'
+            scene = json.loads((plan.PROJECT / path).read_text())
+            self.assertEqual(drive.seed_options(scene), ' --ps pangSeed trialBackup' + mode.capitalize())
+            self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no --ps pangBackupRead ' + mode)
+            self.assertEqual(plan.scenes('refs/heads/harmony/pang-41-data').count(path), 1)
+            for change in ({'seed':False}, {'page':'pages/FoundationPreview'}, {'devicePage':'pages/Other'},
+                           {'name':'wrong'}, {'old':True}, {'trialBackup':'elsewhere'}, {'trialArtifact':True},
+                           {'trialSpeech':True}, {'trialImages':True}, {'settingsModels':True}, {'syntheticProfileKeys':True},
+                           {'rejectPresetRead':True}, {'regenerateModels':True}, {'path':'other'}):
+                for fresh in (True, False):
+                    with self.assertRaises(drive.Stop): drive.seed_options({**scene, **change}, fresh)
+            steps = scene['steps']
+            self.assertFalse(any('only' in s or 'continueOnFailure' in s for s in steps))
+            self.assertEqual([s['expectTrialBackup'] for s in steps if 'expectTrialBackup' in s],
+                             ['absent', 'absent', 'saved', 'cancelled', 'restored'])
+            self.assertEqual(steps.count({'restart':True}), 2)
+            saved = steps.index({'expectTrialBackup':'saved'})
+            changed = steps.index({'type':'thinking-fixture-41'})
+            self.assertLess(saved, changed)
+            cancel, restore = [i for i, s in enumerate(steps) if s.get('restart')]
+            self.assertLess(changed, cancel)
+            def texts(first, end):
+                return [v for s in steps[first:end] for k, v in s.items() if k == 'waitFor']
+            self.assertIn({'contains':'Synthetic final answer.'}, texts(cancel, restore))
+            self.assertIn({'contains':'已导入 1 个对话'}, texts(cancel, restore))
+            self.assertIn({'contains':'列表第二项'}, texts(restore, None))
+            self.assertIn({'expectMissing':{'contains':'Synthetic final answer.'}}, steps[restore:])
+            if mode == 'protected':
+                self.assertIn({'text':'两次输入的密码不同'}, texts(0, saved))
+                self.assertIn({'text':'密码错误或备份文件已损坏'}, texts(changed, cancel))
+            else:
+                self.assertFalse(any('pang-backup-password' in str(s) for s in steps if 'tap' in s))
+
+    def test_backup_witness_checks_generated_document_and_unchanged_input_without_logging_bytes(self):
+        class Phone:
+            data = None
+            source = ''
+            def sh(self, command): return 'absent' if self.data is None else ''
+            def hdc(self, *args):
+                self.source = args[-2]
+                if self.data is not None: Path(args[-1]).write_bytes(self.data)
+        for mode, suffix in [('plain', 'json'), ('protected', 'enc')]:
+            phone = Phone()
+            scene = json.loads((plan.PROJECT / ('tests/device/data/backup-' + mode + '.json')).read_text())
+            def check(stage): return drive.do(phone, scene, {'expectTrialBackup':stage}, None)
+            with self.assertRaises(drive.Stop): drive.do(phone, {'page':'pages/Index'}, {'expectTrialBackup':'absent'}, None)
+            with self.assertRaises(drive.Stop): check('other')
+            check('absent')
+            with self.assertRaises(drive.Stop): check('saved')
+            for invalid in (b'', b'ETABACK!\x01', b'{}', b'{"format":"eta-backup","schemaVersion":6,"messages":[]}'):
+                phone.data = invalid
+                with self.assertRaises(drive.Stop): check('absent')
+                with self.assertRaises(drive.Stop): check('saved')
+            # Only the container marker is checked here. Opening the document
+            # with the entered test value is a separate action in the app.
+            phone.data = b'ETABACK!\x01' + bytes(100) if mode == 'protected' else json.dumps({
+                'format':'eta-backup', 'schemaVersion':6, 'conversations':[{'id':'c'}],
+                'providers':[{'provider':{'name':'示例模型服务','apiKey':''}}],
+                'messages':[{'conversationId':'c', 'type':'user', 'content':'trialplain51'},
+                            {'conversationId':'c', 'type':'assistant', 'content':''.join(model_server.REPLY)}]}).encode()
+            with self.assertRaises(drive.Stop): check('cancelled')
+            if mode == 'plain':
+                original = phone.data
+                other = json.loads(original)
+                other['providers'][0]['provider']['apiKey'] = 'unexpected-fixture'
+                phone.data = json.dumps(other).encode()
+                with self.assertRaises(drive.Stop): check('saved')
+                phone.data = original
+            for phase in ('saved', 'cancelled', 'restored'):
+                self.assertEqual(check(phase), f'本次备份 {len(phone.data)} 字节')
+                self.assertEqual(phone.source, f'{drive.FILES}/pang-trial-backup.eta-backup.' + suffix)
+            phone.data += b' '
+            with self.assertRaises(drive.Stop): check('restored')
+
     def test_settings_search_uses_nine_models_only_on_fresh_home(self):
         scene = {'settingsModels':True, 'page':'pages/PangModelPickerProductPreview',
                  'name':'model51-search-default-in-app','devicePage':'pages/Index'}
@@ -579,6 +655,25 @@ class Native(unittest.TestCase):
             self.assertIn("throw Error('save permission denied')", bridge)
             self.assertIn('return [fileUri.getUriFromPath(path)];', bridge)
             self.assertNotIn('trialArtifact', (plan.PROJECT / 'entry/src/main/ets/platform/DataFiles.ets').read_text())
+            self.assertIn("NativeBridge.trialBackup = undefined;", bridge)
+            self.assertIn("seed === 'no' && (read === 'protected' || read === 'plain')", bridge)
+            platform = Path('entry/src/main/ets/platform')
+            provider = (app / platform / 'TrialBackupPicker.ets').read_text()
+            self.assertEqual(provider, (HERE / 'overlay/TrialBackupPicker.ets').read_text())
+            self.assertNotIn('fileIo.write', provider)
+            self.assertNotIn('fileIo.unlink', provider)
+            self.assertFalse((plan.PROJECT / platform / 'TrialBackupPicker.ets').exists())
+            # Undo just the two picker calls and local URI mapping. This must
+            # recover the whole production adapter, including all validation.
+            patched = (app / platform / 'HarmonyBackup.ets').read_text()
+            for edge in ("import { NativeBridge } from './NativeBridge';\n",
+                         'NativeBridge.trialBackup?NativeBridge.trialBackup.select(options):',
+                         'NativeBridge.trialBackup?NativeBridge.trialBackup.save(options):',
+                         'NativeBridge.trialBackup?NativeBridge.trialBackup.resolve(uri):'):
+                self.assertEqual(patched.count(edge), 1)
+                patched = patched.replace(edge, '')
+            self.assertEqual(patched, (plan.PROJECT / platform / 'HarmonyBackup.ets').read_text())
+
     def test_old_table_uses_only_local_input_files_in_the_disposable_app(self):
         import base64, io, zipfile
         with tempfile.TemporaryDirectory() as temp:
