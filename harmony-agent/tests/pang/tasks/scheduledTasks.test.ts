@@ -235,3 +235,29 @@ test('legacy five-failure pauses survive reload and malformed pause flags never 
  store.value=JSON.stringify([{...old,autoPaused:'false'}]);
  await service.load();assert.equal(service.snapshot().loaded,false);
 });
+
+test('advanced task options survive an invalid Cron edit and a failed write without starting any job',async()=>{
+ const store=memory();let dispatched=0;
+ const open=()=>new ScheduledTasks(store,()=>'fixture',async()=>{dispatched++;return '';},undefined,()=>at);
+ const initial=open();await initial.load();
+ const id=await initial.save({...draft(),name:'late report',prompt:'list updates',timeout:600,webTools:true,mcpTools:true,
+   schedule:{...plan,kind:'interval',interval:240,quiet:true,catchUp:false}});
+ const persisted=store.value;
+ const editor=open();await editor.load();
+ const item=editor.snapshot().tasks[0];
+ assert.equal(item.id,id);
+ await assert.rejects(editor.save({...item,schedule:{...item.schedule,kind:'cron',cron:'0 9 * * 1-5 5 6'}}),/Cron 需要 5 段/);
+ assert.equal(store.value,persisted);
+ store.fail=true;
+ await assert.rejects(editor.save({...item,timeout:120,webTools:false,mcpTools:false}),{message:'任务保存失败'});
+ store.fail=false;
+ assert.equal(store.value,persisted);
+ const cold=open();await cold.load();
+ const saved=cold.snapshot().tasks[0];
+ assert.deepEqual([saved.name,saved.prompt,saved.timeout,saved.webTools,saved.mcpTools],
+   ['late report','list updates',600,true,true]);
+ const rule=saved.schedule;
+ assert.deepEqual([rule.kind,rule.interval,rule.catchUp,rule.quiet,rule.start,rule.end],
+   ['interval',240,false,true,1380,450]);
+ assert.equal(dispatched,0);
+});
