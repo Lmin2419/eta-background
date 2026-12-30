@@ -178,6 +178,7 @@ export struct ProviderModelsTab {
     if(e.modelNotice==='syncError')return $r('app.string.provider_sync_failed');
     if(e.modelNotice==='empty')return $r('app.string.page_the_remote_end_did_not_return_a_usable_conversation__781487');
     if(e.error)return providerStatusText(e.error);
+    if(e.modelNotice==='added')return $r('app.plural.provider_models_added',Number(e.modelNoticeName),Number(e.modelNoticeName));
     if(e.modelNotice==='current')return $r('app.string.provider_models_up_to_date');
     if(e.modelNotice==='saved')return $r('app.string.provider_model_saved',e.modelNoticeName||'');
     if(e.modelNotice==='deleted')return $r('app.string.provider_model_deleted',e.modelNoticeName||'');

@@ -9,13 +9,14 @@ import { ModelDraft, copyModelDraft, emptyModelDraft, editModelAddress, modelSna
 import { fetchModels, HttpTransport, OpenAIClient, testVertexConnection } from '../model';
 import { ProfileRepository, ModelProfile } from '../profiles';
 import { ModelProtocol } from '../protocols';
-import { enrichOfficialModels, officialModels } from '../eta/officialModelCatalog';
+import { RemoteModelCatalog } from '../pang/model/remoteModelReconciliation';
+import { officialModels } from '../eta/officialModelCatalog';
 import { ModelCapabilityEdit } from '../eta/modelCapabilityEditor';
 import { foundationReasoningConfig } from '../eta/foundationReasoningConfig';
 import { RunControl } from '../types';
 import { redactSecrets } from '../conversations';
 
-export type ModelEditNotice='saved'|'deleted'|'current'|'empty'|'syncError';
+export type ModelEditNotice='added'|'saved'|'deleted'|'current'|'empty'|'syncError';
 export interface ProviderEditorState {
   outcome?:'created'|'saved'|'disabled'|'reset'|'resetError'|'deleteError'|'missing';
   checking?:boolean;resetting?:boolean;deleting?:boolean;vertexTestModel?:string;testCount?:number;
@@ -31,6 +32,7 @@ function fresh(): ProviderEditorState { return {headersExpanded:false,modelQuery
 /** Provider edits never change the conversation's model. Results belong to a specific editor epoch. */
 export class ProviderEditor {
   state = fresh();
+  private pendingRemote:RemoteModelCatalog|undefined;
   private epoch = 0;private headerSequence=0;
   private io: HttpTransport | undefined;
   private control: RunControl | undefined;
@@ -46,6 +48,7 @@ export class ProviderEditor {
   }
   async flush(): Promise<void> { clearTimeout(this.timer); await this.drafts.flush(); }
   cancelRequest(): void {
+    this.pendingRemote=undefined;
     this.state.checking=false;this.epoch++; this.control?.stop(); this.io?.cancel(); this.io = undefined; this.control = undefined;
     this.state.busy = false; this.state.working = '';
   }
@@ -150,21 +153,65 @@ export class ProviderEditor {
   }
   tab(value: 'config' | 'models'): void { this.state.tab = value; this.publish(); }
   search(value: string): void { this.state.query = value; this.publish(); }
-  filteredCatalog(): string[] { return filterProviderModels(this.state.catalog.map((id,index)=>({id,modelId:id,displayName:this.state.draft.metadata?.find(m=>m.id===id)?.name||id,sortOrder:index,enabled:true})),this.state.query).map(m=>m.id); }
+  remoteName(id:string):string{return this.pendingRemote?.name(id)||id;}
+  filteredCatalog(): string[] { return filterProviderModels(this.state.catalog.map((id,index)=>({id,modelId:id,displayName:this.remoteName(id),sortOrder:index,enabled:true})),this.state.query).map(m=>m.id); }
   toggle(id: string): void {
     if (!this.state.catalog.includes(id)) return;
     this.state.selected = this.state.selected.includes(id) ? this.state.selected.filter(x => x !== id) : this.state.selected.concat(id); this.publish();
   }
   toggleVisible(): void {
-    const visible = this.filteredCatalog();
-    this.state.selected = visible.every(id => this.state.selected.includes(id)) ? this.state.selected.filter(id => !visible.includes(id)) : [...new Set([...this.state.selected, ...visible])]; this.publish();
+    const visible=this.filteredCatalog(),selected=new Set(this.state.selected);
+    const all=visible.every(id=>selected.has(id));
+    for(const id of visible){if(all)selected.delete(id);else selected.add(id);}
+    this.state.selected=Array.from(selected);this.publish();
   }
-  dismissCatalog(): void { this.state.catalog = []; this.state.selected = []; this.publish(); }
-  importCatalog(): void {
-    const ids = this.state.selected.filter(id => this.state.catalog.includes(id));
-    this.state.draft.models = [...new Set([...this.state.draft.models, ...ids])];
-    if (!this.state.draft.model) this.state.draft.model = ids[0] || '';
-    this.state.message = '已添加 ' + ids.length + ' 个模型，保存服务后生效'; this.state.tab = 'models'; this.cache(); this.dismissCatalog();
+  private clearCatalog():void{
+    this.pendingRemote=undefined;
+    this.state.catalog=[];this.state.selected=[];this.state.query='';
+  }
+  dismissCatalog():void{this.clearCatalog();this.state.message='';this.publish();}
+  /** A new service has no stored row yet. Its models remain part of the creation draft. */
+  importCatalog():void{
+    const ids=this.state.selected.filter(id=>this.state.catalog.includes(id));
+    if(!this.pendingRemote||!ids.length)return;
+    this.state.draft=this.pendingRemote.reconcile(this.state.draft,ids);
+    this.state.message='已添加 '+ids.length+' 个模型，保存服务后生效';
+    this.state.tab='models';this.clearCatalog();this.cache();this.publish();
+  }
+  private async applyRemote(epoch:number,catalog:RemoteModelCatalog,ids:string[]):Promise<boolean>{
+    const draft=this.state.draft;
+    const current=this.profiles.document.profiles.find(row=>row.id===draft.id);
+    if(!current||current!==catalog.saved)throw Error('服务商连接已变更，请重新拉取模型');
+    const key=await this.profiles.key(current);
+    if(epoch!==this.epoch)return false;
+    if(!catalog.matches(draft,key))throw Error('请先保存服务连接设置');
+    if(!this.profiles.document.profiles.includes(current))throw Error('服务商连接已变更，请重新拉取模型');
+    const next=catalog.reconcile(draft,ids);
+    await this.profiles.saveModelCatalog(next);
+    if(epoch!==this.epoch)return false;
+    this.state.draft=next;
+    this.state.modelNotice=ids.length?'added':'current';
+    this.state.modelNoticeName=String(ids.length);
+    this.state.message=this.profiles.warning;
+    this.cache();return true;
+  }
+  async confirmCatalog():Promise<boolean>{
+    const catalog=this.pendingRemote,ids=this.state.selected.filter(id=>this.state.catalog.includes(id));
+    if(this.state.busy||!catalog||!ids.length)return false;
+    if(!this.state.draft.id){this.importCatalog();return true;}
+    const epoch=++this.epoch;
+    this.clearCatalog();
+    this.state.busy=true;this.state.working='保存';this.state.error='';this.state.message='';this.publish();
+    try{return await this.applyRemote(epoch,catalog,ids);}
+    catch(e){
+      if(epoch===this.epoch){
+        this.state.modelNotice='syncError';
+        this.state.error=redactSecrets((e as Error).message,[this.state.draft.apiKey,...Object.values(this.state.draft.extraHeaders||{})]);
+      }
+      return false;
+    }finally{
+      if(epoch===this.epoch){this.state.busy=false;this.state.working='';this.publish();}
+    }
   }
   removeModel(id: string): void {
     if (this.state.busy) return;
@@ -242,7 +289,8 @@ export class ProviderEditor {
   async probe(testFirst: boolean): Promise<boolean> {
     if (this.state.busy||!this.prepareHeaders()) return false;
     this.cancelRequest(); const epoch = this.epoch, snapshot = modelSnapshot(this.state.draft), io = this.transport(), control = new RunControl();
-    this.state.modelNotice=undefined;this.io = io; this.control = control; this.state.busy = true; this.state.working = '连接'; this.state.error = ''; this.state.message = ''; this.state.connection = ''; this.publish();
+    const saved=this.profiles.document.profiles.find(row=>row.id===this.state.draft.id);
+    this.clearCatalog();this.state.modelNotice=undefined;this.io = io; this.control = control; this.state.busy = true; this.state.working = '连接'; this.state.error = ''; this.state.message = ''; this.state.connection = ''; this.publish();
     try {
       if (testFirst && snapshot.model.trim()) {
         const routed=modelRoute(this.state.draft,snapshot.model);
@@ -254,21 +302,17 @@ export class ProviderEditor {
       }
       const result = await fetchModels(snapshot, io);
       if (epoch !== this.epoch) return false;
-      const previous=this.state.draft.metadata||[];
-      const updates=new Map(enrichOfficialModels(this.state.draft,result.metadata||[]).map(m=>[m.id,m]));
-      const refreshed=previous.map(prior=>{
-        const fresh=updates.get(prior.id);if(!fresh)return prior;
-        updates.delete(prior.id);
-        // Keep explicit names, protocol, context and effort overrides during a catalog refresh.
-        return {...prior,catalogContextWindow:fresh.contextWindow??prior.catalogContextWindow,
-          contextWindow:prior.contextWindowOverride??prior.contextWindow??fresh.contextWindow,
-          maxOutputTokens:fresh.maxOutputTokens??prior.maxOutputTokens,vision:prior.vision??fresh.vision,
-          reasoning:fresh.reasoning??prior.reasoning,reasoningCapabilities:fresh.reasoningCapabilities??prior.reasoningCapabilities};
-      });
-      this.state.draft.metadata=[...refreshed,...updates.values()];
-      this.state.catalog = result.ids.filter(id => !this.state.draft.models.includes(id)); this.state.selected = []; this.state.query = '';
+      const catalog=new RemoteModelCatalog(this.state.draft,result,saved);
+      this.state.catalog=catalog.candidates;
+      if(this.state.catalog.length)this.pendingRemote=catalog;
       this.state.message = '已获取 ' + result.ids.length + ' 个模型' + (result.partial ? '（部分目录）' : '') + (this.state.catalog.length ? '，请选择要添加的模型' : '，均已添加');
-      if(!this.state.catalog.length)this.state.modelNotice=result.ids.length?'current':'empty';
+      if(!this.state.catalog.length){
+        if(!result.ids.length)this.state.modelNotice='empty';
+        else if(saved){
+          this.state.working='保存';
+          if(!await this.applyRemote(epoch,catalog,[]))return false;
+        }else this.state.modelNotice='current';
+      }
       if (!this.state.connection) this.state.connection = '模型目录连接成功';
       return this.state.catalog.length > 0;
     } catch (e) {

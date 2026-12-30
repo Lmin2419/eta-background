@@ -209,3 +209,22 @@ test('text typed in a new chat that was never sent is still there after a cold s
   const third = await open();
   assert.equal(third.drafts.message(third.chats.selectedId).text, '');
 });
+
+test('the remote sheet confirms exactly once and closes before catalog storage finishes',async()=>{
+  const f=await fixture(),c=f.controller;
+  await c.openProvider(f.b.id);c.editor.tab('models');
+  await c.probeProvider(false);c.editor.toggle('beta');
+  const release=deferred<void>();let writes=0;
+  f.profileStorage.gate=()=>{writes++;return release.promise;};
+  const saving=c.importModels(true);
+  assert.equal(c.snapshot().sheet,'none');
+  assert.equal(c.snapshot().editor.busy,true);
+  assert.deepEqual(c.snapshot().editor.draft.models,['gamma']);
+  await c.importModels(true);
+  release.resolve();await saving;await c.flush();
+  assert.equal(writes,1);
+  assert.deepEqual(c.snapshot().editor.draft.models,['gamma','beta']);
+  assert.equal(c.snapshot().editor.modelNotice,'added');
+  assert.deepEqual(JSON.parse(f.profileStorage.raw).profiles.find((p:{id:string})=>p.id===f.b.id).models,['gamma','beta']);
+  assert.ok(!f.profileStorage.raw.includes('key-b'));
+});
