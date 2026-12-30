@@ -1,3 +1,4 @@
+import {firstGuide} from '../entry/src/main/ets/core/pang/shell/onboarding49';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
@@ -30,6 +31,13 @@ test('three real controller text turns through fixture require exactly preserved
         format:ms=>new Date(ms).toISOString().slice(11,16),mediumDate:ms=>new Date(ms).toISOString().slice(0,10)}}),
     chatTools:()=>{throw Error('text-only provider must never discover tools');},transport:()=>{requests++;return new SyntheticChatFixture();},load:async()=>{await profiles.load();await profiles.ensureBuiltInsMerged();await chats.load();await prepareSyntheticChat(profiles,chats);await drafts.load();}});
   await c.initialize();const actual=c.snapshot();assert.equal(actual.ready,true);assert.equal(actual.chat.provider,FIXTURE_LABEL);assert.equal(syntheticFixtureReady(actual),true);
+  const view=c.shellProperties();
+  assert.equal(syntheticFixtureReady(view),true);
+  assert.deepEqual(firstGuide(false,true,view.ready,profiles.document.profiles,syntheticFixtureReady(view)),
+    {remember:true,show:false});
+  const unconfigured={...view,selectedProviderId:'other'};
+  assert.deepEqual(firstGuide(false,true,view.ready,profiles.document.profiles,syntheticFixtureReady(unconfigured)),
+    {remember:true,show:true});
   assert.equal(syntheticFixtureReady({...actual,ready:false}),false);assert.equal(syntheticFixtureReady({...actual,busy:true}),false);
   assert.equal(syntheticFixtureReady({...actual,selectedProviderId:'other'}),false);assert.equal(syntheticFixtureReady({...actual,picker:{...actual.picker,selectedModel:null}}),false);
   assert.equal(syntheticFixtureReady({...actual,providers:actual.providers.map(p=>p.id===actual.chat.profileId?{...p,baseUrl:'https://other.invalid'}:p)}),false);
