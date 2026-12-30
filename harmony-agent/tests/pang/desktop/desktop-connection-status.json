@@ -3,6 +3,7 @@
   {"tap":{"id":"pang-hub-tab-desktop"},"settle":1},
   {"waitFor":{"id":"desktop-status","contains":"插件 0.5.0"}},
   {"expect":{"id":"desktop-status","contains":"studio.example"}},
+  {"waitFor":{"text":"studio.example"}},
   {"expectMissing":{"id":"desktop-retry"}},
   {"screenshot":"desktop-connected"},
   {"tap":{"id":"desktop-settings"},"settle":1},
@@ -14,5 +15,6 @@
   {"expectMissing":{"id":"desktop-retry"}},
   {"expectMissing":{"id":"desktop-status","contains":"插件 0.5.0"}},
   {"tap":{"id":"desktop-link-enable"}},
-  {"waitFor":{"id":"desktop-status","contains":"插件 0.5.0"}}
+  {"waitFor":{"id":"desktop-status","contains":"插件 0.5.0"}},
+  {"waitFor":{"text":"studio.example"}}
 ]}
