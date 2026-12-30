@@ -1,3 +1,5 @@
+import {SampleImages} from '../../../scripts/pang-ci/native/overlay/SampleImages';
+import {blackPng,whitePng} from '../../../entry/src/main/ets/core/pang/media/imagePreviewFixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ImageStudio,ImagePort,ImageWire,IMAGE_PRESETS,preset,imageRequest,IMAGE_CREDENTIAL_ERROR} from '../../../entry/src/main/ets/core/pang/media/imageGen';
@@ -113,4 +115,38 @@ test('per-channel drafts persist atomically, split large credentials without tru
   assert.equal(f.docs.raw,before);
   await cold.save({...cold.snapshot().settings,key:'recovered'});
   assert.equal(await cold.savedKey('gemini'),'recovered');assert.equal(f.keys.size,2);
+});
+
+test('device-only trial service exercises image errors, normal saves, restart and removal through ImageStudio',async()=>{
+  const f=fixture(),service=new SampleImages(),studio=f.open(),label='连通性测试 · 戴蓝色围巾的橘猫';
+  const draft={...preset(0),key:'galleryexample'};
+  await studio.load();
+  const inputs:string[]=[];
+  f.port.request=async wire=>service.reply(wire.url,wire.headers,wire.body);
+  f.port.save=async(id,data)=>{
+    inputs.push(data);
+    // The system codec rejects a PNG without its header and pixels.
+    if(![blackPng,whitePng].includes(data))throw Error('truncated image');
+    f.byId.add(id);
+    return {width:1,height:1};
+  };
+  await assert.rejects(studio.test(draft,label));
+  assert.deepEqual(inputs,[]);
+  await assert.rejects(studio.test(draft,label));
+  assert.deepEqual(inputs,['iVBORw0KGgo=']);
+  assert.deepEqual(studio.snapshot().gallery,[]);
+  assert.equal(f.byId.size,0);
+  assert.equal(f.docs.raw,'');
+  const black=await studio.test(draft,label),white=await studio.test(draft,label);
+  assert.deepEqual(inputs.slice(1),[blackPng,whitePng]);
+  assert.equal(f.byId.size,2);
+  assert.equal(f.keys.size,0);
+  assert.equal(f.docs.raw.includes('galleryexample'),false);
+  const next=f.open();await next.load();
+  assert.deepEqual(next.snapshot().gallery.map(g=>g.id),[white.id,black.id]);
+  assert.ok(next.snapshot().gallery.every(g=>g.prompt===label&&g.width===1&&g.height===1));
+  await next.remove([white.id,black.id]);
+  const last=f.open();await last.load();
+  assert.deepEqual(last.snapshot().gallery,[]);
+  assert.equal(f.byId.size,0);
 });

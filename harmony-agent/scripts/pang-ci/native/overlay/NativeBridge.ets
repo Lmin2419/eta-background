@@ -13,7 +13,10 @@ import { WorkspaceStore } from './WorkspaceStore';
 import { CatalogCache } from '../core/eta/communityCatalog';
 import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
+import { SampleImages } from './SampleImages';
+
 export class NativeBridge {
+  static trialImages?: SampleImages;
   static seed: boolean = true;
   private static sampleDocument: boolean = false;
 
@@ -47,6 +50,8 @@ export class NativeBridge {
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
     NativeBridge.sampleDocument = want.parameters?.pangSeed === 'sampleDocument';
     NativeBridge.rejectFirstDelete = want.parameters?.pangSeed === 'rejectFirstDelete';
+    NativeBridge.trialImages = want.parameters?.pangSeed === 'trialImages' && !NativeBridge.old &&
+      NativeBridge.page === 'pages/Index' ? new SampleImages() : undefined;
     NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';
     NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
     NativeBridge.catalogUpgrade = want.parameters?.pangSeed === 'catalogUpgrade' ? context : undefined;
