@@ -2,10 +2,9 @@
 import type { FoundationController } from '../../foundation/controller';
 import { attachmentKey } from './attachmentKeys';
 import { ImageStudio,preset } from './imageGen';
+import {blackPng,whitePng} from './imagePreviewFixture';
 
-// The black/white pixels are the existing image and attachment test payloads.
-const fixture=['iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+s9uoAAAAASUVORK5CYII='];
+const fixture=[blackPng,whitePng];
 export async function seedImageExample(controller:FoundationController):Promise<void>{
   let metadata='',counter=0;
   const data=new Map<string,string>(),drafts=new Map<string,string>(),keys=new Map<string,string>();

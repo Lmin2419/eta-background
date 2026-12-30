@@ -4,6 +4,7 @@ import {readDelimited} from './tableReader';
 import { attachmentExt,attachmentKey,isChatImage } from './attachmentKeys';
 import { decodeBase64 } from '../../backup';
 import { readOffice, OfficeCodec } from './officeReader';
+import { whitePng } from './imagePreviewFixture';
 import { wordPreviewBase64 } from './wordPreviewFixture';
 
 class PreviewWordCodec implements OfficeCodec {
@@ -18,7 +19,7 @@ class PreviewWordCodec implements OfficeCodec {
 }
 
 export function attachmentPreviewShelf():AttachmentShelf {
-  const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+s9uoAAAAASUVORK5CYII=';
+  const image='data:image/png;base64,'+whitePng;
   const users=new Map<string,string>();const branches=new Set<string>();
   const owns=(owner:string,key:string):boolean=>users.get(key)===owner||branches.has(owner+'/'+key);let serial=0;
   return {
