@@ -367,7 +367,7 @@ class Preview:
                                           'keyString': ch, 'pressedCodes': pressed})
                 await asyncio.sleep(0.02)
             if shift: self.command('KeyPress', {'isInputMethod': False, 'keyCode': self.SHIFT, 'keyAction': 1, 'keyString': '', 'pressedCodes': [self.SHIFT]})
-        await asyncio.to_thread(self.keyboard_complete)
+            await asyncio.to_thread(self.keyboard_complete)
 
     def screenshot(self, name):
         if self.frame: (self.report / (name + '.jpg')).write_bytes(self.frame)

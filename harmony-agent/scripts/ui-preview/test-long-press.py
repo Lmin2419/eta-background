@@ -205,6 +205,20 @@ class KeyReceiptTest(unittest.IsolatedAsyncioTestCase):
         self.p.key_reply(True)
         await asyncio.wait_for(task, 1)
 
+    async def test_next_character_does_not_overtake_the_previous_release(self):
+        task = asyncio.create_task(self.p.type('ab'))
+        for char in (b'a', b'b'):
+            for action in (0, 1):
+                packet = await asyncio.wait_for(self.sent.get(), 1)
+                self.assertIn(b'"keyAction": %d' % action, packet)
+                self.assertIn(b'"keyString": "' + char + b'"', packet)
+            self.p.key_reply(True)
+            await asyncio.sleep(.06)
+            self.assertTrue(self.sent.empty())
+            self.assertFalse(task.done())
+            self.p.key_reply(True)
+        await asyncio.wait_for(task, 1)
+
     async def test_shift_or_caret_rejection_is_not_lost_behind_a_success(self):
         for key, count in [('End', 2), ('A', 4)]:
             task = asyncio.create_task(self.p.key(key) if key == 'End' else self.p.type(key))
