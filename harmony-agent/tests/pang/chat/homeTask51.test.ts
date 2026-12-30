@@ -10,13 +10,13 @@ import { renderTemplate,SavedTasks,type SavedTask } from '../../../entry/src/mai
 
 interface Form {
   pick(task:SavedTask):void;run(task:SavedTask):Promise<void>;fits():boolean;
-  values:string[];running:boolean;failed:boolean;selected?:SavedTask;
+  values:string[];running:boolean;failed:boolean;selected?:SavedTask;sheet:boolean[][];
 }
 const template={name:'quick51',instruction:'{{topic}}-{{mode}}-51',parameterized:true};
 function form(owner:ReturnType<typeof previewController>):Form{
   const source=readFileSync(new URL('../../../entry/src/main/ets/ui/pang/chat/HomeEmptyState.ets',import.meta.url),'utf8');
   const methods=source.slice(source.indexOf('  private pick('),source.indexOf('  private example()'));
-  const js=transpileModule('class Shortcut {running=false;failed=false;values=[];'+methods+'}',{
+  const js=transpileModule('class Shortcut {running=false;failed=false;values=[];sheet=[];onTaskSheet=open=>{this.sheet.push([open,!!this.selected]);};'+methods+'}',{
     compilerOptions:{target:ScriptTarget.ES2022,module:ModuleKind.None}}).outputText;
   return Function('suggestionAllowed','renderTemplate','controller',js+
     ';return Object.assign(new Shortcut(),{controller,state:controller.snapshot()})')(suggestionAllowed,renderTemplate,owner);
@@ -31,6 +31,8 @@ async function fixture(){
 test('home task requires both parameters, never applies an edited task to the old form and protects the draft',async()=>{
   const {c,tasks,task}=await fixture(),ui=form(c),id=c.snapshot().chat.id;
   ui.pick(task);assert.deepEqual(ui.values,['','']);assert.equal(ui.fits(),false);
+  // 首页要先知道面板要开，键盘弹出时才不会把面板挂着的那一块撤掉。
+  assert.deepEqual(ui.sheet,[[true,false]]);
   ui.values=['discard',' '];assert.equal(ui.fits(),false);
   ui.pick(task);assert.deepEqual(ui.values,['','']);
   ui.values=['hello','world'];assert.equal(ui.fits(),true);
