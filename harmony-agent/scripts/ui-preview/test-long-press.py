@@ -184,5 +184,21 @@ class LongPressTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.events, [('MousePress', self.point), ('MouseRelease', self.point)])
 
 
+class PreviewCommandStreamTest(unittest.TestCase):
+    def test_inspector_payload_split_in_utf8_and_followed_by_tap_ack(self):
+        from uitest import command_frames
+        prompt = '预览'.encode()
+        body = b'{"command":"inspector","result":"' + b'x' * 3000000 + prompt + b'"}'
+        press = b'{"command":"MousePress","result":true}'
+        release = b'{"command":"MouseRelease","result":true}'
+        chunks = [body[i:min(i+8192, len(body)-4)] for i in range(0, len(body)-4, 8192)]
+        chunks += [body[-4:] + b'\0' + press + b'\0' + release[:7], release[7:], b'\0']
+        self.assertEqual(list(command_frames(chunks)), [body, press, release])
+
+    def test_unterminated_frame_never_counts_as_a_pointer_reply(self):
+        from uitest import command_frames
+        self.assertEqual(list(command_frames([b'a\0\0b', b'c\0', b'partial'])), [b'a', b'', b'bc'])
+
+
 if __name__ == '__main__':
     unittest.main()

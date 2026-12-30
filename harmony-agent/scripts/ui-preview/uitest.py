@@ -43,6 +43,24 @@ def evidence_node(node, hidden=False):
     return out
 
 
+def command_frames(chunks):
+    # An inspector response can span hundreds of socket reads. Scan each new
+    # chunk once so the next pointer reply isn't queued behind repeated copies
+    # of a multi-megabyte prefix. Decode only after the final NUL arrives.
+    pending = bytearray()
+    for data in chunks:
+        start = 0
+        while True:
+            end = data.find(b'\0', start)
+            if end < 0:
+                pending.extend(data[start:])
+                break
+            pending.extend(data[start:end])
+            yield pending
+            pending = bytearray()
+            start = end + 1
+
+
 class Preview:
     locale = 'zh_CN'
     def __init__(self, build, page, report, width=1264, height=1848, density=320, color='light'):
@@ -63,21 +81,21 @@ class Preview:
         except FileNotFoundError: pass
         s = socket.socket(socket.AF_UNIX); s.bind(path); s.listen(1)
         def read():
-            c, _ = s.accept(); self.clients[suffix] = c; buf = b''
-            while not self.stopped.is_set():
-                try: data = c.recv(1 << 16)
-                except OSError: break
-                if not data: break
-                buf += data
-                while b'\0' in buf:
-                    part, buf = buf.split(b'\0', 1)
-                    try:
-                        item = json.loads(part)
-                        if item.get('command') == 'inspector':
-                            self.tree = json.loads(item['result']); self.tree_event.set()
-                        elif item.get('command') in ('MousePress', 'MouseMove', 'MouseRelease', 'BackClicked'):
-                            self.pointer_reply(item['command'], item.get('result'))
-                    except (ValueError, KeyError): pass
+            c, _ = s.accept(); self.clients[suffix] = c
+            def chunks():
+                while not self.stopped.is_set():
+                    try: data = c.recv(1 << 16)
+                    except OSError: break
+                    if not data: break
+                    yield data
+            for part in command_frames(chunks()):
+                try:
+                    item = json.loads(part)
+                    if item.get('command') == 'inspector':
+                        self.tree = json.loads(item['result']); self.tree_event.set()
+                    elif item.get('command') in ('MousePress', 'MouseMove', 'MouseRelease', 'BackClicked'):
+                        self.pointer_reply(item['command'], item.get('result'))
+                except (ValueError, KeyError): pass
         threading.Thread(target=read, daemon=True).start()
         return s
 
