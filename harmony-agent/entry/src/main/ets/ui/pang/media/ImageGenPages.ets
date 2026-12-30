@@ -495,9 +495,9 @@ export struct ImageGenPages{
       EtaPreferenceGroup({content:()=>{this.enable();}})
       EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_service')})
       EtaPreferenceGroup({content:()=>{this.service();}})
-      EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_connection')})
+      EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_connection')}).offset({y:P.Xxs})
       EtaPreferenceGroup({content:()=>{this.connection();}})
-      EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_defaults')})
+      EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_defaults')}).offset({y:P.Xxs})
       EtaPreferenceGroup({content:()=>{this.defaults();}})
     }.width('100%').enabled(!this.data.busy)
     Row({space:P.Md}){
