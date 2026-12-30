@@ -154,6 +154,16 @@ class Native(unittest.TestCase):
         self.addCleanup(server.server_close); self.addCleanup(server.shutdown); model_server.time.sleep = lambda _: None
         ask = lambda text: urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(f'http://127.0.0.1:{server.server_port}/v1/chat/completions', json.dumps({'stream': True, 'messages': [{'role': 'user', 'content': text}]}).encode())).read().decode()
         self.assertIn('[DONE]', ask('hi')); self.assertNotIn('usage', ask('hi')); self.assertIn('"total_tokens": 15', ask('usage-fixture-40'))
+        with self.assertRaises(urllib.error.HTTPError) as rejected:
+            ask('quota-prefix-51')
+        with rejected.exception as result:
+            self.assertEqual(result.code, 429)
+            self.assertEqual(result.headers.get('Retry-After'), '0')
+            data = result.read()
+            self.assertGreater(len(data), 65536)
+            self.assertEqual(json.loads(data[:16384])['error'],
+                             {'code':'insufficient_quota','message':model_server.PRIVATE})
+        self.assertIn('[DONE]', ask('quota-prefix-51-other'))
         review = ask('review-fixture-49')
         first = json.loads(review.splitlines()[0].removeprefix('data: '))['choices'][0]
         self.assertEqual(first['finish_reason'], 'tool_calls')

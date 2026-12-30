@@ -2,7 +2,7 @@
 // Match the final explicit plain-text user request exactly. No network or tool behavior.
 import { WORKSPACE_TOOLS } from '../../workspace';
 import { planTools } from '../chat/planTool';
-import { modelNetworkFailure } from './networkFailure';
+import { modelHttpFailure,modelNetworkFailure } from './networkFailure';
 import { AgentModelFailure } from '../../eta/protocol/agentModelFailure';
 import { array, object } from '../../eta/protocol/providerTypes';
 
@@ -48,6 +48,10 @@ function ordinaryFinalText(body:string):string {
 }
 export function previewOrdinaryHttpFailure(body:string):AgentModelFailure|null {
   const text=ordinaryFinalText(body);
+  if(text==='quota-prefix-51'){
+    const error='{"error":{"code":"insufficient_quota","message":"SYNTHETIC PRIVATE BODY MUST NOT DISPLAY"}}';
+    return modelHttpFailure(429,error+' '.repeat(70000),0);
+  }
   if(text==='model-network-fixture'||text==='model-timeout-fixture'){
     const failure=modelNetworkFailure(text==='model-timeout-fixture'?2300028:2300006);
     return failure instanceof AgentModelFailure?failure:null;
