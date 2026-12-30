@@ -50,6 +50,16 @@ export function choiceLetterSpacing(width:number,natural:number,em:number):numbe
   return -Math.min(em/16,shortfall);
 }
 
+// EtaDropdownPreference.kt uses a single label with ordinary spaces. With
+// Android 14 Roboto at 15sp the space advances 508/2048 em and a digit
+// 1151/2048 em. ArkUI rounds each number to its own text box. The closest
+// half-vp margin for both one and two digits is 3.5vp. Keep the existing
+// narrow fallback, stacked value, and unrelated menu layouts.
+export function choiceUnitSpacing(menu:number,scale:number,measured:boolean):number{
+  if(scale>0&&scale<=1.3&&menu>0&&menu<98)return S.Dp2;
+  return measured&&scale===1?3.5:S.Dp4;
+}
+
 export interface PreferenceActionBounds { gap:number; maxWidth:number|string }
 // The first layout runs before area events. Give ArkUI the same proportional
 // constraint immediately, then use the rounded measured limit for custom icons.

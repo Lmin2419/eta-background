@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaDropdownPreference.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {homeTextLength,scaledTextLength} from '../../../core/pang/shell/homeType50';
-import { choiceLetterSpacing, measurePreferenceRow, measuredChoiceMenu, settingsMenuWidth } from '../../../core/eta/etaPreferenceRowLayout';
+import { choiceLetterSpacing, choiceUnitSpacing, measurePreferenceRow, measuredChoiceMenu, settingsMenuWidth } from '../../../core/eta/etaPreferenceRowLayout';
 import { EtaPreferenceDefaults as P, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
@@ -62,7 +62,7 @@ export struct EtaDropdownPreference {
     return choiceLetterSpacing(menu-S.Dp22-S.Dp6,ui.px2vp(Number(size.width)),ui.px2vp(ui.fp2px(15)));
   }
   private inlineSpacing():number{
-    return this.settingsScale>0&&this.settingsScale<=1.3&&this.rowWidth>0&&this.menuWidth()<98?S.Dp2:S.Dp4;
+    return choiceUnitSpacing(this.rowWidth>0?this.menuWidth():0,this.settingsScale,this.reserveChoiceSpace);
   }
   // Short, fixed choice lists can reserve space for all of their localized values.
   // Measure the text directly so other options never enter the reader tree.

@@ -1,7 +1,7 @@
 // EtaPreferenceRow.kt @ bc970716, fixed-choice settings menus.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {choiceLetterSpacing,measuredChoiceMenu,preferenceActionBounds,settingsMenuWidth} from '../../../entry/src/main/ets/core/eta/etaPreferenceRowLayout';
+import {choiceLetterSpacing,choiceUnitSpacing,measuredChoiceMenu,preferenceActionBounds,settingsMenuWidth} from '../../../entry/src/main/ets/core/eta/etaPreferenceRowLayout';
 
 test('a six-character title on 320 dp gives the menu value the same room as Android without moving the arrow',()=>{
  const row=320-32;
@@ -42,4 +42,22 @@ test('an overflowing label just short of another full glyph shares the rounding 
  for(const [available,natural,size] of [[width,30,15],[width,74,15],[width,90,0],[60,90,15],[61,90,15],[NaN,90,15],[width,Infinity,15]]){
    assert.equal(choiceLetterSpacing(available,natural,size),0);
  }
+});
+
+test('numeric menu labels use the same space on both sides of the number at the Android 15sp advance',()=>{
+ const menu=measuredChoiceMenu(288,true,102);
+ const space=choiceUnitSpacing(menu,1,true);
+ const unit=15/2048;
+ for(const [digits,arkBox] of [[1,9],[2,17.5]]){
+   const android=(508*2+1151*digits)*unit;
+   const exact=(android-arkBox)/2;
+   assert.equal(space,Math.round(exact*2)/2);
+   assert.ok(Math.abs(2*space+arkBox-android)<.25);
+   assert.ok(45+2*space+arkBox<=menu-22-6);
+ }
+ for(const width of [menu,151,300])assert.equal(choiceUnitSpacing(width,1,true),space);
+ assert.equal(choiceUnitSpacing(86,1,true),2);
+ assert.equal(choiceUnitSpacing(menu,1,false),4);
+ assert.equal(choiceUnitSpacing(menu,0,true),4);
+ assert.equal(choiceUnitSpacing(menu,2,true),4);
 });
