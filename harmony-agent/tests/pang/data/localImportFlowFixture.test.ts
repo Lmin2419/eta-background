@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createLocalImportFlowFixture } from '../../../entry/src/main/ets/pages/PangLocalImportFlowFixture';
+import { ETA_TEXT_IMPORT } from '../../../entry/src/main/ets/core/conversations';
+import { externalChatPages } from '../../../entry/src/main/ets/core/import/externalChatArchive';
+import { combineTextPages,selectLocalTextImport } from '../../../entry/src/main/ets/core/import/localConversationImport';
 import { previewSelectedConversationJson } from '../../../entry/src/main/ets/core/import/conversationPreview';
 
 test('dedicated fixture enters existing guarded Settings import route, selects inert input and keeps original state until confirmed append',async()=>{
@@ -74,4 +77,28 @@ test('dedicated input remains test-only, native picker fallback and original con
  assert.ok(negativeEnd>=0&&positive>negativeEnd);
  assert.deepEqual(scene.steps.filter((step:{tapAt?:unknown})=>step.tapAt!==undefined),[{tapAt:[0.65,0.56]}]);
  assert.equal(scene.steps[positive-1].screenshot,'positive-import-confirmation-open');
+});
+
+
+test('app picker preview keeps the 51st raw chat selectable without writing any unconfirmed rows',async()=>{
+ const fixture=createLocalImportFlowFixture(true),controller=fixture.controller;
+ await controller.initialize();
+ const before=controller.ports.chats.snapshot(),input=controller.ports.testOnlyLocalImportInput!;
+ assert.equal(await input('chatgpt',()=>false),null);
+ const raw=await input('chatgpt',()=>true);
+ const pages=externalChatPages(raw!,'chatgpt',ETA_TEXT_IMPORT);
+ assert.deepEqual(pages.map(p=>p.conversations.length),[50,1]);
+ const last=pages[1].conversations[0];
+ assert.equal(last.title,'Import page 51');
+ const all=combineTextPages(pages);
+ assert.equal(all.counts.conversations,51);
+ const chosen=selectLocalTextImport(all,[last.candidateId],ETA_TEXT_IMPORT);
+ assert.deepEqual(chosen.conversations.map(c=>c.title),['Import page 51']);
+ assert.equal(chosen.counts.messages,2);
+ const next=await input('claude',()=>true);
+ assert.deepEqual(externalChatPages(next!,'claude',ETA_TEXT_IMPORT)[0].conversations.map(c=>c.title),
+  ['Import subset Keep','Import subset Exclude']);
+ assert.deepEqual(controller.ports.chats.snapshot(),before);
+ assert.equal(fixture.selectedInputs(),2);
+ assert.equal(fixture.rejectedRequests(),0);
 });

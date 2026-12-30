@@ -12,12 +12,20 @@ export interface LocalImportFlowFixture {
   rejectedRequests:()=>number;
   existingId:()=>string;
 }
-const fixtures:Partial<Record<ConversationImportSource,string>>={
-  chatgpt:JSON.stringify([{id:'external-fixture-chatgpt',title:'Import fixture ChatGPT',current_node:'answer',
-    mapping:{root:{id:'root',parent:null,message:null},question:{id:'question',parent:'root',
+const syntheticMapping={root:{id:'root',parent:null,message:null},question:{id:'question',parent:'root',
       message:{author:{role:'user'},content:{content_type:'text',parts:['Synthetic imported question']}}},
       answer:{id:'answer',parent:'question',
-        message:{author:{role:'assistant'},content:{content_type:'text',parts:['Synthetic imported answer']}}}}}]),
+        message:{author:{role:'assistant'},content:{content_type:'text',parts:['Synthetic imported answer']}}}};
+function pagedChatGptExport():string {
+  // The real preview selects across all pages. Supply only raw export records.
+  const rows=Array.from({length:51},(_,index)=>({
+    id:'external-page-'+(index+1),title:'Import page '+(index+1),current_node:'answer',mapping:syntheticMapping
+  }));
+  return JSON.stringify(rows);
+}
+const fixtures:Partial<Record<ConversationImportSource,string>>={
+  chatgpt:JSON.stringify([{id:'external-fixture-chatgpt',title:'Import fixture ChatGPT',current_node:'answer',
+    mapping:syntheticMapping}]),
   claude:JSON.stringify([{uuid:'external-fixture-claude',name:'Import fixture Claude',chat_messages:[
     {uuid:'c-question',sender:'human',text:'Synthetic Claude question'},
     {uuid:'c-answer',sender:'assistant',content:[{type:'text',text:'Synthetic Claude answer'}]}]}])
@@ -45,7 +53,9 @@ export function createLocalImportFlowFixture(subset:boolean=false):LocalImportFl
       format:(ms:number)=>new Date(ms).toISOString().slice(11,16),mediumDate:(ms:number)=>new Date(ms).toISOString().slice(0,10)}}),
     testOnlyLocalImportInput:async(source,stillCurrent)=>{
       if(!stillCurrent())return null;
-      inputs++;return subset&&source==='claude'?subsetFixture:fixtures[source]??null;
+      inputs++;
+      if(subset&&source==='chatgpt')return pagedChatGptExport();
+      return subset&&source==='claude'?subsetFixture:fixtures[source]??null;
     },
     load:async()=>{
       await profiles.load();await chats.load();await drafts.load();
