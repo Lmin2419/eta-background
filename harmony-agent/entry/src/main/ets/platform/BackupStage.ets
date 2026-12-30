@@ -14,6 +14,7 @@ import { backupFailure, storageFailure } from '../core/pang/data/backupFailure';
 import { BackupJournal } from '../core/pang/data/streamingRestore';
 
 export async function readBackupSpan(fd:number,offset:number,size:number):Promise<Uint8Array>{
+  if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(size)||size<0||!Number.isSafeInteger(offset+size))throw Error('BACKUP_READ');
   const result=new Uint8Array(size);
   let at=0;
   while(at<size){
@@ -24,7 +25,7 @@ export async function readBackupSpan(fd:number,offset:number,size:number):Promis
       if(backupFailure(error)==='space')throw error as Error;
       throw Error('BACKUP_READ');
     }
-    if(n<=0||at+n>size)throw Error('BACKUP_READ');
+    if(!Number.isSafeInteger(n)||n<=0||at+n>size)throw Error('BACKUP_READ');
     if(at>0)result.set(new Uint8Array(chunk,0,n),at);
     at+=n;
   }
@@ -40,7 +41,7 @@ export async function appendBytes(fd:number,data:Uint8Array,progress?:(count:num
       if(backupFailure(error)==='space')throw error as Error;
       throw Error('BACKUP_WRITE');
     }
-    if(n<=0||n>data.length-at)throw Error('BACKUP_WRITE');
+    if(!Number.isSafeInteger(n)||n<=0||n>data.length-at)throw Error('BACKUP_WRITE');
     at+=n;
     progress?.(n);
   }
@@ -108,6 +109,10 @@ class PrivateFile {
   }
 }
 
+function validDimensions(size:image.Size):boolean{
+  return Number.isSafeInteger(size.width)&&size.width>0&&Number.isSafeInteger(size.height)&&size.height>0;
+}
+
 export class PrivateBackupMedia implements BackupMedia {
   private context:common.UIAbilityContext;
   private files:PrivateFile[]=[];
@@ -117,11 +122,14 @@ export class PrivateBackupMedia implements BackupMedia {
     let source:image.ImageSource|undefined;
     try{
       bytes=await new util.Base64Helper().decode(base64);
-      if(bytes.length>(avatar?MAX_AVATAR_BYTES:MAX_DOCUMENT_BYTES))return false;
+      if(!bytes.length||bytes.length>(avatar?MAX_AVATAR_BYTES:MAX_DOCUMENT_BYTES))return false;
       if(avatar&&!validAvatarPng(bytes))return false;
-      source=image.createImageSource(bytes.buffer);
+      // Base64 may return a view. Verify exactly the bytes later written to disk.
+      const data=bytes.byteOffset===0&&bytes.byteLength===bytes.buffer.byteLength?bytes.buffer:
+        bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+      source=image.createImageSource(data);
       const size=(await source.getImageInfo()).size;
-      if(!size.width||!size.height)return false;
+      if(!validDimensions(size))return false;
     }catch(error){
       if(backupFailure(error)==='space')throw error as Error;
       return false;
@@ -212,14 +220,14 @@ export class PrivateBackupExport implements BackupOutput {
       let bytes:Uint8Array;
       try{
         const stat=await fs.stat(file.fd);
-        if(!stat.isFile()||stat.size<=0||stat.size>MAX_DOCUMENT_BYTES)throw Error('BACKUP_IMAGE');
+        if(!stat.isFile()||!Number.isSafeInteger(stat.size)||stat.size<=0||stat.size>MAX_DOCUMENT_BYTES)throw Error('BACKUP_IMAGE');
         bytes=await readBackupSpan(file.fd,0,stat.size);
         const after=await fs.stat(file.fd);
         if(after.size!==stat.size||after.mtime!==stat.mtime)throw Error('BACKUP_IMAGE');
       }finally{await fs.close(file);}
       const source=image.createImageSource(bytes.buffer);
       try{
-        await source.getImageInfo();
+        if(!validDimensions((await source.getImageInfo()).size))throw Error('BACKUP_IMAGE');
         const prefix=await new util.Base64Helper().encodeToString(bytes.slice(0,12));
         let mime=prefix.startsWith('iVBORw0KGgo')?'image/png':prefix.startsWith('/9j/')?'image/jpeg':
           prefix.startsWith('UklGR')?'image/webp':prefix.startsWith('R0lGOD')?'image/gif':'';
@@ -233,9 +241,10 @@ export class PrivateBackupExport implements BackupOutput {
             }finally{await pixels.release();}
           }finally{await packer.release();}
         }
-        if(bytes.length>(avatar?MAX_AVATAR_BYTES:MAX_DOCUMENT_BYTES))throw Error('BACKUP_IMAGE');
+        if(!bytes.length||bytes.length>(avatar?MAX_AVATAR_BYTES:MAX_DOCUMENT_BYTES))throw Error('BACKUP_IMAGE');
         if(avatar&&!validAvatarPng(bytes))throw Error('BACKUP_IMAGE');
         const encoded=await new util.Base64Helper().encodeToString(bytes);
+        if(!encoded?.trim())throw Error('BACKUP_IMAGE');
         return avatar?encoded:'data:'+mime+';base64,'+encoded;
       }finally{await source.release();}
     }catch(error){
