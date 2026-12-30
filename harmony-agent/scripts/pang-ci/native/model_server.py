@@ -135,8 +135,8 @@ def usage(text): return {'prompt_tokens': 12, 'completion_tokens': 3, 'total_tok
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, form, *args): print(time.strftime('%H:%M:%S'), form % args, flush=True)
-    def answer(self, value, status=200, retry_after=None):
-        raw = json.dumps(value, ensure_ascii=False).encode()
+    def answer(self, value, status=200, retry_after=None, trailing_spaces=0):
+        raw = json.dumps(value, ensure_ascii=False).encode() + b' ' * trailing_spaces
         self.send_response(status)
         if retry_after is not None: self.send_header('Retry-After', str(retry_after))
         self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
@@ -151,6 +151,9 @@ class Handler(BaseHTTPRequestHandler):
             # One anonymous marker per request, including retries and errors.
             self.log_message("PANG_CHAT_REQUEST")
             # A real HTTP failure exercises the same stream, timer and journal as the product.
+            if text == 'quota-prefix-51':
+                return self.answer({'error': {'code': 'insufficient_quota', 'message': PRIVATE}},
+                                   429, retry_after=0, trailing_spaces=70000)
             if text in ('retry-now-51', 'retry-expiry-51'):
                 waiting = getattr(self.server, 'retry_waiting', set())
                 self.server.retry_waiting = waiting

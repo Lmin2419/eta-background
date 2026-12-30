@@ -310,5 +310,9 @@
   {
     "file": "chat51-compaction-effort.json",
     "page": "pages/PangConversationGallery49"
+  },
+  {
+    "file": "chat51-quota-prefix.json",
+    "page": "pages/FoundationPreview"
   }
 ]
