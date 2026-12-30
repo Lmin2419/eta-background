@@ -9,3 +9,9 @@ export function compactDensity49(platform:number,windowPx:number):number{
 export function chatInputLines49(heightVp:number,ime:boolean):number{
   return !(heightVp>0)||heightVp>=560?8:ime?3:5;
 }
+
+/** PangHome.kt @ bc970716. Preserve physical touch bounds while leaving the icons at layout density. */
+export function homeTouchHeight(unitRatio:number,normal:number=48):number{
+  const physical=Number.isFinite(unitRatio)?44*unitRatio:0;
+  return physical>48?Math.max(physical,normal):normal;
+}

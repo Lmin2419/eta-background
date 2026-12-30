@@ -5,6 +5,7 @@ import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/et
 import { projectPangSidebar, PangSidebarProjection } from '../../../core/pang/chat/conversationPane';
 import { PangSpacing as G, PangTypography as T, PangShapes as SH } from '../../../core/eta/pangTokens';
 import { EtaFontFamilies } from '../../../platform/EtaFonts';
+import { homeTouchHeight } from '../../../core/pang/shell/compactWindow49';
 import { TypedText } from '../../../core/eta/typedText';
 import { renderKey } from '../../../core/eta/renderKey';
 import { FoundationController } from '../../../core/foundation/controller';
@@ -24,6 +25,8 @@ class PinGesture implements GestureModifier {
 function EmptySidebarRow(_item:ConversationSummaryUi){}
 @Component
 export struct PangSidebar {
+  @StorageProp('pangWindowUnitRatio51') private unitRatio:number=1;
+  private touch(normal:number=48):number{return homeTouchHeight(this.unitRatio,normal);}
   @Prop @Watch('refresh') groups:ConversationDrawerGroup[]=[];
   @Require @BuilderParam rowContent:(item:ConversationSummaryUi)=>void=EmptySidebarRow;
   controller:FoundationController|undefined=undefined;
@@ -53,7 +56,7 @@ export struct PangSidebar {
     Button({type:ButtonType.Normal}){
       Stack(){Image(icon).width(primary?G.Xl:22).height(primary?G.Xl:22).fillColor(primary?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_primary'))}
         .width(G.Huge).height(G.Huge).borderRadius(G.Huge/2).backgroundColor(primary?$r('app.color.pang_primary_button'):$r('app.color.pang_surface_sunken'))
-    }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor($r('app.color.eta_transparent')).id(id)
+    }.width(this.touch()).height(this.touch()).padding(0).backgroundColor($r('app.color.eta_transparent')).id(id)
       .accessibilityText(label).onClick(action)
   }
   @Builder private heading(title:Resource){Text(title).fontSize(this.typeSize(T.Footnote)).fontColor($r('app.color.pang_text_secondary')).width('100%')
@@ -66,8 +69,8 @@ export struct PangSidebar {
           Text($r('app.string.sidebar_view_all')).fontSize(this.typeSize(T.Footnote)).fontColor($r('app.color.pang_text_secondary'))
           Image($r('app.media.ic_rounded_chevron_right')).width(G.Lg).height(G.Lg).fillColor($r('app.color.pang_text_secondary'))
         }
-      }.constraintSize({minHeight:44}).padding({left:G.Sm,right:G.Xs}).backgroundColor($r('app.color.eta_transparent'))
-        .id('pang-sidebar-view-all').accessibilityText($r('app.string.sidebar_view_all')).onClick(this.onOpenHistory)
+      }.constraintSize({minHeight:this.touch(44)}).padding({left:G.Sm,right:G.Xs}).backgroundColor($r('app.color.eta_transparent'))
+        .id('pang-sidebar-view-all').accessibilityText($r('app.string.theme_all_conversations')).onClick(this.onOpenHistory)
     }.width('100%').constraintSize({minHeight:36}).padding({left:G.Sm,top:G.Xs})
   }
   @Builder private historyLink(){
@@ -77,7 +80,7 @@ export struct PangSidebar {
         Text($r('app.string.sidebar_view_all')).fontSize(this.typeSize(T.Body)).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
         Image($r('app.media.ic_rounded_chevron_right')).width(G.Lg).height(G.Lg).fillColor($r('app.color.pang_text_secondary'))
       }.width('100%')
-    }.width('100%').constraintSize({minHeight:45}).padding({left:G.Md,right:G.Md,top:10,bottom:10}).backgroundColor($r('app.color.eta_transparent'))
+    }.width('100%').constraintSize({minHeight:this.touch(45)}).padding({left:G.Md,right:G.Md,top:10,bottom:10}).backgroundColor($r('app.color.eta_transparent'))
       .id('pang-sidebar-view-all').accessibilityText($r('app.string.theme_all_conversations')).onClick(this.onOpenHistory)
   }
   private available():BarDestination[]{
@@ -135,7 +138,7 @@ export struct PangSidebar {
         Image(icon).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')
         Text(label).fontSize(this.typeSize(T.Body)).lineHeight(this.sideLine()).translate({y:-1.5*homeSpacing(this.sideScale)}).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
       }.width('100%')
-    }.width('100%').constraintSize({minHeight:45})
+    }.width('100%').constraintSize({minHeight:this.touch(45)})
       .padding({left:G.Md,right:G.Md,top:9-4*homeSpacing(this.sideScale),bottom:11+4*homeSpacing(this.sideScale)}).borderRadius(SH.Xl).backgroundColor($r('app.color.eta_transparent'))
       .id('sidebar-more-'+id).accessibilityText(label).accessibilityDescription(pin?settingText(this.getUIContext(),'sidebar_pin_to_bar'):'')
       .onClick(action).gestureModifier(new PinGesture(pin))
@@ -150,7 +153,7 @@ export struct PangSidebar {
         Image($r('app.media.pang_symbol_image')).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary'))
         Text($r('app.string.library39_title')).id('pang-hub-tab-gallery').fontSize(this.typeSize(T.Body)).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
       }.width('100%')
-    }.width('100%').constraintSize({minHeight:45}).padding({left:G.Md,right:G.Md,top:10,bottom:10}).backgroundColor($r('app.color.eta_transparent'))
+    }.width('100%').constraintSize({minHeight:this.touch(45)}).padding({left:G.Md,right:G.Md,top:10,bottom:10}).backgroundColor($r('app.color.eta_transparent'))
       .id('pang-sidebar-gallery').accessibilityText($r('app.string.library39_title')).onClick(()=>this.onOpenGallery?.())
   }
   @Builder private footer(){
@@ -159,19 +162,19 @@ export struct PangSidebar {
       Row(){
         Button({type:ButtonType.Normal}){
           Image($r('app.media.pang_symbol_search')).width(18).height(18).fillColor($r('app.color.pang_text_secondary'))
-        }.width(40).height(44).padding({left:6}).backgroundColor($r('app.color.eta_transparent'))
+        }.width(this.touch(40)).height(this.touch(44)).padding({left:6}).backgroundColor($r('app.color.eta_transparent'))
           .id('pang-sidebar-search').accessibilityText($r('app.string.hub_settings_search')).onClick(this.onOpenSearch)
         if(this.onFilter){
           TextInput({text:this.typed.show(this.query),placeholder:$r('app.string.hub_settings_search')})
             .id('eta-conversation-search').padding(0).fontSize(this.typeSize(T.Body)).placeholderFont({size:this.typeSize(T.Body)}).placeholderColor($r('app.color.pang_text_secondary')).fontColor($r('app.color.pang_text_primary'))
-            .height(44).enterKeyType(EnterKeyType.Search).backgroundColor($r('app.color.eta_transparent')).layoutWeight(1)
+            .height(this.touch(44)).enterKeyType(EnterKeyType.Search).backgroundColor($r('app.color.eta_transparent')).layoutWeight(1)
             .onChange((value:string)=>this.onFilter?.(this.typed.typed(value)))
             .onSubmit(()=>{this.onOpenSearch();})
         }else{
           Text($r('app.string.hub_settings_search')).fontSize(this.typeSize(T.Body)).fontColor($r('app.color.pang_text_secondary'))
             .layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).onClick(this.onOpenSearch)
         }
-      }.layoutWeight(1).constraintSize({minHeight:44}).borderRadius(22)
+      }.layoutWeight(1).constraintSize({minHeight:this.touch(44)}).borderRadius(22)
         .backgroundColor($r('app.color.pang_surface_sunken')).clip(true)
       this.circle($r('app.media.pang_symbol_edit_square'),$r('app.string.eta_new_session'),'pang-sidebar-new',this.onNew,true)
     }.width('100%').padding(G.Sm)
