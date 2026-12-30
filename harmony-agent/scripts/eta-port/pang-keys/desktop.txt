@@ -517,3 +517,5 @@ desktop_card_phase_cancelled
 
 desktop_jobs_back
 desktop_goal_none
+desktop_link_notification_title
+run_indicators_desktop_entry_summary
