@@ -17,6 +17,15 @@ class Native(unittest.TestCase):
         with self.assertRaises(drive.Stop):
             drive.device_page({'page': 'pages/FoundationPreview', 'devicePage': wrapper})
 
+    def test_trial_images_are_exclusive_and_not_recreated_on_restart(self):
+        scene={'trialImages':True,'page':'pages/Index'}
+        self.assertEqual(drive.seed_options(scene), ' --ps pangSeed trialImages')
+        self.assertEqual(drive.seed_options(scene,False), ' --ps pangSeed no')
+        for override in ({'seed':False}, {'old':True}, {'page':'pages/FoundationPreview'},
+                         {'devicePage':'pages/PangGeneratedPreview'}, {'reasoningModel':True},
+                         {'sampleDocument':True}, {'rejectFirstDelete':True}, {'syntheticProfileKeys':True}):
+            with self.assertRaises(drive.Stop): drive.seed_options({**scene,**override})
+
     def test_profile_seed_is_once_only_and_never_includes_an_input_value(self):
         scene={'page':'pages/PangSecureProfilePreview','devicePage':'pages/Index','syntheticProfileKeys':True}
         self.assertEqual(drive.device_page(scene),'pages/Index')
@@ -123,7 +132,18 @@ class Native(unittest.TestCase):
             import shutil; app = Path(folder); shutil.copytree(plan.PROJECT / 'entry/src', app / 'entry/src'); overlay.main(app, HERE / 'overlay'); self.assertIn('示例模型服务', (app / 'entry/src/main/ets/platform/ChatProduct.ets').read_text())
             pages = json.loads((app / 'entry/src/main/resources/base/profile/main_pages.json').read_text())['src']
             self.assertEqual(pages[0], 'pages/Index'); self.assertIn('pages/FoundationPreview', pages)
+            self.assertTrue((app / 'entry/src/main/ets/platform/SampleImages.ts').is_file())
+            studio = (app / 'entry/src/main/ets/platform/pang/media/ImageStudioPort.ets').read_text()
+            self.assertIn('trial.reply(wire.url, wire.headers, wire.body)', studio)
+            self.assertIn('await req.request(wire.url,options)', studio)
             self.assertIn('NativeBridge.start', (app / 'entry/src/main/ets/entryability/EntryAbility.ets').read_text())
+    def test_product_never_ships_the_trial_image_service(self):
+        for path in (plan.PROJECT / 'entry/src').rglob('*'):
+            if path.suffix in ('.ets', '.ts', '.json', '.json5'):
+                text = path.read_text()
+                self.assertNotIn('SampleImages', text, path)
+                self.assertNotIn('galleryexample', text, path)
+
     def test_product_never_ships_the_bridge(self):
         for path in (plan.PROJECT / 'entry/src').rglob('*'):
             if path.suffix in ('.ets', '.ts', '.json', '.json5'): self.assertNotIn('NativeBridge', path.read_text(), path)

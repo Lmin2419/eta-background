@@ -11,7 +11,10 @@ import { BusinessError } from '@kit.BasicServicesKit';
 
 import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
+import { SampleImages } from './SampleImages';
+
 export class NativeBridge {
+  static trialImages?: SampleImages;
   static seed: boolean = true;
   static syntheticProfiles: boolean = false;
   static reasoningModel: boolean = false;
@@ -30,6 +33,8 @@ export class NativeBridge {
     NativeBridge.dark = want.parameters?.pangColor === 'dark';
     NativeBridge.old = want.parameters?.pangOld === 'yes';
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
+    NativeBridge.trialImages = want.parameters?.pangSeed === 'trialImages' && !NativeBridge.old &&
+      NativeBridge.page === 'pages/Index' ? new SampleImages() : undefined;
     NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';
     NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
     // 场景按中文写；用户在应用里自己选过语言就不动。

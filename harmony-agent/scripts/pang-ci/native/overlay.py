@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""给一次性工程副本加上验收用的两个文件和三处小改动。改不上就直接失败，不猜。"""
+"""给一次性工程副本加上验收用的示例服务和界面树。改不上就直接失败，不猜。"""
 import json, shutil, sys
 from pathlib import Path
 
@@ -18,6 +18,11 @@ def main(app, overlay):
     if (app / '.git').exists(): raise SystemExit('只能改一次性副本')
     main_dir = app / 'entry/src/main'
     for name in ('ChatProduct.ets', 'NativeBridge.ets'): shutil.copy(overlay / name, main_dir / 'ets/platform' / name)
+    shutil.copy(overlay / 'SampleImages.ts', main_dir / 'ets/platform/SampleImages.ts')
+    studio = main_dir / 'ets/platform/pang/media/ImageStudioPort.ets'
+    method = '  async request(wire:ImageWire):Promise<string>{\n'
+    sample = '    const trial = NativeBridge.trialImages;\n    if (trial) return trial.reply(wire.url, wire.headers, wire.body);\n'
+    studio.write_text("import { NativeBridge } from '../../NativeBridge';\n" + once(studio.read_text(), method, method + sample))
     emulator_services(main_dir)
     storage = main_dir / 'ets/platform/RuntimeStorage.ets'
     tasks = "await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');\n"
