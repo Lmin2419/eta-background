@@ -163,7 +163,7 @@ export class FoundationHost {
       desktopIntro:new DesktopIntro(context),
       desktop:createDesktopClient(new DesktopNotices(context,new DatabaseDocumentStorage(db,'desktop_link_options'),diagnostics)),
       localMcp:new LocalMcp(new DatabaseDocumentStorage(db,'mcp_local'),new AssetSecretStorage(),uuid,
-        new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status(),Date.now,()=>toolSettings.disabledTools()),
+        new LocalMcpSocket(logToolNetwork),()=>new HarmonySystemPort(()=>context,()=>true).status(),Date.now,()=>toolSettings.disabledTools()),
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions'),(step:string)=>diagnostics.record('storage','subagent.'+step)),
       userSkills,activeSkills,
       savedTasks:new SavedTasks(new DatabaseDocumentStorage(db,'task_templates'),uuid),
@@ -181,7 +181,7 @@ export class FoundationHost {
         importFiles:()=>files.importFiles(context),
         exportFile:(name:string)=>files.exportFile(context,name)
       }),
-      appUpdates:new HarmonyAppUpdates(),toolSettings,
+      appUpdates:new HarmonyAppUpdates(logToolNetwork),toolSettings,
       taskScreen,chatNotifications,
       attachments,images,pickCharacterFile:()=>chooseCharacterFile(context),
       chatTools:async (id:string):Promise<ChatTools>=>{
