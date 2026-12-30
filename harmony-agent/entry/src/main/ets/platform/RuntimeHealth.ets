@@ -10,7 +10,10 @@ import { LocalDiagnosticExitRuntime } from '../core/diagnostic/localReport';
 import { HealthKind, Incident, RuntimeHistory, StartMarks, startupTiming, exitKind } from '../core/diagnostic/runtimeHealth';
 
 function tick():number{
-  try{return systemDateTime.getUptime(systemDateTime.TimeType.ACTIVE);}
+  try{
+    const now=systemDateTime.getUptime(systemDateTime.TimeType.ACTIVE);
+    return Number.isSafeInteger(now)&&now>0?now:0;
+  }
   catch(_){return 0;}
 }
 interface HealthEvent {
@@ -55,8 +58,14 @@ export class RuntimeHealth {
       const seen=Number(store.getSync('seenCrash',0));
       const latest=unseenCrashTime(RuntimeHealth.current.read().incidents,seen,Date.now());
       if(!latest)return false;
-      store.putSync('seenCrash',latest);
-      store.flushSync();
+      try{
+        store.putSync('seenCrash',latest);
+        store.flushSync();
+      }catch(e){
+        // Preferences updates its in-memory value before the disk flush.
+        store.putSync('seenCrash',seen);
+        throw e as Error;
+      }
       return true;
     }catch(_){RuntimeHealth.report('crash notice unavailable');return false;}
   }
@@ -72,8 +81,14 @@ export class RuntimeHealth {
         const store=RuntimeHealth.store!;
         RuntimeHealth.previousStart=Number(store.getSync('started',0));
         RuntimeHealth.previousCode=Number(store.getSync('version',0));
-        const version=bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionCode;
-        const since=Math.max(0,now-RuntimeHealth.marks.process);
+        let version=0;
+        try{
+          const code=bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionCode;
+          if(Number.isSafeInteger(code)&&code>0)version=code;
+        }catch(_){RuntimeHealth.report('version unavailable');}
+        // Missing process uptime means launch was not measured. The system
+        // boot time would predate earlier runs and misattribute their events.
+        const since=RuntimeHealth.marks.process>0?now-RuntimeHealth.marks.process:0;
         store.putSync('started',Date.now()-since);
         store.putSync('version',version);
         store.flushSync();
@@ -91,8 +106,11 @@ export class RuntimeHealth {
       appEventFilters:[{domain:hiAppEvent.domain.OS,
         names:[hiAppEvent.event.APP_CRASH,hiAppEvent.event.APP_FREEZE,hiAppEvent.event.APP_KILLED]}],
       onReceive:(_domain:string,groups:hiAppEvent.AppEventGroup[])=>{
+        if(!Array.isArray(groups))return;
         for(const group of groups){
+          if(!group||!Array.isArray(group.appEventInfos))continue;
           for(const info of group.appEventInfos){
+            if(!info||!info.params)continue;
             try{RuntimeHealth.record(info);}catch(_){RuntimeHealth.report('event storage failed');}
           }
         }
