@@ -222,3 +222,49 @@ test('the Android 4 MiB PNG fallback keeps its final JPEG and reports its actual
   assert.equal(await port.prepareReference!('data:image/png;base64,AQID',(w,h)=>events.push(w+'x'+h)),'data:image/jpeg;base64,AAEC');
   assert.deepEqual(events,['image/png 100','packer','image/jpeg 90','2048x2048','packer','pixels','source']);
 });
+
+test('cancel detaches a failed HTTP handle only once and rejects late generation data',async()=>{
+  const events:string[]=[];
+  let deliver:()=>void=()=>{throw Error('not sent');};
+  const http={RequestMethod:{POST:1},HttpDataType:{STRING:1},createHttp:()=>({
+    destroy(){events.push('destroy');throw Error('network cleanup');},
+    request(){
+      events.push('request');
+      return new Promise(resolve=>{deliver=()=>resolve({responseCode:200,result:'{}'});});
+    }
+  })};
+  const port=adapter({}, {'@kit.NetworkKit':{http}});
+  const pending=port.request({url:'https://example.invalid',headers:{},body:{}});
+  assert.doesNotThrow(()=>port.cancel());
+  assert.doesNotThrow(()=>port.cancel());
+  deliver();
+  await assert.rejects(pending,/image request failed/);
+  assert.deepEqual(events,['request','destroy']);
+});
+
+test('an HTTP handle cleanup error cannot replace generated data or the original download failure',async()=>{
+  const events:string[]=[];
+  const http={RequestMethod:{POST:1,GET:2},HttpDataType:{STRING:1,ARRAY_BUFFER:2},createHttp:()=>({
+    destroy(){events.push('destroy');throw Error('network cleanup');},
+    async request(_url:string,options:{method:number}){
+      if(options.method===2)throw Error('download unavailable');
+      return {responseCode:200,result:'{}'};
+    }
+  })};
+  const port=adapter({}, {'@kit.NetworkKit':{http}});
+  assert.equal(await port.request({url:'https://example.invalid',headers:{},body:{}}),'{}');
+  await assert.rejects(port.download('https://images.example.com/sample.png'),/^Error: download failed$/);
+  port.cancel();
+  assert.deepEqual(events,['destroy','destroy']);
+});
+
+test('cancelling or refusing the document save dialog does not read or write an image',async()=>{
+  const d=disk([4,5,6]);
+  let declined=false;
+  const picker={DocumentViewPicker:class {async save(){if(declined)throw Error('denied');return [];}}};
+  const port=adapter(d.fs,{'@kit.CoreFileKit':{fileIo:d.fs,picker}});
+  assert.equal(await port.export('photo'),false);
+  declined=true;
+  await assert.rejects(port.export('photo'),/denied/);
+  assert.deepEqual(d.events,[]);
+});

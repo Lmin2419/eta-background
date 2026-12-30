@@ -33,7 +33,14 @@ export class ImageStudioPort implements ImagePort {
   }
   uri(id:string):string{return fileUri.getUriFromPath(this.path(id));}
   async size(id:string):Promise<number>{return (await fs.stat(this.path(id))).size;}
-  cancel():void{this.active?.destroy();this.active=undefined;}
+  private detach(req:http.HttpRequest):void{
+    // Invalidate before calling the system, even when destroy() throws.
+    // A later reply must not be accepted or detach the next generation.
+    if(this.active!==req)return;
+    this.active=undefined;
+    try{req.destroy();}catch(_){}
+  }
+  cancel():void{if(this.active)this.detach(this.active);}
   private async edit(wire:ImageWire):Promise<http.MultiFormData[]>{
     const parts:http.MultiFormData[]=[];
     for(const key of Object.keys(wire.body)){
@@ -64,7 +71,7 @@ export class ImageStudioPort implements ImagePort {
       if(response.responseCode!==200)throw Error('image request failed');
       return response.result as string;
     }catch(_){throw Error('image request failed');}
-    finally{if(this.active===req){req.destroy();this.active=undefined;}}
+    finally{this.detach(req);}
   }
   async download(url:string):Promise<string>{
     if(deviceInfo.sdkApiVersion<23||!validImageDownload(url))throw Error('invalid url');
@@ -76,7 +83,7 @@ export class ImageStudioPort implements ImagePort {
       if(this.active!==req||response.responseCode!==200)throw Error('download failed');
       return await new util.Base64Helper().encodeToString(new Uint8Array(response.result as ArrayBuffer));
     }catch(_){throw Error('download failed');}
-    finally{if(this.active===req){req.destroy();this.active=undefined;}}
+    finally{this.detach(req);}
   }
   private async write(path:string,bytes:ArrayBuffer):Promise<void>{
     if(!bytes.byteLength)throw Error('image write failed');
