@@ -105,7 +105,7 @@ export function parseCommunityCatalog(raw:string,source:CommunityCatalogSource,f
 }
 export function newCommunityProvider(selection:CommunityCatalogProvider,modelIds:string[]):ModelDraft{
   const ids=new Set(modelIds);if(!ids.size)throw Error('请至少选择一个模型');const models=selection.models.filter(m=>ids.has(m.modelId));if(models.length!==ids.size)throw Error('选中的模型已不在目录中，请重新选择');
-  return {...emptyModelDraft(),name:selection.name,baseUrl:selection.baseUrl,protocol:selection.protocol,isEnabled:false,apiKey:'',model:models[0].modelId,models:models.map(m=>m.modelId),metadata:models.map((m,sortOrder)=>({
+  return {...emptyModelDraft(),name:selection.name,baseUrl:selection.baseUrl,protocol:selection.protocol,geminiGenerateContent:selection.protocol==='gemini'?true:undefined,isEnabled:false,apiKey:'',model:models[0].modelId,models:models.map(m=>m.modelId),metadata:models.map((m,sortOrder)=>({
     id:m.modelId,name:m.displayName,contextWindow:m.contextWindow,vision:m.inputModalities.includes('image'),source:'catalog',sortOrder,
     protocolOverride:m.protocolOverride,baseUrlOverride:m.baseUrlOverride,geminiGenerateContent:(m.protocolOverride||selection.protocol)==='gemini'?true:undefined,maxOutputTokens:m.maxOutputTokens,
     inputModalities:m.inputModalities.slice(),toolCall:true,reasoning:m.reasoning,reasoningField:m.reasoningField,

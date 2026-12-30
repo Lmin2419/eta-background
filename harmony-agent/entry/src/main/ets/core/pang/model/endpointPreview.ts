@@ -2,6 +2,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { modelEndpoint, ModelSettings } from '../../model';
 import { ProviderUrls } from '../../eta/protocol/providerUrls';
+import { sameCatalogOrigin } from '../../eta/catalogRouting';
+import type { ModelProtocol } from '../../protocols';
 import { vertexModelRoot } from './providerDeployment';
 
 /** Match the outgoing request, including normalized endpoints. The preview
@@ -21,4 +23,16 @@ export function previewInferenceUrl(input:Pick<ModelSettings,'baseUrl'|'protocol
     }
     return ProviderUrls.openAiChatCompletionsUrl(base);
   }catch(_){return '';}
+}
+
+// ProviderModelsTab.kt uses the effective model identifier for GenerateContent.
+// An invalid override never falls through to a plausible-looking provider URL.
+export function previewModelEndpoint(provider:string,protocol:ModelProtocol,override:string,id:string):string{
+  const path=override.trim();
+  if(path&&!sameCatalogOrigin(provider,path))return '';
+  const endpoint=previewInferenceUrl({baseUrl:path||provider,protocol,geminiGenerateContent:protocol==='gemini'});
+  const model=id.trim().replace(/^models\//,'');
+  if(!model||protocol!=='gemini')return endpoint;
+  try{return endpoint.replace('/models/{model}:','/models/'+encodeURIComponent(model)+':');}
+  catch(_){return '';}
 }

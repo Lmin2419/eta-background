@@ -27,3 +27,15 @@ test('invalid, empty, query-bearing and credential-bearing addresses produce no 
   assert.equal(cleared.apiKey,'');
   assert.deepEqual(cleared.extraHeaders,{});
 });
+
+test('model editor protocol hint follows override, optional path and GenerateContent model identifier without contacting a provider',async()=>{
+  const {previewModelEndpoint}=await import('../../../entry/src/main/ets/core/pang/model/endpointPreview');
+  const provider='https://models.example/v1/',override='https://models.example/v2';
+  assert.equal(previewModelEndpoint(provider,'responses','','m'),provider+'responses');
+  assert.equal(previewModelEndpoint(provider,'chat_completions',override,'m'),override+'/chat/completions');
+  assert.equal(previewModelEndpoint(provider,'anthropic',override,'m'),override+'/v1/messages');
+  assert.equal(previewModelEndpoint(provider,'gemini',override,'models/m/a'),override+'/models/m%2Fa:streamGenerateContent?alt=sse');
+  assert.equal(previewModelEndpoint(provider,'gemini',override,''),override+'/models/{model}:streamGenerateContent?alt=sse');
+  for(const invalid of ['https://other.example/path','https://models.example/path?secret=x','https://user@models.example/path'])
+    assert.equal(previewModelEndpoint(provider,'responses',invalid,'m'),'');
+});
