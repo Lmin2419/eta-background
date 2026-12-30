@@ -195,14 +195,14 @@ export struct CommunityCatalogProviderScreen {
     Column(){
       Text(title).width('100%').fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp')
         .fontColor($r('app.color.miuix_on_surface'))
-      Text(summary).width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
-        .margin({top:S.Dp2}).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-    }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp11,bottom:S.Dp9}).id(control)
+      Text(summary).width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').letterSpacing(-0.2)
+        .margin({top:S.Dp1}).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+    }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp11,bottom:S.Dp10}).id(control)
   }
   @Builder private url(){
     Column(){
       Text($r('app.string.eta_provider_base_url')).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface'))
-      Text(this.state.catalog.selection?.baseUrl||'').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      Text(this.state.catalog.selection?.baseUrl||'').fontSize(F.Body2).letterSpacing(0.4).fontColor($r('app.color.miuix_on_surface_variant_summary'))
         .copyOption(CopyOptions.LocalDevice)
     }.alignItems(HorizontalAlign.Start).width('100%')
   }
@@ -277,7 +277,9 @@ export struct CommunityCatalogProviderScreen {
     },(model:CommunityCatalogModel,index:number)=>renderKey(String(index)+'-'+this.visibleCount+'-'+model.modelId,model))
     }
   }
-  build(){ProviderPage({compactTitle:true,title:this.state.catalog.selection?.name||$r('app.string.eta_catalog_pick'),blurEnabled:this.state.appearance.blurEnabled,actions:() => { this.importButton(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})}
+  build(){ProviderPage({compactTitle:true,
+    maximumAction:$r('app.string.catalog_i18n_import_count',this.selectedProvider()?.models.length||0),
+    title:this.state.catalog.selection?.name||$r('app.string.eta_catalog_pick'),blurEnabled:this.state.appearance.blurEnabled,actions:() => { this.importButton(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})}
 }
 
 @Component
@@ -305,7 +307,7 @@ struct CatalogChoice {
   }
   @Builder private modelTitle(){
     Column(){
-      Text(this.model.displayName).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp').fontColor($r('app.color.miuix_on_surface'))
+      Text(this.model.displayName).fontSize(T.RowTitle).lineHeight((T.RowTitleLineHeight-1)+'fp').fontColor($r('app.color.miuix_on_surface'))
       Text(){
         Span(this.model.modelId)
         if(this.model.protocolOverride){Span(' · '+catalogProtocolLabel(this.model.protocolOverride))}
