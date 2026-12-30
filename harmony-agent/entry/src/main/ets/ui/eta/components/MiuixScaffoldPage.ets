@@ -133,15 +133,20 @@ export struct MiuixScaffoldPage {
     this.edgeHaptic.reset();this.generation++;clearTimeout(this.pullTimer);this.pull.finished();this.pull.release(true);
   }
   private inset:ExpandedHeaderInset=new ExpandedHeaderInset();
+  @Consume('pangViewportVp') private windowWidth:number=0;
   aboutToAppear():void{
+    // The page root API requires 24. The workspace pane is available on
+    // API 20 too, and may be narrower than a split window.
+    this.widthVp=this.windowWidth;
+    this.viewportHeight=AppStorage.get<number>('pangWindowHeight49')||0;
     try{
       const ui=this.getUIContext();
-      const root=ui.getPageRootNode()?.getMeasuredSize();
-      if(root&&root.width>0&&root.height>0){
-        this.widthVp=ui.px2vp(root.width);
-        this.viewportHeight=ui.px2vp(root.height);
+      const pane=ui.getFrameNodeById('pang-workspace-detail')?.getMeasuredSize();
+      if(pane&&pane.width>0&&pane.height>0){
+        this.widthVp=ui.px2vp(pane.width);
+        this.viewportHeight=ui.px2vp(pane.height);
       }
-    }catch(_){/* A detached window will provide its own dimensions on layout. */}
+    }catch(_){/* A detached pane will supply its dimensions on layout. */}
   }
   @State private widthVp: number = S.Dp0;
   @State private barHeight: number = S.Dp0;
