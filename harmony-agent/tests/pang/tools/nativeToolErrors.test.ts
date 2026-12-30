@@ -10,6 +10,7 @@ import {crc32} from '../../../entry/src/main/ets/core/backup';
 import {BrowserTools} from '../../../entry/src/main/ets/core/browser';
 import {RunControl} from '../../../entry/src/main/ets/core/types';
 import * as panel from '../../../entry/src/main/ets/core/eta/browser/browserPanelState';
+import * as strip from '../../../entry/src/main/ets/core/eta/browser/browserStrip';
 import * as skillSource from '../../../entry/src/main/ets/core/eta/skills/skillSource';
 import * as skillUtf8 from '../../../entry/src/main/ets/core/eta/skills/skillUtf8';
 import {SKILL_LIMITS} from '../../../entry/src/main/ets/core/eta/skills/skillTypes';
@@ -56,7 +57,7 @@ test('ArkWeb errors discard native payloads, avoid replay and release every imag
       release:async()=>{packerClosed++;}
     })}},
     '../core/browser':{BrowserTools:class {invalidate(){}}},
-    '../core/eta/browser/browserPanelState':panel
+    '../core/eta/browser/browserStrip':strip,'../core/eta/browser/browserPanelState':panel
   });
   const host=new BrowserHost();
   host.activate('fixture');
@@ -121,7 +122,7 @@ test('visible ArkWeb capture starts at 1280x800 then follows the active canvas w
       },release:async()=>{packersReleased++;}
     })}},
     '../core/browser':{BrowserTools:class {invalidate(){}}},
-    '../core/eta/browser/browserPanelState':panel
+    '../core/eta/browser/browserStrip':strip,'../core/eta/browser/browserPanelState':panel
   });
   const first=new BrowserHost(),next=new BrowserHost();
   first.activate('first');
@@ -177,7 +178,7 @@ test('ArkWeb keeps the original viewport and pixel map while a folded layout rep
       },release:async()=>{packersReleased++;}
     })}},
     '../core/browser':{BrowserTools:class {invalidate(){}}},
-    '../core/eta/browser/browserPanelState':panel
+    '../core/eta/browser/browserStrip':strip,'../core/eta/browser/browserPanelState':panel
   });
   const host=new BrowserHost();
   host.activate('page');
@@ -254,7 +255,7 @@ test('modelScreenshotRetainsViewportPixelsWhilePreviewStaysIndependent',async()=
         return Uint8Array.from(screenshotPng(width,height,pixel.rgba)).buffer;
       },release:async()=>{closed++;}
     })}},
-    '../core/browser':{BrowserTools},'../core/eta/browser/browserPanelState':panel
+    '../core/browser':{BrowserTools},'../core/eta/browser/browserStrip':strip,'../core/eta/browser/browserPanelState':panel
   });
   const host=new BrowserHost();
   host.activate('visible');
@@ -301,7 +302,7 @@ test('full-screen takeover revokes an in-flight read and blocks AI until the use
     '@kit.ArkWeb':{webview:{WebviewController:Controller}},
     '@kit.ArkTS':{},'@kit.ImageKit':{},
     '../core/browser':{BrowserTools:class {invalidate(){}}},
-    '../core/eta/browser/browserPanelState':panel
+    '../core/eta/browser/browserStrip':strip,'../core/eta/browser/browserPanelState':panel
   });
   const host=new BrowserHost();let badges=0;
   host.activate('owner');host.attached=true;host.onAgentUse=()=>{badges++;};
