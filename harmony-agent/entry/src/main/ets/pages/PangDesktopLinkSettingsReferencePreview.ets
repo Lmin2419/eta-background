@@ -34,7 +34,7 @@ struct PangDesktopLinkSettingsReferencePreview {
       if(this.showApp){
         AgentAppShell({state:this.state,keyboardVisible:false,preview:true,controller:this.controller})
       }else{
-        MiuixScaffoldPage({tightTitle:true,tightTitleBottom:0,title:'电脑',pageColor:$r('app.color.pang_grouped_canvas'),
+        MiuixScaffoldPage({tightTitle:true,tightTitleTop:2,tightTitleBottom:0,title:'电脑',pageColor:$r('app.color.pang_grouped_canvas'),
           onBack:()=>{this.showApp=true;},content:()=>{this.sections();}})
       }
     }.width('100%').height('100%')
