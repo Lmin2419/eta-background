@@ -34,6 +34,8 @@ CARDS = {
     # data49-revisions 和 previewFixture.ts 使用相同的两版周报。
     "chart-card-49": ['```chart\n{"kind":"bar","title":"Weekly","data":[["Mon",', '24],["Tue",33]]}\n```'],
     "revise-chart-49": ['```chart\n{"kind":"bar","title":"Weekly","data":[["Mon",', '57],["Tue",33]]}\n```'],
+    "catalog-49": ["```csv\nQuarter,Revenue\nSpring,11\nQ1,1\nQ2,2\nQ3,3\nQ4,4\nQ5,5\nQ6,6\nQ7,7\n```\n\nInitial catalog entry."],
+    "revise-catalog-49": ["```csv\nQuarter,Revenue\nSummer,22\nQ1,1\nQ2,2\nQ3,3\nQ4,4\nQ5,5\nQ6,6\nQ7,7\n```\n\nRevised catalog entry."],
     "table-48": ["| Team | Count |\n| --- | ---: |\n", "| Gold | 42 |\n| Blue | 13 |"],
     "code-48": ["```text\n", "copy the entire source\n", "line 48\n```"],
     "math-48": ["$$n \\ge 10$$\n\n", "Inline $x^2$ and $y_1$."],

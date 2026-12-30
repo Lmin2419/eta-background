@@ -154,6 +154,13 @@ class Native(unittest.TestCase):
             self.assertLess(result.index('核对中。'), result.index('核对完成。'))
         for text in ('file-fixture-49', 'plan-fixture-49', 'notice-fixture-49', 'parallel49'):
             self.assertNotIn('tool_calls', ask(text + '-extra'))
+        for text, value, title in (('catalog-49', 'Spring,11', 'Initial'), ('revise-catalog-49', 'Summer,22', 'Revised')):
+            rows = ask(text).splitlines()
+            events = [json.loads(row[6:]) for row in rows if row.startswith('data: {')]
+            table = ''.join(e['choices'][0]['delta'].get('content', '') for e in events if e.get('choices'))
+            self.assertEqual(table.splitlines(), ['```csv', 'Quarter,Revenue', value] + [f'Q{i},{i}' for i in range(1,8)] + ['```', '', title + ' catalog entry.'])
+            self.assertIn('data: [DONE]', rows)
+            self.assertNotIn('Quarter,Revenue', ask(text + '-other'))
         thinking = ask('thinking-fixture-41')
         self.assertLess(thinking.index('Recorded fixture thought A.'), thinking.index('Recorded fixture thought B.'))
         self.assertLess(thinking.index('Recorded fixture thought B.'), thinking.index('Synthetic final answer.'))

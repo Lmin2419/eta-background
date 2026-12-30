@@ -186,6 +186,10 @@
       }
     },
     {
+      "restart": true,
+      "only": "device"
+    },
+    {
       "waitFor": {
         "id": "eta-composer"
       },

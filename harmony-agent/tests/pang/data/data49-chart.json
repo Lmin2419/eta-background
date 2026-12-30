@@ -91,6 +91,49 @@
     },
     {
       "tap": {
+        "text": "网页"
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "text": "没有找到符合条件的成品"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",25,\"chart\"]"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",127,\"table\"]"
+      }
+    },
+    {
+      "screenshot": "NoWebArtifacts"
+    },
+    {
+      "tap": {
+        "text": "全部"
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",25,\"chart\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",127,\"table\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
         "text": "图表"
       }
     },
@@ -227,6 +270,204 @@
       "expectMissing": {
         "id": "gallery-chart-rows"
       }
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-gallery"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-gallery"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-gallery"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",25,\"chart\"]"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",127,\"table\"]"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "expect": {
+        "text": "Local bar fixture"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
+        "text": "Column A · Column B · Column C"
+      },
+      "only": "device"
+    },
+    {
+      "expectMissing": {
+        "id": "pang-artifact-full-open-[\"c1\",\"r2\",127,\"table\"]"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "text": "图表"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",25,\"chart\"]"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "expectMissing": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",127,\"table\"]"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-artifact-preview-[\"c1\",\"r2\",25,\"chart\"]"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "contains": "中央为零"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "expect": {
+        "text": "Loss"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
+        "text": "-25"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
+        "text": "Gain"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
+        "text": "50"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "gallery-chart-open",
+        "enabled": true
+      },
+      "timeout": 12,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "gallery-chart-open"
+      },
+      "settle": 1.1,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "gallery-chart-plot"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
+        "text": "Loss",
+        "id": "gallery-chart-label-0"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "gallery-chart-toggle",
+        "enabled": true
+      },
+      "timeout": 12,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "gallery-chart-toggle"
+      },
+      "settle": 1.1,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "gallery-chart-rows"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
+        "id": "gallery-chart-value-1",
+        "text": "50"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
+        "id": "gallery-chart-value-0",
+        "text": "-25"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
+        "id": "gallery-chart-value-2",
+        "text": "0"
+      },
+      "only": "device"
+    },
+    {
+      "screenshot": "ColdChartTable",
+      "only": "device"
     }
   ]
 }

@@ -4,6 +4,7 @@
 // source URL, file, sharing, encoder or network.
 // Public ArkUI OffscreenCanvasRenderingContext2D → ImageBitmap → Canvas.
 import { common } from '@kit.AbilityKit';
+import { canvasArticleFont } from '../../../core/pang/data/longImageArticle';
 import { ReadArticlePage } from '../../../core/pang/data/gallerySave49';
 import { LongImageBitmap } from '../../../core/pang/data/longImageOutput';
 import { Conversation } from '../../../core/conversations';
@@ -59,6 +60,27 @@ export struct PangLongImageMemoryPreview {
     try{this.bitmap?.close();}catch(_){}
     this.readPage=undefined;this.validated=undefined;this.bitmap=undefined;this.receipt=undefined;this.transferred=false;
   }
+  private font(font:string):string{
+    return this.onBitmap?canvasArticleFont(font,this.getUIContext().vp2px(1)):font;
+  }
+  private footer(canvas:OffscreenCanvasRenderingContext2D,y:number):void{
+    // ConversationLongImage.pawPair, in the canonical 92 76 325 344 viewBox.
+    const paw=new Path2D('M256,268 C306,268 350,302 367,344 C381,380 364,414 334,414 C316,414 306,406 290,406 '+
+      'C276,406 268,414 256,414 C244,414 236,406 222,406 C206,406 196,414 178,414 '+
+      'C148,414 131,380 145,344 C162,302 206,268 256,268 Z '+
+      'M192.77,217.35 A37,45 -20 1,1 123.23,242.65 A37,45 -20 1,1 192.77,217.35 Z '+
+      'M254.72,167.49 A37,45 -7 1,1 181.28,176.51 A37,45 -7 1,1 254.72,167.49 Z '+
+      'M330.72,176.51 A37,45 7 1,1 257.28,167.49 A37,45 7 1,1 330.72,176.51 Z '+
+      'M388.77,242.65 A37,45 20 1,1 319.23,217.35 A37,45 20 1,1 388.77,242.65 Z');
+    for(let i=0;i<2;i++){
+      canvas.save();
+      canvas.translate(27+((i?322:190)-92)*11/344,y+((i?178:318)-76)*11/344);
+      const ratio=(i?.56:.64)*11/344;
+      canvas.scale(ratio,ratio);canvas.rotate(22*Math.PI/180);
+      canvas.translate(-256,-290);canvas.fill(paw);canvas.restore();
+    }
+    canvas.font=this.font('9.28px sans-serif');canvas.fillText('PANG',42,y);
+  }
   private drawArticle(canvas:OffscreenCanvasRenderingContext2D,layout:LongImageMemoryLayout,palette:LongImagePalette,user:string):void{
     canvas.fillStyle=css(palette.paper);canvas.fillRect(0,0,layout.width,layout.height);
     canvas.textAlign='left';canvas.textBaseline='top';
@@ -67,23 +89,16 @@ export struct PangLongImageMemoryPreview {
         canvas.fillStyle=css(palette.question);canvas.beginPath();
         canvas.roundRect(27,block.top,layout.width-54,block.bottom-block.top,6);canvas.fill();
       }
-      canvas.font=LONG_IMAGE_LABEL_FONT;canvas.fillStyle=css(palette.secondary);
-      canvas.fillText(block.speaker==='user'?user:'PANG',34,block.labelY);
+      canvas.font=this.onBitmap?this.font('bold 9.28px sans-serif'):LONG_IMAGE_LABEL_FONT;canvas.fillStyle=css(palette.secondary);
+      canvas.fillText(block.speaker==='user'?user:'PANG',this.onBitmap&&block.speaker==='assistant'?27:34,block.labelY);
       canvas.font=LONG_IMAGE_BODY_FONT;canvas.fillStyle=css(palette.ink);
       for(const line of block.lines){
-        if(line.style==='code'){
-          canvas.fillStyle=css(palette.question);
-          canvas.fillRect(line.x-5,line.y,line.width+10,line.height);
-        }
-        if(line.style==='quote'){
-          canvas.fillStyle=css(palette.secondary);
-          canvas.fillRect(line.x-7,line.y,1,line.height);
-        }
-        canvas.fillStyle=css(palette.ink);
-        canvas.font=line.font||LONG_IMAGE_BODY_FONT;
+        canvas.fillStyle=css(line.style==='code'||line.style==='quote'?palette.secondary:palette.ink);
+        canvas.font=this.font(line.font||LONG_IMAGE_BODY_FONT);
         if(line.text)canvas.fillText(line.text,line.x,line.y);
       }
     }
+    if(this.onBitmap){canvas.fillStyle=css(palette.secondary);this.footer(canvas,layout.height-38);}
   }
   private renderSelected():void{
     const selection=this.readSelection(),conversation=this.readConversation();
@@ -103,13 +118,13 @@ export struct PangLongImageMemoryPreview {
       measure.font=LONG_IMAGE_BODY_FONT;measure.textAlign='left';measure.textBaseline='top';
       const width=(value:string):number=>measure.measureText(value).width;
       const pages=this.onBitmap?this.article.measure(blocks,this.getUIContext().vp2px(1),
-        (value:string,font:string):number=>{measure.font=font;return measure.measureText(value).width;}):null;
+        (value:string,font:string):number=>{measure.font=this.font(font);return measure.measureText(value).width;}):null;
       const layout=this.onBitmap?pages?.[this.pageIndex]:layoutLongImageMemory(blocks,width);
       this.total=pages?.length??1;
       if(!layout)throw Error('Unavailable bounded layout');
       for(const block of layout.blocks)for(const line of block.lines){
         if(!line.text.trim())continue;
-        measure.font=line.font||LONG_IMAGE_BODY_FONT;
+        measure.font=this.font(line.font||LONG_IMAGE_BODY_FONT);
         const metrics=measure.measureText(line.text);
         if(!Number.isFinite(metrics.height)||metrics.height<=0||metrics.height>line.height)throw Error('Native line height unavailable');
       }
@@ -141,7 +156,7 @@ export struct PangLongImageMemoryPreview {
       // background alone is not success. No static substitute on failure.
       stage='native-readback';
       const pixels=canvas.getImageData(0,0,layout.width,layout.height);
-      if(!nativeLongImageHasInk(layout,pixels.data,pixels.width,pixels.height,palette.ink))throw Error('Native bitmap readback unavailable');
+      if(!nativeLongImageHasInk(layout,pixels.data,pixels.width,pixels.height,palette.ink,palette.secondary))throw Error('Native bitmap readback unavailable');
       stage='native-bitmap-transfer';
       const image=canvas.transferToImageBitmap();
       if(!image||!Number.isFinite(image.width)||!Number.isFinite(image.height)||image.width<=0||image.height<=0){
@@ -158,7 +173,7 @@ export struct PangLongImageMemoryPreview {
           const layer=new OffscreenCanvasRenderingContext2D(next.width,next.height,this.settings);
           this.drawArticle(layer,next,palette,user);
           const data=layer.getImageData(0,0,next.width,next.height);
-          if(!nativeLongImageHasInk(next,data.data,data.width,data.height,palette.ink))throw Error('Native page unavailable');
+          if(!nativeLongImageHasInk(next,data.data,data.width,data.height,palette.ink,palette.secondary))throw Error('Native page unavailable');
           return {width:data.width,height:data.height,data:data.data};
         };
       }

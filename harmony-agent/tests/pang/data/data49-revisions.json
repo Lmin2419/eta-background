@@ -257,10 +257,51 @@
       }
     },
     {
+      "waitFor": {
+        "a11y": "最近对话 · chart-card-49",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "text": "chart-card-49",
+        "within": {
+          "a11y": "最近对话 · chart-card-49",
+          "within": {
+            "id": "pang-workspace-list"
+          }
+        }
+      }
+    },
+    {
       "tap": {
         "id": "pang-workspace-thread-c1"
       },
-      "settle": 1
+      "settle": 1,
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "a11y": "最近对话 · chart-card-49",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      },
+      "settle": 1.6,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-title",
+        "text": "chart-card-49",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 20
     },
     {
       "waitFor": {
@@ -273,6 +314,143 @@
         "id": "artifact-inline-chart-value-0",
         "contains": "57"
       }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "limit-48"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "limit-48"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "contains": "模型接口暂时限流（HTTP 429）。",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "contains": "不会自动重复执行。",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "contains": "SYNTHETIC PRIVATE BODY MUST NOT DISPLAY"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "服务商额度不足"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "重试",
+        "enabled": true,
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "screenshot": "AfterVersionLimit"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "only": "device",
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.6
+    },
+    {
+      "only": "device",
+      "waitFor": {
+        "text": "chart-card-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "only": "device",
+      "tap": {
+        "text": "chart-card-49",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-title",
+        "text": "chart-card-49",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "only": "device",
+      "scrollTo": {
+        "id": "artifact-version"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "artifact-version",
+        "contains": "第 2 版"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "artifact-inline-chart-value-0",
+        "contains": "57"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "screenshot": "ColdSecondVersion",
+      "only": "device"
     }
   ]
 }

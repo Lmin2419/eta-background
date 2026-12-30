@@ -7,12 +7,21 @@ import { splitGraphemes } from '../../eta/markdown/vendor/unicode-segmenter/grap
 import { LongImageTextBlock } from './selectedLongImageText';
 
 export type PrintStyle='body'|'heading'|'code'|'quote'|'row'|'cell';
-export interface ArticleLine { text:string; style:PrintStyle; indent:number; font:string }
+export interface ArticleLine { text:string; style:PrintStyle; indent:number; font:string; gapBefore?:number }
 export type ArticleMeasure=(text:string,font:string)=>number;
 const fonts:Record<PrintStyle,string>={
-  body:'14px sans-serif',heading:'bold 16px sans-serif',code:'12px monospace',
-  quote:'14px sans-serif',row:'bold 14px sans-serif',cell:'14px sans-serif'
+  body:'13.12px sans-serif',heading:'bold 15.75px sans-serif',code:'11px monospace',
+  quote:'13.12px sans-serif',row:'bold 13.12px sans-serif',cell:'13.12px sans-serif'
 };
+
+// Layout is expressed on a 320 vp article. Canvas font strings use physical
+// pixels, including in measureText, even when canvas coordinates use vp.
+export function canvasArticleFont(font:string,density:number):string{
+  if(!(density>0&&Number.isFinite(density)))throw Error('Invalid article density');
+  const size=/([0-9.]+)px/.exec(font);
+  if(!size)throw Error('Missing article font size');
+  return font.replace(size[0],String(Math.round(Number(size[1])*density*100)/100)+'px');
+}
 
 /** Artifact.read @ bc970716. Only complete fenced cards become labels.
  * Incomplete HTML and SVG fragments are code, never loaded as documents. */
@@ -46,17 +55,18 @@ export function articleText(block:LongImageTextBlock):ArticleLine[] {
   }
   function print(blocks:MarkdownBlock[],depth:number,indent:number,quoted:boolean):void{
     for(const item of blocks){
+      const before=rows.length;
       switch(item.kind){
         case 'paragraph':add(item.text.text,quoted?'quote':'body',indent);break;
         case 'heading':add(item.text.text,'heading',indent);break;
         case 'quote':
-        case 'alert':print(item.blocks,depth,indent+14,true);break;
+        case 'alert':print(item.blocks,depth,indent+16,true);break;
         case 'list':
           for(const entry of item.items){
             const prefix=entry.checked!==null?(entry.checked?'✓ ':'○ '):entry.number!==null?
               String(entry.number)+'. ':depth%2===0?'• ':'– ';
             const start=rows.length;
-            print(entry.blocks,depth+1,indent+12,quoted);
+            print(entry.blocks,depth+1,indent+16,quoted);
             if(rows.length>start){
               rows[start].text=prefix+rows[start].text;
               rows[start].indent=Math.min(indent,96);
@@ -66,23 +76,28 @@ export function articleText(block:LongImageTextBlock):ArticleLine[] {
         case 'code':{
           const language=(item.language||'').toLowerCase();
           const label=artifactLabel(language,item.text.text);
-          if(label)add('['+label+']','quote',indent+14);
-          else add(item.text.text,'code',indent+14);
+          if(label)add('['+label+']','quote',indent+16);
+          else add(item.text.text,'code',indent+16);
           break;
         }
         case 'table':{
           const labels=item.header.map(h=>h.text.text.trim());
           if(!item.rows.length)add(labels.join('　'),'row',indent);
           for(const row of item.rows){
+            const first=rows.length;
             const cells=row.map(cell=>cell.text.text.trim());
             if(cells.length===2){add(cells[0]+'：'+cells[1],'row',indent);continue;}
             if(cells[0])add(cells[0],'row',indent);
-            for(let i=1;i<cells.length;i++)add((labels[i]?labels[i]+'：':'')+cells[i],'cell',indent+14);
+            for(let i=1;i<cells.length;i++)add((labels[i]?labels[i]+'：':'')+cells[i],'cell',indent+16);
+            if(first>before&&first<rows.length)rows[first].gapBefore=11;
           }
           break;
         }
         case 'rule':break;
       }
+      // LongImageText.gap(2) uses a half line between paragraphs, but never
+      // inserts a blank line before each list item or wrapped continuation.
+      if(!depth&&before>0&&before<rows.length)rows[before].gapBefore=11;
     }
   }
   if(block.speaker==='user')add(block.text);
@@ -125,7 +140,7 @@ export function articleLines(block:LongImageTextBlock,width:number,measure:Artic
         while(breakAt>start&&text[boundaries[breakAt]-1]!==' ')breakAt--;
         if(breakAt>start && text.slice(boundaries[start],boundaries[breakAt]).trim())lower=breakAt;
       }
-      lines.push({...row,text:text.slice(boundaries[start],boundaries[lower])});
+      lines.push({...row,gapBefore:start===0?row.gapBefore:0,text:text.slice(boundaries[start],boundaries[lower])});
       start=lower;
     }
   }

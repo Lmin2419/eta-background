@@ -193,6 +193,172 @@
       "expectMissing": {
         "id": "pang-long-image-output-status"
       }
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.6,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "image report",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "text": "image report",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.6,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "image report",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "a11y": "复制"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.6,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-select-messages-more"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-select-messages-more"
+      },
+      "settle": 1.6,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-message-selection-bar"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-message-selection-count",
+        "contains": "0"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "expect": {
+        "id": "pang-selected-long-image-open",
+        "enabled": false
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "text": "image report",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "settle": 1.6,
+      "offset": [
+        -52,
+        0
+      ],
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-message-selection-count",
+        "contains": "1"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-selected-long-image-open",
+        "enabled": true
+      },
+      "settle": 1.6,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-long-image-native-rendered"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "expect": {
+        "id": "pang-long-image-native-bitmap"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-long-image-save",
+        "enabled": true
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "expect": {
+        "id": "pang-long-image-share",
+        "enabled": true
+      },
+      "only": "device"
+    },
+    {
+      "expectMissing": {
+        "id": "pang-long-image-output-status"
+      },
+      "only": "device"
+    },
+    {
+      "screenshot": "ColdAlbumPreview",
+      "only": "device"
     }
   ]
 }

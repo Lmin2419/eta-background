@@ -69,33 +69,43 @@ export function layoutLongImagePages(blocks:readonly LongImageTextBlock[],measur
   const pixelBudget=styledMeasure?LONG_IMAGE_MAX_PIXELS:2_000_000;
   const maxHeight=Math.floor(Math.min(8192,Math.floor(pixelBudget/physicalWidth),requestedHeight*scale)/scale);
   if(!Number.isSafeInteger(maxHeight)||maxHeight<2*MARGIN+2*INSET+16+LINE)return null;
+  const footer=styledMeasure?20:0;
   const pages:LongImageMemoryLayout[]=[];
   let placed:LongImageLayoutBlock[]=[],y=MARGIN;
   function flush():boolean{
     if(!placed.length||pages.length>=ARTICLE_LIMITS.pages||!placed.some(b=>b.lines.some(line=>line.text.trim().length>0)))return false;
-    pages.push({width:LONG_IMAGE_WIDTH,height:y-GAP+MARGIN,blocks:placed});
+    pages.push({width:LONG_IMAGE_WIDTH,height:y-GAP+MARGIN+footer+(styledMeasure?GAP:0),blocks:placed});
     placed=[];y=MARGIN;return true;
   }
   try{
     for(const block of blocks){
       if(block.speaker!=='user'&&block.speaker!=='assistant')return null;
-      const width=LONG_IMAGE_WIDTH-2*(MARGIN+INSET);
-      const lines:Array<{text:string;indent:number;style?:PrintStyle;font?:string}>|null|undefined=styledMeasure?articleLines(block,width,styledMeasure):
+      const inset=styledMeasure&&block.speaker==='assistant'?0:INSET;
+      const width=LONG_IMAGE_WIDTH-2*(MARGIN+inset);
+      const lines:Array<{text:string;indent:number;style?:PrintStyle;font?:string;gapBefore?:number}>|null|undefined=styledMeasure?articleLines(block,width,styledMeasure):
         wrapRows(block.text,width,measure,LONG_IMAGE_MAX_CHARS+1)?.map(text=>({text,indent:0}));
       if(!lines)return null;
       let at=0;
       while(at<lines.length){
-        const capacity=Math.floor((maxHeight-y-2*INSET-16-MARGIN)/LINE);
-        if(capacity<1){if(!flush())return null;continue;}
-        const top=y,labelY=y+INSET;
+        const padding=styledMeasure?0:INSET;
+        const limit=maxHeight-MARGIN-footer-padding-(styledMeasure?GAP:0);
+        if(y+padding+16+LINE+(lines[at].style==='heading'?3:0)>limit){if(!flush())return null;continue;}
+        const top=styledMeasure?y-4:y,labelY=y+padding;
         y=labelY+16;
         const body:LongImageLayoutLine[]=[];
-        for(const row of lines.slice(at,at+capacity)){
-          const line:LongImageLayoutLine={text:row.text,x:MARGIN+INSET+row.indent,y,width:width-row.indent,height:LINE};
+        for(let i=at;i<lines.length;i++){
+          const row=lines[i];
+          const gap=body.length?(row.gapBefore??0):0;
+          const lineHeight=LINE+(row.style==='heading'?3:0);
+          if(y+gap+lineHeight>limit)break;
+          y+=gap;
+          const line:LongImageLayoutLine={text:row.text,x:MARGIN+inset+row.indent,y,width:width-row.indent,height:lineHeight};
           if(row.font && row.style){line.font=row.font;line.style=row.style;}
-          y+=LINE;body.push(line);
+          y+=lineHeight;body.push(line);
         }
-        const bottom=y+INSET;placed.push({speaker:block.speaker,top,bottom,labelY,lines:body});y=bottom+GAP;
+        const bottom=styledMeasure?y:y+INSET;
+        placed.push({speaker:block.speaker,top,bottom,labelY,lines:body});
+        y=bottom+(styledMeasure?7:GAP);
         at+=body.length;
         if(at<lines.length&&!flush())return null;
       }
@@ -127,7 +137,7 @@ export class LongImageArticle {
 /** Native RGBA readback must show actual ink in every visible nonblank body
  * line, not just a colored background/card. Pure evidence check consumes only
  * a bounded memory buffer supplied by the native renderer. */
-export function nativeLongImageHasInk(layout:LongImageMemoryLayout,pixels:Uint8ClampedArray,width:number,height:number,ink:LongImageRgb):boolean{
+export function nativeLongImageHasInk(layout:LongImageMemoryLayout,pixels:Uint8ClampedArray,width:number,height:number,ink:LongImageRgb,secondary?:LongImageRgb):boolean{
   if(!boundedBitmapDimensions(width,height)||pixels.length!==width*height*4||!layout.blocks.length)return false;
   const sx=width/layout.width,sy=height/layout.height;
   if(!Number.isFinite(sx)||!Number.isFinite(sy)||sx<=0||sy<=0)return false;
@@ -136,10 +146,11 @@ export function nativeLongImageHasInk(layout:LongImageMemoryLayout,pixels:Uint8C
       if(!line.text.trim())continue;
       const left=Math.max(0,Math.floor(line.x*sx)),right=Math.min(width,Math.ceil((line.x+line.width)*sx));
       const top=Math.max(0,Math.floor(line.y*sy)),bottom=Math.min(height,Math.ceil((line.y+line.height)*sy));
+      const color=secondary&&(line.style==='quote'||line.style==='code')?secondary:ink;
       let count=0;
       for(let y=top;y<bottom&&count<3;y++)for(let x=left;x<right&&count<3;x++){
         const i=(y*width+x)*4;
-        if(pixels[i+3]>=200&&Math.abs(pixels[i]-ink.red)<=24&&Math.abs(pixels[i+1]-ink.green)<=24&&Math.abs(pixels[i+2]-ink.blue)<=24)count++;
+        if(pixels[i+3]>=200&&Math.abs(pixels[i]-color.red)<=24&&Math.abs(pixels[i+1]-color.green)<=24&&Math.abs(pixels[i+2]-color.blue)<=24)count++;
       }
       if(count<3)return false;
     }
