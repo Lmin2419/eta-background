@@ -2,7 +2,7 @@
 // PANG changes from ui/components/EtaPreferenceStyle.kt and EtaPreferenceRow.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaPreferenceDefaults as P, EtaComponentSizes as S, EtaComponentBehavior as B, MiuixFontSizes as F } from '../../../core/eta/tokens';
-import { toolRowSpacing, ToolRowSpacing } from '../../../core/pang/tools/toolSettingsType';
+import { toolRowSpacing,toolMenuHeadingOffset, ToolRowSpacing } from '../../../core/pang/tools/toolSettingsType';
 import { homeTextLength, scaledTextLength } from '../../../core/pang/shell/homeType50';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { measurePreferenceRow } from '../../../core/eta/etaPreferenceRowLayout';
@@ -105,6 +105,7 @@ export struct EtaPreferenceRow {
         }
       }.width('100%').constraintSize({ minHeight: this.minimumHeight() })
         .padding({ left: P.SidePadding, right: P.SidePadding, top:this.spacing().top, bottom:this.spacing().bottom })
+        .translate({y:this.settings&&this.toolRows&&this.settingsMenu&&this.hasBottom?toolMenuHeadingOffset(this.settingsScale()):0})
         .onAreaChange((_old, area) => {
           const width = Number(area.width) - P.SidePadding - P.SidePadding;
           if (Number.isFinite(width) && width !== this.availableWidth) this.availableWidth = width;

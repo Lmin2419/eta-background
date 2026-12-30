@@ -13,8 +13,8 @@ import {EtaTextButton} from '../components/EtaControls';
 import {ListEmptyState} from '../components/EtaSmallComponents';
 import {McpFormDialog,mcpNotice} from './McpDialogs';
 import { McpServerAddPage } from './McpServerAddPage';
-import { homeSpacing,homeTextLength } from '../../../core/pang/shell/homeType50';
-import { toolGroupLine,toolGroupSize,toolHostLine } from '../../../core/pang/tools/toolSettingsType';
+import { homeTextLength } from '../../../core/pang/shell/homeType50';
+import { toolGroupLine,toolGroupSize,toolFirstHeadingSpacing,toolHostLine } from '../../../core/pang/tools/toolSettingsType';
 import { renderKey } from '../../../core/eta/renderKey';
 @Component
 export struct McpServersScreen {
@@ -190,7 +190,8 @@ export struct McpServersScreen {
    if(this.controller?.ports.localMcp){
     Text($r('app.string.mcp_group_local_service')).width('100%').fontSize(toolGroupSize(this.textScale())).lineHeight(toolGroupLine(this.textScale()))
      .fontColor($r('app.color.miuix_on_surface_variant_summary'))
-     .padding({left:S.Dp32,right:S.Dp32,top:3+homeSpacing(this.textScale()),bottom:5-0.5*homeSpacing(this.textScale())})
+     .padding({left:S.Dp32,right:S.Dp32,top:toolFirstHeadingSpacing(this.textScale(),true).top,
+          bottom:toolFirstHeadingSpacing(this.textScale(),true).bottom})
     EtaPreferenceGroup({content:()=>{this.host();}})
    }
    Text(this.state.mcp.servers.length?$r('app.string.mcp_configured_servers',this.state.mcp.servers.length):$r('app.string.mcp_group_external_servers'))

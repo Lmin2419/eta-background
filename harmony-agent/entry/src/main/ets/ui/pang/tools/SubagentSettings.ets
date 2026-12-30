@@ -9,8 +9,8 @@ import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaSwitchPreference, EtaRadioButtonPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaDropdownItem, EtaOverlayDropdownPreference } from '../../eta/components/EtaDropdownPreference';
 import { EtaPreferenceGroupTitle, EtaPreferenceGroup, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
-import { toolFootnoteLine, toolGroupLine, toolGroupSize } from '../../../core/pang/tools/toolSettingsType';
-import { homeTextLength,homeSpacing } from '../../../core/pang/shell/homeType50';
+import { toolFootnoteLine, toolGroupLine, toolGroupSize, toolFirstHeadingSpacing } from '../../../core/pang/tools/toolSettingsType';
+import { homeTextLength } from '../../../core/pang/shell/homeType50';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 
@@ -223,7 +223,8 @@ export struct SubagentSettings {
       Text($r('app.string.subagent_settings_group_general')).width('100%').fontSize(toolGroupSize(this.textScale()))
         .lineHeight(toolGroupLine(this.textScale()))
         .fontColor($r('app.color.miuix_on_surface_variant_summary'))
-        .padding({left:S.Dp32,right:S.Dp32,top:S.Dp4,bottom:3+1.5*homeSpacing(this.textScale())})
+        .padding({left:S.Dp32,right:S.Dp32,top:toolFirstHeadingSpacing(this.textScale(),false).top,
+          bottom:toolFirstHeadingSpacing(this.textScale(),false).bottom})
       EtaPreferenceGroup({content:()=>{this.enableRow();}})
       EtaPreferenceGroup({content:()=>{this.modelRows();}})
       Text($r('app.string.subagent_settings_footer_hint')).fontSize(homeTextLength(T.Footnote,T.Footnote,this.textScale()))
