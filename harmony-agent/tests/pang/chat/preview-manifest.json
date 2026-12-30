@@ -322,5 +322,9 @@
   {
     "file": "chat51-home-task.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat51-workbench-running.json",
+    "page": "pages/FoundationPreview"
   }
 ]

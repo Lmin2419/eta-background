@@ -45,6 +45,18 @@ export function homeTasks(tasks:SavedTask[]):SavedTask[]{
 }
 export function homeDesktopRuns(rows:DesktopReferenceRow[],online:boolean):DesktopReferenceRow[]{
   if(!online)return [];
-  return rows.filter(row=>row.busy&&!row.archived&&!row.blank&&!row.subagent)
-    .sort((a,b)=>b.updatedAt-a.updatedAt);
+  return rows.filter(row=>row.busy&&!row.archived&&!row.subagent);
+}
+
+// HomeBackgroundTasks.kt lists local tasks first and uses the plugin's session
+// order. WorkbenchRows is one shared window, independent of the task centre.
+export interface HomeRunRow {id:string;title:string;desktop:boolean;}
+export interface HomeRunList {items:HomeRunRow[];more:boolean;}
+export function combinedHomeRuns(local:HomeWorkbenchRows,remote:DesktopReferenceRow[]):HomeRunList{
+  const items:HomeRunRow[]=local.running.map(item=>({id:item.id,title:item.title,desktop:false}));
+  for(const item of remote){
+    if(items.length>=3)break;
+    items.push({id:item.id,title:item.title,desktop:true});
+  }
+  return {items,more:local.runningCount+remote.length>3};
 }

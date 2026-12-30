@@ -5,7 +5,7 @@ import { FoundationController,ShellState,emptyShellState } from '../../../core/f
 import { ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { DesktopReferenceRow } from '../../../core/pang/desktop/desktopReference';
-import { HomeWorkbenchRows,homeWorkbenchRows,homeTasks,homeDesktopRuns,suggestionAllowed } from '../../../core/pang/chat/homeEmptyState';
+import { HomeWorkbenchRows,HomeRunRow,combinedHomeRuns,homeWorkbenchRows,homeTasks,homeDesktopRuns,suggestionAllowed } from '../../../core/pang/chat/homeEmptyState';
 import { SavedTask,renderTemplate,savedTaskInstructionLength } from '../../../core/pang/tasks/savedTasks';
 import { settingText } from '../shell/SettingText';
 
@@ -29,7 +29,7 @@ export struct HomeEmptyWorkbench {
     const desk=this.controller?.ports.desktop;
     if(desk)this.releaseDesktop=desk.observe(()=>{
       const view=desk.snapshot();
-      this.remote=homeDesktopRuns(view.rows,view.online);
+      this.remote=homeDesktopRuns(view.rows,view.online&&!!view.rowsLoaded);
     });
   }
   aboutToDisappear():void{this.releaseTasks?.();this.releaseDesktop?.();}
@@ -101,10 +101,10 @@ export struct HomeEmptyWorkbench {
     Text(label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
       .padding({left:4,top:20,bottom:8})
   }
-  @Builder private row(id:string,title:ResourceStr,time:string,desktop:boolean,active:boolean=false){
+  @Builder private row(id:string,title:ResourceStr,time:string,desktop:boolean,active:boolean=false,first:boolean=false){
     Button({type:ButtonType.Normal}){
       Row({space:10}){
-        if(desktop||active){StatusRing({diameter:12,announce:false})}
+        if(desktop||active){StatusRing({diameter:12,announce:false,visible:first})}
         Text(title).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
           .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         if(desktop){Image($r('app.media.ic_rounded_computer')).width(16).height(16).fillColor($r('app.color.pang_text_tertiary'))}
@@ -122,28 +122,18 @@ export struct HomeEmptyWorkbench {
     Column(){
       Scroll(){
         Column(){
-          if(this.remote.length||this.rows.runningCount>1){
+          if(this.remote.length||this.rows.runningCount){
             this.heading($r('app.string.home_workbench_running'))
             Column(){
-              if(this.rows.runningCount>1){
-                ForEach(this.rows.running,(row:ConversationSummaryUi)=>{
-                  this.row(row.id,row.title,'',false,true)
-                },(row:ConversationSummaryUi)=>row.id+':'+row.title)
-                if(this.rows.runningCount>3){
-                  Button($r('app.string.eta_tasks_view_all')).width('100%').constraintSize({minHeight:52})
-                    .fontColor($r('app.color.pang_text_secondary')).backgroundColor($r('app.color.pang_surface'))
-                    .onClick(()=>this.controller?.navigate('tasks'))
-                }
-              }
-              ForEach(this.remote.slice(0,3),(row:DesktopReferenceRow)=>{
-                this.row(row.id,row.title||$r('app.string.desktop_untitled'),'',true)
-              },(row:DesktopReferenceRow)=>row.id+':'+row.title)
-              if(this.remote.length>3){
-                Button($r('app.string.eta_tasks_view_all')).width('100%').constraintSize({minHeight:52})
+              ForEach(combinedHomeRuns(this.rows,this.remote).items,(row:HomeRunRow,index:number)=>{
+                this.row(row.id,row.title||$r('app.string.desktop_untitled'),'',row.desktop,true,index===0)
+              },(row:HomeRunRow,index:number)=>JSON.stringify([row.desktop,row.id,row.title,index===0]))
+              if(combinedHomeRuns(this.rows,this.remote).more){
+                Button($r('app.string.eta_tasks_view_all')).id('home-workbench-view-all').width('100%').constraintSize({minHeight:52})
                   .fontColor($r('app.color.pang_text_secondary')).backgroundColor($r('app.color.pang_surface'))
-                  .onClick(()=>this.controller?.openLinePage('DesktopSessions'))
+                  .enabled(!this.state.busy).onClick(()=>this.controller?.navigate('tasks'))
               }
-            }.width('100%').borderRadius(16).clip(true)
+            }.width('100%').borderRadius(16).clip(true).id('home-workbench-running')
           }
           if(this.rows.recent.length){
             this.heading($r('app.string.home_workbench_recent'))
