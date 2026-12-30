@@ -21,7 +21,7 @@ function validString(value:unknown):value is string{
   return typeof value==='string'&&value.trim().length>0&&!/[\u0000-\u001f\u007f]/.test(value);
 }
 export function validPresetName(name:unknown):name is string{return validString(name);}
-function validId(id:unknown):id is string{return typeof id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(id);}
+function validId(id:unknown):id is string{return typeof id==='string'&&/^[A-Za-z0-9_-]+$/.test(id);}
 function validTarget(t:PresetTarget):boolean{
   return validString(t.profileId)&&validString(t.modelId)&&(t.effort===null||REASONING_EFFORTS.includes(t.effort));
 }
