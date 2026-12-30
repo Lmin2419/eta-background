@@ -50,6 +50,10 @@ class HarmonyBackupCrypto implements BackupCrypto {
   }
 }
 
+function selectedDocument(uris:string[]):boolean{
+  return uris.length===1&&typeof uris[0]==='string'&&/^file:\/\/docs\/\S/.test(uris[0])&&uris[0].trim()===uris[0];
+}
+
 export class HarmonyBackup implements BackupPort {
   private context:common.UIAbilityContext;
   private db:RuntimeDatabase;
@@ -75,7 +79,7 @@ export class HarmonyBackup implements BackupPort {
   private async inputStat(fd:number,preview:boolean):Promise<fs.Stat>{
     try{
       const stat=await fs.stat(fd);
-      if(!stat.isFile()||stat.size<=0)throw Error(preview?'BACKUP_CHANGED':'INVALID_BACKUP');
+      if(!stat.isFile()||!Number.isSafeInteger(stat.size)||stat.size<=0)throw Error(preview?'BACKUP_CHANGED':'INVALID_BACKUP');
       return stat;
     }catch(error){throw storageFailure(error,'read','stat');}
   }
@@ -93,7 +97,7 @@ export class HarmonyBackup implements BackupPort {
     catch(error){throw storageFailure(error,'read','select');}
     if(ticket!==this.request)return null;
     if(!uris.length)return null;
-    if(uris.length!==1||!uris[0]?.startsWith('file://docs/'))throw Error('BACKUP_URI');
+    if(!selectedDocument(uris))throw Error('BACKUP_URI');
     let size:number,prefix:Uint8Array,revision:string;
     const file=await this.openFile(uris[0],false);
     try{
@@ -146,7 +150,7 @@ export class HarmonyBackup implements BackupPort {
     try{uris=await new picker.DocumentViewPicker(this.context).save(options);}
     catch(error){throw storageFailure(error,'write','save');}
     if(!uris.length)return false;
-    if(uris.length!==1||!uris[0]?.startsWith('file://docs/'))throw Error('BACKUP_URI');
+    if(!selectedDocument(uris))throw Error('BACKUP_TARGET');
     const roles=createPangLocalRoleRepository(this.db,()=>util.generateRandomUUID());
     const staging=await PrivateBackupExport.create(this.context);
     try{

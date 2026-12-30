@@ -60,13 +60,19 @@ function stage(failure:string){
   const util={
     TextEncoder,generateRandomUUID:()=>String(++uuid),
     Base64Helper:class{
-      async encodeToString(){return 'unrecognized';}
-      async decode(){return new Uint8Array(4);}
+      async encodeToString(){return failure==='empty-encoding'?'':'unrecognized';}
+      async decode(){
+        if(failure==='empty-image')return new Uint8Array();
+        if(failure==='subarray')return Uint8Array.of(7,1,2,3,4,8).subarray(1,5);
+        return new Uint8Array(4);
+      }
     }
   };
   const image={
-    createImageSource(){return {
-      async getImageInfo(){if(failure==='invalid')throw Error('image');return {size:{width:1,height:1}};},
+    createImageSource(bytes:ArrayBuffer){
+      if(failure==='subarray')assert.deepEqual(Array.from(new Uint8Array(bytes)),[1,2,3,4]);
+      return {
+      async getImageInfo(){if(failure==='invalid')throw Error('image');return {size:{width:failure==='bad-width'?-1:1,height:1}};},
       async createPixelMap(){
         if(failure==='decode')throw Error('decode');
         return {async release(){release.push('pixels');if(failure==='pixels')throw Error('pixels');}};
@@ -74,7 +80,7 @@ function stage(failure:string){
       async release(){release.push('source');if(failure==='source')throw Error('source');}
     };},
     createImagePacker(){return {
-      async packToData(){if(failure==='pack')throw Error('pack');return new ArrayBuffer(8);},
+      async packToData(){if(failure==='pack')throw Error('pack');return new ArrayBuffer(failure==='empty-png'?0:8);},
       async release(){release.push('packer');}
     };}
   };
@@ -139,13 +145,15 @@ function session(fault:string){
     async close(){if(++closes===(fault==='choose'?1:2)&&(fault==='close'||fault==='choose'))throw Error('close');},
     async stat(){
       if(++stats===3&&fault==='stat')throw Error('stat');
-      return {size:10,mtime:(stats===3&&fault==='changed'||stats>1&&fault==='replaced')?2:1,
+      return {size:fault==='bad-size'?NaN:10,mtime:(stats===3&&fault==='changed'||stats>1&&fault==='replaced')?2:1,
         ino:stats>1&&fault==='new-file'?999n:1n,mtimeNs:stats>1&&fault==='precise'?200n:100n,isFile:()=>true};
     }
   };
   const picker={DocumentSelectOptions:class{},DocumentViewPicker:class{async select(){
     if(fault==='denied')throw Error('file://docs/private/name');
     if(fault==='cancel')return [];
+    if(fault==='no-file')return ['file://docs/'];
+    if(fault==='blank')return ['file://docs/  '];
     return ['file://docs/example'];
   }}};
   const api=adapter<{HarmonyBackup:new(context:object,db:object)=>BackupSession}>('HarmonyBackup',{
@@ -620,4 +628,50 @@ test('a second selection supersedes an outstanding picker and its preview, even 
   const fresh=await newSelection;
   assert.equal((await f.port.preview(fresh,'',()=> 'id')).secrets.size,1);
   assert.deepEqual(f.counts(),[1,4]);
+});
+
+test('native backup I/O refuses fractional, NaN and invalid progress without returning partial bytes',async()=>{
+  for(const count of [NaN,0.5,-1,0,5]){
+    const fs={async read(){return count;},async write(){return count;}};
+    const port=adapter<{
+      readBackupSpan:(fd:number,offset:number,size:number)=>Promise<Uint8Array>;
+      appendBytes:(fd:number,data:Uint8Array)=>Promise<void>;
+    }>('BackupStage',{'@kit.ArkTS':{},'@kit.CoreFileKit':{fileIo:fs},'@kit.ImageKit':{}});
+    await assert.rejects(port.readBackupSpan(3,0,4),e=>backupFailure(e)==='read');
+    await assert.rejects(port.appendBytes(3,new Uint8Array(4)),e=>backupFailure(e)==='write');
+  }
+});
+
+test('a restored photo uses the decoded view and rejects empty data or invalid dimensions before staging',async()=>{
+  const f=stage('subarray'),files=new f.api.PrivateBackupMedia(context);
+  assert.equal(await files.stage('owner',key,'AQIDBA==',false),true);
+  await files.discard();
+  assert.deepEqual(f.release,['source']);
+  assert.equal(f.open.size,0);
+  for(const fault of ['empty-image','bad-width']){
+    const bad=stage(fault),images=new bad.api.PrivateBackupMedia(context);
+    assert.equal(await images.stage('owner',key,'AAAA',false),false);
+    assert.deepEqual(bad.release,fault==='bad-width'?['source']:[]);
+    assert.equal(bad.open.size,0);
+    await images.discard();
+    assert.deepEqual(bad.removed,[]);
+  }
+});
+
+test('empty PNG or Base64 output cancels the whole backup instead of producing an unreadable image field',async()=>{
+  for(const fault of ['empty-png','empty-encoding','bad-width']){
+    const f=stage(fault),output=await f.api.PrivateBackupExport.create(context);
+    try{await assert.rejects(output.image('owner',key,false),e=>backupFailure(e)==='image');}
+    finally{await output.close();}
+    assert.equal(f.open.size,0);
+    assert.equal(f.release.at(-1),'source');
+  }
+});
+
+test('a picker without a document or a file without an integer size never starts a restore',async()=>{
+  for(const fault of ['no-file','blank','bad-size']){
+    const f=session(fault);
+    await assert.rejects(f.port.choose(),e=>backupFailure(e)===(fault==='bad-size'?'format':'read'));
+    assert.deepEqual(f.counts(),[0,fault==='bad-size'?1:0]);
+  }
 });
