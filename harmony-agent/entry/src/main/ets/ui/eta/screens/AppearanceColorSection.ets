@@ -4,7 +4,7 @@ import { homeTextLength, homeSpacing } from '../../../core/pang/shell/homeType50
 import { LengthMetrics } from '@kit.ArkUI';
 import { AppearanceSettings, defaultAppearance } from '../../../core/eta/appearanceSettings';
 import { HUE_SWEEP, editBadgeInk, GLOWS, INITIAL_ACCENT, accentChoices, chosenAccent, accentChange, accentSample,
-  hexColor, parseHex, glowColors, seedGlow, hslColor, hslOf } from '../../../core/eta/appearanceColors';
+  colorBarFraction, colorBarUpdate, hexColor, parseHex, glowColors, seedGlow, hslColor, hslOf } from '../../../core/eta/appearanceColors';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaPreferenceGroup, EtaPreferenceDivider } from '../components/EtaPreferenceStyle';
 import { settingText } from '../../pang/shell/SettingText';
@@ -90,9 +90,7 @@ export struct AppearanceColorSection {
   }
   private sample():string{return hexColor(hslColor(this.hsl[0],this.hsl[1],this.hsl[2]));}
   private setComponent(index:number,value:number):void{
-    const next=this.hsl.slice();
-    next[index]=index===0?value*360:index===1?value:0.15+0.7*value;
-    this.hsl=next;
+    this.hsl=colorBarUpdate(this.hsl,index,value);
     this.input=this.sample();
   }
   private tracks(index:number):string[]{
@@ -129,12 +127,19 @@ export struct AppearanceColorSection {
     Text(label).fontSize(this.textLength(13,13)).lineHeight(this.textLength(15.5,13)).fontColor($r('app.color.pang_text_secondary')).margin({top:12})
     Stack(){
       Row().height(12).width('100%').borderRadius(6).linearGradient({angle:90,colors:gradient(this.tracks(index))})
-      Slider({value:index===0?this.hsl[0]/360:index===1?this.hsl[1]:Math.min(1,Math.max(0,(this.hsl[2]-.15)/.7)),
+      Row(){
+        Row().height(1).width((colorBarFraction(this.hsl,index)*100)+'%')
+          .constraintSize({minWidth:11,maxWidth:'calc(100% - 11vp)'})
+        Stack(){
+          Circle().width(22).height(22).fill(Color.White).stroke('#2E000000').strokeWidth(1)
+          Circle().width(16).height(16).fill(this.sample())
+        }.width(22).height(22).margin({left:-11})
+      }.width('100%').hitTestBehavior(HitTestMode.None).accessibilityLevel('no-hide-descendants')
+      Slider({value:colorBarFraction(this.hsl,index),style:SliderStyle.NONE,
         min:0,max:1,step:.001}).id('appearance-color-slider-'+index).accessibilityText(label)
         .width('100%').height(32).trackColor(Color.Transparent).selectedColor(Color.Transparent)
         .responseRegion({x:0,y:-6,width:'100%',height:44})
-        .blockSize({width:22,height:22}).blockBorderColor(Color.White).blockBorderWidth(3)
-        .blockColor(this.sample()).onChange((v:number)=>this.setComponent(index,v))
+        .onChange((v:number)=>this.setComponent(index,v))
     }.width('100%')
   }
   @Builder private editor(){
@@ -190,7 +195,7 @@ export struct AppearanceColorSection {
                 .id('appearance-color-clear').accessibilityText($r('app.string.page_clear_84fcd7'))
                 .onClick(()=>{this.input='';})
             }.width('100%').constraintSize({minHeight:52}).padding({left:16,right:4,top:4,bottom:4})
-              .margin({top:12}).borderRadius(16).backgroundColor($r('app.color.pang_surface_sunken'))
+              .margin({top:11}).borderRadius(16).backgroundColor($r('app.color.pang_surface_sunken'))
           }.width('100%').alignItems(HorizontalAlign.Start)
         }.width('100%').flexShrink(1).scrollBar(BarState.Auto)
       }.width('100%').padding({left:16,right:16,bottom:16})
