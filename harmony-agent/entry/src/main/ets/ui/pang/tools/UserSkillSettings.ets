@@ -26,6 +26,7 @@ export struct UserSkillSettings {
   @State private detail:ResourceStr='';
   @State private enableInstall:boolean=true;
   @State private needsRecovery:boolean=false;
+  @State private recoveryAttempts:number=0;
   private reviewedContent:string='';
   private failure(problem:SkillProblem):void{
     this.notice=problem==='expired'||problem==='unavailable'?$r('app.string.state_unable_to_continue_installation_136d7c'):
@@ -56,8 +57,8 @@ export struct UserSkillSettings {
     this.busy=true;
     try{
       await this.store.load();this.rows=this.store.list();
-      this.needsRecovery=false;this.notice='';this.detail='';this.rejected=false;
-    }catch(_){this.store.record('skill recovery read');this.failure('registry');}
+      this.needsRecovery=false;this.recoveryAttempts=0;this.notice='';this.detail='';this.rejected=false;
+    }catch(_){this.store.record('skill recovery read');this.failure('registry');this.recoveryAttempts++;}
     finally{this.busy=false;}
   }
   private displayName(name:string):string{
@@ -98,7 +99,13 @@ export struct UserSkillSettings {
   private scaledValue(normal:number,large:number):number{
     return normal+(large-normal)*Math.min(1,Math.max(0,this.ratio-1));
   }
-  aboutToAppear():void{this.measure();this.disposed=false;this.rows=this.store?.list()||[];}
+  aboutToAppear():void{
+    this.measure();this.disposed=false;this.rows=this.store?.list()||[];
+    // Leaving management does not remount the parent directory. A failed
+    // rollback must still offer recovery when management is opened again.
+    this.needsRecovery=this.store?.unavailable===true;
+    if(this.needsRecovery)this.failure('registry');
+  }
   private async selectFile():Promise<void>{
     if(this.busy||!this.store)return;
     this.busy=true;this.installing=true;this.notice='';this.deleting=false;
@@ -108,7 +115,7 @@ export struct UserSkillSettings {
       if(item)this.openReview(item,false);
     }
     catch(error){
-      const image=(error as Error).message==='INVALID_SKILL_IMAGE';
+      const image=error instanceof Error&&error.message==='INVALID_SKILL_IMAGE';
       this.store.record(image?'skill QR read':'skill package read');
       if(!this.disposed)this.failure(skillProblem(error));
     }
@@ -275,6 +282,10 @@ export struct UserSkillSettings {
           Text(this.notice).fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).id('skill-result').width('100%')
           if(this.detail!==''){Text(this.detail).fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary')).width('100%').id('skill-result-detail')}
           if(this.needsRecovery){
+            if(this.recoveryAttempts>0){
+              Text($r('app.string.tool_settings_retry_failed',this.recoveryAttempts)).fontSize(F.Body2)
+                .fontColor($r('app.color.pang_text_secondary')).id('skill-recovery-failed')
+            }
             EtaTextButton({controlId:'skill-recovery-retry',text:$r('app.string.action_retry'),onAction:()=>{void this.recover();}})
           }else{
           EtaTextButton({controlId:'skill-result-close',text:$r('app.string.action_close'),onAction:()=>{this.notice='';this.detail='';}})
