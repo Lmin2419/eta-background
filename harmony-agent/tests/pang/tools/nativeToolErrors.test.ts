@@ -10,6 +10,7 @@ import {crc32} from '../../../entry/src/main/ets/core/backup';
 import {BrowserTools} from '../../../entry/src/main/ets/core/browser';
 import {RunControl} from '../../../entry/src/main/ets/core/types';
 import * as panel from '../../../entry/src/main/ets/core/eta/browser/browserPanelState';
+import * as strip from '../../../entry/src/main/ets/core/eta/browser/browserStrip';
 import * as skillSource from '../../../entry/src/main/ets/core/eta/skills/skillSource';
 import * as skillUtf8 from '../../../entry/src/main/ets/core/eta/skills/skillUtf8';
 import * as strip from '../../../entry/src/main/ets/core/eta/browser/browserStrip';
