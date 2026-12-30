@@ -10,7 +10,7 @@ import { browserReceiptAction } from '../../../core/eta/browser/browserStrip';
 import { BrowserReceiptStrip } from '../../pang/chat/BrowserReceiptStrip';
 import { settingText } from '../../pang/shell/SettingText';
 import { FoundationController } from '../../../core/foundation/controller';
-import { activeSubagents,browserAction,exitCodeBadge } from '../../../core/pang/chat/agentToolActivity';
+import { activeSubagents,androidToolName,browserAction,exitCodeBadge } from '../../../core/pang/chat/agentToolActivity';
 import { TaskEvidence } from '../../../core/pang/tasks/taskEvidence';
 import { WorkspaceActivity } from '../../../core/pang/chat/fileActivity';
 import { FileActivityPreview } from '../../pang/chat/FileActivityPreview';
@@ -24,28 +24,6 @@ import { EtaFontFamilies } from '../../../platform/EtaFonts';
 import { ThinkingRow } from './ChatMessageItem';
 import { syncSlots } from '../../../core/eta/renderKey';
 import { recordedThinkingCount } from '../../../core/pang/chat/recordedThinking';
-// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentWorkProcess.kt @ bc970716.
-function androidToolName(name:string):string {
-  switch(name){
-    case 'mcp_search_tools':
-    case 'mcp_call_tool':return 'mcp_call';
-    case 'browser_input':
-    case 'browser_click':
-    case 'browser_open':
-    case 'browser_snapshot':
-    case 'browser_read':return 'browser_use';
-    case 'generate_image':return 'image_generation';
-    case 'web_fetch':return 'fetch_url';
-    case 'system_status':return 'device_status';
-    case 'calendar_draft':return 'search_calendar_events';
-    case 'file_list':return 'list_directory';
-    case 'file_search':return 'grep_files';
-    case 'file_read':return 'read_file';
-    case 'file_write':return 'write_file';
-    case 'file_edit':return 'edit_file';
-    default:return name;
-  }
-}
 function workToolLabel(name:string):ResourceStr {
   if(name==='update_plan')return $r('app.string.tool_update_plan');
   switch(name){

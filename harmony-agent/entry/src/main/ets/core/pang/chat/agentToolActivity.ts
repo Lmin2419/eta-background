@@ -20,3 +20,22 @@ export function browserAction(tool:string):boolean{
 export function activeSubagents(calls:ToolActivityMessageUi[]):number{
   return calls.filter(item=>item.toolName==='subagent'&&item.status==='Running').length;
 }
+
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentWorkProcess.kt @ bc970716.
+export function androidToolName(name:string):string {
+  if(browserAction(name))return 'browser_use';
+  switch(name){
+    case 'mcp_search_tools':
+    case 'mcp_call_tool':return 'mcp_call';
+    case 'generate_image':return 'image_generation';
+    case 'web_fetch':return 'fetch_url';
+    case 'system_status':return 'device_status';
+    case 'calendar_draft':return 'search_calendar_events';
+    case 'file_list':return 'list_directory';
+    case 'file_search':return 'grep_files';
+    case 'file_read':return 'read_file';
+    case 'file_write':return 'write_file';
+    case 'file_edit':return 'edit_file';
+    default:return name;
+  }
+}
