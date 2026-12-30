@@ -97,6 +97,10 @@
       },
       "settle": 1
     },
+    {"waitFor":{"id":"desktop-link-advanced","enabled":true}},
+    {"expectMissing":{"id":"desktop-code"}},
+    {"expectMissing":{"id":"desktop-forget"}},
+    {"tap":{"id":"desktop-link-advanced"},"settle":1},
     {
       "waitFor": {
         "id": "desktop-code"
