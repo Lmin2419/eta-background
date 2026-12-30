@@ -1,5 +1,7 @@
-{"name": "chat51-title-effort", "page": "pages/PangModelPickerProductPreview", "devicePage": "pages/Index", "reasoningModel": true, "screen": {"width": 822, "height": 2050, "density": 320, "color": "light"},
+{"name": "chat51-title-effort", "page": "pages/PangConversationGallery49", "devicePage": "pages/Index", "reasoningModel": true, "screen": {"width": 822, "height": 2050, "density": 320, "color": "light"},
  "steps":[
+  {"waitFor":{"id":"gallery-auxiliary","enabled":true},"timeout":20,"only":"preview"},
+  {"tap":{"id":"gallery-auxiliary"},"settle":1.5,"only":"preview"},
   {"waitFor": {"id": "eta-composer"}, "timeout": 15},
   {"tap": {"a11y": "会话历史"}},
   {"waitFor": {"a11y": "设置"}, "timeout": 15},
