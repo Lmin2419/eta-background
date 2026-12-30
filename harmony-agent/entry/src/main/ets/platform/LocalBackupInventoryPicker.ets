@@ -14,13 +14,14 @@ async function readSelectedBytes(fd:number,start:number,length:number,stillCurre
     if(!stillCurrent())throw Error('CANCELLED');
     const buffer=new ArrayBuffer(Math.min(length-at,65536));
     const count=await fs.read(fd,buffer,{offset:start+at});
-    if(count<=0||count>buffer.byteLength)throw Error('Invalid selected backup read');
+    if(!Number.isSafeInteger(count)||count<=0||count>buffer.byteLength)throw Error('Invalid selected backup read');
     bytes.set(new Uint8Array(buffer,0,count),at);at+=count;
   }
   return bytes;
 }
 export async function chooseLocalBackupInventory(context:common.UIAbilityContext,stillCurrent:()=>boolean):Promise<BackupInventoryResult|null>{
   try{
+    if(!stillCurrent())return null;
     const options=new picker.DocumentSelectOptions();options.maxSelectNumber=1;
     options.fileSuffixFilters=backupFileSuffixes().concat('.zip');
     const selected=await new picker.DocumentViewPicker(context).select(options);
@@ -32,7 +33,13 @@ export async function chooseLocalBackupInventory(context:common.UIAbilityContext
       if(!stat.isFile()||!Number.isSafeInteger(size)||size<=0)return {status:'invalid'};
       const read=(offset:number,length:number):Promise<Uint8Array>=>readSelectedBytes(file.fd,offset,length,stillCurrent);
       const format=backupContainer(await read(0,Math.min(size,8)));
-      if(format==='encrypted'||format==='archive')return {status:format};
+      if(!stillCurrent())return null;
+      if(format==='encrypted'||format==='archive'){
+        const after=await fs.stat(file.fd);
+        if(!stillCurrent())return null;
+        if(!after.isFile()||after.ino!==stat.ino||after.size!==size||after.mtime!==stat.mtime)return {status:'invalid'};
+        return {status:format};
+      }
       const decoder=util.TextDecoder.create('utf-8',{fatal:true});
       let result=await inspectAndroidInventory({length:size,read:read},
         (bytes:Uint8Array,more:boolean):string=>decoder.decodeToString(bytes,{stream:more}),stillCurrent);
@@ -45,7 +52,7 @@ export async function chooseLocalBackupInventory(context:common.UIAbilityContext
       }
       const after=await fs.stat(file.fd);
       if(!stillCurrent())return null;
-      if(after.size!==size||after.mtime!==stat.mtime)return {status:'invalid'};
+      if(!after.isFile()||after.ino!==stat.ino||after.size!==size||after.mtime!==stat.mtime)return {status:'invalid'};
       return result;
     }finally{await fs.close(file);}
   }catch(_){return stillCurrent()?{status:'invalid'}:null;}
