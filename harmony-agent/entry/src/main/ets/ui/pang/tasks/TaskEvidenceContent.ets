@@ -19,6 +19,10 @@ export struct TaskEvidenceContent{
   @State private more:boolean=false;
   @State private busy:boolean=false;
   @State private issue:ResourceStr='';
+  @State private loading:boolean=false;
+  @State private loadFailed:boolean=false;
+  @State private opening:boolean=false;
+  private openRequest:number=0;
   @State private preview:boolean=false;
   @State private photo:string='';
   @State private unreadable:boolean=false;
@@ -35,37 +39,56 @@ export struct TaskEvidenceContent{
     this.unsubscribe=this.controller?.ports.evidence?.observe(()=>{void this.load();});
   }
   aboutToDisappear():void{
-    this.revision++;this.unsubscribe?.();this.dialog?.close();this.preview=false;this.owner='';
+    this.revision++;this.closeViewer();this.unsubscribe?.();this.dialog?.close();this.preview=false;this.owner='';
   }
   private valid():boolean{
     return !!this.owner&&this.owner===this.controller?.ports.chats.selectedId;
   }
   private async load():Promise<void>{
     const epoch=++this.revision;
+    this.loading=true;
     try{
       const loaded=await this.controller?.ports.evidence?.list(this.owner,this.turn);
-      if(!loaded||!this.valid()||epoch!==this.revision)return;
+      if(!this.valid()||epoch!==this.revision)return;
+      if(!loaded)throw Error('Unavailable');
       if(this.preview&&(this.row.photo!==loaded.photo||
         this.doc&&!loaded.documents.some(item=>item.copy===this.doc?.copy)))this.preview=false;
       this.row=loaded;this.items=evidenceItems(loaded);
-    }catch(_){if(epoch===this.revision)this.issue=$r('app.string.task_evidence_unavailable');}
+      if(this.loadFailed)this.issue='';
+      this.loadFailed=false;
+    }catch(_){
+      if(epoch===this.revision&&this.valid()){
+        this.loadFailed=true;this.preview=false;
+        this.issue=$r('app.string.task_evidence_unavailable');
+      }
+    }finally{if(epoch===this.revision)this.loading=false;}
   }
   private async add():Promise<void>{
-    if(this.busy||!this.valid())return;
+    if(this.busy||this.loading||this.loadFailed||!this.valid())return;
     this.busy=true;this.issue='';
     try{await this.controller?.ports.evidence?.select(this.owner,this.turn,():boolean=>this.valid());}
-    catch(_){this.issue=$r('app.string.task_evidence_unavailable');}
+    catch(_){if(this.valid())this.issue=$r('app.string.task_evidence_unavailable');}
     finally{this.busy=false;}
+  }
+  private closeViewer():void{
+    ++this.openRequest;this.opening=false;
+    this.body='';this.photo='';this.doc=undefined;
   }
   private async external(doc:EvidenceDoc):Promise<void>{
     const repo=this.controller?.ports.evidence;
-    if(!repo||!this.valid())return;
+    if(!repo||this.opening||this.loading||this.loadFailed||!this.valid())return;
+    const request=++this.openRequest,revision=this.revision;
+    this.opening=true;this.issue='';
     try{
-      this.issue='';
       const result=await repo.open(this.row,doc);
+      if(request!==this.openRequest||revision!==this.revision||!this.valid())return;
       if(result==='choose')this.issue=$r('app.string.task_evidence_select_named_original',doc.name);
-      if(result==='unavailable')this.issue=$r('app.string.task_evidence_unavailable_named',doc.name);
-    }catch(_){this.issue=$r('app.string.task_evidence_unavailable_named',doc.name);}
+      else if(result!=='opened')this.issue=$r('app.string.task_evidence_unavailable_named',doc.name);
+    }catch(_){
+      if(request===this.openRequest&&revision===this.revision&&this.valid()){
+        this.issue=$r('app.string.task_evidence_unavailable_named',doc.name);
+      }
+    }finally{if(request===this.openRequest)this.opening=false;}
   }
   private label(item:EvidenceItem):ResourceStr{
     if(item.kind==='photo')return $r('app.string.task_evidence_screenshot');
@@ -88,7 +111,7 @@ export struct TaskEvidenceContent{
   }
   private async show(item:EvidenceItem):Promise<void>{
     const repo=this.controller?.ports.evidence;
-    if(!repo||this.busy||!this.valid())return;
+    if(!repo||this.busy||this.loading||this.loadFailed||!this.valid())return;
     this.issue='';this.unreadable=false;
     if(item.kind==='link'){this.link(item.id);return;}
     this.busy=true;
@@ -124,7 +147,7 @@ export struct TaskEvidenceContent{
           Text(this.body).width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
             .copyOption(CopyOptions.LocalDevice).wordBreak(WordBreak.BREAK_ALL)
           Button($r('app.string.task_evidence_open_document')).id('task-open-externally')
-            .constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>{if(this.doc)void this.external(this.doc);})
+            .constraintSize({minHeight:S.MinTouchTarget}).enabled(!this.opening&&!this.loading&&!this.loadFailed).onClick(()=>{if(this.doc)void this.external(this.doc);})
           if(this.issue){this.note(this.issue)}
         }else if(this.unreadable){
           this.note(this.currentPhoto?.kind==='image'?$r('app.string.task_evidence_unavailable'):$r('app.string.task_evidence_screenshot_unreadable'))
@@ -150,7 +173,7 @@ export struct TaskEvidenceContent{
       Image($r('app.media.ic_rounded_chevron_right')).width(S.Lg).height(S.Lg).fillColor($r('app.color.pang_text_tertiary'))
     }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).borderRadius(R.Md)
       .backgroundColor($r('app.color.pang_control_fill')).padding({top:S.Sm,bottom:S.Sm,left:S.Md,right:S.Md})
-      .accessibilityGroup(true).enabled(!this.busy).onClick(()=>{void this.show(item);})
+      .accessibilityGroup(true).enabled(!this.busy&&!this.loading&&!this.loadFailed).onClick(()=>{void this.show(item);})
   }
   build(){
     Column({space:S.Sm}){
@@ -164,11 +187,11 @@ export struct TaskEvidenceContent{
           .constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>{this.more=!this.more;})
       }
       if(this.expanded){
-        if(!this.items.length&&!this.row.sources.length&&!this.issue){this.note($r('app.string.task_card_no_evidence'))}
+        if(!this.loading&&!this.items.length&&!this.row.sources.length&&!this.issue){this.note($r('app.string.task_card_no_evidence'))}
         if(this.controller?.ports.evidence&&!this.row.photo){
           Button($r('app.string.task_evidence_add_picture')).id('task-card-add-picture').fontSize(T.Footnote)
             .backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary'))
-            .constraintSize({minHeight:S.MinTouchTarget}).enabled(!this.busy).onClick(()=>{void this.add();})
+            .constraintSize({minHeight:S.MinTouchTarget}).enabled(!this.busy&&!this.loading&&!this.loadFailed).onClick(()=>{void this.add();})
         }
         ForEach(this.row.sources,(item:EvidenceSource)=>{
           Text(item.title||item.url).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
@@ -176,9 +199,13 @@ export struct TaskEvidenceContent{
         },(item:EvidenceSource)=>item.url)
       }
       if(this.issue&&!this.preview){this.note(this.issue)}
+      if(this.loadFailed){
+        Button($r('app.string.action_retry')).id('task-evidence-retry').constraintSize({minHeight:S.MinTouchTarget})
+          .enabled(!this.loading).onClick(()=>{void this.load();})
+      }
     }.width('100%').alignItems(HorizontalAlign.Start)
       .visibility(this.expanded||this.items.length>0||!!this.issue?Visibility.Visible:Visibility.None)
       .bindSheet($$this.preview,this.viewer,{height:SheetSize.FIT_CONTENT,title:{title:this.title},
-        onDisappear:()=>{this.body='';this.photo='';this.doc=undefined;}})
+        onDisappear:()=>{this.closeViewer();}})
   }
 }
