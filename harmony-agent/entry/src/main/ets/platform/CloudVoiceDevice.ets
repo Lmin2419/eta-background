@@ -1,7 +1,7 @@
 import { BoundConnection } from '../core/speech/boundSpeech';
 import { SpeechUpdate,realtime } from '../core/speech/realtimeAsr';
 import { RealtimeSpeechDevice } from './RealtimeSpeechDevice';
-import { CloudSpeechPlayer } from './CloudSpeechPlayer';
+import { CloudSpeechPlayer,losesSpeechFocus } from './CloudSpeechPlayer';
 // Qwen file/flash speech recording and OSS transport for HarmonyOS.
 // Adapted from agent/voice/FileSpeechRecognition.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -92,7 +92,11 @@ export class CloudVoiceDevice {
   private async release():Promise<void>{
     clearTimeout(this.timer);this.timer=-1;
     const recorder=this.capturer;this.capturer=undefined;
-    if(recorder){await recorder.stop().catch(()=>{});await recorder.release().catch(()=>{});}
+    if(!recorder)return;
+    try{recorder.off('audioInterrupt');}catch(_){}
+    try{recorder.off('readData');}catch(_){}
+    try{await recorder.stop();}catch(_){}
+    try{await recorder.release();}catch(_){this.diagnostics?.record('app','speech.asr.release');}
   }
   cancel():void{
     this.generation++;
@@ -172,6 +176,11 @@ export class CloudVoiceDevice {
         if(token!==this.generation||this.capturer!==recorder)return;
         this.cancel();status(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_recording_too_long').id),'failed');
       };
+      recorder.on('audioInterrupt',(event:audio.InterruptEvent)=>{
+        if(token!==this.generation||this.capturer!==recorder||!losesSpeechFocus(event))return;
+        this.cancel();
+        status(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_audio_focus_unavailable').id),'failed');
+      });
       recorder.on('readData',(buffer:ArrayBuffer)=>{
         if(token!==this.generation||this.capturer!==recorder)return;
         if(this.socket){this.socket.push(buffer);return;}
@@ -182,7 +191,8 @@ export class CloudVoiceDevice {
       await recorder.start();
       if(token===this.generation)this.timer=setTimeout(limit,60000);
     }catch(_){
-      if(token===this.generation)this.cancel();
+      if(token!==this.generation)return;
+      this.cancel();
       this.diagnostics?.record('app','speech.asr.microphone',engine);throw Error(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_recorder_init_failed').id));
     }
   }
