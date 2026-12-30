@@ -50,10 +50,12 @@ export struct EtaDropdownPreference {
 
   private reservedMenu():number{
     if(!this.reserveChoiceSpace||this.settingsScale<=0||this.settingsScale>1.3||!this.rowWidth)return 0;
-    const ui=this.getUIContext();
-    const size=ui.getMeasureUtils().measureTextSize({textContent:this.title,fontSize:homeTextLength(17,17,this.settingsScale)});
-    const titleWidth=ui.px2vp(Number(size.width));
-    return measuredChoiceMenu(this.rowWidth,this.hasLeading,titleWidth);
+    try{
+      const ui=this.getUIContext();
+      const size=ui.getMeasureUtils().measureTextSize({textContent:this.title,fontSize:homeTextLength(17,17,this.settingsScale)});
+      const titleWidth=ui.px2vp(Number(size.width));
+      return measuredChoiceMenu(this.rowWidth,this.hasLeading,titleWidth);
+    }catch(_){return 0;}
   }
   private menuWidth():number{
     return this.reservedMenu()||settingsMenuWidth(this.rowWidth);
@@ -69,21 +71,25 @@ export struct EtaDropdownPreference {
     const width = this.settingsScale>0 ? this.menuWidth()-S.Dp22-S.Dp6 :
       layout.actionMaxWidth - S.Dp8 - S.Dp10;
     if (width <= 0) return {};
-    const ui = this.getUIContext();
-    let height = 0;
-    let widest = 0;
-    for (const item of this.items) {
-      const size = ui.getMeasureUtils().measureTextSize({ textContent: item.label,
-        fontSize: (this.settingsScale>0?15:F.Body2) + 'fp', constraintWidth: width + 'vp' });
-      // Hold the title column steady too. Reflowing the title can move
-      // the following rows even when the value itself keeps its height.
-      const span = ui.px2vp(Number(size.width));
-      if (Number.isFinite(span)) widest = Math.max(widest, span);
-      const value = ui.px2vp(Number(size.height));
-      if (Number.isFinite(value)) height = Math.max(height, value);
-    }
-    if(this.settingsScale>0)return {minWidth:Math.min(width,Math.ceil(widest)),maxWidth:width};
-    return { minWidth: Math.min(width, Math.ceil(widest)), minHeight: Math.ceil(height) };
+    // An unavailable window or an incomplete font result must not collapse
+    // the visible value and the arrow. Let the text lay itself out this frame.
+    try {
+      const ui = this.getUIContext();
+      let height = 0;
+      let widest = 0;
+      for (const item of this.items) {
+        const size = ui.getMeasureUtils().measureTextSize({ textContent: item.label,
+          fontSize: (this.settingsScale>0?15:F.Body2) + 'fp', constraintWidth: width + 'vp' });
+        // Hold the title column steady too. Reflowing the title can move
+        // the following rows even when the value itself keeps its height.
+        const span = ui.px2vp(Number(size.width));
+        if (Number.isFinite(span)) widest = Math.max(widest, span);
+        const value = ui.px2vp(Number(size.height));
+        if (Number.isFinite(value)) height = Math.max(height, value);
+      }
+      if(this.settingsScale>0)return {minWidth:Math.min(width,Math.ceil(widest)),maxWidth:width};
+      return { minWidth: Math.min(width, Math.ceil(widest)), minHeight: Math.ceil(height) };
+    } catch (_) { return {maxWidth:width}; }
   }
 
   private availabilityChanged(): void {
