@@ -150,5 +150,9 @@
   {
     "file": "model51-protocol-draft.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model51-search-default-in-app.json",
+    "page": "pages/PangModelPickerProductPreview"
   }
 ]

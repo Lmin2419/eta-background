@@ -9,6 +9,19 @@ import drive, model_server, overlay, plan  # noqa: E402
 def node(kind, box, children=(), **attrs): return {'$type': kind, '$rect': box, '$attrs': attrs, '$children': list(children)}
 
 class Native(unittest.TestCase):
+    def test_settings_search_uses_nine_models_only_on_fresh_home(self):
+        scene = {'settingsModels':True, 'page':'pages/PangModelPickerProductPreview',
+                 'name':'model51-search-default-in-app','devicePage':'pages/Index'}
+        self.assertEqual(drive.seed_options(scene), ' --ps pangSeed settingsModels')
+        self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+        for other in ('syntheticProfileKeys', 'reasoningModel', 'old', 'trialImages', 'sampleDocument',
+                      'rejectFirstDelete', 'catalogUpgrade'):
+            with self.assertRaises(drive.Stop):
+                drive.seed_options({**scene,other:True})
+        for override in ({'page':'pages/FoundationPreview'}, {'devicePage':None}, {'name':'other'}, {'seed':False}):
+            with self.assertRaises(drive.Stop):
+                drive.seed_options({**scene, **override})
+
     def test_home_journey_maps_preview_only_setup_to_real_index(self):
         wrapper = 'pages/PangCharacterOriginalLayoutPreview'
         self.assertEqual(drive.device_page({'page': wrapper}), wrapper)

@@ -123,6 +123,13 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if scene.get('settingsModels') is True:
+        if (scene.get('name') != 'model51-search-default-in-app' or not scene.get('seed', True)
+                or scene.get('page') != 'pages/PangModelPickerProductPreview' or device_page(scene) != 'pages/Index'
+                or any(scene.get(k) for k in ('syntheticProfileKeys', 'reasoningModel', 'old', 'trialImages',
+                                               'sampleDocument', 'rejectFirstDelete', 'catalogUpgrade'))):
+            raise Stop('长模型列表仅供独立验收包从正式首页首次启动')
+        return ' --ps pangSeed settingsModels' if fresh else ' --ps pangSeed no'
     if scene.get('trialImages') is True:
         if (scene.get('page') != 'pages/Index' or device_page(scene) != 'pages/Index' or not scene.get('seed', True)
                 or any(scene.get(k) for k in ('syntheticProfileKeys', 'reasoningModel', 'old', 'sampleDocument', 'rejectFirstDelete', 'catalogUpgrade'))):

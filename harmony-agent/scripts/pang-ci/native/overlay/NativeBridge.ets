@@ -32,6 +32,7 @@ export class NativeBridge {
   }
   static syntheticProfiles: boolean = false;
   static rejectFirstDelete: boolean = false;
+  static settingsModels: boolean = false;
   static reasoningModel: boolean = false;
   static old: boolean = false;
   private static page: string = 'pages/Index';
@@ -54,6 +55,7 @@ export class NativeBridge {
     NativeBridge.trialImages = want.parameters?.pangSeed === 'trialImages' && !NativeBridge.old &&
       NativeBridge.page === 'pages/Index' ? new SampleImages() : undefined;
     NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';
+    NativeBridge.settingsModels = want.parameters?.pangSeed === 'settingsModels';
     NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
     NativeBridge.catalogUpgrade = want.parameters?.pangSeed === 'catalogUpgrade' ? context : undefined;
     // 场景按中文写；用户在应用里自己选过语言就不动。

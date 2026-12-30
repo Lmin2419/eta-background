@@ -13,6 +13,13 @@ export async function prepareProductChat(profiles:ProfileRepository,_chats:Conve
   // 预览里它的编号就叫 preview，场景按这个编号找，两边保持一致。
   const sample:ModelProfile={id:'',name:'示例模型服务',baseUrl:'http://10.0.2.2:18080/v1',model:'示例模型',models:['示例模型','示例推理模型'],
     protocol:'chat_completions',streaming:true,screenshots:false,allowInsecureHttp:true};
+  if(NativeBridge.settingsModels){
+    // Match the eight-plus-one picker fixture, keeping the normal local service selected.
+    sample.models=['示例模型','示例推理模型','fixture-a','fixture-b','fixture-c','fixture-d','fixture-e','fixture-f'];
+    const second:ModelProfile={id:'',name:'Second provider',baseUrl:'https://second.example.invalid/v1',
+      model:'fixture-extra',models:['fixture-extra'],protocol:'chat_completions',streaming:true,screenshots:false,allowInsecureHttp:false};
+    await profiles.save(second,'',false);
+  }
   if(NativeBridge.reasoningModel){
     sample.metadata=[{id:sample.model,name:sample.model,source:'custom',reasoning:true,
       reasoningCapabilities:{supportedEfforts:['low','medium','high'],canDisable:true}}];
