@@ -46,6 +46,7 @@ struct RemoveProviderDialog {
 @Component
 export struct ModelProviderDetailScreen {
   @State private confirmingRemoval:boolean=false;
+  @State private actionUnavailable:boolean=false;
   private removeDialog:CustomDialogController|undefined=undefined;
   private typedPrompt:TypedText=new TypedText();
   @Provide('etaPreferenceTheme') preferenceTheme:boolean=true;
@@ -72,11 +73,13 @@ export struct ModelProviderDetailScreen {
   aboutToAppear():void{this.syncEditor();}
   private syncEditor():void{
     // A shell update can have been scheduled before the last keystroke.
-    this.editor=this.controller?.editor.snapshot()??this.state.editor;
+    const next=this.controller?.editor.snapshot()??this.state.editor;
+    if(this.editor.inputSession!==next.inputSession)this.actionUnavailable=false;
+    this.editor=next;
   }
   private input(session:number,field:ProviderConnectionInput,value:string):void{
     const next=this.controller?.editor.connectionInput(session,field,value);
-    if(next)this.editor=next;
+    if(next){this.actionUnavailable=false;this.editor=next;}
   }
   @State private widthVp:number=S.Dp0;
   private connectionResult():ResourceStr{
@@ -88,6 +91,7 @@ export struct ModelProviderDetailScreen {
     return e.connection;
   }
   private outcome():ResourceStr{
+    if(this.actionUnavailable)return $r('app.string.model_provider_confirm_unavailable');
     const e=this.editor;
     if(e.resetting)return $r('app.string.page_resetting_616090');
     if(e.deleting)return $r('app.string.page_deleting_6f941d');
@@ -103,47 +107,71 @@ export struct ModelProviderDetailScreen {
     return providerStatusText(e.message||' ');
   }
   private async save():Promise<void>{
-    const owner=this.controller,ui=this.getUIContext();
-    if(!owner||this.editor.busy)return;
+    const owner=this.controller;
+    if(!owner||this.confirmingRemoval||!this.ownsForm(this.editor.inputSession))return;
+    const source=owner.editor.state;
+    this.actionUnavailable=false;
     await owner.saveProvider();
     const e=owner.editor.state;
-    if(!e.error&&(e.outcome==='created'||e.outcome==='saved')){
-      ui.getPromptAction().showToast({message:e.outcome==='created'?$r('app.string.capability_provider_created'):$r('app.string.capability_provider_saved')});
+    if(e===source&&!e.error&&(e.outcome==='created'||e.outcome==='saved')){
+      // The new-provider page may already have been replaced by the detail
+      // page. A failed toast must not turn a committed write into an error.
+      try{
+        this.getUIContext().getPromptAction().showToast({message:e.outcome==='created'?
+          $r('app.string.capability_provider_created'):$r('app.string.capability_provider_saved')});
+      }catch(_){owner.log('ui','provider.notice','unavailable');}
     }
+  }
+  private ownsForm(session:number|undefined):boolean{
+    const current=this.controller?.editor.state;
+    return !!session&&!!current&&!current.busy&&!this.editor.busy&&
+      this.editor.inputSession===session&&current.inputSession===session;
   }
   private canSave():boolean{
     if(this.editor.busy||!this.editor.draft.name.trim()||customBodyError(this.editor.draft.customBody||''))return false;
     try{modelEndpoint(this.editor.draft);return true;}catch(_){return false;}
   }
   private remove():void{
-    const id=this.editor.draft.id;
-    if(!id||this.confirmingRemoval||this.editor.busy||this.editor.draft.isBuiltIn)return;
-    this.removeDialog=new CustomDialogController({builder:RemoveProviderDialog({
-      name:this.editor.draft.name,onRemove:()=>{
-        if(!this.editor.busy&&!this.editor.draft.isBuiltIn&&id===this.editor.draft.id){
-          void this.controller?.deleteProvider();
-        }
-      }}),customStyle:true,onDidDisappear:()=>{
-        this.confirmingRemoval=false;
-        this.removeDialog=undefined;
-      }});
-    this.confirmingRemoval=true;
-    this.removeDialog.open();
+    const id=this.editor.draft.id,session=this.editor.inputSession;
+    if(!id||this.confirmingRemoval||!this.ownsForm(session)||this.editor.draft.isBuiltIn)return;
+    this.actionUnavailable=false;
+    try{
+      this.removeDialog=new CustomDialogController({builder:RemoveProviderDialog({
+        name:this.editor.draft.name,onRemove:()=>{
+          if(this.ownsForm(session)&&!this.editor.draft.isBuiltIn&&id===this.editor.draft.id){
+            void this.controller?.deleteProvider();
+          }
+        }}),customStyle:true,onDidDisappear:()=>{
+          this.confirmingRemoval=false;
+          this.removeDialog=undefined;
+        }});
+      this.confirmingRemoval=true;
+      this.removeDialog.open();
+    }catch(_){
+      this.confirmingRemoval=false;this.removeDialog=undefined;this.actionUnavailable=true;
+      this.controller?.log('ui','provider.removeDialog','unavailable');
+    }
   }
   private reset():void{
-    const id=this.editor.draft.id;
+    const id=this.editor.draft.id,session=this.editor.inputSession;
     const persisted=this.state.providers.find(provider=>provider.id===id);
     const defaults=PANG_BUILTIN_PROVIDERS.find(provider=>provider.id===id);
-    if(this.editor.busy||!persisted?.isBuiltIn||!defaults)return;
+    if(!this.ownsForm(session)||!persisted?.isBuiltIn||!defaults)return;
     const expectedAddress=persisted.baseUrl;
     const message=expectedAddress===defaults.baseUrl?$r('app.string.provider_reset_summary',persisted.name):
       $r('app.string.pang_model_reset_address_changed',persisted.name);
-    this.getUIContext().showAlertDialog({title:$r('app.string.page_reset_built_in_configuration_35b6ec'),message,
-      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.page_reset_3d8134'),fontColor:$r('app.color.miuix_error'),action:()=>{
-        if(!this.editor.busy&&id===this.editor.draft.id&&
-          this.state.providers.find(provider=>provider.id===id)?.baseUrl===expectedAddress)void this.controller?.editor.resetBuiltIn();
-      }}});
+    this.actionUnavailable=false;
+    try{
+      this.getUIContext().showAlertDialog({title:$r('app.string.page_reset_built_in_configuration_35b6ec'),message,
+        primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
+        secondaryButton:{value:$r('app.string.page_reset_3d8134'),fontColor:$r('app.color.miuix_error'),action:()=>{
+          if(this.ownsForm(session)&&id===this.editor.draft.id&&
+            this.state.providers.find(provider=>provider.id===id)?.baseUrl===expectedAddress)void this.controller?.editor.resetBuiltIn();
+        }}});
+    }catch(_){
+      this.actionUnavailable=true;
+      this.controller?.log('ui','provider.resetDialog','unavailable');
+    }
   }
   @Builder private connection(){Column(){
     ProviderConnectionFields({draft:this.editor.draft,busy:this.editor.busy,controller:this.controller,
@@ -174,7 +202,8 @@ export struct ModelProviderDetailScreen {
     const ui=this.getUIContext();
     const messages:Resource[]=[$r('app.string.page_saved_provider_not_enabled_7afa54'),$r('app.string.pang_profile_saved'),$r('app.string.pang_profile_key_too_long'),
       $r('app.string.pang_profile_headers_too_long'),$r('app.string.pang_profile_key_write_failed'),
-      $r('app.string.pang_profile_key_read_failed'),$r('app.string.pang_profile_key_cleanup_failed')];
+      $r('app.string.pang_profile_key_read_failed'),$r('app.string.pang_profile_key_cleanup_failed'),
+      $r('app.string.model_provider_confirm_unavailable')];
     let height=0;
     for(const message of messages){
       const size=ui.getMeasureUtils().measureTextSize({textContent:message,
@@ -186,7 +215,7 @@ export struct ModelProviderDetailScreen {
   }
   @Builder private status(){
     Text(this.outcome()).id('provider-detail-status')
-      .fontSize(F.Footnote1).fontColor(this.editor.error?$r('app.color.miuix_error'):$r('app.color.eta_status_success'))
+      .fontSize(F.Footnote1).fontColor(this.actionUnavailable||this.editor.error?$r('app.color.miuix_error'):$r('app.color.eta_status_success'))
       .textAlign(TextAlign.Center).width('100%').padding({top:S.Dp8,left:S.Dp16,right:S.Dp16})
       .constraintSize({minHeight:this.statusMinimumHeight()})
   }
