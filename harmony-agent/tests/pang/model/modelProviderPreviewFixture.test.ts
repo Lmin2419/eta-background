@@ -64,3 +64,61 @@ test('reset never publishes a blank editor or an obsolete key at the restored ad
  assert.equal(c.snapshot().editor.busy,false);
  assert.equal(f.requestCount(),0);await c.flush();
 });
+
+test('typing provider fields updates the editor and draft on every key without repainting hidden routes',async()=>{
+ const f=modelProviderPreviewFixture(),c=f.controller;
+ await c.initialize();c.navigate('providers');await c.openProvider('','chat_completions');
+ const owner=c.editor.snapshot().inputSession!;
+ assert.ok(owner>0);
+ let shellChanges=0;
+ const off=c.subscribe(()=>{shellChanges++;});
+ const name='tab49',address='https://example.invalid/v1';
+ for(const [field,final] of [['name',name],['baseUrl',address]] as const){
+   for(let i=1;i<=final.length;i++){
+     const value=final.slice(0,i);
+     assert.equal(c.editor.connectionInput(owner,field,value)?.draft[field],value);
+     assert.equal(c.ports.drafts.provider('')?.[field],value);
+   }
+ }
+ assert.equal(shellChanges,0);
+ const saving=c.saveProvider();
+ assert.equal(c.editor.connectionInput(owner,'name','during-save'),undefined);
+ await saving;
+ assert.ok(shellChanges>0);
+ const id=c.editor.state.draft.id;
+ assert.ok(id);
+ assert.equal(c.editor.connectionInput(owner,'name','late event from new provider form'),undefined);
+ assert.equal(c.back(),true);
+ assert.equal(c.snapshot().providers.find(row=>row.id===id)?.name,name);
+ await c.openProvider(id);
+ assert.equal(c.editor.state.draft.baseUrl,address);
+ const editing=c.editor.snapshot().inputSession!;
+ assert.equal(c.editor.connectionInput(editing,'name','Edit before back')?.draft.name,'Edit before back');
+ assert.equal(c.back(),true);
+ assert.equal(c.editor.connectionInput(editing,'name','after back'),undefined);
+ await c.openProvider(id);
+ assert.equal(c.editor.state.draft.name,'Edit before back');
+ assert.equal(c.editor.connectionInput(editing,'name','after reopen'),undefined);
+ assert.equal(c.editor.state.draft.name,'Edit before back');
+ assert.equal(f.requestCount(),0);
+ off();await c.flush();
+});
+
+test('address input clears old credentials immediately and a prior form cannot edit the next provider',async()=>{
+ const f=modelProviderPreviewFixture(),c=f.controller;
+ await c.initialize();c.navigate('providers');await c.openProvider(PREVIEW_MOVED_PROVIDER_ID);
+ const original=c.editor.snapshot(),owner=original.inputSession!;
+ assert.ok(original.draft.apiKey);
+ const cleared:boolean[]=[];
+ const off=c.subscribe(()=>{cleared.push(!c.snapshot().editor.draft.apiKey);});
+ const editing=c.editor.connectionInput(owner,'baseUrl','https://other.invalid')!;
+ off();assert.deepEqual(cleared,[true]);
+ assert.equal(editing.draft.apiKey,'');
+ assert.equal(c.editor.state.draft.apiKey,'');
+ assert.equal(c.ports.drafts.provider(PREVIEW_MOVED_PROVIDER_ID)?.apiKey,'');
+ assert.equal(c.back(),true);
+ await c.openProvider('provider41-alpha');
+ assert.equal(c.editor.connectionInput(owner,'baseUrl','https://stale.invalid'),undefined);
+ assert.equal(c.editor.state.draft.baseUrl,'https://alpha.invalid/v1');
+ assert.equal(f.requestCount(),0);await c.flush();
+});
