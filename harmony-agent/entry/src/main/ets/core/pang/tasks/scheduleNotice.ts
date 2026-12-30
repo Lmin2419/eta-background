@@ -84,10 +84,11 @@ export function scheduleNotice(message:string):ScheduleNotice{
   }
 }
 export function historyNotice(record:TaskRecord):ScheduleNotice|null{
+  if((record.status==='failed'||record.status==='stopped')&&record.summary==='上次运行被中断，未重复执行')return 'run_interrupted';
   switch(record.status){
     case 'failed':return record.summary==='运行超时'?'run_timeout':'run_error';
     case 'skipped':return record.summary==='CHARGE_UNKNOWN'?'charge_unknown':record.summary==='未在充电，已跳过本次运行'?'charging':'run_skipped';
-    case 'stopped':return record.summary==='上次运行被中断，未重复执行'?'run_interrupted':'run_stopped';
+    case 'stopped':return 'run_stopped';
     default:return null;
   }
 }

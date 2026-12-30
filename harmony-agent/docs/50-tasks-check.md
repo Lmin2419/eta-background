@@ -125,3 +125,9 @@
 - 旧版还有 task48-cancel-invalid-reopen、task48-failed-history、task48-completed-history、task48-weekly、task48-capsule-stop 和 task48-switch-model。这些场景均走 pages/FoundationPreview 的正式首页映射并包含设备重启指令。设备模式才会结束进程。预览器退出并重进页面，不能替代设备重启和系统授权检查。
 
 本次 SDK 预览实际走到 task50-settings-home 第 33 步和 task49-saved-menu 第 48 步。原有步骤和断言全部保留。
+
+## ScheduledTaskRepository.kt 的连续失败和重启中断
+
+- 首页 → 任务 → 定时任务 → 任务详情。安卓第 236–280 行只在成功时清零连续失败。之前鸿蒙手动停止会抹去前四次失败，改名也会抹去暂停原因。现在停止、停用后编辑都保留次数，连续五次失败自动暂停，重新启用后清零。
+- 安卓第 316–345 行将进程退出时的运行记成中断失败。重开后修复全部中断记录，保留原有时间和摘要，补齐耗时，不补发、不重复计入连续失败。旧版标记为停止的中断记录仍显示中断文案。
+- 新增三项回归均先复现失败，修复后定时任务、失败文案、投递和 Wi-Fi 共 28 项通过。task51-failure-reopen 从正式首页新建、用本地示例服务模拟 503、重开核对历史只有一条。task49-run-archive 继续检查成功投递与重开。安装包重启还需设备验证。

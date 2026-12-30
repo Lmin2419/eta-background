@@ -148,3 +148,51 @@ test('task output survives reopen past 4000 characters while the chained task re
  assert.equal(record.summary,'Answer '+ 'A'.repeat(213));
  assert.deepEqual(handoffs,['',record.summary]);
 });
+
+test('manual stop does not erase previous failures, and editing a paused task keeps the pause reason until re-enabled',async()=>{
+ const store=memory();
+ let block=false;
+ const open=()=>new ScheduledTasks(store,()=> 'task',async()=>{
+   if(block)return new Promise<string>(()=>{});
+   throw Error('fixture error');
+ },undefined,()=>at);
+ const svc=open();await svc.load();svc.foreground(true);
+ try{
+   const id=await svc.save(draft());
+   for(let n=0;n<4;n++)await svc.run(id);
+   block=true;
+   await svc.run(id,'manual','',1,'',()=>svc.stop());
+   assert.equal(svc.snapshot().tasks[0].history[0].status,'stopped');
+   assert.equal(svc.snapshot().tasks[0].failures,4);
+   block=false;await svc.run(id);
+   const paused=svc.snapshot().tasks[0];
+   assert.equal(paused.failures,5);assert.equal(paused.enabled,false);
+   await svc.save({...paused,name:'renamed'});
+   const cold=open();await cold.load();
+   assert.equal(cold.snapshot().tasks[0].failures,5);
+   assert.equal(cold.snapshot().tasks[0].name,'renamed');
+   await cold.toggle(id,true);
+   assert.equal(cold.snapshot().tasks[0].failures,0);assert.equal(cold.snapshot().tasks[0].enabled,true);
+ }finally{svc.foreground(false);}
+});
+
+test('restart reconciles interrupted records as failures once, without replaying them or recounting failures',async()=>{
+ const store=memory();let calls=0;
+ const open=()=>new ScheduledTasks(store,()=> 'task',async()=>{calls++;return 'x';},undefined,()=>at+3000);
+ const seed=open();await seed.load();await seed.save(draft());
+ const row=seed.snapshot().tasks[0];
+ row.failures=3;
+ row.history=[{at,source:'manual',status:'running',summary:''},
+   {at:at-200,source:'timer',status:'running',summary:''}];
+ store.value=JSON.stringify([row]);
+ const cold=open();await cold.load();
+ const saved=cold.snapshot().tasks[0];
+ assert.equal(saved.failures,3);assert.equal(saved.next,row.next);
+ for(const record of saved.history){
+   assert.equal(record.status,'failed');
+   assert.equal(record.summary,'上次运行被中断，未重复执行');
+   assert.equal(record.duration,at+3000-record.at);
+ }
+ const again=open(),before=store.value;await again.load();
+ assert.deepEqual(again.snapshot().tasks,[saved]);assert.equal(store.value,before);assert.equal(calls,0);
+});
