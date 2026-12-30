@@ -371,6 +371,12 @@
       "timeout": 20
     },
     {
+      "scrollTo": {
+        "text": "302.AI"
+      },
+      "only": "device"
+    },
+    {
       "tap": {
         "text": "302.AI"
       },

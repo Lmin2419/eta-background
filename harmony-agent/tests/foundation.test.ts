@@ -210,6 +210,27 @@ test('text typed in a new chat that was never sent is still there after a cold s
   assert.equal(third.drafts.message(third.chats.selectedId).text, '');
 });
 
+// StartupConversationMode.RESUME_LAST @ bc970716：回到上次退出前的对话，包括退出前新建、还没发消息的空对话。
+test('a cold start returns to the blank chat the user left on, and to the old chat only when they left on that', async () => {
+  const f = await fixture(), old = f.chats.selectedId; f.chats.useEtaEmptyConversationPolicy();
+  await f.chats.appendScheduledResult(old, 'old chat', f.a.id, 'model', 'asked', 'answered', 1);
+  await f.controller.newConversation(); await f.controller.flush();
+  let next = 200;
+  const open = async () => {
+    const chats = new ConversationRepository(f.chatStorage, () => 'z' + ++next), drafts = new DraftRepository(f.draftStorage);
+    chats.useEtaEmptyConversationPolicy();
+    const controller = new FoundationController({ chats, drafts, profiles: f.profiles, transport: basicIo, uuid: () => 'y' + ++next, load: async () => { await chats.load(); await drafts.load(); } });
+    await controller.initialize(); return { controller, chats };
+  };
+  for (let i = 0; i < 2; i++) {
+    const again = await open();
+    assert.notEqual(again.chats.selectedId, old); assert.equal(again.chats.get(again.chats.selectedId)?.turns.length, 0);
+    assert.equal(again.chats.get(old)?.turns.length, 1); await again.controller.flush();
+  }
+  const back = await open(); await back.controller.selectConversation(old); await back.controller.flush();
+  assert.equal((await open()).chats.selectedId, old);
+});
+
 test('the remote sheet confirms exactly once and closes before catalog storage finishes',async()=>{
   const f=await fixture(),c=f.controller;
   await c.openProvider(f.b.id);c.editor.tab('models');

@@ -25,6 +25,7 @@ import { hideKeyboard } from '../../../platform/EtaKeyboard';
 export struct AgentHomeScreen {
   @Prop @Watch('syncChat') state: ShellState = emptyShellState();
   @Prop @Watch('syncChat') keyboardVisible: boolean = false;
+  @State private taskSheet: boolean = false;
   @Prop browserHeight:number=0;
   onComposerHeight:(vp:number)=>void=(_vp:number):void=>{};
   controller: FoundationController | undefined = undefined;
@@ -124,13 +125,15 @@ export struct AgentHomeScreen {
       visible:this.state.screen==='chat'&&!this.state.drawer&&!this.state.localPanel&&this.state.sheet==='none',
       actionsEnabled:!this.state.chat.active&&!this.state.chat.messageEdit&&!this.state.chat.messageSelection.active});
   }
+  /** 键盘是给输入框用的。首页任务的参数面板自己弹出的键盘不算。 */
+  private typing(): boolean { return this.keyboardVisible&&!this.taskSheet; }
   private idleHome(): boolean {
-    return this.browserHeight===0&&this.state.ready&&!this.state.chat.active&&this.state.chat.rows.length===0&&!this.keyboardVisible;
+    return this.browserHeight===0&&this.state.ready&&!this.state.chat.active&&this.state.chat.rows.length===0&&!this.typing();
   }
   @Builder private empty() {
-    if(!this.keyboardVisible&&this.state.chat.projectId&&this.state.chat.projectName&&!this.state.chat.characterName){
+    if(!this.typing()&&this.state.chat.projectId&&this.state.chat.projectName&&!this.state.chat.characterName){
       ProjectEmptyChatState({controller:this.controller,projectId:this.state.chat.projectId,projectName:this.state.chat.projectName})
-    }else if (!this.keyboardVisible&&this.state.chat.characterName) {
+    }else if (!this.typing()&&this.state.chat.characterName) {
       Column(){
         if(this.state.chat.portrait){
           Image(this.state.chat.portrait).width(64).height(64).objectFit(ImageFit.Cover).borderRadius(32)
@@ -143,7 +146,7 @@ export struct AgentHomeScreen {
           .textAlign(TextAlign.Center).fontColor($r('app.color.pang_text_primary')).id('pang-home-greeting-title').onAreaChange(()=>{this.syncHomeScale();})
         Text($r('app.string.chat_character_story_start')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
       }.width('100%').padding({left:16,right:16,bottom:14}).id('pang-home-greeting')
-    }else if (!this.keyboardVisible) {
+    }else if (!this.typing()) {
       Column({space:S.Dp12}) {
         Stack(){Image($r('app.media.pang_paw')).width(42).height(42).objectFit(ImageFit.Contain).id('pang-home-paw')}.width(S.Dp52).height(S.Dp52)
         Text(this.greeting()).padding({top:S.Dp2}).fontSize(this.homeType(T.Greeting,T.Greeting)).letterSpacing((-0.25*this.largeSpacing())+'vp').lineHeight(this.homeType(T.GreetingLineHeight,T.Greeting)).fontFamily(EtaFontFamilies.BrandRegular)
@@ -184,7 +187,7 @@ export struct AgentHomeScreen {
           if(this.notice){this.noticeCapsule()}
           else{this.running()}
           if(workbenchVisible(this.state)){
-            HomeEmptyWorkbench({controller:this.controller,state:this.state}).layoutWeight(1)
+            HomeEmptyWorkbench({controller:this.controller,state:this.state,onTaskSheet:(open:boolean)=>{this.taskSheet=open;}}).layoutWeight(1)
           }
         }.layoutWeight(1).width('100%')
       }

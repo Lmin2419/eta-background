@@ -100,7 +100,9 @@ export class DocumentCodec implements OfficeCodec {
       if(await zip.inflateInit2(stream,-15)!==zlib.ReturnStatus.OK)throw Error('文档解压失败');
       try{
         const status=await zip.inflate(stream,zlib.CompressFlushMode.FINISH);
-        if(status!==zlib.ReturnStatus.STREAM_END||stream.totalOut!==size||stream.totalIn!==bytes.length)throw Error('文档大小不符');
+        // 系统不改传进去的对象，解了多少要另外问。
+        const done=await zip.getZStream();
+        if(status!==zlib.ReturnStatus.STREAM_END||done.totalOut!==size||done.totalIn!==bytes.length)throw Error('文档大小不符');
         return new Uint8Array(buffer,0,size);
       }finally{await zip.inflateEnd(stream);}
     }catch(_){throw Error('文档解压失败');}

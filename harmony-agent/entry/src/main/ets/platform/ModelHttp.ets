@@ -19,6 +19,8 @@ function decode(decoder:util.TextDecoder,data:Uint8Array,stream:boolean):string{
   try{return decoder.decodeToString(data,{stream:stream});}
   catch(_){throw AgentModelFailure.incompleteStream('服务返回的数据不完整，请检查模型接口再重试。');}
 }
+// 系统自己的默认值。这一项不能留空：写成 undefined 会被当成 0，收到第一个字节就断开（2300023）。
+const MODEL_REPLY_BYTES=5*1024*1024;
 function openRequest():http.HttpRequest{
   if(!Number.isInteger(deviceInfo.sdkApiVersion)||deviceInfo.sdkApiVersion<23){
     throw new Error('模型网络连接需要 API 23 及以上系统，以禁止携带密钥的自动重定向');
@@ -119,7 +121,7 @@ export class HarmonyHttpTransport implements HttpTransport {
           request.request(url,{
             method:method,header:headers,extraData:body,
             expectDataType:http.HttpDataType.STRING,connectTimeout:options?.timeoutMs??15000,readTimeout:options?.timeoutMs??60000,
-            usingCache:false,maxRedirects:0,maxLimit:options?.maxBytes
+            usingCache:false,maxRedirects:0,maxLimit:options?.maxBytes??MODEL_REPLY_BYTES
           }).then((response:http.HttpResponse)=>resolve(response)).catch((e:BusinessError)=>reject(modelNetworkFailure(networkCode(e))));
         }catch(e){reject(modelNetworkFailure(networkCode(e as BusinessError)));}
       });

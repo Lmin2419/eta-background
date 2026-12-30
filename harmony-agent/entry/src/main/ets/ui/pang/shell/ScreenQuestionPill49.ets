@@ -107,7 +107,7 @@ export struct ScreenQuestionPill49 {
     }finally{if(this.epoch===epoch)this.picking=false;}
   }
   // 安卓把它放在屏幕右边中间（Gravity.END | CENTER_VERTICAL，离边 12dp）。组件只有胶囊自己那么大：
-  // 以前铺满顶上一整行，左上角的菜单和右上角的「…」都会点不到。
+  // 以前放在顶上，正好盖住右上角的「…」，点「…」会误开系统选图。
   build(){
     if(this.prompt){
       Button({type:ButtonType.Normal}){

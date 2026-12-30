@@ -30,7 +30,12 @@ function host(){
    return {
     on:(key:string,signal:Signal)=>{events[key]=signal;},
     destroy:()=>{state.closed++;if(state.failClose)throw Error(secret);},
-    request:(_:string,options:{maxRedirects:number})=>{assert.equal(options.maxRedirects,0);return state.plain();},
+    request:(_:string,options:{maxRedirects:number,maxLimit?:number})=>{
+      assert.equal(options.maxRedirects,0);
+      // 和真机一样：写了这一项却是空的，等于一个字节都不许收。
+      if('maxLimit' in options&&!(options.maxLimit!>0))return Promise.reject({code:2300023});
+      return state.plain();
+    },
     requestInStream:(_:string,options:{maxRedirects:number})=>{assert.equal(options.maxRedirects,0);return state.stream();}
    };
  };

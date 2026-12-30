@@ -154,10 +154,12 @@ test('a ZIP view submits just its compressed member and ends every initialized s
     ReturnStatus:{OK:0,STREAM_END:1},CompressFlushMode:{FINISH:4},
     createZip:async()=>({
       inflateInit2:async()=>0,inflateEnd:async()=>{closed++;},
-      inflate:async(stream:{nextIn:ArrayBuffer,totalIn:number,totalOut:number})=>{
+      // 真机上传进去的对象不会被改，解了多少只能从 getZStream 拿。
+      getZStream:async()=>({totalIn:2,totalOut:3}),
+      inflate:async(stream:{nextIn:ArrayBuffer})=>{
         seen.push([...new Uint8Array(stream.nextIn)]);
         if(seen.length===2)fail();
-        stream.totalIn=2;stream.totalOut=3;return 1;
+        return 1;
       }
     })
   }}});

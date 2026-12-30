@@ -19,6 +19,8 @@ export struct HomeEmptyWorkbench {
   @State private tasks:SavedTask[]=[];
   @State private remote:DesktopReferenceRow[]=[];
   @State private selected:SavedTask|undefined=undefined;
+  /** 参数面板挂在这一块上。面板里弹键盘时，首页不能把这一块撤掉，不然面板跟着没了。 */
+  onTaskSheet:(open:boolean)=>void=()=>{};
   @State private values:string[]=[];
   @State private running:boolean=false;
   @State private failed:boolean=false;
@@ -34,12 +36,12 @@ export struct HomeEmptyWorkbench {
       this.remote=homeDesktopRuns(view.rows,view.online&&!!view.rowsLoaded);
     });
   }
-  aboutToDisappear():void{this.releaseTasks?.();this.releaseDesktop?.();}
+  aboutToDisappear():void{this.releaseTasks?.();this.releaseDesktop?.();this.onTaskSheet(false);}
   private refresh():void{this.rows=homeWorkbenchRows(this.state);}
   private pick(task:SavedTask):void{
     if(!this.controller||this.running||!suggestionAllowed(this.controller.snapshot()))return;
     this.values=task.parameters.map(()=>'');this.failed=false;
-    if(task.parameters.length)this.selected=task;
+    if(task.parameters.length){this.onTaskSheet(true);this.selected=task;}
     else void this.run(task);
   }
   private fits():boolean{return !!this.selected&&renderTemplate(this.selected,this.values)!==null;}
@@ -160,6 +162,6 @@ export struct HomeEmptyWorkbench {
       }
     }.width('100%').constraintSize({maxWidth:560}).padding({left:16,right:16})
       .bindSheet(!!this.selected,this.form,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.common_tasks_run')},
-        onDisappear:()=>{this.selected=undefined;this.values=[];this.failed=false;}})
+        onDisappear:()=>{this.selected=undefined;this.values=[];this.failed=false;this.onTaskSheet(false);}})
   }
 }

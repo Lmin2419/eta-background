@@ -104,6 +104,8 @@ def buttons(top, bottom):
     return sorted((n['box'] for n in nodes() if n.get('type') == 'Button' and top <= n['box'][1] and n['box'][3] <= bottom), key=lambda b: b[0])
 def to_trial():
     # 控件树里没有读屏文字，左上角只有图标的菜单按位置点。
+    # 新装的先停在「开始使用」引导页，它的返回键和菜单在同一个位置，先走完引导。
+    if find('onboarding-finish', 4): tap('onboarding-finish')
     menu = buttons(39, 100)
     if not menu: raise RuntimeError('没有左上角菜单')
     # 上一张截图会叫出「问这张图」的胶囊；它亮着的时候，这两个角上的按钮也得点得到。

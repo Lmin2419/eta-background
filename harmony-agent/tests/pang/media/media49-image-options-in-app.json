@@ -365,6 +365,12 @@
       "timeout": 20
     },
     {
+      "scrollTo": {
+        "id": "image-watermark"
+      },
+      "only": "device"
+    },
+    {
       "tap": {
         "id": "image-watermark"
       },

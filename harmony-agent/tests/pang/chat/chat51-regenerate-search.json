@@ -238,7 +238,8 @@
       "tap": {
         "id": "chat-regenerate-search"
       },
-      "expectChange": false
+      "expectChange": false,
+      "settle": 2
     },
     {
       "type": "extra"

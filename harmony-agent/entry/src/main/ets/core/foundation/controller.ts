@@ -889,8 +889,9 @@ export class FoundationController {
       if(expired.length)await this.clearTrash(expired);
       await this.ports.voicePreferences?.load().catch(()=>{});
       await this.ports.modelPresets?.list().catch(()=>{});
-      const unsent=this.ready?undefined:this.ports.drafts.unsent(this.ports.chats.conversationIds());
-      if (unsent||!this.ports.chats.selectedId) {
+      const saved=this.ports.chats.conversationIds();
+      const unsent=this.ready?undefined:this.ports.drafts.unsent(saved),blank=!this.ready&&this.ports.drafts.leftBlank(saved);
+      if (unsent||blank||!this.ports.chats.selectedId) {
         const opened=await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
         if(unsent)this.ports.drafts.carry(unsent.id,opened);
       }

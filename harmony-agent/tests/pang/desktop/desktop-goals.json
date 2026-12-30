@@ -32,6 +32,7 @@
     {"screenshot":"DesktopGoalActive"},
     {"tap":{"text":"暂停"}},
     {"waitFor":{"text":"已暂停"}},
+    {"scrollTo":{"text":"修改"},"only":"device"},
     {"tap":{"text":"修改"}},
     {"waitFor":{"id":"desktop-goal-input","text":"design"}},
     {"tap":{"text":"取消"}},

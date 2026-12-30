@@ -26,8 +26,10 @@ class SocketCodec implements RealtimeCodec {
     if(initialized!==zlib.ReturnStatus.OK)throw Error('speech compress');
     try{
       const status=await api.deflate(stream,zlib.CompressFlushMode.FINISH);
-      if(status!==zlib.ReturnStatus.STREAM_END||!stream.totalOut||stream.totalIn!==bytes.length)throw Error('speech compress');
-      return new Uint8Array(target,0,stream.totalOut);
+      // 系统不改传进去的对象，压了多少要另外问。
+      const done=await api.getZStream();
+      if(status!==zlib.ReturnStatus.STREAM_END||!done.totalOut||done.totalIn!==bytes.length)throw Error('speech compress');
+      return new Uint8Array(target,0,done.totalOut);
     }finally{await api.deflateEnd(stream);}
   }
   async gunzip(bytes:Uint8Array,limit:number):Promise<Uint8Array>{
@@ -36,8 +38,9 @@ class SocketCodec implements RealtimeCodec {
     if(await api.inflateInit2(stream,31)!==zlib.ReturnStatus.OK)throw Error('speech frame');
     try{
       const status=await api.inflate(stream,zlib.CompressFlushMode.FINISH);
-      if(status!==zlib.ReturnStatus.STREAM_END||!stream.totalOut||stream.totalOut>limit||stream.totalIn!==bytes.length)throw Error('speech frame');
-      return new Uint8Array(target,0,stream.totalOut);
+      const done=await api.getZStream();
+      if(status!==zlib.ReturnStatus.STREAM_END||!done.totalOut||done.totalOut>limit||done.totalIn!==bytes.length)throw Error('speech frame');
+      return new Uint8Array(target,0,done.totalOut);
     }finally{await api.inflateEnd(stream);}
   }
 }

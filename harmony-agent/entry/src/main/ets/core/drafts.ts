@@ -76,6 +76,8 @@ export class DraftRepository {
   removeProvider(id:string):void{this.keys.delete(id);this.headers.delete(id);this.document.providers=this.document.providers.filter(p=>p.id!==id);}
   /** 记下用户正停在哪个对话。没发过消息的新对话不进记录，重开后靠它找回打了一半的字。 */
   showing(id:string):boolean{if(!id||this.document.current===id)return false;this.document.current=id;return true;}
+  /** 上次停在一个没发过消息的新对话。和安卓一样，重开后还是空对话，不翻出之前的旧对话。 */
+  leftBlank(saved:readonly string[]):boolean{const id=this.document.current;return !!id&&!saved.includes(id);}
   /** 上次停在一个没存过的新对话，而且打了字：重开后把字搬进新开的那个。 */
   unsent(saved:readonly string[]):EditorDraft|undefined{
     const id=this.document.current;

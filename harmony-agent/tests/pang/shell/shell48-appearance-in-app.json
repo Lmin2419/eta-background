@@ -170,6 +170,12 @@
       "timeout": 15
     },
     {
+      "scrollTo": {
+        "id": "pang-interface-scale-slider"
+      },
+      "only": "device"
+    },
+    {
       "tap": {
         "id": "pang-interface-scale-slider"
       }
