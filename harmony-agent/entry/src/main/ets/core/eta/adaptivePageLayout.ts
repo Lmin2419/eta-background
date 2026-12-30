@@ -36,3 +36,16 @@ export class PangTopBarDefaults {
   static readonly SmallTitleTranslation: number = 10;
   static readonly LineDuration: number = 180;
 }
+
+// One instance per scaffold. The header and its gap are measured in that order in
+// a single layout pass, before onAreaChange can deliver its first notification.
+// Do not publish reactive state from a measure callback.
+export class ExpandedHeaderInset {
+  private expanded:number=0;
+  measure(height:number,scrollOffset:number):void{
+    if(scrollOffset<=0&&Number.isFinite(height)&&height>0)this.expanded=height;
+  }
+  height(previous:number):number{
+    return this.expanded>0?this.expanded:previous;
+  }
+}

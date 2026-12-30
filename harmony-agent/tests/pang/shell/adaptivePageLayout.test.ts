@@ -35,3 +35,24 @@ test('the Android top bar cross-fade follows the same offset when dragging back'
   }
   assert.equal(prev,1);
 });
+
+import { ExpandedHeaderInset } from '../../../entry/src/main/ets/core/eta/adaptivePageLayout';
+
+test('the first layout reserves the actual title including a two-line header before area observers fire',()=>{
+  const inset=new ExpandedHeaderInset();
+  assert.equal(inset.height(0),0);
+  inset.measure(151.5,0);
+  assert.equal(inset.height(0),151.5);
+  inset.measure(91,60.5);
+  assert.equal(inset.height(151.5),151.5);
+  inset.measure(56,96);
+  assert.equal(inset.height(151.5),151.5);
+  inset.measure(56,0);
+  assert.equal(inset.height(151.5),56);
+  inset.measure(0,0);
+  inset.measure(NaN,0);
+  assert.equal(inset.height(151.5),56);
+  const other=new ExpandedHeaderInset();
+  assert.equal(other.height(101),101);
+  assert.equal(other.height(0),0);
+});

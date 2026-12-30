@@ -55,6 +55,10 @@ export struct AdaptiveTopAppBar {
   private toolbarHeight():number{
     return this.homeActionSize>0?this.homeActionSize+8:this.settingsInsets?52:T.CollapsedHeight;
   }
+  // Let both title lines take part in the very first measure. During a
+  // collapse the text moves inside a clipped box of the measured height.
+  private atRest():boolean{return !this.wide&&!this.compact&&this.scrollOffset<=0;}
+  private titleStart():number{return this.toolbarHeight()-(this.headlineAfterTitle?6:0);}
   private fraction(): number { return titleCollapse(this.scrollOffset, this.expansion, this.wide || this.compact); }
   private scaleFactor(): number { return 1 - 0.14 * this.fraction(); }
   @Builder private line() {
@@ -89,7 +93,8 @@ export struct AdaptiveTopAppBar {
               top: this.tightTitle?0:this.settingsInsets?4:T.LargeTitleTopPadding, bottom: this.headlineAfterTitle?2:this.tightTitle?this.tightTitleBottom:this.settingsInsets?this.settingsTitleBottom:T.LargeTitleBottomPadding })
             .opacity(largeTitleOpacity(this.fraction()))
             .scale({ x: this.scaleFactor(), y: this.scaleFactor(), centerX: '0%', centerY: '100%' })
-            .translate({ y: this.toolbarHeight() - this.headingBaseline() - (this.headlineAfterTitle?6:0) - this.expansion * this.fraction() })
+            .margin({top:this.atRest()?this.titleStart():0})
+            .translate({ y: (this.atRest()?0:this.titleStart()) - this.headingBaseline() - this.expansion * this.fraction() })
             .onAreaChange((_old, area) => {
               this.readTypeScale();
               const h = Number(area.height);
@@ -98,7 +103,7 @@ export struct AdaptiveTopAppBar {
             .accessibilityLevel(this.fraction() < 1 / 3 ? 'yes' : 'no')
             .hitTestBehavior(HitTestMode.None)
         }
-      }.width('100%').height(this.toolbarHeight() + (this.expansion-(this.headlineAfterTitle?6:0)) * (1 - this.fraction())).clip(true)
+      }.width('100%').height(this.atRest()?undefined:this.toolbarHeight() + (this.expansion-(this.headlineAfterTitle?6:0)) * (1 - this.fraction())).clip(true)
       this.bottomContent()
     }.width('100%').padding({bottom:this.wide&&this.toolRows?S.Dp8:0})
       .overlay(this.line(), {align: Alignment.Bottom})

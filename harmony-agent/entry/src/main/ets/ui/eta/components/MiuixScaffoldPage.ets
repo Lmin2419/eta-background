@@ -4,7 +4,7 @@ import { EtaPageDefaults as P, EtaComponentSizes as S } from '../../../core/eta/
 import { PangTopBarDefaults as T } from '../../../core/eta/adaptivePageLayout';
 import { EtaBlurDefaults as B } from '../../../core/eta/tokens';
 import { progressiveTopStops } from '../../../core/eta/progressiveBlur';
-import { isShortPageWindow } from '../../../core/eta/adaptivePageLayout';
+import { isShortPageWindow, ExpandedHeaderInset } from '../../../core/eta/adaptivePageLayout';
 import { ScrollEndHapticGate, EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { PullRefreshGesture } from '../../../core/pang/chat/pullRefresh';
 import { StatusRing } from './StatusRing';
@@ -13,6 +13,33 @@ import { EmptyEtaSlot } from './EtaCard';
 import { TopBarBackdrop } from './TopBarBackdrop';
 import { AdaptiveTopAppBar } from './AdaptiveTopAppBar';
 import { MiuixBackButton } from './MiuixBackButton';
+
+// Stack measures the header first. Scroll measures its own gap next, so an
+// actionable row is never laid out at the origin underneath the toolbar.
+@Component
+struct ScaffoldHeaderMeasure {
+  inset:ExpandedHeaderInset=new ExpandedHeaderInset();
+  @Prop scrollOffset:number=0;
+  @Prop previous:number=0;
+  reserve:boolean=false;
+  @BuilderParam body:()=>void=EmptyEtaSlot;
+
+  onMeasureSize(_self:GeometryInfo,children:Array<Measurable>,constraint:ConstraintSizeOptions):SizeResult{
+    if(this.reserve){
+      const h=this.inset.height(this.previous);
+      return children[0].measure({minHeight:h,maxHeight:h,minWidth:constraint.minWidth,maxWidth:constraint.maxWidth});
+    }
+    const size=children[0].measure(constraint);
+    this.inset.measure(size.height,this.scrollOffset);
+    return size;
+  }
+  onPlaceChildren(_self:GeometryInfo,children:Array<Layoutable>,_constraint:ConstraintSizeOptions):void{
+    children[0].layout({x:0,y:0});
+  }
+  build(){
+    Column(){this.body()}.width('100%')
+  }
+}
 
 @Component
 export struct MiuixPageBottomSpacer {
@@ -105,6 +132,17 @@ export struct MiuixScaffoldPage {
   aboutToDisappear(): void {
     this.edgeHaptic.reset();this.generation++;clearTimeout(this.pullTimer);this.pull.finished();this.pull.release(true);
   }
+  private inset:ExpandedHeaderInset=new ExpandedHeaderInset();
+  aboutToAppear():void{
+    try{
+      const ui=this.getUIContext();
+      const root=ui.getPageRootNode()?.getMeasuredSize();
+      if(root&&root.width>0&&root.height>0){
+        this.widthVp=ui.px2vp(root.width);
+        this.viewportHeight=ui.px2vp(root.height);
+      }
+    }catch(_){/* A detached window will provide its own dimensions on layout. */}
+  }
   @State private widthVp: number = S.Dp0;
   @State private barHeight: number = S.Dp0;
   @State private scrollOffset: number = S.Dp0;
@@ -123,23 +161,27 @@ export struct MiuixScaffoldPage {
       if (this.scrollOffset === S.Dp0 && Number.isFinite(height) && height !== this.barHeight) this.barHeight = height;
     })
   }
+  @Builder private backdrop(){
+    TopBarBackdrop({ pageKind:'grouped', isEnabled: this.blurEnabled, progressive: this.progressiveBlur, progressiveContentReady: this.barHeight > S.Dp0 && this.viewportHeight > S.Dp0, content: () => { this.topBar(); } })
+  }
   build() {
     Stack({ alignContent: Alignment.Top }) {
+      ScaffoldHeaderMeasure({inset:this.inset,scrollOffset:this.scrollOffset,body:()=>{this.backdrop();}})
       Scroll(this.scroller) {
         Column() {
+          ScaffoldHeaderMeasure({inset:this.inset,reserve:true,previous:this.barHeight})
           this.content()
           MiuixPageBottomSpacer({ bottomInset: this.bottomInset })
-        }.width('100%').padding({ top: this.barHeight,
+        }.width('100%').padding({
           left: Math.max(S.Dp0, (this.widthVp - P.MaxPageContentWidth) / 2) + this.leftInset,
           right: Math.max(S.Dp0, (this.widthVp - P.MaxPageContentWidth) / 2) + this.rightInset })
-      }.width('100%').height('100%').align(this.alignContentTop?Alignment.Top:Alignment.Center).scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      }.zIndex(-1).width('100%').height('100%').align(this.alignContentTop?Alignment.Top:Alignment.Center).scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .linearGradientBlur(this.blurEnabled && this.progressiveBlur ? B.ProgressiveTopBarBlurRadius : S.Dp0, this.gradient())
         .onTouch((event:TouchEvent)=>{if(this.onRefresh)this.trackPull(event);})
         .onDidScroll((_x, y, state) => {
           this.scrollOffset = Math.max(S.Dp0, this.scroller.currentOffset().yOffset);
           if (this.edgeHaptic.update(y, this.scrollOffset, this.scroller.isAtEnd(), state === ScrollState.Fling)) EtaHaptics.perform(EtaHaptic.TextHandleMove);
         })
-      TopBarBackdrop({ pageKind:'grouped', isEnabled: this.blurEnabled, progressive: this.progressiveBlur, progressiveContentReady: this.barHeight > S.Dp0 && this.viewportHeight > S.Dp0, content: () => { this.topBar(); } })
       if(this.onRefresh){this.pullIndicator()}
       this.overlayContent()
     }.width('100%').height('100%').backgroundColor(this.pageColor??$r('app.color.eta_settings_background'))
