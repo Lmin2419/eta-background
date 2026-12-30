@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt,
 // AgentChatFileAttachments.kt and agent/document/DocumentPreview.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { DocumentZoomImage } from './DocumentZoomImage';
 import { AttachmentTable } from './AttachmentTable';
 import { PreviewRow, tableRows, tablePreviewQuery, followingTableAddress } from '../../../core/pang/media/tablePreview';
 import { EtaTextButton } from '../../eta/components/EtaControls';
@@ -26,12 +27,11 @@ export struct ChatAttachmentStrip {
   @State private offsets:Cursor[]=[];
   @State private rangeText:string='';
   @State private grid:PreviewRow[]=[];
-  @State private sheetMenu:boolean=false;
   private generation:number=0;
   private readonly documentScroll:Scroller=new Scroller();
   aboutToDisappear():void{this.close();}
   private refsChanged():void{if(this.selected&&!this.refs.includes(this.selected))this.close();}
-  private close():void{this.generation++;this.visibleSheet=false;this.selected='';this.page={text:''};this.offsets=[];this.grid=[];this.rangeText='';this.sheetMenu=false;}
+  private close():void{this.generation++;this.visibleSheet=false;this.selected='';this.page={text:''};this.offsets=[];this.grid=[];this.rangeText='';}
   private async readPage(key:string,offsets:Cursor[]):Promise<void>{
     const generation=++this.generation;
     this.selected=key;this.visibleSheet=true;this.loading=true;this.problem=null;
@@ -85,20 +85,18 @@ export struct ChatAttachmentStrip {
     if(this.page.unit==='Row'||this.page.unit==='Line')return $r('app.string.doc_line_number',page,total);
     return $r('app.string.doc_page_number',page,total);
   }
-  @Builder private sheets(){
-    Menu(){
-      ForEach(this.page.outline||[],(name:string)=>{
-        MenuItem({content:name}).onClick(()=>{this.sheetMenu=false;void this.readPage(this.selected,[{offset:0,page:1,sheet:name}]);})
-      },(name:string)=>name)
-    }
-  }
   @Builder private tableControls(){
+    if(this.page.sheet&&(this.page.outline?.length||0)>1){
+      Scroll(){
+        Row({space:S.Dp8}){
+          ForEach(this.page.outline||[],(name:string,index:number)=>{
+            EtaTextButton({text:name,controlId:'attachment-sheet-'+index,primary:this.page.sheet===name,
+              small:true,isEnabled:!this.loading,onAction:()=>{void this.readPage(this.selected,[{offset:0,page:1,sheet:name}]);}})
+          })
+        }.padding({left:S.Dp12,right:S.Dp12})
+      }.id('attachment-table-sheets').scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width('100%')
+    }
     Row({space:S.Dp8}){
-      if(this.page.sheet){
-        Button(this.page.sheet).constraintSize({maxWidth:'38%',minHeight:S.Dp48})
-          .fontSize(F.Button).fontColor($r('app.color.miuix_on_secondary_variant')).backgroundColor($r('app.color.miuix_secondary_variant')).onClick(()=>{this.sheetMenu=true;})
-          .bindMenu(this.sheetMenu,this.sheets,{onDisappear:()=>{this.sheetMenu=false;}})
-      }
       TextInput({text:this.rangeText,placeholder:'A1:T8'}).maxLength(30).layoutWeight(1).id('attachment-range-input').accessibilityText($r('app.string.pang_attachment_range'))
         .onChange((value:string)=>{this.rangeText=value;})
       EtaTextButton({text:$r('app.string.action_confirm'),controlId:'attachment-range-apply',primary:true,onAction:()=>{
@@ -111,13 +109,13 @@ export struct ChatAttachmentStrip {
     }
   }
   @Builder private imagePage(source:string){
-    Image(source).id('pang-attachment-image').width('100%').layoutWeight(1).objectFit(ImageFit.Contain)
-      .accessibilityText(attachmentLabel(this.selected)).onError(()=>{
-        if(this.visibleSheet&&!this.loading&&this.page.image===source){
+    DocumentZoomImage({source:source,pageNumber:this.page.page||1,label:attachmentLabel(this.selected),
+      onInvalid:(failed:string)=>{
+        if(this.visibleSheet&&!this.loading&&this.page.image===failed){
           this.controller?.log('ui','attachment.preview.image');
           this.offsets=[];this.problem=$r('app.string.doc_invalid');
         }
-      })
+      }}).width('100%').layoutWeight(1)
   }
   @Builder private positionLabel(){
     Text(this.pagePosition()).id('attachment-page-position').fontSize(F.Footnote1)
