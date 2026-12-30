@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/CommunityCatalogScreens.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { LengthMetrics } from '@kit.ArkUI';
 import { providerTextFp } from '../../../../core/pang/model/providerSizing';
 import { EtaSearchField } from '../../components/EtaSearchField';
 import { PangTypography as T } from '../../../../core/eta/pangTokens';
@@ -265,7 +266,15 @@ export struct CommunityCatalogProviderScreen {
         }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).padding({left:S.Dp16,right:S.Dp16,top:S.Dp4,bottom:S.Dp4})
       }
     }
-    ListItem(){Row(){CatalogAction({controlId:'catalog-select-visible',text:$r('app.string.eta_catalog_select_visible'),isEnabled:!!this.visibleCount&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.selectVisible()});Blank();CatalogAction({controlId:'catalog-clear-selection',text:$r('app.string.eta_catalog_clear'),isEnabled:!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.clear()})}.padding({left:S.Dp16,right:S.Dp16}).width('100%')}
+    ListItem(){
+      Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.SpaceBetween,alignItems:ItemAlign.Center,
+        space:{main:LengthMetrics.vp(S.Dp8),cross:LengthMetrics.vp(S.Dp8)}}){
+        CatalogAction({controlId:'catalog-select-visible',text:$r('app.string.eta_catalog_select_visible'),
+          isEnabled:!!this.visibleCount&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.selectVisible()})
+        CatalogAction({controlId:'catalog-clear-selection',text:$r('app.string.eta_catalog_clear'),
+          isEnabled:!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.clear()})
+      }.padding({left:S.Dp16,right:S.Dp16}).width('100%')
+    }
     ListItem(){EtaPreferenceGroupTitle({titleSize:T.Footnote,title:$r('app.string.catalog_i18n_models_count',this.visibleCount)}).padding({top:S.Dp1})}
     if(!this.visibleCount){
       ListItem(){ListEmptyState({title:$r('app.string.catalog_i18n_no_matching_models'),hasAction:true,action:()=>{this.clearModelSearch();}})}
