@@ -19,6 +19,7 @@ import { EtaDropdownPreference, EtaDropdownItem } from '../../eta/components/Eta
 import { ItemDescriptionDialog } from '../../eta/components/EtaDialogs';
 import { linePageForSettingRow } from '../../../core/pang/base/linePages';
 import { AgentModelOptionUi,AgentModelProviderGroupUi,filterModelGroups,modelCount } from '../../../core/eta/modelPicker';
+import { homeTextLength,homeSpacing,scaledTextLength } from '../../../core/pang/shell/homeType50';
 import { SettingsActivity,settingsActivity,defaultModelPresentation } from '../../../core/pang/shell/settingsActivity';
 import { common } from '@kit.AbilityKit';
 import { openEtaLink } from '../../../platform/EtaTextActions';
@@ -53,7 +54,26 @@ export struct PangSettingsHome {
   @Consume('pangSettingsPreview') private simulated:boolean=false;
   @State private missing:number=-1;
   @StorageLink('pangShotEnabled49') private shotEnabled:boolean=true;
-  aboutToAppear():void{this.refreshPermissions();}
+  @State private typeScale:number=1;
+  private readTypeScale():void{
+    const ui=this.getUIContext();
+    const scale=ui.px2vp(ui.fp2px(1));
+    if(Number.isFinite(scale)&&scale>0&&scale!==this.typeScale)this.typeScale=scale;
+  }
+  private labelSize(size:number):string{return homeTextLength(size,size,this.typeScale);}
+  private largeSpacing():number{return homeSpacing(this.typeScale);}
+  private searchHeight():number{
+    return (44+16*this.largeSpacing())*Math.max(1,this.typeScale/2);
+  }
+  // The system typeface uses different line metrics for Latin and CJK.
+  // A provider name may be written in either script.
+  private latinLabel(value:ResourceStr):boolean{
+    return typeof value==='string'&&/^[ -~]+$/.test(value);
+  }
+  private summaryLine(key:PangSettingsCategoryKey):string{
+    return scaledTextLength(18,18,this.typeScale,this.latinLabel(this.categoryValue(key))?31:38);
+  }
+  aboutToAppear():void{this.readTypeScale();this.refreshPermissions();}
   private refreshPermissions():void{
     if(this.gallery){this.missing=11;return;}
     if(this.simulated){this.missing=2;return;}
@@ -259,7 +279,7 @@ export struct PangSettingsHome {
     return $r('app.color.pang_shell_slate_ink');
   }
   private stacked(minimum:number=288):boolean{
-    return this.contentWidth-2*G.Lg<minimum||this.getUIContext().fp2px(1)/Math.max(this.getUIContext().vp2px(1),0.01)>1.3;
+    return this.contentWidth-2*G.Lg<minimum||this.typeScale>1.3;
   }
   private open(key:PangSettingsCategoryKey):void{
     if(this.categories().some(category=>category.key===key)){
@@ -294,10 +314,14 @@ export struct PangSettingsHome {
       Row({space:G.Md}){
         Stack(){Image(this.categoryIcon(key)).width(G.Xl).height(G.Xl).fillColor(this.tileInk(key)).accessibilityLevel('no')}
           .width(G.Xxxl).height(G.Xxxl).borderRadius(SH.Sm).backgroundColor(this.tileSoft(key))
-        if(this.stacked()){
-          Column({space:G.Xxs}){
-            Text(this.categoryLabel(key)).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
-            if(this.categoryValue(key)!==''){Text(this.categoryValue(key)).fontSize(T.Footnote).letterSpacing(key==='Models'?'-0.45fp':'0fp').lineHeight('18fp').margin({top:2}).fontColor(key==='Permissions'&&this.missing>0?$r('app.color.eta_preference_blue'):$r('app.color.pang_text_secondary')).width('100%')}
+        // SettingsCategoryRows measures after both the card and the row insets.
+        if(this.stacked(288+2*G.Lg)){
+          Column({space:G.Xxs*(1-this.largeSpacing())}){
+            Text(this.categoryLabel(key)).fontSize(this.labelSize(T.RowTitle))
+              .lineHeight(scaledTextLength(22,22,this.typeScale,42)).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).fontColor($r('app.color.pang_text_primary')).width('100%')
+            if(this.categoryValue(key)!==''){Text(this.categoryValue(key)).fontSize(this.labelSize(T.Footnote))
+              .lineHeight(this.summaryLine(key))
+              .letterSpacing(this.latinLabel(this.categoryValue(key))?(-0.45-0.3*this.largeSpacing())+'vp':'0vp').maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).margin({top:2*(1-this.largeSpacing())}).fontColor(key==='Permissions'&&this.missing>0?$r('app.color.eta_preference_blue'):$r('app.color.pang_text_secondary')).width('100%')}
           }.layoutWeight(1).alignItems(HorizontalAlign.Start)
         }else{
           Row({space:G.Sm}){
@@ -515,10 +539,11 @@ export struct PangSettingsHome {
     Button({type:ButtonType.Normal}){
       Column({space:G.Md}){
         Row({space:G.Sm}){
-          Column({space:G.Xxs}){
-            Text($r('app.string.hub_me_default_model')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%')
+          Column({space:G.Xxs*(1-this.largeSpacing())}){
+            Text($r('app.string.hub_me_default_model')).fontSize(T.Caption).lineHeight(scaledTextLength(14,14,this.typeScale,32)).translate({y:2*this.largeSpacing()}).fontColor($r('app.color.pang_text_secondary')).width('100%')
             Text(this.modelName()||$r('app.string.hub_me_no_model')).id('settings-default-name')
-              .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
+              .fontSize(this.labelSize(T.RowTitle)).lineHeight(scaledTextLength(20,20,this.typeScale,38))
+              .letterSpacing(this.latinLabel(this.modelName())?'-0.5vp':'0vp').fontColor($r('app.color.pang_text_primary')).width('100%')
               .maxLines(this.stacked()?2:1).textOverflow({overflow:TextOverflow.Ellipsis})
           }.layoutWeight(1).alignItems(HorizontalAlign.Start)
           if(modelCount(this.state.picker)>0){
@@ -554,22 +579,24 @@ export struct PangSettingsHome {
   @Builder private home(){
     Row({space:G.Sm}){
       Search({value:this.query,placeholder:$r('app.string.hig_settings_search')})
-        .searchIcon({size:20}).placeholderFont({size:15}).margin({left:2})
-        .searchButton('').height(this.stacked()?undefined:44).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+        .searchIcon({size:20}).placeholderFont({size:this.labelSize(T.Subhead)}).margin({left:2})
+        .searchButton('').height(this.searchHeight()).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
         .onChange((value:string)=>{this.query=value;}).layoutWeight(1).id('pang-settings-search')
       if(this.query.length>0){
         Button($r('app.string.action_cancel')).id('pang-settings-cancel-search').type(ButtonType.Normal)
           .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
           .constraintSize({minWidth:G.MinTouchTarget,minHeight:G.MinTouchTarget}).padding(0).onClick(()=>this.clearSearch())
       }
-    }.width('100%').height(this.stacked()?undefined:G.MinTouchTarget).constraintSize({minHeight:G.MinTouchTarget})
-      .padding({left:G.Lg,right:G.Lg}).margin({bottom:14})
+    }.width('100%').height(Math.max(this.searchHeight(),G.MinTouchTarget)).constraintSize({minHeight:G.MinTouchTarget})
+      .padding({left:G.Lg,right:G.Lg}).margin({bottom:this.windowWidth>=600?14:16})
     if(this.query.trim().length===0){
       Column(){
         if(this.missing>0){
           Button({type:ButtonType.Normal}){
             Row({space:8}){
-              Text($r('app.string.hub_me_permissions_pending',this.missing)).fontSize(T.Subhead).layoutWeight(1)
+              Text($r('app.string.hub_me_permissions_pending',this.missing)).fontSize(this.labelSize(T.Subhead))
+                .lineHeight(scaledTextLength(19.5,19.5,this.typeScale,40))
+                .letterSpacing((-0.2*this.largeSpacing())+'vp').layoutWeight(1)
                 .fontColor($r('app.color.eta_preference_blue'))
               Image($r('app.media.ic_chevron_down')).rotate({angle:-90}).width(16).height(16)
                 .fillColor($r('app.color.eta_preference_blue')).accessibilityLevel('no')
@@ -609,7 +636,8 @@ export struct PangSettingsHome {
       else {ForEach(this.categoryRows(this.current()),(category:PangSettingsCategory)=>{this.categorySections(category)},(category:PangSettingsCategory)=>category.key)}
     }.width('100%').onAreaChange((_old,area)=>{const next=Number(area.width);if(Number.isFinite(next)&&next>0&&next!==this.contentWidth)this.contentWidth=next;})
   }
-  build(){MiuixScaffoldPage({compactTitle:this.windowWidth>=600,settingsInsets:this.windowWidth<600,title:this.current()===''?$r('app.string.action_settings'):this.categoryLabel(this.current()),largeTitleHorizontalPadding:G.Lg,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.body()},onBack:()=>this.back()})
-    .onVisibleAreaChange([0,1],(visible:boolean)=>{if(visible)this.refreshPermissions();})
+  build(){MiuixScaffoldPage({compactTitle:this.windowWidth>=600,settingsInsets:this.windowWidth<600,
+    settingsTitleBottom:4.5+3*this.largeSpacing(),chevronBack:true,capLargeHeading:true,title:this.current()===''?$r('app.string.action_settings'):this.categoryLabel(this.current()),largeTitleHorizontalPadding:G.Lg,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.body()},onBack:()=>this.back()})
+    .onVisibleAreaChange([0,1],(visible:boolean)=>{if(visible){this.readTypeScale();this.refreshPermissions();}})
     .onAreaChange((_old,area)=>{this.contentHeight=Number(area.height);})}
 }
