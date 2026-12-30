@@ -49,6 +49,51 @@ CARDS = {
         "<circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"teal\"/></svg>\n```"
     ]
 }
+def chat_tools(text):
+    # Explicit prompts only. The app runs its own tool loop and stores results.
+    def call(name, identifier, params, index=0):
+        return dict(index=index, id=identifier, type='function',
+                    function=dict(name=name, arguments=json.dumps(params, ensure_ascii=False)))
+    if text == 'file-fixture-49':
+        return [call('file_read', 'file-49', {'name': 'Notes.md'})]
+    if text in ('plan-fixture-49', 'notice-fixture-49'):
+        steps = [dict(text='Map', status='done'), dict(text='Draft', status='doing'),
+                 dict(text='Record', status='skipped'), dict(text='Review', status='todo')]
+        return [call('update_plan', 'plan-49', {'steps': steps})]
+    if text == 'parallel49':
+        return [call('subagent', 'parallel-' + str(i),
+                     dict(description=label, prompt='核对行程', readonly=True), i)
+                for i, label in enumerate(('天气助手', '行程助手'))]
+    return []
+
+
+def chat_stream(body, text, send):
+    calls = chat_tools(text)
+    if calls:
+        send(json.dumps({'choices': [{'delta': {'tool_calls': calls}, 'finish_reason': 'tool_calls'}]}, ensure_ascii=False))
+        return True
+    last = (body.get('messages') or [{}])[-1]
+    tool = last.get('tool_call_id') if last.get('role') == 'tool' else ''
+    if text == 'wait-fixture-49':
+        time.sleep(7.5)
+    if tool == 'plan-49' and any(asked({'messages': [m]}) == 'notice-fixture-49' for m in body['messages']):
+        time.sleep(13.75)
+    def reply(part):
+        send(json.dumps({'choices': [{'delta': {'content': part}, 'finish_reason': None}]}, ensure_ascii=False))
+    if text in ('[天气助手]\n核对行程', '[行程助手]\n核对行程'):
+        reply('核对中。')
+        time.sleep(6 if text.startswith('[天气助手]') else 3.5)
+        reply('核对完成。')
+    elif tool == 'parallel-1':
+        reply('已核对两份报告。')
+    else:
+        return False
+    send(json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}],
+                     'usage': dict(prompt_tokens=27, prompt_tokens_details=dict(cached_tokens=8),
+                                   completion_tokens=15, total_tokens=42)}))
+    return True
+
+
 def compaction_answer(text): return 'History '+text+'. '+('Keep this original answer. '*7).strip()
 def compaction_fixture(body):
     if not summarizing(body): return ''
@@ -94,6 +139,8 @@ class Handler(BaseHTTPRequestHandler):
         def send(line):
             raw = ('data: ' + line + '\n\n').encode(); self.wfile.write(b'%x\r\n' % len(raw) + raw + b'\r\n'); self.wfile.flush()
         try:
+            if not titled(body) and not summarizing(body) and chat_stream(body, text, send):
+                send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
             if text == 'review-fixture-49':
                 # Match the preview fixture. The empty test workspace has no such document.
                 call = dict(index=0, id='review-49', type='function',

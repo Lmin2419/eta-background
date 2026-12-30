@@ -120,6 +120,143 @@
       "expectMissing": {
         "id": "eta-stop"
       }
+    },
+    {
+      "tap": {
+        "id": "eta-conversation-more"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "eta-new-conversation-menu"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "eta-new-conversation-menu"
+      },
+      "settle": 1.5
+    },
+    {
+      "hideKeyboard": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 18
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "model-failure-402-fixture",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "model-failure-402-fixture",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "model-failure-402-fixture",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "contains": "服务商额度不足，请检查余额或换模型。"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "contains": "不会自动重复执行。"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "SYNTHETIC PRIVATE BODY MUST NOT DISPLAY"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-issue-details"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "chat-issue-details"
+      },
+      "settle": 1.35
+    },
+    {
+      "waitFor": {
+        "id": "chat-issue-safe-details",
+        "contains": "服务商额度不足"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "复制详情"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "text": "模型设置"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "contains": "SYNTHETIC PRIVATE BODY MUST NOT DISPLAY"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "screenshot": "billing-details-after-restart"
     }
   ]
 }

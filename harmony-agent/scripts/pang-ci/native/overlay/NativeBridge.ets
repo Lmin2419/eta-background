@@ -9,10 +9,22 @@ import { i18n } from '@kit.LocalizationKit';
 import { relationalStore } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 
+import { WorkspaceStore } from './WorkspaceStore';
 import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
 export class NativeBridge {
   static seed: boolean = true;
+  private static sampleDocument: boolean = false;
+
+  static async prepareDocument(): Promise<void> {
+    if (!NativeBridge.sampleDocument || !NativeBridge.seed || NativeBridge.page !== 'pages/Index') return;
+    const files = new WorkspaceStore(NativeBridge.filesDir);
+    if ((await files.list()).length !== 0) throw new Error('Expected an empty acceptance workspace');
+    const lines: string[] = [];
+    for (let i = 1; i <= 14; i++) lines.push('Preview row ' + i);
+    await files.write('Notes.md', lines.join('\n'));
+    NativeBridge.sampleDocument = false;
+  }
   static syntheticProfiles: boolean = false;
   static rejectFirstDelete: boolean = false;
   static reasoningModel: boolean = false;
@@ -31,6 +43,7 @@ export class NativeBridge {
     NativeBridge.dark = want.parameters?.pangColor === 'dark';
     NativeBridge.old = want.parameters?.pangOld === 'yes';
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
+    NativeBridge.sampleDocument = want.parameters?.pangSeed === 'sampleDocument';
     NativeBridge.rejectFirstDelete = want.parameters?.pangSeed === 'rejectFirstDelete';
     NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';
     NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
