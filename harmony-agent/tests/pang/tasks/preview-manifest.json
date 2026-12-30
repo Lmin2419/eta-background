@@ -1,4 +1,5 @@
 [
+  {"file":"task51-background-stop.json","page":"pages/FoundationPreview"},
   {"file":"task51-evidence-retry.json","page":"pages/PangScheduleReadRecoveryPreview"},
   {"file":"task51-advanced-reopen.json","page":"pages/FoundationPreview"},
   {"file":"task51-empty-cover.json","page":"pages/FoundationPreview"},
