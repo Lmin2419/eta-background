@@ -167,8 +167,11 @@ export struct PangShellWorkspace {
       if(this.glowShape()!==2){
         RuntimeGlow49({shape:this.glowShape(),settings:this.state.appearance,seed:this.seed})
       }
-      ScreenQuestionPill49({controller:this.controller,preview:this.preview,eligible:this.state.ready&&!this.state.busy&&
-        !this.state.ask&&!this.state.runningCount&&this.state.sheet==='none'}).layoutGravity(LocalizedAlignment.END)
+      // 这层只有胶囊那么大，不占别处的触摸。
+      Stack(){
+        ScreenQuestionPill49({controller:this.controller,preview:this.preview,eligible:this.state.ready&&!this.state.busy&&
+          !this.state.ask&&!this.state.runningCount&&this.state.sheet==='none'})
+      }.layoutGravity(LocalizedAlignment.END)
       if(this.state.ask){
         AskCard49({view:this.state.ask,controller:this.controller,preview:this.preview,language:this.state.language})
       }
