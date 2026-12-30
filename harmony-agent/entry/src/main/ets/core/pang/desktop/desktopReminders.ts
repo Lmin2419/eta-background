@@ -17,7 +17,20 @@ export interface DesktopNoticePort {
   log(stage:string):void;
 }
 export function linkPrefs(raw=''):DesktopLinkPrefs{
-  const value=object(raw?JSON.parse(raw):{});
+  const decoded:unknown=raw?JSON.parse(raw):{};
+  if(!decoded||typeof decoded!=='object'||Array.isArray(decoded))throw Error('Invalid desktop preferences');
+  const value=object(decoded);
+  // Missing fields are allowed for older stores. A malformed consent or mute
+  // setting must not acquire the default value and be written over later.
+  for(const key of ['enabled','showStatus','quiet','sound','completed','approval','question','error','all']){
+    if(value[key]!==undefined&&typeof value[key]!=='boolean')throw Error('Invalid reminder setting');
+  }
+  for(const key of ['watched','muted']){
+    const entries=value[key];
+    if(entries!==undefined&&(!Array.isArray(entries)||entries.some(id=>typeof id!=='string'||!id.trim())))
+      throw Error('Invalid reminder scope');
+  }
+  if(value.toggledGroups!==undefined&&!Array.isArray(value.toggledGroups))throw Error('Invalid session groups');
   const ids=(items:unknown):string[]=>Array.isArray(items)?Array.from(new Set(items.map(str).filter(Boolean))):[];
   return {enabled:value.enabled!==false,showStatus:value.showStatus!==false,quiet:value.quiet!==false,sound:value.sound===true,
     completed:value.completed!==false,approval:value.approval!==false,question:value.question!==false,error:value.error!==false,
@@ -49,7 +62,9 @@ export class DesktopReminders {
   async load():Promise<void>{
     if(this.loaded)return;
     try{
-      this.state=linkPrefs(await this.port?.read());
+      const raw=this.port?await this.port.read():'';
+      if(typeof raw!=='string')throw Error('Missing desktop preferences');
+      this.state=linkPrefs(raw);
       this.loaded=true;this.changed(this.state);
     }catch(e){this.port?.log('desktop.notifications.load');throw e;}
   }

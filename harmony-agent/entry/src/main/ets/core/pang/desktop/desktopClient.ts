@@ -54,6 +54,7 @@ function metadata(meta:Frame):string{
   return lines.filter(Boolean).join('\n');
 }
 export interface DeskState extends DeskModelState {
+  settingsReadFailures?:number;
   server?:DesktopServer;rowsLoaded?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
   prefs:DesktopLinkPrefs;cards:DeskCard[];child?:ChildSession;hasChildren:boolean;workflowLinks:string[];subagentsRunning:number;commands:DeskCommand[];compact:boolean;
   failure?:DesktopFailure;searchFailure?:DesktopFailure;
@@ -286,8 +287,16 @@ export class DesktopClient {
       await this.reminders.load();
       if(version!==this.generation)return;
       this.loaded=true;
+      this.state.settingsReadFailures=0;
+      if(this.state.error==='storage')this.state.error='';
       if(code)this.start(code);
-    }catch{this.state.error='storage';}
+    }catch{
+      if(version!==this.generation)return;
+      this.loaded=false;
+      this.state.error='storage';
+      this.state.settingsReadFailures=(this.state.settingsReadFailures||0)+1;
+      this.ports.notices?.log('desktop.settings.read');
+    }
     finally{this.busyStorage=false;this.state.loading=false;this.emit();}
   }
   /** The reusable secret never leaves the transport. Only the matching
