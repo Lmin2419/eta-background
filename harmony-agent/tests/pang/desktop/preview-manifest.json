@@ -1,4 +1,8 @@
 [
+  {"file":"desktop51-workspace-adjusted.json","page":"pages/PangDesktopWorkspaceAdjustedPreview"},
+  {"file":"desktop51-workspace-cover.json","page":"pages/PangDesktopWorkspacePreview"},
+  {"file":"desktop51-workspace-phone.json","page":"pages/PangDesktopWorkspacePreview"},
+  {"file":"desktop51-workspace-unfolded.json","page":"pages/PangDesktopWorkspacePreview"},
   {"file":"desktop-read-recovery.json","page":"pages/PangDesktopReadRecoveryPreview"},
   {"file":"desktop-overview.json","page":"pages/PangDesktopToolsReferencePreview"},
   {"file":"desktop-mode-strip.json","page":"pages/PangDesktopToolsReferencePreview"},

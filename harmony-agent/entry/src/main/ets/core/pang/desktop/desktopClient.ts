@@ -55,7 +55,7 @@ function metadata(meta:Frame):string{
 }
 export interface DeskState extends DeskModelState {
   settingsReadFailures?:number;
-  server?:DesktopServer;rowsLoaded?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
+  server?:DesktopServer;rowsLoaded?:boolean;listFailed?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
   prefs:DesktopLinkPrefs;cards:DeskCard[];child?:ChildSession;hasChildren:boolean;workflowLinks:string[];subagentsRunning:number;commands:DeskCommand[];compact:boolean;
   failure?:DesktopFailure;searchFailure?:DesktopFailure;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
@@ -341,7 +341,7 @@ export class DesktopClient {
   stop():void{
     ++this.generation;clearTimeout(this.handoff);this.state.queuePending=false;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
-    this.listing++;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;this.state.imageRef=undefined;this.state.image='';
+    this.listing++;this.state.listFailed=false;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;this.state.imageRef=undefined;this.state.image='';
     if(this.online)this.connection(false);
     this.link?.close();this.link=undefined;
     this.roster=[];this.state.failure=undefined;this.state.searchFailure=undefined;this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];this.state.questions=[];
@@ -407,10 +407,26 @@ export class DesktopClient {
     };
     this.heartbeat=setTimeout(()=>void tick(),intervalMs);
   }
+  private requestId(quiet=false):string{
+    // Both the protocol envelope and a queued prompt require an ID from
+    // the system. Never send a partial request or leave a local echo pending.
+    try{
+      const id=str(this.ports.uuid());
+      if(id.trim())return id;
+    }catch(_){/* Report a generic failure without exposing system details. */}
+    if(!quiet){
+      this.state.error='request';this.state.requestError='';this.state.failure=undefined;this.emit();
+    }
+    return '';
+  }
   private call(op:string,fields:Frame={},quiet=false,fallback?:(code:string)=>boolean):Promise<Frame|null>{
     const link=this.link;
     if(!link||(!this.state.online&&op!=='hello'))return Promise.resolve(null);
-    const id=this.ports.uuid();
+    const id=this.requestId(quiet);
+    if(!id){
+      if(op==='hello'||op==='sessions.follow')this.drop('request');
+      return Promise.resolve(null);
+    }
     if(op==='sessions.search'){this.lastSearch=id;this.state.searchFailure=undefined;}
     return new Promise(resolve=>{
       const limit=op==='commands.run'?300000:op==='sessions.fork'?60000:['hello','ping'].includes(op)?10000:op==='workspace.bytes'?120000:['attachments.image','team.set','workspace.read'].includes(op)||op.startsWith('schedule.')?60000:
@@ -480,14 +496,24 @@ export class DesktopClient {
   async refresh():Promise<void>{
     if(!this.state.online)return;
     const listing=++this.listing;
-    this.state.refreshing=true;this.emit();
+    this.state.listFailed=false;this.state.refreshing=true;this.emit();
     const data=await this.call('sessions.list');
     if(listing!==this.listing)return;
     this.state.refreshing=false;
-    if(!data){this.emit();return;}
-    this.state.rowsLoaded=true;this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
-    this.state.workPaths=list(data.workspaces).map(w=>str(w.path));
-    this.state.workspaces=list(data.workspaces).map(w=>({id:str(w.id),title:str(w.title)}));
+    if(!data){this.state.listFailed=true;this.emit();return;}
+    // Old plugins can omit workspaces. A malformed registry is not an
+    // authoritative empty one. Keep the previous rows, paths and titles together.
+    const sessions=list(data.sessions),workspaces=list(data.workspaces);
+    const rows=sessions.map(row).filter(r=>r.id.trim());
+    const validWorkspaces=workspaces.filter(w=>str(w.id).trim());
+    if(!Array.isArray(data.sessions)||(sessions.length>0&&!rows.length)||
+      (data.workspaces!==undefined&&!Array.isArray(data.workspaces))||(workspaces.length>0&&!validWorkspaces.length)){
+      this.state.listFailed=true;this.state.error='request';this.state.requestError='';this.state.failure=undefined;
+      this.emit();return;
+    }
+    this.state.rowsLoaded=true;this.state.rows=rows;
+    this.state.workPaths=validWorkspaces.map(w=>str(w.path));
+    this.state.workspaces=validWorkspaces.map(w=>({id:str(w.id),title:str(w.title)}));
     this.emit();
   }
   async search(query:string):Promise<DesktopReferenceRow[]>{
@@ -646,7 +672,9 @@ export class DesktopClient {
         images.push(image);
       }
       if(!text.trim()&&!images.length)return branch;
-      const sent=await this.call('sessions.prompt',{sessionId:id,text,mode:'queue',requestId:this.ports.uuid(),
+      const requestId=this.requestId();
+      if(!requestId)return branch;
+      const sent=await this.call('sessions.prompt',{sessionId:id,text,mode:'queue',requestId,
         images:images.length?images:undefined});
       if(!active())return null;
       branch.sent=sent?.accepted===true;
@@ -890,7 +918,8 @@ export class DesktopClient {
     const active=()=>this.generation===version&&this.state===s;
     let fallback=false;
     try{
-      const requestId=this.ports.uuid(),sessionId=s.sessionId;
+      const requestId=this.requestId(),sessionId=s.sessionId;
+      if(!requestId)return 'failed';
       const response=await this.call('sessions.retry',{sessionId,requestId},false,code=>{
         fallback=code==='unsupported'||code==='unknown-op';
         return fallback;
@@ -938,8 +967,10 @@ export class DesktopClient {
     if(!this.state.sessionId||(!text.trim()&&!urls.length&&!files.length)||!this.state.loaded)return false;
     if(this.state.child){
       if(urls.length)return false;
+      const requestId=this.requestId();
+      if(!requestId)return false;
       const response=await this.mutate('subagents.prompt',{childSessionId:this.state.sessionId,text:text.trim(),mode:'queue',
-        requestId:this.ports.uuid(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+        requestId,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});
       return response?.accepted===true;
     }
     const line=!files.length&&!urls.length&&this.can('commands')?commandLine(this.state.commands,text):'';
@@ -954,8 +985,10 @@ export class DesktopClient {
       if(!image){this.state.error='request';this.emit();return false;}
       images.push(image);
     }
-    const s=this.state,requestId=this.ports.uuid();
+    const s=this.state;
     if(s.pending||!s.online)return false;
+    const requestId=this.requestId();
+    if(!requestId)return false;
     if(s.running&&s.features.includes('queue-by-request')){
       const echo:DeskQueued={id:'echo-'+requestId,rpcId:requestId,text:[text.trim(),...files.map(file=>file.name)].filter(Boolean).join('\n'),steering:false,echo:true,leaving:0};
       s.queue=s.queue.concat(echo);

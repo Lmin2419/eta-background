@@ -1,5 +1,10 @@
 // Display-only projection of the fixed Android DesktopSessionsScreen.kt, bc970716.
 // Synthetic reference data only. No connection, command, storage, credential or action interface.
+// PangHome.kt homeTouchSize, used by DesktopSessionsScreen's adjacent
+// group toggle and add action. Both own the full physical touch target.
+export function desktopTouchSize(unitRatio:number):number{
+  return Number.isFinite(unitRatio)&&unitRatio>0?Math.max(48,44*unitRatio):48;
+}
 export interface DesktopReferenceRow {
   id:string; title:string; snippet?:string; cwd?:string; workspaceId:string|null; updatedAt:number;
   pinned:boolean; busy:boolean; attention:boolean; unread:boolean;

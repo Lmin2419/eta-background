@@ -44,10 +44,20 @@ class LinkedPreview extends DesktopClient {
   private terminalLogs=false;
   private example=false;
   private sequence=0;
+  private workspaceReads=-1;
   private suggestions:DeskCard[]=[];
-  constructor(exampleSchedules:boolean=false,tools:boolean=false){
+  constructor(exampleSchedules:boolean=false,tools:boolean=false,emptyWorkspace:boolean=false){
     super({read:unavailable,save:unavailable,clear:unavailable,tls:unavailable,uuid:unavailable,
       codec:{encode:unavailable,decode:unavailable,base64:unavailable,random:unavailable,sha1:unavailable}});
+    if(emptyWorkspace){
+      // DesktopGroupTouch38Test.kt uses the same connected empty workspace
+      // on the phone and on the cover display, without a first-visit tip.
+      this.example=true;this.workspaceReads=0;
+      this.view={...emptyDesk(),address:'fixture',latency:42,online:true,rowsLoaded:true,
+        server:desktopServer({version:'0.9.0'}),features:['presets'],workspaces:[{id:'fixture',title:'示例工作区'}],
+        workPaths:['/fixture/empty']};
+      return;
+    }
     this.threads.set('s1',[itemMessage(1,'user','检查登录页的空值处理。'),
       itemMessage(2,'tool_result','','read_file','Login.ets · 24'),
       itemMessage(3,'assistant','找到了一个没有处理空值的分支。')]);
@@ -258,6 +268,15 @@ class LinkedPreview extends DesktopClient {
     // Simulate one failed read before the first successful, empty history.
     if(this.firstHistory){this.firstHistory=false;return null;}
     return readHistory({records:this.reports.get(id)||[]});
+  }
+  override async refreshList():Promise<void>{
+    if(this.workspaceReads<0)return super.refreshList();
+    const failed=this.workspaceReads++===0;
+    // A second successful refresh models the desktop removing its last workspace.
+    if(this.workspaceReads===3)this.view={...this.view,workspaces:[],workPaths:[]};
+    this.view={...this.view,listFailed:failed,error:failed?'request':'',requestError:failed?'busy':'',
+      failure:failed?desktopFailure('busy','稍后再试'):undefined};
+    this.publish();
   }
   override reconnect():void{
     if(!this.view.address)return;
@@ -475,6 +494,13 @@ class LinkedPreview extends DesktopClient {
     const session=this.view.sessionId,thread=this.threads.get(session)||[];
     this.threads.set(session,[...thread,itemMessage(thread.length+1,kind,text)]);this.publish();
   }
+}
+
+export function desktopWorkspacePreview():FoundationController{
+  const controller=previewController();
+  controller.ports.desktopIntro={seen:()=>true,markSeen:async()=>{}};
+  controller.ports.desktop=new LinkedPreview(false,false,true);
+  return controller;
 }
 
 export function linkedDesktopPreview(exampleSchedules:boolean=false,tools:boolean=false):FoundationController{
