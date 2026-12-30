@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaDropdownPreference.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {homeTextLength,scaledTextLength} from '../../../core/pang/shell/homeType50';
-import { measurePreferenceRow } from '../../../core/eta/etaPreferenceRowLayout';
+import { measurePreferenceRow, settingsMenuWidth } from '../../../core/eta/etaPreferenceRowLayout';
 import { EtaPreferenceDefaults as P, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
@@ -48,12 +48,18 @@ export struct EtaDropdownPreference {
   @Prop reserveChoiceSpace: boolean = false;
   @State private rowWidth: number = 0;
 
+  private menuWidth():number{
+    return settingsMenuWidth(this.rowWidth);
+  }
+  private inlineSpacing():number{
+    return this.settingsScale>0&&this.settingsScale<=1.3&&this.rowWidth>0&&this.menuWidth()<98?S.Dp2:S.Dp4;
+  }
   // Short, fixed choice lists can reserve space for all of their localized values.
   // Measure the text directly so other options never enter the reader tree.
   private choiceSize(): ConstraintSizeOptions {
     if (!this.reserveChoiceSpace || !this.rowWidth) return {};
     const layout = measurePreferenceRow(this.rowWidth - 2 * P.SidePadding, this.hasLeading ? P.IconSize : null, true);
-    const width = this.settingsScale>0 ? (this.rowWidth-2*P.SidePadding)*0.38-S.Dp22-S.Dp6 :
+    const width = this.settingsScale>0 ? this.menuWidth()-S.Dp22-S.Dp6 :
       layout.actionMaxWidth - S.Dp8 - S.Dp10;
     if (width <= 0) return {};
     const ui = this.getUIContext();
@@ -69,7 +75,8 @@ export struct EtaDropdownPreference {
       const value = ui.px2vp(Number(size.height));
       if (Number.isFinite(value)) height = Math.max(height, value);
     }
-    return { minWidth: Math.min(width, Math.ceil(widest)), minHeight: this.settingsScale>0?0:Math.ceil(height) };
+    if(this.settingsScale>0)return {minWidth:Math.min(width,Math.ceil(widest)),maxWidth:width};
+    return { minWidth: Math.min(width, Math.ceil(widest)), minHeight: Math.ceil(height) };
   }
 
   private availabilityChanged(): void {
@@ -85,7 +92,7 @@ export struct EtaDropdownPreference {
         Text(this.items[this.selectedIndex].valuePrefix).fontSize(this.settingsScale>0?homeTextLength(15,15,this.settingsScale):F.Body2).fontColor(this.actionColor()).flexShrink(1)
       }
       Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'').fontSize(this.settingsScale>0?homeTextLength(15,15,this.settingsScale):F.Body2).fontColor(this.actionColor())
-        .margin({left:S.Dp4,right:S.Dp4})
+        .margin({left:this.inlineSpacing(),right:this.inlineSpacing()})
       if (this.items[this.selectedIndex].valueSuffix) {
         Text(this.items[this.selectedIndex].valueSuffix).fontSize(this.settingsScale>0?homeTextLength(15,15,this.settingsScale):F.Body2).fontColor(this.actionColor()).flexShrink(1)
       }
@@ -118,7 +125,7 @@ export struct EtaDropdownPreference {
       Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(S.Dp6).height(S.Dp14)
         .id(this.controlId?this.controlId+'-indicator':'')
         .fillColor(this.actionColor()).accessibilityLevel('no').flexShrink(0)
-    }.width(this.settingsScale<=1.3?'100%':S.Dp6)
+    }.width(this.settingsScale>1.3?S.Dp6:this.rowWidth>0?this.menuWidth():'38%')
   }
   @Builder private selectedLabel() {
     Row({ space: S.Dp8 }) {
@@ -192,7 +199,7 @@ export struct EtaDropdownPreference {
         bottomAction: () => { this.valueBelow(); }, endActions: () => { this.valueTrailing(); },
         onAction: () => { this.expanded = !this.expanded; if (this.expanded) EtaHaptics.perform(EtaHaptic.ContextClick); } })
         .onAreaChange((_old, area) => {
-          if (!this.reserveChoiceSpace) return;
+          if (!this.reserveChoiceSpace && !(this.settingsScale>0 && this.settingsScale<=1.3)) return;
           const width = Number(area.width);
           if (Number.isFinite(width) && width !== this.rowWidth) this.rowWidth = width;
         })

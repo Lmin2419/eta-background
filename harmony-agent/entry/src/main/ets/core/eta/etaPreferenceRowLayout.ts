@@ -8,6 +8,13 @@ export class PreferenceRowMeasure {
   actionMaxWidth = 0;
   titleMaxWidth = 0;
 }
+
+// The menu's 38% is relative to the row content *after* its action margin.
+// A nested 100% in ArkUI still uses the whole row as its percent reference.
+export function settingsMenuWidth(rowWidth:number):number{
+  return Math.max(S.Dp6,(rowWidth-2*P.SidePadding-S.Dp12)*0.38);
+}
+
 /** Content width excludes the row's horizontal padding, exactly as Compose's Layout constraints. */
 export function measurePreferenceRow(contentWidth: number, leadingWidth: number | null, hasActions: boolean, measuredActionWidth = 0): PreferenceRowMeasure {
   const result = new PreferenceRowMeasure();
