@@ -13,6 +13,10 @@
       "value": "已複製"
     },
     {
+      "name": "pang_speech_probe_copy_failed",
+      "value": "複製失敗，請重試"
+    },
+    {
       "name": "speech_probe_copy",
       "value": "複製結果"
     },

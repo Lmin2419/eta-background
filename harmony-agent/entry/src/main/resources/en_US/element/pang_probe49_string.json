@@ -13,6 +13,10 @@
       "value": "Results copied"
     },
     {
+      "name": "pang_speech_probe_copy_failed",
+      "value": "Copy failed. Please try again."
+    },
+    {
       "name": "speech_probe_copy",
       "value": "Copy results"
     },

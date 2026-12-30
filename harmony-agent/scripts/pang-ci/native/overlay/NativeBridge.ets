@@ -15,11 +15,15 @@ import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
 import { TrialBackupPicker } from './TrialBackupPicker';
 import { SampleImages } from './SampleImages';
+import { SampleAlbum, SampleClipboard } from './SampleOutputs';
 import { trialTableCsv, trialTableXlsx } from './TableSamples';
 
 export class NativeBridge {
   static trialSpeech: boolean = false;
   static trialImages?: SampleImages;
+  static trialClipboard?: SampleClipboard;
+  static trialAlbum?: SampleAlbum;
+
   static trialBackup?: TrialBackupPicker;
   static trialArtifact: boolean = false;
   private static refusedExport: boolean = false;
@@ -108,6 +112,17 @@ export class NativeBridge {
     NativeBridge.trialSpeech = want.parameters?.pangSeed === 'trialSpeech' && !NativeBridge.old && NativeBridge.page === 'pages/Index';
     NativeBridge.trialImages = want.parameters?.pangSeed === 'trialImages' && !NativeBridge.old &&
       NativeBridge.page === 'pages/Index' ? new SampleImages() : undefined;
+    NativeBridge.trialClipboard = undefined;
+    NativeBridge.trialAlbum = undefined;
+    if (NativeBridge.page === 'pages/Index' && !NativeBridge.old && want.parameters?.pangBackupRead === undefined) {
+      if (want.parameters?.pangSeed === 'trialOutputSpeech') {
+        NativeBridge.trialSpeech = true;
+        NativeBridge.trialClipboard = new SampleClipboard();
+      } else if (want.parameters?.pangSeed === 'trialOutputGenerated') {
+        NativeBridge.trialImages = new SampleImages();
+        NativeBridge.trialAlbum = new SampleAlbum(context.filesDir);
+      }
+    }
     NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';
     NativeBridge.settingsModels = want.parameters?.pangSeed === 'settingsModels';
     NativeBridge.rejectCommandRole = want.parameters?.pangSeed === 'rejectCommandRole';

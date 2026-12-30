@@ -26,6 +26,24 @@ def table_samples(main_dir):
             lines.append(f"export const {symbol} = '{value}';")
         (main_dir / 'ets/platform/TableSamples.ts').write_text('\n'.join(lines) + '\n')
 
+def media_outputs(main_dir, overlay):
+    # Special test launches only. Ordinary launches and production keep the
+    # native system clipboard, album permissions and share interface.
+    shutil.copy(overlay / 'SampleOutputs.ets', main_dir / 'ets/platform')
+    probe = main_dir / 'ets/ui/pang/media/SpeechSystemProbe.ets'
+    source = once(probe.read_text(), 'await pasteboard.getSystemPasteboard().setData(data);',
+                  'await (NativeBridge.trialClipboard||pasteboard.getSystemPasteboard()).setData(data);')
+    # Exercise the existing visible fallback when the toast host is unavailable.
+    toast = '      this.getUIContext().getPromptAction().showToast({'
+    source = once(source, toast, "      if(NativeBridge.trialClipboard)throw Error('sample toast unavailable');\n" + toast)
+    probe.write_text("import { NativeBridge } from '../../../platform/NativeBridge';\n" + source)
+    gallery = main_dir / 'ets/platform/pang/media/GeneratedGallery.ets'
+    source = once(gallery.read_text(), 'const library=photoAccessHelper.getPhotoAccessHelper(context);',
+                  'const library=NativeBridge.trialAlbum||photoAccessHelper.getPhotoAccessHelper(context);')
+    source = once(source, 'await imageOutputPort(context).share(fileUri.getUriFromPath(file.path));',
+                  'await (NativeBridge.trialAlbum||imageOutputPort(context)).share(fileUri.getUriFromPath(file.path));')
+    gallery.write_text("import { NativeBridge } from '../../NativeBridge';\n" + source)
+
 def main(app, overlay):
     app, overlay = Path(app), Path(overlay)
     if (app / '.git').exists(): raise SystemExit('只能改一次性副本')
@@ -33,6 +51,7 @@ def main(app, overlay):
     for name in ('ChatProduct.ets', 'NativeBridge.ets'): shutil.copy(overlay / name, main_dir / 'ets/platform' / name)
     shutil.copy(overlay / 'SampleImages.ts', main_dir / 'ets/platform/SampleImages.ts')
     table_samples(main_dir)
+    media_outputs(main_dir, overlay)
     studio = main_dir / 'ets/platform/pang/media/ImageStudioPort.ets'
     method = '  async request(wire:ImageWire):Promise<string>{\n'
     sample = '    const trial = NativeBridge.trialImages;\n    if (trial) return trial.reply(wire.url, wire.headers, wire.body);\n'
