@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { codec,zip } from '../../eta/support/skillFixture';
+import {tablePreviewQuery,tableRows,followingTableAddress} from '../../../entry/src/main/ets/core/pang/media/tablePreview';
 import {readOffice} from '../../../entry/src/main/ets/core/pang/media/officeReader';
 import {readDelimited,readTextLines,cell,cellWindow,checkedQuery} from '../../../entry/src/main/ets/core/pang/media/tableReader';
 import {prepareAttachments} from '../../../entry/src/main/ets/core/pang/media/chatAttachments';
@@ -106,4 +107,40 @@ test('the attachment tool reports unselected columns without advertising a false
   assert.match(String(part.data?.document),/"more":true/);assert.doesNotMatch(String(part.data?.document),/next_offset/);
   assert.match(String((await read('A1:B2')).data?.document),/"more":false/);
   await assert.rejects(read('C1'),/文档位置越界/);await assert.rejects(read('A3'),/文档位置越界/);
+});
+
+test('table previews show a scrollable Android viewport and preserve the selected sheet and column when advancing',()=>{
+  assert.deepEqual(tablePreviewQuery({page:1}),{page:1});
+  assert.deepEqual(tablePreviewQuery({sheet:'销售',range:'C40'}),{sheet:'销售',range:'C40:N69'});
+  assert.equal(tablePreviewQuery({range:'XFC1048574:XFD1048576'}).range,'XFC1048574:XFD1048576');
+  assert.equal(followingTableAddress(undefined,8),'A9');
+  assert.equal(followingTableAddress('AA20:AD23',49),'AA50');
+  assert.throws(()=>tablePreviewQuery({range:'XFE1'}));
+  assert.throws(()=>tablePreviewQuery({range:'C1:B1'}));
+});
+test('CSV table keeps real cell boundaries even with quoted fake coordinates and split text',()=>{
+  const source='Name,Count\n"One=two\nB2=not a separate cell",😀\n,3';
+  const page=readDelimited(source,'csv',{},0,16000);
+  const grid=tableRows(page);
+  assert.deepEqual(grid.map(row=>row.cells.map(item=>item.text)),[
+    ['','A','B'],['1','Name','Count'],['2','One=two\nB2=not a separate cell','😀'],['3','','3']]);
+  assert.equal(grid[2].cells[2].address,'B2');
+  assert.equal(grid[2].cells[2].target,false);
+  const split=readDelimited('😀,other','csv',{},0,4);
+  assert.equal(split.next,3);assert.equal(tableRows(split)[1].cells[1].text,'');
+  assert.equal(tableRows(readDelimited('😀,other','csv',{},3,16000))[1].cells[1].text,'😀');
+  const partial=readDelimited('12345678,other','csv',{},5,4);
+  assert.equal(partial.text,'3456');assert.equal(tableRows(partial)[1].cells[1].text,'3456');
+  assert.equal(tableRows(readDelimited('12345678,other','csv',{},12,16000))[1].cells[2].text,'other');
+});
+test('XLSX grids order sparse columns, show the citation target and do not reinterpret formulas',async()=>{
+  const bytes=workbook('<row r="3"><c r="AA3"><f>1+1</f></c><c r="C3"><v>7</v></c></row><row r="6"><c r="AA6"><v>8</v></c></row>');
+  const query=tablePreviewQuery({range:'Z2'});
+  const page=await readOffice(bytes,'xlsx',query,0,16000,office);
+  const grid=tableRows(page,'Z2');
+  assert.deepEqual(grid.map(row=>row.cells.map(item=>item.text)),[
+    ['','Z','AA'],['2','',''],['3','','[no cached value]'],['6','','8']]);
+  assert.equal(grid[1].cells[1].target,true);
+  assert.equal(grid[2].cells[2].target,false);
+  assert.equal(grid[0].cells[2].address,'AA');
 });

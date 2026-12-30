@@ -3,6 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { documentLink } from './documentCitation';
 import { DocumentQuery,checkedQuery } from './tableReader';
+import type { TableCell } from './tablePreview';
 import { ContentPart } from '../../types';
 import { ChatTools } from '../../foundation/chatTools';
 import { tool,field } from '../../model';
@@ -22,6 +23,7 @@ export interface AttachmentPage {
   sheet?:string;
   columns?:number;
   merged?:string[];
+  cells?:TableCell[];
   more?:boolean;
   next?:number;
   image?:string;

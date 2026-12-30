@@ -195,9 +195,12 @@ function spreadsheet(parts:Parts,q:DocumentQuery,out:Excerpt):AttachmentPage{
   }
   for(const item of cells){
     const value=item.type==='s'?shared.get(Number(item.text)):item.type==='b'?(item.text==='1'?'TRUE':'FALSE'):item.text;
-    out.append(item.id+'='+(item.formula&&!value?'[no cached value]':value)+'\n');
+    const [x,y]=cell(item.id);
+    out.startCell(item.id,x,y);
+    out.append(item.formula&&!value?'[no cached value]':value||'');
+    out.finishCell();
   }
-  return {...out.result('Row',rows,w.top,w.bottom),sheet,outline:[...sheets.keys()].slice(0,64),columns,merged,
+  return {...out.result('Row',rows,w.top,w.bottom),sheet,outline:[...sheets.keys()].slice(0,64),columns,merged,cells:out.cells,
     more:limited||out.truncated||rows>w.bottom||columns>w.right};
 }
 
