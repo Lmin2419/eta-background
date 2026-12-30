@@ -282,5 +282,9 @@
   {
     "file": "chat50-network.json",
     "page": "pages/PangNetworkPreview49"
+  },
+  {
+    "file": "chat51-release.json",
+    "page": "pages/FoundationPreview"
   }
 ]
