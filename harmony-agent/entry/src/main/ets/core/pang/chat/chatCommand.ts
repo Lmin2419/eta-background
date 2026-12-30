@@ -9,15 +9,33 @@ interface Named {id:string;name:string}
 function entry(kind:ChatCommandKind,item:Named,draft=''):ChatCommand{
   return {kind,id:item.id,name:item.name,draft,key:kind+'/'+item.id};
 }
-export async function chatCommands(owner:FoundationController):Promise<ChatCommand[]>{
+export interface CommandCatalog {entries:ChatCommand[];failed:boolean}
+export async function chatCommandCatalog(owner:FoundationController):Promise<CommandCatalog>{
   const {localRoles,savedTasks,activeSkills,userSkills}=owner.ports;
-  const roles=await localRoles?.list().catch(()=>[])||[];
-  const enabled=new Set(activeSkills?.snapshot()||[]);
-  const skills=BUILTIN_SKILLS.filter(skill=>enabled.has(skill.id)).map(skill=>entry('Skill',skill));
-  for(const skill of userSkills?.list()||[])if(skill.active)skills.push(entry('Skill',skill));
-  const groups=[(savedTasks?.snapshot().items||[]).map(item=>entry('Task',item,item.instruction)),skills,
-    roles.map(role=>entry('Character',role))];
-  return groups.filter(g=>g.length>0).map(g=>g[0]).concat(...groups.map(g=>g.slice(1)));
+  let failed=false;
+  const unavailable=(source:string):void=>{
+    failed=true;
+    owner.log('storage','chat.commands.'+source);
+  };
+  let roles:ChatCommand[]=[],skills:ChatCommand[]=[],tasks:ChatCommand[]=[];
+  try{
+    roles=(await localRoles?.list()||[]).map(role=>entry('Character',role));
+  }catch(_){unavailable('roles');}
+  try{
+    const enabled=new Set(activeSkills?.snapshot()||[]);
+    skills=BUILTIN_SKILLS.filter(skill=>enabled.has(skill.id)).map(skill=>entry('Skill',skill));
+  }catch(_){unavailable('skills');}
+  try{
+    for(const skill of userSkills?.list()||[])if(skill.active)skills.push(entry('Skill',skill));
+  }catch(_){unavailable('savedSkills');}
+  try{
+    tasks=(savedTasks?.snapshot().items||[]).map(item=>entry('Task',item,item.instruction));
+  }catch(_){unavailable('tasks');}
+  const groups=[tasks,skills,roles];
+  return {entries:groups.filter(g=>g.length>0).map(g=>g[0]).concat(...groups.map(g=>g.slice(1))),failed};
+}
+export async function chatCommands(owner:FoundationController):Promise<ChatCommand[]>{
+  return (await chatCommandCatalog(owner)).entries;
 }
 export function commandQuery(text:string):string|null{
   if(text.length<1||text.length>100||!text.startsWith('/'))return null;

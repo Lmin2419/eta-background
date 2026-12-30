@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { conversationLength, conversationSize } from '../../pang/chat/ConversationSize';
 import { KeyCode } from '@kit.InputKit';
-import { ChatCommand,chatCommands,commandDraft,commandQuery,matchingCommands } from '../../../core/pang/chat/chatCommand';
+import { ChatCommand,chatCommandCatalog,commandDraft,commandQuery,matchingCommands } from '../../../core/pang/chat/chatCommand';
 import { ChatCommandPanel } from '../../pang/chat/ChatCommandPanel';
 import { settingText } from '../../pang/shell/SettingText';
 import { canDictate } from '../../../core/speech/voiceSession';
@@ -38,12 +38,16 @@ export struct AgentChatInputBar {
   private commandEntries:ChatCommand[]=[];
   private commandBlur:number=-1;
   private commandKeyDown:boolean=false;
+  private commandModified:boolean=false;
+  @State private commandLoadFailed:boolean=false;
+  @State private commandLoading:boolean=false;
   @State private commands:ChatCommand[]=[];
   @State private currentCommand:number=0;
   @State private showingCommands:boolean=false;
   private resetCommands():void{
     this.commandGeneration++;clearTimeout(this.commandBlur);
     this.showingCommands=false;this.commandEntries=[];this.commands=[];
+    this.commandModified=false;this.commandLoadFailed=false;this.commandLoading=false;
     this.currentCommand=0;this.commandDismissed=null;this.commandFilter=null;this.commandKeyDown=false;
   }
   private changeCommands():void{
@@ -59,13 +63,28 @@ export struct AgentChatInputBar {
     const start=this.commandFilter===null;
     this.commandFilter=query;this.currentCommand=0;
     if(!start){this.commands=matchingCommands(this.commandEntries,query);return;}
+    this.commandLoadFailed=false;
+    this.loadCommands(owner);
+  }
+  private loadCommands(owner:FoundationController):void{
     const generation=++this.commandGeneration;
-    void chatCommands(owner).then(entries=>{
-      if(generation!==this.commandGeneration||this.commandFilter===null)return;
-      this.commandEntries=entries;
-      this.commands=matchingCommands(this.commandEntries,this.commandFilter);
+    this.commandLoading=true;
+    void chatCommandCatalog(owner).then(result=>{
+      if(generation!==this.commandGeneration||this.commandFilter===null||owner!==this.controller)return;
+      const active=this.showingCommands?this.commands[this.currentCommand]?.key:undefined;
+      this.commandEntries=result.entries;
+      this.commands=matchingCommands(result.entries,this.commandFilter);
+      this.currentCommand=Math.max(0,this.commands.findIndex(row=>row.key===active));
+      this.commandLoadFailed=result.failed;
+      this.commandLoading=false;
       this.showingCommands=true;
     });
+  }
+  private retryCommands():void{
+    const owner=this.controller;
+    if(!owner||this.commandLoading||!this.showingCommands||!this.commandLoadFailed||this.commandFilter===null||
+      this.identity!==owner.snapshot().chat.id)return;
+    this.loadCommands(owner);
   }
   private dismissCommands():void{
     this.commandDismissed=commandQuery(this.text);
@@ -73,7 +92,7 @@ export struct AgentChatInputBar {
   }
   private chooseCommand(item:ChatCommand):void{
     if(!this.showingCommands||this.state.chat.messageEdit||this.identity!==this.controller?.snapshot().chat.id||
-      !this.commands.some(row=>row.key===item.key))return;
+      !this.commands.some(row=>row.key===item.key&&row.name===item.name&&row.draft===item.draft))return;
     const draft=commandDraft(item,settingText(this.getUIContext(),'command_skill_draft'));
     if(draft===null){
       this.dismissCommands();
@@ -90,9 +109,14 @@ export struct AgentChatInputBar {
     setTimeout(()=>{if(this.identity===target&&this.text===value)this.field.caretPosition(value.length);},16);
   }
   private commandKey(event:KeyEvent):boolean{
-    if(event.type===KeyType.Up){this.commandKeyDown=false;return false;}
+    if(event.type===KeyType.Up){this.commandKeyDown=false;this.commandModified=false;return false;}
     if(this.commandKeyDown&&(event.keyCode===KeyCode.KEYCODE_ENTER||event.keyCode===KeyCode.KEYCODE_NUMPAD_ENTER||event.keyCode===KeyCode.KEYCODE_DPAD_CENTER))return true;
-    if(event.type!==KeyType.Down||!this.showingCommands||this.commandComposing||event.metaKey)return false;
+    if(event.type!==KeyType.Down||!this.showingCommands||this.commandComposing)return false;
+    try{
+      this.commandModified=!!event.metaKey||!!event.getModifierKeyState?.(['Ctrl'])||
+        !!event.getModifierKeyState?.(['Alt'])||!!event.getModifierKeyState?.(['Shift']);
+    }catch(_){this.commandModified=true;}
+    if(this.commandModified)return false;
     if(event.keyCode===KeyCode.KEYCODE_ESCAPE){this.dismissCommands();return true;}
     if(!this.commands.length)return false;
     if(event.keyCode===KeyCode.KEYCODE_DPAD_DOWN||event.keyCode===KeyCode.KEYCODE_DPAD_UP){
@@ -423,9 +447,10 @@ export struct AgentChatInputBar {
             .onFocus(()=>{clearTimeout(this.commandBlur);this.commandFocused=true;this.changeCommands();})
             .onBlur(()=>{
               clearTimeout(this.commandBlur);
-              this.commandBlur=setTimeout(()=>{this.commandFocused=false;this.commandKeyDown=false;this.changeCommands();},160);
+              this.commandBlur=setTimeout(()=>{this.commandFocused=false;this.commandKeyDown=false;this.commandModified=false;this.changeCommands();},160);
             })
             .onSubmit((key:EnterKeyType)=>{
+              if(this.showingCommands&&this.commandModified)return;
               if(this.showingCommands&&this.commands.length&&!this.commandComposing){this.chooseCommand(this.commands[this.currentCommand]);return;}
               if(key===EnterKeyType.Send&&this.home()&&!this.state.busy&&this.canSend())this.send();
             })
@@ -473,8 +498,9 @@ export struct AgentChatInputBar {
       .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({left:S.Dp18,right:S.Dp18,bottom:S.Dp8}).width('100%')}
     if(productChatFixtureBadge(this.state).length>0){Text(productChatFixtureBadge(this.state)).id('eta-fixture-model-badge').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({bottom:S.Dp4})}
     if(this.showingCommands&&!this.state.chat.messageEdit){
-      ChatCommandPanel({items:this.commands,active:this.currentCommand,onChoose:(item:ChatCommand)=>this.chooseCommand(item),
-        dismiss:()=>this.dismissCommands()}).margin({bottom:8})
+      ChatCommandPanel({items:this.commands,active:this.currentCommand,failed:this.commandLoadFailed,loading:this.commandLoading,
+        retry:()=>this.retryCommands(),onChoose:(item:ChatCommand)=>this.chooseCommand(item),
+        dismiss:()=>this.dismissCommands()}).margin({bottom:6})
     }
     this.composer()
   }.width('100%').onAreaChange((_old,area)=>{
