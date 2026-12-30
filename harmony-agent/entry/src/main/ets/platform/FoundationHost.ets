@@ -107,6 +107,7 @@ export class FoundationHost {
     this.appearance=new EtaAppearance(context,()=>this.controller?.changed(),(step:string)=>this.diagnostics?.record('app',step,''));
     const db = new RuntimeDatabase(context);
     const diagnostics = new DiagnosticLog(new DatabaseDocumentStorage(db, 'diagnostics'));
+    const logToolNetwork=(stage:string):void=>diagnostics.record('http',stage,'');
     this.diagnostics = diagnostics;
     const uuid = (): string => util.generateRandomUUID();
     const chats = new ConversationRepository(new DatabaseConversationStorage(db, context.filesDir), uuid, Date.now, (): void => { this.controller?.changed(); }, MAX_ACTIVE_CHAT_RUNS);
@@ -168,12 +169,12 @@ export class FoundationHost {
       savedTasks:new SavedTasks(new DatabaseDocumentStorage(db,'task_templates'),uuid),
       evidence,storageCleanup:storageCleanup(context,images,diagnostics,evidence),
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
-        textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport(),{
+        textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport(logToolNetwork),{
           preferences:()=>this.runtimePreferences.snapshot(),
           tools:async(task:ScheduledTask):Promise<ChatTools>=>{
             const deny:ApproveTool=async()=>false;
             const remote:ChatTools[]=task.mcpTools?[await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),deny)]:[];
-            return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,()=>false),files,deny,remote,await toolSettings.resolvedRuntime());
+            return productTools(new HarmonyHttpTransport(logToolNetwork),new HarmonySystemPort(()=>context,()=>false),files,deny,remote,await toolSettings.resolvedRuntime());
           }
         }),alarms,Date.now,new ScheduledEnvironment(context,chats,diagnostics)),
       workspace:new WorkspaceFiles(files,{
@@ -189,7 +190,7 @@ export class FoundationHost {
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
         const extra:ChatTools[]=[planTools(),remote,chatSkills(activeSkills,userSkills)];
         if(activeSkills.snapshot().includes('skill-installer')){
-          extra.push(chatSkillInstaller(activeSkills,userSkills,new PublicGitHubSkillSource(new PublicSkillNetwork()),
+          extra.push(chatSkillInstaller(activeSkills,userSkills,new PublicGitHubSkillSource(new PublicSkillNetwork(logToolNetwork)),
             new SkillCodec(),approve,visible));
         }
         extra.push(images.tools(id,():string=>{
@@ -219,7 +220,7 @@ export class FoundationHost {
             script:(code:string):Promise<string>=>host.script(code)
           });
         }
-        const tools=productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,await toolSettings.resolvedRuntime(),render);
+        const tools=productTools(new HarmonyHttpTransport(logToolNetwork),new HarmonySystemPort(()=>context,visible),files,approve,extra,await toolSettings.resolvedRuntime(),render);
         return evidence.attach(tools,id,()=>this.controller.runtime.activity(id)?.id||'',()=>images.snapshot().gallery,
           ()=>this.controller.log('ui','task.evidence.store'));
       },

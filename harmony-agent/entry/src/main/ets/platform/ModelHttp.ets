@@ -11,11 +11,13 @@ import { HttpGetOptions, HttpTransport } from '../core/model';
 function errorCode(e:BusinessError|undefined):string{return e&&typeof e.code==='number'?'（错误码 '+e.code+'）':'';}
 
 export class HarmonyHttpTransport implements HttpTransport {
+  private webLog?:(stage:string)=>void;
+  constructor(webLog?:(stage:string)=>void){this.webLog=webLog;}
   private request: http.HttpRequest | undefined;
   private abortStream: (()=>void) | undefined;
   private web: WebHttpTransport | undefined;
   webGet(url:string,options:WebOptions):Promise<WebText>{
-    if(!this.web)this.web=createWebHttp();
+    if(!this.web)this.web=createWebHttp(this.webLog);
     return this.web.get(url,options);
   }
   cancel(): void { this.web?.close(); this.web=undefined; this.abortStream?.(); this.request?.destroy(); this.request = undefined; }

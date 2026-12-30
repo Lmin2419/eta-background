@@ -21,7 +21,12 @@ const definitions=[
       replaceExisting:field('boolean','Only after a single replacement conflict'),
       expectedReplacementId:field('string','Exact id from the conflict')},['repository','ref','paths'])
 ];
-const fail=(code:string):ToolResult=>({ok:false,code,message:code});
+const fail=(code:string):ToolResult=>{
+  const message=code==='GITHUB_NETWORK_DENIED'?'系统不允许联网，请检查应用的网络设置':
+    code==='GITHUB_NETWORK_ERROR'?'获取技能失败，请检查网络后重试':
+    code==='INVALID_GITHUB_RESPONSE'?'技能来源返回的内容为空或无法读取，请稍后重试':code;
+  return {ok:false,code,message};
+};
 type Args=Record<string,unknown>;
 interface Pending {key:string;id:string;items:ImportedSkill[];version:number;}
 function repository(args:Args):GitHubSkillRepository{

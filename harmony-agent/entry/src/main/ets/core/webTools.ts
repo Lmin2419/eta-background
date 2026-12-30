@@ -98,7 +98,7 @@ export class WebTools implements DeviceTools {
       const code=status?webReadProblem(Number(status[1]),extractWebPage('','text/plain',url),''):
         e instanceof WebRequestFailure||known.includes(error)?error:
         /timeout|timed out|2300028/i.test(error)?'WEB_TIMEOUT':'WEB_NETWORK_ERROR';
-      return {ok:false,code,message:'网页请求失败，请检查网络和网址',data:e instanceof WebRequestFailure?{host:e.host}:undefined};
+      return {ok:false,code,message:code==='WEB_PERMISSION_DENIED'?'系统不允许联网，请检查应用的网络设置':'网页请求失败，请检查网络和网址',data:e instanceof WebRequestFailure?{host:e.host}:undefined};
     }
     control.check();
     if(this.closed)return {ok:false,code:'WEB_CANCELLED'};
