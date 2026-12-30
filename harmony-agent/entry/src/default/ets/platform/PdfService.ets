@@ -7,15 +7,13 @@ import { PdfSource,PdfPageSource,renderSize } from '../../../main/ets/core/pang/
 class DevicePdfPage implements PdfPageSource {
   private source:pdfService.PdfPage;
   constructor(source:pdfService.PdfPage){this.source=source;}
-  text():string{
-    let result='';
+  text(append:(part:string)=>boolean):void{
+    renderSize(this.source.getWidth(),this.source.getHeight());
     for(const item of this.source.getGraphicsObjects()){
       if(item.type!==pdfService.GraphicsObjectType.OBJECT_TEXT)continue;
       const value=(item as pdfService.TextObject).text;
-      if(value&&value.trim())result+=value+'\n';
-      if(result.length>2097152)throw Error('PDF 页面文字过长');
+      if(value&&!append(value))break;
     }
-    return result;
   }
   async jpeg(budget:number):Promise<string>{
     const size=renderSize(this.source.getWidth(),this.source.getHeight());
@@ -26,6 +24,7 @@ class DevicePdfPage implements PdfPageSource {
       const packer=image.createImagePacker();
       try{
         const bytes=await packer.packToData(pixels,{format:'image/jpeg',quality:86});
+        if(!bytes.byteLength)throw Error('PDF 页面渲染失败');
         if(bytes.byteLength>budget)throw Error('PDF 页面图像过大');
         return 'data:image/jpeg;base64,'+await new util.Base64Helper().encodeToString(new Uint8Array(bytes));
       }finally{await packer.release();}
