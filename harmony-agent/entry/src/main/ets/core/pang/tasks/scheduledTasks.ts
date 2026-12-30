@@ -115,8 +115,11 @@ export class ScheduledTasks {
       for(const task of tasks){
         if(!task.id||typeof task.prompt!=='string'||!Array.isArray(task.history)||!task.schedule)throw Error('无效任务');
         if(task.history.some(row=>!row||(row.output!==undefined&&typeof row.output!=='string')))throw Error('无效任务记录');
-        if(task.history[0]?.status==='running'){
-          task.history[0].status='stopped';task.history[0].summary='上次运行被中断，未重复执行';changed=true;
+        // reconcileAfterRestartOrClockChange distinguishes process loss from a user's
+        // stop. Do not replay these requests or count the interruption a second time.
+        for(const row of task.history)if(row.status==='running'){
+          row.status='failed';row.summary=row.summary.trim()||'上次运行被中断，未重复执行';
+          row.duration=Math.max(0,this.now()-row.at);changed=true;
         }
       }
       if(changed)await this.storage.write(JSON.stringify(tasks));
@@ -199,7 +202,8 @@ export class ScheduledTasks {
       if(draft.schedule.kind==='wifi')draft.remind=false;
       else{delete draft.schedule.ssid;delete draft.schedule.cooldown;}
       const item:ScheduledTask={...draft,memo:old?.memo,dedicatedId:old?.dedicatedId,
-        lastWifiAt:old?.schedule.ssid===draft.schedule.ssid?old?.lastWifiAt:undefined,id:old?.id||this.uuid(),next:draft.enabled?next:null,history:old?.history||[],failures:0,alarm:undefined};
+        lastWifiAt:old?.schedule.ssid===draft.schedule.ssid?old?.lastWifiAt:undefined,id:old?.id||this.uuid(),next:draft.enabled?next:null,history:old?.history||[],
+        failures:draft.enabled?0:old?.failures??0,alarm:undefined};
       const tasks=old?rows.map(t=>t.id===old.id?item:t):[...rows,item];
       checkChain(tasks);
       this.state.error='';
@@ -329,10 +333,13 @@ export class ScheduledTasks {
         }
         if(status==='completed'&&report.memo!==undefined)t.memo=report.memo;
         t.history[0]={...t.history[0],status,summary,duration:Math.max(0,this.now()-t.history[0].at),conversationId,model:report.model||t.model,outcome:report.outcome,...(status==='completed'&&output!==summary?{output}:{})};
-        t.failures=status==='failed'?t.failures+1:0;
-        if(t.failures>=5){t.enabled=false;t.next=null;t.alarm=undefined;}
+        // A manual stop is neither a successful retry nor a model failure.
+        if(status==='completed')t.failures=0;
+        if(status==='failed')t.failures++;
+        const pause=status==='failed'&&t.enabled&&t.failures>=5;
+        if(pause){t.enabled=false;t.next=null;t.alarm=undefined;}
         await this.write(tasks);
-        if(t.failures>=5)await this.cancelAlarm(task.alarm);
+        if(pause)await this.cancelAlarm(task.alarm);
       });
     }catch(e){this.host.log?.('scheduled.finish');throw e;}
     finally{

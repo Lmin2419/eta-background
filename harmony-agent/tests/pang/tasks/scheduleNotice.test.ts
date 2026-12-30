@@ -51,3 +51,9 @@ test('all task notice resources exist in each supported language',()=>{
     assert.doesNotMatch(en.get(code)!,/\p{Script=Han}/u);
   }
 });
+
+test('both legacy interrupted stops and newly reconciled failures show the restart notice',()=>{
+ for(const status of ['failed','stopped'] as const){
+   assert.equal(historyNotice({at:1,source:'timer',status,summary:'上次运行被中断，未重复执行'}),'run_interrupted');
+ }
+});
