@@ -209,6 +209,11 @@ export struct AgentAppShell {
     else if(!archived&&this.state.localPanel?.kind==='archive')this.controller?.back();
   }
   private sync(): void {
+    // The parent owns the dock size. ArkUI tears its child down during render,
+    // so resetting a collapsed dock from onDisAppear would mutate this render.
+    if(!this.state.browserOpen){
+      this.browserFull=false;this.browserMode='expanded';this.desktopCanvas=false;
+    }
     this.foldFinished=this.state.appearance.foldFinishedProcess!==false;
     this.showStartupNotice();
     this.galleryFullOwner.sync();
@@ -300,7 +305,6 @@ export struct AgentAppShell {
               .width(this.browserFull?'100%':this.browserWidthVp>0?this.browserWidthVp:'100%')
               .height(this.browserFull||this.browserWidthVp>0?'100%':this.browserHeight())
               .margin({bottom:this.browserFull||this.browserWidthVp>0?0:this.composerHeight})
-              .onDisAppear(()=>{this.browserFull=false;this.browserMode='expanded';this.desktopCanvas=false;})
           }
         }.width('100%').layoutWeight(1).onAreaChange((_before:Area,current:Area)=>{
           const pane=browserCompanionPaneWidth(Number(current.width));
