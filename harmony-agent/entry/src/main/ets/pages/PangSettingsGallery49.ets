@@ -8,7 +8,11 @@ import { registerEtaFonts } from '../platform/EtaFonts';
 @Component
 struct PangSettingsGallery49 {
   @Provide('pangWorkspaceState') private state:ShellState=emptyShellState();
-  private controller=previewController(true,'zh-Hans',{settingsGallery:true});
+  // The drawer needs history. Android's settings-home reference has no
+  // activity today. Seed historical rows in order, then use the real clock.
+  private historicalTime:number=new Date().setHours(-12,0,0,0);
+  private controller=previewController(true,'zh-Hans',{settingsGallery:true,
+    chatClock:()=>this.historicalTime?++this.historicalTime:Date.now()});
   private unsubscribe:()=>void=()=>{};
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());
@@ -45,6 +49,7 @@ struct PangSettingsGallery49 {
     await repo.finish(chat,turn.turnId,'completed','synthetic fixture response');
     await repo.moveLocalConversation(chat,project);
     await repo.create('preview');
+    this.historicalTime=0;
     this.controller.changed();
   }
   aboutToDisappear():void{this.unsubscribe();}

@@ -329,8 +329,8 @@ export struct PangSettingsHome {
     if(key==='Permissions')return $r('app.color.pang_shell_green_ink');
     return $r('app.color.pang_shell_slate_ink');
   }
-  private stacked():boolean{
-    return this.contentWidth-2*G.Lg<288||this.getUIContext().fp2px(1)/Math.max(this.getUIContext().vp2px(1),0.01)>1.3;
+  private stacked(minimum:number=288):boolean{
+    return this.contentWidth-2*G.Lg<minimum||this.getUIContext().fp2px(1)/Math.max(this.getUIContext().vp2px(1),0.01)>1.3;
   }
   private open(key:PangSettingsCategoryKey):void{
     if(this.categories().some(category=>category.key===key)){
@@ -628,16 +628,17 @@ export struct PangSettingsHome {
     }.width('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Lg})
   }
   @Builder private activityItem(value:number,label:Resource){
-    if(this.stacked()){
+    if(this.stacked(284)){
       Row({space:G.Md}){
         Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1)
         Text(String(value)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-      }.width('100%').padding({left:G.Md,right:G.Md,top:G.Xs,bottom:G.Xs})
+      }.width('100%').padding({left:G.Md,right:G.Md,top:6,bottom:6})
     }else{
       Column(){
         Text(String(value)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
         Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
-      }.layoutWeight(1)
+          .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+      }.layoutWeight(1).padding({left:G.Xs,right:G.Xs})
     }
   }
   @Builder private modelCard(stats:SettingsActivity){
@@ -650,16 +651,18 @@ export struct PangSettingsHome {
               .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
               .maxLines(this.stacked()?2:1).textOverflow({overflow:TextOverflow.Ellipsis})
           }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-          if(modelCount(this.state.picker)>1){
+          if(modelCount(this.state.picker)>0){
             Image($r('app.media.ic_chevron_down')).width(18).height(18).fillColor($r('app.color.pang_text_secondary')).accessibilityLevel('no')
           }
         }.width('100%')
         if(stats.today+stats.running+stats.desktop>0){
-          Flex({direction:this.stacked()?FlexDirection.Column:FlexDirection.Row,alignItems:ItemAlign.Center}){
+          Flex({direction:this.stacked(284)?FlexDirection.Column:FlexDirection.Row,alignItems:ItemAlign.Center}){
             this.activityItem(stats.today,$r('app.string.hub_me_today_conversations'))
+            if(!this.stacked(284)){Column().width(G.Sm)}
             this.activityItem(stats.running,$r('app.string.hub_me_tasks_running'))
+            if(!this.stacked(284)){Column().width(G.Sm)}
             this.activityItem(stats.desktop,$r('app.string.hub_me_today_desktop'))
-          }.width('100%').padding({top:G.Xs,bottom:G.Xs}).id('settings-activity')
+          }.width('100%').padding({top:this.stacked(284)?G.Xs:10,bottom:this.stacked(284)?G.Xs:10}).id('settings-activity')
         }
       }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({top:G.Sm,bottom:G.Sm})
     }.width('100%').padding(0).borderRadius(SH.Lg).backgroundColor($r('app.color.eta_transparent'))

@@ -123,6 +123,7 @@ export function previewTerminalChunk(body:string):string{
 export interface PreviewServices {
   localMemory?:import('../eta/memory/agentMemoryRepository').AgentMemoryRepository;
   settingsGallery?:boolean;
+  chatClock?:()=>number;
   voice?:import('../speech/voiceSession').VoiceDevice;
   skillEncode?:(text:string)=>Uint8Array;
   pickSkill?:()=>Promise<import('../pang/tools/userSkills').ImportedSkill|null>;
@@ -176,7 +177,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     discard:async id=>{copies.delete(id);},read:async id=>copies.get(id)||'',
     photo:async()=>'',open:async()=> 'unavailable'
   },()=> '00000000-0000-4000-8000-'+String(++evidenceId).padStart(12,'0'));
-  const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), MAX_ACTIVE_CHAT_RUNS), drafts = new DraftRepository(draftData);
+  const chats = new ConversationRepository(chatData, () => 'c' + ++counter, services.chatClock??Date.now, () => controller?.changed(), MAX_ACTIVE_CHAT_RUNS), drafts = new DraftRepository(draftData);
   const transport = (): HttpTransport => {
     let cancelled = false;
     return { cancel: () => { cancelled = true; }, post: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] }),
