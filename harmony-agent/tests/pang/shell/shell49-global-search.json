@@ -19,6 +19,11 @@
       },
       "settle": 1
     },
+  {"waitFor":{"id":"saved-create"},"timeout":20},
+  {"expect":{"id":"tasks-schedule","enabled":true}},
+  {"expectMissing":{"id":"saved-toolbar-add"}},
+  {"tap":{"id":"pang-tasks-tab-running"},"settle":1},
+  {"waitFor":{"id":"tasks-open-saved"}},
     {
       "waitFor": {
         "id": "tasks-open-saved"

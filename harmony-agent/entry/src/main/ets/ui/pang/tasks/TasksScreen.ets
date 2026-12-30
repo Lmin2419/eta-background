@@ -11,6 +11,7 @@ import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaCard } from '../../eta/components/EtaCard';
 import { DesktopReferenceRow } from '../../../core/pang/desktop/desktopReference';
 import { DesktopConfirmDialog } from '../desktop/DesktopConfirmDialog';
+import { activeDesktopTasks, initialTaskTab } from '../../../core/pang/tasks/taskTabs';
 import { savedTaskLimit } from '../../../core/pang/tasks/savedTasks';
 import { SavedTaskList } from './SavedTaskList';
 import { CompletedTaskList } from './CompletedTaskList';
@@ -94,7 +95,6 @@ export struct TasksScreen {
   }
 
   aboutToAppear(): void {
-    if(this.showSaved||this.savedTarget)this.tab='saved';
     this.generation++;this.notice='';this.sawActivity=this.view.availability==='active';
     const saved=this.controller?.ports.savedTasks;
     if(saved)this.releaseSaved=saved.observe(()=>{
@@ -104,9 +104,9 @@ export struct TasksScreen {
     });
     const desktop=this.controller?.ports.desktop;
     if(desktop)this.unsubscribe=desktop.observe(()=>{
-      const state=desktop.snapshot();
-      this.remote=state.online?state.rows.filter(row=>row.busy&&!row.subagent&&!row.archived):[];
+      this.remote=activeDesktopTasks(desktop.snapshot());
     });
+    this.tab=saved?initialTaskTab(this.showSaved||!!this.savedTarget,this.view.availability,this.remote):'running';
   }
   aboutToDisappear(): void { this.generation++;this.confirmation?.close();this.unsubscribe?.();this.releaseSaved?.(); }
 
