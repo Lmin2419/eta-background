@@ -53,6 +53,7 @@ npm run test:ui -- tests/ui/02-drawer.json            # 单个场景
 | `type` | 输入文字，**只支持 a–z、0–9、空格和 `. , - / ; = : _`，不能退格**；`"delay": 0.15` 在每个字之间等待（输入框由控制器回写内容时，输入太快会丢字）（预览器的输入法通道无法把文字送进输入框，改用实体按键事件；`:`、`_` 用 Shift 组合键） |
 | `wait` | 等待秒数 |
 | `screenshot` | 保存截图和控件树 |
+| `painted` | 可选，和 `screenshot` 同步使用。按选择器列出必须画出来的文字或图标。预览器的画面有时比控件树迟一步，区域没有明暗变化时继续等新帧。复查时目标消失、越界、截图尺寸不符或到时仍未画出都报错。 |
 
 选择器（可以组合，全部满足才算匹配；零尺寸的不可见节点会跳过）：`text`、`contains`、`id`（组件 `.id()`）、`a11y` / `a11yContains`（`accessibilityText`）、`placeholder`、`type`、`enabled`，`within`（只在某个元素的范围内找，例如 `{"text": "hello", "within": {"id": "eta-conversation-list"}}`，用来区分同名文字），以及 `attrs`（按控件树原始属性全等比较，例如 `{"type": "Span", "attrs": {"fontColor": "#00000000"}}` 匹配透明文字）。
 

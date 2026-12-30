@@ -5,7 +5,7 @@
   {"expectMissing":{"id":"desktop-tip-close"}},
   {"waitFor":{"id":"desktop-group-workspace:fixture","a11y":"已展开"}},
   {"expect":{"id":"desktop-create-workspace:fixture","enabled":true}},
-  {"screenshot":"desktop-group-touch38-adjusted"},
+  {"screenshot":"desktop-group-touch38-adjusted","painted":[{"id":"desktop-status"},{"id":"desktop-group-workspace:fixture"}]},
   {"tap":{"id":"desktop-create-workspace:fixture"},"offset":[-45,0]},
   {"waitFor":{"id":"desktop-group-workspace:fixture","a11y":"已收起"}},
   {"expectMissing":{"id":"desktop-preset-standard"}},

@@ -260,6 +260,42 @@ class KeyReceiptTest(unittest.IsolatedAsyncioTestCase):
                 await asyncio.wait_for(task, 1)
 
 
+class PaintedFrameTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.p = Preview('.', 'pages/FoundationPreview', '.')
+        self.addCleanup(self.p.image_lease.close)
+
+    async def test_blank_then_visible_does_not_accept_a_stale_frame(self):
+        seen = []
+        async def inspect():
+            seen.append('inspect')
+        def ready(targets):
+            seen.append(self.p.frames)
+            if not self.p.frames:
+                asyncio.get_running_loop().call_soon(setattr, self.p, 'frames', 1)
+                return False
+            return True
+        self.p.targets_painted = ready
+        self.p.inspect = inspect
+        await self.p.wait_for_paint([{'id':'region'}], 1)
+        self.assertEqual(seen, [0, 1, 'inspect', 1])
+
+    async def test_target_lost_on_recheck_is_not_a_capture(self):
+        async def inspect():
+            self.p.targets_painted = lambda _: False
+        self.p.targets_painted = lambda _: True
+        self.p.inspect = inspect
+        with self.assertRaisesRegex(AssertionError, 'no painted frame'):
+            await self.p.wait_for_paint([{'id':'region'}], .1)
+
+    async def test_no_frame_or_crash_never_passes(self):
+        with self.assertRaisesRegex(AssertionError, 'no painted frame'):
+            await self.p.wait_for_paint([{'id':'region'}], .1)
+        self.p.crashed = True
+        with self.assertRaisesRegex(AssertionError, 'crashed'):
+            await self.p.wait_for_paint([{'id':'region'}], 1)
+
+
 class PreviewCommandStreamTest(unittest.TestCase):
     def test_inspector_payload_split_in_utf8_and_followed_by_tap_ack(self):
         from uitest import command_frames

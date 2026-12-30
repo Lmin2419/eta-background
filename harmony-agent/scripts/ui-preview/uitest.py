@@ -387,6 +387,50 @@ class Preview:
             if shift: self.command('KeyPress', {'isInputMethod': False, 'keyCode': self.SHIFT, 'keyAction': 1, 'keyString': '', 'pressedCodes': [self.SHIFT]})
             await asyncio.to_thread(self.keyboard_complete)
 
+    def targets_painted(self, targets):
+        # Inspector and JPEGs are delivered on separate sockets. A tree with
+        # the new route can arrive while the video still shows the last tab.
+        import io
+        from PIL import Image
+        if not isinstance(targets, list) or not targets:
+            raise ValueError('painted targets must be a non-empty list')
+        if not self.frame:
+            return False
+        with Image.open(io.BytesIO(self.frame)) as image:
+            if image.size != (self.width, self.height):
+                raise AssertionError('unexpected screenshot dimensions')
+            luminance = image.convert('L')
+            for target in targets:
+                node = self.find(target)
+                if not node:
+                    raise AssertionError('missing paint target ' + str(target))
+                x, y, width, height = node['rect']
+                left, top = max(0, round(x)), max(0, round(y))
+                right, bottom = min(self.width, round(x+width)), min(self.height, round(y+height))
+                if right <= left or bottom <= top:
+                    raise AssertionError('offscreen paint target ' + str(target))
+                lo, hi = luminance.crop((left, top, right, bottom)).getextrema()
+                if hi - lo < 95:
+                    return False
+        return True
+
+    async def wait_for_paint(self, targets, timeout):
+        deadline = time.monotonic() + timeout
+        checked = -1
+        while time.monotonic() < deadline:
+            if self.crashed:
+                raise AssertionError('previewer crashed while painting')
+            if self.frames != checked:
+                checked = self.frames
+                if self.targets_painted(targets):
+                    # Reconfirm against the current bounds. Never combine the
+                    # previous tab's image with the destination's tree.
+                    await self.inspect()
+                    if self.targets_painted(targets) and time.monotonic() <= deadline:
+                        return
+            await asyncio.sleep(0.05)
+        raise AssertionError('no painted frame for ' + str(targets))
+
     def screenshot(self, name):
         if self.frame: (self.report / (name + '.jpg')).write_bytes(self.frame)
         if self.tree is not None:
@@ -461,7 +505,12 @@ async def run(build, scenario_file, report):
                 elif 'dump' in step: await asyncio.sleep(0.6); await p.inspect(); p.screenshot(step['dump']); p.dump(step['dump'])
                 elif 'key' in step: await p.key(step['key']); await asyncio.sleep(0.2)
                 elif 'type' in step: await p.type(step['type'], step.get('delay', 0.0)); await asyncio.sleep(0.5)
-                elif 'screenshot' in step: await asyncio.sleep(0.6); await p.inspect(); p.screenshot(step['screenshot'])
+                elif 'screenshot' in step:
+                    await asyncio.sleep(0.6)
+                    await p.inspect()
+                    if 'painted' in step:
+                        await p.wait_for_paint(step['painted'], timeout)
+                    p.screenshot(step['screenshot'])
                 if p.crashed: raise AssertionError('previewer crashed')
                 if len(p.errors) > before: raise AssertionError('application error: ' + p.errors[before])
             except Exception as e:
