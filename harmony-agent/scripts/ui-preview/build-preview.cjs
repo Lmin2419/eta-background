@@ -36,7 +36,7 @@ const elements = path.join(moduleDir,'src/main/resources',variant,'element');
 for (const file of fs.readdirSync(elements).filter(n=>n.endsWith('.json'))) {
   const table = JSON.parse(fs.readFileSync(path.join(elements,file),'utf8'));
   for (const item of table.string || []) {
-    if (settingKeys.includes("'"+item.name+"'") || /^(character_worldbook_|character_list_separator_|world_reason_)/.test(item.name))
+    if (item.name==='character_default_user_name' || settingKeys.includes("'"+item.name+"'") || /^(character_worldbook_|character_list_separator_|world_reason_)/.test(item.name))
       searchTerms[item.name]=item.value;
   }
   for (const item of table.plural || []) if (item.name==='character_worldbook_entry_count')

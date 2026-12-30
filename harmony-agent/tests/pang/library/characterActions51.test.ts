@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { characterCompactTitle } from '../../../entry/src/main/ets/core/pang/library/characterPresentation';
 import test from 'node:test';
+import { notebook } from '../../../entry/src/main/ets/core/pang/library/story';
 import { utf8Size } from '../../../entry/src/main/ets/core/eta/searchSuggestionsBudget';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -123,16 +124,19 @@ interface NotesPage {
   name:string;content:string;ready:boolean;notice:string|null;busy:boolean;editing:boolean;backs:number;
   closeEditor():boolean;load():Promise<void>;save():Promise<void>;aboutToDisappear():void;
 }
-function notesPage(repository:PangLocalRoleRepository,characterId=''):NotesPage {
+function notesPage(repository:PangLocalRoleRepository,characterId='',lookup:(key:string)=>unknown=()=> '用户',
+  previewSettingLabels:Record<string,string>={}):NotesPage {
+ const text=readFileSync(new URL('../../../entry/src/main/ets/ui/pang/shell/SettingText.ets',import.meta.url),'utf8');
+ const settingText=instance<(ui:unknown,key:string)=>string>('('+text.slice(text.indexOf('function settingText('))+')',{previewSettingLabels});
  const actions=section('CharacterNotes','  private closeEditor()', '  private labelContent()');
  return instance<NotesPage>(`new class {
    repository=repository;characterId=role;ready=false;busy=false;name='';content='';opened='';generation=0;backs=0;
    editing=false;notice=null;
    onBack(){this.backs++;}
    releaseBack(){}
-   getUIContext(){return {getHostContext:()=>({resourceManager:{getStringSync:()=> '用户'}})};}
+   getUIContext(){return {getHostContext:()=>({resourceManager:{getStringSync:lookup,getStringByNameSync:lookup}})};}
    ${actions}
- }`,{repository,role:characterId,utf8Size});
+ }`,{repository,role:characterId,utf8Size,notebook,lookup,settingText});
 }
 
 test('persona first load and write refusals keep the draft for retry, clearing the name restores the default on reopen',async()=>{
@@ -194,4 +198,24 @@ test('a failed memory reload and a concurrent edit leave the draft, an explicit 
  await page.load();assert.equal(page.content,'newer');assert.equal(page.notice,null);
  page.content='late';const pending=page.save();page.aboutToDisappear();await pending;
  assert.equal((await repository.notes()).memories[0].memoryMd,'newer');
+});
+
+test('blank persona name uses translated resources and the Android fallback when system string loading fails',async()=>{
+ const interrupted=()=>{throw undefined;};
+ const cases:[(key:string)=>unknown,Record<string,string>,string][]=[
+   [interrupted,{},'用户'],[()=> null,{},'用户'],[()=> '   ',{},'用户'],
+   [key=>key==='character_default_user_name'?'User':'',{},'User'],
+   [interrupted,{character_default_user_name:'使用者'},'使用者'],
+ ];
+ for(const [lookup,staged,expected] of cases){
+   let raw='';
+   const store={read:async()=>raw,write:async(value:string)=>{raw=value;}};
+   const repository=()=>new PangLocalRoleRepository(store,()=> 'role');
+   await repository().savePersona({name:'river',description:'river guide'});
+   const page=notesPage(repository(),'',lookup,staged);await page.load();
+   page.name=' ';await page.save();
+   assert.equal(page.backs,1);assert.equal(page.notice,null);
+   const next=notesPage(repository());await next.load();
+   assert.equal(next.name,expected);assert.equal(next.content,'river guide');
+ }
 });
