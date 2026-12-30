@@ -206,13 +206,13 @@ export struct SubagentSettings {
     }
   }
   @Builder private limitRows(){
-    EtaOverlayDropdownPreference({controlId:'subagent-concurrent',settingsScale:this.textScale(),title:$r('app.string.subagent_settings_max_concurrent'),
+    EtaOverlayDropdownPreference({controlId:'subagent-concurrent',settingsScale:this.textScale(),reserveChoiceSpace:true,title:$r('app.string.subagent_settings_max_concurrent'),
       hasLeading:true,startAction:()=>{this.concurrentIcon();},
       isEnabled:this.canConfigure(),selectedIndex:this.counts.indexOf(this.config.maxConcurrent),
       items:this.limits(this.counts,false),
       onSelectedIndexChange:(i:number)=>{if(this.canConfigure()&&this.counts[i]!==undefined){this.config.maxConcurrent=this.counts[i];void this.save();}}})
     EtaPreferenceDivider()
-    EtaOverlayDropdownPreference({controlId:'subagent-steps',settingsScale:this.textScale(),title:$r('app.string.subagent_settings_max_steps'),
+    EtaOverlayDropdownPreference({controlId:'subagent-steps',settingsScale:this.textScale(),reserveChoiceSpace:true,title:$r('app.string.subagent_settings_max_steps'),
       hasLeading:true,startAction:()=>{this.stepsIcon();},
       isEnabled:this.canConfigure(),selectedIndex:this.budgets.indexOf(this.config.maxSteps),
       items:this.limits(this.budgets,true),
