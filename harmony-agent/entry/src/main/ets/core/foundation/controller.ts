@@ -1524,6 +1524,7 @@ export class FoundationController {
       await this.ports.chats.withStoredConversations(async()=>{
         await this.prepareStoredWrite();
         await port.apply(plan);
+        this.finishedUnseen.afterRestore();
         this.ports.subagents?.acceptRestore(plan.subagents);
         for(const id of this.ports.chats.conversationIds())this.runtime.forget(id);
         this.edits.clear();this.editAttachments.clear();this.recoveredQueue.clear();this.queueStates.clear();this.messageCache.clear();this.localSelection.clear();
