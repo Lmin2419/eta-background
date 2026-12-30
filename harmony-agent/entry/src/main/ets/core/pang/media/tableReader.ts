@@ -89,7 +89,9 @@ export function readDelimited(source:string,ext:string,q:DocumentQuery,offset:nu
   if(quoted)throw Error('表格引号未闭合');
   if(started)finish();
   const count=started?row:row-1;
-  return {...out.result('Row',count,window.top,window.bottom),columns};
+  if(window.top>count||window.left>columns)throw Error('文档位置越界');
+  return {...out.result('Row',count,window.top,window.bottom),columns,
+    more:out.truncated||count>window.bottom||columns>window.right};
 }
 export function readTextLines(text:string,q:DocumentQuery,offset:number,budget:number):AttachmentPage{
   const sel=checkedQuery(q),first=sel.page!,last=sel.through===first?first+39:sel.through!,out=new Excerpt(offset,budget);

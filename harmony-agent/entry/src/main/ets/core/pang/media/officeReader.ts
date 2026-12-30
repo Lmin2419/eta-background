@@ -149,7 +149,7 @@ function spreadsheet(parts:Parts,q:DocumentQuery,out:Excerpt):AttachmentPage{
   });
   const sheet=q.sheet||[...sheets.keys()][0],path=sheets.get(sheet)||invalid();
   const w=cellWindow(q),cells:Cell[]=[],merged:string[]=[];
-  let row=0,col=0,rows=0,columns=0,active:Cell|undefined,insideValue=false,chars=0;
+  let row=0,col=0,rows=0,columns=0,active:Cell|undefined,insideValue=false,chars=0,limited=false;
   xml(parts,path,(e,tag,attr)=>{
     if(e==='open'){
       if(tag==='row'){
@@ -158,8 +158,9 @@ function spreadsheet(parts:Parts,q:DocumentQuery,out:Excerpt):AttachmentPage{
         const id=attr.get('r')||column(col+1)+row,[x,y]=cell(id);
         col=x;rows=Math.max(rows,y);columns=Math.max(columns,x);
         if(inside(w,x,y)){
-          if(cells.length>=2048||chars>128000)unsafe();
-          active={id,type:attr.get('t')||'',text:'',formula:false};cells.push(active);
+          // Android keeps the captured cells while parsing the rest of the worksheet.
+          if(cells.length>=2048||chars>128000){limited=true;active=undefined;}
+          else {active={id,type:attr.get('t')||'',text:'',formula:false};cells.push(active);}
         }
       }else if(tag==='v'||tag==='t')insideValue=true;
       else if(tag==='f'&&active)active.formula=true;
@@ -196,7 +197,8 @@ function spreadsheet(parts:Parts,q:DocumentQuery,out:Excerpt):AttachmentPage{
     const value=item.type==='s'?shared.get(Number(item.text)):item.type==='b'?(item.text==='1'?'TRUE':'FALSE'):item.text;
     out.append(item.id+'='+(item.formula&&!value?'[no cached value]':value)+'\n');
   }
-  return {...out.result('Row',rows,w.top,w.bottom),sheet,outline:[...sheets.keys()].slice(0,64),columns,merged};
+  return {...out.result('Row',rows,w.top,w.bottom),sheet,outline:[...sheets.keys()].slice(0,64),columns,merged,
+    more:limited||out.truncated||rows>w.bottom||columns>w.right};
 }
 
 export async function readOffice(bytes:Uint8Array,ext:string,query:DocumentQuery,offset:number,budget:number,codec:OfficeCodec):Promise<AttachmentPage>{

@@ -72,3 +72,38 @@ test('read_file sends bounded ranges only to the selected attachment and support
   assert.match(String(result.data?.document),/B2=10/);assert.doesNotMatch(String(result.data?.document),/Count/);
   await assert.rejects(read('A0'));
 });
+function workbook(body:string):Uint8Array {
+  return zip([['xl/workbook.xml','<workbook><sheets><sheet name="Main"/></sheets></workbook>'],
+    ['xl/worksheets/sheet1.xml','<worksheet>'+body+'</worksheet>']]);
+}
+test('a large XLSX selection returns a bounded slice, scans later metadata and permits a narrower read',async()=>{
+  const body=Array.from({length:2051},(_,i)=>'<row r="'+(i+1)+'"><c r="A'+(i+1)+'"><v>x</v></c></row>').join('');
+  const input=workbook(body+'<mergeCell ref="A2050:B2050"/>');
+  const start=await readOffice(input,'xlsx',{range:'A1:A2051'},0,16000,office);
+  assert.equal(start.count,2051);assert.equal(start.more,true);assert.equal(start.next,undefined);
+  assert.match(start.text,/A2048=x\n$/);assert.deepEqual(start.merged,['A2050:B2050']);
+  const end=await readOffice(input,'xlsx',{range:'A2049:A2051'},0,16000,office);
+  assert.equal(end.text,'A2049=x\nA2050=x\nA2051=x\n');assert.equal(end.more,false);
+  await assert.rejects(readOffice(workbook(body+'<row><c r="XFE2052"/></row>'),'xlsx',{range:'A1:A2051'},0,16000,office));
+});
+test('XLSX aggregate text limit keeps valid cells and never permits an oversized single cell',async()=>{
+  const value='x'.repeat(64001);
+  const bytes=workbook('<row><c r="A1"><v>'+value+'</v></c><c r="B1"><v>'+value+'</v></c><c r="C1"><v>tail</v></c></row>');
+  const first=await readOffice(bytes,'xlsx',{},0,16000,office);
+  assert.equal(first.more,true);assert.equal(first.next,16000);
+  const end=await readOffice(bytes,'xlsx',{},128000,16000,office);
+  assert.equal(end.more,true);assert.equal(end.next,undefined);assert.doesNotMatch(end.text,/tail/);
+  assert.equal((await readOffice(bytes,'xlsx',{range:'C1'},0,16000,office)).text,'C1=tail\n');
+  const oversized=workbook('<row><c r="A1"><v>'+'x'.repeat(65537)+'</v></c></row>');
+  await assert.rejects(readOffice(oversized,'xlsx',{},0,16000,office));
+});
+test('the attachment tool reports unselected columns without advertising a false offset, and rejects out-of-table CSV',async()=>{
+  const key=attachmentKey('00000000-0000-0000-0000-000000000001','file.csv');
+  const bundle=await prepareAttachments({select:async()=>[],thumbnail:()=>'',remove:async()=>{},
+    read:async(_owner,_ref,offset,budget,_limit,q)=>readDelimited('X,Y\nCount,10','csv',q||{},offset,budget)},'example',[],false,false,[key]);
+  const read=(range:string)=>bundle.tools!.device.execute('read_file',{path:'/attachments/'+attachmentAlias(key),range},new RunControl());
+  const part=await read('A1:A2');
+  assert.match(String(part.data?.document),/"more":true/);assert.doesNotMatch(String(part.data?.document),/next_offset/);
+  assert.match(String((await read('A1:B2')).data?.document),/"more":false/);
+  await assert.rejects(read('C1'),/文档位置越界/);await assert.rejects(read('A3'),/文档位置越界/);
+});
