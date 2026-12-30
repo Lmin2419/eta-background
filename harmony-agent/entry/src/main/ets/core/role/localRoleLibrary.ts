@@ -5,9 +5,9 @@ import { isChatImage } from '../pang/media/attachmentKeys';
 import { StoryNotebook, StoryPersona, CharacterStory, notebook, parseStory, persona } from '../pang/library/story';
 export interface LocalRole { id: string; name: string; description: string; favorite?:boolean; avatarKey?:string; cardJson?:string }
 export interface LocalRoleDraft { name: string; description: string; avatarKey?:string; cardJson?:string }
-export interface LocalRoleWriteResult { record:LocalRole; records:LocalRole[] }
+export interface LocalRoleWriteResult { record:LocalRole; records:LocalRole[]; display:LocalRole[] }
 export interface LocalRoleStorage { read():Promise<string>; write(value:string):Promise<void> }
-interface RoleDocument { version:1; roles:LocalRole[]; notebook?:StoryNotebook }
+interface RoleDocument { version:1; roles:LocalRole[]; notebook?:StoryNotebook; recent?:string[] }
 const MAX_NAME=512;
 const validId=(id:string):boolean=>/^[A-Za-z0-9_-]{1,128}$/.test(id);
 function plainRecord(raw:unknown):raw is Record<string,unknown>{return raw!==null&&typeof raw==='object'&&!Array.isArray(raw);}
@@ -37,7 +37,11 @@ function parse(raw:string):RoleDocument{
   if(raw==='')return {version:1,roles:[]};
   let doc:unknown;
   try{doc=JSON.parse(raw);}catch(_){throw Error('role storage invalid');}
-  if(!plainRecord(doc)||!exact(doc,doc.notebook===undefined?['version','roles']:['version','roles','notebook'])||doc.version!==1||!Array.isArray(doc.roles))throw Error('role storage invalid');
+  if(!plainRecord(doc)||doc.version!==1||!Array.isArray(doc.roles))throw Error('role storage invalid');
+  const keys=['version','roles'];
+  if(doc.notebook!==undefined)keys.push('notebook');
+  if(doc.recent!==undefined)keys.push('recent');
+  if(!exact(doc,keys))throw Error('role storage invalid');
   const result:LocalRole[]=[]; const ids=new Set<string>();
   for(const row of doc.roles){
     if(!plainRecord(row))throw Error('role storage invalid');
@@ -57,7 +61,32 @@ function parse(raw:string):RoleDocument{
       !validId(row.id)||ids.has(row.id)||!validLocalRoleDraft({name:row.name,description:row.description}))throw Error('role storage invalid');
     result.push(copyLocalRole({id:row.id,name:row.name,description:row.description,avatarKey:row.avatarKey as string|undefined,cardJson:row.cardJson as string|undefined,favorite:row.favorite===true}));ids.add(row.id);
   }
-  return {version:1,roles:result,...(doc.notebook===undefined?{}:{notebook:notebook(doc.notebook)})};
+  const parsed:RoleDocument={version:1,roles:result};
+  if(doc.notebook!==undefined)parsed.notebook=notebook(doc.notebook);
+  if(doc.recent!==undefined){
+    if(!Array.isArray(doc.recent)||doc.recent.length>ids.size)throw Error('role storage invalid');
+    const recent:string[]=[];
+    for(const id of doc.recent){
+      if(typeof id!=='string'||!ids.delete(id))throw Error('role storage invalid');
+      recent.push(id);
+    }
+    parsed.recent=recent;
+  }
+  return parsed;
+}
+// CharacterLibraryStore.filteredCharacters orders each favorite section by most recent
+// successful update. Keep v1 records and backup iteration in their original order.
+// Older cards with no known update history keep their relative position.
+function displayOrder(doc:RoleDocument):LocalRole[]{
+  if(!doc.recent?.length)return doc.roles.slice();
+  const remaining=new Map(doc.roles.map(row=>[row.id,row]));
+  const result:LocalRole[]=[];
+  for(const id of doc.recent){
+    const row=remaining.get(id);
+    if(row){result.push(row);remaining.delete(id);}
+  }
+  return result.concat(Array.from(remaining.values()));
+
 }
 function same(a:LocalRole,b:LocalRole):boolean{return a.id===b.id&&a.avatarKey===b.avatarKey&&a.cardJson===b.cardJson&&a.name===b.name&&a.description===b.description&&(a.favorite===true)===(b.favorite===true);}
 /** A single host-owned instance serializes all operations. The underlying document
@@ -78,11 +107,21 @@ export class PangLocalRoleRepository {
     });
   }
   private serial<T>(action:()=>Promise<T>):Promise<T>{const result=this.tail.then(action);this.tail=result.then(()=>{},()=>{});return result;}
-  async list():Promise<LocalRole[]>{return this.serial(async()=>parse(await this.storage.read()).roles);}
+  async list(recentFirst=false):Promise<LocalRole[]>{
+    return this.serial(async()=>{
+      const doc=parse(await this.storage.read());
+      return recentFirst?displayOrder(doc):doc.roles;
+    });
+  }
   notes():Promise<StoryNotebook>{return this.serial(async()=>notebook(parse(await this.storage.read()).notebook));}
   private write(doc:RoleDocument):Promise<void>{
     const raw=JSON.stringify(doc);
     return this.storage.write(raw);
+  }
+  private async commitRole(doc:RoleDocument,next:LocalRole):Promise<LocalRoleWriteResult>{
+    if(doc.roles.length>1)doc.recent=[next.id,...(doc.recent||[]).filter(id=>id!==next.id)];
+    await this.write(doc);
+    return {record:copyLocalRole(next),records:doc.roles.map(copyLocalRole),display:displayOrder(doc).map(copyLocalRole)};
   }
   savePersona(value:StoryPersona):Promise<void>{
     return this.serial(async()=>{
@@ -138,8 +177,7 @@ export class PangLocalRoleRepository {
         next.cardJson=roleCard(next);
         if(utf8Size(next.cardJson)>16*1024*1024)throw Error('CARD_TOO_LARGE');
       }
-      await this.write(doc);
-      return {record:{...next},records:doc.roles.map(role=>({...role}))};
+      return this.commitRole(doc,next);
     });
   }
   /** Android CharacterRepository.duplicate @ bc970716: copy the current local
@@ -158,8 +196,7 @@ export class PangLocalRoleRepository {
       if(!validId(id)||doc.roles.some(role=>role.id===id))throw Error('role id invalid');
       const next=copyLocalRole({id,avatarKey:portrait,cardJson:old.cardJson,name:copy.name.trim(),description:copy.description,favorite:doc.roles[index].favorite});
       doc.roles.push(next);
-      await this.write(doc);
-      return {record:{...next},records:doc.roles.map(role=>({...role}))};
+      return this.commitRole(doc,next);
     });
   }
   /** Android CharacterLibraryStore.toggleFavorite @ bc970716. Only the
@@ -172,20 +209,20 @@ export class PangLocalRoleRepository {
       if(index<0||!same(doc.roles[index],old))throw Error('role changed');
       const next=copyLocalRole({...old,favorite:old.favorite!==true});
       doc.roles[index]=next;
-      await this.write(doc);
-      return {record:copyLocalRole(next),records:doc.roles.map(copyLocalRole)};
+      return this.commitRole(doc,next);
     });
   }
-  remove(expected:LocalRole,confirmed:boolean):Promise<LocalRole[]>{
+  remove(expected:LocalRole,confirmed:boolean,recentFirst=false):Promise<LocalRole[]>{
     const old={...expected};
     return this.serial(async()=>{
       if(confirmed!==true)throw Error('role delete not confirmed');
       const doc=parse(await this.storage.read()),index=doc.roles.findIndex(role=>role.id===old.id);
       if(index<0||!same(doc.roles[index],old))throw Error('role changed');
       doc.roles.splice(index,1);
+      if(doc.recent)doc.recent=doc.roles.length>1?doc.recent.filter(id=>id!==old.id):undefined;
       if(doc.notebook)doc.notebook.memories=doc.notebook.memories.filter(m=>m.characterId!==old.id);
       await this.write(doc);
-      return doc.roles.map(role=>({...role}));
+      return recentFirst?displayOrder(doc):doc.roles.map(copyLocalRole);
     });
   }
 }
