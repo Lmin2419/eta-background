@@ -8,13 +8,15 @@ import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaSwitchPreference, EtaRadioButtonPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaDropdownItem, EtaOverlayDropdownPreference } from '../../eta/components/EtaDropdownPreference';
-import { EtaPreferenceGroupTitle, EtaPreferenceGroup, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
-import { homeTextLength } from '../../../core/pang/shell/homeType50';
+import { EtaPreferenceGroup, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { toolFootnoteLine, toolGroupLine, toolGroupSize } from '../../../core/pang/tools/toolSettingsType';
+import { homeTextLength,homeSpacing } from '../../../core/pang/shell/homeType50';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 
 @Component
 export struct SubagentSettings {
+  @Provide('pangToolRows') private toolRows:boolean=true;
   @Provide('pangSettingsRows49') private useSettingsStyle:boolean=true;
   controller:FoundationController|undefined=undefined;
   @State private config:ChildSettings=childDefaults();
@@ -218,15 +220,18 @@ export struct SubagentSettings {
   }
   @Builder private settings(){
     Column(){
-      Text($r('app.string.subagent_settings_group_general')).width('100%').fontSize(F.Subtitle)
+      Text($r('app.string.subagent_settings_group_general')).width('100%').fontSize(toolGroupSize(this.textScale()))
+        .lineHeight(toolGroupLine(this.textScale()))
         .fontColor($r('app.color.miuix_on_surface_variant_summary'))
-        .padding({left:S.Dp32,right:S.Dp32,top:S.Dp4,bottom:3})
+        .padding({left:S.Dp32,right:S.Dp32,top:S.Dp4,bottom:3+1.5*homeSpacing(this.textScale())})
       EtaPreferenceGroup({content:()=>{this.enableRow();}})
       EtaPreferenceGroup({content:()=>{this.modelRows();}})
       Text($r('app.string.subagent_settings_footer_hint')).fontSize(homeTextLength(T.Footnote,T.Footnote,this.textScale()))
-        .lineHeight(homeTextLength(T.FootnoteLineHeight,T.Footnote,this.textScale())).width('100%')
+        .lineHeight(toolFootnoteLine(this.textScale())).width('100%')
         .fontColor($r('app.color.pang_text_secondary')).padding({left:S.Dp32,right:S.Dp32,top:S.Dp6,bottom:S.Dp2})
-      EtaPreferenceGroupTitle({title:$r('app.string.subagent_settings_group_limits')})
+      Text($r('app.string.subagent_settings_group_limits')).width('100%').fontSize(toolGroupSize(this.textScale()))
+        .lineHeight(toolGroupLine(this.textScale())).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        .padding({left:S.Dp32,right:S.Dp32,top:S.Dp4,bottom:S.Dp8})
       EtaPreferenceGroup({content:()=>{this.limitRows();}})
       Text(this.stateText).id('subagent-state').fontColor($r('app.color.miuix_on_surface_variant_summary'))
         .fontSize(F.Body2).padding(S.Dp8)

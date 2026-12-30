@@ -10,6 +10,7 @@ import { EmptyEtaSlot } from './EtaCard';
 
 @Component
 export struct AdaptiveTopAppBar {
+  @Consume('pangToolRows') private toolRows:boolean=false;
   @Prop title: ResourceStr = '';
   @Prop settingsInsets: boolean = false;
   @Prop settingsTitleBottom:number=11;
@@ -96,6 +97,7 @@ export struct AdaptiveTopAppBar {
         }
       }.width('100%').height(this.toolbarHeight() + (this.expansion-(this.headlineAfterTitle?6:0)) * (1 - this.fraction())).clip(true)
       this.bottomContent()
-    }.width('100%').overlay(this.line(), {align: Alignment.Bottom})
+    }.width('100%').padding({bottom:this.wide&&this.toolRows?S.Dp8:0})
+      .overlay(this.line(), {align: Alignment.Bottom})
   }
 }

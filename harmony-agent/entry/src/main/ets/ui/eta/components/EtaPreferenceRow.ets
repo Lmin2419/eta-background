@@ -2,7 +2,8 @@
 // PANG changes from ui/components/EtaPreferenceStyle.kt and EtaPreferenceRow.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaPreferenceDefaults as P, EtaComponentSizes as S, EtaComponentBehavior as B, MiuixFontSizes as F } from '../../../core/eta/tokens';
-import { homeTextLength,scaledTextLength } from '../../../core/pang/shell/homeType50';
+import { toolRowSpacing, ToolRowSpacing } from '../../../core/pang/tools/toolSettingsType';
+import { homeTextLength, scaledTextLength } from '../../../core/pang/shell/homeType50';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { measurePreferenceRow } from '../../../core/eta/etaPreferenceRowLayout';
 import { EmptyEtaSlot } from './EtaCard';
@@ -25,6 +26,7 @@ class PreferenceLongPress implements GestureModifier {
 @Component
 export struct EtaPreferenceRow {
   @Consume('pangSettingsRows49') private settings:boolean=false;
+  @Consume('pangToolRows') private toolRows:boolean=false;
   @Prop hasSwitch:boolean=false;
   @Prop settingsMenu:boolean=false;
   private settingsScale():number{
@@ -35,6 +37,12 @@ export struct EtaPreferenceRow {
   // The service card and server list in McpServersScreen use the full two-line row.
   private fullSummary():boolean{
     return this.settings&&this.summary!==''&&(this.hasBottom||!this.hasLeading);
+  }
+  private spacing():ToolRowSpacing{
+    const full=this.fullSummary();
+    const stacked=this.settingsMenu&&this.hasBottom;
+    if(this.settings&&this.toolRows)return toolRowSpacing(this.settingsScale(),full,this.summary!=='',stacked);
+    return {top:this.settings&&!full?10:S.Dp12,bottom:stacked?0:this.settings?10:S.Dp12,summaryGap:full?4:2};
   }
   private minimumHeight():number{
     if(!this.settings)return P.RowMinHeight;
@@ -78,7 +86,8 @@ export struct EtaPreferenceRow {
               .fontColor(this.isEnabled ? $r('app.color.miuix_on_background') : $r('app.color.miuix_disabled_on_secondary_variant'))
             if(this.summary!==''){
               Text(this.summary).width('100%').fontSize(homeTextLength(T.Footnote,T.Footnote,this.settingsScale()))
-                .lineHeight(scaledTextLength(T.FootnoteLineHeight,T.FootnoteLineHeight,this.settingsScale(),35)).margin({top:this.fullSummary()?4:2})
+                .lineHeight(scaledTextLength(T.FootnoteLineHeight,T.FootnoteLineHeight,this.settingsScale(),35))
+                .margin({top:this.spacing().summaryGap})
                 .fontColor(this.isEnabled ? $r('app.color.miuix_on_surface_variant_summary') : $r('app.color.miuix_disabled_on_secondary_variant'))
             }
           }else{
@@ -95,7 +104,7 @@ export struct EtaPreferenceRow {
             .constraintSize({ maxWidth: this.settingsMenu?'38%':measurePreferenceRow(this.availableWidth, this.hasLeading ? this.leadingWidth : null, true).actionMaxWidth })
         }
       }.width('100%').constraintSize({ minHeight: this.minimumHeight() })
-        .padding({ left: P.SidePadding, right: P.SidePadding, top: this.settings&&!this.fullSummary()?10:S.Dp12, bottom: this.settingsMenu&&this.hasBottom?0:this.settings?10:S.Dp12 })
+        .padding({ left: P.SidePadding, right: P.SidePadding, top:this.spacing().top, bottom:this.spacing().bottom })
         .onAreaChange((_old, area) => {
           const width = Number(area.width) - P.SidePadding - P.SidePadding;
           if (Number.isFinite(width) && width !== this.availableWidth) this.availableWidth = width;
