@@ -6,6 +6,8 @@ import { PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTok
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { CharacterFormField } from './CharacterWorldbookEditor';
+import { notebook } from '../../../core/pang/library/story';
+import { settingText } from '../shell/SettingText';
 import { firstLine } from '../../../core/pang/library/worldbook';
 import { utf8Size } from '../../../core/eta/searchSuggestionsBudget';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -66,7 +68,8 @@ export struct CharacterNotes {
         if(!saved){this.notice=$r('app.string.character_notice_memory_conflict');return;}
         this.opened=this.content;this.notice=$r('app.string.character_notice_memory_saved');
       }else{
-        const name=this.name.trim()||this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.character_default_user_name').id);
+        // CharacterLibraryStore.savePersona uses the localized name, then UserPersona's fallback.
+        const name=this.name.trim()||settingText(this.getUIContext(),'character_default_user_name').trim()||notebook(undefined).persona.name;
         if(name.length>256){this.notice=$r('app.string.character_repo_persona_name_length');return;}
         if(utf8Size(this.content)>1048576){this.notice=$r('app.string.character_repo_persona_too_large');return;}
         await this.repository.savePersona({name,description:this.content});
