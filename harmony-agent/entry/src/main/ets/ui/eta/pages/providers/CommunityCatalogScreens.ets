@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/CommunityCatalogScreens.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaSearchField } from '../../components/EtaSearchField';
+import { PangTypography as T } from '../../../../core/eta/pangTokens';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
 import { intl,i18n } from '@kit.LocalizationKit';
 import { reasoningEffortName } from '../../../../core/eta/protocol/providerReasoning';
@@ -18,6 +19,25 @@ import { EtaPreferenceDivider, EtaPreferenceGroupTitle } from '../../components/
 import { EtaTextButton } from '../../components/EtaControls';
 import { EtaCard } from '../../components/EtaCard';
 import { renderKey } from '../../../../core/eta/renderKey';
+// EtaButton.kt uses a tonal capsule for both the header and the two list actions.
+@Component
+struct CatalogAction {
+  @Prop text:ResourceStr='';
+  @Prop isEnabled:boolean=true;
+  @Prop inToolbar:boolean=false;
+  @Prop controlId:string='';
+  onAction:()=>void=()=>{};
+  build(){
+    Button({type:ButtonType.Capsule}){
+      Text(this.text).fontSize(T.Callout).lineHeight(T.CalloutLineHeight+'fp').textAlign(TextAlign.Center)
+        .fontColor(this.isEnabled?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
+    }.constraintSize({minHeight:S.Dp44}).padding(this.inToolbar?
+      {left:S.Dp10,right:S.Dp10,top:S.Dp6,bottom:S.Dp6}:{left:S.Dp16,right:S.Dp16,top:S.Dp10,bottom:S.Dp10})
+      .backgroundColor($r('app.color.pang_control_fill')).enabled(this.isEnabled).id(this.controlId)
+      .onClick(this.onAction)
+  }
+}
+
 @Component
 export struct CommunityCatalogScreen {
   @Prop @Watch('refreshRows') state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
@@ -111,14 +131,14 @@ export struct CommunityCatalogScreen {
       Span($r('app.plural.catalog_i18n_importable_models_count',p.models.length,p.models.length))
     }.fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
   }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12})}
-  @Builder private body(){List(){
+  @Builder private body(){
     ListItem(){
       EtaSearchField({value:this.state.catalog.query,label:$r('app.string.ui_search_provider_74e049'),
         controlId:'catalog-provider-query',onValueChange:(v:string)=>this.controller?.community?.search(v)})
         .padding({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8})
     }
-    ListItem(){ProviderSection({title:$r('app.string.eta_catalog_status'),content:() => { this.status(); }})}
-    ListItem(){EtaPreferenceGroupTitle({title:$r('app.string.catalog_i18n_importable_providers',this.visibleCount)})}
+    ListItem(){ProviderSection({formCaption:true,title:$r('app.string.eta_catalog_status'),content:() => { this.status(); }})}
+    ListItem(){EtaPreferenceGroupTitle({titleSize:T.Footnote,title:$r('app.string.catalog_i18n_importable_providers',this.visibleCount)})}
     if(!this.state.catalog.info&&this.state.catalog.loading){
       ListItem(){LoadingProgress().width(S.Dp28).height(S.Dp28).margin(S.Dp40)}
     }else if(!this.visibleCount){
@@ -129,7 +149,7 @@ export struct CommunityCatalogScreen {
       }
     }
     LazyForEach(this.source,(p:CommunityCatalogProvider)=>{ListItem(){EtaCard({insidePadding:S.Dp0,clickable:true,sinkFeedback:false,content:()=>{this.provider(p);},onAction:()=>this.controller?.chooseCommunity(p.id)}).margin({left:S.Dp16,right:S.Dp16,top:S.Dp6,bottom:S.Dp6})}},(p:CommunityCatalogProvider)=>renderKey(p.id,p))
-  }.width('100%').height('100%').scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring)}
+  }
   build(){ProviderPage({title:$r('app.string.eta_catalog_add'),blurEnabled:this.state.appearance.blurEnabled,actions:() => { this.refreshButton(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})}
 }
 @Component
@@ -144,7 +164,7 @@ export struct CommunityCatalogProviderScreen {
     const provider=this.controller?.community?.state.selection;
     return header&&provider&&header.id===provider.id?provider:header;
   }
-  @Builder private importButton(){EtaTextButton({text:$r('app.string.catalog_i18n_import_count',this.state.catalog.selectedIds.length),isEnabled:!!this.state.catalog.selection&&!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>{void this.controller?.importCommunity();}})}
+  @Builder private importButton(){CatalogAction({inToolbar:true,controlId:'catalog-import',text:$r('app.string.catalog_i18n_import_count',this.state.catalog.selectedIds.length),isEnabled:!!this.state.catalog.selection&&!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>{void this.controller?.importCommunity();}})}
   @Builder private filterChip(label:ResourceStr,count:number,protocol?:ModelProtocol){
     Button({type:ButtonType.Capsule}){
       Row({space:S.Dp4}){
@@ -191,7 +211,7 @@ export struct CommunityCatalogProviderScreen {
     }
     EtaPreferenceRow({hasCustomTitle:true,titleAction:()=>{this.url();}})
   }}
-  @Builder private body(){List(){
+  @Builder private body(){
     if(!this.state.catalog.selection){
       ListItem(){
         if(this.state.catalog.loading){
@@ -202,10 +222,10 @@ export struct CommunityCatalogProviderScreen {
         }
       }
     }else{
-    ListItem(){ProviderSection({title:$r('app.string.eta_catalog_provider'),content:() => { this.providerInfo(); }})}
-    ListItem(){Column({space:S.Dp4}){
-      Text($r('app.string.catalog_selected_of_total',this.state.catalog.selectedIds.length,this.selectedProvider()?.models.length||0)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-      Text($r('app.string.eta_catalog_import_hint')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+    ListItem(){ProviderSection({formCaption:true,title:$r('app.string.eta_catalog_provider'),content:() => { this.providerInfo(); }})}
+    ListItem(){Column(){
+      Text($r('app.string.catalog_selected_of_total',this.state.catalog.selectedIds.length,this.selectedProvider()?.models.length||0)).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp').fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      Text($r('app.string.eta_catalog_import_hint')).fontSize(12.75).lineHeight(T.FootnoteLineHeight+'fp').fontColor($r('app.color.miuix_on_surface_variant_summary'))
       if(this.state.catalog.importing){
         Text($r('app.string.catalog_i18n_import_in_progress')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
       }else if(this.state.catalog.importError){
@@ -230,8 +250,8 @@ export struct CommunityCatalogProviderScreen {
         }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).padding({left:S.Dp16,right:S.Dp16,top:S.Dp4,bottom:S.Dp4})
       }
     }
-    ListItem(){Row(){EtaTextButton({text:$r('app.string.eta_catalog_select_visible'),isEnabled:!!this.visibleCount&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.selectVisible()});Blank();EtaTextButton({text:$r('app.string.eta_catalog_clear'),isEnabled:!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.clear()})}.padding({left:S.Dp16,right:S.Dp16}).width('100%')}
-    ListItem(){EtaPreferenceGroupTitle({title:$r('app.string.catalog_i18n_models_count',this.visibleCount)})}
+    ListItem(){Row(){CatalogAction({controlId:'catalog-select-visible',text:$r('app.string.eta_catalog_select_visible'),isEnabled:!!this.visibleCount&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.selectVisible()});Blank();CatalogAction({controlId:'catalog-clear-selection',text:$r('app.string.eta_catalog_clear'),isEnabled:!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.clear()})}.padding({left:S.Dp16,right:S.Dp16}).width('100%')}
+    ListItem(){EtaPreferenceGroupTitle({titleSize:T.Footnote,title:$r('app.string.catalog_i18n_models_count',this.visibleCount)})}
     if(!this.visibleCount){
       ListItem(){ListEmptyState({title:$r('app.string.catalog_i18n_no_matching_models'),hasAction:true,action:()=>{this.clearModelSearch();}})}
     }
@@ -241,8 +261,8 @@ export struct CommunityCatalogProviderScreen {
       }
     },(model:CommunityCatalogModel,index:number)=>renderKey(String(index)+'-'+this.visibleCount+'-'+model.modelId,model))
     }
-  }.width('100%').height('100%').scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring)}
-  build(){ProviderPage({title:this.state.catalog.selection?.name||$r('app.string.eta_catalog_pick'),blurEnabled:this.state.appearance.blurEnabled,actions:() => { this.importButton(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})}
+  }
+  build(){ProviderPage({compactTitle:true,title:this.state.catalog.selection?.name||$r('app.string.eta_catalog_pick'),blurEnabled:this.state.appearance.blurEnabled,actions:() => { this.importButton(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})}
 }
 
 @Component
@@ -267,7 +287,7 @@ struct CatalogChoice {
   }
   @Builder private modelTitle(){
     Column(){
-      Text(this.model.displayName).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface'))
+      Text(this.model.displayName).fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp').fontColor($r('app.color.miuix_on_surface'))
       Text(){
         Span(this.model.modelId)
         if(this.model.protocolOverride){Span(' · '+catalogProtocolLabel(this.model.protocolOverride))}
@@ -275,7 +295,7 @@ struct CatalogChoice {
         Span($r('app.string.catalog_i18n_context_tokens',this.tokens()))
         if(this.model.reasoning){Span(' · ');Span(this.reasoning())}
         if(this.model.releaseDate){Span(' · '+this.model.releaseDate)}
-      }.fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      }.fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').margin({top:S.Dp2}).fontColor($r('app.color.miuix_on_surface_variant_summary'))
     }.alignItems(HorizontalAlign.Start).width('100%')
   }
   @Builder private check(){

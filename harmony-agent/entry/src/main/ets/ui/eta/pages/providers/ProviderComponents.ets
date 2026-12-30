@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderComponents.kt,
 // ModelProviderDetailScreen.kt @ 3b1794d. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { providerTextFp, providerCaptionInset } from '../../../../core/pang/model/providerSizing';
+import { isShortPageWindow } from '../../../../core/eta/adaptivePageLayout';
+import { providerTextFp, providerCaptionInset, providerSideInset } from '../../../../core/pang/model/providerSizing';
 import { TypedText } from '../../../../core/eta/typedText';
 import { EtaComponentSizes as S, EtaPageDefaults as P, MiuixFontSizes as F } from '../../../../core/eta/tokens';
 import { EmptyEtaSlot } from '../../components/EtaCard';
@@ -44,15 +45,70 @@ export struct ProviderBrandIcon {
 @Component
 export struct ProviderPage {
   @Provide('etaPreferenceTheme') preferenceTheme:boolean=true;
-  @Prop title:ResourceStr='';@Prop blurEnabled:boolean=true;
-  @BuilderParam content:()=>void=EmptyEtaSlot;@BuilderParam actions:()=>void=EmptyEtaSlot;
-  onBack:()=>void=()=>{};@State private widthVp:number=S.Dp0;
-  @Builder private back(){MiuixBackButton({onAction:this.onBack})}
-  @Builder private bar(){AdaptiveTopAppBar({title:this.title,wide:this.widthVp>=P.WideScreenMinWidth,navigationIcon:() => { this.back(); },actions:() => { this.actions(); }})}
-  build(){Column(){
-    TopBarBackdrop({pageKind:'grouped',isEnabled:this.blurEnabled,content:() => { this.bar(); }})
-    Column(){this.content()}.width('100%').layoutWeight(1).padding({left:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2),right:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2)})
-  }.width('100%').height('100%').backgroundColor($r('app.color.eta_settings_background')).onAreaChange((_old,area)=>{this.widthVp=Number(area.width);})}
+  @Provide('pangSettingsRows49') private settingsRows:boolean=true;
+  @Prop title:ResourceStr='';
+  @Prop compactTitle:boolean=false;
+  @Prop blurEnabled:boolean=true;
+  @BuilderParam content:()=>void=EmptyEtaSlot;
+  @BuilderParam actions:()=>void=EmptyEtaSlot;
+  onBack:()=>void=()=>{};
+  private list:Scroller=new Scroller();
+  @State private widthVp:number=0;
+  @State private heightVp:number=0;
+  @State private catalogScroll:number=0;
+  @State private expanded:number=101;
+  @State private actionsWidth:number=0;
+  @State private compactHeight:number=52;
+
+  private compact():boolean{
+    return this.compactTitle||this.widthVp>=P.WideScreenMinWidth||isShortPageWindow(this.heightVp);
+  }
+  private headingFont():number{
+    const ui=this.getUIContext();
+    return providerTextFp(F.Body1,27,ui.px2vp(ui.fp2px(F.Body1))/F.Body1);
+  }
+  @Builder private back(){MiuixBackButton({chevron:true,onAction:this.onBack})}
+  @Builder private bar(){
+    if(this.compact()){
+      Stack(){
+        Text(this.title).fontSize(this.headingFont()).fontWeight(600).textAlign(TextAlign.Center)
+          .fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+          .width('100%').padding({left:Math.max(S.Dp48,this.actionsWidth)+S.Dp12,right:Math.max(S.Dp48,this.actionsWidth)+S.Dp12})
+          .hitTestBehavior(HitTestMode.None)
+        Row(){
+          this.back()
+          Blank()
+          Row(){this.actions()}.constraintSize({maxWidth:'42%'})
+            .onAreaChange((_old,area)=>{this.actionsWidth=Number(area.width);})
+        }.width('100%').padding({left:S.Dp8,right:S.Dp8})
+      }.width('100%').constraintSize({minHeight:52})
+        .onAreaChange((_old,area)=>{this.compactHeight=Number(area.height);})
+    }else{
+      Column(){
+        AdaptiveTopAppBar({title:this.title,capLargeHeading:true,tightTitle:true,tightTitleBottom:7,
+          scrollOffset:this.catalogScroll,navigationIcon:()=>{this.back();},actions:()=>{this.actions();}})
+      }.width('100%').onAreaChange((_old,area)=>{
+        if(this.catalogScroll===0&&Number(area.height)>0)this.expanded=Number(area.height);
+      })
+    }
+  }
+  build(){
+    Stack({alignContent:Alignment.Top}){
+      // Keep the expanded list inset while the header collapses. Moving the
+      // viewport edge during a swipe would change which row is under the finger.
+      List({scroller:this.list}){this.content()}
+        .width('100%').height('100%').edgeEffect(EdgeEffect.Spring).scrollBar(BarState.Auto)
+        .contentStartOffset(this.compact()?this.compactHeight+S.Dp4:this.expanded)
+        .contentEndOffset(S.Dp24)
+        .padding({left:providerSideInset(this.widthVp),right:providerSideInset(this.widthVp)})
+        .onDidScroll(()=>{
+          const y=this.list.currentOffset().yOffset;
+          if(Number.isFinite(y))this.catalogScroll=Math.min(this.expanded,Math.max(0,y));
+        })
+      TopBarBackdrop({pageKind:'grouped',isEnabled:this.blurEnabled,content:()=>{this.bar();}})
+    }.width('100%').height('100%').backgroundColor($r('app.color.eta_settings_background'))
+      .onAreaChange((_old,area)=>{this.widthVp=Number(area.width);this.heightVp=Number(area.height);})
+  }
 }
 @Component
 export struct ProviderTextField {
