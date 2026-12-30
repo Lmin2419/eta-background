@@ -24,6 +24,8 @@
   {"expect": {"contains": "✓ 点「显示和亮度」"}, "only": "preview"},
   {"expect": {"contains": "✓ 返回"}, "only": "preview"},
   {"screenshot": "trial-acted", "only": "preview"},
+  {"swipe": {"direction": "up", "distance": 0.21, "duration": 0.50}, "only": "preview"},
+  {"waitFor": {"id": "pang-trial-back", "enabled": true}, "only": "preview"},
   {"tap": {"id": "pang-trial-back", "enabled": true}, "only": "preview"},
   {"wait": 3, "only": "preview"},
   {"expect": {"contains": "后台："}, "only": "preview"},

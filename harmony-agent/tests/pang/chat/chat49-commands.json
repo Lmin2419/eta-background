@@ -22,6 +22,18 @@
     },
     {
       "waitFor": {
+        "id": "pang-tasks-tab-running",
+        "enabled": true
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-tasks-tab-running"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
         "id": "tasks-open-saved"
       }
     },
@@ -384,6 +396,18 @@
     {
       "tap": {
         "id": "pang-hub-tab-tasks"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-tasks-tab-running",
+        "enabled": true
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-tasks-tab-running"
       },
       "settle": 1
     },
