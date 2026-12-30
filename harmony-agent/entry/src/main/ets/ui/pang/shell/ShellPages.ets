@@ -8,7 +8,7 @@ import { onboardingModelReady } from '../../../core/pang/shell/onboarding49';
 import { EtaArrowPreference,EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaTextButton } from '../../eta/components/EtaControls';
-import { readSettingsPermissions,openTaskNotificationSettings,watchSettingsReturn } from '../../../platform/SettingsPermissions';
+import { readSettingsPermissions,requestMicrophoneAccess,openTaskNotificationSettings,watchSettingsReturn } from '../../../platform/SettingsPermissions';
 import { microphoneAction } from '../../../core/pang/shell/permissionStatus';
 import { abilityAccessCtrl } from '@kit.AbilityKit';
 import { common } from '@kit.AbilityKit';
@@ -44,9 +44,8 @@ export struct ShellPages {
       const result=await microphoneAction(this.micDeclined,
         async():Promise<number[]> => {
           if(access)return access.requestMicrophone();
-          const reply=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(context,['ohos.permission.MICROPHONE']);
-          if(reply.permissions.length!==1||reply.permissions[0]!=='ohos.permission.MICROPHONE')return [];
-          return reply.authResults;
+          const allowed=await requestMicrophoneAccess(context);
+          return [allowed?abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED:abilityAccessCtrl.GrantStatus.PERMISSION_DENIED];
         },
         async():Promise<number[]> => access?access.openMicrophone():await abilityAccessCtrl.createAtManager().requestPermissionOnSetting(context,['ohos.permission.MICROPHONE']));
       if(!this.mounted)return;
@@ -128,7 +127,7 @@ export struct ShellPages {
   }
   @Builder private microphonePermission(){
       EtaArrowPreference({controlId:'permission-microphone',title:$r('app.string.pang49_microphone'),
-        summary:this.micDeclined?$r('app.string.pang_task_mic_declined'):!this.micKnown?$r('app.string.pang49_unknown_permission'):
+        summary:!this.micKnown?$r('app.string.pang49_unknown_permission'):this.micDeclined?$r('app.string.pang_task_mic_declined'):
           this.microphone?$r('app.string.pang49_allowed'):$r('app.string.pang49_denied'),
         hasBottom:!this.microphone&&!this.micDeclined,bottomAction:()=>{this.microphonePurpose()},
         isEnabled:!this.pending&&!this.microphone,onAction:()=>{void this.requestMic();}})

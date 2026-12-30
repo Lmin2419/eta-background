@@ -3,6 +3,6 @@ import { UIContext } from '@kit.ArkUI';
 import { inputMethod } from '@kit.IMEKit';
 
 export function hideKeyboard(ui: UIContext): void {
-  ui.getFocusController().clearFocus();
+  try { ui.getFocusController().clearFocus(); } catch (_) {}
   try { inputMethod.getController().hideTextInput().catch(() => {}); } catch (_) {}
 }

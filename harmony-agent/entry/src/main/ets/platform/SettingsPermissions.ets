@@ -57,3 +57,14 @@ export function watchSettingsReturn(context:common.UIAbilityContext,read:()=>voi
     try{source?.off('windowEvent',focus);}catch(_){/* Window is already gone. */}
   };
 }
+
+// Invoked by the microphone row only. An empty or unrelated reply is not a refusal.
+export async function requestMicrophoneAccess(context:common.UIAbilityContext):Promise<boolean>{
+  const result=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(context,['ohos.permission.MICROPHONE']);
+  if(result.permissions.length!==1||result.permissions[0]!=='ohos.permission.MICROPHONE'||result.authResults.length!==1){
+    throw Error('Missing microphone result');
+  }
+  if(result.authResults[0]===abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED)return true;
+  if(result.authResults[0]===abilityAccessCtrl.GrantStatus.PERMISSION_DENIED)return false;
+  throw Error('Unexpected microphone result');
+}

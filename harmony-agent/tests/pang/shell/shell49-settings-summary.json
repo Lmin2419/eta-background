@@ -35,5 +35,12 @@
   {"waitFor":{"id":"pang-settings-search"},"timeout":12},
   {"scrollTo":{"id":"pang-settings-category-Assistant"},"only":"device"},
   {"waitFor":{"text":"未设置","within":{"id":"pang-settings-category-Assistant"}},"timeout":12},
-  {"waitFor":{"text":"还差 2 项","within":{"id":"pang-settings-category-Permissions"}},"timeout":12,"only":"preview"}
+  {"waitFor":{"text":"还差 2 项","within":{"id":"pang-settings-category-Permissions"}},"timeout":12,"only":"preview"},
+  {"scrollTo":{"id":"pang-settings-category-Permissions"},"only":"device"},
+  {"tap":{"id":"pang-settings-category-Permissions","enabled":true},"settle":1},
+  {"waitFor":{"id":"pang-settings-row-ui_permission_health_3048bb"},"timeout":12},
+  {"tap":{"id":"pang-settings-row-ui_permission_health_3048bb","enabled":true},"settle":1},
+  {"waitFor":{"id":"permission-notifications"},"timeout":12},
+  {"waitFor":{"id":"permission-microphone"},"timeout":12},
+  {"dump":"PermissionsReopened"}
 ]}
