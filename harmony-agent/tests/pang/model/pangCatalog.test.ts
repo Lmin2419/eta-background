@@ -152,3 +152,17 @@ test('community model capabilities after the twentieth modality survive import, 
  const reopened=after.ports.profiles.document.profiles[0].metadata![0];
  assert.equal(reopened.catalogId,catalogId);assert.deepEqual(reopened.outputModalities,output);
 });
+
+test('a long catalog path keeps its authority and model override without accepting foreign paths',()=>{
+ const root='https://models.example.com/'+('route/'.repeat(390))+'account';
+ const selection={...mixed,api:root,models:{basic:row,
+  hosted:{...row,provider:{api:root+'/hosted'}},
+  foreign:{...row,provider:{api:root.replace('models.example.com','other.example.com')}},
+  query:{...row,provider:{api:root+'?access=0'}}}};
+ const provider=parseCommunityCatalog(JSON.stringify({selection}),'online').providers[0];
+ assert.equal(provider.baseUrl,root);
+ assert.deepEqual(provider.models.map(m=>m.modelId),['basic','hosted']);
+ const draft=newCommunityProvider(provider,['hosted']);
+ const profile=parseProfileDocument(JSON.stringify({selectedId:'',profiles:[{...draft,id:'selection'}]})).profiles[0];
+ assert.equal(modelRoute(profile,'hosted').baseUrl,root+'/hosted');
+});

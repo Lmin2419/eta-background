@@ -5,6 +5,8 @@ import { Message, ModelClient, ModelReply, RunControl } from './types';
 import { ModelProtocol, completeProtocol } from './protocols';
 import { completeFoundationProvider,compactFoundationHistory } from './eta/protocol/foundationProviderBridge';
 import {fetchGeminiCatalog} from './eta/geminiModelCatalog';
+import { normalizeBaseUrl } from './eta/protocol/providerUrls';
+import { anthropicVersion } from './eta/protocol/providerRequestHeaders';
 import { ModelReasoningCapabilities } from './eta/protocol/providerTypes';
 
 export interface HttpGetOptions { timeoutMs:number; maxBytes:number; rejectAccepted:boolean }
@@ -33,8 +35,8 @@ export const TOOLS = [
 
 /** Accept a base URL or the full endpoint; never silently change a provider host. */
 export function modelEndpoint(settings: ModelSettings, kind: 'chat' | 'models' = 'chat'): string {
-  const value = settings.baseUrl.trim().replace(/\/+$/, '');
-  if (value.length > 2048 || /[\s\\?#\u0000-\u001f\u007f]/.test(value)) throw new Error('模型 API 地址无效：不能包含空白、查询参数或片段');
+  const value = normalizeBaseUrl(settings.baseUrl);
+  if (/[\s\\?#\u0000-\u001f\u007f]/.test(value)) throw new Error('模型 API 地址无效：不能包含空白、查询参数或片段');
   const match = /^(https?):\/\/([^/]+)(\/.*)?$/.exec(value);
   if (!match || match[2].includes('@') || !/^(?:[a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\])(?::[0-9]{1,5})?$/.test(match[2])) throw new Error('模型 API 地址必须为 HTTPS，例如 https://api.example.com/v1');
   const port = /:([0-9]+)$/.exec(match[2]);
@@ -52,7 +54,7 @@ function headers(settings: ModelSettings): Record<string,string> {
   if (/[\r\n\u0000]/.test(settings.apiKey)) throw new Error('API Key 包含无效字符');
   const result: Record<string,string> = {'Content-Type':'application/json'};
   if(settings.apiKey.trim()){if(settings.protocol==='anthropic')result['x-api-key']=settings.apiKey.trim();else if(settings.protocol==='gemini')result['x-goog-api-key']=settings.apiKey.trim();else result.Authorization='Bearer '+settings.apiKey.trim();}
-  if(settings.protocol==='anthropic')result['anthropic-version']=settings.anthropicVersion||'2023-06-01';
+  if(settings.protocol==='anthropic')result['anthropic-version']=anthropicVersion(settings.anthropicVersion)||'2023-06-01';
   return result;
 }
 // GeminiModelCatalog.testVertexConnection uses countTokens rather than generating a reply.

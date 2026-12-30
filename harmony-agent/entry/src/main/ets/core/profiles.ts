@@ -1,6 +1,7 @@
 import { providerDeployment,ProviderDeployment } from './pang/model/providerDeployment';
 import { RequestBodies, bodyChunks, bodyReferences, readBodies } from './pang/model/customBody';
 import { builtinPresets, PANG_BUILTIN_PROVIDERS, mergeBuiltinProviders, seedOfficialModels } from './eta/builtinProviders';
+import { anthropicVersion } from './eta/protocol/providerRequestHeaders';
 import { DataGate } from './dataGate';
 import { ModelMetadata, parseMetadata, safeHeaders } from './modelMetadata';
 import { ModelProtocol } from './protocols';
@@ -211,4 +212,4 @@ export class ProfileRepository {
   }
 }
 
-export function anthropicVersion(value:unknown):string|undefined {if(value===undefined||value==='')return undefined;if(typeof value!=='string'||!/^[-A-Za-z0-9_.]{1,64}$/.test(value))throw Error('anthropic-version 格式无效');return value;}
+export { anthropicVersion };

@@ -2,6 +2,11 @@
 // CustomHeaderFilter.kt @ 3b1794d. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { CustomHeader } from './providerTypes';
 import { customHeaderError } from '../providerConfigDraft';
+export function anthropicVersion(value:unknown):string|undefined {
+  if(value===undefined||value==='')return undefined;
+  if(typeof value!=='string'||!/^[-A-Za-z0-9_.]+$/.test(value))throw Error('anthropic-version 格式无效');
+  return value;
+}
 const forbidden = new Set(['host', 'content-length', 'connection', 'transfer-encoding', 'content-encoding', 'accept-encoding', 'expect', 'keep-alive', 'proxy-connection', 'upgrade', 'authorization', 'x-api-key', 'x-goog-api-key', 'anthropic-version']);
 export function isForbiddenHeader(name: string): boolean { return !name.trim() || forbidden.has(name.trim().toLowerCase()); }
 export function validateProviderHeaders(headers: CustomHeader[]): string | null { return customHeaderError(headers.map((h, i) => ({ ...h, id: String(i) }))); }

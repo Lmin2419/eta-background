@@ -5,7 +5,7 @@ import { ProviderStreamingTransport } from './openAiResponsesProvider';
 import { ProviderSseReader } from './providerSseReader';
 import { AgentModelFailure } from './agentModelFailure';
 import { ProviderUrls } from './providerUrls';
-import { mergeProviderHeaders } from './providerRequestHeaders';
+import { anthropicVersion, mergeProviderHeaders } from './providerRequestHeaders';
 import { mergeCustomBody } from './requestBodyMerge';
 import { applyAnthropicReasoning } from './providerReasoning';
 import { providerMessageText } from './providerMessageContent';
@@ -110,8 +110,8 @@ export class AnthropicMessagesStream {
  }
 }
 export async function completeAnthropicMessages(input:ProviderRequest,control:ProviderRunControl,transport:ProviderStreamingTransport,emit:ProviderEventSink):Promise<JsonObject>{
- const request=effectiveRequest(input),c=request.config,headers:Record<string,string>={'Content-Type':'application/json; charset=utf-8',Accept:'text/event-stream','anthropic-version':c.anthropicVersion||'2023-06-01'};
- if(/[\r\n\u0000]/.test(c.apiKey))throw Error('API Key 包含无效字符');if(c.anthropicVersion&&!/^[-A-Za-z0-9_.]{1,64}$/.test(c.anthropicVersion))throw Error('anthropic-version 格式无效');
+ const request=effectiveRequest(input),c=request.config,headers:Record<string,string>={'Content-Type':'application/json; charset=utf-8',Accept:'text/event-stream','anthropic-version':anthropicVersion(c.anthropicVersion)||'2023-06-01'};
+ if(/[\r\n\u0000]/.test(c.apiKey))throw Error('API Key 包含无效字符');
  if(c.apiKey.trim())headers['x-api-key']=c.apiKey;mergeProviderHeaders(headers,c.baseUrl,c.customHeaders||[],request.sessionId);
  const body=buildAnthropicRequest(c,request.messages,request.tools),stream=new AnthropicMessagesStream(control,emit);control.check();emit({type:'RequestStarted'});
  await transport.stream(ProviderUrls.anthropicMessagesUrl(c.baseUrl),headers,JSON.stringify(body),chunk=>stream.feed(chunk),httpCode=>{control.check();emit({type:'ResponseHeaders',httpCode});});
