@@ -85,7 +85,7 @@ export struct ProviderConnectionFields {
     const ui=this.getUIContext();
     return providerTextFp(base,doubled,ui.px2vp(ui.fp2px(base))/base);
   }
-  private currentProtocol():string{
+  private selectedProtocolLabel():string{
     const wire=this.selectedWire();
     return this.options().find(option=>option.id===wire)?.name||'';
   }
@@ -99,7 +99,7 @@ export struct ProviderConnectionFields {
         Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(S.Dp10).height(S.Dp16)
           .fillColor($r('app.color.miuix_on_surface_variant_actions')).accessibilityLevel('no')
       }.width('100%')
-      Text(this.currentProtocol()).id('provider-protocol-value').width('100%')
+      Text(this.selectedProtocolLabel()).id('provider-protocol-value').width('100%')
         .fontSize(this.protocolSize(T.Subhead,26)).lineHeight(this.protocolSize(T.SubheadLineHeight,35)+'fp')
         .fontColor($r('app.color.miuix_on_surface_variant_actions'))
       Text(this.summary()).id('provider-protocol-summary').width('100%')
