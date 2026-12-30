@@ -22,6 +22,9 @@ export struct MiuixScaffoldPage {
   @Provide('etaPreferenceTheme') preferenceTheme: boolean = true;
   @Prop title: ResourceStr = '';
   @Prop compactTitle: boolean = false;
+  @Prop tightTitle:boolean=false;
+  @Prop tightTitleTop:number=0;
+  @Prop tightTitleBottom:number=11;
   @Prop largeTitleHorizontalPadding: number = T.TitlePadding;
   @Prop alignContentTop:boolean=true;
   @Prop pageColor:Resource|undefined=undefined;
@@ -52,7 +55,7 @@ export struct MiuixScaffoldPage {
   @Builder private topBar() {
     Column() {
       Blank().height(this.topInset)
-      AdaptiveTopAppBar({ title: this.title, wide: this.widthVp >= P.WideScreenMinWidth,
+      AdaptiveTopAppBar({ title: this.title, tightTitle:this.tightTitle,tightTitleTop:this.tightTitleTop,tightTitleBottom:this.tightTitleBottom, wide: this.widthVp >= P.WideScreenMinWidth,
         compact: this.compactTitle || isShortPageWindow(this.viewportHeight), scrollOffset: this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,
         navigationIcon: () => { this.back(); }, actions: () => { this.actions(); } })
     }.width('100%').onAreaChange((_old, area) => {

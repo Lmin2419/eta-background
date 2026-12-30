@@ -35,7 +35,7 @@ export struct CharacterFormField {
   }
   @Builder private input(){
     TextInput({text:this.invalid?this.pending:this.value}).layoutWeight(this.largeText?1:58).enterKeyType(EnterKeyType.Next)
-      .type(this.numeric?InputType.Number:InputType.Normal).padding(S.Xs).accessibilityText(this.label)
+      .type(this.numeric?InputType.Number:InputType.Normal).padding({top:S.Xs,bottom:S.Xs}).accessibilityText(this.label)
       .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
       .id(this.controlId).enabled(this.active).onChange((text:string)=>this.update(text))
       .onBlur(()=>{this.pending='';this.invalid=false;})
