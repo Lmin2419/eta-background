@@ -270,6 +270,13 @@ class Preview:
                     await asyncio.sleep(delay)
                 point = {'x': int(x1 + (x2 - x1) * i / steps), 'y': int(y1 + (y2 - y1) * i / steps)}
                 await self.pointer('MouseMove', point)
+                # When a receipt blocks past the next sample, sending the
+                # backlog at socket speed creates an artificial fling. Resume
+                # the same 12-point gesture at its requested cadence. Timely
+                # receipts still use the original absolute deadlines.
+                received = time.monotonic()
+                if i < steps and received >= started + (i + 1) * duration / steps:
+                    started = received - i * duration / steps
         finally:
             await self.pointer('MouseRelease', point)
 

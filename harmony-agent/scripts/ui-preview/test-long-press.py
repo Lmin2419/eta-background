@@ -67,6 +67,27 @@ class LongPressTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(point, {'x': 300, 'y': int(517.65-321.3*i/12)})
             self.assertAlmostEqual(tick, 100.006+0.45*i/12)
 
+    async def test_late_swipe_receipt_does_not_burst_remaining_moves(self):
+        clock = [0.0]
+        def reply(name, point):
+            self.events.append((name, point, clock[0]))
+            # A slow preview frame blocks command dispatch across several samples.
+            if len(self.events) == 6:
+                clock[0] += 0.160
+            self.preview.pointer_reply(name, True)
+
+        async def elapse(seconds):
+            clock[0] += seconds
+
+        self.preview.command = reply
+        with patch('uitest.time', monotonic=lambda: clock[0]), patch('asyncio.sleep', elapse):
+            await self.preview.swipe(300, 600, 300, 120, 0.48)
+        self.assertEqual([n for n, _, _ in self.events], ['MousePress'] + 12*['MouseMove'] + ['MouseRelease'])
+        for i, (_, point, tick) in enumerate(self.events[1:-1], 1):
+            self.assertEqual(point, {'x': 300, 'y': 600 - 40*i})
+            self.assertAlmostEqual(tick, 0.04*i + (0.16 if i > 5 else 0))
+        self.assertEqual(self.events[-1][1], {'x': 300, 'y': 120})
+
     async def test_rejected_swipe_is_released_without_replay(self):
         def reply(name, point):
             self.events.append((name, point))
