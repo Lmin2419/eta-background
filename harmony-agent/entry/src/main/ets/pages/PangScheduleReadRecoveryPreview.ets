@@ -11,15 +11,21 @@ import { registerEtaFonts } from '../platform/EtaFonts';
 
 class ScheduledReadSample implements ProfileStorage {
   private reads:number=0;
+  private denied:boolean=false;
+  private saved:string='';
   async read():Promise<string>{
     if(++this.reads===1)throw Error('unavailable');
     if(this.reads===2)return '[{"enabled":"false"}]';
-    const plan:ScheduledTask={id:'plan',name:'Evening review',prompt:'Check a short note',model:'Example',
+    if(this.saved)return this.saved;
+    const plan:ScheduledTask={id:'plan',name:'Evening review',prompt:'Check a short note',model:'Example',memo:'Next record 12',
       profileId:'preview',schedule:newTask().schedule,then:'',enabled:false,remind:false,
       timeout:300,next:null,failures:0,history:[]};
     return JSON.stringify([plan]);
   }
-  async write(_raw:string):Promise<void>{throw Error('read only');}
+  async write(raw:string):Promise<void>{
+    if(!this.denied){this.denied=true;throw Error('read only');}
+    this.saved=raw;
+  }
 }
 
 // Local substitutes for the original document and photo picker. No files
