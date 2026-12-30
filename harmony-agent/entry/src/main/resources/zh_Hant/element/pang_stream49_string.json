@@ -83,6 +83,10 @@
     {
       "name": "voice_i18n_qwen_tts_stream_failed",
       "value": "千問語音合成失敗，請檢查模型權限與設定"
+    },
+    {
+      "name": "voice_i18n_audio_focus_unavailable",
+      "value": "目前無法取得音訊焦點，請稍後重試"
     }
   ]
 }

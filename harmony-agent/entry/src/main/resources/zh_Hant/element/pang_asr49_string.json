@@ -119,6 +119,18 @@
     {
       "name": "voice_i18n_openai_asr_size_limit",
       "value": "錄音超過語音辨識介面 25 MiB 限制"
+    },
+    {
+      "name": "voice_i18n_oss_pending_cleanup_limit",
+      "value": "待清理錄音較多，請檢查 OSS 刪除權限後重試"
+    },
+    {
+      "name": "voice_i18n_oss_cleanup_record_failed",
+      "value": "無法記錄錄音清理資訊"
+    },
+    {
+      "name": "voice_i18n_file_transcription_invalid_task_id",
+      "value": "檔案轉寫任務編號無效"
     }
   ]
 }

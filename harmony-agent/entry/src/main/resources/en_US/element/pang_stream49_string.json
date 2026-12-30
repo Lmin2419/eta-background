@@ -83,6 +83,10 @@
     {
       "name": "voice_i18n_qwen_tts_stream_failed",
       "value": "Qwen speech synthesis failed. Check model permissions and configuration."
+    },
+    {
+      "name": "voice_i18n_audio_focus_unavailable",
+      "value": "Unable to acquire audio focus right now. Please try again later."
     }
   ]
 }

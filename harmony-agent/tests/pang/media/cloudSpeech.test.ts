@@ -207,3 +207,66 @@ test('speech preferences keep long input without changing Android bucket and hea
     assert.deepEqual(await open().read(),full);
   }
 });
+
+test('file transcription accepts Android task identifiers and keeps polling beyond 80 requests within five minutes',async()=>{
+  for(const task of ['normal','abc-_'+ 'a'.repeat(192)]){
+    let elapsed=0,polls=0;
+    const journal=document(),service=new CloudSpeech(crypto,journal,id,()=>now()+elapsed);
+    const http:SpeechHttp={pause:async()=>{elapsed+=1500;},async send(method,url){
+      if(method==='POST')return JSON.stringify({output:{task_id:task}});
+      if(method==='GET'&&url.endsWith('/'+task)){
+        polls++;
+        return JSON.stringify({output:polls<=80?{task_status:'RUNNING'}:
+          {task_status:'SUCCEEDED',result:{transcription_url:'https://fixture.aliyuncs.com/result.json'}}});
+      }
+      if(method==='GET'){
+        assert.equal(url,'https://fixture.aliyuncs.com/result.json');
+        return JSON.stringify({transcripts:[{text:'后续文字'}]});
+      }
+      return '';
+    }};
+    assert.equal(await service.transcribe('file',account,pcm,http,()=>true),'后续文字');
+    assert.equal(polls,81);assert.equal(await journal.read(),'[]');
+  }
+});
+
+test('the five-minute Android time budget includes upload and polling delays, and timeout still removes the recording',async()=>{
+  let elapsed=0;
+  const events:string[]=[],journal=document(),service=new CloudSpeech(crypto,journal,id,()=>now()+elapsed);
+  const http:SpeechHttp={pause:async()=>{elapsed+=1500;},async send(method){
+    events.push(method);
+    if(method==='PUT')elapsed+=22000;
+    if(method==='POST'){elapsed+=276000;return JSON.stringify({output:{task_id:'job'}});}
+    if(method==='GET')return JSON.stringify({output:{task_status:'RUNNING'}});
+    return '';
+  }};
+  await assert.rejects(service.transcribe('file',account,pcm,http,()=>true),/speech timeout/);
+  assert.deepEqual(events,['PUT','POST','GET','DELETE']);
+  assert.equal(await journal.read(),'[]');
+});
+
+test('a failed object cleanup survives reopen and does not block the next deletion or next recording',async()=>{
+  const journal=document();
+  const next='22222222-2222-4333-8444-555555555555';
+  const previous=[id(),next];
+  const failed:SpeechHttp={pause:async()=>{},async send(){throw Error('network');}};
+  for(const key of previous){
+    await assert.rejects(new CloudSpeech(crypto,journal,()=>key).transcribe('file',account,pcm,failed,()=>true),/network/);
+  }
+  const calls:string[]=[],reopened=new CloudSpeech(crypto,journal,id);
+  const retry:SpeechHttp={pause:async()=>{},async send(method,url){
+    assert.equal(method,'DELETE');
+    calls.push(url.split('/').at(-1)!);
+    if(url.includes(id()))throw Error('denied');
+    return '';
+  }};
+  await reopened.retry(retry,account.oss);
+  assert.deepEqual(calls,previous.map(value=>value+'.wav'));
+  assert.deepEqual(JSON.parse(await journal.read()).map((row:{name:string})=>row.name),[id()+'.wav']);
+  const available:SpeechHttp={pause:async()=>{},async send(method){
+    if(method==='POST')return JSON.stringify({choices:[{message:{content:'试音'}}]});
+    assert.equal(method,'DELETE');return '';
+  }};
+  assert.equal(await reopened.transcribe('flash',account,pcm,available,()=>true),'试音');
+  await reopened.retry(available,account.oss);assert.equal(await journal.read(),'[]');
+});

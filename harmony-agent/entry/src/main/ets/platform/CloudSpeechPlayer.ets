@@ -13,6 +13,14 @@ import { VoiceStatus } from '../core/speech/voiceSession';
 import { CloudSpeechStore } from '../core/speech/cloudSpeech';
 import { TtsProvider, TtsConnection, TtsRequest, ttsAudio, ttsChunks, ttsRequest } from '../core/speech/providerTts';
 
+/** SpeechAudioLease.kt ends the current utterance on any loss of audio focus.
+ * Ignore gain and volume-restoration notifications, including late ones. */
+export function losesSpeechFocus(event:audio.InterruptEvent):boolean{
+  const hint=event.hintType;
+  return hint===audio.InterruptHint.INTERRUPT_HINT_STOP||hint===audio.InterruptHint.INTERRUPT_HINT_PAUSE||
+    hint===audio.InterruptHint.INTERRUPT_HINT_DUCK||hint===audio.InterruptHint.INTERRUPT_HINT_MUTE;
+}
+
 /** Each read is owned by the visible voice session. Do not submit another
  * segment after the user stops, navigates away or backgrounds the app. */
 export class CloudSpeechPlayer {
@@ -56,6 +64,7 @@ export class CloudSpeechPlayer {
     }
   }
   private async release(renderer:audio.AudioRenderer):Promise<void>{
+    try{renderer.off('audioInterrupt');}catch(_){}
     try{renderer.off('writeData');}catch(_){}
     try{await renderer.release();}catch(_){this.diagnostics?.record('app','speech.tts.release');}
   }
@@ -103,6 +112,12 @@ export class CloudSpeechPlayer {
       let cursor=0;
       let consumed:()=>void=()=>{};
       const done=new Promise<void>(resolve=>{consumed=resolve;this.releaseWait=resolve;});
+      renderer.on('audioInterrupt',(event:audio.InterruptEvent)=>{
+        if(token!==this.generation||this.renderer!==renderer||!losesSpeechFocus(event))return;
+        const report=this.status;
+        this.stop();
+        report(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_audio_focus_unavailable').id),'failed');
+      });
       renderer.on('writeData',(buffer:ArrayBuffer):audio.AudioDataCallbackResult=>{
         if(token!==this.generation||this.paused)return audio.AudioDataCallbackResult.INVALID;
         if(pcm instanceof SpeechBuffers){

@@ -83,6 +83,10 @@
     {
       "name": "voice_i18n_qwen_tts_stream_failed",
       "value": "千问语音合成失败，请检查模型权限和配置"
+    },
+    {
+      "name": "voice_i18n_audio_focus_unavailable",
+      "value": "当前无法获得音频焦点，请稍后重试"
     }
   ]
 }

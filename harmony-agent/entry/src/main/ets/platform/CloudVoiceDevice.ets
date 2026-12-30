@@ -1,7 +1,7 @@
 import { BoundConnection } from '../core/speech/boundSpeech';
 import { SpeechUpdate,realtime } from '../core/speech/realtimeAsr';
 import { RealtimeSpeechDevice } from './RealtimeSpeechDevice';
-import { CloudSpeechPlayer } from './CloudSpeechPlayer';
+import { CloudSpeechPlayer,losesSpeechFocus } from './CloudSpeechPlayer';
 // Qwen file/flash speech recording and OSS transport for HarmonyOS.
 // Adapted from agent/voice/FileSpeechRecognition.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -13,7 +13,7 @@ import { http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
-import { CloudAccount,CloudSpeech,CloudSpeechStore,cloudReady,SpeechCrypto,SpeechEngine,SpeechHttp } from '../core/speech/cloudSpeech';
+import { CloudAccount,CloudSpeech,CloudSpeechStore,cloudReady,SpeechCrypto,SpeechEngine,SpeechHttp,speechFileTimeout } from '../core/speech/cloudSpeech';
 import { ConversationStorage } from '../core/conversations';
 import { DiagnosticLog } from '../core/diagnostics';
 import { VoiceStatus } from '../core/speech/voiceSession';
@@ -47,8 +47,9 @@ class SpeechNetwork implements SpeechHttp {
     try{
       const verb=method==='DELETE'?http.RequestMethod.DELETE:method==='PUT'?http.RequestMethod.PUT:
         method==='GET'?http.RequestMethod.GET:http.RequestMethod.POST;
-      const options:http.HttpRequestOptions={method:verb,header:headers,usingCache:false,connectTimeout:15000,
-        readTimeout:30000,maxRedirects:0,maxLimit:2000000,expectDataType:http.HttpDataType.STRING};
+      const cleanup=method==='DELETE';
+      const options:http.HttpRequestOptions={method:verb,header:headers,usingCache:false,connectTimeout:cleanup?10000:15000,
+        readTimeout:cleanup?10000:30000,maxRedirects:0,maxLimit:2*1024*1024,expectDataType:http.HttpDataType.STRING};
       if(body!==undefined)options.extraData=typeof body==='string'?body:body.buffer as ArrayBuffer;
       const response=await req.request(url,options);
       if(response.responseCode<200||response.responseCode>=300)throw Error('语音服务不可用');
@@ -92,7 +93,11 @@ export class CloudVoiceDevice {
   private async release():Promise<void>{
     clearTimeout(this.timer);this.timer=-1;
     const recorder=this.capturer;this.capturer=undefined;
-    if(recorder){await recorder.stop().catch(()=>{});await recorder.release().catch(()=>{});}
+    if(!recorder)return;
+    try{recorder.off('audioInterrupt');}catch(_){}
+    try{recorder.off('readData');}catch(_){}
+    try{await recorder.stop();}catch(_){}
+    try{await recorder.release();}catch(_){this.diagnostics?.record('app','speech.asr.release');}
   }
   cancel():void{
     this.generation++;
@@ -172,6 +177,11 @@ export class CloudVoiceDevice {
         if(token!==this.generation||this.capturer!==recorder)return;
         this.cancel();status(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_recording_too_long').id),'failed');
       };
+      recorder.on('audioInterrupt',(event:audio.InterruptEvent)=>{
+        if(token!==this.generation||this.capturer!==recorder||!losesSpeechFocus(event))return;
+        this.cancel();
+        status(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_audio_focus_unavailable').id),'failed');
+      });
       recorder.on('readData',(buffer:ArrayBuffer)=>{
         if(token!==this.generation||this.capturer!==recorder)return;
         if(this.socket){this.socket.push(buffer);return;}
@@ -182,7 +192,8 @@ export class CloudVoiceDevice {
       await recorder.start();
       if(token===this.generation)this.timer=setTimeout(limit,60000);
     }catch(_){
-      if(token===this.generation)this.cancel();
+      if(token!==this.generation)return;
+      this.cancel();
       this.diagnostics?.record('app','speech.asr.microphone',engine);throw Error(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_recorder_init_failed').id));
     }
   }
@@ -198,6 +209,9 @@ export class CloudVoiceDevice {
     return manager.getStringSync(label.id);
   }
   private failure(engine:SpeechEngine,code:string):Resource{
+    if(code==='speech cleanup limit')return $r('app.string.voice_i18n_oss_pending_cleanup_limit');
+    if(code==='speech cleanup')return $r('app.string.voice_i18n_oss_cleanup_record_failed');
+    if(code==='speech task')return $r('app.string.voice_i18n_file_transcription_invalid_task_id');
     if(code==='speech binding')return $r('app.string.speech_bound_unavailable');
     if(engine==='bound')return $r('app.string.voice_i18n_network_unavailable');
     if(code==='speech opening'||code==='speech timeout')return $r('app.string.voice_i18n_service_timeout');
@@ -239,9 +253,10 @@ export class CloudVoiceDevice {
     const network=new SpeechNetwork();this.network=network;
     const alive=():boolean=>this.visible&&token===this.generation;
     const pcm=this.pcm.slice(0,this.used);this.pcm.fill(0);
+    let timeout=-1,expired=false;
     try{
       this.status('','processing');
-      if(engine==='file')await this.service.retry(network,account.oss);
+      if(engine==='file')await this.service.retry(network,account.oss,alive);
       if(!alive())return;
       if(engine==='bound'){
         const now=await this.store.boundInput(account);
@@ -249,16 +264,18 @@ export class CloudVoiceDevice {
         if(!this.bound||now.base!==this.bound.base||now.key!==this.bound.key||
           now.choice.api!==this.bound.choice.api||now.choice.model!==this.bound.choice.model)throw Error('speech binding');
       }
+      timeout=setTimeout(()=>{expired=true;network.cancel();},speechFileTimeout);
       const text=await this.service.transcribe(engine,account,pcm,network,alive,this.bound);
       if(!alive())return;
+      if(expired)throw Error('speech timeout');
       this.result(text);this.status('','completed');
     }catch(error){
       if(alive()){
-        const label=this.failure(engine,(error as Error).message);
+        const label=expired?$r('app.string.voice_i18n_service_timeout'):this.failure(engine,(error as Error).message);
         this.diagnostics?.record('http','speech.asr.transcribe',engine+' '+label.id);
         this.status(this.context.resourceManager.getStringSync(label.id),'failed');
       }
     }
-    finally{pcm.fill(0);if(token===this.generation)this.cancel();}
+    finally{clearTimeout(timeout);pcm.fill(0);if(token===this.generation)this.cancel();}
   }
 }
