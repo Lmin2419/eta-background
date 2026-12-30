@@ -39,6 +39,8 @@ export async function exportArtifact(ui:UIContext,item:ReplyArtifact,share:boole
         pos+=n;
       }
       await fs.fsync(file.fd);
+      const written=await fs.stat(file.fd);
+      if(!written.isFile()||written.size!==bytes.byteLength)throw Error('artifact size mismatch');
     }finally{await fs.close(file);}
     await context.startAbilityForResult({action:'ohos.want.action.sendData',uri:fileUri.getUriFromPath(path),
       type:kind.mime,flags:wantConstant.Flags.FLAG_AUTH_READ_URI_PERMISSION});
