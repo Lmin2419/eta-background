@@ -107,6 +107,11 @@ export interface ShellState {
   picker: AgentModelPickerUiState; pickerGroups: AgentModelProviderGroupUi[]; pickerFilter: string | null; pickerPending: string | null; contextUsage: AgentContextUsageUi;
   appVersion: string; diagnostics: DiagnosticView;
 }
+export interface DesktopIntroStore {
+  seen():boolean|undefined;
+  markSeen():Promise<void>;
+}
+
 export interface FoundationDependencies {
   selectionLabels?:{user:string;app:string};
   copySelectionText?:(text:string)=>Promise<void>;
@@ -118,6 +123,7 @@ export interface FoundationDependencies {
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
+  desktopIntro?:DesktopIntroStore;
   localMcp?:import('../pang/tools/localMcp').LocalMcp;
   subagents?:import('../pang/tools/subagents').Subagents;
   userSkills?:import('../pang/tools/userSkills').UserSkills;
@@ -166,6 +172,7 @@ export class FoundationController {
   private error = '';
   private search = '';
   private providerSearch = '';
+  private desktopVisited=false;
   private pickerSession = new ModelPickerSession();
   private modelQuery = '';
   private inputVersion = 0;
@@ -1388,6 +1395,20 @@ export class FoundationController {
   crash(message: string): void {
     this.ports.diagnostics?.record('app', '未捕获异常', message, 1200);
     this.ports.diagnostics?.flush().catch(() => {});
+  }
+  firstDesktopVisit():boolean{
+    if(this.desktopVisited)return false;
+    this.desktopVisited=true;
+    const intro=this.ports.desktopIntro;
+    if(!intro)return true;
+    try{
+      const seen=intro.seen();
+      if(typeof seen!=='boolean')throw Error('invalid intro marker');
+      if(seen)return false;
+    }catch(_){this.log('storage','desktop.intro.read');return true;}
+    try{void intro.markSeen().catch(()=>this.log('storage','desktop.intro.write'));}
+    catch(_){this.log('storage','desktop.intro.write');}
+    return true;
   }
   log(area: DiagnosticArea, stage: string, detail = ''): void { this.ports.diagnostics?.record(area, stage, detail); }
   openDiagnostics(): void { this.navigate('diagnostics'); void this.refreshEnvironment(); }

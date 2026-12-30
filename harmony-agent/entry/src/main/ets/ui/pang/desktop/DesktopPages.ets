@@ -53,7 +53,7 @@ export struct DesktopPages {
   name:string='';
   argument:string='';
   @State private desk:DeskState=emptyDesk();
-  @State private tip:boolean=true;
+  @State private tip:boolean=false;
   @State private query:string='';
   @State private showAttachments:boolean=false;
   @State private uploads:DesktopUpload[]=[];
@@ -100,6 +100,7 @@ export struct DesktopPages {
   private unsubscribe:(()=>void)|undefined;
   private client():DesktopClient|undefined{return this.controller?.ports.desktop;}
   aboutToAppear():void{
+    if(this.name==='DesktopSessions')this.tip=this.controller?.firstDesktopVisit()??false;
     if(this.name==='DesktopChat'){
       this.client()?.select(this.argument);
       this.draft=this.client()?.draft(this.argument)||'';
