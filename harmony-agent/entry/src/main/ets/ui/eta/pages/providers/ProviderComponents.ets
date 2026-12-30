@@ -21,19 +21,21 @@ export struct ProviderSection {
   }
   private captionInset():number{return this.formCaption?providerCaptionInset(this.fontScale()):0;}
   private captionSize():number{return this.formCaption?providerTextFp(F.Footnote1,25,this.fontScale()):F.Subtitle;}
+  @Builder private sectionBody(){
+    // Paint the extra space inside the card without moving the first field.
+    if(this.title!==''&&this.captionInset()>0){
+      Column(){this.content()}.width('100%').padding({top:this.captionInset()*3/4})
+    }else{
+      this.content()
+    }
+  }
   build(){
     Column(){
       if(this.title!==''){
         EtaPreferenceGroupTitle({title:this.title,titleSize:this.captionSize()})
           .padding({top:this.captionInset()/4})
       }
-      EtaPreferenceGroup({content:()=>{
-        // Keep the field at the same baseline while painting the additional
-        // large-type breathing room inside the card, as on Android.
-        if(this.title!==''&&this.captionInset()>0){
-          Column(){this.content()}.width('100%').padding({top:this.captionInset()*3/4})
-        }else{this.content()}
-      }})
+      EtaPreferenceGroup({content:()=>{this.sectionBody();}})
     }.width('100%')
   }
 }
