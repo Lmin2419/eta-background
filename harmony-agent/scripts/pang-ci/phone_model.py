@@ -61,7 +61,7 @@ def act(prompt, picture=None):
     return {'scroll': 'down', 'until': 'Bluetooth'} if done < 6 else {'stop': '没找到蓝牙'}
 
 class Handler(BaseHTTPRequestHandler):
-    protocol_version = 'HTTP/1.1'
+    protocol_version = 'HTTP/1.1'; spot = None
     def log_message(self, *args): pass
     def setup(self): super().setup(); self.note('新连接', str(self.client_address[1]))
     def parse_request(self):
@@ -103,8 +103,17 @@ class Handler(BaseHTTPRequestHandler):
         # 应用收到工具结果后还会让模型自查一遍，那时最后一条是用户角色，仍按同一个结果回。
         if told:
             last = told[-1]
-            if any(row.get('role') == 'tool' for row in rows[-2:]): self.note('  工具结果', last[:2500])
+            fresh = any(row.get('role') == 'tool' for row in rows[-2:])
+            if fresh: self.note('  工具结果', last[:2500])
+            # 连续操作停在「发送」前面，把位置交回主对话；主对话去按，这时才轮到「先问你」。用户答应以后，先回到那个应用再按同一个位置。
+            spot = re.search(r'"stopped"\s*:\s*"SENSITIVE".*?"next"\s*:\s*(\{[^}]*\})', last, re.S)
+            if spot: Handler.spot = json.loads(spot.group(1))
+            if fresh and Handler.spot and 'tap' in names and (spot or '"launch_app"' in json.dumps(rows[asked + 1:]) and len(told) == 1):
+                self.note('  主对话去按', Handler.spot); return self.reply(body, call={'id': f'call-tap-{len(rows)}', 'type': 'function', 'function': {'name': 'tap', 'arguments': json.dumps(Handler.spot, ensure_ascii=False)}})
+            if re.match(r'\s*\{"ok"\s*:\s*true', last) and '"completed"' not in last: return self.reply(body, 'phone-result ok 按过了')
             return self.reply(body, 'phone-result ' + ('ok' if re.search(r'"completed"\s*:\s*true', last) else 'not-ok') + ' ' + re.sub(r'\s+', ' ', last)[:160])
+        if 'phone-send yes' in said and 'launch_app' in names:
+            return self.reply(body, call={'id': 'call-back', 'type': 'function', 'function': {'name': 'launch_app', 'arguments': json.dumps({'app_name': 'Settings'})}})
         if goal and 'operate_screen' in names:
             return self.reply(body, call={'id': 'call-' + goal, 'type': 'function', 'function': {'name': 'operate_screen', 'arguments': json.dumps({'goal': GOALS[goal], **({'app': 'Settings'} if goal not in ('phone-type', 'phone-press') else {})}, ensure_ascii=False)}})
         self.reply(body, '没有手机工具' if goal and names else (goal or '示例回复'))
