@@ -37,9 +37,13 @@ export struct HomeEmptyWorkbench {
       this.remote=homeDesktopRuns(view.rows,view.online&&!!view.rowsLoaded);
     });
   }
+  /** 面板收起有时正赶上父页面在刷新：晚一拍再告诉它，不在刷新途中改它的状态。 */
+  private sheetClosed():void{
+    if(!this.sheetOpen)return;
+    this.sheetOpen=false;const closed=this.onTaskSheet;setTimeout(()=>closed(false),0);
+  }
   aboutToDisappear():void{this.releaseTasks?.();this.releaseDesktop?.();
-    // 正在重画时不能改首页的状态，等这一帧画完再说。
-    if(this.sheetOpen){const closed=this.onTaskSheet;setTimeout(()=>closed(false),0);}
+    this.sheetClosed();
   }
   private refresh():void{this.rows=homeWorkbenchRows(this.state);}
   private pick(task:SavedTask):void{
@@ -166,6 +170,6 @@ export struct HomeEmptyWorkbench {
       }
     }.width('100%').constraintSize({maxWidth:560}).padding({left:16,right:16})
       .bindSheet(!!this.selected,this.form,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.common_tasks_run')},
-        onDisappear:()=>{this.selected=undefined;this.values=[];this.failed=false;this.sheetOpen=false;this.onTaskSheet(false);}})
+        onDisappear:()=>{this.selected=undefined;this.values=[];this.failed=false;this.sheetClosed();}})
   }
 }
