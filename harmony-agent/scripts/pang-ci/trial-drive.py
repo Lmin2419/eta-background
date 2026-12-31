@@ -39,7 +39,7 @@ def nodes():
     return found
 def words(tree=None): return [n['text'] for n in (nodes() if tree is None else tree) if n.get('text')]
 # 模拟器是英文界面；页面标题和按钮跟着系统语言走。
-ENGLISH = {'会话历史': 'Conversation history', '设置': 'Settings', '试一试': 'Try it out', '报告已复制': 'Report copied', '允许': 'Allow'}
+ENGLISH = {'会话历史': 'Conversation history', '设置': 'Settings', '试一试': 'Try it out', '报告已复制': 'Report copied', '允许': 'Allow', '立即插话发送': 'Send now'}
 def match(n, want):
     seen = (n.get('text'), n.get('description'), n.get('id'), n.get('key'), n.get('accessibilityText'))
     return want in seen or ENGLISH.get(want, want) in seen
@@ -206,9 +206,9 @@ def phone_link():
 def model_log(): path = REPORT / 'phone-model.log'; return path.read_text() if path.exists() else ''
 def screens(log): return re.findall(r'现在的屏幕（([^）]*)）', log)
 def on_settings(log): return any('settings' in name.lower() or '设置' in name for name in screens(log))
-def ask_phone(text, until, wait=150):
+def ask_phone(text, until, wait=150, again=False):
     """发一句话，然后只看假模型的记录，不读界面：PANG 正在用同一个系统工具看屏幕，两边一起读会互相打断。"""
-    fresh_settings(); home(); before = len(model_log()); type_into('eta-composer', text); time.sleep(1)
+    fresh_settings(); launch(MAIN) if again else home(); before = len(model_log()); type_into('eta-composer', text); time.sleep(1)
     tap('eta-send'); end = time.time() + wait; quiet = time.time(); size = 0; pid = sh('pidof ' + MAIN).split(' ')[0]
     while time.time() < end and not until(model_log()[before:]):
         time.sleep(1); now = len(model_log())
@@ -239,6 +239,29 @@ def phone_takeover():
     said = next((w for w in words() if 'phone-result' in w), '')
     if 'phone-result ok' not in said: raise RuntimeError(f'{told}；{story(log)}；最后：{(said or " | ".join(words()))[:400]}')
     return f'{told}；暂停时停在 PANG，走到第 {steps} 屏；继续后 {story(log)}；{said[:160]}'
+def phone_paused():
+    before = ask_phone('phone-takeover', on_settings); launch(MAIN)
+    if not find('phone-bar-text', 5): raise RuntimeError('回到 PANG 没有操作条：' + ' | '.join(words())[:400])
+    return before
+def phone_stop():
+    before = phone_paused(); tap('phone-bar-stop'); time.sleep(3); asked = model_log()[before:].count('一步'); shot('phone-stopped'); time.sleep(10)
+    more = model_log()[before:].count('一步') - asked
+    if find('phone-bar-text', 1) or front() != MAIN or more: raise RuntimeError(f'停止以后又问了 {more} 次，前台 {front()}；' + ' | '.join(words())[:400])
+    if not find('eta-composer', 3): raise RuntimeError('停止以后没有输入框：' + ' | '.join(words())[:400])
+    return '停止后操作条收起，13 秒里没有再问模型，也没有再切走'
+def phone_more():
+    before = phone_paused(); type_into('eta-composer', 'phone-more'); tap('eta-send'); shot('phone-more-queued'); tap('立即插话发送'); end = time.time() + 60
+    while time.time() < end and '补一句' not in model_log()[before:]: time.sleep(1)
+    log = model_log()[before:]; time.sleep(4); launch(MAIN); time.sleep(3); shot('phone-more-back')
+    if '补一句' not in log or 'phone-result ok' not in ' '.join(words()): raise RuntimeError(f'{story(log)}；' + ' | '.join(words())[:500])
+    return re.search(r'补一句.*', log).group(0)
+def phone_confirm():
+    # 第一次应该拦下来先问，手机停在原处；用户再说一句，同一个动作才放行。
+    before = ask_phone('phone-send', lambda log: '工具结果' in log); log = model_log()[before:]; time.sleep(3); shot('phone-send-held'); launch(MAIN); time.sleep(3); shot('phone-send-ask')
+    if 'USER_CONFIRMATION_REQUIRED' not in log: raise RuntimeError('没有先问：' + story(log) + '；' + log[-900:])
+    before = ask_phone('phone-send yes', lambda log: '工具结果' in log, again=True); log = model_log()[before:]; time.sleep(3); shot('phone-send-done'); launch(MAIN); time.sleep(3); shot('phone-send-back')
+    if not re.search(r'工具结果 .*"completed":true', log) or '点「发送」' not in log: raise RuntimeError('确认以后没有做：' + story(log) + '；' + log[-900:])
+    return '第一次拦下并问用户，确认后照着截图点了发送键；' + story(log)
 def phone_records():
     home(); tap('eta-history-open'); tap('eta-settings-open'); scroll_to('pang-settings-category-Permissions'); tap('pang-settings-category-Permissions')
     tap('pang-settings-row-safety_title'); shot('phone-safety'); scroll_to('safety-timeline', 12); tap('safety-timeline'); time.sleep(2); shot('phone-timeline')
@@ -284,7 +307,8 @@ if step('开机', boot):
         step('复制报告', copy)
         if step('连上手机（权限页）', phone_link):
             step('操作手机：进蓝牙页', lambda: phone_done('phone-look')); step('操作手机：搜索框打字', lambda: phone_done('phone-type'))
-            step('操作手机：回来接管再继续', phone_takeover); step('操作手机：在后台一直做', lambda: phone_done('phone-long', 240)); step('操作记录和复盘', phone_records)
+            step('操作手机：回来接管再继续', phone_takeover); step('操作手机：在后台一直做', lambda: phone_done('phone-long', 240)); step('操作手机：桌面长按、返回、往下滑', lambda: phone_done('phone-press'))
+            step('操作手机：停止', phone_stop); step('操作手机：补一句', phone_more); step('操作手机：发送先问你', phone_confirm); step('操作记录和复盘', phone_records)
     step('闪控球：普通签名安装', lambda: install('trial-ball-normal.hap', BALL))
     if step('闪控球：带许可的签名安装', lambda: install('trial-ball-allowed.hap', BALL)): step('闪控球：显示、换字、点球回来', ball); step('闪控球：关掉', ball_close)
     (REPORT / 'faults.txt').write_text(sh('ls -t /data/log/faultlog/faultlogger | head; for f in $(ls -t /data/log/faultlog/faultlogger | grep harmonyagent | head -2); do head -80 /data/log/faultlog/faultlogger/$f; done'))

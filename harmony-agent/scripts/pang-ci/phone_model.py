@@ -3,7 +3,9 @@
 import base64, json, re, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-GOALS = {'phone-look': '打开系统设置，进蓝牙页，看开关是开还是关', 'phone-type': '在系统设置里搜 wifi', 'phone-takeover': '慢慢打开系统设置再进蓝牙页', 'phone-long': '在系统设置里挨个看五个页面'}
+GOALS = {'phone-look': '打开系统设置，进蓝牙页，看开关是开还是关', 'phone-type': '在系统设置里搜 wifi', 'phone-takeover': '慢慢打开系统设置再进蓝牙页', 'phone-long': '在系统设置里挨个看五个页面',
+    'phone-press': '在桌面长按设置图标，再打开设置往下滑', 'phone-send': '在设置搜索框写 pang 再点发送'}
+MORE = 'phone-more'  # 做到一半补的一句
 
 def text_of(message):
     content = message.get('content')
@@ -25,6 +27,13 @@ def act(prompt, picture=None):
     """连续操作里的一步：看目标、做过的、屏幕上的行，回一个 JSON 动作。"""
     done = max(map(int, re.findall(r'^(\d+)\. ', prompt.split('现在的屏幕')[0], re.M)), default=0); screen = prompt.split('现在的屏幕', 1)[-1]
     if '慢慢' in prompt and done >= 1: time.sleep(9)
+    if '桌面长按' in prompt:
+        icon = re.search(r'^(\d+) Settings$', screen, re.M)
+        if done == 0: return {'long': int(icon.group(1))} if icon else {'stop': '桌面上没有设置图标'}
+        if done == 1: return {'back': True}
+        if done == 2: return {'open': 'Settings'}
+        if done == 3: return {'scroll': 'down'}
+        return {'done': '滑到下面了'} if re.search(r'Storage|Battery|Privacy|System|About|Apps', screen) or 'Bluetooth · ' not in screen else {'stop': '没有滑动'}
     if 'settings' not in screen.split('\n')[0].lower() and '设置' not in screen.split('\n')[0]:
         return {'open': 'Settings'} if done < 4 else {'stop': '打不开设置'}
     if '挨个看' in prompt:  # 离开 PANG 一直做下去：进一页、退回来、再进下一页，看后台久了连网和连接还在不在、翻页有没有看混
@@ -33,6 +42,12 @@ def act(prompt, picture=None):
         if at % 2: return {'back': True}
         row = re.search(rf'^(\d+) {PAGES[at // 2]}', screen, re.M); mixed = '__BackButton__' in screen
         return {'tap': int(row.group(1))} if row and not mixed else {'stop': ('两页混在一起了：' if mixed else '没找到：') + PAGES[at // 2]}
+    if '再点发送' in prompt:
+        if '点「发送」' in prompt: return {'done': '点过发送了'}
+        if '写「pang」' in prompt:  # 照着截图点键盘右下角那个键：图右边补了黑边，横坐标按整张图算
+            return {'xy': [round(914 * 360 / 720), 928], 'name': '发送'} if picture else {'stop': '没有收到截图'}
+        box = re.search(r'^(\d+) 输入框', screen, re.M)
+        return {'type': 'pang', 'into': int(box.group(1))} if box else {'stop': '没找到搜索框'}
     if '搜 wifi' in prompt:
         if '就是后面这张截图' in screen and '写「wifi」 → 写好了' in prompt:  # 这一屏太空，应用改发截图：假模型不会看图，只核对图真的到了
             return {'done': f'字写好了，截图也收到了，{picture[0]}×{picture[1]}'} if picture else {'stop': '说有截图，其实没有'}
@@ -81,6 +96,8 @@ class Handler(BaseHTTPRequestHandler):
         said = next((text_of(row) for row in reversed(rows) if row.get('role') == 'user'), '')
         goal = next((key for key in GOALS if key in said), None)
         if names: self.note('主对话', f'{len(names)} 个工具，operate_screen {"在" if "operate_screen" in names else "不在"}，最后一条是 {rows[-1].get("role")}')
+        if names and MORE in said:
+            self.note('  补一句', f'最后一条是 {rows[-1].get("role")}，工具结果 {sum(row.get("role") == "tool" for row in rows)} 条'); return self.reply(body, 'phone-result ok 收到补的那一句')
         asked = max((i for i, row in enumerate(rows) if row.get('role') == 'user' and any(key in text_of(row) for key in GOALS)), default=-1)
         told = [text_of(row) for row in rows[asked + 1:] if row.get('role') == 'tool'] if asked >= 0 else []
         # 应用收到工具结果后还会让模型自查一遍，那时最后一条是用户角色，仍按同一个结果回。
@@ -89,7 +106,7 @@ class Handler(BaseHTTPRequestHandler):
             if any(row.get('role') == 'tool' for row in rows[-2:]): self.note('  工具结果', last[:2500])
             return self.reply(body, 'phone-result ' + ('ok' if re.search(r'"completed"\s*:\s*true', last) else 'not-ok') + ' ' + re.sub(r'\s+', ' ', last)[:160])
         if goal and 'operate_screen' in names:
-            return self.reply(body, call={'id': 'call-' + goal, 'type': 'function', 'function': {'name': 'operate_screen', 'arguments': json.dumps({'goal': GOALS[goal], **({'app': 'Settings'} if goal != 'phone-type' else {})}, ensure_ascii=False)}})
+            return self.reply(body, call={'id': 'call-' + goal, 'type': 'function', 'function': {'name': 'operate_screen', 'arguments': json.dumps({'goal': GOALS[goal], **({'app': 'Settings'} if goal not in ('phone-type', 'phone-press') else {})}, ensure_ascii=False)}})
         self.reply(body, '没有手机工具' if goal and names else (goal or '示例回复'))
 
 if __name__ == '__main__': ThreadingHTTPServer(('127.0.0.1', int(sys.argv[1]) if len(sys.argv) > 1 else 18081), Handler).serve_forever()
