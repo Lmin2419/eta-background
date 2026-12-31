@@ -253,7 +253,7 @@ struct ReviewPlayer {
     Row() {
       Text(String(this.at + 1) + ' / ' + String(this.steps().length)).fontSize(T.Callout).fontColor($r('app.color.pang_text_secondary')).id('review-position')
       Blank()
-      EtaTextButton({ controlId: 'review-play', small: true, text: this.playing ? $r('app.string.review_pause') : $r('app.string.review_play'), onAction: (): void => this.toggle() })
+      EtaTextButton({ controlId: 'review-play', small: true, minHeight: 34, text: this.playing ? $r('app.string.review_pause') : $r('app.string.review_play'), onAction: (): void => this.toggle() })
     }.width('100%').padding({ left: S.Xxl, right: S.Xxl })
   }
   @Builder private share() {

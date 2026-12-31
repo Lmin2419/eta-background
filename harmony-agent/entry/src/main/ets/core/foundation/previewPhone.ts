@@ -29,7 +29,7 @@ export function previewPhone():PhoneWork{
   const entry=(ago:number,tool:string,bundle:string,detail:string,outcome:TimelineEntry['outcome']='done'):TimelineEntry=>({at:now-ago,conversation:'preview',tool,bundle,detail,outcome});
   const documents:Partial<Record<SafetyDocument,unknown>>={timeline:[entry(26*60*minute,'launch_app','com.demo.note','演示便签'),entry(26*60*minute-20_000,'type_text','com.demo.note','12'),
     entry(3*minute,'launch_app','com.demo.settings','设置'),entry(3*minute-8000,'tap_element','com.demo.settings','蓝牙'),entry(2*minute,'tap_element','com.demo.chat','发送','confirm'),entry(minute,'launch_app','com.demo.bank','支付宝','protected')]};
-  const files=new Map<string,{text:string;at:number}>([[`run${now-3*minute}-1.json`,{text:JSON.stringify(sampleReview()),at:now-3*minute}]]);
+  const files=new Map<string,{text:string;at:number}>([[`run1-1.json`,{text:JSON.stringify(sampleReview()),at:now-3*minute}]]);
   const reviews=new ReviewArchive({list:async()=>[...files].map(([name,file]):ReviewFile=>({name,bytes:file.text.length,at:file.at})),read:async name=>files.get(name)?.text||'',
     write:async(name,text)=>{files.set(name,{text,at:Date.now()});},remove:async name=>{files.delete(name);}});
   let endpoint='',work:PhoneWork|undefined;

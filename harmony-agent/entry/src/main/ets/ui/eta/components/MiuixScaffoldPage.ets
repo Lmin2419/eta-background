@@ -38,7 +38,8 @@ struct ScaffoldHeaderMeasure {
     children[0].layout({x:0,y:0});
   }
   build(){
-    Column(){this.body()}.width('100%')
+    // 高度以测量时给的为准；写上 previous 只为标题栏变高变矮后重新量一次，否则从窄栏进到宽屏会多留一块空白。
+    Column(){this.body()}.width('100%').height(this.reserve&&this.previous>0?this.previous:undefined)
   }
 }
 

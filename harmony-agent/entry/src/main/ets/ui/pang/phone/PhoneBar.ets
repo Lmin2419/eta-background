@@ -33,12 +33,12 @@ export struct PhoneBar {
           Text(this.line()).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight + 'fp').fontColor($r('app.color.pang_text_primary'))
             .layoutWeight(1).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis }).id('phone-bar-text')
           if (this.mine()) {
-            EtaTextButton({ controlId: 'phone-bar-toggle', small: true, text: this.work.phase === 'paused' ? $r('app.string.phone_bar_resume') : $r('app.string.phone_bar_pause'),
+            EtaTextButton({ controlId: 'phone-bar-toggle', small: true, minHeight: 34, text: this.work.phase === 'paused' ? $r('app.string.phone_bar_resume') : $r('app.string.phone_bar_pause'),
               primary: this.work.phase === 'paused', onAction: (): void => {
                 if (this.work.phase === 'paused') { void this.phone()?.resume(); } else { this.phone()?.pause(); }
               } })
           }
-          EtaTextButton({ controlId: 'phone-bar-stop', small: true, ghost: true, text: $r('app.string.phone_bar_stop'),
+          EtaTextButton({ controlId: 'phone-bar-stop', small: true, minHeight: 34, ghost: true, text: $r('app.string.phone_bar_stop'),
             onAction: (): void => { this.controller?.stop(); } })
         }.width('100%').padding({ left: S.Lg, right: S.Sm, top: S.Xs, bottom: S.Xs }).borderRadius(R.Lg)
           .backgroundColor($r('app.color.pang_surface_raised')).margin({ bottom: S.Sm }).id('phone-bar')

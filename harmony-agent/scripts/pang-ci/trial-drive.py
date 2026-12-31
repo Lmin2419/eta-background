@@ -198,8 +198,7 @@ def phone_link():
     # 设置 › 权限与安全 › 权限页最上面的卡片。
     home(); press(buttons(39, 100)[0])
     tap('eta-settings-open'); scroll_to('pang-settings-category-Permissions'); tap('pang-settings-category-Permissions'); shot('phone-permissions')
-    row = next((n for n in nodes() if n.get('text') in ('Permissions', '权限') and n['box'][1] > 100), None)
-    if row: press(row['box'])
+    tap('pang-settings-row-ui_permission_health_3048bb')
     if not find('phone-link-connect', 6): raise RuntimeError('没有连接卡片；屏幕上有：' + ' | '.join(words())[:500])
     shot('phone-card'); scroll_to('phone-link-address'); type_into('phone-link-address', address()); sh('uitest uiInput keyEvent 2054'); time.sleep(1)
     scroll_to('phone-link-connect'); tap('phone-link-connect'); end = time.time() + 90
@@ -237,7 +236,7 @@ def phone_takeover():
     return f'{told}；继续后回到系统设置并做完'
 def phone_records():
     home(); press(buttons(39, 100)[0]); tap('eta-settings-open'); scroll_to('pang-settings-category-Permissions'); tap('pang-settings-category-Permissions')
-    tap(next((w for w in ('Hand Off Safely', '放心交给 AI') if find(w, 3)), 'Hand Off Safely')); shot('phone-safety'); scroll_to('safety-timeline', 12); tap('safety-timeline'); time.sleep(2); shot('phone-timeline')
+    tap('pang-settings-row-safety_title'); shot('phone-safety'); scroll_to('safety-timeline', 12); tap('safety-timeline'); time.sleep(2); shot('phone-timeline')
     lines = words(); run = next((n for n in nodes() if str(n.get('id', '')).startswith('review-') and n.get('id') != 'review-keep'), None)
     if not run: raise RuntimeError('没有复盘记录：' + ' | '.join(lines)[:400])
     press(run['box']); time.sleep(2); shot('phone-review')

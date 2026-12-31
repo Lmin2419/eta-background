@@ -106,10 +106,10 @@ export struct PhoneLinkCard {
       if (!this.ready() && !this.busy()) { this.field() }
       Row({ space: S.Sm }) {
         EtaTextButton({ controlId: 'phone-link-connect', text: this.ready() ? $r('app.string.harmony_link_action_check') : $r('app.string.harmony_link_action_connect'),
-          primary: !this.ready(), small: true, isEnabled: !this.busy() && this.addressOk(),
+          primary: !this.ready(), small: true, minHeight: 34, isEnabled: !this.busy() && this.addressOk(),
           onAction: (): void => { void this.source()?.connect(this.address); } })
         if (this.ready()) {
-          EtaTextButton({ controlId: 'phone-link-forget', text: $r('app.string.harmony_link_action_forget'), small: true, ghost: true,
+          EtaTextButton({ controlId: 'phone-link-forget', text: $r('app.string.harmony_link_action_forget'), small: true, minHeight: 34, ghost: true,
             onAction: (): void => { void this.source()?.forget(); } })
         }
       }.width('100%')

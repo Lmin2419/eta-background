@@ -7,7 +7,7 @@
   {"tap": {"id": "pang-settings-category-Permissions"}, "settle": 1.4},
   {"waitFor": {"text": "放心交给 AI"}},
   {"screenshot": "category"},
-  {"tap": {"text": "权限"}, "settle": 1.6},
+  {"tap": {"id": "pang-settings-row-ui_permission_health_3048bb"}, "settle": 1.6},
   {"waitFor": {"id": "phone-link-connect"}},
   {"waitFor": {"id": "phone-link-status", "text": "未连接"}},
   {"screenshot": "link-off"},
@@ -18,7 +18,7 @@
   {"screenshot": "link-ready"},
   {"back": true},
   {"waitFor": {"text": "放心交给 AI"}},
-  {"tap": {"text": "放心交给 AI"}, "settle": 1.6},
+  {"tap": {"id": "pang-settings-row-safety_title"}, "settle": 1.6},
   {"waitFor": {"id": "safety-pay"}},
   {"screenshot": "safety"},
   {"tap": {"id": "safety-send"}, "settle": 1},
@@ -28,5 +28,10 @@
   {"tap": {"id": "safety-timeline"}, "settle": 1.6},
   {"waitFor": {"id": "review-keep"}},
   {"waitFor": {"text": "先问你"}},
-  {"screenshot": "timeline"}
+  {"screenshot": "timeline"},
+  {"tap": {"id": "review-run1-1.json"}, "settle": 1.6},
+  {"waitFor": {"id": "review-final"}},
+  {"screenshot": "review"},
+  {"scrollTo": {"id": "review-export"}},
+  {"screenshot": "review-end"}
 ]}

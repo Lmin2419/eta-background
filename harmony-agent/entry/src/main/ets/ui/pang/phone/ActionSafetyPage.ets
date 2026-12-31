@@ -38,6 +38,11 @@ export struct ActionSafetyPage {
     // 手机没连上时不知道装了什么，全列出来。
     return this.installed.length === 0 || this.installed.some((item: ProtectedApp): boolean => item.bundle === app.bundle || item.label === app.label);
   }
+  /** 预设名单里是安卓的包名，在鸿蒙上按应用名认；显示这台手机上真正的包名，没查到就不显示。 */
+  private bundleOf(app: ProtectedApp): string {
+    const same = this.installed.find((item: ProtectedApp): boolean => item.bundle === app.bundle) ?? this.installed.find((item: ProtectedApp): boolean => item.label === app.label);
+    return same !== undefined ? same.bundle : this.preset(app) ? '' : app.bundle;
+  }
   private shown(): ProtectedApp[] { return this.settings.apps.filter((app: ProtectedApp): boolean => this.present(app) || !this.preset(app)); }
   private hidden(): number { return this.settings.apps.length - this.shown().length; }
   private candidates(): ProtectedApp[] {
@@ -67,13 +72,13 @@ export struct ActionSafetyPage {
     EtaSwitchPreference({ controlId: 'safety-pay', title: $r('app.string.safety_confirm_pay'), summary: $r('app.string.safety_confirm_pay_summary'), hasLeading: true,
       checked: this.settings.confirm.includes('pay'), startAction: () => { this.icon($r('app.media.pang_symbol_payments')) }, onCheckedChange: (on: boolean): void => this.toggle('pay', on) })
     EtaSwitchPreference({ controlId: 'safety-send', title: $r('app.string.safety_confirm_send'), summary: $r('app.string.safety_confirm_send_summary'), hasLeading: true,
-      checked: this.settings.confirm.includes('send'), startAction: () => { this.icon($r('app.media.ic_send')) }, onCheckedChange: (on: boolean): void => this.toggle('send', on) })
+      checked: this.settings.confirm.includes('send'), startAction: () => { this.icon($r('app.media.pang_symbol_send')) }, onCheckedChange: (on: boolean): void => this.toggle('send', on) })
     EtaSwitchPreference({ controlId: 'safety-delete', title: $r('app.string.safety_confirm_delete'), summary: $r('app.string.safety_confirm_delete_summary'), hasLeading: true,
       checked: this.settings.confirm.includes('delete'), startAction: () => { this.icon($r('app.media.ic_rounded_delete')) }, onCheckedChange: (on: boolean): void => this.toggle('delete', on) })
   }
   @Builder private apps() {
     ForEach(this.shown(), (app: ProtectedApp) => {
-      EtaArrowPreference({ controlId: 'safety-app-' + app.bundle, title: app.label, summary: app.bundle, hasLeading: true,
+      EtaArrowPreference({ controlId: 'safety-app-' + app.bundle, title: app.label, summary: this.bundleOf(app), hasLeading: true,
         startAction: () => { this.icon($r('app.media.ic_rounded_shield')) }, onAction: (): void => { void this.remove(app); } })
     }, (app: ProtectedApp) => app.bundle)
     EtaArrowPreference({ controlId: 'safety-add', title: $r('app.string.safety_apps_add'), summary: this.installed.length === 0 ? $r('app.string.phone_apps_need_link') : '',
