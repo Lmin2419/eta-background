@@ -9,7 +9,7 @@ import {unreadable} from './screenLoop';
 export const LINK_LOST='手机连接断开了，自动重连没有成功。请告诉用户到 PANG 的「我 › 权限与安全」看原因、重新连接，不要反复重试';
 const OWN_APP='现在在前台的是 PANG 自己。不能操作 PANG 自己的界面；要操作别的应用，先用 launch_app 打开它',
   APPS_NOTE='这是鸿蒙手机：apps 是手机上装的应用。name 为空时按包名猜是哪个，拿不准就问用户';
-const MAX_APPS=150,SYSTEM_BUNDLES=['com.ohos.','com.huawei.hmsapp.','ohos.'],FRESH_MS=1500,SETTLE_MS:Record<string,number>={launch_app:900,open_uri:900,open_system_panel:600,scroll:250,scroll_element:250,swipe:250},DEFAULT_SETTLE_MS=350,HURRY_MS=60;
+const MAX_APPS=150,SYSTEM_BUNDLES=['com.ohos.','com.huawei.hmsapp.','ohos.'],FRESH_MS=1500,SETTLE_MS:Record<string,number>={launch_app:900,open_uri:900,open_system_panel:600,scroll:250,scroll_element:250,swipe:250},DEFAULT_SETTLE_MS=350,TURNING_MS=450,HURRY_MS=60;
 /** 会动屏幕的工具；动作之后顺带看一眼新的一屏。 */
 const ACTIONS=new Set(['tap','tap_area','tap_element','long_press','long_press_element','swipe','scroll','scroll_element','type_text','press_key','launch_app','open_uri','open_system_panel']);
 export const PHONE_TOOLS=new Set([...ACTIONS,'observe_screen','search_apps','wait','wait_for_text','wait_for_package']);
@@ -49,11 +49,12 @@ export class PhoneDevice {
     }
     // 只看不动的在看完那一刻再过闸：上一次停在名单里的应用，用户可能已经切走了。
     if(!json&&(ACTIONS.has(name)||!GUI_TOOLS.has(name)))json=checkAction(this.gate,name,args,target);
-    const run=json?{json,images:[]}:await this.dispatch(name,args);
+    const before=this.seen?.layout,run=json?{json,images:[]}:await this.dispatch(name,args);
     const entry=timelineEntry(this.gate,name,args,target,run.json);if(entry)this.ports.record?.(entry);
     if(json||!ACTIONS.has(name)||run.json.ok!==true)return run;
     await this.pause(args.after_hurry===true?HURRY_MS:SETTLE_MS[name]??DEFAULT_SETTLE_MS);
-    const after=await this.observe({max_nodes:args.after_nodes});
+    let after=await this.observe({max_nodes:args.after_nodes});
+    if(after.json.ok!==false&&before&&this.seen&&halfTurned(before,this.seen.layout)){await this.pause(TURNING_MS);after=await this.observe({max_nodes:args.after_nodes});}
     return {json:{...run.json,...(after.json.ok===false?{after_error:after.json.code}:{after:after.json})},images:after.images};
   };
   private async pause(ms:number):Promise<void>{for(let left=ms;left>0;left-=500){await this.checkpoint();await this.sleep(Math.min(left,500));}}
@@ -276,6 +277,15 @@ export class PhoneDevice {
   }
 }
 function untouchedWith(code:string,message:string,more:Json):Json{return {...untouched(code,message),...more};}
+/** 翻页动画放到一半：旧的一屏还在，新页面的标题栏已经盖上来了，两页的东西混在一起。这时照着点会点到底下那一页。 */
+export function halfTurned(before:PhoneLayout,now:PhoneLayout):boolean{
+  if(before.front!==now.front||before.nodes.length<6||now.height<=0)return false;
+  const sign=(node:Json):string=>`${textOf(node,'class')}|${textOf(node,'text')}|${textOf(node,'desc')}|${textOf(node,'bounds')}`;
+  const old=new Set(before.nodes.map(sign)),current=new Set(now.nodes.map(sign)),kept=[...old].filter(item=>current.has(item)).length;
+  if(kept<old.size*0.6)return false;
+  const added=now.nodes.filter(node=>!old.has(sign(node)));
+  return added.length>=3&&added.some(node=>{const box=boxOf(node.bounds);return !!box&&(box.top+box.bottom)/2<now.height*0.13;});
+}
 function markOf(nodes:Json[]):string{return nodes.filter(node=>node.package!==SYSTEM_UI).map(node=>`${node.bounds}${node.text}|${node.desc}`).join('\n');}
 function matcher(text:string,how:string):((value:string)=>boolean)|undefined{
   if(how==='exact')return value=>value.trim()===text.trim();

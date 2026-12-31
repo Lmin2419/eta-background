@@ -28,6 +28,8 @@ export type WorkPhase='idle'|'operating'|'paused';
 /** waiting：排在后面等手机的会话。text 是正在做的那一步。 */
 export interface WorkState {phase:WorkPhase;conversation:string;runId:string;step:number;text:string;app:string;waiting:string[];byReturn:boolean}
 interface Holder {conversation:string;runId:string;control:RunControl;device:PhoneDevice;app:string;away:boolean}
+/** 点了「继续」以后，最多等这么久让 PANG 退到后面。 */
+const LEAVE_MS=4000;
 const plainWords:StepWords=(key,name)=>({open:`打开「${name}」`,type:'输入文字',tap:`点「${name}」`,tap_plain:'点一下',long:`长按「${name}」`,scroll:'滑动',back:'返回上一页',wait:'等页面加载'})[key];
 const SINGLE:Record<string,Parameters<StepWords>[0]>={tap:'tap_plain',tap_area:'tap_plain',tap_element:'tap_plain',long_press:'tap_plain',long_press_element:'tap_plain',swipe:'scroll',scroll:'scroll',scroll_element:'scroll',type_text:'type',wait:'wait',wait_for_text:'wait',wait_for_package:'wait'};
 
@@ -90,9 +92,14 @@ export class PhoneWork {
   /** 继续：先回到刚才那个应用，再接着做。 */
   async resume():Promise<void>{
     const held=this.holder;if(!held||!this.paused)return;
-    if(this.visible&&held.app&&await this.ports.link.ensure())await this.ports.link.screen.launch(held.app);
-    if(this.holder!==held)return;
-    this.paused=false;this.byReturn=false;held.away=false;held.control.resume();this.changed();
+    if(this.visible&&held.app&&await this.ports.link.ensure()){
+      await this.ports.link.screen.launch(held.app);
+      // 命令回得比切换快：等 PANG 真的退到后面、那个应用站稳了再接着做，不然看到的还是自己。
+      for(let waited=0;this.visible&&waited<LEAVE_MS;waited+=200)await this.sleep(200);
+      await this.sleep(500);
+    }
+    if(this.holder!==held||!this.paused)return;
+    this.paused=false;this.byReturn=false;held.away=!this.visible;held.control.resume();this.changed();
   }
   /** 用户自己回到 PANG 就是接管：先停在这里，不抢着又切走。 */
   foreground(value:boolean):void{

@@ -1,11 +1,12 @@
 // 连接、单步工具、安全闸、排队和接管，走假手机的真实命令。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseLayout,parseLabels,mainAbility,checkedSaid} from '../../../entry/src/main/ets/core/pang/phone/harmonyScreen';
+import {parseLayout,parseLabels,mainAbility,checkedSaid,PhoneLayout} from '../../../entry/src/main/ets/core/pang/phone/harmonyScreen';
 import {parseEndpoint,PhoneLink} from '../../../entry/src/main/ets/core/pang/phone/phoneLink';
 import {PhoneWork,QuickModel} from '../../../entry/src/main/ets/core/pang/phone/phoneWork';
 import {classifyCritical,readSafety} from '../../../entry/src/main/ets/core/pang/phone/actionSafety';
 import {Json} from '../../../entry/src/main/ets/core/pang/phone/screenTable';
+import {halfTurned} from '../../../entry/src/main/ets/core/pang/phone/phoneDevice';
 import {RunControl} from '../../../entry/src/main/ets/core/types';
 import {readFileSync} from 'node:fs';
 import {BANK,CHAT,FakeHarmony,PANG,SETTINGS,SHOP} from './fakeHarmony';
@@ -131,6 +132,21 @@ test('用户回到 PANG 就停在原地，点继续先回到那个应用再做',
   let done=false;const next=call('observe_screen',{},'甲',{},control).then(result=>{done=true;return result;});
   for(let i=0;i<5;i++)await sleep(1);assert.equal(done,false);
   await work.resume();assert.equal((await next).package,SETTINGS);assert.equal(work.state.phase,'operating');
+});
+test('点继续以后等 PANG 退到后面才接着做；做着做着再回来，照样停下',async()=>{
+  const {work,call,sleep}=bench();await work.load();const control=new RunControl();
+  await call('observe_screen',{},'甲',{},control);work.foreground(false);work.foreground(true);assert.equal(work.state.phase,'paused');
+  let ready=false;const going=work.resume().then(()=>{ready=true;});
+  for(let i=0;i<4;i++)await sleep(1);assert.equal(ready,false);assert.equal(work.state.phase,'paused');
+  work.foreground(false);await going;assert.equal(work.state.phase,'operating');
+  work.foreground(true);assert.equal(work.state.phase,'paused');assert.equal(work.state.byReturn,true);
+});
+test('翻页动画放到一半的一屏认得出来，弹窗和同一页的小变化不算',()=>{
+  const item=(text:string,top:number,left=0):Json=>({text,desc:'',class:'Text',bounds:`[${left},${top}][${left+300},${top+40}]`}),page=(nodes:Json[]):PhoneLayout=>({nodes,front:SETTINGS,width:360,height:720,truncated:false} as unknown as PhoneLayout);
+  const old=['设置','WLAN','蓝牙','移动网络','显示','声音','通知'].map((text,at)=>item(text,60+at*60)),next=[item('返回',50,10),item('蓝牙',50,60),item('开关',160,30),item('已配对',260,30)];
+  assert.equal(halfTurned(page(old),page([...old,...next])),true);assert.equal(halfTurned(page(old),page(next)),false);
+  assert.equal(halfTurned(page(old),page([...old,item('要删除吗',300,30),item('取消',400,30),item('确定',400,200)])),false);
+  assert.equal(halfTurned(page(old),page([...old.slice(0,6),item('通知，2 条',420)])),false);
 });
 test('没有回应的动作算不知道，不当成没做',async()=>{
   const {phone,work,call}=bench();await work.load();await call('observe_screen');phone.hang='uiInput click';

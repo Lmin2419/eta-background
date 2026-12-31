@@ -3,7 +3,7 @@
 import json, re, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-GOALS = {'phone-look': '打开系统设置，进蓝牙页，看开关是开还是关', 'phone-type': '在系统设置里搜 wifi', 'phone-takeover': '慢慢打开系统设置再进蓝牙页'}
+GOALS = {'phone-look': '打开系统设置，进蓝牙页，看开关是开还是关', 'phone-type': '在系统设置里搜 wifi', 'phone-takeover': '慢慢打开系统设置再进蓝牙页', 'phone-long': '在系统设置里连着搜十个词'}
 
 def text_of(message):
     content = message.get('content')
@@ -12,10 +12,14 @@ def text_of(message):
 
 def act(prompt):
     """连续操作里的一步：看目标、做过的、屏幕上的行，回一个 JSON 动作。"""
-    done = len(re.findall(r'^\d+\. ', prompt.split('现在的屏幕')[0], re.M)); screen = prompt.split('现在的屏幕', 1)[-1]
+    done = max(map(int, re.findall(r'^(\d+)\. ', prompt.split('现在的屏幕')[0], re.M)), default=0); screen = prompt.split('现在的屏幕', 1)[-1]
     if '慢慢' in prompt and done >= 1: time.sleep(9)
     if 'settings' not in screen.split('\n')[0].lower() and '设置' not in screen.split('\n')[0]:
         return {'open': 'Settings'} if done < 4 else {'stop': '打不开设置'}
+    if '连着搜' in prompt:  # 离开 PANG 一直做下去，看后台久了连网和连接还在不在；每次的字都不一样，不算原地打转
+        box = re.search(r'^(\d+) 输入框', screen, re.M)
+        if done > 10 or not box: return {'done': '十个词都搜过了'} if done > 10 else {'stop': '输入框不见了'}
+        return {'type': f'第{done}个 word', 'into': int(box.group(1))}
     if '搜 wifi' in prompt:
         if re.search(r'输入框.*wifi', screen): return {'done': '搜索框里已经是 wifi'}
         if done >= 5: return {'stop': '字没有打进去'}
@@ -29,6 +33,12 @@ def act(prompt):
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *args): pass
+    def setup(self): super().setup(); self.note('新连接', str(self.client_address[1]))
+    def parse_request(self):
+        # 请求头一到就记：连上了没发、发了没收完、收完了没回，要分得开。
+        ok = super().parse_request()
+        if ok and self.command == 'POST': self.note('  收到请求头', f'{self.client_address[1]} 长度 {self.headers.get("Content-Length")}')
+        return ok
     def note(self, title, value): print(time.strftime('%H:%M:%S'), title, value if isinstance(value, str) else json.dumps(value, ensure_ascii=False), '\n', flush=True)
     def answer(self, value):
         raw = json.dumps(value, ensure_ascii=False).encode()

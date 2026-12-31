@@ -209,12 +209,19 @@ def on_settings(log): return any('settings' in name.lower() or '设置' in name 
 def ask_phone(text, until, wait=150):
     """发一句话，然后只看假模型的记录，不读界面：PANG 正在用同一个系统工具看屏幕，两边一起读会互相打断。"""
     fresh_settings(); home(); before = len(model_log()); type_into('eta-composer', text); time.sleep(1)
-    tap('eta-send'); end = time.time() + wait
-    while time.time() < end and not until(model_log()[before:]): time.sleep(1)
+    tap('eta-send'); end = time.time() + wait; quiet = time.time(); size = 0; pid = sh('pidof ' + MAIN).split(' ')[0]
+    while time.time() < end and not until(model_log()[before:]):
+        time.sleep(1); now = len(model_log())
+        if now != size: size = now; quiet = time.time()
+        elif time.time() - quiet > 8:  # 假模型八秒没动静：记下这时的连接、进程和系统说的话，不读界面
+            quiet = time.time()
+            with open(REPORT / 'phone-quiet.txt', 'a') as file:
+                file.write(f'== {text} {time.strftime("%H:%M:%S")}\n' + sh(f"date; cat /proc/net/tcp | head -40; cat /proc/{pid}/cgroup; grep -E 'State|Threads' /proc/{pid}/status; cat /proc/{pid}/wchan; ps -ef | grep -c .", 20) + '\n')
+                file.write(sh(f"hilog -x -P {pid} | tail -150; hilog -x | grep -iE 'netmanager|netsys|bgtask|suspend|freez|standby|netstack|ethernet|dhcp|netdetect' | grep -v 'ExecuteCommand' | tail -80", 30)[-40000:] + '\n')
     return before
 def story(log): return ' → '.join(dict.fromkeys(screens(log))) + '；' + ' '.join(re.findall(r'  回 (.*)', log))
-def phone_done(text):
-    before = ask_phone(text, lambda log: '工具结果' in log); log = model_log()[before:]; time.sleep(4)
+def phone_done(text, wait=150):
+    before = ask_phone(text, lambda log: '工具结果' in log, wait); log = model_log()[before:]; time.sleep(4)
     ended = front(); shot(text + '-phone'); launch(MAIN); time.sleep(3); shot(text + '-back')
     said = next((w for w in words() if 'phone-result' in w), '')
     if not on_settings(log) or 'phone-result ok' not in said: raise RuntimeError(f'{story(log)}；最后：{(said or " | ".join(words()))[:500]}')
@@ -277,7 +284,7 @@ if step('开机', boot):
         step('复制报告', copy)
         if step('连上手机（权限页）', phone_link):
             step('操作手机：进蓝牙页', lambda: phone_done('phone-look')); step('操作手机：搜索框打字', lambda: phone_done('phone-type'))
-            step('操作手机：回来接管再继续', phone_takeover); step('操作记录和复盘', phone_records)
+            step('操作手机：回来接管再继续', phone_takeover); step('操作手机：在后台一直做', lambda: phone_done('phone-long', 240)); step('操作记录和复盘', phone_records)
     step('闪控球：普通签名安装', lambda: install('trial-ball-normal.hap', BALL))
     if step('闪控球：带许可的签名安装', lambda: install('trial-ball-allowed.hap', BALL)): step('闪控球：显示、换字、点球回来', ball); step('闪控球：关掉', ball_close)
     (REPORT / 'faults.txt').write_text(sh('ls -t /data/log/faultlog/faultlogger | head; for f in $(ls -t /data/log/faultlog/faultlogger | grep harmonyagent | head -2); do head -80 /data/log/faultlog/faultlogger/$f; done'))
