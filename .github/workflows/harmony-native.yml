@@ -1,11 +1,13 @@
 name: Harmony Native
 
 # 原生验收：真的安装包装进公开的 OpenHarmony 模拟器，按场景点一遍。只点 PANG 自己，没有外网，不登录任何账号。
-# 现在只在 Claude 的分支上跑；要不要给别的分支用，等用户决定。
+# 用户 2026-12-31 同意别的 agent 也用它。主线每次推送都跑全部场景；子分支只在提交说明里写了 [native] 才跑，而且只跑自己那一线。
 on:
   push:
     branches:
       - harmony/pang-claude
+      - harmony/pang
+      - 'harmony/pang-41-*'
     paths:
       - 'harmony-agent/**'
       - '!harmony-agent/docs/**'
@@ -16,12 +18,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: harmony-native-${{ github.ref }}
+  # 没写 [native] 的子分支推送不排队，也不会顶掉正在跑的那一轮。
+  group: harmony-native-${{ github.ref }}-${{ (!startsWith(github.ref, 'refs/heads/harmony/pang-41-') || contains(github.event.head_commit.message, '[native]')) && 'run' || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   build:
     name: Harmony / native build
+    if: ${{ !startsWith(github.ref, 'refs/heads/harmony/pang-41-') || contains(github.event.head_commit.message, '[native]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -40,7 +44,9 @@ jobs:
         id: plan
         run: |
           python3 -B scripts/pang-ci/native/test_native.py
-          matrix="$(python3 -B scripts/pang-ci/native/plan.py "$GITHUB_REF" 14)"
+          # 云端同时能跑的机器有限，子分支只用三台，别把预览检查堵住。
+          case "$GITHUB_REF" in refs/heads/harmony/pang-41-base) machines=14;; refs/heads/harmony/pang-41-*) machines=3;; *) machines=14;; esac
+          matrix="$(python3 -B scripts/pang-ci/native/plan.py "$GITHUB_REF" "$machines")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
       - name: 缓存模拟器用的 x86_64 库
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
