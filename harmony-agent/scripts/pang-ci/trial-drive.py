@@ -182,7 +182,28 @@ def ball_close():
     if not text or '✓ 关掉' not in text[-1]: raise RuntimeError(text[-1] if text else '没有结果')
     return text[-1]
 
+def facts():
+    """手机操作要用的几条系统命令到底回什么，原样留一份（模拟器里没有个人内容）。"""
+    asks = ['uitest --version', 'uitest help', 'uitest uiInput help', 'uitest dumpLayout -h', 'snapshot_display -h', 'aa help', 'bm help', 'bm dump -h',
+        'bm dump -a | head -60', 'bm dump -a -l | head -60', 'bm dump -n com.ohos.settings -l | head -20', 'bm dump -n com.ohos.settings | grep -iE "label|mainAbility|mainElement|entryModule" | head -30',
+        'aa dump -a | head -60', 'param get const.product.software.version', 'param get const.ohos.apiversion', 'aa start -U https://example.com', 'base64 --help | head -5']
+    text = ''.join(f'$ {ask}\n{sh(ask)}\n\n' for ask in asks)
+    sh('uitest uiInput keyEvent Home'); time.sleep(2)
+    sh('aa start -b com.ohos.settings -a com.ohos.settings.MainAbility'); time.sleep(5)
+    def tree(name):
+        sh('rm -f /data/local/tmp/ci.json; time uitest dumpLayout -p /data/local/tmp/ci.json')
+        (REPORT / (name + '.json')).write_text(sh('cat /data/local/tmp/ci.json'))
+    tree('layout-settings')
+    box = next((n for n in nodes() if re.search('search|TextInput', n.get('type', ''), re.I)), None)
+    if box:
+        l, t, r, b = box['box']; sh(f'uitest uiInput click {(l + r) // 2} {(t + b) // 2}'); time.sleep(4); tree('layout-keyboard')
+        text += 'inputText: ' + sh(f"uitest uiInput inputText {(l + r) // 2} {(t + b) // 2} 'wi fi'") + '\n'; time.sleep(2); tree('layout-typed')
+    (REPORT / 'facts.txt').write_text(text)
+    shot('facts'); sh('uitest uiInput keyEvent Home'); time.sleep(2)
+    return f'{len(text)} 字'
+
 if step('开机', boot):
+    step('系统命令的样子', facts)
     if step('安装 0.9.40', lambda: install('trial-main.hap', MAIN)) and step('打开', lambda: launch(MAIN)) and step('进试一试', to_trial):
         step('地址没填时提示', bad_address)
         if step('连手机自己', link): step('看和点', operate)
