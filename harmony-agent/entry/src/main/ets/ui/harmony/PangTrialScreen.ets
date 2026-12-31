@@ -70,6 +70,11 @@ export struct PangTrialScreen {
     if (this.alive?.starting) return $r('app.string.pang_trial_back_starting');
     return this.alive?.running ? $r('app.string.pang_trial_back_stop') : $r('app.string.pang_trial_back_start');
   }
+  // 结果写在按钮上：按钮在页面最底下，写在它下面会落到屏幕外，看不到。
+  private copyText(): Resource {
+    if (this.copied === '') return $r('app.string.pang_trial_copy');
+    return this.copied === 'ok' ? $r('app.string.pang_trial_copied') : $r('app.string.pang_trial_copy_failed');
+  }
   private async copy(): Promise<void> {
     const platform = this.platform;
     if (platform === undefined) return;
@@ -136,11 +141,7 @@ export struct PangTrialScreen {
       EtaCard({ insidePadding: S.Dp16, content: () => { this.actCard(); } })
       EtaCard({ insidePadding: S.Dp16, content: () => { this.backCard(); } })
       this.note($r('app.string.pang_trial_ball'))
-      EtaTextButton({ fill: true, controlId: 'pang-trial-copy', text: $r('app.string.pang_trial_copy'), primary: true, onAction: () => { void this.copy(); } })
-      if (this.copied !== '') {
-        Text(this.copied === 'ok' ? $r('app.string.pang_trial_copied') : $r('app.string.pang_trial_copy_failed'))
-          .fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).width('100%')
-      }
+      EtaTextButton({ fill: true, controlId: 'pang-trial-copy', text: this.copyText(), primary: true, onAction: () => { void this.copy(); } })
     }.width('100%').padding({ left: S.Dp16, right: S.Dp16, bottom: S.Dp16 })
   }
   build() {

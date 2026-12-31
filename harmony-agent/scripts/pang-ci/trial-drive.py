@@ -209,7 +209,7 @@ def phone_link():
     shot('phone-ready'); return ' | '.join(lines)[:400]
 def model_log(): path = REPORT / 'phone-model.log'; return path.read_text() if path.exists() else ''
 def ask_phone(text, wait=120):
-    home(); before = len(model_log()); type_into('eta-composer', text); time.sleep(1)
+    fresh_settings(); home(); before = len(model_log()); type_into('eta-composer', text); time.sleep(1)
     if find('eta-send', 3): tap('eta-send')
     end = time.time() + wait; seen = []
     while time.time() < end:
@@ -244,6 +244,7 @@ def phone_records():
     if not find('review-final', 5): raise RuntimeError('复盘打不开：' + ' | '.join(words())[:300])
     return ' | '.join(lines)[:300]
 
+def fresh_settings(): sh('uitest uiInput keyEvent Home; aa force-stop com.ohos.settings'); time.sleep(2)  # 下一步从设置首页开始，不接着上一步停的地方
 def facts():
     """手机操作要用的几条系统命令到底回什么，原样留一份（模拟器里没有个人内容）。"""
     asks = ['uitest --version', 'uitest help', 'uitest uiInput help', 'uitest dumpLayout -h', 'snapshot_display -h', 'aa help', 'bm help', 'bm dump -h',
@@ -262,7 +263,7 @@ def facts():
         for name, command in (('typed', f"inputText {(l + r) // 2} {(t + b) // 2} wifi"), ('typed-focused', 'text abc'), ('typed-hanzi', f"inputText {(l + r) // 2} {(t + b) // 2} '你好 a'")):
             text += command + ': ' + sh('uitest uiInput ' + command) + '\n'; time.sleep(3); tree('layout-' + name); text += '  -> ' + ' | '.join(n['text'] for n in nodes() if n.get('type') == 'SearchField') + '\n'
     (REPORT / 'facts.txt').write_text(text)
-    shot('facts'); sh('uitest uiInput keyEvent Home'); time.sleep(2)
+    shot('facts'); fresh_settings()
     return f'{len(text)} 字'
 
 if step('开机', boot):

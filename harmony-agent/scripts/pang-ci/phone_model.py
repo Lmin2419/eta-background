@@ -56,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
         if names: self.note('主对话', f'{len(names)} 个工具，operate_screen {"在" if "operate_screen" in names else "不在"}，最后一条是 {rows[-1].get("role")}')
         if rows[-1].get('role') == 'tool':
             self.note('  工具结果', last[:1500])
-            return self.reply(body, 'phone-result ' + ('ok' if '"done"' in last or '"result"' in last else 'not-ok') + ' ' + re.sub(r'\s+', ' ', last)[:160])
+            return self.reply(body, 'phone-result ' + ('ok' if re.search(r'"completed"\s*:\s*true', last) else 'not-ok') + ' ' + re.sub(r'\s+', ' ', last)[:160])
         if goal and 'operate_screen' in names:
             return self.reply(body, call={'id': 'call-' + goal, 'type': 'function', 'function': {'name': 'operate_screen', 'arguments': json.dumps({'goal': GOALS[goal]}, ensure_ascii=False)}})
         self.reply(body, '没有手机工具' if goal and names else (goal or '示例回复'))
