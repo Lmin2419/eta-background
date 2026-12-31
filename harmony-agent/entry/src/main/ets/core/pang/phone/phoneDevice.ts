@@ -194,7 +194,18 @@ export class PhoneDevice {
     const center=jsonObject(node?.center);
     if(!node||!center||node.editable!==true)return untouched('STALE_NODE','找不到这个输入框，请重新观察屏幕');
     if(node.password===true)return untouched('PASSWORD_FIELD','这是密码框，要由用户本人填写；本次未输入');
-    const at={x:numberOf(center,'x'),y:numberOf(center,'y')},json=this.outcome(await phone.type(at.x,at.y,text,replace),{length:[...text].length});
+    let at={x:numberOf(center,'x'),y:numberOf(center,'y')};
+    if(node.focused!==true){
+      // 很多搜索框点一下就换到搜索页，真正的输入框在别的位置：点完再看一眼，往光标所在的框里写。
+      const tapped=await phone.tap(at.x,at.y);if(tapped.code!==0)return this.outcome(tapped);
+      await this.pause(DEFAULT_SETTLE_MS);
+      const next=await phone.layout(200),same=!!next&&next.front===textOf(node,'package'),boxes=next?.nodes.filter(item=>item.editable===true)||[];
+      const spot=boxes.find(item=>item.focused===true)||(boxes.length===1?boxes[0]:undefined),middle=jsonObject(spot?.center);
+      if(!same||!spot||!middle)return {ok:false,code:'NO_INPUT_FOCUS',message:'点了输入框以后没找到可以写字的地方，没有写字；请重新观察屏幕'};
+      if(spot.password===true)return {ok:false,code:'PASSWORD_FIELD',message:'这是密码框，要由用户本人填写；没有写字'};
+      at={x:numberOf(middle,'x'),y:numberOf(middle,'y')};
+    }
+    const json=this.outcome(await phone.type(at.x,at.y,text,replace),{length:[...text].length});
     if(json.ok!==true)return json;
     await this.pause(DEFAULT_SETTLE_MS);
     // 读回来核对：输入法可能改了字，或者框换了位置。

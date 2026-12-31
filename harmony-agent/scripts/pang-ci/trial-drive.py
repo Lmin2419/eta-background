@@ -188,15 +188,12 @@ def type_into(want, text):
     if not n: raise RuntimeError('没有输入框 ' + want + '；屏幕上有：' + ' | '.join(words())[:300])
     l, t, r, b = n['box']; sh(f"uitest uiInput inputText {(l + r) // 2} {(t + b) // 2} '{text}'"); time.sleep(2)
 def home():
-    # 从哪一层都退回对话页。
-    launch(MAIN)
-    for _ in range(6):
-        if find('eta-composer', 2): return
-        sh('uitest uiInput keyEvent Back'); time.sleep(2)
-    raise RuntimeError('回不到对话页；屏幕上有：' + ' | '.join(words())[:300])
+    # 关掉重开，直接落在对话页。底下的页面也在控件树里，光看有没有输入框分不清在哪一页。连接要靠应用自己接回来。
+    sh('aa force-stop ' + MAIN); time.sleep(1); launch(MAIN)
+    if not find('eta-composer', 10): raise RuntimeError('没有对话页；屏幕上有：' + ' | '.join(words())[:300])
 def phone_link():
     # 设置 › 权限与安全 › 权限页最上面的卡片。
-    home(); press(buttons(39, 100)[0])
+    home(); tap('eta-history-open')
     tap('eta-settings-open'); scroll_to('pang-settings-category-Permissions'); tap('pang-settings-category-Permissions'); shot('phone-permissions')
     tap('pang-settings-row-ui_permission_health_3048bb')
     if not find('phone-link-connect', 6): raise RuntimeError('没有连接卡片；屏幕上有：' + ' | '.join(words())[:500])
@@ -235,7 +232,7 @@ def phone_takeover():
     if went != 'com.ohos.settings' or 'phone-result ok' not in said: raise RuntimeError(f'{told}；继续后在 {went}；最后：{said}')
     return f'{told}；继续后回到系统设置并做完'
 def phone_records():
-    home(); press(buttons(39, 100)[0]); tap('eta-settings-open'); scroll_to('pang-settings-category-Permissions'); tap('pang-settings-category-Permissions')
+    home(); tap('eta-history-open'); tap('eta-settings-open'); scroll_to('pang-settings-category-Permissions'); tap('pang-settings-category-Permissions')
     tap('pang-settings-row-safety_title'); shot('phone-safety'); scroll_to('safety-timeline', 12); tap('safety-timeline'); time.sleep(2); shot('phone-timeline')
     lines = words(); run = next((n for n in nodes() if str(n.get('id', '')).startswith('review-') and n.get('id') != 'review-keep'), None)
     if not run: raise RuntimeError('没有复盘记录：' + ' | '.join(lines)[:400])
@@ -259,8 +256,13 @@ def facts():
     box = next((n for n in nodes() if re.search('search|TextInput', n.get('type', ''), re.I)), None)
     if box:
         l, t, r, b = box['box']; sh(f'uitest uiInput click {(l + r) // 2} {(t + b) // 2}'); time.sleep(4); tree('layout-keyboard')
-        for name, command in (('typed', f"inputText {(l + r) // 2} {(t + b) // 2} wifi"), ('typed-focused', 'text abc'), ('typed-hanzi', f"inputText {(l + r) // 2} {(t + b) // 2} '你好 a'")):
-            text += command + ': ' + sh('uitest uiInput ' + command) + '\n'; time.sleep(3); tree('layout-' + name); text += '  -> ' + ' | '.join(n['text'] for n in nodes() if n.get('type') == 'SearchField') + '\n'
+        # 点了以后设置会换到搜索页，输入框挪了位置，重新找一遍再写。
+        for name, words_in in (('typed', 'wifi'), ('typed-hanzi', '你好 a'), ('typed-quote', "it's 100% ok")):
+            box = next((n for n in nodes() if n.get('type') == 'SearchField'), None)
+            if not box: text += name + '：没有搜索框\n'; continue
+            l, t, r, b = box['box']; quoted = words_in.replace("'", "'\\''")
+            text += words_in + ': ' + sh(f"uitest uiInput inputText {(l + r) // 2} {(t + b) // 2} '{quoted}'") + '\n'; time.sleep(3); tree('layout-' + name)
+            text += '  -> ' + ' | '.join(n.get('type', '') + '=' + n.get('text', '') for n in nodes() if n.get('type') in ('SearchField', 'Search')) + '\n'
     (REPORT / 'facts.txt').write_text(text)
     shot('facts'); fresh_settings()
     return f'{len(text)} 字'

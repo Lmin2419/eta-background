@@ -130,10 +130,10 @@ export class HarmonyScreen {
     return this.input(`swipe ${x1} ${y1} ${x2} ${y2} ${Math.max(200,Math.min(40_000,speed))}`);
   }
   key(name:string):Promise<ShellSaid>{return this.input('keyEvent '+name);}
-  /** 往 (x, y) 的输入框里打字；clear 先全选删掉原来的。 */
+  /** 往 (x, y) 的输入框里打字，光标已经在这个框里；clear 先全选删掉原来的。 */
   async type(x:number,y:number,text:string,clear:boolean):Promise<ShellSaid>{
     if(clear){
-      for(const step of [()=>this.tap(x,y),()=>this.key(KEY_SELECT_ALL),()=>this.key(KEY_DELETE)]){const answer=await step();if(answer.code!==0)return answer;}
+      for(const step of [()=>this.key(KEY_SELECT_ALL),()=>this.key(KEY_DELETE)]){const answer=await step();if(answer.code!==0)return answer;}
       if(!text)return {code:0,text:''};
     }
     return this.input(`inputText ${x} ${y} ${quote(text)}`);

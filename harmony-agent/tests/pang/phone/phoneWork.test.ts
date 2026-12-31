@@ -8,7 +8,7 @@ import {classifyCritical,readSafety} from '../../../entry/src/main/ets/core/pang
 import {Json} from '../../../entry/src/main/ets/core/pang/phone/screenTable';
 import {RunControl} from '../../../entry/src/main/ets/core/types';
 import {readFileSync} from 'node:fs';
-import {BANK,CHAT,FakeHarmony,PANG,SETTINGS} from './fakeHarmony';
+import {BANK,CHAT,FakeHarmony,PANG,SETTINGS,SHOP} from './fakeHarmony';
 
 function bench(saved='127.0.0.1:40001'){
   const phone=new FakeHarmony(),store:Record<string,unknown>={},said:string[]=[],keep:string[]=[];let clock=0,endpoint=saved,turn=1;
@@ -72,6 +72,13 @@ test('打字读回来核对，密码框不写，没有输入框不乱打',async(
   const typed=await call('type_text',{text:"晚上 it's ok"});assert.equal(typed.verified,true);assert.equal(phone.draft,"晚上 it's ok");
   phone.front=SETTINGS;phone.keyboard=false;assert.equal((await call('type_text',{text:'x'})).code,'NO_INPUT_FOCUS');
   phone.apps[BANK]='演示页';phone.front=BANK;assert.equal((await call('type_text',{text:'123456'})).code,'PASSWORD_FIELD');
+});
+test('搜索框点一下就换到搜索页：写进新页面的输入框；换出来的是密码框就停下',async()=>{
+  const {phone,work,call}=bench();await work.load();phone.apps[SHOP]='演示商店';phone.front=SHOP;
+  const box=rows(await call('observe_screen')).find(item=>item.editable===true)!;assert.match(String(box.bounds),/300/);
+  const typed=await call('type_text',{text:'拖鞋'});assert.equal(typed.ok,true);assert.equal(typed.verified,true);assert.equal(phone.page,'搜索');assert.equal(phone.draft,'拖鞋');
+  phone.page='';phone.keyboard=false;phone.draft='';phone.shopLogin=true;phone.commands=[];
+  assert.equal((await call('type_text',{text:'拖鞋'})).code,'PASSWORD_FIELD');assert.equal(phone.draft,'');assert.ok(!phone.commands.some(command=>command.includes('inputText')));
 });
 test('发送先问；同一轮再试不放行，用户回复后的下一轮放行一次；记录里没有写的字',async()=>{
   const {phone,work,call,next,store}=bench();await work.load();phone.front=CHAT;phone.draft='在吗';
