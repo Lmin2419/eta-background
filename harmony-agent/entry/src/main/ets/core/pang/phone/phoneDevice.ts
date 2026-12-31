@@ -91,6 +91,8 @@ export class PhoneDevice {
       if(index===undefined||!wanted)return {args,problem:untouched('INVALID_ARGUMENT','缺少 index 或 observation_id，两个要来自同一次 observe_screen')};
       if(!before||wanted!==before.id)return {args,problem:untouched('OBSERVATION_STALE','这次观察已经过期，请重新 observe_screen 再用新的编号')};
     }else if(wanted&&before&&wanted!==before.id)return {args,problem:untouched('OBSERVATION_STALE','屏幕已经重新看过，位置请照新的一屏来')};
+    // 前台是 PANG 自己时什么都不能点，只放行回桌面：它不碰 PANG 的界面，只是离开。
+    if(name==='press_key'&&textOf(args,'button')==='HOME'&&before?.layout.front===this.ports.ownBundle)return {args};
     if(before&&(args.after_hurry===true||this.ports.gate.now()-before.at<FRESH_MS)&&before.layout.front!==this.ports.ownBundle&&!checkAction(this.gate,'observe_screen',{},undefined))return {args};
     const found=await this.look(clamp(before?.layout.nodes.length||0,160,200));
     if(found.problem)return {args,problem:found.problem};

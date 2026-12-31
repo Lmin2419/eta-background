@@ -110,6 +110,11 @@ test('边看边点走完整件事，进度不写输入的字',async()=>{
   const done=await call('operate_screen',{goal:'关掉蓝牙',app:'设置'},'甲',{ask:async()=>replies.shift()!});
   assert.equal(done.completed,true,JSON.stringify(done));assert.equal(phone.bluetooth,false);assert.deepEqual(said,['第 1 步 · 打开「设置」','第 2 步 · 点「蓝牙」','第 3 步 · 点「蓝牙」']);
 });
+test('在 PANG 里开口又没写应用：先回桌面再开始，不停在自己身上',async()=>{
+  const {phone,work,call}=bench();await work.load();phone.front=PANG;const replies=['{"open":"设置"}','{"done":"到设置了"}'];
+  const done=await call('operate_screen',{goal:'打开设置'},'甲',{ask:async()=>replies.shift()!});
+  assert.equal(done.completed,true,JSON.stringify(done));assert.equal(phone.front,SETTINGS);assert.ok(phone.commands.some(command=>command.endsWith('keyEvent Home')));
+});
 test('同时只有一个任务动手机，前一个结束才轮到下一个',async()=>{
   const {work,call,keep,sleep}=bench();await work.load();await call('observe_screen');
   const order:string[]=[],other=call('observe_screen',{},'乙').then(()=>order.push('乙'));

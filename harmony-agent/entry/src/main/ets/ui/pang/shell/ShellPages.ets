@@ -107,15 +107,15 @@ export struct ShellPages {
     if(!this.readFailed){
       Text(this.granted()===2?$r('app.string.eta_permissions_ready'):$r('app.string.permission_group_missing',2-this.granted()))
         .fontColor($r('app.color.pang_text_primary')).fontWeight(FontWeight.Bold).fontSize(T.Title2)
-        .lineHeight(T.Title2LineHeight+'fp').width('100%').id('permission-coverage').padding({bottom:12})
+        .lineHeight(T.Title2LineHeight+'fp').width('100%').id('permission-coverage').padding({left:16,right:16,bottom:8})
       Row({space:2}){
         if(this.granted()>0){
-          Row().layoutWeight(this.granted()).height(8).borderRadius(4).backgroundColor($r('app.color.pang_text_primary'))
+          Row().layoutWeight(this.granted()).height(8).borderRadius(4).backgroundColor($r('app.color.pang_success'))
         }
         if(this.granted()<2){
           Row().layoutWeight(2-this.granted()).height(8).borderRadius(4).backgroundColor($r('app.color.pang_outline'))
         }
-      }.width('100%').margin({bottom:16}).accessibilityLevel('no')
+      }.width('100%').padding({left:16,right:16}).margin({bottom:16}).accessibilityLevel('no')
     }
   }
   @Builder private notificationPermission(){
@@ -225,8 +225,8 @@ export struct ShellPages {
   @Builder private body(){
     Column(){
       if(this.name==='Permissions'){
-        if(this.controller?.ports.phone){PhoneLinkCard({work:this.controller.ports.phone})}
         this.coverage()
+        if(this.controller?.ports.phone){PhoneLinkCard({work:this.controller.ports.phone})}
         EtaPreferenceGroup({content:()=>{this.permissions();}})
       }else{
         this.setup()

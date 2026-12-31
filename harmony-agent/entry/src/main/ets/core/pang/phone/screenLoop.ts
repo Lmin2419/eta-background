@@ -151,7 +151,12 @@ export class ScreenLoop {
       if(opened.stop)return this.stopped(started,opened.stop);
       screen=opened.screen!;
     }else{
-      const first=await this.look();
+      let first=await this.look();
+      // 用户多半是在 PANG 里说的这句话，没写应用时前台就是 PANG 自己：回到桌面，从那里开始。
+      if(!first&&textOf(this.lastFailure||{},'code')==='OWN_APP'){
+        const left=await this.run('press_key',{button:'HOME'});
+        first=left.json.ok===false?undefined:await this.after(left,left.json)||await this.look();
+      }
       if(!first)return this.stopped(started,this.unseen());
       screen=first;
     }

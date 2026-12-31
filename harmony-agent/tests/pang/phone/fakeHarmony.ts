@@ -36,6 +36,7 @@ export class FakeHarmony implements LinkChannel {
     if(type&&this.front===SHOP&&!(this.page&&Number(type[2])<160)){this.keyboard=false;return ok('No Error');}
     if(type){this.draft+=type[3].replace(/'\\''/g,"'");this.keyboard=true;return ok('No Error');}
     if(command==='uitest uiInput keyEvent 2055'){this.draft='';return ok('No Error');}
+    if(command==='uitest uiInput keyEvent Home'){this.front='com.demo.launcher';this.page='';this.keyboard=false;return ok('No Error');}
     if(command==='uitest uiInput keyEvent Back'){if(this.keyboard)this.keyboard=false;else this.page='';return ok('No Error');}
     return ok('No Error');
   }

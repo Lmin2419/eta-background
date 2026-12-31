@@ -204,33 +204,34 @@ def phone_link():
     if not find('phone-link-forget', 2): raise RuntimeError('没连上：' + ' | '.join(lines)[:500])
     shot('phone-ready'); return ' | '.join(lines)[:400]
 def model_log(): path = REPORT / 'phone-model.log'; return path.read_text() if path.exists() else ''
-def ask_phone(text, wait=120):
+def screens(log): return re.findall(r'现在的屏幕（([^）]*)）', log)
+def on_settings(log): return any('settings' in name.lower() or '设置' in name for name in screens(log))
+def ask_phone(text, until, wait=150):
+    """发一句话，然后只看假模型的记录，不读界面：PANG 正在用同一个系统工具看屏幕，两边一起读会互相打断。"""
     fresh_settings(); home(); before = len(model_log()); type_into('eta-composer', text); time.sleep(1)
-    if find('eta-send', 3): tap('eta-send')
-    end = time.time() + wait; seen = []
-    while time.time() < end:
-        now = front()
-        if now and (not seen or seen[-1] != now): seen.append(now)
-        if 'com.ohos.settings' in seen and text == 'phone-takeover': return seen
-        if '工具结果' in model_log()[before:]: break
-        time.sleep(2)
-    shot(text + '-phone'); return seen
+    tap('eta-send'); end = time.time() + wait
+    while time.time() < end and not until(model_log()[before:]): time.sleep(1)
+    return before
+def story(log): return ' → '.join(dict.fromkeys(screens(log))) + '；' + ' '.join(re.findall(r'  回 (.*)', log))
 def phone_done(text):
-    seen = ask_phone(text); launch(MAIN); time.sleep(3); shot(text + '-back')
+    before = ask_phone(text, lambda log: '工具结果' in log); log = model_log()[before:]; time.sleep(4)
+    ended = front(); shot(text + '-phone'); launch(MAIN); time.sleep(3); shot(text + '-back')
     said = next((w for w in words() if 'phone-result' in w), '')
-    if 'com.ohos.settings' not in seen or 'phone-result ok' not in said: raise RuntimeError(f'经过 {seen}；最后：{said or " | ".join(words())[:400]}')
-    return said[:300]
+    if not on_settings(log) or 'phone-result ok' not in said: raise RuntimeError(f'{story(log)}；最后：{(said or " | ".join(words()))[:500]}')
+    return f'{story(log)}；做完时前台是 {ended}；{said[:200]}'
 def phone_takeover():
-    seen = ask_phone('phone-takeover'); time.sleep(3); launch(MAIN); time.sleep(2); shot('phone-paused')
+    # 第一屏看到设置、模型正慢慢想的时候回到 PANG，应该停在原地。
+    before = ask_phone('phone-takeover', on_settings); launch(MAIN); shot('phone-paused')
     bar = find('phone-bar-text', 5)
-    if not bar: raise RuntimeError(f'经过 {seen}；回到 PANG 没有操作条：' + ' | '.join(words())[:400])
-    told = bar.get('text', ''); done = model_log().count('工具结果'); time.sleep(6)
-    if front() != MAIN: raise RuntimeError('暂停以后还是切走了')
-    tap('phone-bar-toggle'); time.sleep(6); went = front(); end = time.time() + 90
-    while time.time() < end and model_log().count('工具结果') == done: time.sleep(3)
-    launch(MAIN); time.sleep(3); said = next((w for w in words() if 'phone-result' in w), '')
-    if went != 'com.ohos.settings' or 'phone-result ok' not in said: raise RuntimeError(f'{told}；继续后在 {went}；最后：{said}')
-    return f'{told}；继续后回到系统设置并做完'
+    if not bar: raise RuntimeError(f'{story(model_log()[before:])}；回到 PANG 没有操作条：' + ' | '.join(words())[:400])
+    told = bar.get('text', ''); time.sleep(12); held = front(); steps = model_log()[before:].count('一步')
+    if held != MAIN: raise RuntimeError(f'{told}；暂停以后还是切到了 {held}')
+    tap('phone-bar-toggle'); end = time.time() + 120
+    while time.time() < end and '工具结果' not in model_log()[before:]: time.sleep(1)
+    log = model_log()[before:]; time.sleep(4); shot('phone-takeover-phone'); launch(MAIN); time.sleep(3); shot('phone-takeover-back')
+    said = next((w for w in words() if 'phone-result' in w), '')
+    if 'phone-result ok' not in said: raise RuntimeError(f'{told}；{story(log)}；最后：{(said or " | ".join(words()))[:400]}')
+    return f'{told}；暂停时停在 PANG，走到第 {steps} 屏；继续后 {story(log)}；{said[:160]}'
 def phone_records():
     home(); tap('eta-history-open'); tap('eta-settings-open'); scroll_to('pang-settings-category-Permissions'); tap('pang-settings-category-Permissions')
     tap('pang-settings-row-safety_title'); shot('phone-safety'); scroll_to('safety-timeline', 12); tap('safety-timeline'); time.sleep(2); shot('phone-timeline')

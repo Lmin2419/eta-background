@@ -49,16 +49,20 @@ class Handler(BaseHTTPRequestHandler):
         rows = body.get('messages') or [{}]; names = [t.get('function', {}).get('name') for t in body.get('tools') or []]
         last = text_of(rows[-1])
         if not names and '现在的屏幕' in last:
-            value = act(last); self.note('一步', last); self.note('  回', value)
+            self.note('一步', last); value = act(last); self.note('  回', value)
             return self.reply(body, json.dumps(value, ensure_ascii=False))
         said = next((text_of(row) for row in reversed(rows) if row.get('role') == 'user'), '')
         goal = next((key for key in GOALS if key in said), None)
         if names: self.note('主对话', f'{len(names)} 个工具，operate_screen {"在" if "operate_screen" in names else "不在"}，最后一条是 {rows[-1].get("role")}')
-        if rows[-1].get('role') == 'tool':
-            self.note('  工具结果', last[:1500])
+        asked = max((i for i, row in enumerate(rows) if row.get('role') == 'user' and any(key in text_of(row) for key in GOALS)), default=-1)
+        told = [text_of(row) for row in rows[asked + 1:] if row.get('role') == 'tool'] if asked >= 0 else []
+        # 应用收到工具结果后还会让模型自查一遍，那时最后一条是用户角色，仍按同一个结果回。
+        if told:
+            last = told[-1]
+            if rows[-1].get('role') == 'tool': self.note('  工具结果', last[:2500])
             return self.reply(body, 'phone-result ' + ('ok' if re.search(r'"completed"\s*:\s*true', last) else 'not-ok') + ' ' + re.sub(r'\s+', ' ', last)[:160])
         if goal and 'operate_screen' in names:
-            return self.reply(body, call={'id': 'call-' + goal, 'type': 'function', 'function': {'name': 'operate_screen', 'arguments': json.dumps({'goal': GOALS[goal]}, ensure_ascii=False)}})
+            return self.reply(body, call={'id': 'call-' + goal, 'type': 'function', 'function': {'name': 'operate_screen', 'arguments': json.dumps({'goal': GOALS[goal], **({'app': 'Settings'} if goal != 'phone-type' else {})}, ensure_ascii=False)}})
         self.reply(body, '没有手机工具' if goal and names else (goal or '示例回复'))
 
 if __name__ == '__main__': ThreadingHTTPServer(('127.0.0.1', int(sys.argv[1]) if len(sys.argv) > 1 else 18081), Handler).serve_forever()
