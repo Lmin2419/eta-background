@@ -182,6 +182,68 @@ def ball_close():
     if not text or '✓ 关掉' not in text[-1]: raise RuntimeError(text[-1] if text else '没有结果')
     return text[-1]
 
+def front(): return next((n['bundleName'] for n in nodes() if n.get('bundleName') and n['bundleName'] != 'com.ohos.sceneboard' and n.get('abilityName')), '')
+def type_into(want, text):
+    n = find(want)
+    if not n: raise RuntimeError('没有输入框 ' + want + '；屏幕上有：' + ' | '.join(words())[:300])
+    l, t, r, b = n['box']; sh(f"uitest uiInput inputText {(l + r) // 2} {(t + b) // 2} '{text}'"); time.sleep(2)
+def home():
+    # 从哪一层都退回对话页。
+    launch(MAIN)
+    for _ in range(6):
+        if find('eta-composer', 2): return
+        sh('uitest uiInput keyEvent Back'); time.sleep(2)
+    raise RuntimeError('回不到对话页；屏幕上有：' + ' | '.join(words())[:300])
+def phone_link():
+    # 设置 › 权限与安全 › 权限页最上面的卡片。
+    home(); press(buttons(39, 100)[0])
+    tap('eta-settings-open'); scroll_to('pang-settings-category-Permissions'); tap('pang-settings-category-Permissions'); shot('phone-permissions')
+    row = next((n for n in nodes() if n.get('text') in ('Permissions', '权限') and n['box'][1] > 100), None)
+    if row: press(row['box'])
+    if not find('phone-link-connect', 6): raise RuntimeError('没有连接卡片；屏幕上有：' + ' | '.join(words())[:500])
+    shot('phone-card'); scroll_to('phone-link-address'); type_into('phone-link-address', address()); sh('uitest uiInput keyEvent 2054'); time.sleep(1)
+    scroll_to('phone-link-connect'); tap('phone-link-connect'); end = time.time() + 90
+    while time.time() < end and not find('phone-link-forget', 2): pass
+    lines = words()
+    if not find('phone-link-forget', 2): raise RuntimeError('没连上：' + ' | '.join(lines)[:500])
+    shot('phone-ready'); return ' | '.join(lines)[:400]
+def model_log(): path = REPORT / 'phone-model.log'; return path.read_text() if path.exists() else ''
+def ask_phone(text, wait=120):
+    home(); before = len(model_log()); type_into('eta-composer', text); time.sleep(1)
+    if find('eta-send', 3): tap('eta-send')
+    end = time.time() + wait; seen = []
+    while time.time() < end:
+        now = front()
+        if now and (not seen or seen[-1] != now): seen.append(now)
+        if 'com.ohos.settings' in seen and text == 'phone-takeover': return seen
+        if '工具结果' in model_log()[before:]: break
+        time.sleep(2)
+    shot(text + '-phone'); return seen
+def phone_done(text):
+    seen = ask_phone(text); launch(MAIN); time.sleep(3); shot(text + '-back')
+    said = next((w for w in words() if 'phone-result' in w), '')
+    if 'com.ohos.settings' not in seen or 'phone-result ok' not in said: raise RuntimeError(f'经过 {seen}；最后：{said or " | ".join(words())[:400]}')
+    return said[:300]
+def phone_takeover():
+    seen = ask_phone('phone-takeover'); time.sleep(3); launch(MAIN); time.sleep(2); shot('phone-paused')
+    bar = find('phone-bar-text', 5)
+    if not bar: raise RuntimeError(f'经过 {seen}；回到 PANG 没有操作条：' + ' | '.join(words())[:400])
+    told = bar.get('text', ''); done = model_log().count('工具结果'); time.sleep(6)
+    if front() != MAIN: raise RuntimeError('暂停以后还是切走了')
+    tap('phone-bar-toggle'); time.sleep(6); went = front(); end = time.time() + 90
+    while time.time() < end and model_log().count('工具结果') == done: time.sleep(3)
+    launch(MAIN); time.sleep(3); said = next((w for w in words() if 'phone-result' in w), '')
+    if went != 'com.ohos.settings' or 'phone-result ok' not in said: raise RuntimeError(f'{told}；继续后在 {went}；最后：{said}')
+    return f'{told}；继续后回到系统设置并做完'
+def phone_records():
+    home(); press(buttons(39, 100)[0]); tap('eta-settings-open'); scroll_to('pang-settings-category-Permissions'); tap('pang-settings-category-Permissions')
+    tap(next((w for w in ('Hand Off Safely', '放心交给 AI') if find(w, 3)), 'Hand Off Safely')); shot('phone-safety'); scroll_to('safety-timeline', 12); tap('safety-timeline'); time.sleep(2); shot('phone-timeline')
+    lines = words(); run = next((n for n in nodes() if str(n.get('id', '')).startswith('review-') and n.get('id') != 'review-keep'), None)
+    if not run: raise RuntimeError('没有复盘记录：' + ' | '.join(lines)[:400])
+    press(run['box']); time.sleep(2); shot('phone-review')
+    if not find('review-final', 5): raise RuntimeError('复盘打不开：' + ' | '.join(words())[:300])
+    return ' | '.join(lines)[:300]
+
 def facts():
     """手机操作要用的几条系统命令到底回什么，原样留一份（模拟器里没有个人内容）。"""
     asks = ['uitest --version', 'uitest help', 'uitest uiInput help', 'uitest dumpLayout -h', 'snapshot_display -h', 'aa help', 'bm help', 'bm dump -h',
@@ -197,7 +259,8 @@ def facts():
     box = next((n for n in nodes() if re.search('search|TextInput', n.get('type', ''), re.I)), None)
     if box:
         l, t, r, b = box['box']; sh(f'uitest uiInput click {(l + r) // 2} {(t + b) // 2}'); time.sleep(4); tree('layout-keyboard')
-        text += 'inputText: ' + sh(f"uitest uiInput inputText {(l + r) // 2} {(t + b) // 2} 'wi fi'") + '\n'; time.sleep(2); tree('layout-typed')
+        for name, command in (('typed', f"inputText {(l + r) // 2} {(t + b) // 2} wifi"), ('typed-focused', 'text abc'), ('typed-hanzi', f"inputText {(l + r) // 2} {(t + b) // 2} '你好 a'")):
+            text += command + ': ' + sh('uitest uiInput ' + command) + '\n'; time.sleep(3); tree('layout-' + name); text += '  -> ' + ' | '.join(n['text'] for n in nodes() if n.get('type') == 'SearchField') + '\n'
     (REPORT / 'facts.txt').write_text(text)
     shot('facts'); sh('uitest uiInput keyEvent Home'); time.sleep(2)
     return f'{len(text)} 字'
@@ -209,6 +272,9 @@ if step('开机', boot):
         if step('连手机自己', link): step('看和点', operate)
         step('切后台和锁屏', background)
         step('复制报告', copy)
+        if step('连上手机（权限页）', phone_link):
+            step('操作手机：进蓝牙页', lambda: phone_done('phone-look')); step('操作手机：搜索框打字', lambda: phone_done('phone-type'))
+            step('操作手机：回来接管再继续', phone_takeover); step('操作记录和复盘', phone_records)
     step('闪控球：普通签名安装', lambda: install('trial-ball-normal.hap', BALL))
     if step('闪控球：带许可的签名安装', lambda: install('trial-ball-allowed.hap', BALL)): step('闪控球：显示、换字、点球回来', ball); step('闪控球：关掉', ball_close)
     (REPORT / 'faults.txt').write_text(sh('ls -t /data/log/faultlog/faultlogger | head; for f in $(ls -t /data/log/faultlog/faultlogger | grep harmonyagent | head -2); do head -80 /data/log/faultlog/faultlogger/$f; done'))

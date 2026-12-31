@@ -26,8 +26,6 @@ case "screen_wait":
 return $r('app.string.tool_wait');
 case "screen_finish":
 return $r('app.string.overlay_result_ready');
-case "operate_screen":
-return $r('app.string.tool_operate_screen');
 case "observe_screen":
 return $r('app.string.tool_observe_screen');
 case "release_gui":

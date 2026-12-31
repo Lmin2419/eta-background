@@ -49,7 +49,7 @@ class HdcLinkChannel implements LinkChannel {
   }
   /** 只问这台手机自己，不向局域网广播，免得连到别人的设备上。手机把端口回答到来源地址的 8710，所以先占住本机的 8710。 */
   async findPort(): Promise<number> {
-    const udp = socket.constructUDPSocketInstance();
+    const udp: socket.UDPSocket = socket.constructUDPSocketInstance();
     let timer: number = -1;
     try {
       await udp.bind({ address: '127.0.0.1', port: DISCOVERY_PORT, family: 1 });

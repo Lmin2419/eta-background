@@ -40,10 +40,11 @@ function workToolLabel(name:string):ResourceStr {
     case 'mcp_search_tools':return $r('app.string.trace_arg_mcp_search_tools');
     case 'mcp_call_tool':return $r('app.string.trace_arg_mcp_call_tool');
     case 'mcp_call':return $r('app.string.route_mcp_servers');
+    case 'operate_screen':return $r('app.string.tool_operate_screen');
     default:return toolLabel(androidToolName(name));
   }
 }
-function workIcon(name:string):Resource {return name==='update_plan'?$r('app.media.ic_rounded_checklist'):toolIcon(androidToolName(name));}
+function workIcon(name:string):Resource {return name==='update_plan'?$r('app.media.ic_rounded_checklist'):name==='operate_screen'?$r('app.media.ic_rounded_ads_click'):toolIcon(androidToolName(name));}
 function localTimeStatus(tool:ToolActivityMessageUi):ResourceStr{
   if(tool.toolName!=='time_now'||tool.argumentsSummary||tool.command||tool.resultSummary)return '';
   return tool.status==='Running'?$r('app.string.tool_status_running'):tool.status==='Success'?$r('app.string.tool_status_success'):tool.status==='Failed'?$r('app.string.tool_status_failed'):$r('app.string.tool_status_unknown');

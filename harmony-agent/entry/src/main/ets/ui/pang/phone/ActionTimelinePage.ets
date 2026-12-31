@@ -129,10 +129,12 @@ struct TimelineList {
   @Builder private entries(items: TimelineEntry[]) {
     ForEach(items, (entry: TimelineEntry) => { this.row(entry) }, (entry: TimelineEntry, index: number) => String(entry.at) + '-' + entry.tool + '-' + String(items.length - index))
   }
+  @Builder private wipeIcon() { EtaPreferenceIcon({ icon: $r('app.media.ic_rounded_delete') }) }
   @Builder private wipe() {
     EtaArrowPreference({ controlId: 'timeline-clear', title: $r('app.string.timeline_clear'), hasLeading: true,
-      startAction: () => { EtaPreferenceIcon({ icon: $r('app.media.ic_rounded_delete') }) }, onAction: (): void => { void this.clear(); } })
+      startAction: () => { this.wipeIcon() }, onAction: (): void => { void this.clear(); } })
   }
+  @Builder private emptyIcon() { Image($r('app.media.ic_rounded_history')).width(24).height(24).fillColor($r('app.color.pang_text_secondary')) }
   @Builder private content() {
     Column() {
       EtaPreferenceGroup({ content: () => { this.setting() } })
@@ -144,7 +146,7 @@ struct TimelineList {
       }
       // 还没读完时什么都不说，不先闪一下「没有记录」。
       if (this.loaded && this.days.length === 0 && this.runs.length === 0) {
-        ListEmptyState({ title: $r('app.string.timeline_empty'), hasIcon: true, icon: () => { Image($r('app.media.ic_rounded_history')).width(24).height(24).fillColor($r('app.color.pang_text_secondary')) } }).id('timeline-empty')
+        ListEmptyState({ title: $r('app.string.timeline_empty'), hasIcon: true, icon: () => { this.emptyIcon() } }).id('timeline-empty')
       }
       ForEach(this.days, (group: DayGroup<TimelineEntry>) => {
         EtaPreferenceGroupTitle({ title: this.day(group.at) })
@@ -246,7 +248,7 @@ struct ReviewPlayer {
       ForEach(this.steps(), (_step: ReviewStep, index: number) => {
         ScreenMap({ map: this.map(index), jpeg: this.frame(index)?.jpeg ?? '' })
       }, (_step: ReviewStep, index: number) => String(index))
-    }.index($$this.at).loop(false).indicator(false).cachedCount(1).width('100%').height(242)
+    }.index(this.at).onChange((index: number): void => { this.at = index; }).loop(false).indicator(false).cachedCount(1).width('100%').height(242)
       .onGestureSwipe((): void => { if (this.playing) this.halt(); })
     Row() {
       Text(String(this.at + 1) + ' / ' + String(this.steps().length)).fontSize(T.Callout).fontColor($r('app.color.pang_text_secondary')).id('review-position')

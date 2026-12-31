@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""手机操作检查用的假模型：只听本机，照着屏幕上的字按写好的规则回。每次看到的屏幕和回的动作都记进报告（模拟器里没有个人内容）。"""
+import json, re, sys, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+GOALS = {'phone-look': '打开系统设置，进蓝牙页，看开关是开还是关', 'phone-type': '在系统设置里搜 wifi', 'phone-takeover': '慢慢打开系统设置再进蓝牙页'}
+
+def text_of(message):
+    content = message.get('content')
+    if isinstance(content, str): return content
+    return ' '.join(part.get('text', '') for part in content or [] if isinstance(part, dict))
+
+def act(prompt):
+    """连续操作里的一步：看目标、做过的、屏幕上的行，回一个 JSON 动作。"""
+    done = len(re.findall(r'^\d+\. ', prompt.split('现在的屏幕')[0], re.M)); screen = prompt.split('现在的屏幕', 1)[-1]
+    if '慢慢' in prompt and done >= 1: time.sleep(9)
+    if 'settings' not in screen.split('\n')[0].lower() and '设置' not in screen.split('\n')[0]:
+        return {'open': 'Settings'} if done < 4 else {'stop': '打不开设置'}
+    if '搜 wifi' in prompt:
+        if re.search(r'输入框.*wifi', screen): return {'done': '搜索框里已经是 wifi'}
+        if done >= 5: return {'stop': '字没有打进去'}
+        box = re.search(r'^(\d+) 输入框', screen, re.M)
+        return {'type': 'wifi', 'into': int(box.group(1))} if box else {'look': True}
+    row = re.search(r'^(\d+) .*Bluetooth · (On|Off)', screen, re.M)
+    if row: return {'tap': int(row.group(1))}
+    if 'Bluetooth' in screen: return {'done': '已经在蓝牙页，看到了开关'}
+    return {'scroll': 'down', 'until': 'Bluetooth'} if done < 6 else {'stop': '没找到蓝牙'}
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+    def log_message(self, *args): pass
+    def note(self, title, value): print(time.strftime('%H:%M:%S'), title, value if isinstance(value, str) else json.dumps(value, ensure_ascii=False), '\n', flush=True)
+    def answer(self, value):
+        raw = json.dumps(value, ensure_ascii=False).encode()
+        self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
+    def do_GET(self): self.answer({'data': [{'id': 'phone-fixture'}]})
+    def reply(self, body, text='', call=None):
+        message = {'role': 'assistant', 'content': text or None}
+        if call: message['tool_calls'] = [call]
+        reason = 'tool_calls' if call else 'stop'
+        if not body.get('stream'):
+            return self.answer({'id': 'fixture', 'choices': [{'index': 0, 'message': message, 'finish_reason': reason}]})
+        delta = {'role': 'assistant', **({'content': text} if text else {}), **({'tool_calls': [{'index': 0, **call}]} if call else {})}
+        raw = ''.join('data: ' + json.dumps({'id': 'fixture', 'choices': [{'index': 0, 'delta': d, 'finish_reason': r}]}, ensure_ascii=False) + '\n\n' for d, r in ((delta, None), ({}, reason))) + 'data: [DONE]\n\n'
+        raw = raw.encode()
+        self.send_response(200); self.send_header('Content-Type', 'text/event-stream'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
+        rows = body.get('messages') or [{}]; names = [t.get('function', {}).get('name') for t in body.get('tools') or []]
+        last = text_of(rows[-1])
+        if not names and '现在的屏幕' in last:
+            value = act(last); self.note('一步', last); self.note('  回', value)
+            return self.reply(body, json.dumps(value, ensure_ascii=False))
+        said = next((text_of(row) for row in reversed(rows) if row.get('role') == 'user'), '')
+        goal = next((key for key in GOALS if key in said), None)
+        if names: self.note('主对话', f'{len(names)} 个工具，operate_screen {"在" if "operate_screen" in names else "不在"}，最后一条是 {rows[-1].get("role")}')
+        if rows[-1].get('role') == 'tool':
+            self.note('  工具结果', last[:1500])
+            return self.reply(body, 'phone-result ' + ('ok' if '"done"' in last or '"result"' in last else 'not-ok') + ' ' + re.sub(r'\s+', ' ', last)[:160])
+        if goal and 'operate_screen' in names:
+            return self.reply(body, call={'id': 'call-' + goal, 'type': 'function', 'function': {'name': 'operate_screen', 'arguments': json.dumps({'goal': GOALS[goal]}, ensure_ascii=False)}})
+        self.reply(body, '没有手机工具' if goal and names else (goal or '示例回复'))
+
+if __name__ == '__main__': ThreadingHTTPServer(('127.0.0.1', int(sys.argv[1]) if len(sys.argv) > 1 else 18081), Handler).serve_forever()

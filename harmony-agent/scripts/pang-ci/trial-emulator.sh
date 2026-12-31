@@ -16,4 +16,5 @@ trap 'sudo ip netns pids "$ns" | xargs -r sudo kill -TERM; sudo ip netns del "$n
 sudo ip netns exec "$ns" ip link set lo up
 run_local() { sudo ip netns exec "$ns" sudo -u "$runner" env HOME="$HOME" PATH="$ROOT/node/bin:$PATH" HDC="$ROOT/sdk/linux/26.0.0/toolchains/hdc" "$@"; }
 (cd "$(dirname "$launcher")" && run_local bash "$launcher" --headless --audio none -a kvm) > "$ROOT/report/emulator.log" 2>&1 &
+run_local python3 "$HERE/phone_model.py" 18081 > "$ROOT/report/phone-model.log" 2>&1 &
 run_local python3 "$HERE/trial-drive.py" "$ROOT"

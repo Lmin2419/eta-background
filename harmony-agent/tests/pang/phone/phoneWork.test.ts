@@ -130,8 +130,8 @@ test('敏感字照安卓：查看入口不算，删除记录算；读坏的设�
   assert.equal(readSafety('坏的').confirm.length,3);assert.ok(readSafety(undefined).apps.length>20);assert.deepEqual(readSafety({apps:[],confirm:['pay','x']}),{apps:[],confirm:['pay']});
 });
 
-// tests/pang/phone/data 是公开模拟器（OpenHarmony 7.0.0.39，uitest 7.0.0.1）里系统设置的真实界面树，只删了用不上的属性。
-const real=(name:string)=>parseLayout(readFileSync(new URL('./data/'+name+'.json',import.meta.url),'utf8'),100)!;
+// tests/fixtures/phone 是公开模拟器（OpenHarmony 7.0.0.39，uitest 7.0.0.1）里系统设置的真实界面树，只删了用不上的属性。
+const real=(name:string)=>parseLayout(readFileSync(new URL('../../fixtures/phone/'+name+'.json',import.meta.url),'utf8'),100)!;
 test('真实界面树：没有内容的容器、状态栏不进表，搜索框只留一个',()=>{
   const page=real('layout-settings');
   assert.equal(page.front,'com.ohos.settings');assert.deepEqual([page.width,page.height],[360,720]);assert.deepEqual(page.keyboard,{known:true,visible:false});

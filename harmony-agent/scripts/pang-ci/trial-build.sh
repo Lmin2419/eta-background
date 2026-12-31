@@ -29,6 +29,8 @@ hap() { # 工程目录 模块目标 输出 签名参数…
 
 copy harmony-agent "$ROOT/main"
 python3 "$PROJECT/scripts/pang-ci/native/overlay.py" --services "$ROOT/main"
+# 只有这份一次性的包带示例模型（指向本机假服务），好让它真的操作一次模拟器。
+cp "$PROJECT/scripts/pang-ci/PhoneChatProduct.ets" "$ROOT/main/entry/src/main/ets/platform/ChatProduct.ets"
 copy harmony-agent/probes/float-ball "$ROOT/ball"
 
 bash "$PROJECT/scripts/pang-ci/x86-lib.sh"

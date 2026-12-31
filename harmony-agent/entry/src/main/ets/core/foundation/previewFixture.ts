@@ -1,4 +1,5 @@
 import { scheduleSamples } from './scheduleSamples';
+import { previewPhone } from './previewPhone';
 import { FrameWindow,RenderFactory } from '../diagnostic/renderMetrics';
 import { UsageLedger } from '../pang/model/usageLedger';
 import { previewChild } from './previewChild';
@@ -351,7 +352,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     userSkills:new UserSkills(memory(),services.pickSkill??(async()=>null)),
     taskScreen:new TaskScreen(memory(),async()=>{}),
     savedTasks:new SavedTasks(memory(),()=> 'saved-'+ ++counter),
-    images:previewImageStudio(profiles),storageCleanup:previewCleanup(),
+    images:previewImageStudio(profiles),storageCleanup:previewCleanup(),phone:previewPhone(),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport,{preferences:()=>runtimePreferences.snapshot()}),undefined,Date.now,{chats,labels:scheduleSamples,
       notificationsEnabled:()=>scheduleNotifications,openNotifications:async()=>{scheduleNotifications=true;}}),
     workspace:new WorkspaceFiles({

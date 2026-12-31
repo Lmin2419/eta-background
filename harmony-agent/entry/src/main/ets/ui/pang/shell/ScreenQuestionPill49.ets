@@ -29,6 +29,9 @@ export struct ScreenQuestionPill49 {
   };
   private captured=():void=>{
     if(!this.mounted||!this.eligible||this.picking||!this.active||!this.shotEnabled)return;
+    // 正在操作手机时，截图是 PANG 自己看屏幕用的，不是用户截的。
+    const phone=this.controller?.ports.phone;
+    if(phone&&(phone.state.phase!=='idle'||phone.link.state.phase==='checking'))return;
     this.model?.show(true);
   };
   private checkReady():void{if(!this.eligible)this.model?.dismiss();}
