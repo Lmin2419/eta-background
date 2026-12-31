@@ -11,6 +11,7 @@ import { settingText } from '../../pang/shell/SettingText';
 import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
 import { capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { TaskCompletionCard } from '../../pang/tasks/TaskCompletionCard';
+import { RevealLatch } from '../../../core/eta/markdown/revealLatch';
 import { FoundationController } from '../../../core/foundation/controller';
 import { CitationSource } from '../../../core/pang/chat/messageSources';
 import { CitationHost,CitationPreview,resolveDocumentCitation } from '../../../core/pang/media/documentCitation';
@@ -92,6 +93,7 @@ export struct ChatMessageItem {
   }
   @State private copied:boolean=false;
   @State private revealed:boolean=false;
+  private latch:RevealLatch=new RevealLatch();
   private timer:number=-1;
   private copyRequest:number=0;
   @Provide('pangReplyMenu') private replyMenu:boolean=true;
@@ -122,7 +124,7 @@ export struct ChatMessageItem {
     this.copied=false;
     if(this.replyPage&&!this.replyPage.prefix&&this.message.kind==='assistant'&&!this.message.isStreaming){
       const state=this.store?.get(this.message.id).state;
-      this.revealed=!!state?.snapshot?.completedDocumentFor(this.message.content)&&state.revealCoordinator.drained;
+      this.revealed=this.latch.next(!!state?.snapshot?.completedDocumentFor(this.message.content)&&state.revealCoordinator.drained,false,this.message.content);
     }
   }
   aboutToDisappear():void {this.issueDialog?.close();this.issueDialog=undefined;this.exportDialog?.close();this.exportDialog=undefined;this.menuChoice='';this.pendingReplyModel='';this.selectingText=false;this.copyRequest++;clearTimeout(this.timer);}
@@ -581,7 +583,7 @@ export struct ChatMessageItem {
         if(this.replyPage?.prefix){
           MarkdownBlocks({blocks:this.replyPage.prefix,revisions:this.revisions,mathLayoutReady:!(this.message as AgentMessageUi).isStreaming})
         }else{
-          StreamingMarkdown({content:this.content(),replyTail:true,revisions:this.revisions,streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=complete;}})
+          StreamingMarkdown({content:this.content(),replyTail:true,revisions:this.revisions,streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=this.latch.next(complete,this.message.kind==='assistant'&&this.message.isStreaming,this.content());}})
         }
       }.width('100%')
         .onClick(this.actionsEnabled&&!this.latestAnswer&&this.revealed?()=>{this.historyActions=!this.historyActions;}:undefined)
