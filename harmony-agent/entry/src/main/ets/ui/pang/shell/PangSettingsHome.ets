@@ -158,7 +158,7 @@ export struct PangSettingsHome {
       browserTools:!!this.controller?.ports.toolSettings,
       taskScreen:!!this.controller?.ports.taskScreen,
       taskVisibility:this.controller?.ports.chatNotifications?.canChooseVisibility,
-      storageCleanup:!!this.controller?.ports.storageCleanup,
+      storageCleanup:!!this.controller?.ports.storageCleanup,phone:!!this.controller?.ports.phone,
       localImport:this.state.ready&&!!this.onOpenLocalImport&&!!this.controller?.ports.chats,
       localBackup:this.state.ready&&!!this.onOpenBackupInventory&&!!this.controller,
       localDiagnostics:this.state.ready&&!!this.onOpenLocalDiagnostics&&!!this.controller,
@@ -207,6 +207,7 @@ export struct PangSettingsHome {
       case 'route_scheduled_tasks':return $r('app.string.route_scheduled_tasks');
       case 'speech_settings_title':return $r('app.string.speech_settings_title');
       case 'task_evidence_storage':return $r('app.string.task_evidence_storage');
+      case 'safety_title':return $r('app.string.safety_title');
       case 'data_backup_title':return $r('app.string.data_backup_title');
       case 'assistant_overlay_settings_title':return $r('app.string.assistant_overlay_settings_title');
       case 'assistant_test_open':return $r('app.string.assistant_test_open');
@@ -246,6 +247,7 @@ export struct PangSettingsHome {
       case 'route_scheduled_tasks':return $r('app.media.pang_symbol_schedule');
       case 'speech_settings_title':return $r('app.media.ic_rounded_mic');
       case 'task_evidence_storage':return $r('app.media.ic_rounded_delete');
+      case 'safety_title':return $r('app.media.ic_rounded_shield');
       case 'data_backup_title':return $r('app.media.ic_rounded_inventory_2');
       case 'assistant_overlay_settings_title':return $r('app.media.ic_rounded_mic');
       case 'onboarding_title':return $r('app.media.ic_rounded_verified_user');

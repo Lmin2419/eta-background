@@ -6539,6 +6539,586 @@
     {
       "name": "xposed_description",
       "value": "系统级 AI Agent，接管小布与小爱，解锁 Gemini 与一圈即搜，集成浏览器、终端与设备工具"
+    },
+    {
+      "name": "phone_work_title",
+      "value": "正在操作手机"
+    },
+    {
+      "name": "tool_operate_screen",
+      "value": "操作手机"
+    },
+    {
+      "name": "trace_operate_step",
+      "value": "第 %1$d 步 · %2$s"
+    },
+    {
+      "name": "trace_operate_open",
+      "value": "打开「%1$s」"
+    },
+    {
+      "name": "trace_operate_tap",
+      "value": "点「%1$s」"
+    },
+    {
+      "name": "trace_operate_tap_plain",
+      "value": "点一下"
+    },
+    {
+      "name": "trace_operate_long",
+      "value": "长按「%1$s」"
+    },
+    {
+      "name": "trace_operate_type",
+      "value": "输入文字"
+    },
+    {
+      "name": "trace_operate_scroll",
+      "value": "滑动"
+    },
+    {
+      "name": "trace_operate_back",
+      "value": "返回上一页"
+    },
+    {
+      "name": "trace_operate_wait",
+      "value": "等页面加载"
+    },
+    {
+      "name": "harmony_check_apps",
+      "value": "鸿蒙应用"
+    },
+    {
+      "name": "harmony_check_failed",
+      "value": "不能用"
+    },
+    {
+      "name": "harmony_check_input",
+      "value": "点按和打字"
+    },
+    {
+      "name": "harmony_check_layout",
+      "value": "读界面"
+    },
+    {
+      "name": "harmony_check_ok",
+      "value": "能用"
+    },
+    {
+      "name": "harmony_check_screenshot",
+      "value": "看屏幕"
+    },
+    {
+      "name": "harmony_check_system",
+      "value": "系统版本"
+    },
+    {
+      "name": "harmony_link_action_check",
+      "value": "再检查一遍"
+    },
+    {
+      "name": "harmony_link_action_connect",
+      "value": "连接"
+    },
+    {
+      "name": "harmony_link_action_forget",
+      "value": "断开"
+    },
+    {
+      "name": "harmony_link_port_label",
+      "value": "IP 和端口（可不填）"
+    },
+    {
+      "name": "harmony_link_problem_denied",
+      "value": "手机没有允许。再点一次「连接」，弹窗里选「始终信任」"
+    },
+    {
+      "name": "harmony_link_problem_failed",
+      "value": "连接断了，再试一次"
+    },
+    {
+      "name": "harmony_link_problem_port",
+      "value": "没找到端口。请看鸿蒙的无线调试页，把上面显示的 IP 和端口填到这里"
+    },
+    {
+      "name": "harmony_link_problem_refused",
+      "value": "连不上这个端口。每次重新打开无线调试，端口都会变，请按现在显示的重新填"
+    },
+    {
+      "name": "harmony_link_problem_timeout",
+      "value": "手机没有回应。请确认无线调试还开着；弹出「是否信任」时要点一下"
+    },
+    {
+      "name": "harmony_link_status_busy",
+      "value": "连接中"
+    },
+    {
+      "name": "harmony_link_status_off",
+      "value": "未连接"
+    },
+    {
+      "name": "harmony_link_status_ready",
+      "value": "已连接"
+    },
+    {
+      "name": "harmony_link_summary",
+      "value": "连上以后，PANG 能看到鸿蒙的屏幕，替你点按、滑动、打字、打开鸿蒙应用。它只连这台手机自己。"
+    },
+    {
+      "name": "harmony_link_title",
+      "value": "鸿蒙调试通道"
+    },
+    {
+      "name": "harmony_link_trust",
+      "value": "手机正在问「是否信任」，请选「始终信任」"
+    },
+    {
+      "name": "harmony_link_working",
+      "value": "正在连接…"
+    },
+    {
+      "name": "settings_words_safety",
+      "value": "付款、支付、转账、银行、发送、删除、不碰的应用、操作记录"
+    },
+    {
+      "name": "harmony_link_steps",
+      "value": "1. 鸿蒙「设置 › 关于本机」里连点 7 次软件版本号，打开开发者选项。\n2. 连着 Wi-Fi，到「设置 › 系统 › 开发者选项」打开「无线调试」。\n3. 回到这里点「连接」，手机弹出「是否信任」时选「始终信任」。"
+    },
+    {
+      "name": "review39_action",
+      "value": "动作工具"
+    },
+    {
+      "name": "review39_action_note",
+      "value": "动作工具耗时可能包含内部等待与回看，分段实测时间不一定覆盖总经过时间。"
+    },
+    {
+      "name": "review39_elapsed",
+      "value": "总经过时间：%1$d 毫秒"
+    },
+    {
+      "name": "review39_model",
+      "value": "模型思考"
+    },
+    {
+      "name": "review39_observe",
+      "value": "看屏幕"
+    },
+    {
+      "name": "review39_phase_title",
+      "value": "每个阶段的实测耗时"
+    },
+    {
+      "name": "review39_phase_value",
+      "value": "%1$s：%2$d 毫秒"
+    },
+    {
+      "name": "review39_recheck",
+      "value": "再次查看"
+    },
+    {
+      "name": "review39_wait",
+      "value": "显式等待"
+    },
+    {
+      "name": "review_back",
+      "value": "先返回上一级或收起遮挡目标的键盘。"
+    },
+    {
+      "name": "review_done",
+      "value": "这一步已返回结果"
+    },
+    {
+      "name": "review_export",
+      "value": "导出复盘"
+    },
+    {
+      "name": "review_failed",
+      "value": "保存失败"
+    },
+    {
+      "name": "review_fill",
+      "value": "已定位输入位置，准备填写。"
+    },
+    {
+      "name": "review_final_action_failed",
+      "value": "操作执行失败"
+    },
+    {
+      "name": "review_final_completed",
+      "value": "任务已完成"
+    },
+    {
+      "name": "review_final_confused",
+      "value": "没能确定下一步操作"
+    },
+    {
+      "name": "review_final_gave_up",
+      "value": "未选择后续操作"
+    },
+    {
+      "name": "review_final_interrupted",
+      "value": "收到新指令，任务已停下"
+    },
+    {
+      "name": "review_final_keyboard",
+      "value": "键盘挡住了操作位置"
+    },
+    {
+      "name": "review_final_limit",
+      "value": "达到任务执行上限"
+    },
+    {
+      "name": "review_final_list_end",
+      "value": "已到列表末尾"
+    },
+    {
+      "name": "review_final_loading",
+      "value": "页面仍在加载"
+    },
+    {
+      "name": "review_final_loop",
+      "value": "发现重复操作，任务已停下"
+    },
+    {
+      "name": "review_final_model_failed",
+      "value": "模型请求失败"
+    },
+    {
+      "name": "review_final_no_change",
+      "value": "画面没有变化"
+    },
+    {
+      "name": "review_final_observe_failed",
+      "value": "无法取得画面观察结果"
+    },
+    {
+      "name": "review_final_permission",
+      "value": "停在系统授权页面"
+    },
+    {
+      "name": "review_final_sensitive",
+      "value": "遇到敏感操作，任务已停下"
+    },
+    {
+      "name": "review_final_status",
+      "value": "任务最终状态：%1$s"
+    },
+    {
+      "name": "review_final_status_code",
+      "value": "任务最终状态：%1$s（%2$s）"
+    },
+    {
+      "name": "review_final_unknown",
+      "value": "不明"
+    },
+    {
+      "name": "review_final_unreadable",
+      "value": "无法读取画面"
+    },
+    {
+      "name": "review_inspect",
+      "value": "需要核对页面有没有变化，才能继续。"
+    },
+    {
+      "name": "review_interrupt",
+      "value": "收到了新指令"
+    },
+    {
+      "name": "review_keep",
+      "value": "失败时多留一份画面"
+    },
+    {
+      "name": "review_limits",
+      "value": "仅本机保存失败步骤的打码画面。跳过密码框、系统授权页和受保护应用。最多 20 次、14 天、50 MB。"
+    },
+    {
+      "name": "review_loading",
+      "value": "页面仍在加载"
+    },
+    {
+      "name": "review_loop",
+      "value": "发现重复操作，已停下"
+    },
+    {
+      "name": "review_match",
+      "value": "这个控件与所选目标匹配，所以尝试打开它。"
+    },
+    {
+      "name": "review_menu",
+      "value": "长按目标以查找更多选项。"
+    },
+    {
+      "name": "review_move",
+      "value": "先打开目标应用，确认是否到了需要的页面。"
+    },
+    {
+      "name": "review_no_recorded_steps",
+      "value": "没有保存任何步骤。"
+    },
+    {
+      "name": "review_nochange",
+      "value": "操作后画面没有变化"
+    },
+    {
+      "name": "review_pause",
+      "value": "暂停"
+    },
+    {
+      "name": "review_play",
+      "value": "慢放"
+    },
+    {
+      "name": "review_point",
+      "value": "没有可靠的控件编号，按画面里目标的位置操作。"
+    },
+    {
+      "name": "review_private",
+      "value": "这一步需要本人确认"
+    },
+    {
+      "name": "review_recording_limit",
+      "value": "已达到记录上限（%1$d 步），后续步骤可能未保存。最后记录不一定是停止位置。"
+    },
+    {
+      "name": "review_safe",
+      "value": "包含位置、代号、动作、时间和结果，不含截图。只保存到你选择的位置。"
+    },
+    {
+      "name": "review_saved",
+      "value": "已保存"
+    },
+    {
+      "name": "review_seek",
+      "value": "滑动寻找目标"
+    },
+    {
+      "name": "review_sensitive",
+      "value": "附上各步打码画面"
+    },
+    {
+      "name": "review_settle",
+      "value": "等待页面更新"
+    },
+    {
+      "name": "review_skipped",
+      "value": "已跳过这一步"
+    },
+    {
+      "name": "review_stop",
+      "value": "在这一步停下了"
+    },
+    {
+      "name": "review_title",
+      "value": "操作复盘"
+    },
+    {
+      "name": "review_toggle",
+      "value": "当前状态和要求不一致，需要切换。"
+    },
+    {
+      "name": "review_unsure",
+      "value": "没能确定唯一的目标"
+    },
+    {
+      "name": "review_warning",
+      "value": "打码后仍可能看出页面布局，请逐步查看再导出。"
+    },
+    {
+      "name": "safety_apps_add",
+      "value": "添加应用"
+    },
+    {
+      "name": "safety_apps_group",
+      "value": "AI 不碰的应用"
+    },
+    {
+      "name": "safety_apps_hidden_defaults",
+      "value": "另有 %1$d 个预设的银行、支付应用没装，装上后自动受保护。"
+    },
+    {
+      "name": "safety_apps_note",
+      "value": "AI 不会打开这些应用（链接跳转也不行）；它们在前台时，AI 不看屏幕、不点。"
+    },
+    {
+      "name": "safety_apps_remove",
+      "value": "移出"
+    },
+    {
+      "name": "safety_apps_remove_message",
+      "value": "移出后 AI 就能打开和操作它。"
+    },
+    {
+      "name": "safety_apps_remove_title",
+      "value": "把「%1$s」移出名单？"
+    },
+    {
+      "name": "safety_apps_reset",
+      "value": "恢复预设名单"
+    },
+    {
+      "name": "safety_apps_search",
+      "value": "搜索应用"
+    },
+    {
+      "name": "safety_confirm_delete",
+      "value": "删除"
+    },
+    {
+      "name": "safety_confirm_delete_summary",
+      "value": "删除、清空、移除、卸载"
+    },
+    {
+      "name": "safety_confirm_group",
+      "value": "先问我再做"
+    },
+    {
+      "name": "safety_confirm_note",
+      "value": "AI 要点这类按钮时会停下来，在对话里问你；你回复之后的下一轮才会做，它没法自己替你确认。定时任务遇到这种情况会直接停下告诉你。"
+    },
+    {
+      "name": "safety_confirm_pay",
+      "value": "付款"
+    },
+    {
+      "name": "safety_confirm_pay_summary",
+      "value": "支付、转账、提交订单、确认购买"
+    },
+    {
+      "name": "safety_confirm_send",
+      "value": "发送"
+    },
+    {
+      "name": "safety_confirm_send_summary",
+      "value": "发消息、发邮件、发布内容"
+    },
+    {
+      "name": "safety_log_group",
+      "value": "操作记录"
+    },
+    {
+      "name": "safety_summary",
+      "value": "付款、发送、删除先问我；AI 不碰的应用"
+    },
+    {
+      "name": "safety_title",
+      "value": "放心交给 AI"
+    },
+    {
+      "name": "timeline_background",
+      "value": "后台屏"
+    },
+    {
+      "name": "timeline_clear",
+      "value": "清除全部记录"
+    },
+    {
+      "name": "timeline_clear_confirm",
+      "value": "清除"
+    },
+    {
+      "name": "timeline_clear_title",
+      "value": "清除全部操作记录？"
+    },
+    {
+      "name": "timeline_empty",
+      "value": "还没有记录"
+    },
+    {
+      "name": "timeline_intro",
+      "value": "只存在这台手机上，不记输入的文字、不存截图；最多保留最近 %1$d 条。"
+    },
+    {
+      "name": "timeline_key",
+      "value": "按了 %1$s"
+    },
+    {
+      "name": "timeline_launch",
+      "value": "打开「%1$s」"
+    },
+    {
+      "name": "timeline_long_press",
+      "value": "长按「%1$s」"
+    },
+    {
+      "name": "timeline_long_press_blank",
+      "value": "长按屏幕"
+    },
+    {
+      "name": "timeline_open_uri",
+      "value": "打开链接 %1$s"
+    },
+    {
+      "name": "timeline_outcome_confirm",
+      "value": "先问你"
+    },
+    {
+      "name": "timeline_outcome_failed",
+      "value": "没成功"
+    },
+    {
+      "name": "timeline_outcome_protected",
+      "value": "已拦下"
+    },
+    {
+      "name": "timeline_summary",
+      "value": "AI 在手机上打开过、点过什么"
+    },
+    {
+      "name": "timeline_swipe",
+      "value": "滑动"
+    },
+    {
+      "name": "timeline_tap",
+      "value": "点了「%1$s」"
+    },
+    {
+      "name": "timeline_tap_blank",
+      "value": "点了屏幕"
+    },
+    {
+      "name": "timeline_title",
+      "value": "AI 操作记录"
+    },
+    {
+      "name": "timeline_today",
+      "value": "今天"
+    },
+    {
+      "name": "timeline_type",
+      "value": "输入了 %1$d 个字"
+    },
+    {
+      "name": "timeline_yesterday",
+      "value": "昨天"
+    },
+    {
+      "name": "phone_bar_running",
+      "value": "正在操作手机"
+    },
+    {
+      "name": "phone_bar_paused",
+      "value": "已暂停。你可以自己操作，好了点继续"
+    },
+    {
+      "name": "phone_bar_waiting",
+      "value": "手机正在做另一件事，做完就轮到这里"
+    },
+    {
+      "name": "phone_bar_pause",
+      "value": "暂停"
+    },
+    {
+      "name": "phone_bar_resume",
+      "value": "继续"
+    },
+    {
+      "name": "phone_bar_stop",
+      "value": "停止"
+    },
+    {
+      "name": "phone_apps_need_link",
+      "value": "先在「权限与安全」里连上手机，才列得出装了哪些应用"
     }
   ]
 }

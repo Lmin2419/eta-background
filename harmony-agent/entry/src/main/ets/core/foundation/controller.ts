@@ -149,6 +149,7 @@ export interface DesktopIntroStore {
 
 export interface FoundationDependencies {
   usageLedger?:import('../pang/model/usageLedger').UsageLedger;
+  phone?:import('../pang/phone/phoneWork').PhoneWork;
   renderFactory?:import('../diagnostic/renderMetrics').RenderFactory;
   selectionLabels?:{user:string;app:string};
   copySelectionText?:(text:string)=>Promise<void>;
@@ -332,6 +333,9 @@ export class FoundationController {
       async (label,args)=>await ports.approveMemory?.(id,label,args)===true,
       ()=>this.canConfirmTool(id)&&!this.navigation.linePages.size&&!this.navigation.localPanel&&this.navigation.sheet==='none'&&!this.localSelection.active(),
       name=>ports.toolSettings?.snapshot().disabled.includes(name)===true):undefined,ports.projectDirectory);
+    this.runtime.phone=ports.phone;
+    this.runtime.pendingSupplement=id=>{const head=this.queueStates.get(id)?.[0];return !!head?.immediateInterrupt&&!head.attachments?.length&&!this.recoveredQueue.has(head.id);};
+    ports.phone?.subscribe(()=>this.changed());
     this.runtime.observeCompletions(item=>{
       if(this.finishedUnseen.record(item,this.shownConversation()))this.changed();
     });
@@ -971,6 +975,7 @@ export class FoundationController {
     if(name.startsWith('ImageGen')&&!this.ports.images)return false;
     if(name==='Workspace'&&!this.ports.workspace)return false;
     if(name==='EvidenceStorage'&&!this.ports.storageCleanup)return false;
+    if((name==='ActionSafety'||name==='ActionTimeline')&&!this.ports.phone)return false;
     if(name.startsWith('ScheduledTask')){
       const plan=this.ports.scheduled?.snapshot();
       const template=name==='ScheduledTaskEditor'&&(schedulePreset(argument)||argument.startsWith('turn:')&&!!this.taskPrompt(argument.slice(5)));
@@ -1810,6 +1815,8 @@ export class FoundationController {
     }
     this.queueState(id,state);
     if(!this.runtime.acceptsSupplement(id))this.runtime.stop(id,undefined,false);
+    // 停在半路时补一句，就是让它带着这句话接着做。
+    else if(this.ports.phone?.holds(id))void this.ports.phone.resume();
   }
   private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[],voiceTurn?:VoiceTurn,retryModelKey?:string,rewrite=false):Promise<void>{
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
@@ -2319,7 +2326,8 @@ export class FoundationController {
     if(value&&this.navigation.linePages.snapshot().some(page=>page.name==='EvidenceStorage'))void this.ports.storageCleanup?.refresh();
     if(!value&&this.localSelection.clear())this.changed();
     if(!value)for(const handoff of this.queuedHandoffs.values())handoff.cancelled=true;
-    if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));
+    // 正在操作手机的那一轮离开 PANG 也接着做，补的那句要留给它。
+    if(!value)for(const id of this.queueStates.keys())if(!this.ports.phone?.holds(id))this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));
     this.runtime.setForeground(value, this.ports.continueCurrentTextInBackground === true);
     if(!value) { this.pickerSession.cancel(); if(this.navigation.sheet==='models') {this.navigation.sheet='none';this.changed();} }
     this.log('lifecycle', value ? '回到前台' : '进入后台');

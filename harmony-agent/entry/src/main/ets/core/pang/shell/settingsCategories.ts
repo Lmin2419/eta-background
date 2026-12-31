@@ -72,6 +72,7 @@ const SETTING_WORDS:Record<string,string>={
   appearance_title:'settings_words_appearance',
   run_indicators_title:'settings_words_run_indicators',
   ui_permission_health_3048bb:'settings_words_permissions',
+  safety_title:'settings_words_safety',
   desktop_title:'settings_words_computer',
   speech_settings_title:'settings_words_speech',
   ui_model_provider_e8c7f5:'settings_words_models',
@@ -136,6 +137,7 @@ export interface PangSettingsAvailability {
   readonly taskScreen?:boolean;
   readonly taskVisibility?:boolean;
   readonly storageCleanup?:boolean;
+  readonly phone?:boolean;
   readonly workspace?:boolean;
 }
 export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
@@ -165,7 +167,7 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.appUpdates)rows.push('ui_about_update_title');
   if(value.sourceLink)rows.push('ui_about_github_star_title');
   if(value.linePages&&value.runtimePreferences)rows.push('assistant_test_open');
-  if(value.linePages)rows.push(...linePageSettingRows().filter(row=>(row!=='task_evidence_storage'||value.storageCleanup===true)&&(row!=='capability_workspace'||value.workspace===true)&&(row!=='eta_characters'||value.localRoles===true)&&((row!=='assistant_overlay_settings_title'&&row!=='compaction_settings_title'&&row!=='conversation_title_settings_title')||value.runtimePreferences===true)));
+  if(value.linePages)rows.push(...linePageSettingRows().filter(row=>(row!=='safety_title'||value.phone===true)&&(row!=='task_evidence_storage'||value.storageCleanup===true)&&(row!=='capability_workspace'||value.workspace===true)&&(row!=='eta_characters'||value.localRoles===true)&&((row!=='assistant_overlay_settings_title'&&row!=='compaction_settings_title'&&row!=='conversation_title_settings_title')||value.runtimePreferences===true)));
   return rows;
 }
 

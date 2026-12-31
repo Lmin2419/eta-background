@@ -9,5 +9,7 @@ export const TOOL_ROUTES:readonly PangRouteDeclaration[] = [
   {name:'McpServers',line:'tools',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null,settingsRow:'route_mcp_servers'},
   {name:'McpServerDetail',line:'tools',presentation:'window',argument:'local-id',available:true,linePage:true,existingLocalCallback:null},
   {name:'McpServerHost',line:'tools',presentation:'window',argument:'none',available:true,linePage:true,settingsRow:'mcp_host_title',existingLocalCallback:null},
+  {name:'ActionSafety',line:'tools',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null,settingsRow:'safety_title'},
+  {name:'ActionTimeline',line:'tools',presentation:'window',argument:'local-id-optional',available:true,linePage:true,existingLocalCallback:null},
   {name:'McpServerCalls',line:'tools',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null},
 ];

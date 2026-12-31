@@ -2,6 +2,8 @@ import { McpHostSettings } from './McpHostSettings';
 import { WorkspaceScreen } from './WorkspaceScreen';
 import { SubagentSettings } from './SubagentSettings';
 import { ToolPreferences } from './ToolPreferences';
+import { ActionSafetyPage } from '../phone/ActionSafetyPage';
+import { ActionTimelinePage } from '../phone/ActionTimelinePage';
 // 工具线的页面都从这里挂出来，只有这条线改它。
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { BundledSkillCatalogScreen } from './BundledSkillCatalogScreen';
@@ -22,6 +24,8 @@ export struct ToolsPages {
       if(this.name==='McpServerHost'||this.name==='McpServerCalls'){
         McpHostSettings({controller:this.controller,showCalls:this.name==='McpServerCalls'})
       }
+      if(this.name==='ActionSafety'){ActionSafetyPage({controller:this.controller})}
+      if(this.name==='ActionTimeline'){ActionTimelinePage({controller:this.controller,file:this.argument})}
       if(this.name==='Subagents'){SubagentSettings({controller:this.controller})}
       if(this.name==='Workspace'){WorkspaceScreen({controller:this.controller})}
       if(this.name==='Skills'){BundledSkillCatalogScreen({userStore:this.controller?.ports.userSkills,store:this.controller?.ports.activeSkills,

@@ -11,6 +11,7 @@ import { EtaArrowPreference,EtaPreferenceRow } from '../../eta/components/EtaPre
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { readSettingsPermissions,requestMicrophoneAccess,openTaskNotificationSettings,watchSettingsReturn } from '../../../platform/SettingsPermissions';
+import { PhoneLinkCard } from '../phone/PhoneLinkCard';
 import { microphoneAction } from '../../../core/pang/shell/permissionStatus';
 import { abilityAccessCtrl } from '@kit.AbilityKit';
 import { common } from '@kit.AbilityKit';
@@ -224,6 +225,7 @@ export struct ShellPages {
   @Builder private body(){
     Column(){
       if(this.name==='Permissions'){
+        if(this.controller?.ports.phone){PhoneLinkCard({work:this.controller.ports.phone})}
         this.coverage()
         EtaPreferenceGroup({content:()=>{this.permissions();}})
       }else{

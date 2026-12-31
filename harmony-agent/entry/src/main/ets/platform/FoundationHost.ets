@@ -69,6 +69,7 @@ import { ImageStudio } from '../core/pang/media/imageGen';
 import { isChatImage } from '../core/pang/media/attachmentKeys';
 import { PersonalReminders, reminderTools } from '../core/pang/tasks/personalReminders';
 import { ScheduledReminder } from './ScheduledReminder';
+import { createPhoneWork } from './PhonePlatform';
 import { TaskEvidence } from '../core/pang/tasks/taskEvidence';
 import { TaskEvidenceDevice } from './TaskEvidenceDevice';
 import { SavedTasks } from '../core/pang/tasks/savedTasks';
@@ -148,7 +149,9 @@ export class FoundationHost {
     const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context),stage=>diagnostics.record('app',stage,'Skill'),
       new DatabaseDocumentStorage(db,'user_skills_recovery'));
     const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'),utf8Bytes);
+    const phone=createPhoneWork(context,db,()=>toolSettings.snapshot().disabled);
     const dependencies: FoundationDependencies = {
+      phone,
       usageLedger:new UsageLedger((key:string)=>new DatabaseDocumentStorage(db,key),async(total:number)=>{
         const prompt=(await window.getLastWindow(context)).getUIContext().getPromptAction();
         const lang=context.resourceManager.getStringSync($r('app.string.pang_local_diag_locale').id);

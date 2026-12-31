@@ -14,6 +14,7 @@ export interface LoopReview {
   keepFrames:boolean;
   decide(act:ScreenAct,target:ScreenRow|undefined,nodes:Json[]):void;
   frame(app:string,nodes:Json[],image:string,size:Json|undefined):void;
+  called?(tool:string):void;
   measure<T>(phase:'model'|'observe'|'action'|'wait'|'recheck',work:()=>Promise<T>):Promise<T>;
   result(status:string,elapsedMs:number):void;
   finish(code:string,nodes:Json[],elapsedMs:number):void;
@@ -565,6 +566,7 @@ export class ScreenLoop {
   }
   private async run(name:string,args:Json,phase:'observe'|'action'|'recheck'='action'):Promise<PhoneResult>{
     await this.checkpoint();
+    this.review.called?.(name);
     const result=await this.review.measure(phase,()=>this.ports.tools(name,args));
     for(const item of jsonObjects(jsonObject(result.json.action_feedback)?.texts)){
       const text=textOf(item,'text').trim();

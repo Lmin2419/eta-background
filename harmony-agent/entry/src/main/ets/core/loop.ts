@@ -20,6 +20,8 @@ export interface LoopOptions {
   omittedTurns?: number;
   allowedTools?:string[];
   contextPrompt?:string;
+  /** 聊天用的开场说明；不给就是「没有手机操作工具」那一版。 */
+  chatPrompt?:string;
   attachments?:ContentPart[];
   takeSupplement?:()=>Promise<string>;
   contextTokens?:number;
@@ -27,7 +29,7 @@ export interface LoopOptions {
   outputTokens?:number;
   journal?: (event: import('./types').RunEvent) => Promise<void>;
 }
-const CHAT_PROMPT = '你是鸿蒙手机上的中文助手。本轮为普通聊天，没有手机操作工具，也没有当前屏幕内容。可以回答问题、讨论和规划，但不能声称已读取或操作手机。';
+export const CHAT_PROMPT = '你是鸿蒙手机上的中文助手。本轮为普通聊天，没有手机操作工具，也没有当前屏幕内容。可以回答问题、讨论和规划，但不能声称已读取或操作手机。';
 
 export class AgentLoop {
   private control: RunControl | undefined;
@@ -51,7 +53,7 @@ export class AgentLoop {
     // Cross-turn context contains text only. Never replay archived tools or stale images.
     const prior = (this.options.history || []).filter(m => (m.role==='user'||m.role==='assistant') && typeof m.content==='string')
       .map(m => ({role:m.role,content:m.content as string,...(m._eta_context_summary?{_eta_context_summary:true,_eta_compacted_users:m._eta_compacted_users,_eta_summary_through_user:m._eta_summary_through_user}:{})}));
-    const prompt = (this.options.allowDevice===false?CHAT_PROMPT:SYSTEM_PROMPT) +
+    const prompt = (this.options.allowDevice===false?this.options.chatPrompt||CHAT_PROMPT:SYSTEM_PROMPT) +
       '\n历史仅用于理解上下文，已结束或中断的任务不得自动补执行。本轮以用户新消息为准；再次操作手机前必须重新观察。' +
       (this.options.omittedTurns ? `\n较早的 ${this.options.omittedTurns} 轮未放入本次上下文；不知道的历史不能猜测。` : '');
     const firstMessage:Message={currentGoal:true,role:'user',content:this.options.attachments?.length?[{type:'text',text:goal},...this.options.attachments]:goal};

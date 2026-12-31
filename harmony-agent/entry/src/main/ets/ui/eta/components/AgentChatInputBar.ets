@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt, AgentChatFileAttachments.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { PhoneBar } from '../../pang/phone/PhoneBar';
 import { homeTextLength,homeSpacing } from '../../../core/pang/shell/homeType50';
 import { realtime } from '../../../core/speech/realtimeAsr';
 import { chatInputLines49 } from '../../../core/pang/shell/compactWindow49';
@@ -535,6 +536,7 @@ export struct AgentChatInputBar {
         retry:()=>this.retryCommands(),onChoose:(item:ChatCommand)=>this.chooseCommand(item),
         dismiss:()=>this.dismissCommands()}).margin({bottom:6})
     }
+    if(this.controller?.ports.phone){PhoneBar({conversation:this.state.chat.id,controller:this.controller})}
     this.composer()
   }.width('100%').onAreaChange((_old,area)=>{
     const ui=this.getUIContext();

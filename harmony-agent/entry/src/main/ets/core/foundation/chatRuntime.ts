@@ -15,7 +15,10 @@ import { ConversationRun } from '../conversationRun';
 import { ProfileRepository, modelCatalog } from '../profiles';
 import { modelNetworkFailure, ModelNotConnected } from '../pang/model/networkFailure';
 import { HttpTransport, OpenAIClient } from '../model';
-import { AgentLoop } from '../loop';
+import { AgentLoop, CHAT_PROMPT } from '../loop';
+import { PHONE_OFF_HINT, PHONE_PROMPT } from '../pang/phone/phoneTools';
+import { quickModel } from '../pang/phone/quickModel';
+import type { PhoneWork } from '../pang/phone/phoneWork';
 import { ChatDevice, RunEvent } from '../types';
 import type { AttachmentInput } from '../pang/media/chatAttachments';
 import { MemoryForChat } from '../eta/memory/memoryChat';
@@ -111,6 +114,12 @@ export class FoundationChatRuntime {
     private children?:import('../pang/tools/subagents').Subagents,
     private memory?:(id:string,window:number|null,tools:boolean,characterId:string)=>Promise<MemoryForChat|undefined>,
     private projectDirectory?:ProjectDirectory) {}
+  /** 手机操作；没有连接部件的安装包和预览不给。 */
+  phone?:PhoneWork;
+  /** 用户在这一轮里又补了一句，还没交给模型。 */
+  pendingSupplement:(id:string)=>boolean=()=>false;
+  /** 正拿着手机的那一轮离开 PANG 也接着做，别的照旧只在前台跑。 */
+  private mayRun(id:string):boolean{return this.foreground||this.phone?.holds(id)===true;}
   acceptsSupplement(id:string):boolean{return Boolean(this.executions.get(id)?.acceptsSupplement&&this.active(id));}
   publishProgress(send:(row:import('../notices/chatNotifications').ChatProgress)=>void):void {
     for(const {activity:a} of this.executions.values()){
@@ -183,9 +192,9 @@ export class FoundationChatRuntime {
         if(stopped)throw new Error('CANCELLED');
         const guidance=[project,character,memory?.guidance,this.skills()].filter(Boolean).join('\n\n');
         if(guidance&&snapshot.systemPrompt?.trim())snapshot.systemPrompt=snapshot.systemPrompt.trim()+'\n\n'+guidance;
-        const transport = new LifecycleTextTransport(this.transport(), () => this.foreground,this.clock);
+        const transport = new LifecycleTextTransport(this.transport(), () => this.mayRun(conversationId),this.clock);
         execution.transport = transport;
-        const retry=new ChatRetryTransport(transport,activity.id,()=>!stopped&&activity.active&&this.foreground&&
+        const retry=new ChatRetryTransport(transport,activity.id,()=>!stopped&&activity.active&&this.mayRun(conversationId)&&
           activity.phase!=='正在整理上下文',value=>{
           if(value)activity.retry=value;else delete activity.retry;
           this.changed();
@@ -193,12 +202,17 @@ export class FoundationChatRuntime {
         execution.retry=retry;
         let childMessageId='';
         const base=enabled&&this.children?this.children.connect(conversationId,snapshot,this.profiles,
-          ()=>new LifecycleTextTransport(this.transport(),()=>this.foreground),
+          ()=>new LifecycleTextTransport(this.transport(),()=>this.mayRun(conversationId)),
           ()=>conversation.turns.filter(t=>t.status==='completed').flatMap(t=>[
             ...(t.deletedUser?[]:[{role:'user' as const,content:t.request}]),
             ...(t.deletedAssistant?[]:[{role:'assistant' as const,content:t.reply}])
           ]),local,()=>childMessageId,secrets):local;
-        const tools=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
+        const joined=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
+        // 子智能体拿不到手机工具：同一时间只有这一轮能动手机。角色对话也不给。
+        const phone=enabled&&!conversation.story?this.phone:undefined;await phone?.load();
+        const hands=phone?.tools(conversationId,quickModel({runId:activity.id,profiles:this.profiles,profile,model,preferences,apiKey,
+          transport:()=>new LifecycleTextTransport(this.transport(),()=>this.mayRun(conversationId)),interrupted:()=>this.pendingSupplement(conversationId)}));
+        const tools=hands?combineChatTools(joined?[joined,hands]:[hands]):joined;
         if (stopped) throw new Error('CANCELLED');
         loop = new AgentLoop(new OpenAIClient({ ...snapshot, elapsedClock:this.clock, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:rewrite?undefined:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, retry, tools?.definitions||[],storyProjection(conversation.story)),
           tools?.device||new ChatDevice(), (event: RunEvent) => {
@@ -217,10 +231,10 @@ export class FoundationChatRuntime {
               projection.step(event,redactSecrets(event.detail||'',secrets));
             }
             if(event.kind!=='stream'&&event.kind!=='reasoning')this.changed();
-          }, { allowDevice: false, completionReview:!rewrite&&preferences.completionReview, contextPrompt:guidance&&!snapshot.systemPrompt?.trim()?'\n\n'+guidance:'', attachments:attachments?.parts,
+          }, { allowDevice: false, chatPrompt:hands?PHONE_PROMPT:phone?.available?CHAT_PROMPT+PHONE_OFF_HINT:undefined, completionReview:!rewrite&&preferences.completionReview, contextPrompt:guidance&&!snapshot.systemPrompt?.trim()?'\n\n'+guidance:'', attachments:attachments?.parts,
             takeSupplement:async()=>{
               execution.acceptsSupplement=false;
-              if(stopped||!this.foreground)return '';
+              if(stopped||!this.mayRun(conversationId))return '';
               return this.takeSupplement(conversationId,activity.id);
             },allowedTools: chatToolNames(tools?.definitions||[]), useModelWindow:true,contextTokens:snapshot.contextWindow??undefined,outputTokens:snapshot.maxOutputTokens??undefined,history: context.messages, omittedTurns: context.omittedTurns, journal });
         return loop.run(text);
@@ -241,6 +255,7 @@ export class FoundationChatRuntime {
       }
       finally {
         projection.finish();activity.active = false;
+        await this.phone?.settled(conversationId,activity.id);
         if(!admitted)rejectAdmission(new Error(activity.error||'本轮未保存'));
         this.changed();
         const owner=this.chats.get(conversationId),turn=owner?.turns.find(t=>t.id===activity.id);
@@ -263,7 +278,9 @@ export class FoundationChatRuntime {
     if(value)for(const execution of this.executions.values()){
       if(execution.activity.active)execution.transport?.checkAfterResume();
     }
+    this.phone?.foreground(value);
     if (!value) for (const [id, execution] of this.executions) {
+      if (this.phone?.holds(id)) continue;
       // Only a text request already on the wire may continue. A pending secure-key
       // lookup, a between-request stage or a summary still stops conservatively.
       if (continueCurrentText && execution.transport?.inFlight && execution.activity.phase !== '正在整理上下文') continue;
