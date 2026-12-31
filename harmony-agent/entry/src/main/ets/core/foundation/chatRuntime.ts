@@ -210,7 +210,7 @@ export class FoundationChatRuntime {
         const joined=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
         // 子智能体拿不到手机工具：同一时间只有这一轮能动手机。角色对话也不给。
         const phone=enabled&&!conversation.story?this.phone:undefined;await phone?.load();
-        const hands=phone?.tools(conversationId,quickModel({runId:activity.id,profiles:this.profiles,profile,model,preferences,apiKey,
+        const hands=phone?.tools(conversationId,quickModel({runId:activity.id,profile,model,preferences,apiKey,
           transport:()=>new LifecycleTextTransport(this.transport(),()=>this.mayRun(conversationId)),interrupted:()=>this.pendingSupplement(conversationId)}));
         const tools=hands?combineChatTools(joined?[joined,hands]:[hands]):joined;
         if (stopped) throw new Error('CANCELLED');

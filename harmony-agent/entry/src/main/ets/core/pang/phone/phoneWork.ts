@@ -5,6 +5,7 @@ import type {ChatTools} from '../../foundation/chatTools';
 import type {RunControl,ToolResult} from '../../types';
 import {CriticalLedger,defaultSafety,readSafety,readTimeline,SafetySettings,TIMELINE_MAX,TimelineEntry,ProtectedApp} from './actionSafety';
 import {PhoneLink} from './phoneLink';
+import {SYSTEM_UI} from './harmonyScreen';
 import {PhoneDevice} from './phoneDevice';
 import {LoopReview,PhoneResult,pictureInWords,ScreenLoop,StepWords,stepProgress,unreadable} from './screenLoop';
 import {PictureCodec,plainPictures} from './screenPicture';
@@ -27,7 +28,7 @@ export interface PhoneWorkPorts {
 export type WorkPhase='idle'|'operating'|'paused';
 /** waiting：排在后面等手机的会话。text 是正在做的那一步。 */
 export interface WorkState {phase:WorkPhase;conversation:string;runId:string;step:number;text:string;app:string;waiting:string[];byReturn:boolean}
-interface Holder {conversation:string;runId:string;control:RunControl;device:PhoneDevice;app:string;away:boolean}
+interface Holder {conversation:string;runId:string;control:RunControl;device:PhoneDevice;away:boolean}
 /** 点了「继续」以后，最多等这么久让 PANG 退到后面。 */
 const LEAVE_MS=4000;
 const plainWords:StepWords=(key,name)=>({open:`打开「${name}」`,type:'输入文字',tap:`点「${name}」`,tap_plain:'点一下',long:`长按「${name}」`,scroll:'滑动',back:'返回上一页',wait:'等页面加载'})[key];
@@ -35,7 +36,7 @@ const SINGLE:Record<string,Parameters<StepWords>[0]>={tap:'tap_plain',tap_area:'
 
 export class PhoneWork {
   readonly ledger=new CriticalLedger();
-  private holder:Holder|undefined;private waiting:string[]=[];private paused=false;private byReturn=false;private step=0;private text='';
+  private holder:Holder|undefined;private waiting:string[]=[];private paused=false;private going=false;private byReturn=false;private step=0;private text='';
   private safety:SafetySettings=defaultSafety();private entries:TimelineEntry[]=[];private loaded:Promise<void>|undefined;private saving:Promise<void>=Promise.resolve();
   private listeners=new Set<()=>void>();private visible=true;private frames=false;
   private readonly now:()=>number;private readonly sleep:(ms:number)=>Promise<void>;private readonly words:StepWords;
@@ -57,7 +58,7 @@ export class PhoneWork {
   private changed():void{for(const listener of [...this.listeners])listener();}
   get state():WorkState{
     const held=this.holder;
-    return {phase:!held?'idle':this.paused?'paused':'operating',conversation:held?.conversation||'',runId:held?.runId||'',step:this.step,text:this.text,app:held?.app||'',waiting:[...this.waiting],byReturn:this.byReturn};
+    return {phase:!held?'idle':this.paused?'paused':'operating',conversation:held?.conversation||'',runId:held?.runId||'',step:this.step,text:this.text,app:held?.device?.app||'',waiting:[...this.waiting],byReturn:this.byReturn};
   }
   /** 这个会话正拿着手机：离开 PANG 也接着做，新的模型请求照发。 */
   holds(conversation:string):boolean{return this.holder?.conversation===conversation;}
@@ -91,13 +92,17 @@ export class PhoneWork {
   pause():void{if(this.holder&&!this.paused){this.paused=true;this.byReturn=false;this.holder.control.pause();this.ports.keep.say('');this.changed();}}
   /** 继续：先回到刚才那个应用，再接着做。 */
   async resume():Promise<void>{
-    const held=this.holder;if(!held||!this.paused)return;
-    if(this.visible&&held.app&&await this.ports.link.ensure()){
-      await this.ports.link.screen.launch(held.app);
-      // 命令回得比切换快：等 PANG 真的退到后面、那个应用站稳了再接着做，不然看到的还是自己。
-      for(let waited=0;this.visible&&waited<LEAVE_MS;waited+=200)await this.sleep(200);
-      await this.sleep(500);
-    }
+    const held=this.holder,app=held?.device.app;if(!held||!this.paused||this.going)return;
+    this.going=true;
+    try{
+      if(this.visible&&app&&await this.ports.link.ensure()){
+        const screen=this.ports.link.screen;
+        if(app===SYSTEM_UI||(await screen.launch(app)).code!==0)await screen.key('Home');
+        // 命令回得比切换快：等 PANG 真的退到后面、那个应用站稳了再接着做，不然看到的还是自己。
+        for(let waited=0;this.visible&&waited<LEAVE_MS;waited+=200)await this.sleep(200);
+        await this.sleep(500);
+      }
+    }finally{this.going=false;}
     if(this.holder!==held||!this.paused)return;
     this.paused=false;this.byReturn=false;held.away=!this.visible;held.control.resume();this.changed();
   }
@@ -120,7 +125,7 @@ export class PhoneWork {
       while(this.holder||this.waiting[0]!==conversation){control.check();await this.sleep(300);}
     }finally{this.waiting=this.waiting.filter(id=>id!==conversation);this.changed();}
     control.check();
-    const held:Holder={conversation,runId:quick.runId,control,app:'',away:!this.visible,device:undefined as unknown as PhoneDevice};
+    const held:Holder={conversation,runId:quick.runId,control,away:!this.visible,device:undefined as unknown as PhoneDevice};
     held.device=new PhoneDevice({screen:this.ports.link.screen,ownBundle:this.ports.ownBundle,ensure:()=>this.ports.link.ensure(),
       gate:{conversation,runId:quick.runId,ledger:this.ledger,settings:()=>this.safety,now:this.now},record:entry=>this.record(entry),
       checkpoint:()=>held.control.checkpoint(),sleep:this.sleep,shrink:this.ports.shrink});
@@ -139,8 +144,6 @@ export class PhoneWork {
     return {definitions,device:{invalidate:()=>{},execute:async(name,args,control):Promise<ToolResult>=>{
       const held=await this.take(conversation,quick,control);
       const run=name===OPERATE?await this.operate(held,args,quick):await this.single(held,name,args,quick);
-      const app=textOf(run.json,'package')||textOf(jsonObject(run.json.after),'package')||textOf(jsonObject(run.json.screen),'package');
-      if(app&&app!==this.ports.ownBundle)held.app=app;
       return {...run.json,ok:run.json.ok!==false,...(run.images.length?{images:run.images.map(url=>({type:'image_url',image_url:{url}}))}:{})} as ToolResult;
     }}};
   }

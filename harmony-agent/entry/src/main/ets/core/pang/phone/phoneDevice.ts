@@ -29,6 +29,8 @@ const untouched=(code:string,message:string):Json=>error(code,message,{operation
 const clamp=(value:number,min:number,max:number):number=>Math.max(min,Math.min(max,value));
 
 export class PhoneDevice {
+  /** 最近一次看到或打开的那个应用，不算 PANG 自己；接管以后「继续」回到这里。 */
+  app='';
   private seen:Seen|undefined;private count=0;private labels=new Map<string,string>();
   private readonly sleep:(ms:number)=>Promise<void>;private readonly checkpoint:()=>Promise<void>;private readonly gate:GatePorts;
   constructor(private readonly ports:DevicePorts){
@@ -66,7 +68,8 @@ export class PhoneDevice {
     this.seen={id:'phone-'+ ++this.count,layout,at:this.ports.gate.now()};
     if(layout.front===this.ports.ownBundle)return {problem:untouched('OWN_APP',OWN_APP)};
     const problem=checkAction(this.gate,'observe_screen',{},undefined);
-    return problem?{problem}:{seen:this.seen};
+    if(problem)return {problem};
+    this.app=layout.front;return {seen:this.seen};
   }
   private async observe(args:Json):Promise<PhoneResult>{
     const maxNodes=clamp(numberOf(args,'max_nodes',60),1,200),found=await this.look(maxNodes);
@@ -250,7 +253,7 @@ export class PhoneDevice {
     }
     if(!validBundle(bundle))return untouched('INVALID_ARGUMENT','不是有效的包名');
     if(bundle===this.ports.ownBundle)return untouched('OWN_APP',OWN_APP);
-    const said=await this.ports.screen.launch(bundle);
+    const said=await this.ports.screen.launch(bundle);if(said.code===0)this.app=bundle;
     return said.text==='APP_NOT_FOUND'?untouched('APP_NOT_FOUND','手机上没有这个应用：'+bundle):this.outcome(said,{package_name:bundle});
   }
   private async search(args:Json):Promise<Json>{

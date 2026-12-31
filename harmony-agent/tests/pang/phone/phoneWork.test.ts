@@ -8,6 +8,10 @@ import {classifyCritical,readSafety} from '../../../entry/src/main/ets/core/pang
 import {Json} from '../../../entry/src/main/ets/core/pang/phone/screenTable';
 import {halfTurned} from '../../../entry/src/main/ets/core/pang/phone/phoneDevice';
 import {RunControl} from '../../../entry/src/main/ets/core/types';
+import {borrowViewer,quickModel,seesPictures} from '../../../entry/src/main/ets/core/pang/phone/quickModel';
+import type {ModelProfile} from '../../../entry/src/main/ets/core/profiles';
+import type {HttpTransport} from '../../../entry/src/main/ets/core/model';
+import {defaultRuntimePreferences} from '../../../entry/src/main/ets/core/eta/runtimePreferences';
 import {readFileSync} from 'node:fs';
 import {BANK,CHAT,FakeHarmony,PANG,SETTINGS,SHOP} from './fakeHarmony';
 
@@ -140,6 +144,35 @@ test('点继续以后等 PANG 退到后面才接着做；做着做着再回来�
   for(let i=0;i<4;i++)await sleep(1);assert.equal(ready,false);assert.equal(work.state.phase,'paused');
   work.foreground(false);await going;assert.equal(work.state.phase,'operating');
   work.foreground(true);assert.equal(work.state.phase,'paused');assert.equal(work.state.byReturn,true);
+});
+test('一整段操作做到一半回来，点继续会切回刚才的应用接着做完',async()=>{
+  const {phone,work,call,sleep}=bench();await work.load();phone.front=PANG;const control=new RunControl();let asked=0;
+  const done=call('operate_screen',{goal:'看蓝牙',app:'设置'},'甲',{ask:async()=>{
+    if(++asked>1)return '{"done":"看到了"}';
+    work.foreground(false);phone.front=PANG;work.foreground(true);return '{"tap":"蓝牙"}';
+  }},control);
+  for(let i=0;i<200&&work.state.phase!=='paused';i++)await sleep(1);
+  assert.equal(work.state.phase,'paused');assert.equal(work.state.app,SETTINGS);phone.commands=[];
+  const going=work.resume(),again=work.resume();for(let i=0;i<40&&phone.front!==SETTINGS;i++)await sleep(1);
+  assert.equal(phone.front,SETTINGS);work.foreground(false);await going;await again;
+  const result=await done;assert.equal(result.completed,true,JSON.stringify(result));assert.equal(phone.page,'蓝牙');
+  assert.equal(phone.commands.filter(command=>command.startsWith('aa start')).length,1);
+});
+test('看截图的模型只在同一个服务商里借，截图不发给没选的服务商',async()=>{
+  const row=(id:string,more:Json={})=>({id,name:id,source:'provider',...more}),eyes={vision:true,inputModalities:['text','image']};
+  const own=(metadata:unknown[],more:Json={})=>({id:'a',name:'演示甲',baseUrl:'https://a.example/v1',model:'words',screenshots:false,allowInsecureHttp:false,metadata,...more}) as unknown as ModelProfile;
+  assert.equal(borrowViewer(own([row('words',{vision:false})]),'words'),undefined);
+  assert.equal(borrowViewer(own([row('words',{vision:false}),row('big-eyes',eyes),row('eyes-flash',eyes)]),'words'),'eyes-flash');
+  assert.equal(borrowViewer(own([row('words',{vision:false}),row('big-eyes',{...eyes,enabled:false})]),'words'),undefined);
+  assert.equal(borrowViewer(own([row('big-eyes',eyes)],{isEnabled:false}),'words'),undefined);
+  // 没写明的照样放行图片，明说只认文字的才不给，和安卓版一样。
+  assert.equal(seesPictures(own([]),'words'),true);assert.equal(seesPictures(own([row('words')]),'words'),true);
+  assert.equal(seesPictures(own([row('words',{source:'catalog'})]),'words'),false);assert.equal(seesPictures(own([row('words',{vision:false})]),'words'),false);
+  const sent:{url:string;key:string;model:string}[]=[];
+  const transport={post:async(url:string,headers:Record<string,string>,body:string)=>{sent.push({url,key:headers.Authorization,model:JSON.parse(body).model});return JSON.stringify({choices:[{message:{role:'assistant',content:'好'},finish_reason:'stop'}]});},cancel:()=>{}} as unknown as HttpTransport;
+  const quick=quickModel({runId:'r',profile:own([row('words',{vision:false}),row('eyes-flash',eyes)]),model:'words',preferences:defaultRuntimePreferences(),apiKey:'test-key',transport:()=>transport,interrupted:()=>false});
+  await quick.ask('看','字',[],new RunControl());await quick.ask('看','图',['data:image/jpeg;base64,AA=='],new RunControl());
+  assert.deepEqual(sent.map(item=>item.model),['words','eyes-flash']);assert.ok(sent.every(item=>item.url.startsWith('https://a.example/')&&item.key==='Bearer test-key'));
 });
 test('翻页动画放到一半的一屏认得出来，弹窗和同一页的小变化不算',()=>{
   const item=(text:string,top:number,left=0):Json=>({text,desc:'',class:'Text',bounds:`[${left},${top}][${left+300},${top+40}]`}),page=(nodes:Json[]):PhoneLayout=>({nodes,front:SETTINGS,width:360,height:720,truncated:false} as unknown as PhoneLayout);
