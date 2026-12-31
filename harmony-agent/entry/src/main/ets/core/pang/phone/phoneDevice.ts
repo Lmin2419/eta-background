@@ -56,7 +56,7 @@ export class PhoneDevice {
     if(json||!ACTIONS.has(name)||run.json.ok!==true)return run;
     await this.pause(args.after_hurry===true?HURRY_MS:SETTLE_MS[name]??DEFAULT_SETTLE_MS);
     let after=await this.observe({max_nodes:args.after_nodes});
-    if(after.json.ok!==false&&before&&this.seen&&halfTurned(before,this.seen.layout)){await this.pause(TURNING_MS);after=await this.observe({max_nodes:args.after_nodes});}
+    for(let again=0;again<2&&after.json.ok!==false&&before&&this.seen&&halfTurned(before,this.seen.layout);again++){await this.pause(TURNING_MS);after=await this.observe({max_nodes:args.after_nodes});}
     return {json:{...run.json,...(after.json.ok===false?{after_error:after.json.code}:{after:after.json})},images:after.images};
   };
   private async pause(ms:number):Promise<void>{for(let left=ms;left>0;left-=500){await this.checkpoint();await this.sleep(Math.min(left,500));}}
@@ -280,14 +280,15 @@ export class PhoneDevice {
   }
 }
 function untouchedWith(code:string,message:string,more:Json):Json{return {...untouched(code,message),...more};}
-/** 翻页动画放到一半：旧的一屏还在，新页面的标题栏已经盖上来了，两页的东西混在一起。这时照着点会点到底下那一页。 */
+/** 翻页动画放到一半：旧的一屏还在（正往边上挪，位置会变），新页面的标题栏已经盖上来了，两页的东西混在一起。这时照着点会点到底下那一页。 */
 export function halfTurned(before:PhoneLayout,now:PhoneLayout):boolean{
   if(before.front!==now.front||before.nodes.length<6||now.height<=0)return false;
-  const sign=(node:Json):string=>`${textOf(node,'class')}|${textOf(node,'text')}|${textOf(node,'desc')}|${textOf(node,'bounds')}`;
-  const old=new Set(before.nodes.map(sign)),current=new Set(now.nodes.map(sign)),kept=[...old].filter(item=>current.has(item)).length;
-  if(kept<old.size*0.6)return false;
-  const added=now.nodes.filter(node=>!old.has(sign(node)));
-  return added.length>=3&&added.some(node=>{const box=boxOf(node.bounds);return !!box&&(box.top+box.bottom)/2<now.height*0.13;});
+  const sign=(node:Json):string=>`${textOf(node,'class')}|${textOf(node,'view_id')}|${textOf(node,'text')}|${textOf(node,'desc')}`;
+  const left=new Map<string,number>();for(const node of before.nodes){const key=sign(node);left.set(key,(left.get(key)||0)+1);}
+  let kept=0;const added:Json[]=[];
+  for(const node of now.nodes){const key=sign(node),have=left.get(key)||0;if(have){left.set(key,have-1);kept++;}else added.push(node);}
+  if(kept<before.nodes.length*0.6||added.length<3)return false;
+  return added.some(node=>{const box=boxOf(node.bounds);return !!box&&(box.top+box.bottom)/2<now.height*0.13;});
 }
 function markOf(nodes:Json[]):string{return nodes.filter(node=>node.package!==SYSTEM_UI).map(node=>`${node.bounds}${node.text}|${node.desc}`).join('\n');}
 function matcher(text:string,how:string):((value:string)=>boolean)|undefined{

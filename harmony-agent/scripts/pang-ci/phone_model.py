@@ -1,26 +1,41 @@
 #!/usr/bin/env python3
 """手机操作检查用的假模型：只听本机，照着屏幕上的字按写好的规则回。每次看到的屏幕和回的动作都记进报告（模拟器里没有个人内容）。"""
-import json, re, sys, time
+import base64, json, re, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-GOALS = {'phone-look': '打开系统设置，进蓝牙页，看开关是开还是关', 'phone-type': '在系统设置里搜 wifi', 'phone-takeover': '慢慢打开系统设置再进蓝牙页', 'phone-long': '在系统设置里连着搜十个词'}
+GOALS = {'phone-look': '打开系统设置，进蓝牙页，看开关是开还是关', 'phone-type': '在系统设置里搜 wifi', 'phone-takeover': '慢慢打开系统设置再进蓝牙页', 'phone-long': '在系统设置里挨个看五个页面'}
 
 def text_of(message):
     content = message.get('content')
     if isinstance(content, str): return content
     return ' '.join(part.get('text', '') for part in content or [] if isinstance(part, dict))
 
-def act(prompt):
+PAGES = ['Bluetooth', 'WLAN', 'Home screen', 'Display', 'Sounds']
+def picture_of(message):
+    """这一步带的截图：真解得开的 JPEG 才算收到，回宽、高和字节数。"""
+    for part in message.get('content') if isinstance(message.get('content'), list) else []:
+        url = (part.get('image_url') or {}).get('url', '') if isinstance(part, dict) else ''
+        raw = base64.b64decode(url.split(',', 1)[1]) if url.startswith('data:image/jpeg;base64,') else b''
+        at = 2
+        while raw[:2] == b'\xff\xd8' and at + 9 < len(raw) and raw[at] == 0xff:
+            if raw[at + 1] in (0xc0, 0xc1, 0xc2): return int.from_bytes(raw[at + 7:at + 9], 'big'), int.from_bytes(raw[at + 5:at + 7], 'big'), len(raw)
+            at += 2 + int.from_bytes(raw[at + 2:at + 4], 'big')
+
+def act(prompt, picture=None):
     """连续操作里的一步：看目标、做过的、屏幕上的行，回一个 JSON 动作。"""
     done = max(map(int, re.findall(r'^(\d+)\. ', prompt.split('现在的屏幕')[0], re.M)), default=0); screen = prompt.split('现在的屏幕', 1)[-1]
     if '慢慢' in prompt and done >= 1: time.sleep(9)
     if 'settings' not in screen.split('\n')[0].lower() and '设置' not in screen.split('\n')[0]:
         return {'open': 'Settings'} if done < 4 else {'stop': '打不开设置'}
-    if '连着搜' in prompt:  # 离开 PANG 一直做下去，看后台久了连网和连接还在不在；每次的字都不一样，不算原地打转
-        box = re.search(r'^(\d+) 输入框', screen, re.M)
-        if done > 10 or not box: return {'done': '十个词都搜过了'} if done > 10 else {'stop': '输入框不见了'}
-        return {'type': f'第{done}个 word', 'into': int(box.group(1))}
+    if '挨个看' in prompt:  # 离开 PANG 一直做下去：进一页、退回来、再进下一页，看后台久了连网和连接还在不在、翻页有没有看混
+        at = done - 1
+        if at >= 2 * len(PAGES): return {'done': f'{len(PAGES)} 个页面都看过了'}
+        if at % 2: return {'back': True}
+        row = re.search(rf'^(\d+) {PAGES[at // 2]}', screen, re.M); mixed = '__BackButton__' in screen
+        return {'tap': int(row.group(1))} if row and not mixed else {'stop': ('两页混在一起了：' if mixed else '没找到：') + PAGES[at // 2]}
     if '搜 wifi' in prompt:
+        if '就是后面这张截图' in screen and '写「wifi」 → 写好了' in prompt:  # 这一屏太空，应用改发截图：假模型不会看图，只核对图真的到了
+            return {'done': f'字写好了，截图也收到了，{picture[0]}×{picture[1]}'} if picture else {'stop': '说有截图，其实没有'}
         if re.search(r'输入框.*wifi', screen): return {'done': '搜索框里已经是 wifi'}
         if done >= 5: return {'stop': '字没有打进去'}
         box = re.search(r'^(\d+) 输入框', screen, re.M)
@@ -59,7 +74,9 @@ class Handler(BaseHTTPRequestHandler):
         rows = body.get('messages') or [{}]; names = [t.get('function', {}).get('name') for t in body.get('tools') or []]
         last = text_of(rows[-1])
         if not names and '现在的屏幕' in last:
-            self.note('一步', last); value = act(last); self.note('  回', value)
+            self.note('一步', last); seen = picture_of(rows[-1]); value = act(last, seen)
+            if seen: self.note('  截图', f'{seen[0]}×{seen[1]}，{seen[2]} 字节')
+            self.note('  回', value)
             return self.reply(body, json.dumps(value, ensure_ascii=False))
         said = next((text_of(row) for row in reversed(rows) if row.get('role') == 'user'), '')
         goal = next((key for key in GOALS if key in said), None)
@@ -69,7 +86,7 @@ class Handler(BaseHTTPRequestHandler):
         # 应用收到工具结果后还会让模型自查一遍，那时最后一条是用户角色，仍按同一个结果回。
         if told:
             last = told[-1]
-            if rows[-1].get('role') == 'tool': self.note('  工具结果', last[:2500])
+            if any(row.get('role') == 'tool' for row in rows[-2:]): self.note('  工具结果', last[:2500])
             return self.reply(body, 'phone-result ' + ('ok' if re.search(r'"completed"\s*:\s*true', last) else 'not-ok') + ' ' + re.sub(r'\s+', ' ', last)[:160])
         if goal and 'operate_screen' in names:
             return self.reply(body, call={'id': 'call-' + goal, 'type': 'function', 'function': {'name': 'operate_screen', 'arguments': json.dumps({'goal': GOALS[goal], **({'app': 'Settings'} if goal != 'phone-type' else {})}, ensure_ascii=False)}})

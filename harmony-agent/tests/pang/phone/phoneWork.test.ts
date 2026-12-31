@@ -178,6 +178,9 @@ test('翻页动画放到一半的一屏认得出来，弹窗和同一页的小�
   const item=(text:string,top:number,left=0):Json=>({text,desc:'',class:'Text',bounds:`[${left},${top}][${left+300},${top+40}]`}),page=(nodes:Json[]):PhoneLayout=>({nodes,front:SETTINGS,width:360,height:720,truncated:false} as unknown as PhoneLayout);
   const old=['设置','WLAN','蓝牙','移动网络','显示','声音','通知'].map((text,at)=>item(text,60+at*60)),next=[item('返回',50,10),item('蓝牙',50,60),item('开关',160,30),item('已配对',260,30)];
   assert.equal(halfTurned(page(old),page([...old,...next])),true);assert.equal(halfTurned(page(old),page(next)),false);
+  // 旧的一屏正往左边挪、最边上的已经出去了，照样认得出。
+  const sliding=old.slice(1).map(node=>({...node,bounds:String(node.bounds).replace(/^\[0,/,'[-80,').replace('][300,','][220,')}));
+  assert.equal(halfTurned(page(old),page([...sliding,...next])),true);
   assert.equal(halfTurned(page(old),page([...old,item('要删除吗',300,30),item('取消',400,30),item('确定',400,200)])),false);
   assert.equal(halfTurned(page(old),page([...old.slice(0,6),item('通知，2 条',420)])),false);
 });
