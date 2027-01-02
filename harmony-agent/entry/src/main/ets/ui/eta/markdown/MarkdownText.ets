@@ -15,6 +15,7 @@ import { SmoothTextRevealCoordinator, SmoothTextRevealState, RevealNode } from '
 import { EtaMarkdownFonts as F, EtaMarkdownDefaults as M, EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { EtaFontFamilies } from '../../../platform/EtaFonts';
 import { openEtaLink,copyEtaText } from '../../../platform/EtaTextActions';
+import { AssistantLinkHost,assistantTarget } from '../../../core/pang/shell/assistantLinks53';
 import { CitationHost,parseDocumentCitation } from '../../../core/pang/media/documentCitation';
 import { visibleMarkdownWebLink,currentMarkdownWebLink } from '../../../core/pang/chat/markdownWebLink';
 import { MarkdownWebLinkDialog, MarkdownWebLinkFailureDialog } from './MarkdownWebLinkDialog';
@@ -74,12 +75,22 @@ export struct MarkdownTextView {
     const dialog=this.linkDialog;this.linkDialog=undefined;
     if(close)dialog?.close();
   }
+  @Consume('assistantLinks53') private assistantLinks:AssistantLinkHost={active:():boolean=>false,open:(_url:string):void=>{}};
+  private destination(span:RenderSpan):string|null{
+    if(!this.assistantLinks.active())return visibleMarkdownWebLink(span);
+    return span.visible&&!span.code?assistantTarget(span.url)?.uri||null:null;
+  }
+  private currentLink(destination:string):boolean{
+    if(!this.assistantLinks.active())return currentMarkdownWebLink(destination,this.spans);
+    return this.spans.some((span:RenderSpan)=>this.destination(span)===destination);
+  }
   private confirmLink(generation:number,destination:string):void{
     if(!this.onScreen||generation!==this.linkGeneration||!this.linkDialog)return;
     // A stale/replaced/hidden link cannot be opened from an already displayed dialog.
-    const stillCurrent=currentMarkdownWebLink(destination,this.spans);
+    const stillCurrent=this.currentLink(destination);
     this.dismissLink(generation);
     if(!stillCurrent)return;
+    if(this.assistantLinks.active()){this.assistantLinks.open(destination);return;}
     const witness=this.testOnlyOpenConfirmedLink;
     if(witness){witness(destination);return;}
     void this.openSystemLink(destination,this.linkGeneration);
@@ -113,17 +124,18 @@ export struct MarkdownTextView {
       this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface');
   }
   private isLink(span:RenderSpan):boolean{
-    return !!visibleMarkdownWebLink(span)||span.visible&&!span.code&&!!parseDocumentCitation(span.url);
+    return !!this.destination(span)||span.visible&&!span.code&&!!parseDocumentCitation(span.url);
   }
   private link(span:RenderSpan):void{
     if(span.visible&&!span.code&&parseDocumentCitation(span.url)){
       if(this.onScreen&&!this.linkDialog&&this.spans.some(s=>s.visible&&!s.code&&s.url===span.url))this.citations.open(span.url);
       return;
     }
-    const destination=visibleMarkdownWebLink(span);
-    if(!this.onScreen||this.linkDialog||!destination||!currentMarkdownWebLink(destination,this.spans))return;
+    const destination=this.destination(span);
+    if(!this.onScreen||this.linkDialog||!destination||!this.currentLink(destination))return;
     const generation=++this.linkGeneration;
     this.linkDialog=new CustomDialogController({builder:MarkdownWebLinkDialog({destination,
+      externalApp:this.assistantLinks.active()&&!/^https?:/i.test(destination),
       onCancel:()=>this.dismissLink(generation),onConfirm:()=>this.confirmLink(generation,destination)}),
       customStyle:true,cancel:()=>this.dismissLink(generation,false)});
     this.linkDialog.open();

@@ -9,6 +9,7 @@ import { EtaDialogContent,MiuixDialogActions } from '../components/EtaDialogs';
 export struct MarkdownWebLinkDialog{
   controller?:CustomDialogController;
   @Prop destination:string='';
+  @Prop externalApp:boolean=false;
   onCancel:()=>void=()=>{};
   onConfirm:()=>void=()=>{};
   @Builder private body(){
@@ -21,7 +22,7 @@ export struct MarkdownWebLinkDialog{
       confirmText:$r('app.string.action_open'),onCancel:this.onCancel,onConfirm:this.onConfirm}).margin({top:S.Dp16})
   }
   build(){
-    EtaDialogContent({title:$r('app.string.browser_open_external'),content:()=>{this.body();}}).margin(S.Dp24)
+    EtaDialogContent({title:this.externalApp?$r('app.string.action_open'):$r('app.string.browser_open_external'),content:()=>{this.body();}}).margin(S.Dp24)
   }
 }
 

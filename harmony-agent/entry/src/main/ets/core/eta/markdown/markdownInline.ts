@@ -7,7 +7,7 @@ export function safeLinkUrl(url: string): string | null {
   const trimmed = url.trim();
   const colon = trimmed.indexOf(":");
   return colon >= 0 &&
-    ["http", "https", "mailto"].includes(trimmed.slice(0, colon).toLowerCase())
+    ["http", "https", "mailto", "tel"].includes(trimmed.slice(0, colon).toLowerCase())
     ? trimmed
     : null;
 }
