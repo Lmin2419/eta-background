@@ -4,7 +4,7 @@ import { webview } from '@kit.ArkWeb';
 import { BrowserPageReset,clearBrowserData,userBrowserTarget,browserDisplayHost } from '../core/eta/browser/browserStage';
 import { preferences } from '@kit.ArkData';
 import { BrowserNavigation,BrowserPageConfirmation } from '../core/eta/browser/browserPanelState';
-import { browserAgentForMode,desktopViewport,DesktopViewport,compactAddressBar,shortBrowserPage } from '../core/eta/browser/browserViewport';
+import { browserAgentForMode,desktopViewport,DesktopViewport,compactAddressBar,shortBrowserPage,canRefreshPage } from '../core/eta/browser/browserViewport';
 import { EtaHaptics } from '../platform/EtaHaptics';
 import { EtaHaptic } from '../core/eta/hapticFeedback';
 import { BrowserDockTimeline,DockMode,dockDrag,dockRelease } from '../core/eta/browser/chatBrowserDock';
@@ -193,6 +193,9 @@ export struct BrowserPanel {
   @State private manual:boolean=false;
   @State private agentUsed:boolean=false;
   @State private menuOpen:boolean=false;
+  // onPageBegin also covers failed and stopped pages that can be reloaded.
+  // The text field can contain an unsent draft, so it is never used here.
+  @State private pageUrl:string='';
   @State private committed:string='';
   @State private clearing:boolean=false;
   @State @Watch('syncDock') private focused:boolean=false;
@@ -219,7 +222,7 @@ export struct BrowserPanel {
           ()=>this.navigation.stopFromUser(()=>this.host.controller.stop()),
           ()=>this.host.controller.loadUrl('about:blank'));
       }
-      this.typed=new TypedText();this.url='';this.committed='';
+      this.typed=new TypedText();this.url='';this.committed='';this.pageUrl='';
       this.failed=false;this.external=false;this.canGoBack=false;this.canGoForward=false;
     }catch(_){this.loading=this.navigation.loading;this.failed=true;}
   }
@@ -398,9 +401,12 @@ export struct BrowserPanel {
       this.host.controller.loadUrl(this.url);
     }catch(_){this.external=isExternalAppScheme(text);this.failed=true;}
   }
+  private canRefresh():boolean{
+    return canRefreshPage(this.pageUrl,this.focused,this.loading,this.clearing);
+  }
   private refreshOrStop():void{
+    if(!this.canRefresh()||!this.host.frameReady())return;
     this.cancelPageDialog();
-    if(!this.host.frameReady())return;
     this.host.invalidate();
     try{
       if(this.navigation.loading){
@@ -426,6 +432,7 @@ export struct BrowserPanel {
     try{
       if(!this.navigation.end(url,this.host.controller.getUrl()))return;
       this.loading=false;
+      this.pageUrl=url;
       this.pageReset.committed(url,()=>this.host.controller.clearHistory());
       this.canGoForward=this.host.controller.accessForward();
       if(url==='about:blank'){this.canGoBack=false;this.committed='';if(!this.focused)this.url='';return;}
@@ -447,7 +454,7 @@ export struct BrowserPanel {
           .id('browser-forward').enabled(this.canGoForward&&!this.clearing).onClick(()=>{this.menuOpen=false;this.history(false);})
         MenuItem({content:this.loading?$r('app.string.browser_stop_loading'):$r('app.string.browser_refresh'),
           startIcon:this.loading?$r('app.media.pang_symbol_close'):$r('app.media.pang_symbol_refresh')})
-          .id('browser-refresh').enabled(!this.focused&&!this.clearing).onClick(()=>{this.menuOpen=false;this.refreshOrStop();})
+          .id('browser-refresh').enabled(this.canRefresh()).onClick(()=>{this.menuOpen=false;this.refreshOrStop();})
       }
       MenuItem({content:this.desktop?$r('app.string.browser_stage_mobile_mode'):$r('app.string.browser_stage_desktop_mode'),
         startIcon:this.desktop?$r('app.media.pang_symbol_smartphone'):$r('app.media.pang_symbol_computer')})
@@ -561,7 +568,7 @@ export struct BrowserPanel {
         .backgroundColor($r('app.color.miuix_surface_container_high'))
       if(!this.focused&&!this.compact()){
         BrowserBarButton({symbol:this.loading?$r('app.media.pang_symbol_close'):$r('app.media.pang_symbol_refresh'),label:this.loading?$r('app.string.browser_stop_loading'):$r('app.string.browser_refresh'),controlId:'browser-refresh',
-          isEnabled:!this.clearing,action:()=>this.refreshOrStop()})
+          isEnabled:this.canRefresh(),action:()=>this.refreshOrStop()})
       }
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_more_horiz')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
@@ -599,7 +606,7 @@ export struct BrowserPanel {
         .backgroundColor($r('app.color.miuix_surface_container_high'))
       if(!this.focused){
         BrowserBarButton({symbol:this.loading?$r('app.media.ic_rounded_close'):$r('app.media.ic_rounded_refresh'),label:this.loading?$r('app.string.browser_stop_loading'):$r('app.string.browser_refresh'),controlId:'browser-refresh',
-          isEnabled:!this.clearing,action:()=>this.refreshOrStop(),companion:true})
+          isEnabled:this.canRefresh(),action:()=>this.refreshOrStop(),companion:true})
         BrowserBarButton({symbol:this.desktop?$r('app.media.ic_rounded_computer'):$r('app.media.ic_rounded_smartphone'),label:this.desktop?$r('app.string.browser_stage_mobile_mode'):$r('app.string.browser_stage_desktop_mode'),controlId:'browser-viewport-quick',
           isEnabled:!this.clearing,action:()=>this.toggleViewport(),companion:true,highlighted:this.desktop})
       }
@@ -668,7 +675,8 @@ export struct BrowserPanel {
         .onPageBegin((event)=>{
           this.cancelPageDialog();
           if(this.host.frameReady()){
-            this.navigation.begin(event?.url||'');
+            this.pageUrl=event?.url||'';
+            this.navigation.begin(this.pageUrl);
             this.committed='';
             this.external=false;
             if(event?.url&&event.url!=='about:blank')this.failed=false;

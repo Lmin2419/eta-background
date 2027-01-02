@@ -71,3 +71,32 @@ test('receipt sample uses a single local input, production observation, approval
   assert.deepEqual(history.read().map(v=>[v.action,v.sensitive]),[['read',false],['input',true]]);
   assert.equal(JSON.stringify(history.read()).includes('blue'),false);
 });
+
+test('only a reload of the fixed local top-level sample requests the second document',()=>{
+  const {refreshDocument}=compileFunction(code+'\nreturn exports;', ['exports'])({}) as {
+    refreshDocument:(url:string,method:string,main:boolean)=>string;
+  };
+  const url='https://first.example/',reloaded='https://again.example/';
+  for(const other of ['', 'about:blank', 'http://first.example/', 'https://first.example.org/',
+    url+'?extra=1', url+'another',reloaded+'post']){
+    assert.equal(refreshDocument(other,'GET',true),'');
+  }
+  for(const allowed of [url,reloaded]){
+    assert.equal(refreshDocument(allowed,'POST',true),'');
+    assert.equal(refreshDocument(allowed,'GET',false),'');
+  }
+  const document=refreshDocument(url,'GET',true);
+  const source=document.match(/<script>([\s\S]+)<\/script>/)?.[1];
+  assert.ok(source);
+  for(const type of ['navigate','back_forward','reload']){
+    const next:string[]=[];
+    runInContext(source, createContext({
+      performance:{getEntriesByType:(entry:string)=>{assert.equal(entry,'navigation');return [{type}];}},
+      location:{replace:(value:string)=>next.push(value)},
+    }));
+    assert.deepEqual(next,type==='reload'?[reloaded]:[]);
+  }
+  const final=refreshDocument(reloaded,'GET',true);
+  assert.match(final,/Reloaded/);
+  assert.doesNotMatch(final,/<script>/);
+});

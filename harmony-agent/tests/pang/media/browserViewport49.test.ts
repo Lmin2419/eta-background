@@ -33,3 +33,18 @@ test('the measured 320dp bar and a short 136dp page reserve input and wrap scale
     assert.equal(shortBrowserPage(136*scale-1,scale),true);
   }
 });
+
+import {canRefreshPage} from '../../../entry/src/main/ets/core/eta/browser/browserViewport';
+test('refresh requires the current page in the bar and overflow menu, loading can still be stopped',()=>{
+  for(const page of ['', ' ', 'about:blank']){
+    for(const loading of [true,false]){
+      assert.equal(canRefreshPage(page,false,loading,false),false);
+    }
+  }
+  const page='https://example.com/report';
+  assert.equal(canRefreshPage(page,false,false,false),true);
+  assert.equal(canRefreshPage(page,false,false,true),false);
+  assert.equal(canRefreshPage(page,false,true,true),true);
+  assert.equal(canRefreshPage(page,true,true,true),false);
+  assert.equal(canRefreshPage(page,true,false,false),false);
+});
