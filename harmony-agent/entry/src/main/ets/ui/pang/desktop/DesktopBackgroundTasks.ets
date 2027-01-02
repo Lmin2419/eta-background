@@ -12,6 +12,8 @@ export struct DesktopBackgroundTasks {
   @Prop session:string='';
   @Prop busy:boolean=false;
   @Prop @Watch('changed') items:BackgroundTask[]=[];
+  @StorageProp('pangTaskCapsulesVisible') @Watch('screenChanged') private screenReady:boolean=true;
+  private screenChanged():void{if(!this.screenReady){this.open=false;this.clear();}}
   @State private notice:HomeCompletion|null=null;
   @State private open:boolean=false;
   private releaseLocal?:()=>void;
@@ -22,7 +24,7 @@ export struct DesktopBackgroundTasks {
   private changed():void{if(!this.items.length)this.open=false;}
   private current():boolean{
     const top=this.controller?.navigation.linePages.snapshot().slice(-1)[0];
-    return this.foreground&&top?.name==='DesktopChat'&&top.argument===this.session;
+    return this.screenReady&&this.foreground&&top?.name==='DesktopChat'&&top.argument===this.session;
   }
   private clear():void{this.notice=null;clearTimeout(this.timer);}
   private receive(notice:HomeCompletion):void{
@@ -95,7 +97,7 @@ export struct DesktopBackgroundTasks {
   }
   build(){
     Column(){
-      if(this.notice){
+      if(this.screenReady&&this.notice){
         Button({type:ButtonType.Capsule}){
           Row({space:6}){
             Image(this.notice.failed?$r('app.media.ic_rounded_error_outline'):$r('app.media.pang_symbol_check_circle'))
@@ -109,7 +111,7 @@ export struct DesktopBackgroundTasks {
           .backgroundColor($r('app.color.pang_surface_raised')).enabled(!this.busy).onClick(()=>this.openNotice())
           .transition(TransitionEffect.OPACITY.animation({duration:160}))
       }
-      if(this.items.length){
+      if(this.screenReady&&this.items.length){
         Button({type:ButtonType.Capsule}){
           Row({space:6}){
             StatusRing({diameter:12,status:this.items[0].prompt?'Attention':'Running',announce:false})
