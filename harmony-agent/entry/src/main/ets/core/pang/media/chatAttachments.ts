@@ -36,6 +36,7 @@ export interface AttachmentPage {
 export interface AttachmentShelf {
   fork?(source:string,destination:string,key:string):Promise<void>;
   selectPath?(owner:string,request:string|null,directory?:string):Promise<string[]>;
+  readable?(owner:string,key:string):Promise<boolean>;
   bytes?(owner:string,key:string):Promise<number>;
   notice?(key:string):string;
   receive?(owner:string,files:import('../shell/incomingShare').ShareFile[]):Promise<string[]>;
