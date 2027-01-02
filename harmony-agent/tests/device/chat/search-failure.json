@@ -1,0 +1,119 @@
+{
+  "name": "device-chat52-search-failure",
+  "page": "pages/Index",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "search-failure-52"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "search-failure-52"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 60
+    },
+    {
+      "waitFor": {
+        "text": "过程 · 1 个失败 · 1 步",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Fixture unavailable"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Fixture forecast: sunny"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Fixture unavailable"
+      }
+    },
+    {
+      "restart": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "过程 · 1 个失败 · 1 步",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Fixture unavailable"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Fixture forecast: sunny"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Fixture unavailable"
+      }
+    }
+  ]
+}

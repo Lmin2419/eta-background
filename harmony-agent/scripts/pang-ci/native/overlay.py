@@ -50,6 +50,15 @@ def main(app, overlay):
     main_dir = app / 'entry/src/main'
     for name in ('ChatProduct.ets', 'NativeBridge.ets'): shutil.copy(overlay / name, main_dir / 'ets/platform' / name)
     shutil.copy(overlay / 'SampleImages.ts', main_dir / 'ets/platform/SampleImages.ts')
+    # Only the search transport in this disposable business host. The real
+    # tool registry, controller, result parser and conversation store stay live.
+    shutil.copy(overlay / 'SampleSearch.ets', main_dir / 'ets/platform')
+    tools_host = main_dir / 'ets/platform/FoundationHost.ets'
+    source = tools_host.read_text()
+    for prefix in ('return ', 'const tools='):
+        source = once(source, prefix + 'productTools(new HarmonyHttpTransport(logToolNetwork)',
+                      prefix + 'productTools(new SampleSearch(logToolNetwork)')
+    tools_host.write_text("import { SampleSearch } from './SampleSearch';\n" + source)
     table_samples(main_dir)
     media_outputs(main_dir, overlay)
     studio = main_dir / 'ets/platform/pang/media/ImageStudioPort.ets'

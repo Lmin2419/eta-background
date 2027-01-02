@@ -65,6 +65,17 @@ def chat_tools(text):
         steps = [dict(text='Map', status='done'), dict(text='Draft', status='doing'),
                  dict(text='Record', status='skipped'), dict(text='Review', status='todo')]
         return [call('update_plan', 'plan-49', {'steps': steps})]
+    if text in ('child49', 'child49error', 'child49stop'):
+        prompt = {'child49':'整理天气预报','child49error':'检查只读工具','child49stop':'等待下一份预报'}[text]
+        return [call('subagent', 'child-preview-49', dict(description='天气助手',prompt=prompt,readonly=True,fork=True))]
+    if text == '[天气助手]\n整理天气预报':
+        return [call('web_search', 'child-search-49', {'query':'Fixture weather'})]
+    if text == '[天气助手]\n检查只读工具':
+        return [call('file_write', 'child-preview-denied', {'name':'preview','text':'denied'})]
+    if text == 'search-failure-52':
+        return [call('web_search', 'search-unavailable-52', {'query':'Fixture unavailable'})]
+    if text == 'stop-tools-52':
+        return [call('web_search', 'stop-search-52', {'query':'Fixture weather'})]
     if text == 'parallel49':
         return [call('subagent', 'parallel-' + str(i),
                      dict(description=label, prompt='核对行程', readonly=True), i)
@@ -75,6 +86,8 @@ def chat_tools(text):
 def chat_stream(body, text, send):
     calls = chat_tools(text)
     if calls:
+        if text == '[天气助手]\n整理天气预报':
+            send(json.dumps({'choices':[{'delta':{'reasoning_content':'核对预报来源。'},'finish_reason':None}]},ensure_ascii=False))
         send(json.dumps({'choices': [{'delta': {'tool_calls': calls}, 'finish_reason': 'tool_calls'}]}, ensure_ascii=False))
         return True
     last = (body.get('messages') or [{}])[-1]
@@ -89,6 +102,18 @@ def chat_stream(body, text, send):
         reply('核对中。')
         time.sleep(6 if text.startswith('[天气助手]') else 3.5)
         reply('核对完成。')
+    elif text == '[天气助手]\n等待下一份预报':
+        reply('正在等待更新。')
+        time.sleep(45)
+        reply('Unexpected late answer.')
+    elif tool == 'child-preview-49':
+        reply('分身已返回。')
+    elif tool == 'child-search-49':
+        reply('天气预报：晴。')
+    elif tool == 'stop-search-52':
+        reply('Tool reply retained.')
+        time.sleep(15)
+        reply('Unexpected late answer.')
     elif tool == 'parallel-1':
         reply('已核对两份报告。')
     else:

@@ -139,7 +139,11 @@ export class NativeBridge {
         const file = fileIo.openSync(kept, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE);
         fileIo.writeSync(file.fd, now); fileIo.closeSync(file);
       }
-      if (fileIo.readTextSync(kept) === now) context.getApplicationContext().setLanguage('zh-Hans-CN');
+      if (fileIo.readTextSync(kept) === now) {
+        const english = want.parameters?.pangTrialLocale === 'en' &&
+          (NativeBridge.page === 'pages/PangDesktopLinkSettingsReferencePreview' || NativeBridge.page === 'pages/Index');
+        context.getApplicationContext().setLanguage(english ? 'en-US' : 'zh-Hans-CN');
+      }
     } catch (_) {}
   }
   /** 预览里试不出来的：系统接口碰到空内容会怎样。只写一次，跑完由验收脚本收走。 */

@@ -33,3 +33,38 @@ test('A5 every locale still warns that retaining partial output does not imply c
     assert.equal((text.match(/保留|saved/g) || []).length,1);
   }
 });
+
+import { foundationChatMessages } from '../../../entry/src/main/ets/core/eta/foundationChatMessages';
+import { toolActivityMessage } from '../../../entry/src/main/ets/core/eta/model/conversation';
+
+test('Manual stop preserves partial text and has only a localized title, with or without tool evidence', () => {
+  for (const notice of [reason,stored,'']) {
+    const row = {id:'r',request:'prompt',reply:notice===reason?'':'partial',model:'test',status:'',reasoning:'',
+      notice,resultStatus:'stopped' as const,active:false};
+    const steps = new Map([['r',[toolActivityMessage('t','read_file','Success')]]]);
+    for (const tools of [undefined,steps]) {
+      const result=foundationChatMessages([row],[],tools);
+      const status=result.filter(m=>m.kind==='notice');
+      assert.equal(status.length,1);
+      assert.equal(status[0].code,'Stopped');
+      assert.equal(status[0].detail,null);
+      assert.equal(row.notice,notice);
+      assert.deepEqual(result.filter(m=>m.kind==='assistant').map(m=>m.content),row.reply?[row.reply]:[]);
+      assert.equal(result.filter(m=>m.completion).length,tools?1:0);
+      if(tools){
+        assert.equal(status[0].completion?.outcome,'stopped');
+        assert.equal(status[0].completion?.headline,'');
+        assert.equal(status[0].completion?.failure,'');
+        assert.deepEqual(status[0].completion?.tools,['read_file']);
+      }
+    }
+  }
+});
+
+test('Stop projection leaves explicit reasons and unrelated diagnostics intact', () => {
+  const row={id:'r',request:'prompt',reply:'partial',model:'test',status:'',reasoning:'',active:false};
+  for(const resultStatus of ['stopped','interrupted','failed'] as const){
+    const notice=resultStatus==='stopped'?'custom reason '+warning:stored;
+    assert.equal(foundationChatMessages([{...row,resultStatus,notice}]).find(m=>m.kind==='notice')?.detail,notice);
+  }
+});

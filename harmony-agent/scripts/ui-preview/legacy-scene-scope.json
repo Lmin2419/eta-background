@@ -279,7 +279,7 @@
     "35-pang-interface-scale-state.json": {
       "name": "35-pang-interface-scale-state",
       "original_sha256": "024de0b380046b59fd3abab4098aaa5f84944e4be39975c02f15cfe267998f8e",
-      "accepted_sha256": "f4e2800a8335b3c2623f7f40a45a09081b988292ba3352e8cf8b2427d9b83891",
+      "accepted_sha256": "e2249532b4245a34c910fdfc47b7362f69581c674821dad7812b4563fe149951",
       "lines": [
         "shell"
       ]
@@ -437,7 +437,7 @@
         "chat",
         "tools"
       ],
-      "accepted_sha256": "05441396118eab5c6b5a59dde862d00766ee0d7c3a1eb4e3015371490b7b786a"
+      "accepted_sha256": "e3f82c490f70f6fdffa31f4c4c282779492c5a8eb0e3310a2bd467fa6e8bb09b"
     },
     "65-pang-attachments.json": {
       "name": "65-pang-attachments",

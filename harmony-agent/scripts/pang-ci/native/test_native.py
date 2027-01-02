@@ -615,6 +615,41 @@ class Native(unittest.TestCase):
         self.assertEqual(json.loads(events[1])['usage']['total_tokens'], 42)
         self.assertFalse(run('parallel49', 'parallel-0')[0])
 
+        self.assertEqual(model_server.chat_tools('child49-malformed'), [])
+        parent = model_server.chat_tools('child49')[0]
+        self.assertEqual(parent['function']['name'], 'subagent')
+        self.assertEqual(json.loads(parent['function']['arguments']),
+                         dict(description='天气助手',prompt='整理天气预报',readonly=True,fork=True))
+        handled, events, _ = run('[天气助手]\n整理天气预报')
+        self.assertTrue(handled)
+        self.assertIn('核对预报来源。', events[0])
+        self.assertEqual(json.loads(events[1])['choices'][0]['delta']['tool_calls'][0]['id'], 'child-search-49')
+        for call, text in [('child-search-49','天气预报：晴。'),('child-preview-49','分身已返回。')]:
+            handled, events, _ = run('child49', call)
+            self.assertTrue(handled)
+            self.assertIn(text, events[0])
+            self.assertEqual(json.loads(events[1])['usage']['prompt_tokens_details']['cached_tokens'], 8)
+        self.assertEqual(model_server.chat_tools('[天气助手]\n检查只读工具')[0]['function']['name'], 'file_write')
+        run('[天气助手]\n等待下一份预报')[2].assert_called_once_with(45)
+        run('stop-tools-52','stop-search-52')[2].assert_called_once_with(15)
+        self.assertEqual(model_server.chat_tools('search-failure-52')[0]['function']['name'], 'web_search')
+        self.assertFalse(model_server.chat_tools('stop-tools-52 extra'))
+
+    def test_english_stop_only_in_selected_disposable_scenes(self):
+        self.assertEqual(drive.locale_options({}), '')
+        for stem in ['stop-en', 'stop-tool-en']:
+            path = 'tests/device/chat/' + stem + '.json'
+            scene = json.loads((plan.PROJECT / path).read_text())
+            self.assertIn(path, plan.scenes('refs/heads/harmony/pang-41-chat'))
+            self.assertEqual(drive.device_page(scene), 'pages/Index')
+            self.assertEqual(drive.locale_options(scene), ' --ps pangTrialLocale en')
+            for change in [dict(name='other'),dict(trialLocale='en extra'),dict(screen={})]:
+                with self.assertRaises(drive.Stop):
+                    drive.locale_options(dict(scene, **change))
+            self.assertEqual(sum(s.get('restart',False) for s in scene['steps']),1)
+            self.assertEqual(sum(s.get('waitFor',{}).get('text') == 'Stopped' for s in scene['steps']),2)
+            self.assertEqual(sum(s.get('expectMissing',{}).get('contains') == '已停止' for s in scene['steps']),2)
+
     def test_home_deletion_and_model_request_witness(self):
         folder = plan.PROJECT / 'tests/pang/chat'
         retry, mixed = (json.loads(next(folder.glob(f'{n}-*.json')).read_text()) for n in (80,81))

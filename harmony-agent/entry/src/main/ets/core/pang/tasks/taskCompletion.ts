@@ -16,7 +16,9 @@ export function completionFor(row:MessageRow,steps?:ToolActivityMessageUi[]):Tas
   if(!steps?.length||row.active||row.deletedAssistant||!row.resultStatus||row.resultStatus==='running')return;
   const outcome=row.resultStatus==='stopped'?'stopped':
     row.resultStatus==='completed'&&row.reply?'success':'failed';
-  const answer=outcome==='success'?row.reply:row.notice||row.reply;
+  // A stopped turn is not a failed tool. Its reply remains in the message
+  // list and the card uses the localized status instead of copying its body.
+  const answer=outcome==='stopped'?'':outcome==='success'?row.reply:row.notice||row.reply;
   const input=row.usage?.inputTokens,output=row.usage?.outputTokens;
   return {turn:row.id,outcome,headline:completionHeadline(answer),failure:outcome==='success'?'':answer,
     elapsedMs:row.elapsedMs??undefined,tokens:input!=null&&output!=null?input+output:undefined,

@@ -31,7 +31,7 @@
     },
     {
       "waitFor": {
-        "contains": "调用 1 个工具",
+        "text": "过程 · 1 步",
         "within": {
           "id": "pang-work-process-header"
         }
@@ -177,7 +177,7 @@
     },
     {
       "waitFor": {
-        "contains": "调用 1 个工具",
+        "text": "过程 · 1 步",
         "within": {
           "id": "pang-work-process-header"
         }

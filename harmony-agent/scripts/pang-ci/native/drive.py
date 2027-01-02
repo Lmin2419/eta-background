@@ -225,6 +225,19 @@ def seed_options(scene, fresh=True):
         return ' --ps pangSeed reasoning'
     return '' if scene.get('seed', True) else ' --ps pangSeed no'
 
+def locale_options(scene):
+    # Only the declared English comparison and stop fixtures. Never interpolate
+    # a locale or launch option supplied by an arbitrary scenario.
+    if 'trialLocale' not in scene:
+        return ''
+    pages = {'desktop51-link-sections':'pages/PangDesktopLinkSettingsReferencePreview',
+             'device-chat52-stop-en':'pages/Index', 'device-chat52-stop-tool-en':'pages/Index'}
+    if (scene['trialLocale'] != 'en' or pages.get(scene.get('name')) != device_page(scene)
+            or scene.get('screen', {}).get('locale') != 'en_US'):
+        raise Stop('英语样例的场景、入口或语言不匹配')
+    return ' --ps pangTrialLocale en'
+
+
 def device_page(scene):
     # A preview-only setup wrapper can seed an in-memory port. Its journey
     # must open the real home page on a device, including after force-stop.
@@ -263,7 +276,7 @@ class Phone:
     def launch(self, scene, fresh=True):
         color, page = scene.get('screen', {}).get('color', 'light'), device_page(scene)
         clean = f'bm clean -d -n {APP}; ' if fresh else ''
-        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + seed_options(scene, fresh) + (' --ps pangOld yes' if fresh and scene.get('old') else '') + (' --ps pangShots yes' if scene.get('shotPrompt') is True else ''))
+        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + locale_options(scene) + seed_options(scene, fresh) + (' --ps pangOld yes' if fresh and scene.get('old') else '') + (' --ps pangShots yes' if scene.get('shotPrompt') is True else ''))
         if 'start ability successfully' not in out: raise Stop('打不开 PANG：' + out[-300:])
         end = time.time() + 40
         while time.time() < end:

@@ -33,7 +33,6 @@ import { CompletionReviewMarker } from '../../pang/chat/CompletionReviewMarker';
 import { WaitingForNetwork } from '../../pang/chat/WaitingForNetwork';
 import { ModelIssueDetails } from '../../pang/chat/ModelIssueCard';
 import { failureNoticeParts } from '../../../core/pang/chat/terminalModelFailureNotice';
-import { hasRepeatedStopNotice } from '../../../core/pang/chat/stoppedNoticePresentation';
 import { TurnSegment, TurnTextSource } from '../../../core/pang/chat/turnTextSelection';
 import { AnswerExportDialog } from './AnswerExportDialog';
 import { TurnSelectionContent } from './TurnSelectionContent';
@@ -171,7 +170,6 @@ export struct ChatMessageItem {
     }
   }
   private noticeParts():ResourceStr[] {
-    if(hasRepeatedStopNotice(this.message as SystemNoticeMessageUi))return [$r('app.string.pang_chat_partial_stop')];
     const text=this.content();
     if(this.message.kind!=='notice'||this.message.code!=='RuntimeFailed')return [text];
     const parts=failureNoticeParts(text);
@@ -635,7 +633,12 @@ export struct ChatMessageItem {
     }else if(this.message.kind==='notice'&&this.message.code==='Marker'&&this.message.id.startsWith('offline37-')){
       WaitingForNetwork({controller:this.controller,owner:this.ownerId(),marker:this.message.id,enabledAction:this.actionsEnabled})
     }else if(this.message.kind==='notice'){
-      if(this.message.code!=='RuntimeFailed'||!this.content()){
+      if(this.message.code==='Stopped'){
+        if(this.message.completion?.outcome!=='stopped'){
+          Text(this.noticeLabel()).id('chat-stopped-status').fontSize(F.Body1)
+            .fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
+        }
+      }else if(this.message.code!=='RuntimeFailed'||!this.content()){
         Text(this.noticeLabel()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
       }
       if(this.content()){

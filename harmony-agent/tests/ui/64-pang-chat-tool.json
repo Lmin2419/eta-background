@@ -42,7 +42,7 @@
     },
     {
       "waitFor": {
-        "contains": "调用 1 个工具",
+        "text": "过程 · 1 步",
         "within": {
           "id": "pang-work-process-header"
         }
@@ -62,8 +62,7 @@
     {
       "expect": {
         "text": "Fixture forecast: sunny"
-      },
-      "only": "preview"
+      }
     },
     {
       "screenshot": "search-result"

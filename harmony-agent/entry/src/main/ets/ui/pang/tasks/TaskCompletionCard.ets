@@ -78,7 +78,8 @@ export struct TaskCompletionCard {
         Image(this.summary.outcome==='success'?$r('app.media.pang_symbol_check_circle_filled'):
           this.summary.outcome==='failed'?$r('app.media.ic_rounded_warning'):$r('app.media.pang_symbol_close'))
           .width(S.Xl).height(S.Xl).fillColor(this.tint()).accessibilityText(this.title())
-        Text(this.summary.headline||this.title()).layoutWeight(1).maxLines(3).fontSize(T.Title3)
+          .accessibilityLevel(this.summary.outcome==='stopped'?'no':'auto')
+        Text(this.summary.headline||this.title()).id('task-card-title').layoutWeight(1).maxLines(3).fontSize(T.Title3)
           .textOverflow({overflow:TextOverflow.Ellipsis}).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
       }.width('100%')
       TaskEvidenceContent({controller:this.controller,turn:this.summary.turn,success:this.summary.outcome==='success',

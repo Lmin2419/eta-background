@@ -1,5 +1,6 @@
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentLoop.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { manualStopReason } from '../pang/chat/stoppedNoticePresentation';
 import { RuntimePreferences, defaultRuntimePreferences } from '../eta/runtimePreferences';
 import { modelRoute } from '../eta/catalogRouting';
 import { foundationReasoningConfig } from '../eta/foundationReasoningConfig';
@@ -269,7 +270,7 @@ export class FoundationChatRuntime {
     });
     return activity.id;
   }
-  stop(id: string, reason = '已停止生成，收到的内容已保留', byUser=true): void {
+  stop(id: string, reason = manualStopReason, byUser=true): void {
     const execution = this.executions.get(id);
     if (execution?.activity.active) { execution.stoppedByUser=execution.stoppedByUser||byUser; execution.activity.phase = '正在停止…'; execution.run.stop(reason); this.changed(); }
   }

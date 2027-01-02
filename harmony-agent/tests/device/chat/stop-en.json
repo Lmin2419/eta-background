@@ -1,0 +1,177 @@
+{
+  "name": "device-chat52-stop-en",
+  "page": "pages/Index",
+  "devicePage": "pages/Index",
+  "screen": {
+    "width": 822,
+    "height": 2048,
+    "density": 320,
+    "locale": "en_US"
+  },
+  "trialLocale": "en",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "stop-48"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "stop-48"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-send",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "stored source 48",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 25
+    },
+    {
+      "tap": {
+        "id": "eta-stop",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-stopped-status",
+        "text": "Stopped",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "task-card-title"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "task-card-failure"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "已停止"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "已保留收到"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "partial reply was saved"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Unexpected late answer."
+      }
+    },
+    {
+      "expect": {
+        "contains": "stored source 48",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "screenshot": "stop-en"
+    },
+    {
+      "restart": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "chat-stopped-status",
+        "text": "Stopped",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "task-card-title"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "task-card-failure"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "已停止"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "已保留收到"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "partial reply was saved"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Unexpected late answer."
+      }
+    },
+    {
+      "expect": {
+        "contains": "stored source 48",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "screenshot": "stop-en-restored"
+    }
+  ]
+}
