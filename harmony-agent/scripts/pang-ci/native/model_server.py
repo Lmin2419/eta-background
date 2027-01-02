@@ -183,7 +183,13 @@ def chunks(text):
     if text == 'cite-fixture-45': return [CITATION]
     return ARTIFACT if text == 'artifact-fixture-40' else REPLY
 # 要在回复中途点停止的场景，得给慢机器留够时间，不然回复先说完了。
-def pace(text): return 3 if text == 'local task fixture' else 0.5
+def pace(text): return 3 if text in ('local task fixture', 'local task history') else 0.5
+
+
+def task_release():
+    tag = 'etax-2031010101-cafe42'
+    return [{'tag_name': tag, 'html_url': 'https://github.com/Lmin2419/eta-background/releases/tag/' + tag,
+             'assets': [{'name': 'pang.hap', 'state': 'uploaded'}]}]
 def usage(text): return {'prompt_tokens': 12, 'completion_tokens': 3, 'total_tokens': 15} if text == 'usage-fixture-40' else None
 
 class Handler(BaseHTTPRequestHandler):
@@ -203,6 +209,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(dict(voices=[dict(voiceId='voice-mist', display_name='Mist', voice_type='DESIGN', languageCode='en-US')]))
         if self.path == '/sample-voices/empty': return self.answer(dict(voices=[]))
         if self.path == '/sample-voices/denied': return self.answer(dict(error=dict(code=403)), 403)
+        if self.path == '/task52/releases': return self.answer(task_release())
         if self.path == '/v1/models': return self.answer({'data': [{'id': m} for m in MODELS]})
         self.answer({'error': {'message': 'not found'}}, 404)
     def do_POST(self):

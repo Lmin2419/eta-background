@@ -1,4 +1,4 @@
-{"name":"task49-update","page":"pages/FoundationPreview","screen":{"width":796,"height":2440,"density":320},"steps":[
+{"name":"task49-update","page":"pages/FoundationPreview","trialTask":"taskUpdates","screen":{"width":796,"height":2440,"density":320},"steps":[
  {"waitFor":{"id":"eta-composer"},"timeout":20},
  {"tap":{"a11y":"会话历史"}},
  {"tap":{"a11y":"设置"}},

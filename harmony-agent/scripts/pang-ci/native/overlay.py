@@ -219,6 +219,14 @@ class CommandRoleStorage extends DatabaseDocumentStorage {
     listen = "main.on('screenshot',this.captured);"
     pill.write_text("import { NativeBridge } from '../../../platform/NativeBridge';\n" +
                     once(pill.read_text(), listen, 'if(NativeBridge.shots)' + listen))
+    # PangDesktopWorkspacePreview is the *unscaled* 48dp target fixture.
+    # Its Page already sets unitRatio=1. Make the window use the same units.
+    # The adjusted 44dp fixture, Index and every other page keep normal scaling.
+    appearance = main_dir / 'ets/platform/EtaAppearance.ets'
+    density = 'const density=compactDensity49(baseline,size.width);'
+    fixed = "const density=NativeBridge.content()==='pages/PangDesktopWorkspacePreview'?baseline:compactDensity49(baseline,size.width);"
+    appearance.write_text("import { NativeBridge } from './NativeBridge';\n" +
+                          once(appearance.read_text(), density, fixed))
     ability = main_dir / 'ets/entryability/EntryAbility.ets'
     text = ability.read_text()
     text = once(text, "import { FoundationHost } from '../platform/FoundationHost';",
@@ -226,6 +234,8 @@ class CommandRoleStorage extends DatabaseDocumentStorage {
     text = once(text, '    TrialPlatform.launched(launch);\n', '    TrialPlatform.launched(launch);\n    NativeBridge.launched(this.context, want);\n')
     text = once(text, "await stage.loadContent('pages/Index');", 'await stage.loadContent(NativeBridge.content());NativeBridge.start(stage, this.context);')
     ability.write_text(text)
+    import task_samples
+    task_samples.apply(main_dir, overlay, once)
 
 if __name__ == '__main__':
     if sys.argv[1] == '--services': emulator_services(Path(sys.argv[2]) / 'entry/src/main')

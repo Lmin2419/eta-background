@@ -1,4 +1,4 @@
-{"name":"task49-health","page":"pages/FoundationPreview","screen":{"width":822,"height":1792,"density":320},"steps":[
+{"name":"task49-health","page":"pages/FoundationPreview","trialTask":"taskSettings","screen":{"width":822,"height":1792,"density":320},"steps":[
   {"waitFor":{"id":"pang-hub-tab-tasks"},"timeout":20},
   {"tap":{"id":"pang-hub-tab-tasks"}},
   {"waitFor":{"id":"tasks-schedule"}},
@@ -13,6 +13,7 @@
   {"screenshot":"scheduled-list-zh-light"},
   {"tap":{"id":"scheduled-notifications"}},
   {"expectMissing":{"id":"scheduled-notifications"}},
+  {"expectTaskPermission":"settings","only":"device"},
   {"back":true},
   {"waitFor":{"id":"tasks-schedule"}},
   {"tap":{"id":"tasks-schedule"},"settle":1},
