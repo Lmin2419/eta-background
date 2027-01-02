@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/ConversationTitleSettingsScreen.kt
 // @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { usesMeasuredSheet } from '../../../core/pang/shell/sheetViewport';
 import {SubagentModelPickerContent} from './SubagentModelPickerContent';
 import {settingText} from '../shell/SettingText';
 import {FoundationController,ShellState,emptyShellState} from '../../../core/foundation/controller';
@@ -23,6 +24,8 @@ export struct AuxiliaryModelPicker {
   @Prop isEnabled:boolean=false;
   onChange:(key:string,effort:ReasoningEffort|null)=>void=()=>{};
   @State private sheet:boolean=false;
+  @Consume('pangViewportVp') private windowWidth:number=0;
+  @State private pickerHeight:number=0;
   private choices():AuxiliaryModel[]{return auxiliaryModels(this.state.providers);}
   private selected():AuxiliaryModel|undefined{return this.choices().find(m=>m.key===this.modelKey);}
   private primaryName():string{return this.state.picker.selectedModel?.displayName.trim()||this.state.chat.model;}
@@ -84,7 +87,8 @@ export struct AuxiliaryModelPicker {
   @Builder private picker(){
     Column(){
       Text(this.modelTitle).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).padding(S.Dp16)
-      SubagentModelPickerContent({profiles:this.state.providers,modelKey:this.modelKey,primaryModel:this.primaryName(),
+      SubagentModelPickerContent({sheetHeight:usesMeasuredSheet(this.windowWidth)?this.pickerHeight:0,
+        profiles:this.state.providers,modelKey:this.modelKey,primaryModel:this.primaryName(),
         primaryProvider:this.state.chat.provider,inheritLabel:this.customEffortOnly?
           $r('app.string.compaction_settings_follow_conversation'):$r('app.string.conversation_title_settings_follow_conversation'),
         onSelect:(key:string)=>this.choose(key)})
@@ -96,7 +100,9 @@ export struct AuxiliaryModelPicker {
         isEnabled:this.isEnabled,onAction:()=>{this.sheet=true;}})
         .accessibilityDescription(!this.customEffortOnly&&!this.primaryName()&&!this.selected()?
           settingText(this.getUIContext(),'conversation_title_settings_follow_conversation_hint'):'')
-        .bindSheet($$this.sheet,this.picker,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface')})
+        .bindSheet($$this.sheet,this.picker,{
+          height:usesMeasuredSheet(this.windowWidth)?SheetSize.LARGE:SheetSize.FIT_CONTENT,
+          onHeightDidChange:(h:number)=>{this.pickerHeight=h;},showClose:false,backgroundColor:$r('app.color.miuix_surface')})
       EtaPreferenceDivider({hasLeading:false})
       if(this.customEffortOnly||this.options(this.modelKey).length>0){
         EtaOverlayDropdownPreference({controlId:'aux-effort',settingsScale:dropdownTextScale(this.getUIContext()),reserveChoiceSpace:true,

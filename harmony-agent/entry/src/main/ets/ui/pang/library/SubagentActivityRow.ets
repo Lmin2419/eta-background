@@ -1,5 +1,6 @@
 // Adapted from ui/components/SubagentActivitySheet.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { sheetBodyLimit, usesMeasuredSheet } from '../../../core/pang/shell/sheetViewport';
 import { window } from '@kit.ArkUI';
 import { ChildActivity,ChildStep,childActive } from '../../../core/pang/tools/childActivity';
 import { Subagents } from '../../../core/pang/tools/subagents';
@@ -65,7 +66,9 @@ export struct SubagentActivityRow {
   @State private slots:ChildStepSlot[]=[];
   @State private showing:boolean=false;
   @State private seconds:number=0;
-  @State private maxHeight:number|undefined=undefined;
+  @Consume('pangViewportVp') private windowWidth:number=0;
+  @State private windowHeight:number=0;
+  @State private sheetHeight:number=0;
   private detach:()=>void=()=>{};
   private ticker:number=-1;
 
@@ -96,12 +99,12 @@ export struct SubagentActivityRow {
   private inspect():void{
     // A percentage on a Scroll inside FIT_CONTENT feeds its own measured
     // height back as the constraint. Resolve against the window just once.
-    this.maxHeight=undefined;
+    this.windowHeight=0;
     try{
       const ui=this.getUIContext(),name=ui.getWindowName();
       if(name){
         const height=ui.px2vp(window.findWindow(name).getWindowProperties().windowRect.height);
-        if(Number.isFinite(height)&&height>0)this.maxHeight=height*0.76;
+        if(Number.isFinite(height)&&height>0)this.windowHeight=height;
       }
     }catch(_){}
     this.showing=true;
@@ -231,7 +234,7 @@ export struct SubagentActivityRow {
         }
         if(this.current?.usage){this.usage()}
       }.width('100%').alignItems(HorizontalAlign.Start).padding({left:G.Lg,right:G.Lg,top:G.Sm,bottom:G.Xxl})
-    }.constraintSize({maxHeight:this.maxHeight}).width('100%')
+    }.constraintSize({maxHeight:sheetBodyLimit(this.windowHeight,usesMeasuredSheet(this.windowWidth)?this.sheetHeight:0,0.76)}).width('100%')
   }
   build(){
     Row(){
@@ -252,6 +255,8 @@ export struct SubagentActivityRow {
     }.width('100%').padding({top:S.Dp6,bottom:S.Dp6}).constraintSize({minHeight:S.Dp32})
       .id('child-activity-'+this.tool.id).accessibilityText($r('app.string.subagent_view_details'))
       .onClick(()=>this.inspect())
-      .bindSheet($$this.showing,this.details,{height:SheetSize.FIT_CONTENT,showClose:true,backgroundColor:$r('app.color.pang_surface')})
+      .bindSheet($$this.showing,this.details,{
+        height:usesMeasuredSheet(this.windowWidth)?SheetSize.LARGE:SheetSize.FIT_CONTENT,
+        onHeightDidChange:(h:number)=>{this.sheetHeight=h;},showClose:true,backgroundColor:$r('app.color.pang_surface')})
   }
 }

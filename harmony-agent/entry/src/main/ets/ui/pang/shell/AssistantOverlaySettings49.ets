@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/AssistantOverlaySettingsScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { usesMeasuredSheet } from '../../../core/pang/shell/sheetViewport';
 import { FoundationController,ShellState,emptyShellState } from '../../../core/foundation/controller';
 import { AssistantChoice49, assistantChoice49, assistantModelPatch } from '../../../core/pang/shell/assistantOverlay49';
 import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
@@ -15,6 +16,8 @@ export struct AssistantOverlaySettings49 {
   @Prop state:ShellState=emptyShellState();
   controller:FoundationController|undefined=undefined;
   @State private sheet:boolean=false;
+  @Consume('pangViewportVp') private windowWidth:number=0;
+  @State private pickerHeight:number=0;
   @State private selectionFailed:boolean=false;
   private selection():AssistantChoice49{
     return assistantChoice49(this.state.providers,this.state.selectedProviderId,this.state.runtimePreferences);
@@ -66,7 +69,8 @@ export struct AssistantOverlaySettings49 {
     Column(){
       Text($r('app.string.assistant_overlay_settings_model')).fontSize(T.Body).fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.pang_text_primary')).padding(16)
-      SubagentModelPickerContent({profiles:this.state.providers,modelKey:this.selection().customKey,
+      SubagentModelPickerContent({sheetHeight:usesMeasuredSheet(this.windowWidth)?this.pickerHeight:0,
+        profiles:this.state.providers,modelKey:this.selection().customKey,
         primaryProvider:this.state.selectedProviderId,primaryModel:this.selection().primaryName,
         inheritLabel:$r('app.string.assistant_overlay_settings_follow_primary'),
         onSelect:(key:string,profile:string,model:string)=>this.select(key)})
@@ -109,7 +113,9 @@ export struct AssistantOverlaySettings49 {
       EtaPreferenceGroup({content:()=>{this.rows();}})
       Text($r('app.string.assistant_overlay_settings_note')).fontSize(T.Footnote).lineHeight('16fp')
         .fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:32,right:32,top:13,bottom:8})
-    }.width('100%').bindSheet($$this.sheet,this.picker,{height:SheetSize.FIT_CONTENT,showClose:false,
+    }.width('100%').bindSheet($$this.sheet,this.picker,{
+      height:usesMeasuredSheet(this.windowWidth)?SheetSize.LARGE:SheetSize.FIT_CONTENT,
+      onHeightDidChange:(h:number)=>{this.pickerHeight=h;},showClose:false,
       dragBar:false,onDisappear:()=>{this.sheet=false;}})
   }
   build(){
