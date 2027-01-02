@@ -673,7 +673,7 @@ export struct BrowserPanel {
               .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
             Text(this.failed?$r('app.string.browser_user_action_failed'):$r('app.string.browser_search_or_address'))
               .fontSize(this.fullScreen?17:F.Body2).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
-              .id(this.fullScreen&&this.failed?'browser-error':'')
+              .id(this.fullScreen&&this.failed?'browser-error':'browser-address-hint')
           }.width('100%').height('100%').padding(this.fullScreen?24:16).justifyContent(FlexAlign.Center)
             .backgroundColor($r('app.color.pang_canvas')).hitTestBehavior(this.fullScreen?HitTestMode.Default:HitTestMode.None)
         }

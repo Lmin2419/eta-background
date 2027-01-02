@@ -83,8 +83,30 @@ def chat_tools(text):
     return []
 
 
+def receipt_calls(body, text):
+    # Read an isolated blank-page form. Only the app can supply the actual
+    # observation and node. Input goes through the product confirmation dialog.
+    tools = {item.get('function', {}).get('name') for item in body.get('tools') or []}
+    if not {'browser_read', 'browser_input'} <= tools: return []
+    if text == 'receipts-49':
+        return [dict(index=0, id='read49', type='function',
+                     function=dict(name='browser_read', arguments='{}'))]
+    last = (body.get('messages') or [{}])[-1]
+    if last.get('role') != 'tool' or last.get('tool_call_id') != 'read49': return []
+    try:
+        out = json.loads(last['content'])
+        observation, page = out['data']['observation_id'], out['data']['page']
+        nodes = page['nodes']
+        if (out['ok'] is not True or not isinstance(observation, str) or not observation.startswith('browser-') or
+                page['url'] != 'about:blank' or len(nodes) != 1 or nodes[0]['label'] != 'Sample note' or
+                nodes[0]['tag'] != 'INPUT' or nodes[0]['id'] != 0): return []
+    except (TypeError, KeyError, ValueError): return []
+    args = dict(observation_id=observation, node_id=0, text='blue')
+    return [dict(index=0, id='input49', type='function',
+                 function=dict(name='browser_input', arguments=json.dumps(args)))]
+
 def chat_stream(body, text, send):
-    calls = chat_tools(text)
+    calls = chat_tools(text) or receipt_calls(body, text)
     if calls:
         if text == '[天气助手]\n整理天气预报':
             send(json.dumps({'choices':[{'delta':{'reasoning_content':'核对预报来源。'},'finish_reason':None}]},ensure_ascii=False))
@@ -173,10 +195,21 @@ class Handler(BaseHTTPRequestHandler):
         if retry_after is not None: self.send_header('Retry-After', str(retry_after))
         self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
     def do_GET(self):
+        if self.path == '/sample-voices/first':
+            return self.answer(dict(voices=[dict(name='voices/Kore', displayName='Kore', type='SYSTEM', language_code='en-US'),
+                                            dict(id='voice-river', display_name='River', type='CLONED',
+                                                 description=['Soft', 'Low'], language_code='zh-CN')], next_page_token='more'))
+        if self.path == '/sample-voices/more':
+            return self.answer(dict(voices=[dict(voiceId='voice-mist', display_name='Mist', voice_type='DESIGN', languageCode='en-US')]))
+        if self.path == '/sample-voices/empty': return self.answer(dict(voices=[]))
+        if self.path == '/sample-voices/denied': return self.answer(dict(error=dict(code=403)), 403)
         if self.path == '/v1/models': return self.answer({'data': [{'id': m} for m in MODELS]})
         self.answer({'error': {'message': 'not found'}}, 404)
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
+        if self.path == '/sample-voices/minimax' and body == {'voice_type': 'all'}:
+            return self.answer(dict(voice_cloning=[dict(voice_id='mini-sun', voice_name='Sunny')],
+                                    system_voice=[dict(voice_id='mini-lake')]))
         if self.path != '/v1/chat/completions': return self.answer({'error': {'message': 'not found'}}, 404)
         text = asked(body)
         if not titled(body) and not summarizing(body):

@@ -800,6 +800,70 @@ class Native(unittest.TestCase):
                 patched = patched.replace(edge, '')
             self.assertEqual(patched, (plan.PROJECT / platform / 'HarmonyBackup.ets').read_text())
 
+    def test_media_services_use_initial_home_and_no_reseed(self):
+        for name, mode in [('media49-account-voices-in-app','voices'), ('media49-browser-receipts-in-app','receipts')]:
+            scene = json.loads((plan.PROJECT / 'tests/pang/media' / (name + '.json')).read_text())
+            self.assertEqual(drive.device_page(scene), 'pages/Index')
+            self.assertEqual(drive.seed_options(scene), ' --ps pangMedia ' + mode)
+            self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no' + (' --ps pangMedia voices' if mode=='voices' else ''))
+            for patch in ({'page':'pages/Test'}, {'name':'other'}, {'mediaSample':'unknown'}, {'trialSpeech':True}, {'seed':False}):
+                with self.assertRaises(drive.Stop): drive.seed_options(dict(scene, **patch))
+        with tempfile.TemporaryDirectory() as folder:
+            import shutil
+            main = Path(folder)
+            platform = Path('ets/platform')
+            live = plan.PROJECT / 'entry/src/main' / platform
+            (main / platform).mkdir(parents=True)
+            for name in ['VoiceCatalogDevice.ets','BrowserHost.ets']: shutil.copy(live / name, main / platform)
+            overlay.media_services(main, HERE / 'overlay')
+            self.assertFalse((live / 'MediaSamples.ets').exists())
+            self.assertIn("NativeBridge.mediaSample==='voices'", (main / platform / 'VoiceCatalogDevice.ets').read_text())
+            browser = (main / platform / 'BrowserHost.ets').read_text()
+            self.assertIn('code===BROWSER_READ_SCRIPT', browser)
+            self.assertIn('await this.controller.runJavaScript(code)', browser)
+
+    def test_media_voice_catalog_pages_and_failures(self):
+        server = ThreadingHTTPServer(('127.0.0.1', 0), model_server.Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        root = f'http://127.0.0.1:{server.server_port}/sample-voices/'
+        def page(path, data=None):
+            with urllib.request.urlopen(root+path, data=data, timeout=3) as result:
+                return json.load(result)
+        first = page('first')
+        self.assertEqual(first['voices'][1]['id'], 'voice-river')
+        self.assertEqual(page(first['next_page_token'])['voices'][0]['voiceId'], 'voice-mist')
+        self.assertEqual(page('empty'), {'voices':[]})
+        with self.assertRaises(urllib.error.HTTPError) as err: page('denied')
+        self.assertEqual(err.exception.code, 403)
+        self.assertEqual(page('minimax', b'{"voice_type":"all"}')['voice_cloning'][0]['voice_id'], 'mini-sun')
+        with self.assertRaises(urllib.error.HTTPError) as err: page('minimax')
+        self.assertEqual(err.exception.code, 404)
+
+    def test_media_receipts_require_the_real_observation_for_the_empty_form(self):
+        body = dict(messages=[dict(role='user',content='receipts-49')])
+        def calls():
+            events=[]
+            if not model_server.chat_stream(body, model_server.asked(body), events.append): return []
+            return json.loads(events[0])['choices'][0]['delta']['tool_calls']
+        self.assertEqual(calls(), [])
+        body['tools']=[dict(function=dict(name=n)) for n in ('browser_read','browser_input')]
+        read, = calls()
+        self.assertEqual(read['function']['name'],'browser_read')
+        reply=dict(role='tool',tool_call_id=read['id'],content='{}')
+        body['messages'].append(reply)
+        self.assertEqual(calls(), [])
+        page = dict(url='about:blank',nodes=[dict(tag='INPUT',label='Sample note',id=0)])
+        reply['content'] = json.dumps(dict(ok=True,data=dict(observation_id='browser-123-0-1',page=page)))
+        write, = calls()
+        self.assertEqual(write['function']['name'],'browser_input')
+        self.assertEqual(json.loads(write['function']['arguments']),
+                         dict(observation_id='browser-123-0-1',node_id=0,text='blue'))
+        page['url'] = 'https://example.invalid'
+        reply['content'] = json.dumps(dict(ok=True,data=dict(observation_id='browser-123-0-1',page=page)))
+        self.assertEqual(calls(), [])
+
     def test_old_table_uses_only_local_input_files_in_the_disposable_app(self):
         import base64, io, zipfile
         with tempfile.TemporaryDirectory() as temp:

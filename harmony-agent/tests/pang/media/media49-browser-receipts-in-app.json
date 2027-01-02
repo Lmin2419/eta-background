@@ -2,6 +2,7 @@
   "name": "media49-browser-receipts-in-app",
   "page": "pages/FoundationPreview",
   "devicePage": "pages/Index",
+  "mediaSample": "receipts",
   "steps": [
     {
       "waitFor": {
@@ -30,12 +31,15 @@
     {
       "type": "receipts-49"
     },
+    {"hideKeyboard": true, "only":"device"},
     {
       "tap": {
         "a11y": "发送",
         "enabled": true
       }
     },
+    {"waitFor":{"text":"在当前网页输入文字"},"timeout":20,"only":"device"},
+    {"tap":{"text":"确认"},"settle":1.4,"only":"device"},
     {
       "waitFor": {
         "a11y": "重新生成",
@@ -54,6 +58,7 @@
         "id": "browser-address"
       }
     },
+    {"scrollTo":{"id":"pang-work-process-header"},"only":"device"},
     {
       "tap": {
         "id": "pang-work-process-header"

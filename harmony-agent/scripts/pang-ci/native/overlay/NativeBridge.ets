@@ -19,6 +19,7 @@ import { SampleAlbum, SampleClipboard } from './SampleOutputs';
 import { trialTableCsv, trialTableXlsx } from './TableSamples';
 
 export class NativeBridge {
+  static mediaSample: string = '';
   static trialSpeech: boolean = false;
   static trialImages?: SampleImages;
   static trialClipboard?: SampleClipboard;
@@ -93,6 +94,8 @@ export class NativeBridge {
     void NativeBridge.probe(context.filesDir);
     const page = want.parameters?.pangPage;
     if (typeof page === 'string' && page.startsWith('pages/')) NativeBridge.page = page;
+    const media = want.parameters?.pangMedia;
+    NativeBridge.mediaSample = NativeBridge.page === 'pages/Index' && (media === 'voices' || media === 'receipts') ? media : '';
     NativeBridge.dark = want.parameters?.pangColor === 'dark';
     NativeBridge.old = want.parameters?.pangOld === 'yes';
     NativeBridge.shots = want.parameters?.pangShots === 'yes';
