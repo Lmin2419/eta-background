@@ -374,6 +374,14 @@ class LinkedPreview extends DesktopClient {
   override async send(text:string):Promise<boolean>{
     const id=this.view.sessionId,value=text.trim();
     if(!this.view.online||!this.view.loaded||!id||!value)return false;
+    if(id==='s2'&&value==='finish review'){
+      const target=this.view.rows.find(row=>row.id==='s1');
+      if(target){
+        target.busy=false;
+        this.view.approvals=this.view.approvals.filter(row=>row.sessionId!=='s1');
+        this.publishCompletion({id:'desktop:s1:53',desktop:true,target:'s1',title:target.title,failed:false});
+      }
+    }
     if(value==='Atlas'&&this.view.model?.model!=='deep'){
       const code='session/model-unavailable';
       this.view={...this.view,error:'request',requestError:code,

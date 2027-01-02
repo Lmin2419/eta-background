@@ -1,3 +1,5 @@
+import { BackgroundTask,desktopBackground } from './desktopBackground';
+import type { LocalTaskRow } from '../../tasks/localTaskView';
 import {DesktopRead} from './desktopRead';
 import { sameJobRun } from './desktopControls';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/remote/{DesktopBridgeClient,DesktopBridgeProtocol,DesktopSessionState,DesktopDesk}.kt @ bc97071
@@ -57,7 +59,7 @@ function metadata(meta:Frame):string{
 }
 export interface DeskState extends DeskModelState {
   settingsReadFailures?:number;
-  server?:DesktopServer;rowsLoaded?:boolean;listFailed?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
+  server?:DesktopServer;cached?:boolean;rowsLoaded?:boolean;listFailed?:boolean;refreshing?:boolean;reconnectReason?:DesktopError;
   prefs:DesktopLinkPrefs;cards:DeskCard[];child?:ChildSession;hasChildren:boolean;workflowLinks:string[];subagentsRunning:number;commands:DeskCommand[];compact:boolean;
   failure?:DesktopFailure;searchFailure?:DesktopFailure;
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
@@ -223,9 +225,19 @@ export class DesktopClient {
       questions:s.questions.filter(q=>q.sessionId===s.sessionId),approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
   }
   // Listen only to new authenticated turn events. A home banner must not create a session or start a connection.
-  private completions=new Set<(notice:HomeCompletion)=>void>();
-  observeCompletions(listener:(notice:HomeCompletion)=>void):()=>void{
-    this.completions.add(listener);return ()=>this.completions.delete(listener);
+  private completions=new Map<(notice:HomeCompletion)=>void,(notice:HomeCompletion)=>boolean>();
+  observeCompletions(listener:(notice:HomeCompletion)=>void,visible:(notice:HomeCompletion)=>boolean=()=>false):()=>void{
+    this.completions.set(listener,visible);return ()=>this.completions.delete(listener);
+  }
+  protected publishCompletion(notice:HomeCompletion):boolean{
+    let shown=false;
+    this.completions.forEach((visible,listener)=>{
+      try{listener(notice);if(this.foregrounded&&visible(notice))shown=true;}catch(_){}
+    });
+    return shown;
+  }
+  backgroundTasks(current:string,local:LocalTaskRow[]):BackgroundTask[]{
+    return desktopBackground(this.indicatorState(),local,current);
   }
   // Watching a badge must never start a connection or restore a session.
   observePassive(listener:()=>void):()=>void{
@@ -311,7 +323,7 @@ export class DesktopClient {
         const view=await this.registry.read();
         if(version!==this.generation)return;
         if(view&&!this.state.rowsLoaded){
-          this.state.rowsLoaded=true;this.state.rows=view.rows;this.state.workspaces=view.workspaces;this.state.workPaths=[];
+          this.state.rowsLoaded=true;this.state.cached=true;this.state.rows=view.rows;this.state.workspaces=view.workspaces;this.state.workPaths=[];
         }
       }
       this.loaded=true;
@@ -375,7 +387,7 @@ export class DesktopClient {
     this.listing++;this.state.listFailed=false;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;this.state.imageRef=undefined;this.state.image='';
     // A new hello may succeed before sessions.list or the resumed snapshot.
     // Retain the last titles and drafts, never the old live activity.
-    this.state.running=false;this.state.subagentsRunning=0;
+    this.state.running=false;this.state.subagentsRunning=0;this.state.cached=!!this.state.rowsLoaded;
     for(const row of this.state.rows)row.busy=false;
     const connected=this.online,link=this.link;
     this.state.online=false;this.state.connecting=false;
@@ -579,7 +591,7 @@ export class DesktopClient {
       this.state.listFailed=true;this.state.error='request';this.state.requestError='';this.state.failure=undefined;
       this.emit();return;
     }
-    this.state.rowsLoaded=true;this.state.rows=rows;
+    this.state.rowsLoaded=true;this.state.cached=false;this.state.rows=rows;
     this.state.workPaths=validWorkspaces.map(w=>str(w.path));
     this.state.workspaces=validWorkspaces.map(w=>({id:str(w.id),title:str(w.title)}));
     if(!this.busyStorage)this.registry.save(this.state);
@@ -1219,7 +1231,6 @@ export class DesktopClient {
     if(frame.t==='tunnel'&&s.server){s.server={...s.server,tunnel:desktopTunnel(frame)};this.emit();return;}
     if(frame.t==='schedule')void this.schedules();
     const visible=this.foregrounded?this.followed:'';
-    if(frame.t==='turn')void this.reminders.event(frame,visible);
     if(frame.t==='question'){
       const q=activeQuestion(object(frame.question));
       if(q&&!s.questions.some(item=>item.questionId===q.questionId)){
@@ -1243,9 +1254,9 @@ export class DesktopClient {
     if(frame.t==='session-removed')this.drafts.delete(id);
     if(frame.t==='session-removed'&&current){s.loaded=false;s.error='request';}
     const r=s.rows.find(candidate=>candidate.id===id);
-    if(frame.t==='turn'&&id&&this.completions.size){
+    if(frame.t==='turn'&&id){
       const notice=desktopCompletion(id,seq(frame.turn),str(frame.reason)||'completed',seq(frame.subagentsRunning),r);
-      if(notice)for(const listener of this.completions){try{listener(notice);}catch(_){}}
+      if(!notice||!this.publishCompletion(notice))void this.reminders.event(frame,visible);
     }
     if(r&&frame.t==='session-flags'){r.archived=frame.archived===true;r.pinned=frame.pinned===true;}
     if(r&&frame.t==='activity')r.updatedAt=seq(frame.updatedAt);

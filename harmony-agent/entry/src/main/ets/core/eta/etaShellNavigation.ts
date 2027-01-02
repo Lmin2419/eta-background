@@ -44,15 +44,17 @@ export class EtaShellNavigation {
   private panelOriginDrawer=false;
   // Runtime only. A cold launch must not restore a link to an old computer.
   private desktopAppearanceReturn:PangLinePage[]=[];
+  private desktopTaskReturn:PangLinePage[]=[];
   private guideReturn:Screen|null=null;
   private suspendedSettingsCategory:PangSettingsCategoryKey|null=null;
   get localPanel():PangLocalPanel|null {
     const panel=this.panel;
     return panel?.kind==='settingsCategory'?{kind:'settingsCategory',category:panel.category}:panel?{kind:panel.kind}:null;
   }
-  clearLocalPanel():void {this.desktopAppearanceReturn=[];this.guideReturn=null;this.linePages.clear();this.panel=null;this.panelOriginDrawer=false;this.suspendedSettingsCategory=null;}
+  clearLocalPanel():void {this.desktopTaskReturn=[];this.desktopAppearanceReturn=[];this.guideReturn=null;this.linePages.clear();this.panel=null;this.panelOriginDrawer=false;this.suspendedSettingsCategory=null;}
   // Only the reviewed, existing local settings descendants may retain a category.
   private leavePanelForSettingsChild():void {
+    this.desktopTaskReturn=[];
     this.desktopAppearanceReturn=[];
     this.linePages.clear();
     if(this.panel?.kind==='settingsCategory')this.suspendedSettingsCategory=this.panel.category;
@@ -156,6 +158,7 @@ export class EtaShellNavigation {
     const active=this.linePages.snapshot();
     if(screen==='providers'&&active[active.length-1]?.name==='Onboarding')this.guideReturn=this.screen;
     this.leavePanelForScreen(screen);
+    if(screen==='tasks'&&active[active.length-1]?.name==='DesktopChat')this.desktopTaskReturn=active;
     this.sheet = 'none'; this.diagnostics = screen === 'diagnostics'; this.phoneOpsOpen = screen === 'phoneOps'; this.probeOpen = screen === 'probe'; this.tasksOpen = screen === 'tasks'; this.galleryOpen = screen === 'gallery'; this.localImportOpen = screen === 'localImport'; this.projectsOpen = screen === 'projects'; this.localUsageOpen = screen === 'localUsage'; this.localDiagnosticsOpen = screen === 'localDiagnostics'; this.localRolesOpen = screen === 'localRoles'; this.backupInventoryOpen = screen === 'backupInventory';
     if (screen === 'chat') this.eta.home();
     else if (screen === 'providers') this.eta.push(new AppRoute(AppRouteName.ModelProviders));
@@ -192,7 +195,11 @@ export class EtaShellNavigation {
     if(this.projectsOpen) { this.projectsOpen = false; return true; }
     if(this.localImportOpen) { this.localImportOpen = false; this.restoreSettingsCategory(); return true; }
     if(this.galleryOpen) { this.galleryOpen = false; return true; }
-    if(this.tasksOpen) { this.tasksOpen = false; return true; }
+    if(this.tasksOpen){
+      this.tasksOpen=false;
+      for(const page of this.desktopTaskReturn)this.linePages.open(page.name,page.argument);
+      this.desktopTaskReturn=[];return true;
+    }
     if(this.probeOpen) { this.probeOpen = false; this.restoreSettingsCategory(); return true; }
     if(this.diagnostics) { this.diagnostics = false; this.restoreSettingsCategory(); return true; }
     if(this.phoneOpsOpen) { this.phoneOpsOpen = false; this.restoreSettingsCategory(); return true; }

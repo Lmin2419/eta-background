@@ -36,6 +36,8 @@ import { AgentPreset,presetAction } from '../../../core/pang/desktop/desktopFail
 import { DesktopPresetDialog } from './DesktopPresetDialog';
 import { commandSuggestions, failedPrompt, runningSince } from '../../../core/pang/desktop/desktopInline';
 import { DesktopApprovalCard, DesktopCommandSuggestions, DesktopRunStrip } from './DesktopInlineCards';
+import { localTasksFor } from '../../../core/tasks/localTaskView';
+import { DesktopBackgroundTasks } from './DesktopBackgroundTasks';
 import { DesktopFailureDetails, desktopErrorLabel } from './DesktopFailureDetails';
 import { DesktopAskCard } from './DesktopQuestionSheet';
 import { DesktopQuestion,questionKey } from '../../../core/pang/desktop/desktopQuestions';
@@ -1009,6 +1011,8 @@ export struct DesktopPages {
         .bindSheet($$this.modeOpen,this.modeSheet,{height:this.sessionSheetSize(),
               onHeightDidChange:(h:number)=>{this.modeHeight=h;},showClose:false,
           backgroundColor:Color.Transparent})
+      DesktopBackgroundTasks({controller:this.controller,session:this.argument,busy:this.state.busy,
+        items:this.client()?.backgroundTasks(this.desk.sessionId,localTasksFor(this.controller,this.state).rows)||[]})
       if(!this.desk.prefs.enabled&&this.desk.address){
         Column({space:S.Xs}){
           Text($r('app.string.desktop_link_disabled')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))

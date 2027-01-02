@@ -111,6 +111,18 @@
     {
       "name": "skill_i18n_unreadable_or_corrupted",
       "value": "讀不出來，請重新安裝這個技能。"
+    },
+    {
+      "name": "desktop53_island_review_action",
+      "value": "請確認是否允許這項操作"
+    },
+    {
+      "name": "desktop53_island_review_plan",
+      "value": "請檢視並確認計畫"
+    },
+    {
+      "name": "desktop53_island_answer_question",
+      "value": "請開啟對話回答問題"
     }
   ]
 }

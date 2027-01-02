@@ -1,4 +1,5 @@
 [
+  {"file":"desktop53-background.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop53-read.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop53-model.json","page":"pages/PangDesktopSchedulesReferencePreview"},
   {"file":"desktop53-pairing.json","page":"pages/FoundationPreview"},

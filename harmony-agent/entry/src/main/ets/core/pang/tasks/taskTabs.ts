@@ -5,7 +5,7 @@ import type {DesktopReferenceRow} from '../desktop/desktopReference';
 import type {LocalTaskAvailability} from '../../tasks/localTaskView';
 
 export function activeDesktopTasks(state:DeskState):DesktopReferenceRow[]{
-  if(!state.online||!state.rowsLoaded)return [];
+  if(!state.online||!state.rowsLoaded||state.cached)return [];
   return state.rows.filter(row=>row.busy&&!row.subagent&&!row.archived);
 }
 
