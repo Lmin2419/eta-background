@@ -33,6 +33,10 @@ export struct AgentHomeScreen {
   private selecting:boolean=false;
   private selectionViewport:SelectionViewport=new SelectionViewport();
   @State private selectionHeight:number=0;
+  @StorageProp('pangTaskCapsulesVisible') @Watch('screenChanged') private screenReady:boolean=true;
+  private screenChanged():void{
+    if(!this.screenReady){clearTimeout(this.noticeTimer);this.notice=null;}
+  }
   @State private notice:HomeCompletion|null=null;
   private noticeTimer:number=-1;
   private releaseLocal?:()=>void;
@@ -41,13 +45,13 @@ export struct AgentHomeScreen {
     this.syncHomeScale();
     this.releaseLocal=this.controller?.runtime.observeCompletions(notice=>this.receive(notice));
     this.releaseDesktop=this.controller?.ports.desktop?.observeCompletions(notice=>this.receive(notice),
-      item=>this.notice?.id===item.id&&this.state.ready&&this.state.screen==='chat'&&!this.state.linePages.length);
+      item=>this.screenReady&&this.notice?.id===item.id&&this.state.ready&&this.state.screen==='chat'&&!this.state.linePages.length);
   }
   aboutToDisappear():void{
     clearTimeout(this.noticeTimer);this.releaseLocal?.();this.releaseDesktop?.();
   }
   private receive(item:HomeCompletion):void{
-    if(!showCompletion(item,this.state,this.notice))return;
+    if(!this.screenReady||!showCompletion(item,this.state,this.notice))return;
     clearTimeout(this.noticeTimer);this.notice=item;
     this.noticeTimer=setTimeout(()=>{this.notice=null;},6000);
   }
@@ -169,7 +173,7 @@ export struct AgentHomeScreen {
           else if(this.state.chat.rows.length===0&&!this.state.chat.active){Column(){}.width('100%').height('100%')}
           else {AgentChatBody({chat:this.state.chat,controller:this.controller,mutationPending:!!(this.state.mutation||this.state.paneMutation),failedRetryAllowed:this.failedRetryAllowed(),showTurnStats:this.state.appearance.showTurnStats})
             .height(this.selectionHeight>0?this.selectionHeight:'100%').constraintSize({maxHeight:'100%',maxWidth:640})}
-          if(this.notice){this.noticeCapsule()}
+          if(this.screenReady&&this.notice){this.noticeCapsule()}
         }.width('100%').layoutWeight(1)
           .onAreaChange((_old,area)=>{this.selectionHeight=this.selectionViewport.measure(Number(area.width),Number(area.height));})
       }
@@ -185,7 +189,7 @@ export struct AgentHomeScreen {
       if(this.idleHome()){
         // Keep the lower spacer independent of the running/finished slot's height.
         Column(){
-          if(this.notice){this.noticeCapsule()}
+          if(this.screenReady&&this.notice){this.noticeCapsule()}
           else{this.running()}
           if(workbenchVisible(this.state)){
             HomeEmptyWorkbench({controller:this.controller,state:this.state,onTaskSheet:(open:boolean)=>{this.taskSheet=open;}}).layoutWeight(1)
@@ -197,7 +201,7 @@ export struct AgentHomeScreen {
   // A positional @Builder argument would retain the first run after a
   // background stop. Read current props for both visibility and contents.
   @Builder private running(){
-    if(runningAtHome(this.controller,this.state,this.keyboardVisible).length>0){
+    if(this.screenReady&&runningAtHome(this.controller,this.state,this.keyboardVisible).length>0){
       Column(){
         HomeRunningStrip({item:runningAtHome(this.controller,this.state,this.keyboardVisible)[0],busy:this.state.busy,onOpen:()=>{
           if(runningAtHome(this.controller,this.state,this.keyboardVisible).length)this.controller?.navigate('tasks');

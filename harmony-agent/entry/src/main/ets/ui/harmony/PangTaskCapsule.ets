@@ -4,13 +4,14 @@ import { EtaComponentSizes as S, EtaControlDefaults as C, MiuixFontSizes as F } 
 
 @Component
 export struct PangTaskCapsule {
+  @StorageProp('pangTaskCapsulesVisible') private screenReady:boolean=true;
   @Prop view: LocalTaskView = unavailableLocalTaskView();
   @Prop action:CapsuleAction={kind:'idle',id:'',conversationId:'',queued:0};
   onAct:(action:CapsuleAction)=>void=()=>{};
   onOpen: () => void = () => {};
 
   build() {
-    if(this.action.kind!=='idle'&&!this.action.inlineFailure){
+    if(this.screenReady&&this.action.kind!=='idle'&&!this.action.inlineFailure){
       Row({space:S.Dp8}){
         Row(){}.width(S.Dp8).height(S.Dp8).borderRadius(S.Dp8/2).backgroundColor(this.action.kind==='retry'||this.action.kind==='failed'?$r('app.color.pang_danger'):$r('app.color.pang_text_primary'))
         Row({space:S.Dp6}){
@@ -32,7 +33,7 @@ export struct PangTaskCapsule {
         .borderRadius(S.Dp24).shadow(ShadowStyle.OUTER_DEFAULT_XS)
         .accessibilityText($r('app.string.pang_tasks_title')).onClick(()=>this.onOpen())
         .backgroundColor($r('app.color.miuix_surface_container_high'))
-    }else if (this.view.availability === 'active' || this.view.availability === 'unmapped') {
+    }else if (this.screenReady&&(this.view.availability === 'active' || this.view.availability === 'unmapped')) {
       Button({ type: ButtonType.Normal }) {
         Row({ space: S.Dp8 }) {
           Row(){}.width(S.Dp8).height(S.Dp8).borderRadius(S.Dp8/2).backgroundColor($r('app.color.pang_text_primary'))

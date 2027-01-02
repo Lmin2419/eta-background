@@ -1,5 +1,6 @@
 import { motionForeground } from '../platform/WindowMotion';
 import { chatImagePixels } from '../platform/pang/media/ChatImagePixels';
+import { CapsuleScreen } from '../platform/CapsuleScreen';
 import { RuntimeHealth } from '../platform/RuntimeHealth';
 import { receiveMcpAuthorization } from '../platform/McpAuthorization';
 import { StartupGuard } from '../platform/StartupGuard';
@@ -16,6 +17,7 @@ import { FoundationHost } from '../platform/FoundationHost';
 import { LocalDiagnosticExitRuntime } from '../core/diagnostic/localReport';
 
 export default class EntryAbility extends UIAbility {
+  private readonly capsuleScreen=new CapsuleScreen();
   private startup: StartupContentHost = new StartupContentHost();
   private receive(want: Want): void {
     if(StartupGuard.blocked)return;
@@ -53,6 +55,7 @@ export default class EntryAbility extends UIAbility {
       RuntimeHealth.claimStartupCrash();
       return;
     }
+    this.capsuleScreen.start();
     const restored = want.parameters?.etaNavigation;
     StartupGuard.plainLaunch=!want.uri&&!isShareAction(want.action)&&!launcherIntent(want.parameters?.pangLaunch)&&typeof restored!=='string';
     if (!isShareAction(want.action)&&!launcherIntent(want.parameters?.pangLaunch)&&typeof restored === 'string') FoundationHost.get(this.context).controller.restoreNavigation(restored);
@@ -65,15 +68,22 @@ export default class EntryAbility extends UIAbility {
   }
   onDestroy(): void {
     chatImagePixels.clear();
+    this.capsuleScreen.close();
     StartupGuard.end();
     this.startup.destroy();
   }
   onNewWant(want: Want, _launch: AbilityConstant.LaunchParam): void { StartupGuard.plainLaunch=false;this.receive(want); }
-  onForeground(): void { motionForeground(true); if(StartupGuard.blocked)return; FoundationHost.get(this.context).controller.foreground(true); TrialPlatform.foreground(true); }
+  onForeground(): void {
+    motionForeground(true);
+    if(StartupGuard.blocked)return;
+    this.capsuleScreen.resume(true);
+    FoundationHost.get(this.context).controller.foreground(true); TrialPlatform.foreground(true);
+  }
   onBackground(): void {
     motionForeground(false);
     chatImagePixels.clear();
     if(StartupGuard.blocked)return;
+    this.capsuleScreen.resume(false);
     const controller = FoundationHost.get(this.context).controller;
     controller.foreground(false); TrialPlatform.foreground(false); void controller.flush();
   }
