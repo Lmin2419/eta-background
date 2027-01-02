@@ -64,11 +64,15 @@ function collectMatches(text:string):MaskSpan[]{
  * detector. Unknown formats are not identified. The caller retains the exact
  * underlying item; recall/edit/send must never use this display value. */
 export function maskPangQueuePreview(content:string):string {
+  return maskReferenceText(content).replace(/\s+/g,' ').trim();
+}
+/** Keep line breaks in read-only reference previews and history transcripts. */
+export function maskReferenceText(content:string):string {
   const spans=collectMatches(content);
   let at=0,result='';
   for(const span of spans){result+=content.slice(at,span.start)+span.masked;at=span.end;}
   result+=content.slice(at);
-  return result.replace(/\s+/g,' ').trim();
+  return result;
 }
 
 export interface QueuedPreview {text:string;images:number;files:number}
