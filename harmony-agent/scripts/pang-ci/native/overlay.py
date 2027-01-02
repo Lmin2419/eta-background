@@ -26,6 +26,20 @@ def table_samples(main_dir):
             lines.append(f"export const {symbol} = '{value}';")
         (main_dir / 'ets/platform/TableSamples.ts').write_text('\n'.join(lines) + '\n')
 
+def media_services(main_dir, overlay):
+    platform = main_dir / 'ets/platform'
+    shutil.copy(overlay / 'MediaSamples.ets', platform)
+    catalog = platform / 'VoiceCatalogDevice.ets'
+    start = '  if(deviceInfo.sdkApiVersion<23)'
+    catalog.write_text("import { NativeBridge } from './NativeBridge';\nimport { sampleCatalogRequest } from './MediaSamples';\n"
+                       + once(catalog.read_text(), start, "  if (NativeBridge.mediaSample==='voices') input=sampleCatalogRequest(input);\n" + start))
+    browser = platform / 'BrowserHost.ets'
+    original = '    try{result=await this.controller.runJavaScript(code);}'
+    browser.write_text("import { NativeBridge } from './NativeBridge';\nimport { receiptPage } from './MediaSamples';\n"
+                       + "import { BROWSER_READ_SCRIPT } from '../core/browser';\n"
+                       + once(browser.read_text(), original,
+                              "    if (NativeBridge.mediaSample==='receipts'&&code===BROWSER_READ_SCRIPT) code=receiptPage+code;\n" + original))
+
 def media_outputs(main_dir, overlay):
     # Special test launches only. Ordinary launches and production keep the
     # native system clipboard, album permissions and share interface.
@@ -52,6 +66,7 @@ def main(app, overlay):
     shutil.copy(overlay / 'SampleImages.ts', main_dir / 'ets/platform/SampleImages.ts')
     table_samples(main_dir)
     media_outputs(main_dir, overlay)
+    media_services(main_dir, overlay)
     studio = main_dir / 'ets/platform/pang/media/ImageStudioPort.ets'
     method = '  async request(wire:ImageWire):Promise<string>{\n'
     sample = '    const trial = NativeBridge.trialImages;\n    if (trial) return trial.reply(wire.url, wire.headers, wire.body);\n'

@@ -123,6 +123,19 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if 'mediaSample' in scene:
+        mode = scene['mediaSample']
+        names = {'voices': 'media49-account-voices-in-app', 'receipts': 'media49-browser-receipts-in-app'}
+        allowed = {'name', 'page', 'devicePage', 'mediaSample', 'steps', 'screen'}
+        if (mode not in ('voices', 'receipts') or scene.get('name') != names[mode] or
+                scene.get('page') != 'pages/FoundationPreview' or scene.get('devicePage') != 'pages/Index' or
+                set(scene) - allowed):
+            raise Stop('媒体样本只能用于对应的正式首页验收场景')
+        if fresh: return ' --ps pangMedia ' + mode
+        # Reload the persisted speech account. Only the catalogue server
+        # remains local. Browser history must not need another sample page.
+        return ' --ps pangSeed no' + (' --ps pangMedia voices' if mode == 'voices' else '')
+
     if 'trialOutput' in scene:
         mode = scene.get('trialOutput')
         if (mode not in ('speech', 'generated') or set(scene) != {'name', 'page', 'devicePage', 'trialOutput', 'steps'} or
