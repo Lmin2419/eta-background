@@ -4,19 +4,25 @@ import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { DesktopIntroStore } from '../core/foundation/controller';
 
-// Read only when entering the session list. The marker is independent of the
+// Load asynchronously at startup, mark only when entering the session list. The marker is independent of the
 // paired computer and of notification permission, so forgetting a link keeps it.
 export class DesktopIntro implements DesktopIntroStore {
   private context:common.UIAbilityContext;
   constructor(context:common.UIAbilityContext){this.context=context;}
-  seen():boolean{
-    const value=preferences.getPreferencesSync(this.context,{name:'pang-first-use'}).getSync('desktop',false);
+  private visited:boolean|undefined;
+  async prepare():Promise<void>{
+    const hints=await preferences.getPreferences(this.context,{name:'pang-first-use'});
+    const value=await hints.get('desktop',false);
     if(typeof value!=='boolean')throw Error('invalid desktop intro flag');
-    return value;
+    this.visited=value;
+  }
+  seen():boolean|undefined{
+    return this.visited;
   }
   async markSeen():Promise<void>{
-    const hints=preferences.getPreferencesSync(this.context,{name:'pang-first-use'});
-    hints.putSync('desktop',true);
+    const hints=await preferences.getPreferences(this.context,{name:'pang-first-use'});
+    await hints.put('desktop',true);
+    this.visited=true;
     await hints.flush();
   }
 }

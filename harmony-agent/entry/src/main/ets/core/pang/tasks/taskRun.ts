@@ -29,7 +29,9 @@ export interface ScheduleHost {
   charging?:()=>boolean;
   wifi?:()=>Promise<string>;
   listen?:(connected:(ssid:string)=>void,failed:(reason?:WifiUnavailable)=>void)=>()=>void;
+  prepareIntro?:()=>Promise<void>;
   firstVisit?:()=>boolean;
+  checkNotifications?:()=>Promise<boolean>;
   notificationsEnabled?:()=>boolean;
   openNotifications?:()=>Promise<void>;
   // Ordinary saves only check notification state. The system request

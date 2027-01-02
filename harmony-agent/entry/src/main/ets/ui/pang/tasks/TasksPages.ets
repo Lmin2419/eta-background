@@ -11,6 +11,11 @@ import { WorkspaceMetrics as W, WorkspacePaneSizes, workspacePaneSizes } from '.
 import { PangHomeTabs,PangHubTab } from '../../eta/components/PangHomeTabs';
 import { renderKey } from '../../../core/eta/renderKey';
 
+// All panes share the same width. Serialize commits across pane changes and
+// ignore a slow read if the user has already dragged a divider.
+let layoutWrites:Promise<void>=Promise.resolve();
+let layoutRevision:number=0;
+
 @Component
 export struct TasksPages {
   @Prop state:ShellState=emptyShellState();
@@ -21,7 +26,15 @@ export struct TasksPages {
   @StorageLink('pang-task-list-vp') private preferred:number=W.DefaultListWidth;
   @State private drag:number=0;
   private startWidth:number=0;
-  private layout:preferences.Preferences|undefined;
+  private layout?:Promise<preferences.Preferences>;
+  private visible:boolean=false;
+  aboutToDisappear():void{this.visible=false;}
+  private async restoreWidth(layout:Promise<preferences.Preferences>,revision:number):Promise<void>{
+    await layoutWrites;
+    const store=await layout;
+    const saved=Number(await store.get('listVp',W.DefaultListWidth));
+    if(this.visible&&revision===layoutRevision&&!this.drag&&saved>=W.ListMinWidth&&saved<=W.ListMaxWidth)this.preferred=saved;
+  }
   aboutToAppear():void{
     if(this.name==='ScheduledTaskEditor'||this.name==='EvidenceStorage')return;
     // Seed the first layout from the window breakpoints. The measured pane
@@ -36,9 +49,9 @@ export struct TasksPages {
     try{
       const context=ui.getHostContext();
       if(context){
-        this.layout=preferences.getPreferencesSync(context,{name:'pang_workspace_layout'});
-        const saved=Number(this.layout.getSync('listVp',W.DefaultListWidth));
-        if(saved>=W.ListMinWidth&&saved<=W.ListMaxWidth)this.preferred=saved;
+        this.visible=true;
+        this.layout=preferences.getPreferences(context,{name:'pang_workspace_layout'});
+        this.restoreWidth(this.layout,layoutRevision).catch(()=>console.warn('Could not read workspace layout'));
       }
     }catch(_){this.layout=undefined;}
   }
@@ -48,8 +61,15 @@ export struct TasksPages {
   private resize():void{
     if(this.drag>0){
       this.preferred=this.drag;
-      try{this.layout?.putSync('listVp',this.preferred);this.layout?.flushSync();}
-      catch(_){console.warn('Could not save workspace layout');}
+      layoutRevision++;
+      const width=this.preferred,layout=this.layout;
+      if(layout){
+        layoutWrites=layoutWrites.then(async()=>{
+          const store=await layout;
+          await store.put('listVp',width);
+          await store.flush();
+        }).catch(()=>console.warn('Could not save workspace layout'));
+      }
     }
     this.drag=0;
   }

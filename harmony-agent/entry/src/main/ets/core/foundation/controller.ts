@@ -152,6 +152,7 @@ export interface ShellState {
   appVersion: string; diagnostics: DiagnosticView;
 }
 export interface DesktopIntroStore {
+  prepare?():Promise<void>;
   seen():boolean|undefined;
   markSeen():Promise<void>;
 }
@@ -962,6 +963,7 @@ export class FoundationController {
   async initialize(): Promise<void> {
     await this.action(async () => {
       this.initialLoadStarted=true;
+      const desktopHint=this.ports.desktopIntro?.prepare?.().catch(()=>this.log('storage','desktop.intro.prepare'));
       await this.ports.load();
       const expired=this.ports.chats.recentlyDeleted().filter(t=>Date.now()-t.deletedAt>=TRASH_RETENTION_MS);
       if(expired.length)await this.clearTrash(expired);
@@ -986,6 +988,7 @@ export class FoundationController {
       await this.ports.savedTasks?.load();
       await this.ports.taskScreen?.load();
       this.ports.taskScreen?.foreground(this.isForeground);
+      await desktopHint;
       await this.ports.scheduled?.load();
       this.ports.scheduled?.foreground(this.isForeground);
       this.ready = true; this.inputVersion++;
