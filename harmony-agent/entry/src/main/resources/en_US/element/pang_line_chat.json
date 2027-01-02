@@ -175,6 +175,22 @@
     {
       "name": "message_selection_share",
       "value": "Share"
+    },
+    {
+      "name": "summarizer_err_content_filter",
+      "value": "Summary generation was blocked by content filtering; the original context was kept."
+    },
+    {
+      "name": "summarizer_err_empty",
+      "value": "The model returned an empty summary; the original context was kept."
+    },
+    {
+      "name": "summarizer_err_too_long",
+      "value": "The summary exceeded the character limit (%1$d/%2$d). The original context was kept."
+    },
+    {
+      "name": "summarizer_err_truncated",
+      "value": "The summary output was truncated before completion; the original context was kept."
     }
   ]
 }

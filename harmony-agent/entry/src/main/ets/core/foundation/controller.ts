@@ -1,3 +1,5 @@
+import { OversizedSummary } from '../eta/context/agentContextCompactor';
+import { AgentModelFailure } from '../eta/protocol/agentModelFailure';
 import { GlobalMatches,GlobalRow,SearchReturn,emptyMatches,matchingCreations,searchCommands,resolveSearchCommand } from '../pang/shell/globalSearch';
 import { CatalogResult,localArtifactCatalog } from '../eta/presentation/localArtifactCatalog';
 import { schedulePreset } from '../pang/tasks/schedulePresets';
@@ -112,14 +114,14 @@ export interface ModelChoice { key: string; profileId: string; provider: string;
 export interface PaneMutation {id:string;kind:'rename'|'delete';title:string;input:string;active:boolean;}
 export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate'; modelKey?:string }
 type CompactionProblem='stopped'|'failed';
-interface ManualCompaction {id:string;turnId:string;cancelled:boolean;interrupted?:boolean;problem?:CompactionProblem}
+interface ManualCompaction {id:string;turnId:string;cancelled:boolean;interrupted?:boolean;problem?:CompactionProblem;reason?:string;size?:number;limit?:number}
 export interface ChatView {
   historyLoadState?:'Idle'|'Loading'|'Failed';
   earlierTurns?:number;find?:ChatFindView;explicitBlank?:boolean;
   portrait?:string; characterName?:string; projectId?:string; projectName?:string;
   canCompact?:boolean;
   compaction?:CompactionPhase;
-  compactionProblem?:CompactionProblem;
+  compactionProblem?:CompactionProblem;compactionReason?:string;summarySize?:number;summaryLimit?:number;
   attachments?:string[];
   queuedMessages:QueuedMessageUi[]; messageEdit:MessageEditUiState|null; messageSelection:ChatMessageSelectionView;
   id: string; title: string; input: string; inputVersion: number; rows: MessageRow[]; messages: AgentChatMessageUi[]; failedRetryNoticeIds:string[];
@@ -557,6 +559,7 @@ export class FoundationController {
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { earlierTurns,historyLoadState:this.historyLoadState,explicitBlank:id===this.explicitBlankId,find:this.findInChat?.snapshot(),projectId:selected?.projectId,
         projectName:selected?.projectId?this.ports.chats.projectFor(selected.projectId)?.name:undefined,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
+        compactionReason:this.manualCompaction?.reason,summarySize:this.manualCompaction?.size,summaryLimit:this.manualCompaction?.limit,
         compactionProblem:this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction.problem:undefined,
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
         attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:current.ordinary?ordinaryFailedRetryNoticeIds(presented,id,rows,messages):[], model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
@@ -2029,7 +2032,11 @@ export class FoundationController {
       const attempt:ManualCompaction={id,turnId:source.turns[source.turns.length-1].id,cancelled:false};
       this.manualCompaction=attempt;
       try{await this.compactions!.run(id,true);}
-      catch(_){
+      catch(error){
+        if(!attempt.cancelled&&error instanceof AgentModelFailure)attempt.reason=error.code;
+        if(!attempt.cancelled&&error instanceof OversizedSummary){
+          attempt.size=error.actual;attempt.limit=error.limit;
+        }
         // Only a user's explicit cancel is a stop. A timeout, malformed
         // summary or failed durable write remains visible as a failure.
         attempt.problem=attempt.cancelled?'stopped':'failed';

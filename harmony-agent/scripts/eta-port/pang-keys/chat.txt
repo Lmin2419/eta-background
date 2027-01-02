@@ -47,3 +47,9 @@ eta_select_text
 eta_copy_all
 eta_copy_answer_only
 eta_turn_thinking_label
+
+# AgentContextSummarizer 263f2bc56
+summarizer_err_truncated
+summarizer_err_content_filter
+summarizer_err_empty
+summarizer_err_too_long

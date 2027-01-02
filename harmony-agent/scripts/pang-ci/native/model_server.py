@@ -155,7 +155,7 @@ def source_annotations(text):
         return []
     return [dict(type='url_citation', url_citation=dict(title=title, url=url)) for title, url in rows]
 
-def compaction_answer(text): return 'History '+text+'. '+('Keep this original answer. '*7).strip()
+def compaction_answer(text): return 'History '+text+'. '+('Keep this original answer. '*(26 if text=='compact-save-48' else 7)).strip()
 def compaction_fixture(body):
     if not summarizing(body): return ''
     rows = str(body['messages'][-1].get('content', '')).splitlines()

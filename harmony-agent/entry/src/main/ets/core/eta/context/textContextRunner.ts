@@ -34,7 +34,7 @@ export async function runTextContext(request: ProviderRequest, control: Provider
     catch(error){
       if(!eligible||!(error instanceof AgentModelFailure)||!error.rejectedBeforeGeneration)throw error;
       control.check();
-      await session.compact(true);
+      await session.compact(true,false,false);
       control.check();
       assistant=await ask();
     }

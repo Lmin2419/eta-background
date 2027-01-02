@@ -62,9 +62,12 @@ test('manual action creates no chat turn, survives restart and replaces only the
   assert.equal(details.covered,3);assert.equal(details.summaryTokens,12);
   assert.deepEqual(details.lines,['original question 0','original question 1','original question 2']);
   assert.equal(savedSummary(after),'Summary');assert.ok(!restored.snapshot().chat.canCompact);
-  assert.doesNotMatch(JSON.stringify(conversationContext(after)),/original reply/);
+  const history=conversationContext(after).messages;
+  assert.deepEqual(history.slice(-2).map(m=>m.content),['original question 3',before.turns[3].reply]);
+  assert.doesNotMatch(JSON.stringify(history.slice(0,-2)),/original reply/);
   restored.draft('next');await restored.send();await restored.runtime.idle();
-  assert.match(f.requests[1],/Summary/);assert.doesNotMatch(f.requests[1],/original reply/);
+  assert.match(f.requests[1],/Summary/);assert.doesNotMatch(f.requests[1],/original reply [012]/);
+  assert.equal(JSON.parse(f.requests[1]).messages.filter((m:{content:string})=>m.content===before.turns[3].reply).length,1);
 });
 test('user cancellation and history edits prevent a late summary from overriding durable state',async()=>{
   const f=await fixture(true),run=f.c.compactContext(f.id);

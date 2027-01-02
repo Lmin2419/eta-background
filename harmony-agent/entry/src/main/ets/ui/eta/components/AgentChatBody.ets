@@ -375,7 +375,7 @@ export struct AgentChatBody {
       LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,onUserExpansion:(key:string,expanded:boolean)=>this.workExpansion(key,expanded),actionsEnabled:!this.mutationPending&&!this.chat.active&&!this.chat.messageEdit&&!this.chat.messageSelection.active,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>this.contentResized())}},(item:TimelineItem)=>item.data.key)
       ListItem(){
         if(this.chat.compaction||this.chat.compactionProblem){
-          ContextCompactionNotice({conversationId:this.chat.id,phase:this.chat.compaction||'',problem:this.chat.compactionProblem||'',controller:this.controller})
+          ContextCompactionNotice({conversationId:this.chat.id,phase:this.chat.compaction||'',problem:this.chat.compactionProblem||'',reason:this.chat.compactionReason||'',size:this.chat.summarySize||0,limit:this.chat.summaryLimit||0,controller:this.controller})
             .onAreaChange(()=>this.contentResized())
         }else{
           // Offset the last row from the composer fade. The sentinel itself

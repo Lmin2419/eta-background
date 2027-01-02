@@ -24,7 +24,7 @@ test('largeHistoryWithoutUsageDoesNotTriggerCompaction', async () => { const ori
 test('interruptedToolBatchKeepsCompletedResultAndMarksOnlyUnknownResults', () => { const call = { ...conversationMessage('assistant'), toolCallsJson: '[{"id":"a","type":"function","function":{"name":"fixture","arguments":"{}"}},{"id":"b","type":"function","function":{"name":"fixture","arguments":"{}"}}]' }, completed = { ...conversationMessage('tool', '真实完成结果'), toolCallId: 'a' }, restored = completeInterrupted([call, completed]); assert.deepEqual(restored[1], completed); assert.equal(restored[restored.length - 1].toolCallId, 'b'); assert.match(restored[restored.length - 1].content, /TOOL_INTERRUPTED/); assert.deepEqual(completeInterrupted(restored), restored); });
 test('automaticCompactionPreservesIncrementalTranscriptAndLatestRequest', async () => { const history = Array.from({ length: 8 }, (_, i) => [{ role: 'user', content: `第 ${i + 1} 个任务` }, { role: 'assistant', content: `事实 ${i + 1} `.repeat(2200) }]).flat(), events: ContextCompactionEvent[] = [], snapshots: AgentContextSnapshot[] = []; let summaries = 0;
   const result = await run([{ role: 'system', content: '固定约束' }, ...history, { role: 'user', content: '最新请求必须保留' }], async (request, _c, emit) => { if (request.purpose === 'compaction') { summaries++; assert.equal(request.tools.length, 0); return response('已完成前面的任务，继续处理最新请求。'); } assert.ok(JSON.stringify(request.messages).includes('最新请求必须保留')); assert.ok(JSON.stringify(request.messages).includes('固定约束')); emit({ type: 'Usage', usage: { contextTokens: null, inputTokens: 45000, outputTokens: null, cachedTokens: null, reasoningTokens: null } }); return response('完成最新请求'); }, { config: { ...config, contextWindow: 50000 }, events, snapshots });
-  assert.ok(summaries > 0); assert.deepEqual(result.transcript.map(m => m.content), ['完成最新请求']); const snapshot = result.contextSnapshot!; assert.ok(snapshot.messages.some(m => m.contextSummary)); assert.equal(snapshot.messages[snapshot.messages.length - 1].content, '最新请求必须保留'); assert.equal(snapshot.consumedUserTurns, 9); assert.ok(events.some(e => e.phase === 'completed')); assert.ok(snapshots.every(s => { assert.deepEqual(decodeContextSnapshot(encodeContextSnapshot(s)), s); return true; }));
+  assert.ok(summaries > 0); assert.deepEqual(result.transcript.map(m => m.content), ['完成最新请求']); const snapshot = result.contextSnapshot!; assert.ok(snapshot.messages.some(m => m.contextSummary)); assert.equal(snapshot.messages[snapshot.messages.length - 2].content, '最新请求必须保留'); assert.equal(snapshot.messages[snapshot.messages.length - 1].content,'完成最新请求'); assert.equal(snapshot.consumedUserTurns, 9); assert.ok(events.some(e => e.phase === 'completed')); assert.ok(snapshots.every(s => { assert.deepEqual(decodeContextSnapshot(encodeContextSnapshot(s)), s); return true; }));
 });
 test('manualCompactionDoesNotCreateUserOrAssistantTranscript', async () => { const result = await run(jsonHistory(), async r => { assert.equal(r.purpose, 'compaction'); return response('历史工作已完成，保留后续问题。'); }, { compactOnly: true }); assert.deepEqual(result.transcript, []); assert.equal(result.assistant, null); assert.ok(result.contextSnapshot); assert.ok(!result.contextSnapshot.messages.some(m => m.role === 'user' && !m.content.trim())); });
 test('truncatedSummaryNeverReplacesOriginalContext', async () => { const original = jsonHistory(), before = JSON.stringify(original), session = new AgentContextSession(config, original, 1, 'operation', async () => response('半截摘要', 'length'), new RunControl(), () => new Set(), () => {}, async () => { assert.fail('不应提交快照'); }); await assert.rejects(session.compact(true), AgentModelFailure); assert.equal(JSON.stringify(original), before); assert.equal(session.snapshot(), null); });
@@ -65,4 +65,31 @@ test('263f2bc56 first rejected chat request compacts once, never after a provide
     else await assert.rejects(task,ContextExecutionFailure);
     assert.deepEqual(calls,mode==='initial'||mode==='twice'?['chat','compaction','chat']:[request.purpose],mode);
   }
+});
+
+test('263f2bc56 automatic and manual folds retain complete pairs and never split a tool call',async()=>{
+  const msgs=jsonHistory();
+  for(const mode of ['auto','latest','none'] as const){
+    const candidate=await compactContext(config,async()=>response('Summary'),new RunControl(),msgs,1,new Set(),'',false,0,undefined,mode);
+    const tail=mode==='auto'?4:mode==='latest'?2:0;
+    assert.equal(candidate.length,2+tail);
+    assert.deepEqual(candidate.slice(2).map(m=>[m.role,m.content]),msgs.slice(msgs.length-tail).map(m=>[m.role,m.content]));
+    assert.match(String(candidate[1].content),/^\[PANG 上下文摘要 · 归档 fold-1/);
+    assert.equal(candidate[1]._eta_compacted_users,6-tail/2);
+  }
+});
+
+import { summarizeContext, OversizedSummary } from '../../entry/src/main/ets/core/eta/context/agentContextCompactor';
+test('summary budget, refusal, truncation, filtering and retry of semantic failures',async()=>{
+  const original=[conversationMessage('assistant','content'.repeat(5000))];
+  for(const [content,reason,code] of [['x'.repeat(32001),'stop','TOO_LONG'],['','stop','EMPTY'],['a','length','TRUNCATED'],['b','content_filter','CONTENT_FILTER']]){
+    let calls=0;
+    await assert.rejects(summarizeContext(config,async()=>{calls++;return response(content,reason);},new RunControl(),original,'s'),
+      e=>e instanceof AgentModelFailure&&e.code==='CONTEXT_SUMMARY_'+code&&
+        (code!=='TOO_LONG'||e instanceof OversizedSummary&&e.limit===32000&&e.actual===32001));
+    assert.equal(calls,1);
+  }
+  let count=0;
+  const value=await summarizeContext(config,async()=>response(++count===1?'好的！':'a'.repeat(32000)),new RunControl(),original,'s');
+  assert.equal(count,2);assert.equal(value.length,32000);
 });

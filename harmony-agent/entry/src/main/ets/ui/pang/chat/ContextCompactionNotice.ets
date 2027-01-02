@@ -15,6 +15,9 @@ export struct ContextCompactionNotice{
   @Prop @Watch('conversationChanged') conversationId:string='';
   @Prop @Watch('phaseChanged') phase:string='';
   @Prop problem:string='';
+  @Prop reason:string='';
+  @Prop size:number=0;
+  @Prop limit:number=0;
   controller:FoundationController|undefined=undefined;
   @State private visible:boolean=false;
   @State private details:SummaryDetails={lines:[],body:'',covered:0};
@@ -136,12 +139,21 @@ export struct ContextCompactionNotice{
     }.padding({left:S.Dp12,right:S.Dp12,top:S.Dp6,bottom:S.Dp6}).borderRadius(S.Dp24)
       .backgroundColor($r('app.color.miuix_surface')).border({width:S.Dp0_5,color:$r('app.color.miuix_outline')})
   }
+  private detailReason():Resource{
+    if(this.reason==='CONTEXT_SUMMARY_TOO_LONG')return $r('app.string.summarizer_err_too_long',this.size,this.limit);
+    if(this.reason==='CONTEXT_SUMMARY_EMPTY')return $r('app.string.summarizer_err_empty');
+    if(this.reason==='CONTEXT_SUMMARY_CONTENT_FILTER')return $r('app.string.summarizer_err_content_filter');
+    return $r('app.string.summarizer_err_truncated');
+  }
   build(){
     Column(){
       if(this.problem){
         Row({space:S.Dp8}){
           Column(){
             this.badge(this.problem==='stopped'?$r('app.string.compaction_notice_stopped'):$r('app.string.compaction_notice_failed'),false,this.problem==='failed')
+            if(this.problem==='failed'&&['CONTEXT_SUMMARY_TOO_LONG','CONTEXT_SUMMARY_EMPTY','CONTEXT_SUMMARY_CONTENT_FILTER','CONTEXT_SUMMARY_TRUNCATED'].includes(this.reason)){
+              Text(this.detailReason()).fontSize(F.Footnote1).fontColor($r('app.color.miuix_error')).id('context-compaction-failure-detail')
+            }
           }.layoutWeight(1)
           EtaTextButton({controlId:'context-compaction-dismiss',text:$r('app.string.action_close'),
             onAction:()=>this.controller?.dismissCompactionProblem(this.conversationId)})

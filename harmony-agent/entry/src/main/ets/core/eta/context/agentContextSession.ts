@@ -41,13 +41,13 @@ export class AgentContextSession {
   userAppended(): void { this.consumedUserTurns++; this.consumedSupplementCount++; }
   private createSnapshot(candidate: JsonObject[]): AgentContextSnapshot { const messages = transcript(candidate.slice(this.systemCount).filter(m => m._eta_observation !== true), 0, this.sensitiveIds()); return { operationId: this.operationId, messages, coveredUserTurns: messages.reduce((n, m) => n + m.compactedUserTurns, 0), consumedUserTurns: this.consumedUserTurns, consumedSupplementCount: this.consumedSupplementCount, consumedTranscriptMessages: this.transcriptSize() }; }
   private async publish(candidate = this.messages): Promise<void> { if (!this.compacted) return; const snapshot = this.createSnapshot(candidate); encodeContextSnapshot(snapshot); await this.persist(snapshot); this.control.check(); this.committed = snapshot; }
-  async compact(force = false, final = false): Promise<void> {
+  async compact(force = false, final = false, retainRecentTail=true): Promise<void> {
     const before = this.inputTokens; if (pendingSignedContext(this.messages)) { if (force) throw signedContextFailure(this.messages); return; }
     if (!force && (this.config.autoCompactionEnabled === false || !this.config.contextWindow || before === null || before < this.config.contextWindow * 0.85)) {
       try { await this.publish(); } catch (failure) { this.control.check(); if (!final) throw failure; this.committed = this.createSnapshot(this.messages); this.emit({ operationId: this.operationId, phase: 'failed', before, reasonCode: 'CONTEXT_CHECKPOINT_FAILED' }); } return;
     }
     const operationId = this.uuid(); this.emit({ operationId, phase: 'started', before });
-    try { const candidate = await compactContext(this.config, this.provider, this.control, this.messages, this.systemCount, this.sensitiveIds(), this.operationId, this.roleplay); this.control.check();
+    try { const candidate = await compactContext(this.config, this.provider, this.control, this.messages, this.systemCount, this.sensitiveIds(), this.operationId, this.roleplay,0,undefined,!retainRecentTail?'none':force?'latest':'auto'); this.control.check();
       const wasCompacted = this.compacted; this.compacted = true; try { await this.publish(candidate); } catch (failure) { this.compacted = wasCompacted; throw failure; }
       this.messages.splice(0, this.messages.length, ...candidate); this.inputTokens = null; this.emit({ operationId, phase: 'completed', before });
     } catch (failure) { this.control.check(); this.emit({ operationId, phase: 'failed', before, reasonCode: failure instanceof AgentModelFailure ? failure.code : 'CONTEXT_SUMMARY_FAILED' }); if (!final) throw failure; this.committed = this.createSnapshot(this.messages); }

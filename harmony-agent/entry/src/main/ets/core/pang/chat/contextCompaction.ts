@@ -85,7 +85,7 @@ export class ChatCompactions {
       const elapsed=Date.now()-started;
       const messages=transcript(etaRequestMessages(candidate)).map(m=>({...m,content:redactSecrets(m.content,secrets)}));
       const snapshot=contextSnapshot(operationId,messages);
-      if(retainedBlock&&keep>0)snapshot.retainedBlock=retainedBlock;
+      if(retainedBlock)snapshot.retainedBlock=retainedBlock;
       snapshot.compactionStats={tokensBefore:last.usage?.total,summaryTokens:output,llmMs:elapsed>0?elapsed:undefined};
       const recorded=previous.costs;
       if(prompt||output){

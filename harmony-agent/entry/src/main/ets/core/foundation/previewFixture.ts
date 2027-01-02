@@ -49,7 +49,7 @@ import { setPhoneOpsPreviewTransport } from '../eta/device/phoneOpsPreview';
 // never older history or a substring; all other requests retain the old bytes.
 export const LOCAL_ARTIFACT_FIXTURE_REQUEST = 'artifact-fixture-40';
 function previewCompactionAnswer(command:string):string{
-  return 'History '+command+'. '+('Keep this original answer. '.repeat(7)).trim();
+  return 'History '+command+'. '+('Keep this original answer. '.repeat(command==='compact-save-48'?26:7)).trim();
 }
 export function previewReplyChunks(body:string):string[] {
   let matches=false;

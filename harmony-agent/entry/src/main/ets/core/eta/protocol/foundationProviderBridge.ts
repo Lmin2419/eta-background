@@ -54,7 +54,7 @@ export async function compactFoundationHistory(settings:ModelSettings,baseUrl:st
     return emit(event);
   });
   const candidate=await compactContext(etaModelConfig(settings,baseUrl),measured,
-    control,wire,systemCount,new Set(),operationId,false,keepRecentTurns,archive);
+    control,wire,systemCount,new Set(),operationId,false,keepRecentTurns,archive,archive&&!keepRecentTurns?'latest':'auto');
   control.check();
   // Preserve the original live user goal and its image parts; no raw tools are restored from storage.
   return candidate.map(m=>{
