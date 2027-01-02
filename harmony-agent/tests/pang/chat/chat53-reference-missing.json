@@ -1,0 +1,19 @@
+{
+  "name":"chat53-reference-missing",
+  "page":"pages/FoundationPreview",
+  "devicePage":"pages/Index",
+  "screen":{"width":720,"height":1640,"density":320,"color":"dark"},
+  "steps":[
+    {"waitFor":{"id":"eta-composer"},"timeout":20},
+    {"tap":{"id":"eta-composer"},"expectChange":false},
+    {"type":"@conv-missing53"},
+    {"waitFor":{"id":"eta-composer","text":"@conv-missing53"}},
+    {"expectMissing":{"id":"chat-reference-panel"}},
+    {"tap":{"a11y":"发送","enabled":true}},
+    {"waitFor":{"text":"引用的内容已不可用，请移除后再发。"}},
+    {"expect":{"id":"eta-composer","text":"@conv-missing53"}},
+    {"expectMissing":{"a11y":"重新生成"}},
+    {"expectMissing":{"id":"chat-reference-message"}},
+    {"screenshot":"reference-missing-retained"}
+  ]
+}

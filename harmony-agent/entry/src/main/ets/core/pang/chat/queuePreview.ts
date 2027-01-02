@@ -67,6 +67,9 @@ export function maskPangQueuePreview(content:string):string {
   return maskReferenceText(content).replace(/\s+/g,' ').trim();
 }
 /** Keep line breaks in read-only reference previews and history transcripts. */
+export function overlapsMaskedText(content:string,start:number,end:number):boolean{
+  return collectMatches(content).some(span=>start<span.end&&end>span.start);
+}
 export function maskReferenceText(content:string):string {
   const spans=collectMatches(content);
   let at=0,result='';
