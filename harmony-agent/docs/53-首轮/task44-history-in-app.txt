@@ -1,0 +1,26 @@
+027-01-02T11:31:44.0314772Z FAIL 22 {"waitFor": {"text": "local task history", "within": {"id": "pang-completed-task-list"}}, "timeout": 10}  -> not found: {"text": "local task history", "within": {"id": "pang-completed-task-list"}}
+2027-01-02T11:31:44.0976637Z    visible elements (23), also in failed-step-22-elements.txt:
+2027-01-02T11:31:44.0976936Z      Column | id=pang-workspace-detail |  |  |  |  | 0,0 1264x1848
+2027-01-02T11:31:44.0977155Z      Row | id=pang-tasks-screen |  |  |  |  | 0,0 1264x1720
+2027-01-02T11:31:44.0977356Z      Stack | id=tasks-workspace-list |  |  |  |  | 0,0 624x1720
+2027-01-02T11:31:44.0977798Z      Text |  | '任务' |  |  |  | 24,0 575x112
+2027-01-02T11:31:44.0977990Z      Button | id=tasks-workspace-schedule |  |  |  |  | 24,112 575x100
+2027-01-02T11:31:44.0978221Z      Text |  | '定时任务' |  |  |  | 112,145 463x35
+2027-01-02T11:31:44.0978481Z      Column | id=tasks-workspace-divider |  | a11y=调整列表宽度 |  |  | 599,0 24x1720
+2027-01-02T11:31:44.0978720Z      Column | id=tasks-workspace-detail |  |  |  |  | 624,0 640x1720
+2027-01-02T11:31:44.0978938Z      Button |  |  | a11y=返回 |  |  | 640,8 96x96
+2027-01-02T11:31:44.0979115Z      Text |  | '任务' |  |  |  | 736,56 408x40
+2027-01-02T11:31:44.0979353Z      Button | id=tasks-schedule |  | a11y=定时任务 |  |  | 1144,8 96x96
+2027-01-02T11:31:44.0979557Z      Text |  | '任务' |  |  |  | 624,112 640x76
+2027-01-02T11:31:44.0979790Z      Button | id=pang-tasks-tab-running |  | a11y=进行中 |  |  | 662,194 188x76
+2027-01-02T11:31:44.0980092Z      Text |  | '进行中' |  |  |  | 714,216 85x33
+2027-01-02T11:31:44.0980320Z      Button | id=pang-tasks-tab-saved |  | a11y=常用 |  |  | 850,194 188x76
+2027-01-02T11:31:44.0980537Z      Text |  | '常用' |  |  |  | 916,216 57x33
+2027-01-02T11:31:44.0980770Z      Button | id=pang-tasks-tab-completed |  | a11y=已完成 |  |  | 1038,194 188x76
+2027-01-02T11:31:44.0980999Z      Text |  | '已完成' |  |  |  | 1090,216 85x33
+2027-01-02T11:31:44.0981225Z      Text |  | '当前没有本应用正在运行的聊天回复。' |  |  |  | 706,500 477x33
+2027-01-02T11:31:44.0981474Z      Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 152,1720 240x128
+2027-01-02T11:31:44.0981741Z      Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 392,1720 240x128
+2027-01-02T11:31:44.0982484Z      Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 632,1720 240x128
+2027-01-02T11:31:44.0982747Z      Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 872,1720 240x128
+2

@@ -1,0 +1,194 @@
+== light
+PASS 01 {"waitFor": {"id": "pang-hub-tab-tasks"}, "timeout": 20}
+PASS 02 {"tap": {"id": "pang-hub-tab-tasks"}, "settle": 1}
+PASS 03 {"waitFor": {"id": "saved-create"}, "timeout": 20}
+PASS 04 {"expect": {"text": "还没有常用任务"}}
+PASS 05 {"expect": {"text": "进行中"}}
+PASS 06 {"expect": {"text": "常用"}}
+PASS 07 {"expect": {"text": "已完成"}}
+PASS 08 {"screenshot": "k10-Tasks-light"}
+PASS 09 {"swipe": {"on": {"id": "pang-tasks-tab-saved"}, "fromCenter": true, "direction": "left", "distance": 1, "duration": 0.45}, "settle": 1}
+PASS 10 {"waitFor": {"id": "tasks-open-saved"}}
+PASS 11 {"expectMissing": {"id": "saved-create"}}
+PASS 12 {"screenshot": "task53-running"}
+PASS 13 {"swipe": {"on": {"id": "pang-tasks-tab-running"}, "fromCenter": true, "direction": "right", "distance": 2, "duration": 0.7}, "settle": 1}
+PASS 14 {"waitFor": {"id": "pang-completed-task-list"}}
+FAIL 15 {"expectMissing": {"id": "tasks-open-saved"}}  -> still visible: {"id": "tasks-open-saved"}
+   visible elements (21), also in failed-step-15-elements.txt:
+     Column | id=pang-workspace-detail |  |  |  |  | 0,0 822x1680
+     Row | id=pang-tasks-screen |  |  |  |  | 0,0 822x1552
+     Column | id=tasks-workspace-detail |  |  |  |  | 0,0 822x1552
+     Button |  |  | a11y=返回 |  |  | 16,8 96x96
+     Text |  | '任务' |  |  |  | 112,56 590x40
+     Button | id=tasks-schedule |  | a11y=定时任务 |  |  | 702,8 96x96
+     Text |  | '任务' |  |  |  | 0,109 822x90
+     Button | id=pang-tasks-tab-running |  | a11y=进行中 |  |  | 38,208 249x76
+     Text |  | '进行中' |  |  |  | 117,229 90x35
+     Button | id=pang-tasks-tab-saved |  | a11y=常用 |  |  | 287,208 249x76
+     Text |  | '常用' |  |  |  | 381,229 60x35
+     Button | id=pang-tasks-tab-completed |  | a11y=已完成 |  |  | 535,208 249x76
+     Text |  | '已完成' |  |  |  | 614,229 90x35
+     Text |  | '仅显示当前可定位的本应用聊天回复，不代表后台持续运行或其他应用的任务。' |  |  |  | 0,314 822x66
+     Button | id=tasks-open-saved | '从常用任务开始' |  |  |  | 267,404 289x96
+     Column | id=pang-completed-task-list |  |  |  |  | 0,524 822x296
+     Text |  | '还没有已完成的任务' |  |  |  | 258,716 306x40
+     Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 16,1552 198x128
+     Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 214,1552 198x128
+     Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 411,1552 198x128
+     Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 609,1552 198x128
+== unfolded
+PASS 01 {"waitFor": {"id": "pang-hub-tab-tasks"}, "timeout": 20}
+PASS 02 {"tap": {"id": "pang-hub-tab-tasks"}, "settle": 1}
+PASS 03 {"waitFor": {"id": "saved-create"}, "timeout": 20}
+PASS 04 {"expect": {"text": "还没有常用任务"}}
+PASS 05 {"expect": {"text": "进行中"}}
+PASS 06 {"expect": {"text": "常用"}}
+PASS 07 {"expect": {"text": "已完成"}}
+PASS 08 {"screenshot": "k10-Tasks-unfolded"}
+PASS 09 {"swipe": {"on": {"id": "pang-tasks-tab-saved"}, "fromCenter": true, "direction": "left", "distance": 1, "duration": 0.45}, "settle": 1}
+PASS 10 {"waitFor": {"id": "tasks-open-saved"}}
+PASS 11 {"expectMissing": {"id": "saved-create"}}
+PASS 12 {"screenshot": "task53-running"}
+PASS 13 {"swipe": {"on": {"id": "pang-tasks-tab-running"}, "fromCenter": true, "direction": "right", "distance": 2, "duration": 0.7}, "settle": 1}
+PASS 14 {"waitFor": {"id": "pang-completed-task-list"}}
+FAIL 15 {"expectMissing": {"id": "tasks-open-saved"}}  -> still visible: {"id": "tasks-open-saved"}
+   visible elements (25), also in failed-step-15-elements.txt:
+     Column | id=pang-workspace-detail |  |  |  |  | 0,0 1560x1672
+     Row | id=pang-tasks-screen |  |  |  |  | 0,0 1560x1544
+     Stack | id=tasks-workspace-list |  |  |  |  | 0,0 624x1544
+     Text |  | '任务' |  |  |  | 24,0 575x112
+     Button | id=tasks-workspace-schedule |  |  |  |  | 24,112 575x100
+     Text |  | '定时任务' |  |  |  | 112,145 463x35
+     Column | id=tasks-workspace-divider |  | a11y=调整列表宽度 |  |  | 599,0 24x1544
+     Column | id=tasks-workspace-detail |  |  |  |  | 624,0 936x1544
+     Button |  |  | a11y=返回 |  |  | 640,8 96x96
+     Text |  | '任务' |  |  |  | 736,36 704x40
+     Button | id=tasks-schedule |  | a11y=定时任务 |  |  | 1440,8 96x96
+     Button | id=pang-tasks-tab-running |  | a11y=进行中 |  |  | 662,118 287x76
+     Text |  | '进行中' |  |  |  | 760,139 90x35
+     Button | id=pang-tasks-tab-saved |  | a11y=常用 |  |  | 949,118 287x76
+     Text |  | '常用' |  |  |  | 1062,139 60x35
+     Button | id=pang-tasks-tab-completed |  | a11y=已完成 |  |  | 1235,118 287x76
+     Text |  | '已完成' |  |  |  | 1333,139 90x35
+     Text |  | '仅显示当前可定位的本应用聊天回复，不代表后台持续运行或其他应用的任务。' |  |  |  | 624,224 936x66
+     Button | id=tasks-open-saved | '从常用任务开始' |  |  |  | 948,314 289x96
+     Column | id=pang-completed-task-list |  |  |  |  | 624,434 936x296
+     Text |  | '还没有已完成的任务' |  |  |  | 939,626 306x40
+     Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 300,1544 240x128
+     Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 540,1544 240x128
+     Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 780,1544 240x128
+     Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 1020,1544 240x128
+== cover
+PASS 01 {"waitFor": {"id": "pang-hub-tab-tasks"}, "timeout": 20}
+PASS 02 {"tap": {"id": "pang-hub-tab-tasks"}, "settle": 1}
+PASS 03 {"waitFor": {"id": "saved-create"}, "timeout": 20}
+PASS 04 {"expect": {"text": "还没有常用任务"}}
+PASS 05 {"expect": {"text": "进行中"}}
+PASS 06 {"expect": {"text": "常用"}}
+PASS 07 {"expect": {"text": "已完成"}}
+PASS 08 {"screenshot": "k10-Tasks-cover"}
+PASS 09 {"swipe": {"on": {"id": "pang-tasks-tab-saved"}, "fromCenter": true, "direction": "left", "distance": 1, "duration": 0.45}, "settle": 1}
+PASS 10 {"waitFor": {"id": "tasks-open-saved"}}
+PASS 11 {"expectMissing": {"id": "saved-create"}}
+PASS 12 {"screenshot": "task53-running"}
+PASS 13 {"swipe": {"on": {"id": "pang-tasks-tab-running"}, "fromCenter": true, "direction": "right", "distance": 2, "duration": 0.7}, "settle": 1}
+PASS 14 {"waitFor": {"id": "pang-completed-task-list"}}
+FAIL 15 {"expectMissing": {"id": "tasks-open-saved"}}  -> still visible: {"id": "tasks-open-saved"}
+   visible elements (21), also in failed-step-15-elements.txt:
+     Column | id=pang-workspace-detail |  |  |  |  | 0,0 600x1428
+     Row | id=pang-tasks-screen |  |  |  |  | 0,0 600x1308
+     Column | id=tasks-workspace-detail |  |  |  |  | 0,0 600x1308
+     Button |  |  | a11y=返回 |  |  | 15,8 90x90
+     Text |  | '任务' |  |  |  | 105,52 371x37
+     Button | id=tasks-schedule |  | a11y=定时任务 |  |  | 476,8 90x90
+     Text |  | '任务' |  |  |  | 0,102 600x83
+     Button | id=pang-tasks-tab-running |  | a11y=进行中 |  |  | 35,193 177x71
+     Text |  | '进行中' |  |  |  | 81,212 85x33
+     Button | id=pang-tasks-tab-saved |  | a11y=常用 |  |  | 212,193 177x71
+     Text |  | '常用' |  |  |  | 272,212 57x33
+     Button | id=pang-tasks-tab-completed |  | a11y=已完成 |  |  | 388,193 177x71
+     Text |  | '已完成' |  |  |  | 434,212 85x33
+     Text |  | '仅显示当前可定位的本应用聊天回复，不代表后台持续运行或其他应用的任务。' |  |  |  | 0,291 600x62
+     Button | id=tasks-open-saved | '从常用任务开始' |  |  |  | 165,376 270x90
+     Column | id=pang-completed-task-list |  |  |  |  | 0,488 600x277
+     Text |  | '还没有已完成的任务' |  |  |  | 157,668 287x37
+     Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 15,1308 143x120
+     Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 158,1308 143x120
+     Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 300,1308 143x120
+     Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 443,1308 143x120
+== font200
+PASS 01 {"waitFor": {"id": "pang-hub-tab-tasks"}, "timeout": 20}
+PASS 02 {"tap": {"id": "pang-hub-tab-tasks"}, "settle": 1}
+PASS 03 {"waitFor": {"id": "saved-create"}, "timeout": 20}
+PASS 04 {"expect": {"text": "还没有常用任务"}}
+PASS 05 {"expect": {"text": "进行中"}}
+PASS 06 {"expect": {"text": "常用"}}
+PASS 07 {"expect": {"text": "已完成"}}
+PASS 08 {"screenshot": "k10-Tasks-font200"}
+PASS 09 {"swipe": {"on": {"id": "pang-tasks-tab-saved"}, "fromCenter": true, "direction": "left", "distance": 1, "duration": 0.45}, "settle": 1}
+PASS 10 {"waitFor": {"id": "tasks-open-saved"}}
+PASS 11 {"expectMissing": {"id": "saved-create"}}
+PASS 12 {"screenshot": "task53-running"}
+PASS 13 {"swipe": {"on": {"id": "pang-tasks-tab-running"}, "fromCenter": true, "direction": "right", "distance": 2, "duration": 0.7}, "settle": 1}
+PASS 14 {"waitFor": {"id": "pang-completed-task-list"}}
+FAIL 15 {"expectMissing": {"id": "tasks-open-saved"}}  -> still visible: {"id": "tasks-open-saved"}
+   visible elements (21), also in failed-step-15-elements.txt:
+     Column | id=pang-workspace-detail |  |  |  |  | 0,0 822x1680
+     Row | id=pang-tasks-screen |  |  |  |  | 0,0 822x1552
+     Column | id=tasks-workspace-detail |  |  |  |  | 0,0 822x1552
+     Button |  |  | a11y=返回 |  |  | 16,8 96x96
+     Text |  | '任务' |  |  |  | 112,36 590x80
+     Button | id=tasks-schedule |  | a11y=定时任务 |  |  | 702,8 96x96
+     Text |  | '任务' |  |  |  | 0,105 822x110
+     Button | id=pang-tasks-tab-running |  | a11y=进行中 |  |  | 38,228 249x76
+     Text |  | '进行中' |  |  |  | 103,243 118x46
+     Button | id=pang-tasks-tab-saved |  | a11y=常用 |  |  | 287,228 249x76
+     Text |  | '常用' |  |  |  | 372,243 79x46
+     Button | id=pang-tasks-tab-completed |  | a11y=已完成 |  |  | 535,228 249x76
+     Text |  | '已完成' |  |  |  | 600,243 118x46
+     Text |  | '仅显示当前可定位的本应用聊天回复，不代表后台持续运行或其他应用的任务。' |  |  |  | 0,334 822x198
+     Button | id=tasks-open-saved | '从常用任务开始' |  |  |  | 155,556 512x107
+     Column | id=pang-completed-task-list |  |  |  |  | 0,687 822x336
+     Text |  | '还没有已完成的任务' |  |  |  | 105,879 613x80
+     Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 16,1552 198x128
+     Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 214,1552 198x128
+     Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 411,1552 198x128
+     Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 609,1552 198x128
+== dark
+PASS 01 {"waitFor": {"id": "pang-hub-tab-tasks"}, "timeout": 20}
+PASS 02 {"tap": {"id": "pang-hub-tab-tasks"}, "settle": 1}
+PASS 03 {"waitFor": {"id": "saved-create"}, "timeout": 20}
+PASS 04 {"expect": {"text": "还没有常用任务"}}
+PASS 05 {"expect": {"text": "进行中"}}
+PASS 06 {"expect": {"text": "常用"}}
+PASS 07 {"expect": {"text": "已完成"}}
+PASS 08 {"screenshot": "k10-Tasks-dark"}
+PASS 09 {"swipe": {"on": {"id": "pang-tasks-tab-saved"}, "fromCenter": true, "direction": "left", "distance": 1, "duration": 0.45}, "settle": 1}
+PASS 10 {"waitFor": {"id": "tasks-open-saved"}}
+PASS 11 {"expectMissing": {"id": "saved-create"}}
+PASS 12 {"screenshot": "task53-running"}
+PASS 13 {"swipe": {"on": {"id": "pang-tasks-tab-running"}, "fromCenter": true, "direction": "right", "distance": 2, "duration": 0.7}, "settle": 1}
+PASS 14 {"waitFor": {"id": "pang-completed-task-list"}}
+FAIL 15 {"expectMissing": {"id": "tasks-open-saved"}}  -> still visible: {"id": "tasks-open-saved"}
+   visible elements (21), also in failed-step-15-elements.txt:
+     Column | id=pang-workspace-detail |  |  |  |  | 0,0 822x1680
+     Row | id=pang-tasks-screen |  |  |  |  | 0,0 822x1552
+     Column | id=tasks-workspace-detail |  |  |  |  | 0,0 822x1552
+     Button |  |  | a11y=返回 |  |  | 16,8 96x96
+     Text |  | '任务' |  |  |  | 112,56 590x40
+     Button | id=tasks-schedule |  | a11y=定时任务 |  |  | 702,8 96x96
+     Text |  | '任务' |  |  |  | 0,109 822x90
+     Button | id=pang-tasks-tab-running |  | a11y=进行中 |  |  | 38,208 249x76
+     Text |  | '进行中' |  |  |  | 117,229 90x35
+     Button | id=pang-tasks-tab-saved |  | a11y=常用 |  |  | 287,208 249x76
+     Text |  | '常用' |  |  |  | 381,229 60x35
+     Button | id=pang-tasks-tab-completed |  | a11y=已完成 |  |  | 535,208 249x76
+     Text |  | '已完成' |  |  |  | 614,229 90x35
+     Text |  | '仅显示当前可定位的本应用聊天回复，不代表后台持续运行或其他应用的任务。' |  |  |  | 0,314 822x66
+     Button | id=tasks-open-saved | '从常用任务开始' |  |  |  | 267,404 289x96
+     Column | id=pang-completed-task-list |  |  |  |  | 0,524 822x296
+     Text |  | '还没有已完成的任务' |  |  |  | 258,716 306x40
+     Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 16,1552 198x128
+     Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 214,1552 198x128
+     Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 411,1552 198x128
+     Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 609,1552 198x128
