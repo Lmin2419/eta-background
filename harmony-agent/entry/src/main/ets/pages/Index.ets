@@ -43,8 +43,8 @@ struct Index {
     const generation=++this.generation;
     this.keyboardVisible=false;
     void this.keyboard.attach(context,this.getUIContext(),(visible:boolean)=>{this.keyboardVisible=visible;});
-    const controller=FoundationHost.get(context).controller;
-    this.controller=controller;
+    this.controller = FoundationHost.get(context).controller;
+    const controller=this.controller;
     // Initialize storage in parallel but never show the split view at a
     // temporary width. A previous window must not reopen onboarding.
     const layout=this.loadLayout(context,controller,generation);

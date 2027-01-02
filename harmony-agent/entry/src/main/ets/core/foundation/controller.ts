@@ -771,7 +771,7 @@ export class FoundationController {
       const found=this.historySearch.matches;
       if(found)return chats.list().filter(c=>conversationCaseFold(c.title).includes(folded)||found.has(c.id));
     }
-    return chats.list().filter(c=>conversationCaseFold(c.title).includes(folded)||this.etaState(c.id,true).messages.some(m=>messageMatchesQuery(m,query,notices)));
+    return chats.list().filter(c=>conversationCaseFold(c.title).includes(folded)||chats.historyReady(c.id)&&this.etaState(c.id,true).messages.some(m=>messageMatchesQuery(m,query,notices)));
   }
   private paneGroups(summaries:ConversationSummary[]):ConversationDrawerGroup[]{
     if(!this.ready||!this.ports.paneDate)return [];const context=this.ports.paneDate();

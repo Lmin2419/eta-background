@@ -5,7 +5,7 @@ import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, 
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { CitationSource,normalizedSources } from './pang/chat/messageSources';
 import { EtaMessageDefaults } from './eta/tokens';
-import { copyTurnView, requestPreview, prepareTurnBodies, releaseTurnBodies } from './eta/storage/runtimeMessagePages';
+import { copyTurnView, requestPreview, prepareTurnBodies, turnBodiesReady, releaseTurnBodies } from './eta/storage/runtimeMessagePages';
 import { selectedMessageDeletion,DeleteSelectedResult } from './pang/data/selectedMessageDeletion';
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
 import { encodeContextSnapshot } from './eta/context/agentContextSession';
@@ -250,6 +250,10 @@ export class ConversationRepository {
   snapshot():ConversationDocument{return {version:1,selectedId:this.state.selectedId,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{}),conversations:this.state.conversations.map(c=>copyChat(c))};}
   /** Only the index is synchronous. Callers needing a full transcript or an
    * earlier window first resolve its bodies without changing the selection. */
+  historyReady(id:string):boolean{
+    const chat=this.state.conversations.find(row=>row.id===id);
+    return !!chat&&turnBodiesReady(chat.turns);
+  }
   prepareHistory(id:string,count?:number):Promise<void>|undefined {
     const turns=this.state.conversations.find(c=>c.id===id)?.turns;
     return turns?prepareTurnBodies(count===undefined?turns:turns.slice(-count)):undefined;
@@ -826,7 +830,14 @@ export class ConversationRepository {
     copyFiles:(keys:string[])=>Promise<void>):Promise<void>{
     return this.queue(async()=>{
       this.requireLoaded();
-      const next=this.edit(),source=this.find(next,sourceId),end=branchPoint(source,target);
+      const next=this.edit(),source=this.find(next,sourceId);
+      if(next.selectedId!==sourceId||expectedRevision!==this.contentRevision)throw Error('branch-unavailable');
+      const index=source.turns.findIndex(t=>t.id+'-assistant'===target);
+      if(index<0)throw Error('branch-unavailable');
+      // Do not allocate IDs or copy files before validating every source block.
+      const pending=prepareTurnBodies(source.turns.slice(0,index+1));
+      if(pending)await pending;
+      const end=branchPoint(source,target);
       if(next.selectedId!==sourceId||expectedRevision!==this.contentRevision||end<0||!branchId||!baseTitle.trim()||
         next.conversations.some(c=>c.id===branchId)||next.recentlyDeleted?.some(c=>c.id===branchId))throw Error('branch-unavailable');
       const titles=new Set(next.conversations.map(c=>c.title));

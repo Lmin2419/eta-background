@@ -134,6 +134,10 @@ export class RuntimeMessagePages {
 type BackgroundQuery=(statement:string,args:SqlValue[])=>Promise<SqlRow[]>;
 interface DeferredField{ id:string; page:Page; query:BackgroundQuery; value?:string }
 
+export function turnBodiesReady(turns:ChatTurn[]):boolean{
+  return turns.every(turn=>!indexed.get(turn)?.fields.some(body=>body.deferred&&body.deferred.value===undefined));
+}
+
 // Group the requested turns by the immutable page they belong to. Only
 // publish after all rows and all chunks are accounted for. The caller can
 // abandon a draft, switch conversations or restore a backup during any read.

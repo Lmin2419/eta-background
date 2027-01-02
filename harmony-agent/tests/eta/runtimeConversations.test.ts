@@ -715,3 +715,33 @@ test('native history waits for complete chunks, preserves the visible tail on fa
   assert.equal(full?.turns[0].reply,chats[0].turns[0].reply);
   assert.equal((await repo.readHistory('c0',1))?.turns[0].id,'t384');
 });
+
+test('a branch from the visible tail of a cold conversation preserves all unrendered source bodies',async t=>{
+  const sql=new BackgroundSql();t.after(()=>sql.close());
+  const source=chat(0,300);
+  source.turns[1].request='旧问题'.repeat(12000);
+  source.turns[7].reply='最早的回答'.repeat(11000);
+  source.turns[19].reasoning='旧的思考';
+  source.turns[29].attachments=['first-image'];
+  await fixture(sql,{version:1,selectedId:'c0',conversations:[source]}).repo.load();
+  const {repo}=fixture(sql);
+  await repo.load();
+  const target=source.turns[247].id+'-assistant';
+  let copied=0;
+  sql.corrupt=true;
+  await assert.rejects(repo.branchFrom('c0',target,'fork','branch',repo.contentRevision,async()=>{copied++;}),/会话正文不完整/);
+  assert.equal(copied,0);
+  assert.equal(repo.selectedId,'c0');
+  assert.equal(repo.get('fork'),undefined);
+  sql.corrupt=false;
+  await repo.branchFrom('c0',target,'fork','branch',repo.contentRevision,async()=>{copied++;});
+  assert.equal(copied,1);
+  const reopened=fixture(sql).repo;
+  await reopened.load();
+  const fork=await reopened.readHistory('fork');
+  assert.equal(fork?.turns.length,248);
+  assert.equal(fork?.turns[1].request,source.turns[1].request);
+  assert.equal(fork?.turns[7].reply,source.turns[7].reply);
+  assert.equal(fork?.turns[19].reasoning,source.turns[19].reasoning);
+  assert.equal(fork?.turns[247].reply,source.turns[247].reply);
+});
