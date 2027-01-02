@@ -1,10 +1,12 @@
+import asyncio
 import os
+import threading
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-from scroll_cost import SCENES, LinuxMeter, Sample, frame_row, gesture, positions, report
+from scroll_cost import SCENES, LinuxMeter, Sample, frame_row, paired_row, gesture, positions, report
 
 
 class ScrollCostTest(unittest.TestCase):
@@ -31,6 +33,17 @@ class ScrollCostTest(unittest.TestCase):
         later = Sample(280, 51, {**end.threads, 'ace-4': 8})
         self.assertEqual(frame_row(2, end, (211, 51), later)[-1], 'ace-4=1')
 
+    def test_two_pipes_require_both_events_and_allow_either_order(self):
+        start = Sample(10, 1, {'main': 1})
+        first = Sample(20, 4, {'main': 4})
+        last = Sample(25, 6, {'main': 6})
+        expected = (0, 3, 2, 5, 10, 5, 'main=5')
+        self.assertEqual(paired_row(0, start, first, last), expected+('ack',))
+        self.assertEqual(paired_row(0, start, last, first), expected+('image',))
+        for ack, image in [(None, first), (first, None)]:
+            with self.assertRaises(RuntimeError):
+                paired_row(0, start, ack, image)
+
     def test_invalid_clocks_and_missing_work_abort(self):
         start = Sample(10, 10, {'main': 1})
         for end in [Sample(20, 11, {'main': 1}), Sample(20, 11, {'main': 0}),
@@ -43,7 +56,7 @@ class ScrollCostTest(unittest.TestCase):
         before = positions([node])
         after = positions([{**node, 'rect': [1, 50, 10, 10]}])
         self.assertEqual(before, positions([{**node, 'text': 'Different'}]))
-        rows = [(i, 3, 2, 5, 7, 8, 'main=5') for i in range(24)]
+        rows = [(i, 3, 2, 5, 7, 8, 'main=5', 'ack') for i in range(24)]
         for bad, end in [(rows, before), (rows, ()), (rows[1:], after), (rows[::-1], after)]:
             with self.assertRaises(RuntimeError):
                 report(bad, before, end)
@@ -75,6 +88,39 @@ class ScrollCostTest(unittest.TestCase):
             child.terminate()
             child.wait()
             child.stdout.close()
+
+
+class ImagePipeTest(unittest.IsolatedAsyncioTestCase):
+    async def test_image_already_received_before_pointer_reply_is_preserved(self):
+        from run import Probe
+
+        async def image_pipe():
+            yield b'not an image'
+            yield b'\xff\xd8\xff'
+            yield b'\xff\xd8\xff'
+
+        # Exercise the real callbacks without emitting any profiling data.
+        class Meter:
+            def __init__(self):
+                self.samples = iter([Sample(20, 4, {'main': 4}), Sample(25, 6, {'main': 6})])
+            def snapshot(self):
+                return next(self.samples)
+
+        probe = Probe.__new__(Probe)
+        probe.ws = image_pipe()
+        probe.frames = 0
+        probe.meter = Meter()
+        probe.pointer_event = threading.Event()
+        probe.pointer_pending = 'MouseMove'
+        probe.drawn = asyncio.get_running_loop().create_future()
+        await probe.frames_loop()
+        self.assertEqual(probe.frames, 2)
+        self.assertTrue(probe.drawn.done())
+        self.assertFalse(probe.pointer_event.is_set())
+        probe.pointer_reply('MouseMove', True)
+        self.assertTrue(probe.pointer_accepted)
+        row = paired_row(0, Sample(10, 1, {'main': 1}), probe.receipt, probe.drawn.result())
+        self.assertEqual(row, (0, 3, 2, 5, 10, 5, 'main=5', 'image'))
 
 
 if __name__ == '__main__':

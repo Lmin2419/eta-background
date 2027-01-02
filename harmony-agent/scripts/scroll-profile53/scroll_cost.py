@@ -58,7 +58,7 @@ class LinuxMeter:
                 if task not in self.labels:
                     name = (task / 'comm').read_bytes().strip().decode('ascii', 'replace')
                     label = ROLES.get(name, 'thread') + '-' + str(len(self.labels))
-                    self.labels[task] = 'main' if task.name == str(self.pid) else label
+                    self.labels.setdefault(task, 'main' if task.name == str(self.pid) else label)
                 # schedstat's first field is scheduler CPU runtime in ns.
                 threads[self.labels[task]] = int((task / 'schedstat').read_bytes().split()[0])
             except OSError as error:
@@ -69,9 +69,9 @@ class LinuxMeter:
         return Sample(wall, cpu, threads)
 
 
-def frame_row(index, start, receipt, end):
-    ack_wall, ack_cpu = receipt
-    if not (start.wall <= ack_wall <= end.wall and start.cpu <= ack_cpu <= end.cpu):
+def frame_row(index, start, first_event, end):
+    first_wall, first_cpu = first_event
+    if not (start.wall <= first_wall <= end.wall and start.cpu <= first_cpu <= end.cpu):
         raise RuntimeError('invalid event timing')
     values = []
     for key in start.threads.keys() & end.threads.keys():
@@ -83,8 +83,17 @@ def frame_row(index, start, receipt, end):
     if not values or end.cpu == start.cpu:
         raise RuntimeError('empty CPU sample')
     top = ' '.join(f'{key}={ns}' for ns, key in sorted(values, key=lambda p: (-p[0], p[1]))[:3])
-    return (index, ack_cpu-start.cpu, end.cpu-ack_cpu, end.cpu-start.cpu,
-            ack_wall-start.wall, end.wall-ack_wall, top)
+    return (index, first_cpu-start.cpu, end.cpu-first_cpu, end.cpu-start.cpu,
+            first_wall-start.wall, end.wall-first_wall, top)
+
+
+def paired_row(index, start, receipt, image):
+    # Command and image use separate sockets. Both are required, but receipt
+    # can be queued behind a large inspector tree on the command pipe.
+    if not receipt or not image:
+        raise RuntimeError('missing input acknowledgement or rendered image')
+    first, last, source = (receipt, image, 'ack') if receipt.wall <= image.wall else (image, receipt, 'image')
+    return (*frame_row(index, start, (first.wall, first.cpu), last), source)
 
 
 def report(rows, before, after):
@@ -92,6 +101,6 @@ def report(rows, before, after):
         raise RuntimeError('list did not move')
     if [row[0] for row in rows] != list(range(FRAMES)):
         raise RuntimeError('incomplete gesture')
-    header = ('frame\ttoAckProcessCpuNs\tackToImageProcessCpuNs\tprocessCpuNs\t'
-              'toAckWallNs\tackToImageWallNs\ttopThreadCpuNs\n')
+    header = ('frame\ttoFirstProcessCpuNs\tbetweenEventsProcessCpuNs\tprocessCpuNs\t'
+              'toFirstWallNs\tbetweenEventsWallNs\ttopThreadCpuNs\tfirstEvent\n')
     return header + ''.join('\t'.join(map(str, row))+'\n' for row in rows)
