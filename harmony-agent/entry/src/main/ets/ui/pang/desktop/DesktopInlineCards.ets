@@ -2,7 +2,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { StatusRing } from '../../eta/components/StatusRing';
 import { DeskCommand } from '../../../core/pang/desktop/desktopInline';
-import { DeskApproval, DesktopClient } from '../../../core/pang/desktop/desktopClient';
+import { DeskApproval } from '../../../core/pang/desktop/desktopClient';
+import { VisibleTaskClock } from '../../../core/pang/tasks/visibleTaskClock';
 import { sessionElapsed } from './DesktopUsageDetails';
 import { PangSpacing as S, PangTypography as T, PangShapes as R } from '../../../core/eta/pangTokens';
 
@@ -33,26 +34,19 @@ export struct DesktopCommandSuggestions {
 
 @Component
 export struct DesktopRunStrip {
-  client:DesktopClient|undefined=undefined;
+  clock?:VisibleTaskClock;
   @Prop since:number=0;
   @Prop waiting:number=0;
   @Prop blocked:boolean=false;
   details:()=>void=()=>{};
   stop:()=>void=()=>{};
   @State private now:number=Date.now();
-  private timer:number=-1;
   private release?:()=>void;
-  private updateClock(active:boolean):void{
-    clearInterval(this.timer);
-    if(!active)return;
-    this.now=Date.now();
-    this.timer=setInterval(()=>{if(this.since&&!this.waiting)this.now=Date.now();},1000);
+  private updateClock(visible:boolean):void{
+    this.release?.();this.release=undefined;
+    if(visible)this.release=this.clock?.observe((wall:number)=>{if(this.since&&!this.waiting)this.now=wall;});
   }
-  aboutToAppear():void{
-    if(this.client)this.release=this.client.observeForeground((active:boolean)=>this.updateClock(active));
-    else this.updateClock(true);
-  }
-  aboutToDisappear():void{this.release?.();clearInterval(this.timer);}
+  aboutToDisappear():void{this.updateClock(false);}
   build(){
     Row({space:8}){
       StatusRing({diameter:14,announce:false})
@@ -68,6 +62,7 @@ export struct DesktopRunStrip {
       }
         .fontSize(T.Caption).fontColor($r('app.color.pang_on_accent_soft')).layoutWeight(1)
         .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).id('desktop-running').onClick(this.details)
+        .onVisibleAreaChange([0],(visible:boolean)=>this.updateClock(visible))
       Button(this.waiting?$r('app.string.task_notice_view'):$r('app.string.action_stop'))
         .id('desktop-running-action').constraintSize({minHeight:S.MinTouchTarget}).enabled(!this.blocked)
         .fontColor($r('app.color.pang_accent')).backgroundColor(Color.Transparent)

@@ -1,4 +1,4 @@
-// Ported local in-progress/completed task sections from app/src/main/kotlin/io/github/mangi/eta/ui/screens/tasks/TasksScreen.kt @ bc970716.
+// Ported local in-progress/completed task sections from app/src/main/kotlin/io/github/mangi/eta/ui/screens/tasks/TasksScreen.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11). Existing local active-chat controls preserved.
 import { LengthMetrics } from '@kit.ArkUI';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -19,6 +19,7 @@ import { CompletedTaskList } from './CompletedTaskList';
 import { CompletedLocalChatRecord } from '../../../core/pang/tasks/completedChatRecords';
 import { completedTasksFor, openCompletedLocalTask } from '../../../core/pang/tasks/taskHistoryView';
 import { i18n } from '@kit.LocalizationKit';
+import { taskElapsed } from '../../../core/pang/tasks/visibleTaskClock';
 
 function localPhaseLabel(phase: LocalTaskPhase): Resource {
   switch (phase) {
@@ -31,6 +32,28 @@ function localPhaseLabel(phase: LocalTaskPhase): Resource {
 
 @Component
 struct PangLocalTaskCard {
+  controller?:FoundationController;
+  @State private elapsed:string='';
+  private since:number|undefined;
+  private releaseClock?:()=>void;
+  aboutToAppear():void{
+    if(!this.controller?.ports.elapsed)return;
+    const run=this.controller.runtime.activity(this.row.conversationId);
+    if(run?.active&&run.id===this.row.runId&&run.firstPublishedAtElapsedMs!==undefined){
+      this.since=run.firstPublishedAtElapsedMs;
+      this.elapsed=taskElapsed(this.since,this.controller?.ports.elapsed?.()??this.since);
+    }
+  }
+  aboutToDisappear():void{this.followClock(false);}
+  private followClock(visible:boolean):void{
+    this.releaseClock?.();this.releaseClock=undefined;
+    const since=this.since;
+    if(visible&&since!==undefined){
+      this.releaseClock=this.controller?.taskClock.observe((_wall:number,now:number)=>{
+        this.elapsed=taskElapsed(since,now);
+      });
+    }
+  }
   @Prop row: LocalTaskRow = { conversationId: '', runId: '', title: '', phase: 'replying', current: false };
   @Prop busy: boolean = false;
   onOpen: () => void = () => {};
@@ -45,6 +68,11 @@ struct PangLocalTaskCard {
         Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(S.Dp8),cross:LengthMetrics.vp(S.Dp4)}}){
           Text(localPhaseLabel(this.row.phase)).fontSize(T.Subhead).lineHeight(T.SubheadLineHeight+'fp')
             .fontColor($r('app.color.pang_text_secondary'))
+          if(this.elapsed){
+            Text($r('app.string.eta_task_elapsed',this.elapsed)).fontSize(T.Subhead)
+              .lineHeight(T.SubheadLineHeight+'fp').fontColor($r('app.color.pang_text_secondary'))
+              .id('task-running-elapsed').onVisibleAreaChange([0],(visible:boolean)=>this.followClock(visible))
+          }
           if(!this.row.current){
             Text($r('app.string.eta_accessibility_background_running')).fontSize(T.Subhead)
               .lineHeight(T.SubheadLineHeight+'fp').fontColor($r('app.color.pang_text_secondary'))
@@ -165,9 +193,9 @@ export struct TasksScreen {
   }
   @Builder private tabButton(value:'running'|'completed'|'saved',label:Resource){
     Button({type:ButtonType.Normal}){
-      Text(label).fontSize(F.Body2).fontColor(this.tab===value?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
+      Text(label).fontSize(F.Body2).maxFontScale(1.3).fontColor(this.tab===value?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
         .fontWeight(this.tab===value?FontWeight.Medium:FontWeight.Normal).textAlign(TextAlign.Center)
-    }.id('pang-tasks-tab-'+value).layoutWeight(1).constraintSize({minHeight:S.Dp38})
+    }.padding({left:0,right:0}).id('pang-tasks-tab-'+value).layoutWeight(1).constraintSize({minHeight:S.Dp38})
       .backgroundColor(this.tab===value?$r('app.color.pang_surface_raised'):Color.Transparent).borderRadius(S.Dp24)
       .accessibilitySelected(this.tab===value).accessibilityText(label).onClick(()=>{this.tab=value;this.notice='';this.sawActivity=this.view.availability==='active';})
   }
@@ -206,7 +234,7 @@ export struct TasksScreen {
       } else {
         ForEach(this.view.rows, (row: LocalTaskRow) => {
           PangLocalTaskCard({
-            row, busy: this.view.busy,
+            row, controller:this.controller,busy: this.view.busy,
             onOpen: () => { void this.open(row); }, onStop: () => { if(row.current)this.stop(row);else this.confirmStop(row); },
           })
         }, (row: LocalTaskRow) => renderKey(row.conversationId + ':' + row.runId, row))

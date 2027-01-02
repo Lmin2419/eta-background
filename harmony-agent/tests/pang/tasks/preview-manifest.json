@@ -1,4 +1,5 @@
 [
+  {"file":"task53-tabs.json","page":"pages/FoundationPreview"},
   {"file":"task53-clock.json","page":"pages/PangScheduleReadRecoveryPreview"},
   {"file":"task51-background-stop.json","page":"pages/FoundationPreview"},
   {"file":"task51-evidence-retry.json","page":"pages/PangScheduleReadRecoveryPreview"},

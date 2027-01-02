@@ -1087,7 +1087,7 @@ export struct DesktopPages {
       }
       if(this.desk.running||this.desk.subagentsRunning>0){
         Column(){
-          DesktopRunStrip({client:this.client(),since:runningSince(this.desk.items),waiting:this.desk.running?0:this.desk.subagentsRunning,
+          DesktopRunStrip({clock:this.controller?.taskClock,since:runningSince(this.desk.items),waiting:this.desk.running?0:this.desk.subagentsRunning,
             blocked:!this.desk.online||this.desk.pending,stop:()=>{void this.client()?.cancel();},details:()=>{
               if(!this.desk.running&&this.desk.subagentsRunning)this.openingChildren=true;
               else this.showControls=true;
