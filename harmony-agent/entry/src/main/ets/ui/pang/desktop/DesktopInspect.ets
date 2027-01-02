@@ -287,7 +287,7 @@ export struct DesktopInspect {
           if(this.features.includes('browse')){this.tab('browse',$r('app.string.desktop_files_title'),$r('app.string.desktop_files_title'))}
         }.width('100%').backgroundColor($r('app.color.pang_control_fill')).borderRadius(R.Md).padding(2)
       }
-      if(this.olderPlugin()){this.note({message:$r('app.string.desk37_plugin')})}
+      if(this.olderPlugin()){this.note({message:$r('app.string.desktop_failure_plugin')})}
       if(this.mode==='browse'){
         if(this.selected){this.preview()}else{this.directory()}
       }

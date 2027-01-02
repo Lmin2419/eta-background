@@ -1,0 +1,116 @@
+{
+  "string": [
+    {
+      "name": "desktop_failure_need_key",
+      "value": "此模型需要密钥。可在电脑 DSH 的模型服务商设置中填写，或选择账号可用的模型。"
+    },
+    {
+      "name": "desktop_failure_model",
+      "value": "该模型不可用。请在本会话另选模型，或检查电脑 DSH 的服务商设置。"
+    },
+    {
+      "name": "desktop_failure_preset",
+      "value": "工作模式不可用。请检查电脑 DSH 的 Agent 预设或选择其他工作模式。"
+    },
+    {
+      "name": "desktop_failure_workspace",
+      "value": "找不到工作区目录。请在电脑上重新打开工作区，然后刷新列表。"
+    },
+    {
+      "name": "desktop_failure_choose",
+      "value": "换个模型"
+    },
+    {
+      "name": "desktop_failure_search",
+      "value": "电脑上没有开启会话搜索，仍可按标题查找。"
+    },
+    {
+      "name": "desktop_failure_details",
+      "value": "电脑返回的详情"
+    },
+    {
+      "name": "desktop_failure_copy",
+      "value": "复制详情"
+    },
+    {
+      "name": "desktop_failure_plugin",
+      "value": "电脑上的插件要更新。退出 DSH，运行桌面端插件安装脚本后重新打开 DSH。"
+    },
+    {
+      "name": "desktop_connection_login",
+      "value": "请先在电脑上登录 DSH，再试一次。"
+    },
+    {
+      "name": "desktop_connection_host_ready",
+      "value": "电脑服务还没就绪。请检查 DSH 插件，等启动完成。"
+    },
+    {
+      "name": "desktop_connection_duplicate_host",
+      "value": "电脑连接已被占用。请检查是否有另一个 DSH 进程正在运行。"
+    },
+    {
+      "name": "desktop_connection_missing_session",
+      "value": "电脑没有返回新对话。请先刷新列表，再尝试新建。"
+    },
+    {
+      "name": "desktop_connection_diagnose",
+      "value": "电脑没有完成这次操作。请检查 DSH 和插件，或打开详情。"
+    },
+    {
+      "name": "desktop_connection_timeout",
+      "value": "电脑还没有回复。请先刷新列表，再试一次。"
+    },
+    {
+      "name": "desktop_connection_workspace_moved",
+      "value": "这个工作区的文件夹搬过家了。在电脑上重新添加一次，新对话就会归到一起。"
+    },
+    {
+      "name": "desktop_connection_workspace_moved_unsent",
+      "value": "这个工作区的文件夹搬过家了。已打开新对话，之前的消息没有发送。在电脑上重新添加工作区，新对话就会归到一起。"
+    },
+    {
+      "name": "desktop_connection_workspace_moved_unconfirmed",
+      "value": "这个工作区的文件夹可能搬过家了，对话可能已经建好。请先在电脑上找到该对话，不要重复新建。"
+    },
+    {
+      "name": "desktop_connection_rate_limit",
+      "value": "电脑端模型服务达到限流，稍后再试，或检查电脑上的 DSH 模型服务。"
+    },
+    {
+      "name": "desktop_model_not_configured",
+      "value": "电脑上没有配置这个模型"
+    },
+    {
+      "name": "desktop_model_no_images",
+      "value": "这个模型看不了图片。请换个模型或只发文字。"
+    },
+    {
+      "name": "desktop_model_no_effort",
+      "value": "这个模型不支持当前思考强度。请调整强度或换个模型。"
+    },
+    {
+      "name": "desktop_model_empty_catalog",
+      "value": "没有可选模型。请在电脑的 DSH 中检查服务商设置。"
+    },
+    {
+      "name": "failure_computer_lost",
+      "value": "正在重连。请检查网络，确认电脑没有休眠。"
+    },
+    {
+      "name": "failure_computer_refused",
+      "value": "连接被拒绝。请检查电脑地址和配对设置。"
+    },
+    {
+      "name": "failure_computer_save",
+      "value": "电脑连接没有保存。请检查设置后再试。"
+    },
+    {
+      "name": "pang53_desktop_pairing_hint",
+      "value": "向管理员索取 pxp:// 配对码，或从 deploy/server/setup.sh 输出中的第 ③ 步复制。"
+    },
+    {
+      "name": "skill_i18n_unreadable_or_corrupted",
+      "value": "读不出来，请重新安装这个技能。"
+    }
+  ]
+}

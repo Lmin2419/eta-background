@@ -1,4 +1,5 @@
 [
+  {"file":"desktop53-pairing.json","page":"pages/FoundationPreview"},
   {"file":"desktop51-link-sections.json","page":"pages/PangDesktopLinkSettingsReferencePreview"},
   {"file":"desktop51-workspace-adjusted.json","page":"pages/PangDesktopWorkspaceAdjustedPreview"},
   {"file":"desktop51-workspace-cover.json","page":"pages/PangDesktopWorkspacePreview"},

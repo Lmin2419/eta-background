@@ -204,7 +204,7 @@ export struct DesktopPages {
     if(!presets||!this.unsubscribe||!this.desk.online)return;
     this.targetWorkspace=workspaceId;
     const action=presetAction(presets);
-    if(action==='repair'){this.notifyUser($r('app.string.desk37_preset'));return;}
+    if(action==='repair'){this.notifyUser($r('app.string.desktop_failure_preset'));return;}
     if(action==='ask'){
       this.presetList=presets.filter(p=>p.broken===null).sort((a,b)=>Number(b.isDefault)-Number(a.isDefault));
       this.showPresets=true;return;
@@ -218,10 +218,10 @@ export struct DesktopPages {
     this.preparingSession=false;
     this.showPresets=false;
     if(id&&this.isVisible()&&this.controller?.snapshot().linePages.slice(-1)[0]?.name==='DesktopSessions'){
-      if(this.client()?.workspaceMoved(id))this.notifyUser($r('app.string.desk39_workspace_moved'));
+      if(this.client()?.workspaceMoved(id))this.notifyUser($r('app.string.desktop_connection_workspace_moved'));
       this.open(id);
     }
-    else if(!id&&this.isVisible()&&!this.desk.error)this.notifyUser($r('app.string.desk37_preset'));
+    else if(!id&&this.isVisible()&&!this.desk.error)this.notifyUser($r('app.string.desktop_failure_preset'));
   }
   @Builder private referencePanel(){
     DesktopFileReferenceDialog({client:this.client(),sessionId:this.argument,select:(file:DeskFileCandidate)=>{
@@ -344,7 +344,9 @@ export struct DesktopPages {
     if(this.desk.settingsReadFailures)return $r('app.string.pang_desktop_read_failed',this.desk.settingsReadFailures);
     if(this.desk.error==='pair')return $r('app.string.desktop_pairing_invalid');
     if(this.desk.error==='certificate')return $r('app.string.desktop_err_cert_mismatch_short');
-    if(this.desk.error==='auth')return $r('app.string.desktop_pair_again');
+    if(this.desk.error==='auth')return $r('app.string.failure_computer_refused');
+    if(this.desk.error==='storage')return $r('app.string.failure_computer_save');
+    if(this.desk.reconnectReason)return $r('app.string.failure_computer_lost');
     if(this.desk.error==='timeout')return $r('app.string.desktop_err_timeout');
     if(this.desk.error==='protocol')return $r('app.string.desktop_error_old_plugin');
     if(this.desk.error==='large')return $r('app.string.desktop_files_too_large');
@@ -385,15 +387,9 @@ export struct DesktopPages {
             this.desk.connecting?$r('app.color.pang_attention'):this.desk.error?$r('app.color.pang_danger'):$r('app.color.pang_text_tertiary'))
         }
         Text(){
-          if(this.desk.connecting&&this.desk.reconnectReason){
-            Span($r('app.string.desktop_state_reconnecting',''))
-            Span(this.desk.reconnectReason==='timeout'?$r('app.string.desktop_err_timeout'):$r('app.string.desktop_err_disconnected'))
-          }else{
-            if(this.desk.error==='auth'){Span($r('app.string.desktop_state_refused',''))}
-            Span(this.statusLabel())
-            if(this.desk.online&&this.desk.server?.version&&!this.desk.error){
-              Span($r('app.string.desktop_connection_version_line','',this.desk.server.version))
-            }
+          Span(this.statusLabel())
+          if(this.desk.online&&this.desk.server?.version&&!this.desk.error){
+            Span($r('app.string.desktop_connection_version_line','',this.desk.server.version))
           }
         }.layoutWeight(1).fontSize(T.Caption).lineHeight(T.CaptionLineHeight+'fp').fontColor($r('app.color.pang_text_secondary')).id('desktop-status')
           .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
@@ -728,7 +724,7 @@ export struct DesktopPages {
       if(!this.isVisible())return;
       if(!result){this.notifyUser(desktopErrorLabel(this.desk.requestError));return;}
       this.showRewind=false;
-      if(result.moved)this.notifyUser($r('app.string.desk39_workspace_moved_unsent'));
+      if(result.moved)this.notifyUser($r('app.string.desktop_connection_workspace_moved_unsent'));
       else if(result.hadFiles)this.notifyUser($r('app.string.desktop_branch_files_not_resent'));
       else if(!result.sent)this.notifyUser($r('app.string.desktop_err_request_failed'));
       this.open(result.id);
@@ -864,7 +860,7 @@ export struct DesktopPages {
       const id=await this.client()?.fork(at);
       if(!this.unsubscribe)return;
       if(!id){this.controller?.log('ui','desktop.fork');this.notifyUser($r('app.string.desktop_err_request_failed'));return;}
-      this.notifyUser(this.client()?.workspaceMoved(id)?$r('app.string.desk39_workspace_moved'):$r('app.string.desktop_branched'));this.open(id);
+      this.notifyUser(this.client()?.workspaceMoved(id)?$r('app.string.desktop_connection_workspace_moved'):$r('app.string.desktop_branched'));this.open(id);
     }finally{this.busySession=false;}
   }
   private async compact():Promise<void>{

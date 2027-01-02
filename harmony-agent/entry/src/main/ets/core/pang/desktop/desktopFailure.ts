@@ -1,6 +1,6 @@
-// Ported from DesktopFailureHint.kt and DesktopErrorText.kt @ bc970716.
+// Ported from DesktopFailureHint.kt and DesktopErrorText.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-export type FailureHint='key'|'model'|'workspace'|'preset'|'search'|'plugin'|'login'|'ready'|'duplicate'|'identity'|'moved'|'rate'|'';
+export type FailureHint='key'|'model'|'image'|'effort'|'workspace'|'preset'|'search'|'plugin'|'login'|'ready'|'duplicate'|'identity'|'moved'|'rate'|'';
 export interface DesktopFailure {hint:FailureHint;detail:string;chooseModel:boolean;}
 const rateCodes=['429','http_429','rate_limit_exceeded','rate_limit_error'];
 const rateMessages=['rate limited: try again later','http 429','429 too many requests','http 429 too many requests','http 429: too many requests'];
@@ -12,12 +12,19 @@ export function failureHint(code:string,message:string):FailureHint{
   if(code==='unknown-op')return 'plugin';
   if(['session-create/no-id','bad-response'].includes(code))return 'identity';
   if(['workspace/not-found','workspace/archived','workspace/invalid'].includes(code)||contains('workspace')&&contains('archived'))return 'workspace';
-  if(['preset/not-found','preset/invalid'].includes(code))return 'preset';
+  if(['preset/not-found','preset/invalid','agent-preset/conflict'].includes(code))return 'preset';
   if(['login/required','auth/login-required'].includes(code)||contains('not logged in','sign in required'))return 'login';
-  if(code==='model/not-found')return 'model';
+  if(contains('no configured model'))return 'model';
+  if(contains('model')&&contains('does not support image input'))return 'image';
+  if(code==='UNSUPPORTED_REASONING_EFFORT'||contains('does not support reasoning effort'))return 'effort';
   if(contains('eaddrinuse','address already in use'))return 'duplicate';
   if(code==='service/unavailable'||contains('service not ready','plugin not loaded'))return 'ready';
-  if(contains('no api key','missing api key','invalid api key','api key is required'))return 'key';
+  if(contains('no api key','missing api key','invalid api key','api key is required','no credential for provider route',
+    'provider credentials are unavailable','the api key resolved from')||['MISSING_CREDENTIAL','INVALID_CREDENTIAL'].includes(code))return 'key';
+  if(['model/not-found','UNKNOWN_MODEL','NO_ADAPTER','session/model-unavailable','session/provider-models-unavailable',
+    'models/provider-models-unavailable'].includes(code)||contains('select an available model before sending a message',
+    'no adapter registered for provider','pi-ai adapter does not own provider')||
+    contains('provider')&&contains('has no available models'))return 'model';
   if(contains('model')&&contains('unavailable','not found','not available','not supported','unknown','disabled','no access','does not exist'))return 'model';
   if(contains('agent preset','agentpreset'))return 'preset';
   if(contains('enoent','no such file or directory')||contains('workspace')&&contains('not found','does not exist'))return 'workspace';
@@ -36,8 +43,8 @@ export function safeDiagnostic(message:string):string{
 }
 export function desktopFailure(code:string,message:string):DesktopFailure{
   const hint=failureHint(code,message);
-  const detail=safeDiagnostic(message);
-  return {hint,detail,chooseModel:hint==='key'||hint==='model'};
+  const detail=message.trim().toLowerCase()==='null'?'':safeDiagnostic(message);
+  return {hint,detail,chooseModel:['key','model','image','effort'].includes(hint)};
 }
 
 export interface AgentPreset {id:string;name:string;description:string;isDefault:boolean;broken:string|null;}

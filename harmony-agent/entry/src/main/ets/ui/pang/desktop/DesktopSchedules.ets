@@ -538,6 +538,8 @@ export struct DesktopSchedules {
     Column({space:S.Md}){
       if(!this.desk.online){
         ListEmptyState({title:$r('app.string.desktop_schedule_offline'),
+          summary:this.desk.error==='auth'?$r('app.string.failure_computer_refused'):
+            this.desk.reconnectReason?$r('app.string.failure_computer_lost'):'',
           hasIcon:true,icon:()=>{this.emptyIcon();},hasAction:true,action:()=>{this.setupAction();}})
       }else if(!this.desk.features.includes('schedule')){
         ListEmptyState({title:$r('app.string.desktop_schedule_unsupported'),
