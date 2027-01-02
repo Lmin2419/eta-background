@@ -355,7 +355,8 @@ export struct ImageGenPages{
   }
   private sizeLabel(value:string):Resource{
     if(qualityTier(this.draft))return value==='1K'?$r('app.string.imagegen_quality_standard_auto'):$r('app.string.imagegen_quality_high');
-    return value==='1K'?$r('app.string.imagegen_resolution_1k'):value==='2K'?$r('app.string.imagegen_resolution_2k'):$r('app.string.imagegen_resolution_4k');
+    return value==='1K'?$r('app.string.imagegen_resolution_1k'):value==='2K'?$r('app.string.imagegen_resolution_2k'):
+      value==='8K'?$r('app.string.pang53_imagegen_resolution_8k'):$r('app.string.imagegen_resolution_4k');
   }
   private sizes():EtaDropdownItem[]{
     return supportedSizes(this.draft).map((value:string):EtaDropdownItem=>new EtaDropdownItem(value,this.sizeLabel(value)));

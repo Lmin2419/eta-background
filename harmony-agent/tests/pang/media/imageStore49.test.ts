@@ -26,7 +26,7 @@ const provider:ModelProfile={id:'example',name:'Example',model:'gpt-image-1.5',s
 const req={ratio:'auto',resolution:'4K',count:1,reference:'',prompt:'a clock'};
 
 test('Android preset catalog, fixed resolutions, Vertex Express, scoped Vertex, region and watermark options affect the actual wire',()=>{
-  assert.deepEqual(IMAGE_PRESETS.map(p=>imageModels[p.backend].length),[5,5,1,5,2,4]);
+  assert.deepEqual(IMAGE_PRESETS.map(p=>imageModels[p.backend].length),[6,5,1,5,2,4]);
   const lite={...preset(0),model:'gemini-2.5-flash-image'};
   assert.deepEqual(imageRequest(lite,'key',req).body.response_format,{type:'image'});
   const vertex={...lite,geminiVertex:true,baseUrl:''};
@@ -39,12 +39,12 @@ test('Android preset catalog, fixed resolutions, Vertex Express, scoped Vertex, 
   assert.deepEqual(wire.body.generationConfig,{responseModalities:['IMAGE','TEXT'],imageConfig:{imageSize:'4K',aspectRatio:'3:4'}});
   assert.throws(()=>imageRequest({...vertex,model:'../untrusted'},'key',req));
   assert.equal(imageRequest({...preset(3),watermark:true},'key',req).body.watermark,true);
-  assert.equal(effectiveSize({...preset(3),model:'doubao-seedream-5-0-pro'},'4K'),'1K');
+  assert.equal(effectiveSize({...preset(3),model:'doubao-seedream-5-0-pro'},'4K'),'2K');
   assert.equal(effectiveSize({...preset(3),model:'doubao-seedream-4-5'},'1K'),'2K');
   assert.equal(effectiveSize({...preset(5),model:'Kwai-Kolors/Kolors'},'2K'),'1K');
   const qwen=imageRequest({...preset(4),baseUrl:'',singapore:true,watermark:true,promptExtend:false},'key',req);
   assert.equal(qwen.url,'https://dashscope-intl.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation');
-  assert.deepEqual(qwen.body.parameters,{n:1,size:'1024*1024',prompt_extend:false,watermark:true});
+  assert.deepEqual(qwen.body.parameters,{n:1,size:'2048*2048',prompt_extend:false,watermark:true});
   assert.equal(imageRoot({...preset(4),baseUrl:'https://workspace.example/compatible-mode/v1'}),'https://workspace.example');
   assert.equal(imageRoot({...preset(5),baseUrl:'https://api.siliconflow.com'}),'https://api.siliconflow.com/v1');
 });
@@ -119,7 +119,7 @@ test('per-channel drafts persist atomically, split large credentials without tru
 
 test('device-only trial service exercises image errors, normal saves, restart and removal through ImageStudio',async()=>{
   const f=fixture(),service=new SampleImages(),studio=f.open(),label='连通性测试 · 戴蓝色围巾的橘猫';
-  const draft={...preset(0),key:'galleryexample'};
+  const draft={...preset(0),model:'gemini-nano-banana-2.1',key:'galleryexample'};
   await studio.load();
   const inputs:string[]=[];
   f.port.request=async wire=>service.reply(wire.url,wire.headers,wire.body);
@@ -241,4 +241,40 @@ test('Concurrent attempts to reopen the image settings after a denied read share
   await Promise.all([opened.load(),opened.load()]);
   assert.equal(reads,2);assert.equal(opened.snapshot().loaded,true);
   assert.equal(opened.snapshot().error,'');assert.equal(opened.snapshot().settings.model,'hand-picked');
+});
+
+// ImageGenClientsTest.geminiNanoBanana3IsDefaultPresetSupports8KAndOtherModelsClampToNearestBound @ 263f2bc56.
+test('Nano Banana 3 exposes 8K in the actual tool, Interactions and Vertex. Model switches persist only a supported size',async()=>{
+  const f=fixture(),studio=f.open();await studio.load();
+  const initial=studio.snapshot().settings;
+  assert.equal(initial.model,'gemini-nano-banana-3');
+  assert.equal(imageModels.gemini[0].id,initial.model);
+  assert.equal(imageModels.gemini[1].id,'gemini-nano-banana-2.1');
+  const request={...req,resolution:'8K'};
+  const images=Array.from({length:14},()=> 'data:image/png;base64,QUJD');
+  const edit=imageRequest(initial,'key',request,images);
+  assert.deepEqual(edit.body.response_format,{type:'image',image_size:'8K'});
+  assert.equal((edit.body.input as object[]).length,15);
+  assert.throws(()=>imageRequest(initial,'key',request,[...images,images[0]]));
+  const vertex=imageRequest({...initial,geminiVertex:true,baseUrl:''},'key',request);
+  assert.deepEqual(vertex.body.generationConfig,{responseModalities:['IMAGE','TEXT'],imageConfig:{imageSize:'8K'}});
+  assert.equal(effectiveSize({...initial,model:'models/GEMINI-NANO-BANANA-3'},'8K'),'8K');
+  for(const [model,allowed] of [
+    [initial.model,['1K','2K','4K','8K']],
+    ['gemini-nano-banana-2.1',['1K','2K','4K']],
+    [initial.model+'-unverified',['1K','2K','4K']],
+    ['gemini-2.5-flash-image',['1K']]
+  ] as const){
+    await studio.save({...initial,enabled:true,key:'fixture',model,resolution:'8K'});
+    const cold=f.open();await cold.load();
+    assert.equal(cold.snapshot().settings.resolution,allowed.at(-1));
+    const tools=cold.tools('owner',()=> 'turn',async()=>true,()=>true,async()=> '');
+    const schema=JSON.parse(JSON.stringify(tools.definitions[0])).function.parameters.properties;
+    assert.deepEqual(schema.resolution.enum,allowed);
+    if(model===initial.model){
+      assert.equal(schema.reference_images.maxItems,14);
+      assert.equal((await tools.device.execute('generate_image',{prompt:'test',resolution:'8k'},new RunControl())).ok,true);
+      assert.deepEqual(f.calls.at(-1)?.body.response_format,{type:'image',image_size:'8K'});
+    }
+  }
 });

@@ -15,6 +15,7 @@ export interface ImageOptions {
 }
 export const imageModels:Record<Backend,ImageModel[]>={
   gemini:[
+    {id:'gemini-nano-banana-3',label:'Nano Banana 3'},
     {id:'gemini-nano-banana-2.1',label:'Nano Banana 2.1'},
     {id:'gemini-3.1-flash-lite-image',label:'Nano Banana 2 Lite'},
     {id:'gemini-3.1-flash-image',label:'Nano Banana 2'},
@@ -54,9 +55,11 @@ export function deprecatedImage(c:ImageConfig,url:string):boolean{
   return c.backend==='openai_compatible'&&c.model.trim().toLowerCase()==='gpt-image-1'&&(!url||/^https:\/\/api\.openai\.com(?:\/|$)/i.test(url));
 }
 export function supportedSizes(c:ImageConfig):string[]{
-  const model=c.model.trim().toLowerCase();
+  const model=(c.model.trim()||imageModels[c.backend][0].id).toLowerCase();
   switch(c.backend){
-    case 'gemini':return /3\.1-flash-lite|flash-lite-image|gemini-2\.5/.test(model)?['1K']:['1K','2K','4K'];
+    case 'gemini':
+      if(/3\.1-flash-lite|flash-lite-image|gemini-2\.5/.test(model))return ['1K'];
+      return model.split('/').pop()==='gemini-nano-banana-3'?['1K','2K','4K','8K']:['1K','2K','4K'];
     case 'doubao':
       if(/5[.-]5|5[.-]0-(pro|flash)/.test(model))return ['1K','2K'];
       if(/5[.-]0-lite|5-0-2601|4[.-]5/.test(model))return ['2K','4K'];
@@ -66,7 +69,9 @@ export function supportedSizes(c:ImageConfig):string[]{
   return ['1K','2K'];
 }
 export function effectiveSize(c:ImageConfig,requested=c.resolution):string{
-  const sizes=supportedSizes(c);return sizes.includes(requested)?requested:sizes[0];
+  const sizes=supportedSizes(c),last=sizes[sizes.length-1];
+  if(sizes.includes(requested))return requested;
+  return Number.parseInt(requested,10)>Number.parseInt(last,10)?last:sizes[0];
 }
 export function imageLink(backend:Backend,p:ModelProfile):ImageLink|undefined{
   const root=safeChatBaseUrl(p.baseUrl);
