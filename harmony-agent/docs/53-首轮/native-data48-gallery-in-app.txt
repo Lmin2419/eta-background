@@ -1,0 +1,431 @@
+https://github.com/Lmin2419/eta-background/actions/runs/53303803073/job/165076701053
+
+3eabcc142 / native-part-14 / scenes/data48-gallery-in-app
+
+result.json
+
+{
+ "name": "data48-gallery-in-app",
+ "page": "pages/FoundationPreview",
+ "kind": "整机",
+ "ok": false,
+ "why": "第 16 步 {\"scrollTo\": {\"text\": \"artifact-fixture-40\", \"within\": {\"id\": \"eta-chat-message-list\"}}, \"only\": \"device\"}：滑了很多次还是看不到：{\"text\": \"artifact-fixture-40\", \"within\": {\"id\": \"eta-chat-message-list\"}}",
+ "done": 15,
+ "steps": 42,
+ "offscreen": 0,
+ "covered": 0,
+ "seconds": 55.6,
+ "detail": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"eta-composer\"}, \"settle\": 1.6, \"expectChange\": false}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 3,
+   "action": "{\"type\": \"artifact-fixture-40\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\", \"text\": \"artifact-fixture-40\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"a11y\": \"发送\", \"enabled\": true}, \"settle\": 1.6}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 6,
+   "action": "{\"waitFor\": {\"a11y\": \"复制\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 7,
+   "action": "{\"wait\": 2}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 8,
+   "action": "{\"waitFor\": {\"contains\": \"Artifact fixture complete.\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 9,
+   "action": "{\"restart\": true, \"only\": \"device\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 10,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 11,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1.6}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 12,
+   "action": "{\"waitFor\": {\"text\": \"artifact-fixture-40\", \"within\": {\"id\": \"pang-sidebar-list\"}}, \"timeout\": 20}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 13,
+   "action": "{\"tap\": {\"text\": \"artifact-fixture-40\", \"within\": {\"id\": \"pang-sidebar-list\"}}, \"settle\": 1.6}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 14,
+   "action": "{\"waitFor\": {\"id\": \"eta-chat-message-list\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 15,
+   "action": "{\"swipe\": {\"on\": {\"id\": \"eta-chat-message-list\"}, \"direction\": \"down\", \"distance\": 0.6, \"duration\": 0.5}, \"settle\": 1.6}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 16,
+   "action": "{\"scrollTo\": {\"text\": \"artifact-fixture-40\", \"within\": {\"id\": \"eta-chat-message-list\"}}, \"only\": \"device\"}",
+   "ok": false,
+   "error": "滑了很多次还是看不到：{\"text\": \"artifact-fixture-40\", \"within\": {\"id\": \"eta-chat-message-list\"}}",
+   "note": ""
+  }
+ ]
+}
+
+没走通-界面.txt
+
+Stack | id=pang-workspace-list |  |  |  |  | 0,39 312x901
+Text |  | '最近对话' |  |  |  | 12,39 287x56
+Button | id=pang-workspace-new |  | a11y=最近对话 · 新建对话 |  |  | 12,95 287x50
+Text |  | '新建对话' |  |  |  | 56,111 231x18
+Button | id=pang-workspace-search |  | a11y=最近对话 · 搜索 |  |  | 12,149 287x50
+Text |  | '搜索' |  |  |  | 56,165 231x18
+Button | id=pang-workspace-settings |  | a11y=最近对话 · 设置 |  |  | 12,203 287x50
+Text |  | '设置' |  |  |  | 56,219 231x18
+Button | id=pang-workspace-thread-05f38562-307e-4b6a-aede-de643cce84e0 |  | a11y=最近对话 · artifact-fixture-40 |  |  | 12,257 287x50
+Text |  | 'artifact-fixture-40' |  |  |  | 56,273 231x18
+Column | id=pang-workspace-divider |  | a11y=调整列表宽度 |  |  | 299,39 12x901
+Column | id=pang-workspace-detail |  |  |  |  | 312,39 320x901
+Button | id=eta-history-open |  | a11y=会话历史 |  |  | 324,45 48x48
+Column | id=pang-chat-title-model |  | a11y=artifact-fixture-40 |  |  | 368,39 208x56
+Text | id=pang-chat-title | 'artifact-fixture-40' |  |  |  | 372,51 200x22
+Row | id=eta-model-switch |  | a11y=切换模型，当前为 示例模型 |  |  | 372,73 200x16
+Text | id=pang-chat-subtitle | '示例模型' |  |  |  | 448,73 49x16
+Button | id=eta-conversation-more |  | a11y=更多选项 |  |  | 572,45 48x48
+Column | id=pang-home-layout |  |  |  |  | 312,95 320x781
+List | id=eta-chat-message-list |  |  |  |  | 312,95 320x712
+Text |  | 'artifact-fixture-40' |  |  |  | 454,81 142x26
+Text |  | 'Local artifact fixture.' |  |  |  | 332,130 160x26
+Span |  | 'Local artifact fixture.' |  |  |  | 332,130 160x26
+Text |  | 'Local bar fixture' |  |  |  | 348,186 126x20
+Text | id=artifact-summary | '图表 · 87 字' |  |  |  | 348,218 66x14
+Span |  | '图表' |  |  |  | 348,218 66x14
+Span |  | ' · 87 字' |  |  |  | 348,218 66x14
+Column | id=artifact-inline-chart-export |  |  |  |  | 348,244 248x248
+Stack | id=artifact-inline-chart-plot |  |  |  |  | 348,244 248x198
+Text |  | '-25' |  |  |  | 348,400 24x14
+Text |  | '0' |  |  |  | 348,353 24x14
+Text |  | '25' |  |  |  | 348,305 24x14
+Text |  | '50' |  |  |  | 348,258 24x14
+Text |  | 'Loss' |  |  |  | 378,431 73x14
+Text |  | '-25' |  |  |  | 378,413 73x14
+Text |  | 'Gain' |  |  |  | 451,431 73x14
+Text |  | '50' |  |  |  | 451,245 73x14
+Text |  | 'Zero' |  |  |  | 523,431 73x14
+Text |  | '0' |  |  |  | 523,340 73x14
+Text | id=artifact-inline-chart-label-0 | 'Loss' |  |  |  | 360,463 187x21
+Text | id=artifact-inline-chart-value-0 | '-25' |  |  |  | 555,462 29x22
+Button | id=artifact-inline-chart-toggle | '查看表格' |  |  |  | 348,504 97x44
+Button | id=artifact-open | '打开' |  |  |  | 348,560 65x48
+Button | id=artifact-source | '查看代码' | a11y=查看代码 |  |  | 348,620 97x48
+Text |  | 'Column A,Column B,Column C,Outside colum' |  |  |  | 348,714 222x40
+Text | id=artifact-summary | '表格 · 160 字' |  |  |  | 348,766 73x14
+Span |  | '表格' |  |  |  | 348,766 73x14
+Span |  | ' · 160 字' |  |  |  | 348,766 73x14
+Text | id=artifact-sample | 'Sample A,1,2,3\nSample B,4,5,6\nSample C,7' |  |  |  | 348,792 135x66
+Button | id=artifact-open | '打开' |  |  |  | 348,870 65x48
+Button | id=artifact-source | '查看代码' | a11y=查看代码 |  |  | 348,930 97x48
+Text |  | 'Item' |  |  |  | 345,1017 87x21
+Span |  | 'Item' |  |  |  | 345,1017 87x21
+Text |  | 'Count' |  |  |  | 458,1017 50x21
+Span |  | 'Count' |  |  |  | 458,1017 50x21
+Text |  | 'Note' |  |  |  | 534,1017 65x21
+Span |  | 'Note' |  |  |  | 534,1017 65x21
+Text |  | 'Native row A' |  |  |  | 345,1056 87x21
+Span |  | 'Native row A' |  |  |  | 345,1056 87x21
+Text |  | '12' |  |  |  | 458,1056 50x21
+Span |  | '12' |  |  |  | 458,1056 50x21
+Text |  | 'plain text' |  |  |  | 534,1056 65x21
+Span |  | 'plain text' |  |  |  | 534,1056 65x21
+Text |  | 'Native row B' |  |  |  | 345,1095 87x21
+Span |  | 'Native row B' |  |  |  | 345,1095 87x21
+Text |  | '34' |  |  |  | 458,1095 50x21
+Span |  | '34' |  |  |  | 458,1095 50x21
+Text |  | 'plain text' |  |  |  | 534,1095 65x21
+Span |  | 'plain text' |  |  |  | 534,1095 65x21
+Text |  | 'Artifact fixture complete.' |  |  |  | 332,1139 193x26
+Span |  | 'Artifact fixture complete.' |  |  |  | 332,1139 193x26
+Text | id=pang-message-timing | '3s' |  |  |  | 332,1173 280x13
+Flex | id=chat-latest-actions |  |  |  |  | 321,1190 280x40
+Button |  |  | a11y=复制 |  |  | 321,1190 40x40
+Button |  |  | a11y=重新生成 |  |  | 361,1190 40x40
+Button | id=pang-answer-actions |  | a11y=消息操作 |  |  | 401,1190 40x40
+Button |  |  | a11y=删除 |  |  | 441,1190 40x40
+Button | id=pang-back-to-bottom |  | a11y=回到底部 |  |  | 568,747 48x48
+Column | id=pang-home-composer-shell |  |  |  |  | 312,807 320x69
+TextArea | id=eta-composer |  |  | placeholder=给 PANG 发消息… |  | 329,811 238x48
+Button | id=pang-attachment-preview-add |  | a11y=添加附件 |  |  | 329,811 48x48
+Button | id=eta-send-disabled |  | a11y=发送 |  | disabled | 567,811 48x48
+Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 320,876 76x64
+Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 396,876 76x64
+Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 472,876 76x64
+Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 548,876 76x64
+
+没走通-日志.txt
+
+01-02 13:38:46.330  6787  6787 I C02805/InputKeyFlow: [P:U:933|706]recv
+01-02 13:38:46.331  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:11,InputId:933,wid:30,ac:4
+01-02 13:38:46.332  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:46.332  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:933, last id:932
+01-02 13:38:46.332  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:933,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:47.374  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.374  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.374  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.374  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.374  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.374  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.374  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.374  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.382  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.382  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.382  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.382  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.385  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.386  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.386  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.386  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:47.534  6787  6787 I C02805/InputKeyFlow: [P:D:934|706]recv
+01-02 13:38:47.534  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:12,InputId:934,wid:30,ac:2
+01-02 13:38:47.536  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(354)-(100000:100000:scope)] ITK Id:934, TTHNI:fId: 10000{ T: List, iId: , R: RectT (12.00, 56.00) - [287.00 x 845.00], D: 18 };
+01-02 13:38:47.536  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(511)-(100000:100000:scope)] ITK Id:934, TTHRTI:
+01-02 13:38:47.536  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:934, last id:932
+01-02 13:38:47.536  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:934,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:47.540  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:48.263  6787  6787 I C02805/InputKeyFlow: [P:U:1046|706]recv
+01-02 13:38:48.263  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:13,InputId:1046,wid:30,ac:4
+01-02 13:38:48.264  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:48.265  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1046, last id:1045
+01-02 13:38:48.265  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1046,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:49.466  6787  6787 I C02805/InputKeyFlow: [P:D:1047|706]recv
+01-02 13:38:49.468  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:14,InputId:1047,wid:30,ac:2
+01-02 13:38:49.471  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(354)-(100000:100000:scope)] ITK Id:1047, TTHNI:fId: 10000{ T: List, iId: , R: RectT (12.00, 56.00) - [287.00 x 845.00], D: 18 };
+01-02 13:38:49.471  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(511)-(100000:100000:scope)] ITK Id:1047, TTHRTI:
+01-02 13:38:49.471  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1047, last id:1045
+01-02 13:38:49.471  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1047,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:49.474  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:49.539  6787  7120 I C02805/InputKeyFlow: [|74]Ffrt PE:866 1058
+01-02 13:38:50.189  6787  6787 I C02805/InputKeyFlow: [P:U:1159|706]recv
+01-02 13:38:50.191  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:15,InputId:1159,wid:30,ac:4
+01-02 13:38:50.192  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:50.193  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1159, last id:1158
+01-02 13:38:50.193  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1159,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:51.377  6787  6787 I C02805/InputKeyFlow: [P:D:1160|706]recv
+01-02 13:38:51.377  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:16,InputId:1160,wid:30,ac:2
+01-02 13:38:51.379  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(354)-(100000:100000:scope)] ITK Id:1160, TTHNI:fId: 10000{ T: List, iId: , R: RectT (12.00, 56.00) - [287.00 x 845.00], D: 18 };
+01-02 13:38:51.379  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(511)-(100000:100000:scope)] ITK Id:1160, TTHRTI:
+01-02 13:38:51.380  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1160, last id:1158
+01-02 13:38:51.380  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1160,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:51.384  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:51.991  6787  7120 I C02805/InputKeyFlow: [|74]Ffrt PE:1060 1255
+01-02 13:38:52.106  6787  6787 I C02805/InputKeyFlow: [P:U:1272|706]recv
+01-02 13:38:52.106  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:17,InputId:1272,wid:30,ac:4
+01-02 13:38:52.108  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:52.109  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1272, last id:1271
+01-02 13:38:52.109  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1272,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:53.202  6787  6787 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:53.202  6787  6787 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:53.202  6787  6787 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:53.205  6787  6787 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:53.205  6787  6787 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:53.205  6787  6787 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:53.279  6787  6787 I C02805/InputKeyFlow: [P:D:1273|706]recv
+01-02 13:38:53.279  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:18,InputId:1273,wid:30,ac:2
+01-02 13:38:53.283  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(354)-(100000:100000:scope)] ITK Id:1273, TTHNI:fId: 10000{ T: List, iId: , R: RectT (12.00, 56.00) - [287.00 x 845.00], D: 18 };
+01-02 13:38:53.283  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(511)-(100000:100000:scope)] ITK Id:1273, TTHRTI:
+01-02 13:38:53.283  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1273, last id:1271
+01-02 13:38:53.283  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1273,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:53.286  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:54.013  6787  6787 I C02805/InputKeyFlow: [P:U:1385|706]recv
+01-02 13:38:54.013  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:19,InputId:1385,wid:30,ac:4
+01-02 13:38:54.014  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:54.015  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1385, last id:1384
+01-02 13:38:54.015  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1385,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:55.059  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.059  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.059  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.059  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.059  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.059  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.059  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.059  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.065  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.065  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.065  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.065  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.068  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.068  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.068  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.068  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:38:55.218  6787  6787 I C02805/InputKeyFlow: [P:D:1386|706]recv
+01-02 13:38:55.218  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:20,InputId:1386,wid:30,ac:2
+01-02 13:38:55.219  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(354)-(100000:100000:scope)] ITK Id:1386, TTHNI:fId: 10000{ T: List, iId: , R: RectT (12.00, 56.00) - [287.00 x 845.00], D: 18 };
+01-02 13:38:55.219  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(511)-(100000:100000:scope)] ITK Id:1386, TTHRTI:
+01-02 13:38:55.219  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1386, last id:1384
+01-02 13:38:55.219  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1386,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:55.225  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:55.637  6787  7120 I C02805/InputKeyFlow: [|74]Ffrt PE:1257 1449
+01-02 13:38:55.952  6787  6787 I C02805/InputKeyFlow: [P:U:1498|706]recv
+01-02 13:38:55.952  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:21,InputId:1498,wid:30,ac:4
+01-02 13:38:55.953  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:55.953  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1498, last id:1497
+01-02 13:38:55.953  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1498,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:57.128  6787  6787 I C02805/InputKeyFlow: [P:D:1499|706]recv
+01-02 13:38:57.128  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:22,InputId:1499,wid:30,ac:2
+01-02 13:38:57.130  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(354)-(100000:100000:scope)] ITK Id:1499, TTHNI:fId: 10000{ T: List, iId: , R: RectT (12.00, 56.00) - [287.00 x 845.00], D: 18 };
+01-02 13:38:57.130  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(511)-(100000:100000:scope)] ITK Id:1499, TTHRTI:
+01-02 13:38:57.131  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1499, last id:1497
+01-02 13:38:57.131  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1499,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:57.135  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:57.857  6787  6787 I C02805/InputKeyFlow: [P:U:1611|706]recv
+01-02 13:38:57.857  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:23,InputId:1611,wid:30,ac:4
+01-02 13:38:57.858  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:57.859  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1611, last id:1610
+01-02 13:38:57.859  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1611,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:59.065  6787  6787 I C02805/InputKeyFlow: [P:D:1612|706]recv
+01-02 13:38:59.065  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:24,InputId:1612,wid:30,ac:2
+01-02 13:38:59.067  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(354)-(100000:100000:scope)] ITK Id:1612, TTHNI:fId: 10000{ T: List, iId: , R: RectT (12.00, 56.00) - [287.00 x 845.00], D: 18 };
+01-02 13:38:59.067  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(511)-(100000:100000:scope)] ITK Id:1612, TTHRTI:
+01-02 13:38:59.068  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1612, last id:1610
+01-02 13:38:59.068  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1612,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:38:59.074  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:59.256  6787  7120 I C02805/InputKeyFlow: [|74]Ffrt PE:1451 1642
+01-02 13:38:59.777  6787  6787 I C02805/InputKeyFlow: [P:U:1724|706]recv
+01-02 13:38:59.777  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:25,InputId:1724,wid:30,ac:4
+01-02 13:38:59.778  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:38:59.779  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1724, last id:1723
+01-02 13:38:59.779  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1724,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:39:00.980  6787  6787 I C02805/InputKeyFlow: [P:D:1725|706]recv
+01-02 13:39:00.981  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:26,InputId:1725,wid:30,ac:2
+01-02 13:39:00.982  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(354)-(100000:100000:scope)] ITK Id:1725, TTHNI:fId: 10000{ T: List, iId: , R: RectT (12.00, 56.00) - [287.00 x 845.00], D: 18 };
+01-02 13:39:00.982  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(511)-(100000:100000:scope)] ITK Id:1725, TTHRTI:
+01-02 13:39:00.982  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1725, last id:1723
+01-02 13:39:00.982  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1725,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:39:00.987  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:39:01.207  6787  7057 I C03f05/NAPI: taskpool::Task Allocation: 3135855457, 1, 13:38:31.957
+01-02 13:39:01.207  6787  7057 I C03f05/NAPI: taskpool::Task Perform: parseMarkdownOnWorker, 3135855457, runningLoop: 140109365356512, 13:38:31.957
+01-02 13:39:01.207  6787  7057 I C03f05/NAPI: taskpool::Task PerformTask End: 3135855457, 13:38:31.991
+01-02 13:39:01.698  6787  6787 I C02805/InputKeyFlow: [P:U:1837|706]recv
+01-02 13:39:01.698  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:27,InputId:1837,wid:30,ac:4
+01-02 13:39:01.700  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:39:01.700  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1837, last id:1836
+01-02 13:39:01.700  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1837,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:39:02.744  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.745  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.745  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.745  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.745  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.745  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.745  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.745  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.751  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.751  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.751  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.751  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.754  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.754  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.754  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.754  6787  7027 E C01707/CONCUR: [Interface] task 6787 belong to user 20010048 open qos node failed, errno = 2
+01-02 13:39:02.912  6787  6787 I C02805/InputKeyFlow: [P:D:1838|706]recv
+01-02 13:39:02.912  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:28,InputId:1838,wid:30,ac:2
+01-02 13:39:02.915  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(354)-(100000:100000:scope)] ITK Id:1838, TTHNI:fId: 10000{ T: List, iId: , R: RectT (12.00, 56.00) - [287.00 x 845.00], D: 18 };
+01-02 13:39:02.915  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(511)-(100000:100000:scope)] ITK Id:1838, TTHRTI:
+01-02 13:39:02.915  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1838, last id:1836
+01-02 13:39:02.915  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1838,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:39:02.915  6787  7120 I C02805/InputKeyFlow: [|74]Ffrt PE:1644 1838
+01-02 13:39:02.918  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:39:03.604  6787  6787 I C02805/InputKeyFlow: [P:U:1950|706]recv
+01-02 13:39:03.604  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:29,InputId:1950,wid:30,ac:4
+01-02 13:39:03.606  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:39:03.607  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1950, last id:1949
+01-02 13:39:03.607  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1950,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:39:04.808  6787  6787 I C02805/InputKeyFlow: [P:D:1951|706]recv
+01-02 13:39:04.809  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:30,InputId:1951,wid:30,ac:2
+01-02 13:39:04.811  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(354)-(100000:100000:scope)] ITK Id:1951, TTHNI:fId: 10000{ T: List, iId: , R: RectT (12.00, 56.00) - [287.00 x 845.00], D: 18 };
+01-02 13:39:04.811  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(511)-(100000:100000:scope)] ITK Id:1951, TTHRTI:
+01-02 13:39:04.811  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:1951, last id:1949
+01-02 13:39:04.811  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:1951,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:39:04.815  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:39:05.359  6787  7120 I C02805/InputKeyFlow: [|74]Ffrt PE:1839 2034
+01-02 13:39:05.540  6787  6787 I C02805/InputKeyFlow: [P:U:2063|706]recv
+01-02 13:39:05.540  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:31,InputId:2063,wid:30,ac:4
+01-02 13:39:05.542  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:39:05.543  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:2063, last id:2062
+01-02 13:39:05.543  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:2063,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:39:06.747  6787  6787 I C02805/InputKeyFlow: [P:D:2064|706]recv
+01-02 13:39:06.747  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:32,InputId:2064,wid:30,ac:2
+01-02 13:39:06.749  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(354)-(100000:100000:scope)] ITK Id:2064, TTHNI:fId: 10000{ T: List, iId: , R: RectT (12.00, 56.00) - [287.00 x 845.00], D: 18 };
+01-02 13:39:06.749  6787  6787 I C03951/InputKeyFlow: [event_manager.cpp(511)-(100000:100000:scope)] ITK Id:2064, TTHRTI:
+01-02 13:39:06.749  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:2064, last id:2062
+01-02 13:39:06.749  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:2064,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+01-02 13:39:06.754  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:39:07.479  6787  6787 I C02805/InputKeyFlow: [P:U:2176|706]recv
+01-02 13:39:07.479  6787  6787 I C04213/InputKeyFlow: input_transfer_station.cpp HandleInputEvent: eid:33,InputId:2176,wid:30,ac:4
+01-02 13:39:07.480  6787  6787 E C02d66/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+01-02 13:39:07.481  6787  6787 I C03919/AceInputTracking: [event_manager.cpp(2729)-(100000:100000:scope)] Consumed id:2176, last id:2175
+01-02 13:39:07.481  6787  6787 I C04213/InputKeyFlow: window_scene_session_impl.cpp ConsumePointerEventInner: InputId:2176,wid:30,pointId:10000,srcType:2,rect:[0,0,632,968],notify:1
+
+replay.txt
+
+question [454.0, 81.0, 142.0, 26.0] visible portion [454.0, 95.0, 142.0, 12.0]
+gesture reference [56.0, 273.0, 231.0, 18.0]
+unchanged checker rejected a frozen frame: 滑了很多次还是看不到：{"text": "artifact-fixture-40", "within": {"id": "eta-chat-message-list"}}
+first requested move with reconstructed left clip uitest uiInput swipe 155 771 155 264 900 >/dev/null; sleep 0.9;
