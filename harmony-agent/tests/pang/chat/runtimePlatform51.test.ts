@@ -67,7 +67,7 @@ function harness(){
     beginTransaction(){sql.exec('BEGIN');},commit(){sql.exec('COMMIT');},rollBack(){sql.exec('ROLLBACK');},
     async createTransaction(){
       sql.exec('BEGIN');
-      return {execute:run,querySql:query,commit(){sql.exec('COMMIT');},rollback(){sql.exec('ROLLBACK');}};
+      return {execute:executeSql,querySql:query,commit(){sql.exec('COMMIT');},rollback(){sql.exec('ROLLBACK');}};
     }};
   async function openStore(){if(fault==='open')deny();return handle;}
   const configs:{name:string;isReadOnly?:boolean}[]=[];

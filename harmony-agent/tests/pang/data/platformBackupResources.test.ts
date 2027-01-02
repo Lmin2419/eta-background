@@ -215,7 +215,7 @@ test('old provider metadata above two megabytes is validated before a complete o
   const fileIo={accessSync:()=>true,statSync:()=>({size:Buffer.byteLength(raw)}),readTextSync:()=>{reads++;return raw;}};
   const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
     async executeSql(statement:string,args:string[]=[]){sql.prepare(statement).run(...args);},
-    beginTransaction(){sql.exec('BEGIN');},commit(){sql.exec('COMMIT');},rollBack(){sql.exec('ROLLBACK');},
+    async createTransaction(){sql.exec('BEGIN');return {async execute(statement:string,args:(string|number)[]=[]){sql.prepare(statement).run(...args);},async commit(){sql.exec('COMMIT');},async rollback(){sql.exec('ROLLBACK');}};},
     async querySql(statement:string,args:(number|string)[]){
       queries++;
       const result=sql.prepare(statement).get(...args);
@@ -423,7 +423,7 @@ test('native task documents keep more than 5000 events, including their original
   try{
     const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
       async executeSql(statement:string,args:(string|number)[]=[]){sql.prepare(statement).run(...args);},
-      beginTransaction(){sql.exec('BEGIN');},commit(){sql.exec('COMMIT');},rollBack(){sql.exec('ROLLBACK');}
+      async createTransaction(){sql.exec('BEGIN');return {async execute(statement:string,args:(string|number)[]=[]){sql.prepare(statement).run(...args);},async commit(){sql.exec('COMMIT');},async rollback(){sql.exec('ROLLBACK');}};}
     };}};
     const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{}});
     const doc=(seq:number)=>JSON.stringify({tasks:[{id:'run',seq,state:'active',phase:'reply',reason:'',updatedAt:seq+1000}]});
@@ -447,17 +447,23 @@ test('document transaction failures preserve committed data, distinguish rollbac
     let phase='',rollbacks=0;
     try{
       const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
-        async executeSql(statement:string,args:string[]=[]){
-          sql.prepare(statement).run(...args);
-          if(phase==='full'){
-            sql.exec('ROLLBACK');
-            throw Object.assign(Error('directory'),{code:14800029});
-          }
-          if(phase==='write'||phase==='rollback')throw Error('statement');
-        },
-        beginTransaction(){if(phase==='begin')throw Error('busy');sql.exec('BEGIN');},
-        commit(){if(phase==='commit')throw Error('commit');sql.exec('COMMIT');},
-        rollBack(){rollbacks++;sql.exec('ROLLBACK');if(phase==='rollback')throw Error('rollback');}
+        async executeSql(statement:string,args:string[]=[]){sql.prepare(statement).run(...args);},
+        async createTransaction(){
+          if(phase==='begin')throw Error('busy');
+          sql.exec('BEGIN');
+          return {
+            async execute(statement:string,args:string[]=[]){
+              sql.prepare(statement).run(...args);
+              if(phase==='full'){
+                sql.exec('ROLLBACK');
+                throw Object.assign(Error('directory'),{code:14800029});
+              }
+              if(phase==='write'||phase==='rollback')throw Error('statement');
+            },
+            async commit(){if(phase==='commit')throw Error('commit');sql.exec('COMMIT');},
+            async rollback(){rollbacks++;sql.exec('ROLLBACK');if(phase==='rollback')throw Error('rollback');}
+          };
+        }
       };}};
       const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{}});
       const db=new api.RuntimeDatabase(context);
@@ -473,6 +479,22 @@ test('document transaction failures preserve committed data, distinguish rollbac
       assert.equal(current(),'retry');
     }finally{sql.close();}
   }
+});
+
+test('磁盘慢的时候提交在后台等，不用会停住界面的同步提交，后一次保存排在它后面',async()=>{
+  const log:string[]=[];let finish=()=>{};
+  const blocked=()=>{throw Error('界面线程上的同步提交');};
+  const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
+    async executeSql(){},beginTransaction:blocked,commit:blocked,rollBack:blocked,
+    async createTransaction(){log.push('begin');return {async execute(_:string,args:string[]){log.push(args[1]);},
+      commit(){log.push('commit');return new Promise<void>(done=>{finish=done;});},async rollback(){log.push('rollback');}};}
+  };}};
+  const db=new (adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{}})).RuntimeDatabase(context);
+  const tick=()=>new Promise<void>(done=>setTimeout(done,5));
+  let saved=false;const first=db.write('drafts','one').then(()=>{saved=true;}),second=db.write('drafts','two');
+  await tick();assert.deepEqual(log,['begin','one','commit']);assert.equal(saved,false);
+  finish();await first;await tick();assert.deepEqual(log,['begin','one','commit','begin','two','commit']);
+  finish();await second;
 });
 
 test('conversation adapters release both pooled and transaction cursors and retain failed commits for rollback',async()=>{

@@ -186,15 +186,16 @@ export class RuntimeDatabase {
       finally{closeResult(rows);}
     }
   }
-  private async documentTransaction(db:relationalStore.RdbStore,work:()=>Promise<void>):Promise<void>{
-    try{db.beginTransaction();}
-    catch(error){throw storageFailure(error,'write','begin document transaction');}
+  /** 提交要等磁盘写完。这里用的事务在后台线程里提交，磁盘慢的时候界面不会跟着停住。 */
+  private async documentTransaction(work:(db:HarmonyConversationConnection)=>Promise<void>):Promise<void>{
+    const db=await this.writer();
+    await db.begin();
     try{
-      await work();
-      db.commit();
+      await work(db);
+      await db.commit();
     }catch(error){
       // SQLITE_FULL may have rolled back before we can explicitly abort.
-      try{db.rollBack();}
+      try{await db.rollback();}
       catch(cleanup){
         if(backupFailure(error)!=='space')throw storageFailure(cleanup,'cleanup','rollback document transaction');
       }
@@ -202,12 +203,11 @@ export class RuntimeDatabase {
     }
   }
   async write(key:string,raw:string):Promise<void>{return this.serial(async()=>{
-    const db=await this.database();
-    await this.documentTransaction(db,async():Promise<void>=>{
-      await db.executeSql('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',[key,raw]);
+    await this.documentTransaction(async(db:HarmonyConversationConnection):Promise<void>=>{
+      await db.execute('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',[key,raw]);
       if(key==='tasks'){
         const tasks=(JSON.parse(raw) as TaskDocument).tasks;
-        for(const t of tasks)await db.executeSql('INSERT OR IGNORE INTO task_events(run_id,seq,state,phase,reason,at) VALUES(?,?,?,?,?,?)',[t.id,t.seq,t.state,t.phase,t.reason,t.updatedAt]);
+        for(const t of tasks)await db.execute('INSERT OR IGNORE INTO task_events(run_id,seq,state,phase,reason,at) VALUES(?,?,?,?,?,?)',[t.id,t.seq,t.state,t.phase,t.reason,t.updatedAt]);
       }
     });
   });}
@@ -302,12 +302,12 @@ export class RuntimeDatabase {
     return JSON.stringify(document);
   }
   private async writeConversationsUnlocked(raw:string):Promise<void>{
-    const document=parseConversationDocument(raw),db=await this.database();
+    const document=parseConversationDocument(raw);
     const existing=new Set<string>(await this.conversationIds(false));
-    await this.documentTransaction(db,async():Promise<void>=>{
-      for(const c of document.conversations){const payload=JSON.stringify(c);if(!existing.has(c.id)||await this.readPayload(c.id,true)!==payload)await db.executeSql('INSERT OR REPLACE INTO conversations(id,payload) VALUES(?,?)',[c.id,payload]);existing.delete(c.id);}
-      for(const id of existing.keys())await db.executeSql('DELETE FROM conversations WHERE id=?',[id]);
-      await db.executeSql('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',['conversation_meta',localProjectConversationMeta(document)]);
+    await this.documentTransaction(async(db:HarmonyConversationConnection):Promise<void>=>{
+      for(const c of document.conversations){const payload=JSON.stringify(c);if(!existing.has(c.id)||await this.readPayload(c.id,true)!==payload)await db.execute('INSERT OR REPLACE INTO conversations(id,payload) VALUES(?,?)',[c.id,payload]);existing.delete(c.id);}
+      for(const id of existing.keys())await db.execute('DELETE FROM conversations WHERE id=?',[id]);
+      await db.execute('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',['conversation_meta',localProjectConversationMeta(document)]);
     });
   }
 }
