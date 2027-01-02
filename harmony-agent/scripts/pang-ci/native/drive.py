@@ -125,6 +125,15 @@ def find(nodes, want, on_screen=False):
         pool = [n for n in pool if inside(n)]
     return next((n for n in pool if visible(n)), None) or (None if on_screen else next(iter(pool), None))
 
+def beyond(nodes, want, holder):
+    """已经画好、但还没露出一半的那个，只用来决定往哪边滑。必须在同一个列表里：别处同名的字不算，不然会去滑旁边那一栏。"""
+    bare = {k: v for k, v in want.items() if k != 'within'}
+    if not holder: return None if 'within' in want else find(nodes, bare)
+    x, y, w, h = holder['seen']
+    def held(n):
+        bx, by, bw, bh = n['box']; return bx >= x - 1 and by >= y - 1 and bx + bw <= x + w + 1 and by + bh <= y + h + 1
+    return next((n for n in nodes if matches(n, bare) and held(n)), None)
+
 def listing(nodes):
     lines = []
     for n in nodes:
@@ -704,8 +713,8 @@ def do(phone, scene, step, report):
         target = step['scrollTo']; phone.look()
         for _ in range(14):
             if find(phone.nodes, target, True): return ''
-            node = find(phone.nodes, target) or find(phone.nodes, {k: v for k, v in target.items() if k != 'within'})
             holder = find(phone.nodes, target['within'], True) if 'within' in target else None
+            node = find(phone.nodes, target) or beyond(phone.nodes, target, holder)
             box = node['box'] if node else holder['seen'] if holder else (0, 0, phone.width, phone.height)  # 在它自己的框里滑，不碰框外的按钮
             whole = tuple(box) == (0, 0, phone.width, phone.height)
             x, y = box[0] + box[2] / 2, box[1] + box[3] * (0.55 if whole else 0.5); dx, dy = 0, -1

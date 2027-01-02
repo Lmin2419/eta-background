@@ -49,6 +49,29 @@ class Native(unittest.TestCase):
         for frames in ([[5,6],[7,8]], [[4,6]], [[4,5,5]], [[2,3,4]], [[]], [[6,7]]*15):
             with self.assertRaises(drive.Stop): drive.earlier_page53(Window(frames),scene,4)
 
+    def test_scroll_to_stays_in_the_named_list_when_only_a_sliver_shows(self):
+        """data48-gallery-in-app 断过两次的末帧：那条消息只露出几个像素，左侧列表里有同名的一行，以前会一直去滑左侧。"""
+        target = {'text': 'same', 'within': {'id': 'chat'}}
+        def page(top, left=True):
+            return drive.flatten(node('Stack', '0,0,632,968', [
+                *([node('Scroll', '0,39,312,901', [node('Text', '56,273,231,18', content='same')], id='side')] if left else []),
+                node('Text', '372,51,200,22', content='same', id='title'),
+                node('List', '312,95,320,712', [node('Text', f'454,{top},142,26', content='same')], id='chat')]), (632, 968))
+        class Phone:
+            width, height, swipes, moves = 632, 968, [], True
+            def look(self, before=''):
+                if before:
+                    x1, y1, x2, y2 = map(int, before.split('swipe ')[1].split(' ')[:4]); self.swipes.append((x1, y1, x2, y2))
+                    if self.moves and x1 >= 312 and y2 > y1: self.top = 128
+                self.nodes = page(self.top)
+        for top in (71, 81):
+            phone = Phone(); phone.top, phone.swipes = top, []
+            self.assertEqual(drive.do(phone, {}, {'scrollTo': target}, None), '')
+            self.assertEqual([(x1, y2 > y1) for x1, y1, x2, y2 in phone.swipes], [(472, True)])
+        stuck = Phone(); stuck.top, stuck.swipes, stuck.moves = 71, [], False
+        with self.assertRaisesRegex(drive.Stop, '还是看不到'): drive.do(stuck, {}, {'scrollTo': target}, None)
+        self.assertEqual({x1 for x1, *_ in stuck.swipes}, {472}); self.assertEqual(len(stuck.swipes), 14)
+
     def test_output_receivers_are_home_only_and_exclusive(self):
         for mode, seed in [('speech','trialOutputSpeech'), ('generated','trialOutputGenerated')]:
             path = 'tests/device/media/output-' + mode + '.json'
