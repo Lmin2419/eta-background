@@ -15,6 +15,7 @@ export class TrialTaskServices {
       want.parameters?.pangBackupRead !== undefined) return;
     TrialTaskStorage.start(context, want);
     const seed = want.parameters?.pangSeed;
+    if (typeof seed !== 'string') return;
     if (seed === 'taskSettings' || seed === 'taskDenied' || seed === 'taskUpdates') {
       TrialTaskServices.scenario = seed;
       TrialTaskServices.granted = false;

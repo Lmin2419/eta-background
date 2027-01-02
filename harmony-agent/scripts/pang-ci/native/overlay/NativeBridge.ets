@@ -107,7 +107,8 @@ export class NativeBridge {
     const page = want.parameters?.pangPage;
     if (typeof page === 'string' && page.startsWith('pages/')) NativeBridge.page = page;
     const media = want.parameters?.pangMedia;
-    NativeBridge.mediaSample = NativeBridge.page === 'pages/Index' && (media === 'voices' || media === 'receipts') ? media : '';
+    NativeBridge.mediaSample = NativeBridge.page === 'pages/Index' && typeof media === 'string' &&
+      (media === 'voices' || media === 'receipts') ? media : '';
     NativeBridge.dark = want.parameters?.pangColor === 'dark';
     NativeBridge.old = want.parameters?.pangOld === 'yes';
     NativeBridge.shots = want.parameters?.pangShots === 'yes';
