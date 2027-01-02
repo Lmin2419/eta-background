@@ -77,18 +77,20 @@ export class ReferenceIndex {
     return result;
   }
 }
-function availableKeys(ports:FoundationDependencies,id:string,keys:string[]):string[]{
+function availableKeys(ports:FoundationDependencies,id:string,keys:string[],visible?:Set<string>):string[]{
   const chat=ports.chats.get(id);
-  return chat?referenceAttachments53(keys,chat,chat.turns):[];
+  if(!chat)return [];
+  const loaded=visible?chat.turns.filter(t=>visible.has(t.id)):chat.turns;
+  return referenceAttachments53(keys,chat,loaded);
 }
 export function referenceDirectory(ports:FoundationDependencies,id:string):string{
   const projectId=ports.chats.get(id)?.projectId;
   return projectId?ports.chats.projectFor(projectId)?.directory||'':'';
 }
-export async function loadReferences(ports:FoundationDependencies,id:string,keys:string[],active:()=>boolean):Promise<ReferenceIndex>{
+export async function loadReferences(ports:FoundationDependencies,id:string,keys:string[],active:()=>boolean,visible?:Set<string>):Promise<ReferenceIndex>{
   if(!active())return new ReferenceIndex([]);
   const choices:ReferenceChoice[]=[];
-  for(const file of availableKeys(ports,id,keys)){
+  for(const file of availableKeys(ports,id,keys,visible)){
     choices.push(referenceChoice({name:attachmentLabel(file),file},attachmentLabel(file),file));
   }
   const directory=referenceDirectory(ports,id);

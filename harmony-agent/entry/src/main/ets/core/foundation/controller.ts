@@ -266,8 +266,22 @@ export class FoundationController {
     this.missingReference=undefined;
     return missing?.id===id&&missing.text===text?missing:undefined;
   }
+  // The timeline pages by messages, the repository pages by turns. A long
+  // answer plus tool events can take most of a page. Keep only the limit
+  // here and collect IDs on @, never on each streamed token or scroll.
+  private referenceLimit:number=EtaMessageDefaults.PageSize;
+  referencePage(id:string,limit:number):void{
+    if(id===this.renderedHistory.id)this.referenceLimit=limit;
+  }
   referenceCatalog(id:string,active:()=>boolean):Promise<ReferenceIndex>{
-    return loadReferences(this.ports,id,this.pendingKeys(id),active);
+    const edit=this.edits.get(id);
+    const messages=Revision.visibleMessagesForEdit(this.messageCache.get(id)??[],
+      edit?.preserveFollowingMessages?null:edit?.targetMessageId||null);
+    const visible=new Set<string>();
+    for(const message of messages.slice(-this.referenceLimit)){
+      if(message.kind==='user'&&message.id.endsWith('-user'))visible.add(message.id.slice(0,-5));
+    }
+    return loadReferences(this.ports,id,this.pendingKeys(id),active,visible);
   }
   private recoveredQueue=new Set<string>();
   private takingSupplement=new Set<string>();
@@ -495,6 +509,7 @@ export class FoundationController {
     this.findInChat?.invalidate(current.revision);
     if(this.renderedHistory.id!==id){
       this.historyRead=undefined;this.historyLoadState='Idle';
+      this.referenceLimit=EtaMessageDefaults.PageSize;
       this.renderedHistory={id,count:EtaMessageDefaults.PageSize};
     }
     // Editing, retry, selection and export still validate the complete source.

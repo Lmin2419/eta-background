@@ -1,0 +1,85 @@
+✔ five-row preview, stable identity, expanded group, deferred filtering, aliases and cancellation (101.456126ms)
+✔ project grants do not follow sibling directories, encoded traversal, hidden Git folders or invalid IDs (2.327299ms)
+✔ budget and escaping count skipped UTF-8 bytes, prevent source tags becoming instructions and keep roleplay read-only (15.103884ms)
+✔ real send expands only this turn, restores links after reopen, edit and cancel, and rechecks after deletion (204.091659ms)
+✔ queue recall combines offsets and does not inject a reference into a streaming run (28.067122ms)
+✔ history tool only serves current and explicitly cited IDs, rechecks deletion and respects cursor and Unicode (14.713684ms)
+✔ a new attachment during the model write cancels a referenced send without clearing the pending draft (34.933893ms)
+✔ history page cursors preserve surrogate pairs, stick to one read and refresh from zero (1.864009ms)
+✔ a stale history read cannot release a result after removal or tool invalidation (10.797492ms)
+✖ controller @ menu keeps live attachments ahead of older pages and tracks paging after reopen (114.441654ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11682.632764
+
+✖ failing tests:
+
+test at tests/pang/chat/referenceTurn53.test.ts:203:1
+✖ controller @ menu keeps live attachments ahead of older pages and tracks paging after reopen (114.441654ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  'ask 1' !== 'ask 8'
+
+      at TestContext.<anonymous> (/workspace/base48/harmony-agent/tests/pang/chat/referenceTurn53.test.ts:216:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ask 1',
+    expected: 'ask 8',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+✔ five-row preview, stable identity, expanded group, deferred filtering, aliases and cancellation (77.529204ms)
+✔ project grants do not follow sibling directories, encoded traversal, hidden Git folders or invalid IDs (22.553782ms)
+✔ budget and escaping count skipped UTF-8 bytes, prevent source tags becoming instructions and keep roleplay read-only (22.086379ms)
+✔ real send expands only this turn, restores links after reopen, edit and cancel, and rechecks after deletion (431.286372ms)
+✔ queue recall combines offsets and does not inject a reference into a streaming run (89.812671ms)
+✔ history tool only serves current and explicitly cited IDs, rechecks deletion and respects cursor and Unicode (22.748425ms)
+✔ a new attachment during the model write cancels a referenced send without clearing the pending draft (10.414776ms)
+✔ history page cursors preserve surrogate pairs, stick to one read and refresh from zero (1.692119ms)
+✔ a stale history read cannot release a result after removal or tool invalidation (0.389679ms)
+✖ controller @ menu keeps live attachments ahead of older pages and tracks paging after reopen (225.397365ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6838.211827
+
+✖ failing tests:
+
+test at tests/pang/chat/referenceTurn53.test.ts:203:1
+✖ controller @ menu keeps live attachments ahead of older pages and tracks paging after reopen (225.397365ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   'file1.txt',
+  +   'file2.txt',
+  +   'file3.txt',
+  +   'file4.txt',
+  -   'file71.txt',
+  -   'file7.txt',
+  -   'file6.txt',
+      'file5.txt',
+  -   'file4.txt'
+    ]
+
+      at TestContext.<anonymous> (/workspace/base48/harmony-agent/tests/pang/chat/referenceTurn53.test.ts:217:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'file1.txt', 'file2.txt', 'file3.txt', 'file4.txt', 'file5.txt' ],
+    expected: [ 'file71.txt', 'file7.txt', 'file6.txt', 'file5.txt', 'file4.txt' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

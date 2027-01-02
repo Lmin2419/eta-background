@@ -7,6 +7,7 @@ import { ConversationRepository,Conversation } from '../../../entry/src/main/ets
 import { ProfileRepository } from '../../../entry/src/main/ets/core/profiles';
 import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
 import { RunControl } from '../../../entry/src/main/ets/core/types';
+import { attachmentKey } from '../../../entry/src/main/ets/core/pang/media/attachmentKeys';
 import { memoryEntries,ReferenceIndex,referenceChoice } from '../../../entry/src/main/ets/core/pang/chat/referenceCatalog53';
 import { referenceHistoryTool } from '../../../entry/src/main/ets/core/pang/chat/referenceHistory53';
 import { prepareReferenceTurn,conversationBudget,conversationReferenceBlock } from '../../../entry/src/main/ets/core/pang/chat/referenceTurn53';
@@ -197,4 +198,29 @@ test('a stale history read cannot release a result after removal or tool invalid
     assert.equal(reply.ok,false);
     assert.equal(reply.data?.entries,undefined);
   }
+});
+
+test('controller @ menu keeps live attachments ahead of older pages and tracks paging after reopen',async()=>{
+  const {c,open}=await fixture();
+  const owner=c.snapshot().chat.id;
+  const chats=c.ports.chats;
+  const provider=c.ports.profiles.document.profiles[0];
+  for(let n=1;n<=71;n++){
+    const raw=attachmentKey('00000000-0000-0000-0000-'+String(n).padStart(12,'0'),'file'+n+'.txt');
+    const turn=await chats.begin(owner,'ask '+n,'sample',provider.id,'chat','run'+n,'',n<8||n===71?[raw]:[]);
+    await chats.finish(owner,turn.turnId,'completed','done');
+  }
+  const restored=await open();
+  const preview=async()=>(await restored.referenceCatalog(owner,()=>true)).preview('')
+    .filter(r=>r.kind==='file'&&!r.more).map(r=>r.title);
+  assert.equal(restored.snapshot().chat.messages.at(-128)?.id,'run8-user');
+  restored.referencePage('stale',256);
+  assert.deepEqual(await preview(),['file71.txt','file7.txt','file6.txt','file5.txt','file4.txt']);
+  restored.referencePage(owner,256);
+  await restored.pageHistory(owner,true);
+  assert.equal(restored.snapshot().chat.rows[0].request,'ask 1');
+  assert.deepEqual(await preview(),['file1.txt','file2.txt','file3.txt','file4.txt','file5.txt']);
+  restored.referencePage(owner,128);
+  await restored.pageHistory(owner,false);
+  assert.deepEqual(await preview(),['file71.txt','file7.txt','file6.txt','file5.txt','file4.txt']);
 });

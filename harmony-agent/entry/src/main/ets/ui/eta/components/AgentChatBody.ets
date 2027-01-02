@@ -269,6 +269,7 @@ export struct AgentChatBody {
       if(index>=0)this.limit=Math.max(this.limit,this.chat.messages.length-index);
     }
     const page=messagePage(this.chat.messages,this.chat.messages.length,this.limit);this.start=page.startIndex;this.earlier=page.hasEarlierMessages||(this.chat.earlierTurns||0)>0;
+    this.controller?.referencePage(this.identity,this.limit);
     const latest=page.messages[page.messages.length-1];
     const waiting=!!this.pendingReply;
     if((switched||waiting)&&this.anchored&&latest?.kind==='assistant'&&!latest.isStreaming&&mayNeedReplyPages(latest.content)){
