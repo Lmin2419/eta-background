@@ -184,3 +184,26 @@ test('custom Gemini GenerateContent gateways persist per-model routes independen
  assert.equal(reset.baseUrl,profile.baseUrl);assert.equal(reset.maxOutputTokens,undefined);
  assert.equal(reset.metadata![0].reasoningOverride,false);
 });
+
+test('Anthropic caching skips one-use compaction instructions, including through OpenRouter, without changing caller history',()=>{
+ const config=etaModelConfig({...settings,model:'anthropic/claude',protocol:'anthropic'},provider.baseUrl);
+ const rows=[{role:'system',content:'sys'},{role:'user',content:'first'},{role:'assistant',content:'stable'},
+   {role:'user',content:'summarize now'}];
+ const original=structuredClone(rows);
+ const tools=[{type:'function',function:{name:'a',parameters:{type:'object'}}}];
+ const router={...config,providerSourceType:'openrouter',openAiEndpointMode:'chat_completions'};
+ const marker={type:'ephemeral'};
+ for(const wire of [buildAnthropicRequest(config,rows,[],true),buildChatRequest(router,rows,tools,true)]){
+   const messages=wire.messages as {role:string;content:{cache_control?:object}[]}[];
+   assert.deepEqual(messages.at(-2)!.content[0].cache_control,marker);
+   assert.doesNotMatch(JSON.stringify(messages.at(-1)),/cache_control|_eta_transient/);
+ }
+ const normal=buildChatRequest(router,rows,tools);
+ assert.match(JSON.stringify(normal.tools),/cache_control/);
+ assert.match(JSON.stringify((normal.messages as unknown[]).at(-1)),/cache_control/);
+ assert.doesNotMatch(JSON.stringify(buildChatRequest({...router,model:'other'},rows,tools)),/cache_control/);
+ const observed=buildAnthropicRequest(config,[...rows.slice(0,-1),{...rows.at(-1)!,_eta_observation:true}],[]);
+ assert.match(JSON.stringify((observed.messages as unknown[]).at(-2)),/cache_control/);
+ assert.deepEqual(rows,original);
+ assert.doesNotMatch(JSON.stringify(tools),/cache_control/);
+});

@@ -40,19 +40,19 @@ function toolsContent(tools:JsonObject[]):JsonObject[]{return tools.flatMap(tool
  const schema=copy(object(fn.parameters)||{type:'object'});for(const key of ['oneOf','anyOf','allOf'])delete schema[key];
  return [{name:string(fn.name),description:string(fn.description),input_schema:schema}];
 });}
-export function buildAnthropicRequest(config:ProviderModelConfig,input:JsonObject[],tools:JsonObject[]):JsonObject{
+export function buildAnthropicRequest(config:ProviderModelConfig,input:JsonObject[],tools:JsonObject[],summary=false):JsonObject{
  const system:string[]=[],messages:JsonObject[]=[];let currentStart=-1;
  for(let i=input.length-1;i>=0;i--)if(input[i].role==='user'&&!input[i]._eta_observation){currentStart=i;break;}
  input.forEach((m,index)=>{
   if(m.role==='system'){const text=providerMessageText(m.content);if(text.trim())system.push(text);}
-  else if(m.role==='user')appendTurn(messages,'user',userContent(m.content).map(b=>m._eta_observation?{...b,_eta_transient:true}:b));
+  else if(m.role==='user')appendTurn(messages,'user',userContent(m.content).map(b=>m._eta_observation||summary&&index===input.length-1?{...b,_eta_transient:true}:b));
   else if(m.role==='assistant')appendTurn(messages,'assistant',assistantContent(m,index>currentStart));
   else if(m.role==='tool')appendTurn(messages,'user',[{type:'tool_result',tool_use_id:string(m.tool_call_id),content:string(m.content)}]);
  });
  const body:JsonObject={model:config.model,max_tokens:['claude-fable-5-1','claude-opus-5-5'].includes(config.model.trim().toLowerCase())?16384:4096,stream:true,messages};
  const text=system.join('\n\n').trim();if(text)body.system=[breakpoint({type:'text',text})];const converted=toolsContent(tools);
  if(converted.length){breakpoint(converted[converted.length-1]);body.tools=converted;}
- const last=messages[messages.length-1];if(last){const blocks=last.content as JsonObject[];const target=blocks.slice().reverse().find(b=>!b._eta_transient&&(b.type==='text'?!!string(b.text):['image','tool_result','tool_use','document'].includes(string(b.type))));if(target)breakpoint(target);}
+ for(let i=messages.length-1;i>=0;i--){const blocks=messages[i].content as JsonObject[];const target=blocks.slice().reverse().find(b=>!b._eta_transient&&(b.type==='text'?!!string(b.text):['image','tool_result','tool_use','document'].includes(string(b.type))));if(target){breakpoint(target);break;}}
  for(const m of messages)for(const b of m.content as JsonObject[])delete b._eta_transient;
  mergeCustomBody(body,config.customBody||[]);const explicit=config.customBody?.some(b=>b.key==='max_tokens')?body.max_tokens:undefined;
  applyAnthropicReasoning(body,config);if(explicit!==undefined&&explicit!==null)body.max_tokens=explicit;return body;
@@ -113,7 +113,7 @@ export async function completeAnthropicMessages(input:ProviderRequest,control:Pr
  const request=effectiveRequest(input),c=request.config,headers:Record<string,string>={'Content-Type':'application/json; charset=utf-8',Accept:'text/event-stream','anthropic-version':anthropicVersion(c.anthropicVersion)||'2023-06-01'};
  if(/[\r\n\u0000]/.test(c.apiKey))throw Error('API Key 包含无效字符');
  if(c.apiKey.trim())headers['x-api-key']=c.apiKey;mergeProviderHeaders(headers,c.baseUrl,c.customHeaders||[],request.sessionId);
- const body=buildAnthropicRequest(c,request.messages,request.tools),stream=new AnthropicMessagesStream(control,emit);control.check();emit({type:'RequestStarted'});
+ const body=buildAnthropicRequest(c,request.messages,request.tools,request.purpose==='compaction'),stream=new AnthropicMessagesStream(control,emit);control.check();emit({type:'RequestStarted'});
  await transport.stream(ProviderUrls.anthropicMessagesUrl(c.baseUrl),headers,JSON.stringify(body),chunk=>stream.feed(chunk),httpCode=>{control.check();emit({type:'ResponseHeaders',httpCode});});
  control.check();const result=stream.finish();emit({type:'Completed',reason:string(result.finish_reason)||null});return result;
 }

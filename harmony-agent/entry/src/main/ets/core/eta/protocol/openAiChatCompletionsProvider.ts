@@ -1,4 +1,4 @@
-// Ported from app/src/main/kotlin/io/github/mangi/eta/agent/model/OpenAiChatCompletionsProvider.kt @ 3b1794d.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/agent/model/OpenAiChatCompletionsProvider.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { JsonObject, ProviderRequest, ProviderModelConfig, ProviderEventSink, ProviderRunControl, ProviderUsage, AssistantBlockKind, object, array, string, integer, effectiveRequest } from './providerTypes';
 import { CitationSource, normalizedSources, providerSources } from '../../pang/chat/messageSources';
@@ -12,9 +12,44 @@ import { mergeProviderHeaders } from './providerRequestHeaders';
 import { ProviderUrls } from './providerUrls';
 import { resolveProviderSource } from '../providerSourceRegistry';
 import { AgentModelFailure } from './agentModelFailure';
-export function buildChatRequest(config: ProviderModelConfig, messages: JsonObject[], tools: JsonObject[]): JsonObject {
+// ProtocolCompat.cacheControlFormat and applyAnthropicCacheControl. The
+// wire copy owns all markers, so a later provider switch sees no cache hints.
+function markText(row:JsonObject):boolean{
+  const text=row.content;
+  if(typeof text==='string'&&text){
+    row.content=[{type:'text',text,cache_control:{type:'ephemeral'}}];
+    return true;
+  }
+  if(Array.isArray(text)){
+    for(let i=text.length-1;i>=0;i--){
+      const part=object(text[i]);
+      if(part?.type==='text'&&string(part.text)){
+        const copy=text.slice();copy[i]={...part,cache_control:{type:'ephemeral'}};
+        row.content=copy;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+function routerCacheHints(body:JsonObject,summary:boolean):void{
+  const messages=(body.messages as JsonObject[]).map(row=>({...row}));
+  const system=messages.find(row=>row.role==='system'||row.role==='developer');
+  if(system)markText(system);
+  const tools=body.tools as JsonObject[];
+  if(tools?.length)body.tools=tools.map((row,index)=>index===tools.length-1?{...row,cache_control:{type:'ephemeral'}}:row);
+  const end=messages.length-1;
+  for(let i=summary&&messages[end]?.role==='user'?end-1:end;i>=0;i--){
+    const row=messages[i];
+    if(['user','assistant','tool'].includes(string(row.role))&&markText(row))break;
+  }
+  body.messages=messages;
+}
+export function buildChatRequest(config: ProviderModelConfig, messages: JsonObject[], tools: JsonObject[],summary=false): JsonObject {
   const body: JsonObject = { model: config.model, stream: true, messages: forChatCompletions(messages), tools, tool_choice: 'auto' };
-  if ((config.providerSourceType || resolveProviderSource(config.providerId || '', config.baseUrl, config.providerType)) !== 'openrouter') body.stream_options = { include_usage: true };
+  const source=config.providerSourceType||resolveProviderSource(config.providerId||'',config.baseUrl,config.providerType);
+  if(source!=='openrouter')body.stream_options={include_usage:true};
+  else if(config.model.trim().toLowerCase().startsWith('anthropic/'))routerCacheHints(body,summary);
   mergeExtraBody(body, config.extraBodyJson); mergeCustomBody(body, config.customBody || []); applyOpenAiCompatibleReasoning(body, config);
   if (config.authMode === 'xai_grok') { body.model = config.model; body.stream = true; body.messages = forChatCompletions(messages);
     if (tools.length) { body.tools = tools; body.tool_choice = 'auto'; } else { delete body.tools; delete body.tool_choice; } }
@@ -101,7 +136,7 @@ export function prepareChatRequest(original: ProviderRequest): { body: JsonObjec
   const headers: Record<string, string> = { 'Content-Type': 'application/json; charset=utf-8', Accept: 'text/event-stream' };
   if (config.apiKey.trim()) headers.Authorization = 'Bearer ' + config.apiKey.trim();
   mergeProviderHeaders(headers, config.baseUrl, config.customHeaders || [], request.sessionId, config.authMode, config.model);
-  const body = buildChatRequest(config, request.messages, request.tools); if (request.purpose && request.purpose !== 'chat') { delete body.tools; delete body.tool_choice; }
+  const body = buildChatRequest(config, request.messages, request.tools,request.purpose==='compaction'); if (request.purpose && request.purpose !== 'chat') { delete body.tools; delete body.tool_choice; }
   return { request, body, headers, historyIds: new Set([...referencedIds(original.messages), ...referencedIds(array(body.messages))]) };
 }
 export async function completeOpenAiChatCompletions(original: ProviderRequest, control: ProviderRunControl, transport: ProviderStreamingTransport, emit: ProviderEventSink = () => {}): Promise<JsonObject> {
