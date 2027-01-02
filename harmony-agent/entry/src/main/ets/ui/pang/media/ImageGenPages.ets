@@ -382,7 +382,10 @@ export struct ImageGenPages{
   @Builder private enable(){
     EtaSwitchPreference({title:$r('app.string.imagegen_enable_title'),summary:$r('app.string.imagegen_enable_summary'),
       controlId:'image-enable',checked:this.draft.enabled,hasLeading:true,startAction:()=>{this.imageIcon();},
-      onCheckedChange:(value:boolean)=>{this.draft.enabled=value;this.changed();}}).padding({top:P.Xs,bottom:P.Xxs})
+      onCheckedChange:(value:boolean)=>{this.draft.enabled=value;this.changed();}})
+      // The switch has its own inset. Match the shorter English first and
+      // last baselines inside the card without changing any line of text.
+      .margin({top:$r('app.float.pang_image_enable_top'),bottom:$r('app.float.pang_image_enable_bottom')})
   }
   @Builder private service(){
     Column(){
@@ -510,10 +513,13 @@ export struct ImageGenPages{
     Column(){
       EtaPreferenceGroup({content:()=>{this.enable();}})
       EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_service')})
+        .margin({top:$r('app.float.pang_image_first_group_adjustment')})
       EtaPreferenceGroup({content:()=>{this.service();}})
-      EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_connection')}).offset({y:P.Xxs})
+      EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_connection')})
+        .margin({top:$r('app.float.pang_image_group_adjustment')}).offset({y:P.Xxs})
       EtaPreferenceGroup({content:()=>{this.connection();}})
-      EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_defaults')}).offset({y:P.Xxs})
+      EtaPreferenceGroupTitle({title:$r('app.string.imagegen_section_defaults')})
+        .margin({top:$r('app.float.pang_image_group_adjustment')}).offset({y:P.Xxs})
       EtaPreferenceGroup({content:()=>{this.defaults();}})
     }.width('100%').enabled(!this.data.busy)
     Row({space:P.Md}){
@@ -550,7 +556,8 @@ export struct ImageGenPages{
   @Builder private emptyGallery(){
     Column(){
       Image($r('app.media.pang_paw_done')).width(56).height(56).objectFit(ImageFit.Contain).accessibilityLevel('no')
-      Text($r('app.string.imagegen_gallery_empty_title')).fontSize(T.Headline).lineHeight(T.BodyLineHeight+'fp').fontWeight(600)
+      Text($r('app.string.imagegen_gallery_empty_title')).fontSize(T.Headline)
+        .lineHeight(this.typography.stack?T.BodyLineHeight+'fp':$r('app.float.pang_image_gallery_title_line')).fontWeight(600)
         .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).margin({top:16})
       Button({type:ButtonType.Normal}){
         Text($r('app.string.image_gen_settings_title')).fontSize(T.Callout).lineHeight(T.CalloutLineHeight+'fp')
@@ -614,6 +621,7 @@ export struct ImageGenPages{
   build(){
     Stack({alignContent:Alignment.Bottom}){
       MiuixScaffoldPage({title:this.name==='ImageGenGallery'?$r('app.string.image_gen_gallery_title'):$r('app.string.image_gen_settings_title'),
+        largeTitleLineHeight:this.typography.stack?undefined:$r('app.float.pang_image_heading_line'),
         chevronBack:true,capLargeHeading:true,tightTitle:true,tightTitleTop:2,tightTitleBottom:4,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();}})
       if(this.data.loaded&&this.name!=='ImageGenGallery'&&!this.noticeInView&&(this.error||this.data.error||this.hint)){
         Column(){this.notice()}.width('100%').padding({bottom:P.Lg}).hitTestBehavior(HitTestMode.None)
