@@ -1,4 +1,4 @@
-027-01-02T11:31:44.0314772Z FAIL 22 {"waitFor": {"text": "local task history", "within": {"id": "pang-completed-task-list"}}, "timeout": 10}  -> not found: {"text": "local task history", "within": {"id": "pang-completed-task-list"}}
+2027-01-02T11:31:44.0314772Z FAIL 22 {"waitFor": {"text": "local task history", "within": {"id": "pang-completed-task-list"}}, "timeout": 10}  -> not found: {"text": "local task history", "within": {"id": "pang-completed-task-list"}}
 2027-01-02T11:31:44.0976637Z    visible elements (23), also in failed-step-22-elements.txt:
 2027-01-02T11:31:44.0976936Z      Column | id=pang-workspace-detail |  |  |  |  | 0,0 1264x1848
 2027-01-02T11:31:44.0977155Z      Row | id=pang-tasks-screen |  |  |  |  | 0,0 1264x1720
@@ -23,4 +23,3 @@
 2027-01-02T11:31:44.0981741Z      Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 392,1720 240x128
 2027-01-02T11:31:44.0982484Z      Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 632,1720 240x128
 2027-01-02T11:31:44.0982747Z      Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 872,1720 240x128
-2

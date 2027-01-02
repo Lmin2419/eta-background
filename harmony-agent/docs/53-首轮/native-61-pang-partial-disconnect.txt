@@ -1,0 +1,36 @@
+https://github.com/Lmin2419/eta-background/actions/runs/53287059448/job/165024430679
+第 22 步 {"waitFor": {"contains": "已保留收到的部分内容，不代表任务已完成。", "within": {"id": "eta-chat-message-list"}}, "timeout": 15}：没等到：{"contains": "已保留收到的部分内容，不代表任务已完成。", "within": {"id": "eta-chat-message-list"}}
+Text | id=pang-a3-fixture-request-count | 'Fixture requests: 2' |  |  |  | 8,54 441x14
+Button | id=pang-a3-fixture-disconnect | 'Disconnect fixture' |  |  | disabled | 457,41 167x40
+Button | id=eta-history-open |  | a11y=会话历史 |  |  | 12,89 48x48
+Column | id=pang-chat-title-model |  | a11y=prior a3 |  |  | 56,83 520x56
+Text | id=pang-chat-title | 'prior a3' |  |  |  | 60,95 512x22
+Row | id=eta-model-switch |  | a11y=切换模型，当前为 示例模型 |  |  | 60,117 512x16
+Text | id=pang-chat-subtitle | '示例模型' |  |  |  | 292,117 49x16
+Button | id=eta-conversation-more |  | a11y=更多选项 |  |  | 572,89 48x48
+Column | id=pang-home-layout |  |  |  |  | 0,139 632x737
+List | id=eta-chat-message-list |  |  |  |  | 0,139 632x667
+Text |  | 'prior a3' |  |  |  | 535,194 61x26
+Text |  | 'Synthetic first reply completed.' |  |  |  | 20,243 241x26
+Span |  | 'Synthetic first reply completed.' |  |  |  | 20,243 241x26
+Text | id=pang-message-timing | '21ms' |  |  |  | 20,277 592x13
+Text |  | 'partial a3' |  |  |  | 523,325 73x26
+Text |  | 'Synthetic second reply received.' |  |  |  | 20,374 250x26
+Span |  | 'Synthetic second reply received.' |  |  |  | 20,374 250x26
+Text | id=pang-message-timing | '3s' |  |  |  | 20,408 592x13
+Flex | id=chat-latest-actions |  |  |  |  | 9,425 592x40
+Button |  |  | a11y=复制 |  |  | 9,425 40x40
+Button |  |  | a11y=重新生成 |  |  | 49,425 40x40
+Button | id=pang-answer-actions |  | a11y=消息操作 |  |  | 89,425 40x40
+Button |  |  | a11y=删除 |  |  | 129,425 40x40
+Text | id=chat-issue-unknown | '没能确认结果。请先看看有没有执行，再决定是否重试。' |  |  |  | 20,484 401x19
+Button | id=chat-issue-details | '详情' |  |  |  | 20,511 65x48
+Button | id=pang-inline-retry-a3-preview-3-notice | '重试' | a11y=重试 |  |  | 20,559 60x48
+Column | id=pang-home-composer-shell |  |  |  |  | 0,806 632x70
+TextArea | id=eta-composer |  |  | placeholder=给 PANG 发消息… |  | 17,811 550x48
+Button | id=pang-attachment-preview-add |  | a11y=添加附件 |  |  | 17,811 48x48
+Button | id=eta-send-disabled |  | a11y=发送 |  | disabled | 567,811 48x48
+Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 76,876 120x64
+Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 196,876 120x64
+Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 316,876 120x64
+Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 436,876 120x64
