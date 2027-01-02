@@ -1,3 +1,4 @@
+import { operationCancelled } from '../../../core/operationCancellation';
 import { ToolCapabilityList, ToolLabel } from './ToolCapabilityList';
 import { common } from '@kit.AbilityKit';
 import { readSettingsPermissions, watchSettingsReturn } from '../../../platform/SettingsPermissions';
@@ -141,6 +142,7 @@ export struct ToolPreferences {
   @State private lost:boolean=false;
   @State private notifications:boolean=true;
   @State private loadFailed:boolean=false;
+  @State private loadCancelled:boolean=false;
   @State private loading:boolean=false;
   @State private issue:WebIssue='save';
   private revision:number=0;
@@ -206,12 +208,17 @@ export struct ToolPreferences {
   aboutToAppear():void{void this.restore();}
   private async restore():Promise<void>{
     const view=++this.viewId;
+    this.loadCancelled=false;
     const repo=this.controller?.ports.toolSettings;
     if(!repo){this.loadFailed=true;return;}
     if(repo.loadFailed||repo.credentialsLost){
       this.loading=true;
       try{await repo.load();}
-      catch(_){this.controller?.log('app','tools.settings.reload','');}
+      catch(error){
+        if(view!==this.viewId)return;
+        if(operationCancelled(error))this.loadCancelled=true;
+        else this.controller?.log('app','tools.settings.reload','');
+      }
       if(view!==this.viewId)return;
       this.loading=false;
     }
@@ -343,8 +350,12 @@ export struct ToolPreferences {
     Column(){
       if(this.loading){LoadingProgress().width(32).height(32).margin(16)}
       if(this.loadFailed){
-        Text($r('app.string.web_tools_load_failed')).id('web-settings-load-failed')
-          .fontColor($r('app.color.miuix_error')).padding(S.Dp16)
+        if(this.loadCancelled){
+          EtaTextButton({text:$r('app.string.action_retry'),controlId:'web-load-retry',onAction:()=>{void this.restore();}})
+        }else if(!this.loading){
+          Text($r('app.string.web_tools_load_failed')).id('web-settings-load-failed')
+            .fontColor($r('app.color.miuix_error')).padding(S.Dp16)
+        }
         EtaTextButton({text:$r('app.string.action_back'),controlId:'web-load-back',onAction:()=>{this.controller?.back();}})
       }
       if(this.lost){
