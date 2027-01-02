@@ -27,7 +27,7 @@ export struct ModelIssueDetails {
         }})
       }else{
         EtaTextButton({controlId:'chat-issue-close',text:$r('app.string.action_close'),
-          onAction:()=>this.controller?.close()})
+          onAction:():void=>{this.controller?.close();}})
       }
       if(this.perform){
         EtaTextButton({controlId:'chat-issue-action',fill:true,primary:true,
