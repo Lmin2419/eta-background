@@ -1,3 +1,4 @@
+import { operationCancelled } from '../operationCancellation';
 import { OversizedSummary } from '../eta/context/agentContextCompactor';
 import { AgentModelFailure } from '../eta/protocol/agentModelFailure';
 import { decodeReferences,encodeReferences,typedReferences,withinReferenceLimit,shiftedReferences } from '../pang/chat/referenceTokens53';
@@ -1932,14 +1933,18 @@ export class FoundationController {
     if(references){
       const tokens=decodeReferences(references,text);
       if(!tokens.length||!withinReferenceLimit(tokens))throw this.unavailableReference();
-      const resolved=await validateReferences(this.ports,id,keys,tokens);
+      const resolved=await validateReferences(this.ports,id,keys,tokens).catch(error=>{
+        if(operationCancelled(error))return undefined;
+        throw error;
+      });
+      if(!resolved)return false;
       if(resolved.missing)throw this.unavailableReference();
       files=[...new Set([...keys,...resolved.files])];
       if(shelf&&resolved.projects.size)shelf=projectReader(this.ports,shelf,id,resolved.projects);
       try{
         const window=profile?.metadata?.find(model=>model.id===choice.model)?.contextWindow;
         submission=await prepareReferenceTurn(this.ports.chats,id,text,tokens,resolved,window);
-      }catch(_){throw this.unavailableReference();}
+      }catch(error){if(operationCancelled(error))return false;throw this.unavailableReference();}
     }
     const prior:string[]=[];
     for(const turn of this.ports.chats.get(id)?.turns||[]){
@@ -2048,8 +2053,11 @@ export class FoundationController {
           target=>this.ports.chats.get(target)?.title);
         if(tokens.length){
           if(!withinReferenceLimit(tokens))throw Error(this.label('composer_reference_limit','最多引用 16 项，其中对话最多 3 个。'));
-          const resolved=await validateReferences(this.ports,id,keys,tokens);
-          if(!current())return;
+          const resolved=await validateReferences(this.ports,id,keys,tokens).catch(error=>{
+            if(operationCancelled(error))return undefined;
+            throw error;
+          });
+          if(!resolved||!current())return;
           if(resolved.missing){
             const start=resolved.missing.start+offset;
             this.missingReference={id,text:original,start,end:start+resolved.missing.text.length};

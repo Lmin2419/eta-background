@@ -4,6 +4,7 @@ import type { FoundationDependencies } from '../../foundation/controller';
 import { McpServer,activeMcpTools } from '../../eta/mcp/mcpTypes';
 import { sessionNameUuid } from '../../eta/protocol/providerRequestHeaders';
 import { attachmentKey,attachmentLabel,validAttachment } from '../media/attachmentKeys';
+import { propagateCancellation } from '../../operationCancellation';
 import { referenceAttachments53,availableAttachment53 } from '../media/conversationAttachments53';
 import { ReferenceKind,ReferencePayload,ReferenceToken,referenceKey,referenceKind,referenceLabel } from './referenceTokens53';
 import { projectRelativePath } from '../library/projectDirectory';
@@ -85,13 +86,15 @@ export function referenceDirectory(ports:FoundationDependencies,id:string):strin
   return projectId?ports.chats.projectFor(projectId)?.directory||'':'';
 }
 export async function loadReferences(ports:FoundationDependencies,id:string,keys:string[],active:()=>boolean):Promise<ReferenceIndex>{
+  if(!active())return new ReferenceIndex([]);
   const choices:ReferenceChoice[]=[];
   for(const file of availableKeys(ports,id,keys)){
     choices.push(referenceChoice({name:attachmentLabel(file),file},attachmentLabel(file),file));
   }
   const directory=referenceDirectory(ports,id);
   if(directory&&ports.projectDirectory?.files){
-    const files=await ports.projectDirectory.files(directory,active).catch(()=>[]);
+    const files=await ports.projectDirectory.files(directory,active).catch(error=>{propagateCancellation(error);return [];});
+    if(!active())return new ReferenceIndex([]);
     for(const file of files){
       const title=projectRelativePath(directory,file);
       if(title)choices.push(referenceChoice({file,name:title.split('/').pop()!},title,file));
@@ -102,7 +105,8 @@ export async function loadReferences(ports:FoundationDependencies,id:string,keys
     const name=chat.title.trim()?chat.title:chat.id;
     choices.push(referenceChoice({name,chat:chat.id},name,chat.id));
   }
-  const servers=await ports.mcp?.list().catch(()=>[])||[];
+  const servers=await ports.mcp?.list().catch(error=>{propagateCancellation(error);return [];})||[];
+  if(!active())return new ReferenceIndex([]);
   for(const server of servers){
     const tools=activeMcpTools(server);
     if(!tools.length)continue;
@@ -111,7 +115,8 @@ export async function loadReferences(ports:FoundationDependencies,id:string,keys
     for(const tool of tools)choices.push(referenceChoice({mcp:server.id,name,tool:tool.name},name+'/'+tool.name,tool.title));
   }
   if(!active())return new ReferenceIndex([]);
-  const memory=await ports.memory?.snapshot().catch(()=>undefined);
+  const memory=await ports.memory?.snapshot().catch(error=>{propagateCancellation(error);return undefined;});
+  if(!active())return new ReferenceIndex([]);
   if(memory){
     const seen=new Set<string>();
     let scanned=0;
@@ -135,8 +140,8 @@ export interface ReferenceResolution {
 /** A name or serialized absolute path does not establish ownership. Resolve it against the
  * current chat, current project grant or live catalog again each time an action is taken. */
 export async function validateReferences(ports:FoundationDependencies,id:string,keys:string[],tokens:ReferenceToken[]):Promise<ReferenceResolution>{
-  const memory=tokens.some(token=>token.memory)?await ports.memory?.snapshot().catch(()=>undefined):undefined;
-  const servers=tokens.some(token=>token.mcp)?await ports.mcp?.list().catch(()=>[]):undefined;
+  const memory=tokens.some(token=>token.memory)?await ports.memory?.snapshot().catch(error=>{propagateCancellation(error);return undefined;}):undefined;
+  const servers=tokens.some(token=>token.mcp)?await ports.mcp?.list().catch(error=>{propagateCancellation(error);return [];}):undefined;
   const result:ReferenceResolution={memory:memoryEntries(memory?.content||''),servers:servers||[],files:[],projects:new Map()};
   const available=tokens.some(token=>token.file)?availableKeys(ports,id,keys):[];
   for(const token of tokens){
@@ -151,7 +156,7 @@ export async function validateReferences(ports:FoundationDependencies,id:string,
         }
       }else{
         const root=referenceDirectory(ports,id),title=projectRelativePath(root,token.file);
-        if(title&&ports.attachments.receive&&await ports.projectDirectory?.readable?.(root,token.file).catch(()=>false)){
+        if(title&&ports.attachments.receive&&await ports.projectDirectory?.readable?.(root,token.file).catch(error=>{propagateCancellation(error);return false;})){
           const key=attachmentKey(sessionNameUuid(token.file),title);
           result.projects.set(key,token.file);
           if(!result.files.includes(key))result.files.push(key);

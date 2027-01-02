@@ -1,5 +1,6 @@
 // Adapted from ui/app/composer/ReferenceCatalog.kt and data/db/ConversationDao.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { propagateCancellation } from '../../operationCancellation';
 import type { ChatTurn, Conversation } from '../../conversations';
 import type { AttachmentShelf } from './chatAttachments';
 import { attachmentAlias, validAttachment } from './attachmentKeys';
@@ -46,5 +47,5 @@ export async function availableAttachment53(shelf:AttachmentShelf,owner:string,k
     }
     await shelf.read(owner,key,0,1,0);
     return true;
-  }catch{return false;}
+  }catch(error){propagateCancellation(error);return false;}
 }

@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/data/repository/AgentMemoryRepository.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11). AtomicFile and SHA-256 are explicit platform ports.
+import {propagateCancellation} from '../../operationCancellation';
 import {utf8Size} from '../searchSuggestionsBudget';
 export interface MemoryStorage {read():Promise<string>;write(content:string):Promise<void>;}
 export interface MemorySnapshot {content:string;revision:string;byteSize:number;lineCount:number;}
@@ -15,12 +16,12 @@ export class AgentMemoryRepository {
  forStorage(storage:MemoryStorage):AgentMemoryRepository{return new AgentMemoryRepository(storage,this.hash,this.enabledStorage);}
  private serial<T>(action:()=>Promise<T>):Promise<T>{const p=this.tail.then(action);this.tail=p.then(()=>{},()=>{});return p;}
  private async snapshotOf(content:string):Promise<MemorySnapshot>{return {content,revision:await this.hash(content),byteSize:utf8Size(content),lineCount:lines(content).length};}
- private async readUnlocked():Promise<MemorySnapshot>{let raw:string;try{raw=await this.storage.read();}catch(_){throw new AgentMemoryError('MEMORY_READ_FAILED','无法读取记忆文件');}if(utf8Size(raw)>MAX_MEMORY_BYTES)throw new AgentMemoryError('MEMORY_TOO_LARGE','记忆文件超过 1 MiB 安全上限');return this.snapshotOf(raw);}
+ private async readUnlocked():Promise<MemorySnapshot>{let raw:string;try{raw=await this.storage.read();}catch(error){propagateCancellation(error);throw new AgentMemoryError('MEMORY_READ_FAILED','无法读取记忆文件');}if(utf8Size(raw)>MAX_MEMORY_BYTES)throw new AgentMemoryError('MEMORY_TOO_LARGE','记忆文件超过 1 MiB 安全上限');return this.snapshotOf(raw);}
  private async writeUnlocked(content:string,guard?:()=>boolean):Promise<MemorySnapshot>{if(utf8Size(content)>MAX_MEMORY_BYTES)throw new AgentMemoryError('MEMORY_TOO_LARGE','记忆文件不能超过 1 MiB UTF-8 字节');const next=await this.snapshotOf(content);if(guard){
    if(!await this.enabledUnlocked())throw new AgentMemoryError('MEMORY_DISABLED','记忆已在设置中关闭');
    if(!guard())throw new AgentMemoryError('DENIED','未获用户确认，未修改记忆');
   }
-  try{await this.storage.write(content);}catch(error){if(error instanceof AgentMemoryError)throw error;throw new AgentMemoryError('MEMORY_WRITE_FAILED','无法保存记忆文件');}return next;}
+  try{await this.storage.write(content);}catch(error){propagateCancellation(error);if(error instanceof AgentMemoryError)throw error;throw new AgentMemoryError('MEMORY_WRITE_FAILED','无法保存记忆文件');}return next;}
  snapshot():Promise<MemorySnapshot>{return this.serial(()=>this.readUnlocked());}
  replaceAll(content:string):Promise<MemorySnapshot>{return this.serial(()=>this.writeUnlocked(content));}
  replaceAllIfRevision(content:string,revision:string):Promise<MemoryWriteResult>{return this.serial(async()=>{const current=await this.readUnlocked();if(current.revision!==revision)return {kind:'conflict',snapshot:current};return {kind:'success',snapshot:await this.writeUnlocked(content)};});}
