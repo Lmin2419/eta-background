@@ -161,3 +161,17 @@ export function editReferences(before:string,text:string,tokens:ReferenceToken[]
     .map(t=>t.start>=end?{...t,start:t.start+delta}:t);
   return {text,tokens:reconcileReferences(updated,text),cursor};
 }
+export interface ReferencePart { text:string;start:number;token?:ReferenceToken }
+/** Use the original spans for editing. Only exact matches within the masked text become links. */
+export function referenceParts(text:string,tokens:ReferenceToken[]):ReferencePart[]{
+  const result:ReferencePart[]=[];
+  let at=0;
+  for(const token of reconcileReferences(tokens,text)){
+    if(token.start<at)continue;
+    if(token.start>at)result.push({start:at,text:text.slice(at,token.start)});
+    result.push({start:token.start,text:token.text,token});
+    at=token.start+token.text.length;
+  }
+  if(at<text.length)result.push({start:at,text:text.slice(at)});
+  return result;
+}

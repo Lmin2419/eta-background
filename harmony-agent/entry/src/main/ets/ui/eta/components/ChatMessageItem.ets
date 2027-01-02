@@ -1,5 +1,10 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatMessageItem.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ChatTurn } from '../../../core/conversations';
+import { maskReferenceText,overlapsMaskedText } from '../../../core/pang/chat/queuePreview';
+import { ReferenceToken,ReferencePart,decodeReferences,referenceParts } from '../../../core/pang/chat/referenceTokens53';
+import { validateReferences,referenceDirectory } from '../../../core/pang/chat/referenceCatalog53';
+import { validAttachment } from '../../../core/pang/media/attachmentKeys';
 import { Revisions } from '../../../core/pang/data/artifactHistory49';
 import { MessageSourcesPill } from '../../pang/chat/MessageSourcesSheet';
 import { conversationLength, conversationSize } from '../../pang/chat/ConversationSize';
@@ -126,7 +131,7 @@ export struct ChatMessageItem {
       this.revealed=this.latch.next(!!state?.snapshot?.completedDocumentFor(this.message.content)&&state.revealCoordinator.drained,false,this.message.content);
     }
   }
-  aboutToDisappear():void {this.issueDialog?.close();this.issueDialog=undefined;this.exportDialog?.close();this.exportDialog=undefined;this.menuChoice='';this.pendingReplyModel='';this.selectingText=false;this.copyRequest++;clearTimeout(this.timer);}
+  aboutToDisappear():void {this.referenceVisit++;this.issueDialog?.close();this.issueDialog=undefined;this.exportDialog?.close();this.exportDialog=undefined;this.menuChoice='';this.pendingReplyModel='';this.selectingText=false;this.copyRequest++;clearTimeout(this.timer);}
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
   private copy():void {
     if(this.selection.active)return;
@@ -554,6 +559,62 @@ export struct ChatMessageItem {
     const context=this.getUIContext();
     return conversationLength(context,this.replyPage.gap);
   }
+  private referenceVisit:number=0;
+  private referenceMissing():void{
+    this.getUIContext().getPromptAction().showToast({message:$r('app.string.composer_reference_deleted')});
+  }
+  private linkedParts():ReferencePart[]{
+    if(this.message.kind!=='user')return [];
+    const text=this.message.content;
+    return referenceParts(maskReferenceText(text),decodeReferences(this.message.references,text)
+      .filter((t:ReferenceToken)=>!overlapsMaskedText(text,t.start,t.start+t.text.length)));
+  }
+  private async openReference(token:ReferenceToken):Promise<void>{
+    const owner=this.controller,chat=this.ownerId(),message=this.message;
+    if(!owner||!chat||message.kind!=='user'||this.selection.active||this.citation||!this.actionsEnabled)return;
+    const request=++this.referenceVisit,chats=owner.ports.chats;
+    const active=():boolean=>this.referenceVisit===request&&this.message.id===message.id&&
+      this.ownerId()===chat&&chats.selectedId===chat&&!this.selection.active&&this.actionsEnabled;
+    if(!active())return;
+    try{
+      const origin=chats.get(chat)?.turns.find((row:ChatTurn)=>row.id+'-user'===message.id);
+      if(!origin||origin.deletedUser||origin.request!==message.content||origin.references!==message.references)return;
+      const resolved=await validateReferences(owner.ports,chat,[],[token]);
+      if(!active())return;
+      if(resolved.missing){this.referenceMissing();return;}
+      if(token.chat){await owner.selectConversation(token.chat);return;}
+      if(token.mcp){owner.openMcp();return;}
+      if(token.file&&validAttachment(token.file)){
+        this.citation={key:token.file,query:{page:1}};return;
+      }
+      const body=token.memory?resolved.memory.get(token.memory):
+        token.file?await owner.ports.projectDirectory?.preview?.(referenceDirectory(owner.ports,chat),token.file):null;
+      if(!active())return;
+      if(!body){this.referenceMissing();return;}
+      this.getUIContext().showAlertDialog({
+        title:token.memory?$r('app.string.composer_reference_memory'):maskReferenceText(token.name),
+        message:maskReferenceText(body),autoCancel:true,
+        confirm:{value:$r('app.string.action_close'),action:()=>{}}
+      });
+    }catch(_){if(active())this.referenceMissing();}
+  }
+  @Builder private userText(){
+    if((this.message as UserMessageUi).references){
+      Text(){
+        ForEach(this.linkedParts(),(part:ReferencePart)=>{
+          if(part.token){
+            Span(part.text).fontColor($r('app.color.pang_on_accent_soft'))
+              .textBackgroundStyle({color:$r('app.color.pang_accent_soft')})
+              .onClick(()=>{if(part.token)void this.openReference(part.token);})
+          }else{Span(part.text)}
+        },(part:ReferencePart)=>JSON.stringify([part.start,part.text,part.token]))
+      }.fontSize(conversationSize(this.getUIContext(),PangTypography.Body))
+        .lineHeight(conversationSize(this.getUIContext(),PangTypography.BodyLineHeight))
+        .fontColor($r('app.color.miuix_on_surface')).id('chat-reference-message')
+    }else{
+      Text(this.content()).fontSize(conversationSize(this.getUIContext(),PangTypography.Body)).lineHeight(conversationSize(this.getUIContext(),PangTypography.BodyLineHeight)).fontColor($r('app.color.miuix_on_surface'))
+    }
+  }
   private userTextWidth():number{
     // ArkUI otherwise shrinks the background to the widest wrapped line.
     // Match Compose's widthIn by capping the unwrapped width at 80% in layout.
@@ -566,7 +627,11 @@ export struct ChatMessageItem {
       if((this.message as UserMessageUi).attachments?.length){
         ChatAttachmentStrip({controller:this.controller,refs:(this.message as UserMessageUi).attachments||[]})
       }
-      Row(){Column(){Text(this.content()).fontSize(conversationSize(this.getUIContext(),PangTypography.Body)).lineHeight(conversationSize(this.getUIContext(),PangTypography.BodyLineHeight)).fontColor($r('app.color.miuix_on_surface'))
+      if(this.citation){
+        ChatAttachmentStrip({controller:this.controller,refs:[this.citation.key],citation:this.citation,
+          onDismiss:()=>{this.citation=undefined;}})
+      }
+      Row(){Column(){this.userText()
         if((this.message as UserMessageUi).isEdited){Text($r('app.string.ui_edited_c36776')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp4})}
       }.width(this.userTextWidth()).constraintSize({maxWidth:'80%'}).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12}).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_user_bubble')).borderRadius(S.Dp20)
         .bindSheet(this.selectingText,this.selectableText,{height:SheetSize.FIT_CONTENT,detents:[SheetSize.FIT_CONTENT,SheetSize.LARGE],

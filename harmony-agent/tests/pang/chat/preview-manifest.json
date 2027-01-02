@@ -330,5 +330,13 @@
   {
     "file": "chat51-unseen.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat53-references.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "chat53-reference-missing.json",
+    "page": "pages/FoundationPreview"
   }
 ]

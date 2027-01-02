@@ -7,6 +7,12 @@ import { chatInputLines49 } from '../../../core/pang/shell/compactWindow49';
 import { conversationLength, conversationSize } from '../../pang/chat/ConversationSize';
 import { KeyCode } from '@kit.InputKit';
 import { ChatCommand,chatCommandCatalog,commandDraft,commandQuery,matchingCommands } from '../../../core/pang/chat/chatCommand';
+import { FrameCallback } from '@kit.ArkUI';
+import { ChatReferencePanel,referenceType53 } from '../../pang/chat/ChatReferencePanel';
+import { ReferenceIndex,ReferenceItem } from '../../../core/pang/chat/referenceCatalog53';
+import { ReferenceEdit,ReferenceHit,ReferenceKind,ReferencePart,ReferenceToken,decodeReferences,editReferences,
+  encodeReferences,insertReference,referenceCaret,referenceKind,referenceParts,referenceTrigger,withinReferenceLimit }
+  from '../../../core/pang/chat/referenceTokens53';
 import { ChatCommandPanel } from '../../pang/chat/ChatCommandPanel';
 import { settingText } from '../../pang/shell/SettingText';
 import { canDictate } from '../../../core/speech/voiceSession';
@@ -27,6 +33,11 @@ import { ModelBrandMark } from './ModelBrandMark';
 import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
 import { SelectedTextAttachmentButton } from '../../pang/media/SelectedTextAttachmentButton';
 
+class ReferenceCaretFrame extends FrameCallback {
+  private position:()=>void;
+  constructor(position:()=>void){super();this.position=position;}
+  onFrame(_nano:number):void{this.position();}
+}
 @Component
 export struct AgentChatInputBar {
   @StorageProp('pangWindowHeight49') private windowHeight:number=0;
@@ -52,7 +63,136 @@ export struct AgentChatInputBar {
   @State private commands:ChatCommand[]=[];
   @State private currentCommand:number=0;
   @State private showingCommands:boolean=false;
+  @State private referenceTokens:ReferenceToken[]=[];
+  @State private referenceRows:ReferenceItem[]=[];
+  @State private referenceActive:number=0;
+  @State private referenceBlocked:boolean=false;
+  @State private referenceOffset:number=0;
+  private referenceHit:ReferenceHit|null=null;
+  private referenceDismissed:string='';
+  private referenceCatalog?:ReferenceIndex;
+  private referenceGeneration:number=0;
+  private referenceQuery:number=0;
+  private referenceExpanded:ReferenceKind[]=[];
+  private clearReferences():void{
+    this.referenceGeneration++;this.referenceQuery++;this.referenceHit=null;
+    this.referenceCatalog=undefined;this.referenceExpanded=[];
+    this.referenceActive=0;this.referenceBlocked=false;
+    if(this.referenceRows.length)this.referenceRows=[];
+  }
+  private closeReferences():void{
+    this.referenceDismissed=JSON.stringify(this.referenceHit);
+    this.clearReferences();
+  }
+  private searchReferences():void{
+    const index=this.referenceCatalog,hit=this.referenceHit;
+    if(!index||!hit)return;
+    const request=++this.referenceQuery;
+    if(index.immediate(hit.query,this.referenceExpanded)){
+      this.referenceRows=index.preview(hit.query);
+      return;
+    }
+    const active=():boolean=>request===this.referenceQuery&&this.referenceCatalog===index;
+    void index.search(hit.query,this.referenceExpanded,active).then((rows:ReferenceItem[])=>{
+      if(!active())return;
+      this.referenceRows=rows;
+      this.referenceActive=Math.min(this.referenceActive,Math.max(0,rows.length-1));
+    });
+  }
+  private changeReferences():boolean{
+    const owner=this.controller;
+    const hit=this.commandFocused&&!this.commandComposing&&owner&&/[@＠]/.test(this.text)?
+      referenceTrigger(this.text,this.selectionStart,this.selectionEnd,this.referenceTokens):null;
+    if(JSON.stringify(hit)!==this.referenceDismissed)this.referenceDismissed='';
+    if(!hit||!owner||this.referenceDismissed){
+      if(this.referenceHit)this.clearReferences();
+      return false;
+    }
+    if(JSON.stringify(hit)===JSON.stringify(this.referenceHit))return true;
+    const first=!this.referenceHit;
+    this.referenceHit=hit;this.referenceActive=0;this.referenceExpanded=[];this.referenceBlocked=false;
+    this.referenceRows=[];
+    if(first){
+      const generation=++this.referenceGeneration,id=this.identity;
+      const active=():boolean=>owner===this.controller&&generation===this.referenceGeneration&&this.identity===id;
+      void owner.referenceCatalog(id,active).then((index:ReferenceIndex)=>{
+        if(active()){this.referenceCatalog=index;this.searchReferences();}
+      }).catch(()=>{if(active())this.clearReferences();});
+    }else this.searchReferences();
+    return true;
+  }
+  private placeReferenceCaret(value:string,at:number,end:number=at):void{
+    const id=this.identity;
+    this.selectionStart=at;this.selectionEnd=end;
+    this.getUIContext().getFocusController().requestFocus('eta-composer');
+    this.getUIContext().postFrameCallback(new ReferenceCaretFrame(()=>{
+      if(this.identity!==id||this.text!==value)return;
+      if(at===end)this.field.caretPosition(at);
+      else this.field.setTextSelection(at,end);
+    }));
+  }
+  private applyReferenceEdit(edit:ReferenceEdit):void{
+    this.text=edit.text;this.referenceTokens=edit.tokens;
+    this.controller?.draft(edit.text,encodeReferences(edit.tokens)||'');
+    if(edit.cursor!==undefined)this.placeReferenceCaret(edit.text,edit.cursor);
+    this.changeCommands();
+  }
+  private chooseReference(item:ReferenceItem):void{
+    const hit=this.referenceHit;
+    if(!hit||this.commandComposing||this.controller?.ports.chats.selectedId!==this.identity||
+       !this.referenceRows.some((row:ReferenceItem)=>row.key===item.key)||
+       JSON.stringify(hit)!==JSON.stringify(referenceTrigger(this.text,this.selectionStart,this.selectionEnd,this.referenceTokens)))return;
+    if(item.more){
+      if(!this.referenceExpanded.includes(item.kind)){
+        this.referenceExpanded.push(item.kind);
+        this.searchReferences();
+      }
+      return;
+    }
+    if(!item.choice)return;
+    const edit=insertReference(this.text,hit,this.referenceTokens,item.choice.payload,item.choice.label);
+    if(!withinReferenceLimit(edit.tokens)){this.referenceBlocked=true;return;}
+    this.applyReferenceEdit(edit);
+  }
+  private referenceSelection(start:number,end:number):void{
+    this.selectionStart=start;this.selectionEnd=end;
+    if(!this.commandComposing&&start===end){
+      const caret=referenceCaret(this.referenceTokens,start);
+      if(caret!==start){this.placeReferenceCaret(this.text,caret);return;}
+    }
+    this.changeCommands();
+  }
+  private updateText(value:string,preview?:PreviewText):void{
+    this.commandComposing=!!preview?.value;
+    if(this.referenceTokens.length){
+      this.applyReferenceEdit(editReferences(this.text,value,this.referenceTokens,this.commandComposing,this.selectionStart));
+    }else{
+      this.text=value;this.controller?.draft(value,'');this.changeCommands();
+    }
+  }
+  private referenceAnnouncement():string{
+    const ui=this.getUIContext();
+    return this.referenceTokens.map((token:ReferenceToken)=>settingText(ui,'composer_reference_announce')
+      .replace('%1$s',settingText(ui,referenceType53(referenceKind(token)))).replace('%2$s',token.text)).join(' ');
+  }
+  private editReferencesMenu:EditMenuOptions={
+    onCreateMenu:(items:TextMenuItem[]):TextMenuItem[]=>{
+      for(const token of this.referenceTokens){
+        items.push({content:$r('app.string.composer_reference_remove',token.text),
+          id:TextMenuItemId.of('remove-reference-'+token.start)});
+      }
+      return items;
+    },
+    onMenuItemClick:(item:TextMenuItem,_range:TextRange):boolean=>{
+      const token=this.referenceTokens.find((t:ReferenceToken)=>item.id.equals(TextMenuItemId.of('remove-reference-'+t.start)));
+      if(!token)return false;
+      const next=this.text.slice(0,token.start)+this.text.slice(token.start+token.text.length);
+      this.applyReferenceEdit(editReferences(this.text,next,this.referenceTokens,false,token.start+token.text.length));
+      return true;
+    }
+  };
   private resetCommands():void{
+    this.clearReferences();this.referenceDismissed='';this.referenceTokens=[];this.referenceOffset=0;
     this.commandGeneration++;clearTimeout(this.commandBlur);
     this.showingCommands=false;this.commandEntries=[];this.commands=[];
     this.commandModified=false;this.commandLoadFailed=false;this.commandLoading=false;
@@ -63,9 +203,9 @@ export struct AgentChatInputBar {
   }
   private changeCommands():void{
     const owner=this.controller;
-    const query=commandQuery(this.text);
+    const query=this.changeReferences()?null:commandQuery(this.text);
     if(query!==this.commandDismissed)this.commandDismissed=null;
-    if(!owner||!this.commandFocused||this.state.chat.messageEdit||query===null||query===this.commandDismissed){
+    if(!owner||!this.commandFocused||this.commandComposing||this.state.chat.messageEdit||query===null||query===this.commandDismissed){
       if(this.commandFilter!==null){this.commandGeneration++;this.commandFilter=null;this.showingCommands=false;}
       return;
     }
@@ -125,12 +265,23 @@ export struct AgentChatInputBar {
   private commandKey(event:KeyEvent):boolean{
     if(event.type===KeyType.Up){this.commandKeyDown=false;this.commandModified=false;return false;}
     if(this.commandKeyDown&&(event.keyCode===KeyCode.KEYCODE_ENTER||event.keyCode===KeyCode.KEYCODE_NUMPAD_ENTER||event.keyCode===KeyCode.KEYCODE_DPAD_CENTER))return true;
-    if(event.type!==KeyType.Down||!this.showingCommands||this.commandComposing)return false;
+    if(event.type!==KeyType.Down||(!this.showingCommands&&!this.referenceRows.length)||this.commandComposing)return false;
     try{
       this.commandModified=!!event.metaKey||!!event.getModifierKeyState?.(['Ctrl'])||
         !!event.getModifierKeyState?.(['Alt'])||!!event.getModifierKeyState?.(['Shift']);
     }catch(_){this.commandModified=true;}
     if(this.commandModified)return false;
+    if(this.referenceRows.length){
+      if(event.keyCode===KeyCode.KEYCODE_ESCAPE){this.closeReferences();return true;}
+      if(event.keyCode===KeyCode.KEYCODE_DPAD_DOWN||event.keyCode===KeyCode.KEYCODE_DPAD_UP){
+        const delta=event.keyCode===KeyCode.KEYCODE_DPAD_DOWN?1:-1;
+        this.referenceActive=Math.max(0,Math.min(this.referenceRows.length-1,this.referenceActive+delta));
+        return true;
+      }
+      if(event.keyCode!==KeyCode.KEYCODE_ENTER&&event.keyCode!==KeyCode.KEYCODE_NUMPAD_ENTER&&event.keyCode!==KeyCode.KEYCODE_DPAD_CENTER)return false;
+      if(!this.commandKeyDown){this.commandKeyDown=true;this.chooseReference(this.referenceRows[this.referenceActive]);}
+      return true;
+    }
     if(event.keyCode===KeyCode.KEYCODE_ESCAPE){this.dismissCommands();return true;}
     if(!this.commands.length)return false;
     if(event.keyCode===KeyCode.KEYCODE_DPAD_DOWN||event.keyCode===KeyCode.KEYCODE_DPAD_UP){
@@ -153,6 +304,22 @@ export struct AgentChatInputBar {
   private interruptTurn:string='';
   private interruptText:string='';
   private interruptAttachments:string='';
+  @Builder private referenceHighlights(){
+    // A non-interactive overlay preserves the native text field, keyboard, selection and history.
+    Text(){
+      ForEach(referenceParts(this.text,this.referenceTokens),(part:ReferencePart)=>{
+        if(part.token){
+          Span(part.text).fontColor($r('app.color.pang_on_accent_soft'))
+            .textBackgroundStyle({color:$r('app.color.pang_accent_soft')})
+        }else{Span(part.text).fontColor(Color.Transparent)}
+      },(part:ReferencePart)=>JSON.stringify([part.start,part.text,!!part.token]))
+    }.fontSize(this.home()?this.homeType(F.Body1,F.Body1):conversationSize(this.getUIContext(),PangTypography.Body))
+      .lineHeight(this.home()?this.homeType(C.InputLineHeight,F.Body1):conversationSize(this.getUIContext(),PangTypography.BodyLineHeight))
+      .width('100%').position({x:0,y:this.referenceOffset})
+      .padding({left:this.home()?S.Dp14:S.Dp48+S.Dp4,right:this.home()?S.Dp14:S.Dp4,
+        top:this.home()?S.Dp12-3*this.largeSpacing():this.textInset()})
+      .hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
+  }
   private clearHold():void{this.holdingMic=false;this.holdCancelling=false;}
   private armInterrupt():void{
     const chat=this.state.chat;
@@ -225,6 +392,9 @@ export struct AgentChatInputBar {
     if(this.identity!==this.state.chat.id||this.revision!==this.state.chat.inputVersion) {
       this.resetCommands();
       this.selectionStart=-1;this.selectionEnd=-1;this.identity=this.state.chat.id;this.revision=this.state.chat.inputVersion;this.text=this.state.chat.input;
+      this.referenceTokens=decodeReferences(this.state.chat.inputReferences,this.text);
+      const missing=this.controller?.takeReferenceSelection(this.identity,this.text);
+      if(missing)this.placeReferenceCaret(this.text,missing.start,missing.end);
     }
     // 回复真的开始了才收键盘；没发出去就留着让人改。
     if(this.sentFromKeyboard&&this.state.chat.active){this.sentFromKeyboard=false;hideKeyboard(this.getUIContext());}
@@ -485,7 +655,8 @@ export struct AgentChatInputBar {
               this.commandBlur=setTimeout(()=>{this.commandFocused=false;this.commandKeyDown=false;this.commandModified=false;this.changeCommands();},160);
             })
             .onSubmit((key:EnterKeyType)=>{
-              if(this.showingCommands&&this.commandModified)return;
+              if((this.showingCommands||this.referenceRows.length)&&this.commandModified)return;
+              if(this.referenceRows.length&&!this.commandComposing){this.chooseReference(this.referenceRows[this.referenceActive]);return;}
               if(this.showingCommands&&this.commands.length&&!this.commandComposing){this.chooseCommand(this.commands[this.currentCommand]);return;}
               if(key===EnterKeyType.Send&&this.home()&&!this.state.busy&&this.canSend())this.send();
             })
@@ -496,13 +667,14 @@ export struct AgentChatInputBar {
             .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
             .minLines(1).maxLines(chatInputLines49(this.windowHeight,this.keyboardVisible)).constraintSize({minHeight:S.Dp48})
             .padding({left:this.home()?S.Dp14:S.Dp48+S.Dp4,right:this.home()?S.Dp14:S.Dp4,top:this.home()?S.Dp12-3*this.largeSpacing():this.textInset(),bottom:this.home()?S.Dp12+3*this.largeSpacing():this.textInset()}).backgroundColor($r('app.color.eta_transparent'))
-            .onTextSelectionChange((start:number,end:number)=>{this.selectionStart=start;this.selectionEnd=end;this.changeCommands();})
-            .onChange((value:string,preview?:PreviewText)=>{
-              this.commandComposing=!!preview?.value;
-              this.text=value;this.controller?.draft(value);this.changeCommands();
-            })
+            .accessibilityDescription(this.referenceAnnouncement())
+            .editMenuOptions(this.editReferencesMenu)
+            .onTextSelectionChange((start:number,end:number)=>this.referenceSelection(start,end))
+            .onContentScroll((_x:number,y:number)=>{if(this.referenceTokens.length)this.referenceOffset=Math.min(0,y);})
+            .onChange((value:string,preview?:PreviewText)=>this.updateText(value,preview))
+          if(this.referenceTokens.length&&!this.commandComposing){this.referenceHighlights()}
           if(!this.home()){this.attachmentAction()}
-        }.layoutWeight(1)
+        }.layoutWeight(1).clip(this.referenceTokens.length>0)
         if(!this.home()){this.trailingActions()}
       }.width('100%').alignItems(VerticalAlign.Bottom)
       if(this.home()){
@@ -531,7 +703,11 @@ export struct AgentChatInputBar {
     if(this.state.chat.messageEdit){Text(this.state.chat.messageEdit.preserveFollowingMessages?$r('app.string.chat_edit_preserve_following'):this.state.chat.messageEdit.hasLaterTurns?$r('app.string.chat_edit_replace_later'):$r('app.string.chat_edit_replace_message'))
       .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({left:S.Dp18,right:S.Dp18,bottom:S.Dp8}).width('100%')}
     if(productChatFixtureBadge(this.state).length>0){Text(productChatFixtureBadge(this.state)).id('eta-fixture-model-badge').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({bottom:S.Dp4})}
-    if(this.showingCommands&&!this.state.chat.messageEdit){
+    if(this.referenceRows.length){
+      ChatReferencePanel({rows:this.referenceRows,active:this.referenceActive,blocked:this.referenceBlocked,
+        heightVp:this.windowHeight,choose:(item:ReferenceItem)=>this.chooseReference(item),
+        dismiss:()=>this.closeReferences()}).margin({bottom:6})
+    }else if(this.showingCommands&&!this.state.chat.messageEdit){
       ChatCommandPanel({items:this.commands,active:this.currentCommand,failed:this.commandLoadFailed,loading:this.commandLoading,
         retry:()=>this.retryCommands(),onChoose:(item:ChatCommand)=>this.chooseCommand(item),
         dismiss:()=>this.dismissCommands()}).margin({bottom:6})
