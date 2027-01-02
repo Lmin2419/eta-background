@@ -209,26 +209,25 @@ export struct SavedTaskList {
     const ui=this.getUIContext();
     return homeTextLength(base,style,ui.px2vp(ui.fp2px(1)));
   }
-  private emptyButtonHeight():number{
-    // Android k10 Tasks uses 44dp at normal size and 61dp at 200%.
+  private emptySpacing():number{
     const ui=this.getUIContext();
-    return 44+17*homeSpacing(ui.px2vp(ui.fp2px(1)));
+    return homeSpacing(ui.px2vp(ui.fp2px(16))/16);
   }
   @Builder private empty(){
     Column(){
       Image($r('app.media.pang_tasks_working')).width(56).height(56).objectFit(ImageFit.Contain).accessibilityLevel('no')
       Text(this.view.failed?$r('app.string.common_tasks_load_failed'):$r('app.string.common_tasks_empty'))
         .fontSize(this.emptySize(T.Headline,T.Headline)).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
-        .lineHeight(this.emptySize(T.HeadlineLineHeight,T.Headline)).textAlign(TextAlign.Center).margin({top:17})
+        .lineHeight(this.emptySize(T.HeadlineLineHeight,T.Headline)).textAlign(TextAlign.Center).margin({top:17+3*this.emptySpacing()})
       if(this.view.failed){
         Text($r('app.string.common_tasks_load_preserved')).fontSize(T.Subhead).textAlign(TextAlign.Center)
           .fontColor($r('app.color.pang_text_secondary')).margin({top:6})
       }
       Button(this.view.failed?$r('app.string.common_tasks_retry'):$r('app.string.common_tasks_create'),{type:ButtonType.Capsule})
         .id(this.view.failed?'saved-retry':'saved-create').fontSize(this.emptySize(T.Callout,T.Callout))
-        .height('auto').constraintSize({minHeight:this.emptyButtonHeight()})
+        .height('auto').constraintSize({minHeight:44+17*this.emptySpacing()})
         .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button'))
-        .padding({left:16,right:16,top:10,bottom:10}).margin({top:21})
+        .padding({left:16,right:16,top:10,bottom:10}).margin({top:21+this.emptySpacing()})
         .enabled(!this.view.busy&&!this.running).onClick(()=>{
           if(this.view.failed)void this.controller?.ports.savedTasks?.load();
           else this.edit();

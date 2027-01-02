@@ -20,7 +20,10 @@ export interface TaskActionLayout {side:number;right:number}
 // bounds without moving the clock or overlapping the adjacent add button.
 export function taskActionLayout(cover:boolean,unitRatio:number):TaskActionLayout{
   const side=Number.isFinite(unitRatio)?Math.max(48,44*unitRatio):48;
-  return {side,right:Math.max(4,(cover?10.5:4)-(side-48)/2)};
+  // The compact toolbar centers Schedule 32.5 physical dp from the
+  // edge. Account for its 8vp end inset and the enlarged hit target.
+  const right=cover&&Number.isFinite(unitRatio)?32.5*unitRatio-8-side/2:4;
+  return {side,right:Math.max(4,right)};
 }
 
 // EtaSegmented.kt @ 263f2bc56. For two or three tabs only the entire row

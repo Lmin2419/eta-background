@@ -1,0 +1,29 @@
+== light
+PASS 01 {"waitFor": {"id": "pang-hub-tab-tasks"}, "timeout": 20}
+PASS 02 {"tap": {"id": "pang-hub-tab-tasks"}, "settle": 1}
+PASS 03 {"waitFor": {"id": "saved-create"}, "timeout": 20}
+PASS 04 {"expect": {"text": "还没有常用任务"}}
+PASS 05 {"expect": {"text": "进行中"}}
+PASS 06 {"expect": {"text": "常用"}}
+PASS 07 {"expect": {"text": "已完成"}}
+FAIL 08 {"screenshot": "k10-Tasks-light", "painted": [{"id": "saved-create"}, {"text": "常用"}]}  -> no painted frame for [{'id': 'saved-create'}, {'text': '常用'}]
+   visible elements (19), also in failed-step-08-elements.txt:
+     Column | id=pang-workspace-detail |  |  |  |  | 0,0 822x1680
+     Row | id=pang-tasks-screen |  |  |  |  | 0,0 822x1552
+     Column | id=tasks-workspace-detail |  |  |  |  | 0,0 822x1552
+     Button |  |  | a11y=返回 |  |  | 16,4 96x96
+     Text |  | '任务' |  |  |  | 112,56 590x40
+     Button | id=tasks-schedule |  | a11y=定时任务 |  |  | 702,4 96x96
+     Text |  | '任务' |  |  |  | 0,110 822x90
+     Button | id=pang-tasks-tab-running |  | a11y=进行中 |  |  | 38,208 249x76
+     Text |  | '进行中' |  |  |  | 117,229 90x35
+     Button | id=pang-tasks-tab-saved |  | a11y=常用 |  |  | 287,208 249x76
+     Text |  | '常用' |  |  |  | 381,229 60x35
+     Button | id=pang-tasks-tab-completed |  | a11y=已完成 |  |  | 535,208 249x76
+     Text |  | '已完成' |  |  |  | 614,229 90x35
+     Text |  | '还没有常用任务' |  |  |  | 292,524 238x44
+     Button | id=saved-create | '新建任务' |  |  |  | 315,610 193x88
+     Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 16,1552 198x128
+     Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 214,1552 198x128
+     Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 411,1552 198x128
+     Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 609,1552 198x128
