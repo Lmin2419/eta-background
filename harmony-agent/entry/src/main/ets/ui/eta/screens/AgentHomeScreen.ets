@@ -40,7 +40,8 @@ export struct AgentHomeScreen {
   aboutToAppear():void{
     this.syncHomeScale();
     this.releaseLocal=this.controller?.runtime.observeCompletions(notice=>this.receive(notice));
-    this.releaseDesktop=this.controller?.ports.desktop?.observeCompletions(notice=>this.receive(notice));
+    this.releaseDesktop=this.controller?.ports.desktop?.observeCompletions(notice=>this.receive(notice),
+      item=>this.notice?.id===item.id&&this.state.ready&&this.state.screen==='chat'&&!this.state.linePages.length);
   }
   aboutToDisappear():void{
     clearTimeout(this.noticeTimer);this.releaseLocal?.();this.releaseDesktop?.();

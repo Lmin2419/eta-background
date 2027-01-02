@@ -111,6 +111,18 @@
     {
       "name": "skill_i18n_unreadable_or_corrupted",
       "value": "Cannot read this skill. Reinstall it to repair it."
+    },
+    {
+      "name": "desktop53_island_review_action",
+      "value": "Review the requested action"
+    },
+    {
+      "name": "desktop53_island_review_plan",
+      "value": "Review the plan"
+    },
+    {
+      "name": "desktop53_island_answer_question",
+      "value": "Answer a question in the chat"
     }
   ]
 }
