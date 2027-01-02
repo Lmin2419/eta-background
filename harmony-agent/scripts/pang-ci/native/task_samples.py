@@ -2,6 +2,7 @@
 import shutil
 
 SCENES = {
+    'task49-completion': 'taskNoSources',
     'task49-health': 'taskSettings',
     'task49-preset-editor': 'taskDenied',
     'task49-update': 'taskUpdates',

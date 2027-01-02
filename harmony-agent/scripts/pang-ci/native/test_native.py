@@ -956,7 +956,7 @@ class Native(unittest.TestCase):
     def test_task_samples_only_enter_their_own_index_scene(self):
         from types import SimpleNamespace
         for suffix, seed, witness in [('health', 'taskSettings', 'settings'), ('preset-editor', 'taskDenied', 'denied'),
-                                      ('update', 'taskUpdates', '')]:
+                                      ('update', 'taskUpdates', ''), ('completion', 'taskNoSources', '')]:
             data = json.loads((plan.PROJECT / 'tests/pang/tasks' / f'task49-{suffix}.json').read_text())
             self.assertEqual(drive.device_page(data), 'pages/Index')
             self.assertEqual(drive.seed_options(data), ' --ps pangSeed ' + seed)
