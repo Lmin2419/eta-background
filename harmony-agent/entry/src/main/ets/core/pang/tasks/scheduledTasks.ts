@@ -136,7 +136,9 @@ export class ScheduledTasks {
       if(this.state.active)return;
       let stage='read';
       try{
+        const intro=this.host.prepareIntro?.().catch(()=>this.host.log?.('scheduled.visit.read'));
         const raw=await this.storage.read();
+        await intro;
         if(typeof raw!=='string')throw Error('Missing schedule data');
         stage='decode';
         const tasks:ScheduledTask[]=raw?JSON.parse(raw):[];
@@ -181,10 +183,21 @@ export class ScheduledTasks {
       return this.host.firstVisit?.()??true;
     }catch(_){this.host.log?.('scheduled.visit.read');return true;}
   }
+  private healthGeneration=0;
+  async checkHealth():Promise<void>{
+    if(!this.host.checkNotifications){this.refreshHealth();return;}
+    const generation=++this.healthGeneration;
+    let enabled:boolean|undefined;
+    try{enabled=await this.host.checkNotifications();}catch(_){enabled=undefined;}
+    if(this.healthGeneration===generation)this.updateHealth(enabled);
+  }
   refreshHealth():void{
     if(!this.host.notificationsEnabled)return;
+    this.healthGeneration++;
+    try{this.updateHealth(this.host.notificationsEnabled());}catch(_){this.updateHealth(undefined);}
+  }
+  private updateHealth(enabled:boolean|undefined):void{
     try{
-      const enabled=this.host.notificationsEnabled();
       if(typeof enabled!=='boolean')throw Error('unavailable');
       const off=!enabled;
       if(this.state.error==='NOTIFICATION_CHECK'||(enabled&&this.state.error===permissionNotice)){
@@ -197,12 +210,12 @@ export class ScheduledTasks {
   }
   async openNotifications():Promise<void>{
     if(!this.host.openNotifications)return;
-    try{await this.host.openNotifications();this.refreshHealth();}
+    try{await this.host.openNotifications();await this.checkHealth();}
     catch(error){this.warning('notification.settings',notificationFailure(error));}
   }
   foreground(visible:boolean):void{
     this.visible=visible;
-    if(!visible)this.stop();else this.refreshHealth();
+    if(!visible){this.healthGeneration++;this.stop();}else void this.checkHealth();
     this.arm();
   }
   private arm():void{
@@ -265,7 +278,7 @@ export class ScheduledTasks {
           // passive check. Keep the explicit refusal visible after saving.
           if(!granted&&(userAction||!this.host.notificationsEnabled))this.warning('notification.disabled',permissionNotice);
         }catch(error){this.warning('notification.request',notificationFailure(error));}
-        this.refreshHealth();
+        await this.checkHealth();
       }
       try{await this.write(tasks);}catch(_){this.host.log?.('scheduled.save');await this.cancelAlarm(item.alarm);throw Error('任务保存失败');}
       await this.cancelAlarm(old?.alarm);

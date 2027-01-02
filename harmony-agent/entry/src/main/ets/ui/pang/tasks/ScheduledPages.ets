@@ -67,7 +67,7 @@ export struct ScheduledPages{
       if(this.data.error!==this.dismissedNotice)this.dismissedNotice='';
     });
     if(this.name==='ScheduledTasks'){
-      this.firstVisit=service.firstVisit();service.refreshHealth();
+      this.firstVisit=service.firstVisit();void service.checkHealth();
     }
     if(this.name!=='ScheduledTaskEditor')return;
     const profiles=this.controller?.ports.profiles.document;
@@ -473,7 +473,7 @@ export struct ScheduledPages{
     const service=this.controller?.ports.scheduled;
     if(this.busy||!service||!this.data.readFailures)return;
     this.busy=true;
-    try{await service.load();service.refreshHealth();}
+    try{await service.load();await service.checkHealth();}
     finally{this.busy=false;}
   }
   @Builder private list(){

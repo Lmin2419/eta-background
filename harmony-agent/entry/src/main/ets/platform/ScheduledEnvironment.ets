@@ -23,12 +23,26 @@ export class ScheduledEnvironment implements ScheduleHost{
     this.context=context;this.chats=chats;this.diagnostics=diagnostics;
   }
   log(stage:string):void{this.diagnostics.record('app',stage,'');}
-  firstVisit():boolean{
-    const hints=preferences.getPreferencesSync(this.context,{name:'pang-first-use'});
-    if(hints.getSync('schedule',false)===true)return false;
-    hints.putSync('schedule',true);
-    hints.flush().catch(()=>this.log('scheduled.visit.flush'));return true;
+  private visited:boolean=false;
+  async prepareIntro():Promise<void>{
+    const hints=await preferences.getPreferences(this.context,{name:'pang-first-use'});
+    const value=await hints.get('schedule',false);
+    if(typeof value!=='boolean')throw Error('invalid schedule intro flag');
+    this.visited=value;
   }
+  private async markSeen():Promise<void>{
+    const hints=await preferences.getPreferences(this.context,{name:'pang-first-use'});
+    await hints.put('schedule',true);
+    await hints.flush();
+  }
+  firstVisit():boolean{
+    if(this.visited)return false;
+    this.visited=true;
+    this.markSeen().catch(()=>this.log('scheduled.visit.flush'));return true;
+  }
+  checkNotifications():Promise<boolean>{return notificationManager.isNotificationEnabled();}
+  // Synchronous port retained for callers explicitly requesting a snapshot.
+  // App entry, foreground changes, save and notification settings use checkNotifications.
   notificationsEnabled():boolean{return notificationManager.isNotificationEnabledSync();}
   openNotifications():Promise<void>{return openTaskNotificationSettings(this.context);}
   charging():boolean{
@@ -76,11 +90,14 @@ export class ScheduledEnvironment implements ScheduleHost{
     const status=running?$r('app.string.scheduled_status_running'):failed?
       $r('app.string.scheduled_notification_failed_fallback'):$r('app.string.pang_schedule_result');
     const id=running?PROGRESS_ID:98100002+Math.floor(Math.random()*99999);
-    const own=bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
+    const flags=bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT;
+    const own=typeof bundleManager.getBundleInfoForSelf==='function'?
+      await bundleManager.getBundleInfoForSelf(flags):bundleManager.getBundleInfoForSelfSync(flags);
     if(!own.name?.trim())throw Error('NOTIFICATION_SERVICE');
     const agent=await wantAgent.getWantAgent({wants:[{bundleName:own.name,abilityName:'EntryAbility',uri:'harmonyagent://assistant',parameters:{openSchedules:true}}],
       operationType:wantAgent.OperationType.START_ABILITY,requestCode:id,wantAgentFlags:[wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]});
-    const text=!running&&!failed&&task.history[0]?.summary?task.history[0].summary:manager.getStringSync(status.id);
+    const text=!running&&!failed&&task.history[0]?.summary?task.history[0].summary:
+      typeof manager.getStringValue==='function'?await manager.getStringValue(status.id):manager.getStringSync(status.id);
     const face=await privateNotification(this.context,$r('app.string.route_scheduled_tasks'),task.name,text);
     if(!agent||!face.title?.trim()||!face.text?.trim())throw Error('NOTIFICATION_SERVICE');
     const card:notificationManager.NotificationRequest={id,
