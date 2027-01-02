@@ -1,0 +1,54 @@
+✔ PANG bundled catalog reconstructs every eligible model from the pinned Android snapshot offline (995.972945ms)
+✔ native NPM, protocol shape, model path and reasoning limits survive import and persistence, while foreign overrides are dropped (31.967433ms)
+✔ PANG launch, upgrade and reset load Android revisions 6 and 7, retaining user endpoints, selected model and deletions (114.170541ms)
+✔ import, explicitly enable and securely save, restart, select mixed protocol model, send and reopen the durable reply (184.346494ms)
+✔ a 200-character unnamed catalog model keeps its full fallback label when imported (7.608738ms)
+✔ community model capabilities after the twentieth modality survive import, enable, save and relaunch (75.314261ms)
+✔ a long catalog path keeps its authority and model override without accepting foreign paths (8.171629ms)
+✔ Vertex regional and scoped routes preserve the project, version and model identifier (30.17379ms)
+✔ reject malformed Vertex targets, missing scope, conflicts and incompatible models before transport (8.339762ms)
+✔ save, reopen, send through the selected endpoint and preserve the same deployment in an Android backup (107.082943ms)
+✔ hosted search is opt-in, scoped to supported chat protocols and survives Android export and reopening (83.876124ms)
+✔ Vertex connection validation counts a fixed ping, never sends a private prompt or generates a reply (13.774226ms)
+✔ editor differentiates deleted providers, creation, disabled save, and non-mutating catalog diagnostics (18.25391ms)
+✔ 263f2bc56 regional suggestions do not limit manual Vertex deployments or restore deleted presets (21.521603ms)
+✖ GenerateContent uses numeric budgets only for old generations and models with declared budgets (10.557398ms)
+✔ manual Gemini efforts work for an unknown server model and disable emits default only (16.98504ms)
+✔ confirm catalog independently of connection edits, protect custom body on write failure and reopen filtered deletion (61.843583ms)
+✔ provider output budget accepts the same positive Int range as the Android model editor (26.792062ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 17
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7597.689294
+
+✖ failing tests:
+
+test at tests/pang/model/providerDeployment49.test.ts:168:1
+✖ GenerateContent uses numeric budgets only for old generations and models with declared budgets (10.557398ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   includeThoughts: true,
+  -   thinkingLevel: 'HIGH'
+  - }
+
+      at TestContext.<anonymous> (/workspace/base48/harmony-agent/tests/pang/model/providerDeployment49.test.ts:171:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { includeThoughts: true, thinkingLevel: 'HIGH' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

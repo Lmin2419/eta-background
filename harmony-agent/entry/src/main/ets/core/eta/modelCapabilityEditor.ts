@@ -1,4 +1,4 @@
-// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderModelsTab.kt @ 3b1794d.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderModelsTab.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import type { ModelMetadata } from '../modelMetadata';
 import { REASONING_EFFORTS, ReasoningEffort, ModelReasoningCapabilities, selectableEfforts } from './protocol/providerTypes';
@@ -27,11 +27,6 @@ export type NativeGeminiMode='interactions'|'vertex';
 export const configurableGeminiEfforts:ReasoningEffort[]=['minimal','low','medium','high','xhigh'];
 export function nativeGeminiCapabilities(id:string,mode:NativeGeminiMode,m?:ModelMetadata):ModelReasoningCapabilities{
   const documented:ModelReasoningCapabilities=geminiRequestReasoningCapabilities(id);
-  if(mode==='vertex'){
-    if(m?.reasoningOverride===undefined)return documented;
-    const supportedEfforts=m.reasoningOverride?documented.supportedEfforts.filter(e=>m.reasoningCapabilitiesOverride?.supportedEfforts.includes(e)):[];
-    return {...documented,supportedEfforts,defaultEffort:documented.defaultEffort&&supportedEfforts.includes(documented.defaultEffort)?documented.defaultEffort:undefined};
-  }
   if(m?.reasoningOverride===false||m?.reasoningOverride===undefined&&m?.reasoning===false)return {supportedEfforts:[]};
   const resolved=m?.reasoningOverride?m.reasoningCapabilitiesOverride:m?.reasoningCapabilities||documented;
   if(!resolved?.supportedEfforts.length)return {supportedEfforts:[]};
@@ -44,6 +39,6 @@ export function geminiDraft(id:string,mode:NativeGeminiMode,m?:ModelMetadata,res
     enabled:metadata?.reasoningOverride??cap.supportedEfforts.length>0,efforts:['default',...cap.supportedEfforts]};
 }
 export function geminiEdit(d:CapabilityDraft,id:string,mode:NativeGeminiMode,m?:ModelMetadata):ModelCapabilityEdit{
-  const available=mode==='vertex'?geminiRequestReasoningCapabilities(id).supportedEfforts:configurableGeminiEfforts;
+  const available=configurableGeminiEfforts;
   return updatedCapabilities({...d,efforts:d.efforts.filter(e=>available.includes(e))},m);
 }

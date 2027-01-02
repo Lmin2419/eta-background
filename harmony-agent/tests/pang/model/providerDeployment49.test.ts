@@ -30,7 +30,10 @@ test('reject malformed Vertex targets, missing scope, conflicts and incompatible
     {baseUrl:VERTEX_DEFAULT+'/projects/wrong/locations/eu'}]){
     assert.throws(()=>modelEndpoint({...profile,...patch,apiKey:''}));
   }
-  assert.throws(()=>vertexInference(profile,'legacy',true),/VERTEX_MODEL_INVALID/);
+  assert.equal(vertexInference(profile,'legacy',true),vertexModelRoot(profile)+'/legacy:streamGenerateContent?alt=sse');
+  for(const id of ['legacy/invalid','','./legacy','models/../x','-bad','___','x?new','=','/legacy/','模型','bad name']){
+    assert.throws(()=>vertexInference(profile,id,true),/VERTEX_MODEL_INVALID/);
+  }
 });
 test('save, reopen, send through the selected endpoint and preserve the same deployment in an Android backup',async()=>{
   let raw='',seq=0;
@@ -122,4 +125,55 @@ test('editor differentiates deleted providers, creation, disabled save, and non-
   editor.flag('isEnabled',false);assert.equal(await editor.save(),true);assert.equal(editor.state.outcome,'disabled');
   editor.flag('isEnabled',true);assert.equal(await editor.save(),true);assert.equal(editor.state.outcome,'saved');
   await editor.flush();
+});
+
+import { officialModels,PANG_CATALOG_REVISION } from '../../../entry/src/main/ets/core/eta/officialModelCatalog';
+import { geminiThinking,geminiSupportsHostedSearch,normalizedGeminiId } from '../../../entry/src/main/ets/core/eta/geminiModelCapabilities';
+import { foundationReasoningChoices,foundationReasoningConfig } from '../../../entry/src/main/ets/core/eta/foundationReasoningConfig';
+import { fetchModels } from '../../../entry/src/main/ets/core/model';
+test('263f2bc56 regional suggestions do not limit manual Vertex deployments or restore deleted presets',async()=>{
+  const targets=['gemini-helium','gemini-4-neon','gemini-4-hydrogen','gemini-4-carbon'];
+  assert.equal(PANG_CATALOG_REVISION,7);
+  const list=(vertexLocation:string,baseUrl=VERTEX_DEFAULT)=>officialModels({...profile,vertexLocation,baseUrl},7).map(m=>m.id);
+  for(const region of ['us','eu','global'])assert.deepEqual(list(region),targets);
+  assert.deepEqual(list('asia-east1'),[]);
+  assert.deepEqual(list('global',VERTEX_DEFAULT+'/projects/demo/locations/asia-east1'),[]);
+  assert.deepEqual(list('asia-east1','https://models.example.org/v1'),targets);
+  const model='publishers/google/models/Gemini-Helium';
+  const cfg={...profile,apiKey:'sample',vertexLocation:'asia-east1',model};
+  assert.equal(normalizedGeminiId(model),'gemini-helium');
+  assert.equal(geminiSupportsHostedSearch(model),true);
+  assert.equal(geminiSupportsHostedSearch('custom.new_model'),false);
+  const requests:string[]=[];
+  const io={cancel(){},async get(url:string){
+    requests.push(url);return JSON.stringify({publisherModels:[{name:model},{name:'models/custom.new_model'},{name:'bad/name'},{name:'gemini-helium'}]});
+  },async post(url:string,_headers:Record<string,string>,body:string){
+    requests.push(url);
+    if(url.endsWith(':countTokens'))return '{"totalTokens":1}';
+    assert.deepEqual(JSON.parse(body).generationConfig.thinkingConfig,{includeThoughts:true,thinkingLevel:'XHIGH'});
+    return '{"candidates":[{"content":{"parts":[{"text":"reply"}]}}]}';
+  }};
+  assert.deepEqual((await fetchModels(cfg,io)).ids,['gemini-helium','custom.new_model']);
+  assert.equal(await testVertexConnection(cfg,io),'gemini-helium');
+  const efforts=foundationReasoningChoices(cfg,model);
+  assert.deepEqual(efforts,['default','minimal','low','medium','high','xhigh']);
+  const reasoning=foundationReasoningConfig(cfg,model,{thinkingEnabled:true,autoCompactionEnabled:false},'xhigh');
+  const client=new OpenAIClient({...cfg,...reasoning,streaming:false},io,[]);
+  assert.equal((await client.complete([{role:'user',content:'go'}],new RunControl())).message.content,'reply');
+  const base=vertexModelRoot(cfg);
+  assert.deepEqual(requests,[base,base+'/gemini-helium:countTokens',base+'/gemini-helium:generateContent']);
+  assert.deepEqual(geminiThinking(cfg),{includeThoughts:true});
+  for(const reasoningEffort of ['off','max','invalid'])assert.throws(()=>geminiThinking({...cfg,reasoningEffort}),/VERTEX_THINKING_UNSUPPORTED/);
+});
+test('GenerateContent uses numeric budgets only for old generations and models with declared budgets',()=>{
+  const cfg={...profile,geminiVertex:false,geminiGenerateContent:true,apiKey:'',reasoningEffort:'high'};
+  for(const model of ['gemini-helium','models/gemini-3.8-flash','custom-name','gemini-23-variant']){
+    assert.deepEqual(geminiThinking({...cfg,model}),{includeThoughts:true,thinkingLevel:'HIGH'});
+  }
+  assert.equal(geminiThinking({...cfg,model:'gemini-2.5-pro'})?.thinkingBudget,32768);
+  assert.equal(geminiThinking({...cfg,model:'gemini-2.5-flash-lite',reasoningEffort:'minimal'})?.thinkingBudget,512);
+  assert.equal(geminiThinking({...cfg,model:'gemini-2.5-flash',reasoningEffort:'minimal'})?.thinkingBudget,128);
+  assert.equal(geminiThinking({...cfg,model:'gemini-1.5-pro'})?.thinkingBudget,-1);
+  assert.deepEqual(geminiThinking({...cfg,model:'custom',reasoningCapabilities:{supportedEfforts:['high'],supportsBudget:true,maxBudgetTokens:4096}}),
+    {includeThoughts:true,thinkingBudget:4096});
 });

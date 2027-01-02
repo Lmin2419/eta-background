@@ -1,5 +1,6 @@
 // Ported from ui/pages/providers/ProviderConfigDraft.kt and agent/model/ProviderUrls.kt.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { validGeminiModelId,normalizedGeminiId } from '../../eta/geminiModelCapabilities';
 import type { ModelProtocol } from '../../protocols';
 
 export const VERTEX_DEFAULT='https://aiplatform.googleapis.com/v1beta1';
@@ -48,7 +49,8 @@ export function vertexModelRoot(config:VertexConfig):string{
   const scoped=scope.exec(path);
   let base=raw;
   if(officialHost(host)){
-    if(!scoped&&(!['','/v1','/v1beta1'].includes(path)||!project)||
+    if(!project&&!scoped&&['','/v1','/v1beta1'].includes(path))throw Error('VERTEX_PROJECT_REQUIRED');
+    if(!scoped&&!['','/v1','/v1beta1'].includes(path)||
       scoped&&project&&(project!==scoped[1]||location!==scoped[2]))throw Error('VERTEX_CONFIG_INVALID');
     const region=scoped?.[2]||location;
     const target=region==='global'?official:region==='us'||region==='eu'?'aiplatform.'+region+'.rep.googleapis.com':region+'-'+official;
@@ -58,7 +60,17 @@ export function vertexModelRoot(config:VertexConfig):string{
   return base+'/publishers/google/models';
 }
 export function vertexInference(config:VertexConfig,model:string,streaming:boolean):string{
-  const id=model.trim().replace(/^(?:publishers\/google\/)?models\//,'').replace(/^\/+|\/+$/g,'');
-  if(!/^gemini-4-[a-z0-9][a-z0-9.-]*$/i.test(id))throw Error('VERTEX_MODEL_INVALID');
+  if(!validGeminiModelId(model))throw Error('VERTEX_MODEL_INVALID');
+  const id=normalizedGeminiId(model);
   return vertexModelRoot(config)+'/'+id+(streaming?':streamGenerateContent?alt=sse':':generateContent');
+}
+
+// OfficialModelCatalog.modelsForProvider @ 263f2bc56. Only suggested
+// presets are regional. User-entered IDs are verified by the provider.
+export function vertexPresetRegion(config:VertexConfig):boolean{
+  const parts=endpoint.exec(config.baseUrl.trim().replace(/\/+$/,''));
+  if(!parts)return false;
+  if(!officialHost(parts[2].toLowerCase()))return true;
+  const location=scope.exec(parts[4]||'')?.[2]||config.vertexLocation?.trim().toLowerCase()||'global';
+  return ['global','us','eu'].includes(location);
 }

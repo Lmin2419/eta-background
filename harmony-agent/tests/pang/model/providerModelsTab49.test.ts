@@ -37,7 +37,8 @@ test('manual Gemini efforts work for an unknown server model and disable emits d
   const off={...metadata,...geminiEdit(toggleReasoning(chosen,false),'unknown','interactions')};
   assert.deepEqual(foundationReasoningChoices({...profile,metadata:[off]},'unknown'),[]);
   assert.equal(foundationReasoningConfig({...profile,metadata:[off]},'unknown',{thinkingEnabled:true,autoCompactionEnabled:false},'xhigh').reasoningEffort,'default');
-  assert.deepEqual(nativeGeminiCapabilities('gemini-4-argon','vertex',metadata).supportedEfforts,[]);
+  assert.deepEqual(nativeGeminiCapabilities('gemini-4-argon','vertex',off).supportedEfforts,[]);
+  assert.deepEqual(nativeGeminiCapabilities('gemini-4-argon','vertex',metadata).supportedEfforts,['xhigh']);
   assert.deepEqual(geminiDraft('gemini-4-argon','vertex',off,true).efforts,['default','low','medium','high']);
 });
 test('confirm catalog independently of connection edits, protect custom body on write failure and reopen filtered deletion',async()=>{

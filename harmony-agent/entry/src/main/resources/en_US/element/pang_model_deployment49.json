@@ -13,12 +13,20 @@
       "value": "Invalid Vertex AI connection configuration."
     },
     {
-      "name": "provider_url_vertex_gemini4_only",
-      "value": "Vertex AI chat only supports Gemini 4 series models."
+      "name": "provider_url_vertex_model_invalid",
+      "value": "Invalid Vertex AI model ID. Only letters, numbers, dots, underscores, and hyphens are allowed."
     },
     {
       "name": "provider_vertex_project_label",
       "value": "Project ID / number (the official endpoint needs a Google Cloud project)"
+    },
+    {
+      "name": "provider_url_vertex_project_required",
+      "value": "Official Vertex AI endpoint requires a standard project. Enter a Project ID or project number."
+    },
+    {
+      "name": "provider_err_vertex_thinking_unsupported",
+      "value": "Vertex AI protocol does not support the selected reasoning effort. Choose Default or a supported effort."
     }
   ]
 }

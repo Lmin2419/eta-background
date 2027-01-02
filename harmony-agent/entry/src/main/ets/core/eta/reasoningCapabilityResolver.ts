@@ -5,8 +5,12 @@ export interface ReasoningModel { modelId: string; reasoning?: boolean | null; r
 const lowToMax: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max'], lowToXHigh: Effort[] = ['low', 'medium', 'high', 'xhigh'];
 function cap(supportedEfforts: Effort[], canDisable = false, mandatory = false, defaultEffort: Effort | null = null, budget: number | null = null): Cap { return { supportedEfforts, defaultEffort, defaultEnabled: true, mandatory, canDisable, supportsBudget: budget !== null, maxBudgetTokens: budget }; }
 const mandatoryDefault = (): Cap => ({ supportedEfforts: [], defaultEnabled: true, mandatory: true });
+export function normalizedGeminiId(id:string):string{
+  return id.trim().toLowerCase().replace(/^publishers\/google\/models\//,'').replace(/^models\//,'');
+}
 export function geminiReasoningCapabilities(id: string): Cap | null {
-  const m = id.trim().replace(/^models\//, '').toLowerCase(), low: Effort[] = ['low', 'medium', 'high'], minimal: Effort[] = ['minimal', ...low];
+  const m = normalizedGeminiId(id), low: Effort[] = ['low', 'medium', 'high'], minimal: Effort[] = ['minimal', ...low];
+  if (m === 'gemini-helium') return cap([...minimal,'xhigh'], false, true, 'high');
   if (['gemini-4-neon','gemini-4-hydrogen'].includes(m)) return cap([...low,'xhigh'], false, true, 'high');
   if (['gemini-4-carbon','gemini-4-argon', 'gemini-3.8-flash'].includes(m)) return cap(low, false, true, 'medium');
   if (m === 'gemini-3.6-flash') return cap(minimal, false, true, 'medium');

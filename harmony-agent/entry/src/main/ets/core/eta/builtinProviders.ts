@@ -35,7 +35,7 @@ export const PANG_BUILTIN_PROVIDERS:ModelProfile[]=[
     name:name||old!.name,baseUrl:url||old!.baseUrl};
 });
 export function builtinPresets(revision=OFFICIAL_CATALOG_REVISION):ModelProfile[]{
-  return revision>=PANG_CATALOG_REVISION?PANG_BUILTIN_PROVIDERS:BUILTIN_PROVIDERS;
+  return revision>=6?PANG_BUILTIN_PROVIDERS:BUILTIN_PROVIDERS;
 }
 export function seedOfficialModels(p: ModelProfile,target=OFFICIAL_CATALOG_REVISION): ModelProfile {
   if(p.models?.length)return p;const metadata=officialModels(p,target);return {...p,metadata,models:metadata.map(m=>m.id),model:metadata[0]?.id||''};

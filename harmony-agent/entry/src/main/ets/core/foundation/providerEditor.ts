@@ -6,11 +6,12 @@ import { DraftRepository } from '../drafts';
 import { outputOverride, parseBody } from '../pang/model/customBody';
 import { modelRoute, sameCatalogOrigin, catalogProtocol, supportsModelProtocolOverride } from '../eta/catalogRouting';
 import { ModelDraft, copyModelDraft, emptyModelDraft, editModelAddress, modelSnapshot, profileDraft } from '../modelForm';
+import { validGeminiModelId } from '../eta/geminiModelCapabilities';
 import { fetchModels, HttpTransport, OpenAIClient, testVertexConnection } from '../model';
 import { ProfileRepository, ModelProfile } from '../profiles';
 import { ModelProtocol } from '../protocols';
 import { RemoteModelCatalog } from '../pang/model/remoteModelReconciliation';
-import { officialModels } from '../eta/officialModelCatalog';
+import { officialModels,PANG_CATALOG_REVISION } from '../eta/officialModelCatalog';
 import { ModelCapabilityEdit } from '../eta/modelCapabilityEditor';
 import { foundationReasoningConfig } from '../eta/foundationReasoningConfig';
 import { RunControl } from '../types';
@@ -285,8 +286,8 @@ export class ProviderEditor {
     this.publish();
     try{
       if(request.geminiVertex){
-        const list=draft.models.length?draft.models:officialModels(draft).map(m=>m.id);
-        const id=[draft.model,...list].find(id=>id&&/^gemini-4-/i.test(id.replace(/^(?:publishers\/google\/)?models\//,''))&&
+        const list=draft.models.length?draft.models:officialModels(draft,PANG_CATALOG_REVISION).map(m=>m.id);
+        const id=[draft.model,...list].find(id=>id&&validGeminiModelId(id)&&
           draft.metadata?.find(m=>m.id===id)?.enabled!==false)||'';
         const checked=await testVertexConnection({...request,model:id},io);
         if(epoch!==this.epoch)return false;

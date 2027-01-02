@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderModelsTab.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { validGeminiModelId } from '../../../../core/eta/geminiModelCapabilities';
 import { EtaSearchField } from '../../components/EtaSearchField';
 import { providerStatusText } from '../../../pang/model/ProviderStatus';
 import { ModelProtocol } from '../../../../core/protocols';
@@ -38,13 +39,13 @@ struct ModelEditDialog {
   providerProtocol:ModelProtocol='chat_completions';
   protocolName:string='';
   private mode():NativeGeminiMode{return this.vertex?'vertex':'interactions';}
-  private modelValid():boolean{return !this.vertex||/^(?:(?:publishers\/google\/)?models\/)?gemini-4-[a-z0-9][a-z0-9.-]*$/i.test(this.modelIdText.trim());}
+  private modelValid():boolean{return !this.vertex||validGeminiModelId(this.modelIdText);}
   private initialCapabilities(reset:boolean=false):CapabilityDraft{
     if(this.nativeGemini)return geminiDraft(this.modelIdText,this.mode(),this.model.metadata,reset);
     return reset?resetAutomaticReasoning(this.model.metadata):capabilityDraft(this.model.metadata);
   }
   private availableEfforts():ReasoningEffort[]{
-    return this.nativeGemini&&!this.vertex?configurableGeminiEfforts:editorEfforts(this.capabilities,this.modelIdText,this.vertex);
+    return this.nativeGemini?configurableGeminiEfforts:editorEfforts(this.capabilities,this.modelIdText,this.vertex);
   }
   private deleteConfirmation():void{
     this.getUIContext().showAlertDialog({title:$r('app.string.ui_delete_model_cf24da'),
@@ -86,7 +87,7 @@ struct ModelEditDialog {
     Scroll(){Column({space:S.Dp12}){
       ProviderTextField({controlId:'provider-model-name',value:this.name,label:$r('app.string.ui_display_name_ed16be'),onChange:(v:string)=>{this.name=v;}})
       ProviderTextField({controlId:'provider-model-id',value:this.modelIdText,label:$r('app.string.eta_model_identifier'),onChange:(v:string)=>{this.modelIdText=v;if(this.nativeGemini&&!this.capabilities.overrideActive)this.capabilities=this.initialCapabilities();}})
-      if(this.modelIdText.trim()&&!this.modelValid()){Text($r('app.string.provider_url_vertex_gemini4_only')).fontSize(F.Footnote2).fontColor($r('app.color.miuix_error'))}
+      if(this.modelIdText.trim()&&!this.modelValid()){Text($r('app.string.provider_url_vertex_model_invalid')).fontSize(F.Footnote2).fontColor($r('app.color.miuix_error'))}
       ProviderTextField({isRequired:true,value:this.contextWindow,label:$r('app.string.ui_context_length_tokens_227860'),onChange:(v:string)=>{this.contextWindow=v.replace(/\D/g,'');}})
       Flex({wrap:FlexWrap.Wrap}){ForEach(contextWindowPresets,(preset:number)=>{EtaChoiceChip({text:compactModelTokens(preset),selected:Number(this.contextWindow)===preset,onAction:()=>{this.contextWindow=String(preset);}}).margin({right:S.Dp8,bottom:S.Dp8})},(preset:number)=>String(preset))}.width('100%')
       Text(!this.contextWindow?$r('app.string.provider_context_window_hint'):contextWindowInputError(this.contextWindow)?$r('app.string.provider_context_window_invalid'):contextWindowPresets.includes(Number(this.contextWindow))?$r('app.string.provider_context_window_usage'):$r('app.string.provider_context_window_value',compactModelTokens(Number(this.contextWindow)))).fontSize(F.Footnote2).fontColor(this.contextWindow&&contextWindowInputError(this.contextWindow)?$r('app.color.miuix_error'):$r('app.color.miuix_on_surface_variant_summary'))
@@ -105,7 +106,7 @@ struct ModelEditDialog {
       if(this.capabilities.enabled){Flex({wrap:FlexWrap.Wrap}){ForEach(this.availableEfforts(),(effort:ReasoningEffort)=>{
         EtaChoiceChip({text:effortDisplayName(effort),selected:this.capabilities.efforts.includes(effort),isEnabled:true,onAction:()=>{this.capabilities=toggleEffort(this.capabilities,effort);}}).margin({right:S.Dp8,bottom:S.Dp8})
       },(effort:ReasoningEffort)=>effort)}.width('100%').margin({top:S.Dp10})}
-      Text(this.nativeGemini?(this.vertex?$r('app.string.provider_i18n_vertex_effort_help'):$r('app.string.provider_i18n_gemini_effort_help')):$r('app.string.ui_only_check_the_ranges_actually_supported_by_the_mode_2c343d')).fontSize(F.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      Text(this.nativeGemini?$r('app.string.provider_i18n_gemini_effort_help'):$r('app.string.ui_only_check_the_ranges_actually_supported_by_the_mode_2c343d')).fontSize(F.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
       if(this.allowProtocolOverride){
         EtaDropdownPreference({controlId:'model-override-protocol',title:$r('app.string.provider_i18n_model_protocol_title'),items:this.choicesUi(),
           selectedIndex:this.api?this.choices.indexOf(this.api)+1:0,onSelectedIndexChange:(index:number)=>{

@@ -1,3 +1,4 @@
+import { geminiThinking } from './eta/geminiModelCapabilities';
 import { vertexInference } from './pang/model/providerDeployment';
 import { requestBody } from './pang/model/customBody';
 import { mergeCustomBody } from './eta/protocol/requestBodyMerge';
@@ -80,8 +81,8 @@ export function protocolRequest(protocol:ModelProtocol,settings:ModelSettings,me
       for(const c of m.tool_calls||[]){toolNames.set(c.id,c.function.name);content.push({functionCall:{name:c.function.name,args:JSON.parse(c.function.arguments)}});}
       if(content.length)entries.push({role:m.role==='assistant'?'model':'user',parts:content});
     }
-    const level=settings.geminiGenerateContent&&['minimal','low','medium','high'].includes(settings.reasoningEffort||'')?settings.reasoningEffort?.toUpperCase():undefined;
-    const request={contents:entries,systemInstruction:{parts:[{text:messages.filter(m=>m.role==='system').map(m=>m.content).join('\n')}]},generationConfig:{maxOutputTokens:budget,...(level?{thinkingConfig:{thinkingLevel:level}}:{})},...(schema.length?{tools:[{functionDeclarations:schema.map(t=>({name:t.name,description:t.description,parameters:t.parameters}))}]}:{})};
+    const thinkingConfig=geminiThinking(settings);
+    const request={contents:entries,systemInstruction:{parts:[{text:messages.filter(m=>m.role==='system').map(m=>m.content).join('\n')}]},generationConfig:{maxOutputTokens:budget,...(thinkingConfig?{thinkingConfig}:{})},...(schema.length?{tools:[{functionDeclarations:schema.map(t=>({name:t.name,description:t.description,parameters:t.parameters}))}]}:{})};
     mergeCustomBody(request,requestBody(settings));return request;
   }
   throw new Error('不支持的模型协议');
@@ -146,7 +147,7 @@ export class ProtocolStream {
 export async function completeProtocol(protocol:ModelProtocol,base:string,settings:ModelSettings,transport:HttpTransport,tools:Record<string,unknown>[],messages:Message[],control:RunControl,onText:(text:string)=>void,onReasoning:(text:string)=>void):Promise<ModelReply>{
   if(/[\r\n\0]/.test(settings.apiKey))throw new Error('API Key 包含无效字符');
   const headers:Record<string,string>={'Content-Type':'application/json',...safeHeaders(settings.extraHeaders)};
-  if(settings.reasoningEffort&&['anthropic','gemini'].includes(protocol)&&!(protocol==='gemini'&&settings.geminiGenerateContent&&['off','default','minimal','low','medium','high'].includes(settings.reasoningEffort)))throw new Error('当前 Anthropic/Gemini 适配器未映射推理档位，请清空该参数');
+  if(settings.reasoningEffort&&['anthropic','gemini'].includes(protocol)&&!(protocol==='gemini'&&(settings.geminiGenerateContent||settings.geminiVertex)))throw new Error('当前 Anthropic/Gemini 适配器未映射推理档位，请清空该参数');
   if(settings.apiKey){if(protocol==='anthropic')headers['x-api-key']=settings.apiKey.trim();else if(protocol==='gemini')headers['x-goog-api-key']=settings.apiKey.trim();else headers.Authorization='Bearer '+settings.apiKey.trim();}
   if(protocol==='anthropic')headers['anthropic-version']='2023-06-01';
   const streaming=settings.streaming!==false&&Boolean(transport.stream);

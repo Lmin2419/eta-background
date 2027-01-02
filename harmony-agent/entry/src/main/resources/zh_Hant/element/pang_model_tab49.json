@@ -19,14 +19,6 @@
     {
       "name": "provider_i18n_model_protocol_inherit_hint",
       "value": "目前沿用供應商預設協定：%1$s"
-    },
-    {
-      "name": "provider_i18n_vertex_effort_help",
-      "value": "檔位依 Gemini 4 模型提供，Default 始終可用。"
-    },
-    {
-      "name": "provider_i18n_vertex_gemini4_only",
-      "value": "Vertex AI 對話僅支援 Gemini 4 系列模型。"
     }
   ]
 }

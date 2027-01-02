@@ -1,8 +1,27 @@
-// Additional presets from app/src/main/kotlin/io/github/mangi/eta/data/provider/OfficialModelCatalog.kt @ bc970716.
+// Additional presets from app/src/main/kotlin/io/github/mangi/eta/data/provider/OfficialModelCatalog.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import type { ModelMetadata } from '../../modelMetadata';
 export const PANG_OFFICIAL_ADDITIONS:Record<string,ModelMetadata[]> = {
   "gemini": [
+    {
+      "catalogId": "builtin-gemini-helium",
+      "id": "gemini-helium",
+      "name": "Gemini Helium",
+      "ownedBy": "google",
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "toolCall": true,
+      "reasoning": true,
+      "structuredOutput": true,
+      "catalogContextWindow": 1048576,
+      "source": "catalog",
+      "outputModalities": [
+        "text"
+      ],
+      "contextWindow": 1048576
+    },
     {
       "catalogId": "builtin-gemini-4-neon",
       "id": "gemini-4-neon",

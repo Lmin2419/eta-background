@@ -14,7 +14,7 @@
     },
     {
       "name": "repo_err_vertex_model_required",
-      "value": "Please save the connection and add or enable a Gemini 4 model for the current region first."
+      "value": "Please save the connection and add or enable a Vertex AI model for the current region first."
     }
   ]
 }

@@ -53,11 +53,18 @@ test('native NPM, protocol shape, model path and reasoning limits survive import
  assert.equal(modelRoute(profile,'responses').protocol,'responses');
  assert.throws(()=>modelRoute({...profile,baseUrl:'https://example.org/v1'},'anthropic'),/来源不一致/);
 });
-test('PANG launch, upgrade and reset load Android revision 6, retaining user endpoints, selected model and deletions',async()=>{
+test('PANG launch, upgrade and reset load Android revisions 6 and 7, retaining user endpoints, selected model and deletions',async()=>{
  let n=0;const store=memory(),secrets=new Map<string,string>();
  const open=()=>new ProfileRepository(store,{async put(k,v){secrets.set(k,v);},async get(k){return secrets.get(k)||'';},async remove(k){secrets.delete(k);}},()=>String(++n));
  let repo=open();await repo.ensureBuiltInsMerged(PANG_CATALOG_REVISION);
- const presets=repo.document.profiles;
+ const presets=mergeBuiltinProviders({profiles:[],selectedId:''},6).profiles;
+ const current=repo.document.profiles;
+ assert.equal(current.length,15);assert.equal(current.reduce((n,p)=>n+(p.models?.length||0),0),45);
+ assert.equal(current[2].model,'gemini-helium');
+ assert.equal(current[2].metadata?.[0].reasoningCapabilities?.defaultEffort,'high');
+ assert.deepEqual(current[2].models?.slice(1),presets[2].models);
+ assert.equal(current[7].model,'glm-5.4');assert.equal(current[7].protocol,'responses');
+ assert.equal(current[9].baseUrl,'https://api.moonshot.cn/anthropic');
  assert.equal(presets.length,15);assert.equal(presets.reduce((n,p)=>n+(p.models?.length||0),0),44);
  assert.equal(presets[2].model,'gemini-4-neon');assert.equal(presets[2].metadata?.[0].reasoningCapabilities?.defaultEffort,'high');
  assert.equal(presets[7].model,'glm-5.4');assert.equal(presets[7].protocol,'responses');
@@ -70,7 +77,19 @@ test('PANG launch, upgrade and reset load Android revision 6, retaining user end
  const old=mergeBuiltinProviders({profiles:[],selectedId:''});
  const gemini=old.profiles.find(p=>p.protocol==='gemini')!;
  gemini.models=gemini.models?.slice(0,1);gemini.metadata=gemini.metadata?.slice(0,1);
- const upgraded=mergeBuiltinProviders(old,PANG_CATALOG_REVISION);
+ const upgraded=mergeBuiltinProviders(old,6);
+ const next=mergeBuiltinProviders(old,PANG_CATALOG_REVISION);
+ assert.equal(next.profiles.length,15);assert.equal(next.officialCatalogRevision,7);
+ assert.equal(next.profiles.find(p=>p.id==='builtin-kimi')?.baseUrl,'https://api.moonshot.cn/v1');
+ assert.deepEqual(next.profiles.find(p=>p.protocol==='gemini')?.models,['gemini-3.8-flash','gemini-helium','gemini-4-neon','gemini-4-hydrogen','gemini-4-carbon']);
+ const fromSix=mergeBuiltinProviders(upgraded,PANG_CATALOG_REVISION);
+ const previousModel=upgraded.profiles.find(p=>p.protocol==='gemini')!;
+ const migratedModel=fromSix.profiles.find(p=>p.id===previousModel.id)!;
+ assert.deepEqual(migratedModel.models,[...previousModel.models!,'gemini-helium']);
+ assert.equal(migratedModel.model,previousModel.model);
+ for(const row of upgraded.profiles.filter(p=>p.protocol!=='gemini')){
+   assert.deepEqual(fromSix.profiles.find(p=>p.id===row.id)?.models,row.models);
+ }
  assert.equal(upgraded.profiles.length,15);assert.equal(upgraded.officialCatalogRevision,6);
  assert.equal(upgraded.profiles.find(p=>p.id==='builtin-kimi')?.baseUrl,'https://api.moonshot.cn/v1');
  assert.deepEqual(upgraded.profiles.find(p=>p.protocol==='gemini')?.models,['gemini-3.8-flash','gemini-4-neon','gemini-4-hydrogen','gemini-4-carbon']);

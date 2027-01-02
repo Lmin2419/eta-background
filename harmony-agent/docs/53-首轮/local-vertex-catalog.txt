@@ -1,0 +1,53 @@
+✔ PANG bundled catalog reconstructs every eligible model from the pinned Android snapshot offline (805.57125ms)
+✔ native NPM, protocol shape, model path and reasoning limits survive import and persistence, while foreign overrides are dropped (19.285515ms)
+✖ PANG launch, upgrade and reset load Android revisions 6 and 7, retaining user endpoints, selected model and deletions (56.35411ms)
+✔ import, explicitly enable and securely save, restart, select mixed protocol model, send and reopen the durable reply (126.307874ms)
+✔ a 200-character unnamed catalog model keeps its full fallback label when imported (0.635905ms)
+✔ community model capabilities after the twentieth modality survive import, enable, save and relaunch (13.387055ms)
+✔ a long catalog path keeps its authority and model override without accepting foreign paths (1.182289ms)
+✔ Vertex regional and scoped routes preserve the project, version and model identifier (7.727689ms)
+✔ reject malformed Vertex targets, missing scope, conflicts and incompatible models before transport (19.015819ms)
+✔ save, reopen, send through the selected endpoint and preserve the same deployment in an Android backup (208.871918ms)
+✔ hosted search is opt-in, scoped to supported chat protocols and survives Android export and reopening (197.117215ms)
+✔ Vertex connection validation counts a fixed ping, never sends a private prompt or generates a reply (12.703347ms)
+✔ editor differentiates deleted providers, creation, disabled save, and non-mutating catalog diagnostics (74.012591ms)
+✔ manual Gemini efforts work for an unknown server model and disable emits default only (22.707904ms)
+✔ confirm catalog independently of connection edits, protect custom body on write failure and reopen filtered deletion (47.041375ms)
+✔ provider output budget accepts the same positive Int range as the Android model editor (0.632773ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 15
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9228.940786
+
+✖ failing tests:
+
+test at tests/pang/model/pangCatalog.test.ts:56:1
+✖ PANG launch, upgrade and reset load Android revisions 6 and 7, retaining user endpoints, selected model and deletions (56.35411ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+
+    [
+      'qwen3.8-max',
+      'qwen3.8-flash',
+      'qwen3.7-plus',
+      'deepseek-v4.1-flash',
+  ...
+      'kimi-k2.6',
+  -   'gemini-helium'
+    ]
+
+      at TestContext.<anonymous> (/workspace/base48/harmony-agent/tests/pang/model/pangCatalog.test.ts:86:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'qwen3.8-max', 'qwen3.8-flash', 'qwen3.7-plus', 'deepseek-v4.1-flash', 'kimi-k3', 'kimi-k2.7-code', 'kimi-k2.6' ],
+    expected: [ 'qwen3.8-max', 'qwen3.8-flash', 'qwen3.7-plus', 'deepseek-v4.1-flash', 'kimi-k3', 'kimi-k2.7-code', 'kimi-k2.6', 'gemini-helium' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -14,7 +14,7 @@
     },
     {
       "name": "repo_err_vertex_model_required",
-      "value": "請先儲存連線並為目前區域新增或啟用一個 Gemini 4 模型。"
+      "value": "請先儲存連線並為目前區域新增或啟用一個 Vertex AI 模型。"
     }
   ]
 }

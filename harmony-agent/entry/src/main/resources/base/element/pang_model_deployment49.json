@@ -13,12 +13,20 @@
       "value": "Vertex AI 连接配置无效。"
     },
     {
-      "name": "provider_url_vertex_gemini4_only",
-      "value": "Vertex AI 对话仅支持 Gemini 4 系列模型。"
+      "name": "provider_url_vertex_model_invalid",
+      "value": "Vertex AI 模型 ID 无效，仅允许字母、数字、点、下划线和连字符。"
     },
     {
       "name": "provider_vertex_project_label",
       "value": "Project ID / Number（官方端点需要 Google Cloud 项目）"
+    },
+    {
+      "name": "provider_url_vertex_project_required",
+      "value": "Vertex AI 官方地址需要标准项目，请填写 Project ID 或项目编号。"
+    },
+    {
+      "name": "provider_err_vertex_thinking_unsupported",
+      "value": "Vertex AI 协议不支持所选思考档位，请使用 Default 或协议支持的档位。"
     }
   ]
 }

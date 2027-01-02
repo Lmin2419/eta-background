@@ -11,6 +11,7 @@ import { ModelReasoningCapabilities } from './eta/protocol/providerTypes';
 
 export interface HttpGetOptions { timeoutMs:number; maxBytes:number; rejectAccepted:boolean }
 export interface HttpTransport { post(url: string, headers: Record<string,string>, body: string): Promise<string>; get?(url: string, headers: Record<string,string>, options?:HttpGetOptions): Promise<string>; stream?(url:string,headers:Record<string,string>,body:string,onChunk:(chunk:string)=>boolean|void,onStatus?:(status:number)=>void):Promise<void>; cancel(): void }
+import { normalizedGeminiId,validGeminiModelId } from './eta/geminiModelCapabilities';
 export interface ModelSettings extends RequestBodies,ProviderDeployment { elapsedClock?:()=>number;  purpose?:import('./eta/protocol/providerTypes').ProviderPurpose; anthropicVersion?:string; contextWindow?:number;autoCompactionEnabled?:boolean;contextCompaction?:import('./eta/context/textContextRunner').TextContextOptions; sessionId?:string;providerId?:string;providerSourceType?:string;thinkingEnabled?:boolean;reasoningCapabilities?:ModelReasoningCapabilities|null;systemPrompt?:string; baseUrl: string; model: string; apiKey: string; screenshots: boolean; allowInsecureHttp?: boolean; streaming?: boolean; protocol?:ModelProtocol; maxOutputTokens?:number; reasoningEffort?:string;extraHeaders?:Record<string,string> }
 export const field = (type: string, description: string): Record<string,unknown> => ({type, description});
 const observation = field('string','最近一次观察返回的 observation.id');
@@ -68,7 +69,7 @@ export async function testVertexConnection(settings:ModelSettings,io:HttpTranspo
     'Content-Type':'application/json; charset=utf-8'},JSON.stringify({contents:[{role:'user',parts:[{text:'ping'}]}]}));
   const result=parse(response);
   if(typeof result?.totalTokens!=='number'||!Number.isFinite(result.totalTokens)||result.totalTokens<0)throw Error('VERTEX_COUNT_INVALID');
-  return settings.model.trim().replace(/^(?:publishers\/google\/)?models\//,'');
+  return normalizedGeminiId(settings.model);
 }
 function parse(raw: string): any {
   try { return JSON.parse(raw); } catch (_) { throw new Error('服务返回的内容不是有效 JSON，请检查接口地址'); }
@@ -85,8 +86,8 @@ export async function fetchModels(settings: ModelSettings, transport: HttpTransp
     if(!Array.isArray(list))throw Error('VERTEX_CONFIG_INVALID');
     const ids:string[]=[];
     for(const entry of list){
-      const name=typeof entry?.name==='string'?entry.name.split('/').pop():'';
-      if(/^gemini-4-[a-z0-9][a-z0-9.-]*$/i.test(name)&&!ids.includes(name))ids.push(name);
+      const name=typeof entry?.name==='string'?normalizedGeminiId(entry.name):'';
+      if(validGeminiModelId(name)&&!ids.includes(name))ids.push(name);
     }
     return {ids,partial:!!response.nextPageToken};
   }

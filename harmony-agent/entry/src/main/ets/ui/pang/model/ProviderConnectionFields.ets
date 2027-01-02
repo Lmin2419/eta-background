@@ -64,6 +64,7 @@ export struct ProviderConnectionFields {
   private addressIssue():Resource|null{
     const issue=modelAddressIssue(this.draft);
     if(!issue)return null;
+    if(issue==='vertexProject')return $r('app.string.provider_url_vertex_project_required');
     return issue==='vertex'?$r('app.string.provider_i18n_vertex_config_invalid'):
       $r('app.string.page_base_url_must_be_a_valid_http_s_address_0e7d58');
   }

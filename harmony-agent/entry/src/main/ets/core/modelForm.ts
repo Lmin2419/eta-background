@@ -46,8 +46,11 @@ export async function probeModel(list: boolean, settings: ModelSettings, io: Htt
 }
 
 /** The HTTP opt-in is checked independently when committing a connection. */
-export function modelAddressIssue(draft:ModelDraft):'vertex'|'url'|null{
+export function modelAddressIssue(draft:ModelDraft):'vertex'|'vertexProject'|'url'|null{
   if(!draft.baseUrl.trim())return null;
   try{modelEndpoint({...draft,allowInsecureHttp:true});return null;}
-  catch(error){return (error as Error).message==='VERTEX_CONFIG_INVALID'?'vertex':'url';}
+  catch(error){
+    const message=(error as Error).message;
+    return message==='VERTEX_PROJECT_REQUIRED'?'vertexProject':message==='VERTEX_CONFIG_INVALID'?'vertex':'url';
+  }
 }
