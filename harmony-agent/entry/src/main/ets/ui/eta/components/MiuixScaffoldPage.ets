@@ -160,12 +160,12 @@ export struct MiuixScaffoldPage {
   @State private barHeight: number = S.Dp0;
   @State private scrollOffset: number = S.Dp0;
   @Builder private back() { MiuixBackButton({ chevron:this.chevronBack||this.headlineAfterTitle,onAction: this.onBack })
-      .margin({left:expandedBackMargin(this.unitRatio)}).translate({y:this.headlineAfterTitle?-2:0})
+      .margin({left:expandedBackMargin(this.unitRatio)}).translate({y:-2})
   }
   @Builder private topBar() {
     Column() {
       Blank().height(this.topInset)
-      AdaptiveTopAppBar({ title: this.title,largeTitleLineHeight:this.largeTitleLineHeight,toolbarTitleSize:this.toolbarTitleSize,capLargeHeading:this.capLargeHeading, settingsInsets: this.settingsInsets,settingsTitleBottom:this.settingsTitleBottom, tightTitle:this.tightTitle,tightTitleTop:this.tightTitleTop,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth || this.windowWidth >= P.WideScreenMinWidth,
+      AdaptiveTopAppBar({ fixedTitle:this.fixedTitle,title: this.title,largeTitleLineHeight:this.largeTitleLineHeight,toolbarTitleSize:this.toolbarTitleSize,capLargeHeading:this.capLargeHeading, settingsInsets: this.settingsInsets,settingsTitleBottom:this.settingsTitleBottom, tightTitle:this.tightTitle,tightTitleTop:this.tightTitleTop,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth || this.windowWidth >= P.WideScreenMinWidth,
         compact: this.compactTitle || isShortPageWindow(this.viewportHeight), scrollOffset: this.fixedTitle?0:this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,
         navigationIcon: () => { this.back(); }, actions: () => { this.actions(); } })
       this.fixedHeader()

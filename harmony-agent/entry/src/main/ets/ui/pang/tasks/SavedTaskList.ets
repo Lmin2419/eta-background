@@ -1,5 +1,6 @@
 // Ported from ui/screens/tasks/CommonTasksScreen.kt and TaskParameterDialog.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { homeSpacing, homeTextLength } from '../../../core/pang/shell/homeType50';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { FoundationController } from '../../../core/foundation/controller';
 import { SavedTaskLink,SavedTask,TaskTemplate,SavedTaskSnapshot,emptySavedTasks,savedTaskLimit,savedTaskNameLength,
@@ -11,7 +12,6 @@ import { settingText } from '../shell/SettingText';
 
 @Component
 export struct SavedTaskList {
-  @Prop cover:boolean=false;
   controller?:FoundationController;
   target:string='';
   @Prop @Watch('add') createRequest:number=0;
@@ -205,20 +205,30 @@ export struct SavedTaskList {
       .padding({left:16,right:8,top:8,bottom:8}).borderRadius(R.Md).backgroundColor($r('app.color.miuix_surface_container'))
       .bindMenu(this.manage===row.id,this.actions,{onDisappear:()=>{if(this.manage===row.id)this.manage='';}})
   }
+  private emptySize(base:number,style:number):string{
+    const ui=this.getUIContext();
+    return homeTextLength(base,style,ui.px2vp(ui.fp2px(1)));
+  }
+  private emptyButtonHeight():number{
+    // Android k10 Tasks uses 44dp at normal size and 61dp at 200%.
+    const ui=this.getUIContext();
+    return 44+17*homeSpacing(ui.px2vp(ui.fp2px(1)));
+  }
   @Builder private empty(){
     Column(){
       Image($r('app.media.pang_tasks_working')).width(56).height(56).objectFit(ImageFit.Contain).accessibilityLevel('no')
       Text(this.view.failed?$r('app.string.common_tasks_load_failed'):$r('app.string.common_tasks_empty'))
-        .fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
-        .lineHeight(T.HeadlineLineHeight+'fp').textAlign(TextAlign.Center).margin({top:this.cover?20:16})
+        .fontSize(this.emptySize(T.Headline,T.Headline)).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+        .lineHeight(this.emptySize(T.HeadlineLineHeight,T.Headline)).textAlign(TextAlign.Center).margin({top:17})
       if(this.view.failed){
         Text($r('app.string.common_tasks_load_preserved')).fontSize(T.Subhead).textAlign(TextAlign.Center)
           .fontColor($r('app.color.pang_text_secondary')).margin({top:6})
       }
       Button(this.view.failed?$r('app.string.common_tasks_retry'):$r('app.string.common_tasks_create'),{type:ButtonType.Capsule})
-        .id(this.view.failed?'saved-retry':'saved-create').fontSize(T.Callout).height('auto').constraintSize({minHeight:44})
+        .id(this.view.failed?'saved-retry':'saved-create').fontSize(this.emptySize(T.Callout,T.Callout))
+        .height('auto').constraintSize({minHeight:this.emptyButtonHeight()})
         .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button'))
-        .padding({left:16,right:16,top:10,bottom:10}).margin({top:20})
+        .padding({left:16,right:16,top:10,bottom:10}).margin({top:21})
         .enabled(!this.view.busy&&!this.running).onClick(()=>{
           if(this.view.failed)void this.controller?.ports.savedTasks?.load();
           else this.edit();

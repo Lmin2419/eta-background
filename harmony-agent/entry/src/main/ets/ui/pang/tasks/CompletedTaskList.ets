@@ -1,5 +1,6 @@
 // Local read-only subset of Android TasksScreen.CompletedTaskRow @ bc970716.
 // Explicit local conversation navigation is delegated to the host; never dispatch work.
+import { EmptyEtaSlot } from '../../eta/components/EtaCard';
 import { StatusRing } from '../../eta/components/StatusRing';
 import { CompletedLocalChatRecord, localChatElapsedLabel, localChatRecordRenderKey } from '../../../core/pang/tasks/completedChatRecords';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
@@ -30,6 +31,7 @@ struct CompletedTaskRow {
 }
 @Component
 export struct CompletedTaskList {
+  @BuilderParam emptyAction:()=>void=EmptyEtaSlot;
   // null differs from authoritative no completed records. Do not show false empty state.
   @Prop rows:CompletedLocalChatRecord[]|null=null;
   @Prop busy:boolean=true;
@@ -40,6 +42,7 @@ export struct CompletedTaskList {
       if(this.rows.length===0){
         Column(){Image($r('app.media.pang_paw')).width(S.Dp48).height(S.Dp48)
           Text($r('app.string.eta_tasks_no_completed')).fontSize(F.Headline1).fontColor($r('app.color.miuix_on_surface')).margin({top:S.Dp16})
+          Row(){this.emptyAction()}.margin({top:S.Dp20})
         }.width('100%').padding({top:S.Dp32,bottom:S.Dp32}).alignItems(HorizontalAlign.Center)
       }
       ForEach(this.rows,(row:CompletedLocalChatRecord)=>{

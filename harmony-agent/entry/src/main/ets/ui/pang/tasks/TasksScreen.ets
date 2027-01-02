@@ -127,6 +127,9 @@ export struct TasksScreen {
   private unsubscribe?:()=>void;
   @State private tab: 'running'|'completed'|'saved' = 'running';
   private confirmation?:CustomDialogController;
+  // Hold the last card behind the closing scrim. Stop immediately, but do not
+  // flash a blank list or expose a new action while the scrim still takes taps.
+  @State private closingTask:LocalTaskRow|undefined=undefined;
   // A disappearing Stop button must not put a different command under a finger.
   // The schedule action in the toolbar remains available throughout.
   @State private sawActivity: boolean = false;
@@ -136,7 +139,7 @@ export struct TasksScreen {
   }
 
   aboutToAppear(): void {
-    this.generation++;this.notice='';this.sawActivity=this.view.availability==='active';
+    this.generation++;this.closingTask=undefined;this.notice='';this.sawActivity=this.view.availability==='active';
     const saved=this.controller?.ports.savedTasks;
     if(saved)this.releaseSaved=saved.observe(()=>{
       const current=saved.snapshot();
@@ -176,12 +179,15 @@ export struct TasksScreen {
       builder:DesktopConfirmDialog({prefix:'task-stop',title:$r('app.string.overlay_stop_task'),summary:$r('app.string.eta_task_stop_confirm'),
         action:$r('app.string.overlay_stop_task'),confirm:()=>{
           if(token!==this.generation)return;
+          this.closingTask=row;
           const runtime=this.controller?.runtime,run=runtime?.activity(row.conversationId);
           if(!run?.active||run.id!==row.runId||run.conversationId!==row.conversationId)this.notice=$r('app.string.pang_tasks_changed');
           else if(row.current)this.stop(row);
           else runtime?.stop(row.conversationId);
         }}),
-      customStyle:true,autoCancel:true
+      customStyle:true,autoCancel:true,onDidDisappear:()=>{
+        if(token===this.generation)this.closingTask=undefined;
+      }
     });
     this.confirmation.open();
   }
@@ -268,7 +274,7 @@ export struct TasksScreen {
       if (this.view.availability === 'unavailable') {
         Text($r('app.string.pang_tasks_unavailable')).fontSize(F.Body1)
           .fontColor($r('app.color.miuix_on_surface')).width('100%')
-      } else if (this.view.availability === 'idle') {
+      } else if (this.view.availability === 'idle'&&!this.closingTask) {
         if(!this.remote.length){Column({space:S.Dp16}){
           Image($r('app.media.pang_paw')).width(S.Dp48).height(S.Dp48).accessibilityLevel('no')
           if(!this.sawActivity){
@@ -289,9 +295,9 @@ export struct TasksScreen {
         Text($r('app.string.pang_tasks_unmapped')).fontSize(F.Body1)
           .fontColor($r('app.color.miuix_on_surface')).width('100%')
       } else {
-        ForEach(this.view.rows, (row: LocalTaskRow) => {
+        ForEach(this.view.availability==='idle'&&this.closingTask?[this.closingTask]:this.view.rows, (row: LocalTaskRow) => {
           PangLocalTaskCard({
-            row, controller:this.controller,busy: this.view.busy,
+            row, controller:this.controller,busy: this.view.busy||!!this.closingTask,
             onOpen: () => { void this.open(row); }, onStop: () => { this.confirmStop(row); },
           })
         }, (row: LocalTaskRow) => renderKey(row.conversationId + ':' + row.runId, row))
@@ -322,15 +328,15 @@ export struct TasksScreen {
   @Builder private completedContent(section:CompletedSection){
     if(section.rows===null){Text($r('app.string.pang_tasks_unavailable')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).width('100%').padding(S.Dp16)}
     else{
-      Text($r('app.string.pang_tasks_scope')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp16,right:S.Dp16})
-      if(!section.rows.length){this.startSaved()}
-      CompletedTaskList({rows:section.rows,busy:this.shell.busy,formatTime:(time:number)=>this.formatTime(time),onOpen:(row:CompletedLocalChatRecord)=>{void this.openCompleted(row);}})
+      if(section.rows.length){Text($r('app.string.pang_tasks_scope')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp16,right:S.Dp16})
+      }
+      CompletedTaskList({rows:section.rows,emptyAction:()=>{this.startSaved();},busy:this.shell.busy,formatTime:(time:number)=>this.formatTime(time),onOpen:(row:CompletedLocalChatRecord)=>{void this.openCompleted(row);}})
     }
   }
   @Builder private content(){
     Column({space:S.Dp12}){
       if(this.tab==='running'){this.runningContent()}
-      else if(this.tab==='saved'){SavedTaskList({cover:this.cover,controller:this.controller,target:this.savedTarget,createRequest:this.createRequest})}
+      else if(this.tab==='saved'){SavedTaskList({controller:this.controller,target:this.savedTarget,createRequest:this.createRequest})}
       else{this.completedContent({rows:completedTasksFor(this.controller,this.shell)})}
       if(this.notice!==''){Text(this.notice).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp16,right:S.Dp16})}
     }.width('100%')
@@ -343,13 +349,13 @@ export struct TasksScreen {
     if(this.tab==='saved'&&this.hasSavedRows){
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_add')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.pang_text_primary'))
-      }.width(this.actionSide()).height(this.actionSide()).padding(0).id('saved-toolbar-add').enabled(this.canAddSaved)
+      }.width(this.actionSide()).height(this.actionSide()).padding(0).id('saved-toolbar-add').translate({y:-2}).enabled(this.canAddSaved)
         .accessibilityText($r('app.string.common_tasks_create')).backgroundColor(Color.Transparent)
         .onClick(()=>{this.createRequest++;})
     }
     Button({type:ButtonType.Circle}){
       Image($r('app.media.pang_symbol_schedule')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.pang_text_primary'))
-    }.id('tasks-schedule').width(this.actionSide()).height(this.actionSide()).padding(0)
+    }.id('tasks-schedule').translate({y:-2}).width(this.actionSide()).height(this.actionSide()).padding(0)
       .margin({right:taskActionLayout(this.cover,this.unitRatio).right})
       .accessibilityText($r('app.string.route_scheduled_tasks')).backgroundColor(Color.Transparent)
       .onClick(()=>this.controller?.openLinePage('ScheduledTasks'))
@@ -358,7 +364,7 @@ export struct TasksScreen {
     MiuixScaffoldPage({
       actions:()=>{this.scheduledAction();},fixedTitle:true,
       fixedHeader:()=>{this.taskHeader();},
-      title: $r('app.string.eta_tasks'), tightTitle:true,tightTitleTop:this.cover?7:0,tightTitleBottom:this.cover?7:0,alignContentTop:true, blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
+      title: $r('app.string.eta_tasks'), capLargeHeading:true,tightTitle:true,tightTitleTop:2,tightTitleBottom:5,alignContentTop:true, blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
       content: () => { this.content(); }, onBack: this.onBack,
     })
   }

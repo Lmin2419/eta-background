@@ -21,6 +21,7 @@ export struct AdaptiveTopAppBar {
   @Prop compact: boolean = false;
   @Prop scrollOffset: number = S.Dp0;
   @Prop largeTitleLineHeight:Resource|undefined=undefined;
+  @Prop fixedTitle:boolean=false;
   @Prop tightTitle:boolean=false;
   @Prop headlineAfterTitle:boolean=false;
   @Prop tightTitleTop:number=0;
@@ -46,12 +47,13 @@ export struct AdaptiveTopAppBar {
   private headingLength(base:number):string{
     const ui=this.getUIContext();
     // The Android compact heading is 36sp at 200%, on a 48dp line.
-    const large=this.tightTitle?(base===F.LargeTitle?36:48):base*1.28;
+    const large=this.tightTitle&&!this.fixedTitle?(base===F.LargeTitle?36:48):base*1.28;
     return Math.min(ui.px2vp(ui.fp2px(base)),large)+'vp';
   }
   private headingBaseline():number{
     if(!this.capLargeHeading||!this.tightTitle)return 0;
     const ui=this.getUIContext();
+    if(this.fixedTitle)return 1;
     return 1.5+2*homeSpacing(ui.px2vp(ui.fp2px(16))/16);
   }
   private toolbarHeight():number{
