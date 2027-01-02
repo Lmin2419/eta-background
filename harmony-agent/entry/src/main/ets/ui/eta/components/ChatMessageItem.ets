@@ -684,7 +684,9 @@ export struct ChatMessageItem {
       .accessibilityGroup(this.selection.active).accessibilitySelected(this.selection.selected)
       .bindMenu(this.modelMenu,this.smallModelList,{onDisappear:()=>{this.modelMenu=false;this.finishReplyModel(false);}})
       .bindSheet(this.modelSheet,this.largeModelList,{height:this.modelExpanded?SheetSize.LARGE:SheetSize.FIT_CONTENT,
-        keyboardAvoidMode:SheetKeyboardAvoidMode.RESIZE_ONLY,
+        // The window already resizes for the keyboard. RESIZE_ONLY feeds
+        // the reduced body back into FIT_CONTENT until the sheet collapses.
+        keyboardAvoidMode:SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL,
         showClose:false,dragBar:false,preferType:SheetType.BOTTOM,backgroundColor:$r('app.color.eta_transparent'),
         onDisappear:()=>{this.modelSheet=false;this.finishReplyModel(true);},
         onWillDismiss:(dismiss:DismissSheetAction)=>{this.modelSheet=false;dismiss.dismiss();}})
