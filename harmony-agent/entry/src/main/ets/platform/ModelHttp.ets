@@ -21,6 +21,13 @@ function decode(decoder:util.TextDecoder,data:Uint8Array,stream:boolean):string{
 }
 // 系统自己的默认值。这一项不能留空：写成 undefined 会被当成 0，收到第一个字节就断开（2300023）。
 const MODEL_REPLY_BYTES=5*1024*1024;
+// AgentHttpClient.kt @ 263f2bc56 separates model POSTs from pooled
+// browsing traffic. NetworkKit has no per-origin pool or before-send
+// observer equivalent to OkHttp. Avoid socket reuse on supported hosts
+// instead of guessing that an ambiguous failed POST can be sent again.
+function isolateModel(options:http.HttpRequestOptions):void{
+  if(deviceInfo.sdkApiVersion>=26)options.reuseConnections=false;
+}
 function openRequest():http.HttpRequest{
   if(!Number.isInteger(deviceInfo.sdkApiVersion)||deviceInfo.sdkApiVersion<23){
     throw new Error('模型网络连接需要 API 23 及以上系统，以禁止携带密钥的自动重定向');
@@ -92,8 +99,10 @@ export class HarmonyHttpTransport implements HttpTransport {
             catch(e){fail(e as Error);}
           });
           idle();
-          request.requestInStream(url,{method:http.RequestMethod.POST,header:headers,extraData:body,
-            connectTimeout:15000,readTimeout:300000,usingCache:false,maxRedirects:0})
+          const options:http.HttpRequestOptions={method:http.RequestMethod.POST,header:headers,extraData:body,
+            connectTimeout:15000,readTimeout:300000,usingCache:false,maxRedirects:0};
+          isolateModel(options);
+          request.requestInStream(url,options)
             .then((code:number):void=>{
               if(settled)return;
               if(!validStatus(code)){fail(modelNetworkFailure(Number.NaN,received));return;}
@@ -120,9 +129,10 @@ export class HarmonyHttpTransport implements HttpTransport {
         try{
           const requestOptions:http.HttpRequestOptions={
             method:method,header:headers,
-            expectDataType:http.HttpDataType.STRING,connectTimeout:options?.timeoutMs??15000,readTimeout:options?.timeoutMs??60000,
+            expectDataType:http.HttpDataType.STRING,connectTimeout:options?.timeoutMs??15000,readTimeout:options?.timeoutMs??(method===http.RequestMethod.POST?300000:60000),
             usingCache:false,maxRedirects:0,maxLimit:options?.maxBytes??MODEL_REPLY_BYTES
           };
+          if(method===http.RequestMethod.POST)isolateModel(requestOptions);
           if(body!==undefined)requestOptions.extraData=body;
           request.request(url,requestOptions).then((response:http.HttpResponse)=>resolve(response)).catch((e:BusinessError)=>reject(modelNetworkFailure(networkCode(e))));
         }catch(e){reject(modelNetworkFailure(networkCode(e as BusinessError)));}

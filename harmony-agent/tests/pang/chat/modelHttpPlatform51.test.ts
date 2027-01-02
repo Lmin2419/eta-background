@@ -18,6 +18,7 @@ const url='https://model.invalid/v1/chat/completions';
 type Signal=(value?:unknown)=>void;
 function host(){
  const timers=new Set<Signal>();
+ const sent:{reuseConnections?:boolean;readTimeout?:number}[]=[];
  const bodies:{present:boolean;body?:string}[]=[];
  const events:Record<string,Signal>={};
  const api={sdkApiVersion:26 as number|undefined};
@@ -31,14 +32,15 @@ function host(){
    return {
     on:(key:string,signal:Signal)=>{events[key]=signal;},
     destroy:()=>{state.closed++;if(state.failClose)throw Error(secret);},
-    request:(_:string,options:{maxRedirects:number,maxLimit?:number,extraData?:string})=>{
+    request:(_:string,options:{maxRedirects:number,readTimeout:number,reuseConnections?:boolean,maxLimit?:number,extraData?:string})=>{
+      sent.push(options);
       bodies.push({present:Object.hasOwn(options,'extraData'),body:options.extraData});
       assert.equal(options.maxRedirects,0);
       // 和真机一样：写了这一项却是空的，等于一个字节都不许收。
       if('maxLimit' in options&&!(options.maxLimit!>0))return Promise.reject({code:2300023});
       return state.plain();
     },
-    requestInStream:(_:string,options:{maxRedirects:number})=>{assert.equal(options.maxRedirects,0);return state.stream();}
+    requestInStream:(_:string,options:{maxRedirects:number,readTimeout:number,reuseConnections?:boolean})=>{sent.push(options);assert.equal(options.maxRedirects,0);return state.stream();}
    };
  };
  const modules:Record<string,object>={
@@ -54,7 +56,7 @@ function host(){
  const output={} as {HarmonyHttpTransport:new()=>Required<HttpTransport>};
  runInNewContext(code,{exports:output,require:(id:string)=>{assert.ok(modules[id],id);return modules[id];},
    setTimeout:(f:Signal)=>{timers.add(f);return f;},clearTimeout:(f:Signal)=>timers.delete(f)});
- return {api,state,timers,events,send,bodies,transport:new output.HarmonyHttpTransport()};
+ return {api,state,timers,events,send,bodies,sent,transport:new output.HarmonyHttpTransport()};
 }
 
 test('first fetch, missing or malformed model list and HTTP failure retain their own outcomes even when cleanup fails',async()=>{
@@ -143,4 +145,22 @@ test('model GET omits the SDK body property and POST retains exactly the request
  await transport.post(url,{},'');
  await transport.post(url,{},'{}');
  assert.deepEqual(bodies,[{present:false,body:undefined},{present:true,body:''},{present:true,body:'{}'}]);
+});
+
+test('only model POSTs opt out of stale pooled connections on supported hosts and allow five minutes to read',async()=>{
+  for(const version of [23,25,26]){
+    const {api,state,events,sent,transport}=host();
+    api.sdkApiVersion=version;
+    await transport.get(url,{});
+    await transport.post(url,{},'{}');
+    state.stream=async()=>{events.dataEnd();return 200;};
+    await assert.rejects(transport.stream(url,{},'{}',()=>{}),err=>err instanceof errors.AgentModelFailure);
+    assert.equal(state.created,3);
+    assert.equal(state.closed,3);
+    assert.deepEqual(sent.map(o=>o.readTimeout),[60000,300000,300000]);
+    assert.deepEqual(sent.map(o=>o.reuseConnections),[undefined,version>=26?false:undefined,version>=26?false:undefined]);
+    assert.equal('reuseConnections' in sent[0],false);
+    assert.equal('reuseConnections' in sent[1],version>=26);
+    assert.equal('reuseConnections' in sent[2],version>=26);
+  }
 });
