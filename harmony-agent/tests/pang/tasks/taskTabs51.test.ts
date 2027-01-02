@@ -41,3 +41,16 @@ test('task schedule keeps its measured center and independent physical touch bou
  }
  assert.equal(taskActionLayout(false,Number.NaN).side,48);
 });
+
+import {taskTabStacked,taskTabPosition} from '../../../entry/src/main/ets/core/pang/tasks/taskTabs';
+test('263f2bc56 task segments keep the widest translated label intact and follow a horizontal drag',()=>{
+  assert.equal(taskTabStacked(320,3,59),false);
+  assert.equal(taskTabStacked(320,3,99),true);
+  assert.equal(taskTabStacked(383,3,99),false);
+  assert.equal(taskTabStacked(382,3,99),true);
+  assert.equal(taskTabStacked(320,2,99),false);
+  assert.equal(taskTabStacked(1500,3,239),true);
+  assert.deepEqual([-13,50,100,150,250,312].map(x=>taskTabPosition(x,300,3)),[0,0,0.5,1,2,2]);
+  assert.equal(taskTabPosition(22,0,3),-1);
+  assert.equal(taskTabPosition(NaN,320,2),-1);
+});

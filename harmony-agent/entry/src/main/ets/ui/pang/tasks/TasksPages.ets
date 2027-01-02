@@ -18,6 +18,7 @@ let layoutRevision:number=0;
 
 @Component
 export struct TasksPages {
+  @Consume('pangViewportVp') private windowWidth:number=0;
   @Prop state:ShellState=emptyShellState();
   controller:FoundationController|undefined=undefined;
   name:string='';
@@ -42,7 +43,8 @@ export struct TasksPages {
     const ui=this.getUIContext();
     try{
       const media=ui.getMediaQuery();
-      if(media.matchMediaSync('(min-width: 840vp)').matches)this.viewportVp=W.RailBreakpoint;
+      if(this.windowWidth>0)this.viewportVp=this.windowWidth;
+      else if(media.matchMediaSync('(min-width: 840vp)').matches)this.viewportVp=W.RailBreakpoint;
       else if(media.matchMediaSync('(min-width: 600vp)').matches)this.viewportVp=W.DefaultListWidth+W.DetailMinWidth;
       else if(media.matchMediaSync('(max-width: 320vp)').matches)this.viewportVp=320;
     }catch(_){this.viewportVp=0;}
@@ -147,7 +149,7 @@ export struct TasksPages {
       }
       if(this.sizes().listVp>0){this.pane()}
       Column(){
-        if(this.name==='Tasks'){TasksScreen({cover:this.viewportVp>0&&this.viewportVp<=320,showSaved:this.argument==='saved',savedTarget:this.argument.startsWith('saved:')?this.argument.slice(6):'',shell:this.state,view:localTasksFor(this.controller,this.state),controller:this.controller,blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',onBack:()=>{this.controller?.back();}})}
+        if(this.name==='Tasks'){TasksScreen({detailVp:this.sizes().detailVp,cover:this.viewportVp>0&&this.viewportVp<=320,showSaved:this.argument==='saved',savedTarget:this.argument.startsWith('saved:')?this.argument.slice(6):'',shell:this.state,view:localTasksFor(this.controller,this.state),controller:this.controller,blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',onBack:()=>{this.controller?.back();}})}
         else{ScheduledPages({name:this.name,argument:this.argument,controller:this.controller})}
       }.layoutWeight(1).height('100%').clip(true).id('tasks-workspace-detail')
     }.id('pang-tasks-screen').width('100%').height('100%').backgroundColor($r('app.color.pang_grouped_canvas'))

@@ -22,3 +22,14 @@ export function taskActionLayout(cover:boolean,unitRatio:number):TaskActionLayou
   const side=Number.isFinite(unitRatio)?Math.max(48,44*unitRatio):48;
   return {side,right:Math.max(4,(cover?10.5:4)-(side-48)/2)};
 }
+
+// EtaSegmented.kt @ 263f2bc56. For two or three tabs only the entire row
+// or one item per row divides the number of items evenly.
+export function taskTabStacked(pane:number,count:number,widest:number):boolean{
+  const width=Math.min(800,pane>0?pane:320)-2*(16+3);
+  return (widest+16)*count>width;
+}
+export function taskTabPosition(x:number,width:number,count:number):number{
+  if(!Number.isFinite(x)||!Number.isFinite(width)||width<=0||count<2)return -1;
+  return Math.min(count-1,Math.max(0,x/width*count-0.5));
+}

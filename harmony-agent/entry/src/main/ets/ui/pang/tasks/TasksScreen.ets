@@ -1,18 +1,18 @@
 // Ported local in-progress/completed task sections from app/src/main/kotlin/io/github/mangi/eta/ui/screens/tasks/TasksScreen.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11). Existing local active-chat controls preserved.
-import { LengthMetrics } from '@kit.ArkUI';
+import { LengthMetrics, curves } from '@kit.ArkUI';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import {
   LocalTaskPhase, LocalTaskRow, LocalTaskView, openLocalTask, stopSelectedLocalTask, unavailableLocalTaskView,
 } from '../../../core/tasks/localTaskView';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
-import { PangTypography as T } from '../../../core/eta/pangTokens';
+import { PangTypography as T, PangMotion } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaCard } from '../../eta/components/EtaCard';
 import { DesktopReferenceRow } from '../../../core/pang/desktop/desktopReference';
 import { DesktopConfirmDialog } from '../desktop/DesktopConfirmDialog';
-import { activeDesktopTasks, initialTaskTab, taskActionLayout } from '../../../core/pang/tasks/taskTabs';
+import { activeDesktopTasks, initialTaskTab, taskActionLayout, taskTabPosition, taskTabStacked } from '../../../core/pang/tasks/taskTabs';
 import { savedTaskLimit } from '../../../core/pang/tasks/savedTasks';
 import { SavedTaskList } from './SavedTaskList';
 import { CompletedTaskList } from './CompletedTaskList';
@@ -112,6 +112,9 @@ export struct TasksScreen {
   onBack: () => void = () => {};
   @State private notice: ResourceStr = '';
   @Prop cover:boolean=false;
+  @Prop detailVp:number=0;
+  @State private dragPosition:number=-1;
+  private stripWidth:number=0;
   @StorageProp('pangWindowUnitRatio51') private unitRatio:number=1;
   private actionSide():number{return taskActionLayout(this.cover,this.unitRatio).side;}
   showSaved:boolean=false;
@@ -193,13 +196,65 @@ export struct TasksScreen {
       if(generation===this.generation)this.notice=$r('app.string.pang_tasks_changed');
     }
   }
+  private chooseTab(value:'running'|'completed'|'saved'):void{
+    this.tab=value;this.notice='';this.sawActivity=this.view.availability==='active';
+  }
+  private stacked():boolean{
+    const ui=this.getUIContext();
+    const font=Math.min(T.Subhead*1.3,ui.px2vp(ui.fp2px(T.Subhead)));
+    const labels:Resource[]=[$r('app.string.eta_tasks_running'),$r('app.string.eta_tasks_completed')];
+    if(this.controller?.ports.savedTasks)labels.push($r('app.string.eta_tasks_saved'));
+    let widest=0;
+    for(const label of labels){
+      const size=ui.getMeasureUtils().measureTextSize({textContent:label,fontSize:font+'vp',fontWeight:FontWeight.Medium});
+      widest=Math.max(widest,ui.px2vp(Number(size.width)));
+    }
+    return taskTabStacked(this.detailVp,labels.length,widest);
+  }
+  private count():number{return this.controller?.ports.savedTasks?3:2;}
+  private selectedPosition(stacked:boolean):number{
+    if(!stacked&&this.dragPosition>=0)return this.dragPosition;
+    return this.tab==='running'?0:this.tab==='saved'?1:this.count()-1;
+  }
+  private followTab(event:GestureEvent):void{
+    if(event.fingerList.length)this.dragPosition=taskTabPosition(event.fingerList[0].localX,this.stripWidth,this.count());
+  }
+  private endDrag():void{
+    const index=Math.round(this.dragPosition);
+    this.dragPosition=-1;
+    if(index>=0)this.chooseTab(index===0?'running':index===this.count()-1?'completed':'saved');
+  }
   @Builder private tabButton(value:'running'|'completed'|'saved',label:Resource){
     Button({type:ButtonType.Normal}){
-      Text(label).fontSize(F.Body2).maxFontScale(1.3).fontColor(this.tab===value?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
-        .fontWeight(this.tab===value?FontWeight.Medium:FontWeight.Normal).textAlign(TextAlign.Center)
-    }.padding({left:0,right:0}).id('pang-tasks-tab-'+value).layoutWeight(1).constraintSize({minHeight:S.Dp38})
-      .backgroundColor(this.tab===value?$r('app.color.pang_surface_raised'):Color.Transparent).borderRadius(S.Dp24)
-      .accessibilitySelected(this.tab===value).accessibilityText(label).onClick(()=>{this.tab=value;this.notice='';this.sawActivity=this.view.availability==='active';})
+      Text(label).fontSize(T.Subhead).maxFontScale(1.3).fontColor(this.tab===value?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
+        .fontWeight(FontWeight.Medium).textAlign(TextAlign.Center)
+    }.padding({left:8,right:8,top:5,bottom:5}).id('pang-tasks-tab-'+value).layoutWeight(1).constraintSize({minHeight:S.Dp38})
+      .backgroundColor(Color.Transparent).borderRadius(S.Dp24)
+      .accessibilitySelected(this.tab===value).accessibilityText(label).onClick(()=>this.chooseTab(value))
+  }
+  @Builder private tabButtons(){
+    this.tabButton('running',$r('app.string.eta_tasks_running'))
+    if(this.controller?.ports.savedTasks){this.tabButton('saved',$r('app.string.eta_tasks_saved'))}
+    this.tabButton('completed',$r('app.string.eta_tasks_completed'))
+  }
+  @Builder private tabs(stacked:boolean){
+    Stack({alignContent:Alignment.TopStart}){
+      Row().width(stacked?'100%':(100/this.count())+'%').height(S.Dp38)
+        .backgroundColor($r('app.color.pang_surface_raised')).borderRadius(S.Dp24)
+        .translate({x:stacked?0:(100*this.selectedPosition(false))+'%',y:stacked?S.Dp38*this.selectedPosition(true):0})
+        .animation(this.dragPosition>=0?undefined:{curve:curves.interpolatingSpring(0,1,PangMotion.SettleStiffness,2*Math.sqrt(PangMotion.SettleStiffness))})
+        .hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
+      if(stacked){
+        Column(){this.tabButtons()}.width('100%').height(S.Dp38*this.count())
+      }else{
+        Row(){this.tabButtons()}.width('100%').height(S.Dp38)
+          .onAreaChange((_old,area)=>{this.stripWidth=Number(area.width);})
+          .gesture(PanGesture({direction:PanDirection.Horizontal})
+            .onActionStart((event:GestureEvent)=>this.followTab(event))
+            .onActionUpdate((event:GestureEvent)=>this.followTab(event))
+            .onActionEnd(()=>this.endDrag()).onActionCancel(()=>{this.dragPosition=-1;}))
+      }
+    }.width('100%').padding(S.Dp3).borderRadius(28).backgroundColor($r('app.color.pang_control_fill'))
   }
   @Builder private startSaved(){
     if(this.controller?.ports.savedTasks){
@@ -274,9 +329,6 @@ export struct TasksScreen {
   }
   @Builder private content(){
     Column({space:S.Dp12}){
-      Row(){Row(){this.tabButton('running',$r('app.string.eta_tasks_running'));if(this.controller?.ports.savedTasks){this.tabButton('saved',$r('app.string.eta_tasks_saved'))}this.tabButton('completed',$r('app.string.eta_tasks_completed'));}
-          .width('100%').padding(S.Dp3).borderRadius(S.Dp32).backgroundColor($r('app.color.pang_control_fill'))
-      }.width('100%').padding({left:S.Dp16,right:S.Dp16})
       if(this.tab==='running'){this.runningContent()}
       else if(this.tab==='saved'){SavedTaskList({cover:this.cover,controller:this.controller,target:this.savedTarget,createRequest:this.createRequest})}
       else{this.completedContent({rows:completedTasksFor(this.controller,this.shell)})}
@@ -284,6 +336,9 @@ export struct TasksScreen {
     }.width('100%')
   }
 
+  @Builder private taskHeader(){
+    Row(){this.tabs(this.stacked())}.width('100%').constraintSize({maxWidth:800}).padding({left:16,right:16,bottom:12})
+  }
   @Builder private scheduledAction(){
     if(this.tab==='saved'&&this.hasSavedRows){
       Button({type:ButtonType.Circle}){
@@ -301,7 +356,8 @@ export struct TasksScreen {
   }
   build() {
     MiuixScaffoldPage({
-      actions:()=>{this.scheduledAction();},
+      actions:()=>{this.scheduledAction();},fixedTitle:true,
+      fixedHeader:()=>{this.taskHeader();},
       title: $r('app.string.eta_tasks'), tightTitle:true,tightTitleTop:this.cover?7:0,tightTitleBottom:this.cover?7:0,alignContentTop:true, blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
       content: () => { this.content(); }, onBack: this.onBack,
     })

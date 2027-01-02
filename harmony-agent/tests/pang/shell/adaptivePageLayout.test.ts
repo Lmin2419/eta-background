@@ -56,3 +56,12 @@ test('the first layout reserves the actual title including a two-line header bef
   assert.equal(other.height(101),101);
   assert.equal(other.height(0),0);
 });
+
+test('a narrow detail pane in a wide Android window still uses a centered title and task tabs stay fixed',()=>{
+  const page=readFileSync('entry/src/main/ets/ui/eta/components/MiuixScaffoldPage.ets','utf8');
+  const tasks=readFileSync('entry/src/main/ets/ui/pang/tasks/TasksScreen.ets','utf8');
+  assert.match(page,/wide: this\.widthVp >= P\.WideScreenMinWidth \|\| this\.windowWidth >= P\.WideScreenMinWidth/);
+  assert.match(page,/scrollOffset: this\.fixedTitle\?0:this\.scrollOffset/);
+  assert.match(tasks,/fixedTitle:true,\s*fixedHeader:\(\)=>\{this\.taskHeader\(\);\}/);
+  assert.match(tasks,/PanGesture\(\{direction:PanDirection.Horizontal\}\)/);
+});

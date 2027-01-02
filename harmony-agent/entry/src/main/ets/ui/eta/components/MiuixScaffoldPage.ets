@@ -59,6 +59,7 @@ export struct MiuixScaffoldPage {
   @Prop capLargeHeading:boolean=false;
   @Prop toolbarTitleSize:number=0;
   @Prop compactTitle: boolean = false;
+  @Prop fixedTitle: boolean = false;
   @Prop largeTitleLineHeight:Resource|undefined=undefined;
   @Prop tightTitle:boolean=false;
   @Prop headlineAfterTitle:boolean=false;
@@ -164,8 +165,8 @@ export struct MiuixScaffoldPage {
   @Builder private topBar() {
     Column() {
       Blank().height(this.topInset)
-      AdaptiveTopAppBar({ title: this.title,largeTitleLineHeight:this.largeTitleLineHeight,toolbarTitleSize:this.toolbarTitleSize,capLargeHeading:this.capLargeHeading, settingsInsets: this.settingsInsets,settingsTitleBottom:this.settingsTitleBottom, tightTitle:this.tightTitle,tightTitleTop:this.tightTitleTop,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth,
-        compact: this.compactTitle || isShortPageWindow(this.viewportHeight), scrollOffset: this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,
+      AdaptiveTopAppBar({ title: this.title,largeTitleLineHeight:this.largeTitleLineHeight,toolbarTitleSize:this.toolbarTitleSize,capLargeHeading:this.capLargeHeading, settingsInsets: this.settingsInsets,settingsTitleBottom:this.settingsTitleBottom, tightTitle:this.tightTitle,tightTitleTop:this.tightTitleTop,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth || this.windowWidth >= P.WideScreenMinWidth,
+        compact: this.compactTitle || isShortPageWindow(this.viewportHeight), scrollOffset: this.fixedTitle?0:this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,
         navigationIcon: () => { this.back(); }, actions: () => { this.actions(); } })
       this.fixedHeader()
     }.width('100%').onAreaChange((_old, area) => {
