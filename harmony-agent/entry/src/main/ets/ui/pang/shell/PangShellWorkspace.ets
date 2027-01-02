@@ -65,6 +65,7 @@ export struct PangShellWorkspace {
     this.unbindFeedback=this.controller?.feedback.subscribe((key:string,value:string)=>{
       const message:Resource=key==='conversation_model_unavailable'?$r('app.string.conversation_model_unavailable',value):
         key==='eta_model_queued_next_turn'?$r('app.string.eta_model_queued_next_turn',value):
+        key==='composer_reference_deferred'?$r('app.string.composer_reference_deferred'):
         key==='chat_queue_steer_images_deferred'?$r('app.string.chat_queue_steer_images_deferred'):
         key==='conversation_load_failed'?$r('app.string.conversation_load_failed'):
         key==='conversation_load_turn_start'?$r('app.string.conversation_load_turn_start'):

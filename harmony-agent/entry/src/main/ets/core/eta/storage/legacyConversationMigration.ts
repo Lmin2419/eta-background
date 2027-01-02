@@ -64,7 +64,9 @@ export function legacyRows(c: Conversation): MessageRow[] {
     const row = messageRow(JSON.stringify([c.id, turn.id, suffix]), c.id, rows.length, type, content); rows.push(row); return row;
   };
   for (const t of c.turns) {
-    append(t, 'user', 'user', t.request).imagesJson = JSON.stringify(t.attachments || []);
+    const user=append(t, 'user', 'user', t.request);
+    user.imagesJson=JSON.stringify(t.attachments || []);
+    if(t.references&&!t.deletedUser)user.argumentsSummary=t.references;
     if (t.reasoning) append(t, 'thinking', 'thinking', t.reasoning);
     for (const s of t.steps) {
       const row = append(t, 'step:' + s.id, 'tool', ''); row.toolName = s.tool;

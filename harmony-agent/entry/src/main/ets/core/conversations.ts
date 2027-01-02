@@ -1,3 +1,4 @@
+import { decodeReferences,encodeReferences } from './pang/chat/referenceTokens53';
 import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, TrashedConversation,
   durableChatRows, changeConversations, trashConversations, updateTrash, separateTrash } from './pang/chat/conversationManagement';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentContextSession.kt @ 3b1794d.
@@ -33,6 +34,7 @@ export interface ChatStep { id: string; tool: string; status: StepStatus; starte
 export interface ContextUsageSource {profileId:string;contextWindow:number|null}
 export interface ChatSupplement { id:string; text:string }
 export interface ChatTurn {
+  references?:string;
   // SQLite retains a private metadata anchor for an unpaired message. These
   // flags distinguish intentional absence from an incomplete/empty response.
   deletedUser?:boolean;deletedAssistant?:boolean;
@@ -161,7 +163,8 @@ export function parseConversationValue(value:unknown):ConversationDocument {
         !string(t.request).trim()||t.reply||steps.length||t.deletedUser||t.deletedAssistant||t.supplements||t.rewriteTarget))throw Error('待发送消息无效');
       if(t.rewriteTarget!==undefined&&(!c.story||t.status!=='running'||!turns.some(x=>x.id===t.rewriteTarget&&!x.deletedAssistant&&!!x.reply)))throw Error('角色改写目标无效');
       if((t.replyCandidates!==undefined||t.questionCandidates!==undefined)&&!c.story)throw Error('角色消息标识无效');
-      turns.push({...(sources.length?{sources}:{}),...(t.replyCandidates!==undefined?{replyCandidates:readRevision(t.replyCandidates,string(t.reply))}:{}),
+      const references=!t.deletedUser&&typeof t.references==='string'?encodeReferences(decodeReferences(t.references,string(t.request))):undefined;
+      turns.push({...(references?{references}:{}),...(sources.length?{sources}:{}),...(t.replyCandidates!==undefined?{replyCandidates:readRevision(t.replyCandidates,string(t.reply))}:{}),
         ...(t.questionCandidates!==undefined?{questionCandidates:readRevision(t.questionCandidates,string(t.request))}:{}),
         ...(t.rewriteTarget!==undefined?{rewriteTarget:string(t.rewriteTarget,128)}:{}),
         ...(t.rewriteInterrupted===true?{rewriteInterrupted:true}:{}),
@@ -783,7 +786,7 @@ export class ConversationRepository {
   }
   /** RoleplayConversationReducer.edit keeps both sides of every later turn.
    * Clear the old model checkpoint so the next prompt uses the revised text. */
-  async editStoryText(id:string,messageId:string,expected:string,text:string):Promise<void>{
+  async editStoryText(id:string,messageId:string,expected:string,text:string,references?:string):Promise<void>{
     return this.queue(async()=>{
       this.requireLoaded();
       const assistant=messageId.endsWith('-assistant');
@@ -797,6 +800,7 @@ export class ConversationRepository {
       else{
         turn.questionCandidates=addRevision(turn.questionCandidates,turn.request,text);
         turn.request=text;
+        if(references)turn.references=references;else delete turn.references;
       }
       delete chat.modelCheckpoint;
       chat.updatedAt=this.now();
@@ -877,7 +881,7 @@ export class ConversationRepository {
   }
   /** A waiting row has no transport admission, tool effects or model context.
    * Confirming it replaces only that exact row in the admission transaction. */
-  async waitForNetwork(id:string,text:string,files:string[],editing=''):Promise<string>{
+  async waitForNetwork(id:string,text:string,files:string[],editing='',references?:string):Promise<string>{
     return this.queue(async()=>{
       this.requireLoaded();
       const next=this.edit(id),chat=this.find(next,id);
@@ -888,13 +892,13 @@ export class ConversationRepository {
       const at=this.now(),turnId=editing||this.id();
       if(!editing&&chat.turns.some(t=>t.id===turnId))throw Error('待发送消息已变化');
       chat.turns[index]={id:turnId,request:text,reply:'',mode:'chat',modelLabel:'',startedAt:at,endedAt:at,
-        status:'interrupted',steps:[],notice:'',waitingNetwork:true,...(files.length?{attachments:files.slice()}:{})};
+        status:'interrupted',steps:[],notice:'',waitingNetwork:true,...(references?{references}:{}),...(files.length?{attachments:files.slice()}:{})};
       if(chat.turns.length===1&&!chat.manualTitle)chat.title=localConversationTitle(text);
       chat.updatedAt=at;delete chat.archived;delete chat.archivedAt;
       await this.commit(next);return turnId;
     });
   }
-  async begin(id:string,request:string,modelLabel:string,profileId:string,requestedMode:ConversationMode,runId='',reviseFromTurnId='',attachments:string[]=[],contextWindow?:number|null,rewrite=false):Promise<{turnId:string;context:ConversationContext}> {
+  async begin(id:string,request:string,modelLabel:string,profileId:string,requestedMode:ConversationMode,runId='',reviseFromTurnId='',attachments:string[]=[],contextWindow?:number|null,rewrite=false,references?:string):Promise<{turnId:string;context:ConversationContext}> {
     return this.queue(async()=>{
       this.requireLoaded();if(!request.trim())throw new Error('消息不能为空');
       if(!this.storage.writeChanges&&request.length>CHAT_LIMITS.request)throw new Error('旧版文本存储单条消息最多 8000 字符');
@@ -921,7 +925,7 @@ export class ConversationRepository {
         c.turns=c.turns.slice(0,index);}
       const context=conversationContext(projection,contextWindow===undefined&&this.storage.writeChanges?null:contextWindow),turnId=runId||this.id(),now=this.now();
       if(c.turns.some(t=>t.id===turnId))throw new Error('运行已经接纳，拒绝重复执行');
-      c.turns.push({id:turnId,request:request.trim(),reply:'',status:'running',mode:requestedMode,modelLabel,startedAt:now,steps:[],notice:'',...(attachments.length?{attachments:attachments.slice()}:{}),...(rewrite?{rewriteTarget:reviseFromTurnId}:reviseFromTurnId?{revisionOf:reviseFromTurnId}:{})});
+      c.turns.push({id:turnId,request:request.trim(),...(references?{references}:{}),reply:'',status:'running',mode:requestedMode,modelLabel,startedAt:now,steps:[],notice:'',...(attachments.length?{attachments:attachments.slice()}:{}),...(rewrite?{rewriteTarget:reviseFromTurnId}:reviseFromTurnId?{revisionOf:reviseFromTurnId}:{})});
       if(!reviseFromTurnId && c.turns.length===1 && !c.manualTitle && c.title==='新会话') c.title=localConversationTitle(request);
       if(c.profileId!==profileId||c.preferredModel!==modelLabel)delete c.reasoningOverride;c.profileId=profileId;c.mode=requestedMode;c.updatedAt=now;if(!runId)next.selectedId=id;
       await this.commit(next);return {turnId,context};

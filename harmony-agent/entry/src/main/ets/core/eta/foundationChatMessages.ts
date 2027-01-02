@@ -13,6 +13,7 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
   function add(value:AgentChatMessageUi):void {const before=old.get(value.id);result.push(before&&JSON.stringify(before)===JSON.stringify(value)?before:value);}
   for(const row of rows){
     const user=userMessage(row.id+'-user',row.request);
+    if(row.references)user.references=row.references;
     if(row.attachments?.length)user.attachments=row.attachments;
     if(!row.deletedUser)add(user);
     if(row.waitingNetwork){add(noticeMessage(waitingMarker(row.id),'Marker'));continue;}

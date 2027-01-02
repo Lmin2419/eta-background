@@ -5,6 +5,9 @@ import type { ConversationRepository } from '../../conversations';
 
 export interface ProjectGuide {name:string;content:string;truncated:boolean}
 export interface ProjectDirectory {
+  files?(uri:string,active:()=>boolean):Promise<string[]>;
+  readable?(uri:string,target:string):Promise<boolean>;
+  preview?(uri:string,target:string):Promise<string|null>;
   choose(initial?:string):Promise<string>;
   retain(uri:string):Promise<boolean>;
   release(uri:string):Promise<void>;
@@ -19,6 +22,16 @@ export function projectUri(value:unknown):string{
   const path=decodeURIComponent(value.slice('file://docs/'.length));
   if(/[\u0000-\u001f\u007f]/.test(path)||path.split('/').some(segment=>!segment||segment==='.'||segment==='..'))throw Error('project URI');
   return value;
+}
+/** A reference from a restored message never grants directory access. The exact
+ * persisted root and each child segment must match the live project. */
+export function projectRelativePath(root:string,file:string):string{
+  if(!root||!file.startsWith(root+'/'))return '';
+  try{
+    projectUri(root);projectUri(file);
+    const value=decodeURIComponent(file.slice(root.length+1));
+    return value.split('/').some(part=>part==='.git')?'':value;
+  }catch(_){return '';}
 }
 export function projectDirectoryLabel(uri:string):string{
   return uri?decodeURIComponent(projectUri(uri).slice('file://docs'.length)):'';

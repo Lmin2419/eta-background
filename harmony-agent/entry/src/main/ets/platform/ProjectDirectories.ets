@@ -5,7 +5,7 @@ import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
 import { DiagnosticLog } from '../core/diagnostics';
-import { ProjectDirectory, ProjectGuide, projectGuide, projectGuideBytes, projectGuideCandidates, projectUri } from '../core/pang/library/projectDirectory';
+import { ProjectDirectory, ProjectGuide, projectGuide, projectGuideBytes, projectGuideCandidates, projectUri, projectRelativePath } from '../core/pang/library/projectDirectory';
 
 function projectPermissionCode(error:BusinessError|undefined):string{
   // A picker may reject without a BusinessError or with an unreadable
@@ -101,6 +101,80 @@ export class ProjectDirectories implements ProjectDirectory {
       }
     }
     if(failed)throw Error('project permission');
+  }
+  // ReferenceCatalog.kt @ 263f2bc56. Recheck the persisted grant and every
+  // ancestor on each open. A path recovered from a backup cannot grant access.
+  private async activateReferenceRoot(uri:string):Promise<void>{
+    const policies=this.policy(uri);
+    if(!await this.granted(policies))throw Error('project directory revoked');
+    await completed(fileShare.activatePermission(policies));
+    const root=await fs.lstat(uri);
+    if(!root.isDirectory()||root.isSymbolicLink())throw Error('project directory');
+  }
+  private async referenceFile(uri:string,target:string):Promise<fs.File>{
+    if(!projectRelativePath(uri,target))throw Error('project file');
+    const names=target.slice(uri.length+1).split('/');
+    let parent=uri;
+    for(let i=0;i<names.length-1;i++){
+      parent+='/'+names[i];
+      const entry=await fs.lstat(parent);
+      if(!entry.isDirectory()||entry.isSymbolicLink())throw Error('project folder');
+    }
+    const before=await fs.lstat(target);
+    if(!before.isFile()||before.isSymbolicLink())throw Error('project file');
+    const file=await fs.open(target,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+    try{
+      const current=await fs.stat(file.fd);
+      if(!current.isFile()||current.ino!==before.ino)throw Error('project changed');
+      return file;
+    }catch(_){await fs.close(file);throw Error('project file');}
+  }
+  async readable(uri:string,target:string):Promise<boolean>{
+    try{
+      await this.activateReferenceRoot(uri);
+      await fs.close(await this.referenceFile(uri,target));
+      return true;
+    }catch(_){return false;}
+  }
+  async files(uri:string,active:()=>boolean):Promise<string[]>{
+    await this.activateReferenceRoot(uri);
+    const paths:string[]=[],directories:string[]=[uri];
+    while(directories.length&&active()){
+      const directory=directories.pop()!;
+      let names:string[];
+      try{names=await fs.listFile(directory,{recursion:false});}catch(_){continue;}
+      const entries:string[]=[];
+      for(const name of names){
+        if(!active())return [];
+        if(!name||name==='.git'||name==='.'||name==='..'||/[\/\\\x00-\x1F]/.test(name))continue;
+        const target=directory+'/'+encodeURIComponent(name);
+        try{
+          const entry=await fs.lstat(target);
+          if(entry.isSymbolicLink())continue;
+          if(entry.isDirectory())entries.push(target);
+          else if(entry.isFile()){
+            await fs.close(await this.referenceFile(uri,target));
+            paths.push(target);
+          }
+        }catch(_){continue;}
+      }
+      for(let index=entries.length-1;index>=0;index--)directories.push(entries[index]);
+    }
+    return paths;
+  }
+  async preview(uri:string,target:string):Promise<string|null>{
+    try{
+      await this.activateReferenceRoot(uri);
+      const file=await this.referenceFile(uri,target);
+      try{
+        const data=new ArrayBuffer(32768*4);
+        const read=await fs.read(file.fd,data);
+        if(!Number.isSafeInteger(read)||read<0||read>data.byteLength)return null;
+        const text=util.TextDecoder.create('utf-8').decodeToString(new Uint8Array(data,0,read))
+          .slice(0,32768).replace(/[\ud800-\udbff]$/,'');
+        return !text.trim()||text.includes('\0')?target:text;
+      }finally{await fs.close(file);}
+    }catch(_){return null;}
   }
   private async read(uri:string,name:string):Promise<ProjectGuide|null>{
     const target=uri+'/'+name;

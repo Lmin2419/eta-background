@@ -1,3 +1,5 @@
+import { referenceHistoryTool } from '../pang/chat/referenceHistory53';
+import type { ReferenceSubmission } from '../pang/chat/referenceTurn53';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentLoop.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { manualStopReason } from '../pang/chat/stoppedNoticePresentation';
@@ -147,7 +149,7 @@ export class FoundationChatRuntime {
   active(id?: string): boolean {
     return id ? Boolean(this.executions.get(id)?.activity.active) : [...this.executions.values()].some(e => e.activity.active);
   }
-  start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = '',attachments?:AttachmentInput,queueId='',rewrite=false,deferUnsent=false): string {
+  start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = '',attachments?:AttachmentInput,queueId='',rewrite=false,deferUnsent=false,submission?:ReferenceSubmission): string {
     if (!this.foreground) throw new Error('请返回助手后发送');
     if (this.active(conversationId)) throw new Error('本会话正在回复，请先停止或等待完成');
     if ([...this.executions.values()].filter(e => e.activity.active).length >= MAX_ACTIVE_CHAT_RUNS) throw new Error('运行和等待中的任务已达上限，请等待完成或取消排队任务后再试');
@@ -168,7 +170,7 @@ export class FoundationChatRuntime {
     void admission.catch(()=>{});
     const projection=new FoundationRunProjection(activity.id,this.clock,this.changed);
     const run = new ConversationRun(this.chats, {
-      runId: activity.id, conversationId, text, modelLabel: model, profileId, mode: 'chat', secrets, reviseFromTurnId, rewrite, attachments:attachments?.keys,
+      runId: activity.id, conversationId, text, modelLabel: model, profileId, mode: 'chat', references:submission?.references, secrets, reviseFromTurnId, rewrite, attachments:attachments?.keys,
       contextUsageSource:{profileId,contextWindow:typeof snapshot.contextWindow==='number'&&Number.isSafeInteger(snapshot.contextWindow)&&snapshot.contextWindow>0?snapshot.contextWindow:null},
       disconnected:()=>deferUnsent&&execution.transport?.unsent===true,
       onAdmitted:()=>{admitted=true;resolveAdmission();}
@@ -208,7 +210,9 @@ export class FoundationChatRuntime {
             ...(t.deletedUser?[]:[{role:'user' as const,content:t.request}]),
             ...(t.deletedAssistant?[]:[{role:'assistant' as const,content:t.reply}])
           ]),local,()=>childMessageId,secrets):local;
-        const joined=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
+        const attached=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
+        const history=enabled&&submission?.selected.size?referenceHistoryTool(this.chats,conversationId,submission.selected):undefined;
+        const joined=history?combineChatTools(attached?[attached,history]:[history]):attached;
         // 子智能体拿不到手机工具：同一时间只有这一轮能动手机。角色对话也不给。
         const phone=enabled&&!conversation.story?this.phone:undefined;await phone?.load();
         const hands=phone?.tools(conversationId,quickModel({runId:activity.id,profile,model,preferences,apiKey,
@@ -238,7 +242,7 @@ export class FoundationChatRuntime {
               if(stopped||!this.mayRun(conversationId))return '';
               return this.takeSupplement(conversationId,activity.id);
             },allowedTools: chatToolNames(tools?.definitions||[]), useModelWindow:true,contextTokens:snapshot.contextWindow??undefined,outputTokens:snapshot.maxOutputTokens??undefined,history: context.messages, omittedTurns: context.omittedTurns, journal });
-        return loop.run(text);
+        return loop.run(submission?submission.prompt(chatToolNames(tools?.definitions||[])):text);
       }
     }),this.clock);
     const execution: Execution = { activity, run, done: Promise.resolve(), admitted:admission, projection, stoppedByUser:false };

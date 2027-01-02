@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ConversationPanePanel.kt,
 // ui/app/AgentAppRoot.kt (rename/delete dialogs) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { copyEtaText } from '../../../platform/EtaTextActions';
 import { ConversationUnseen } from '../../pang/chat/ConversationUnseen';
 import { StatusRing } from './StatusRing';
 import { PaneGroupPicker, PaneGroupDialog } from '../../pang/chat/ConversationGroupDialogs';
@@ -194,6 +195,13 @@ struct ConversationPaneRow {
     }
     MenuItem({content:this.item.isArchived?$r('app.string.pang_conversation_restore'):$r('app.string.pang_conversation_archive')}).enabled(!this.item.isActiveRun&&!this.busy).onClick(()=>{void this.controller?.setConversationListFlag(this.item.id,'archived',!this.item.isArchived);})
     MenuItem({content:$r('app.string.action_rename'),startIcon:$r('app.media.ic_rounded_edit')}).id('eta-conversation-menu-rename').onClick(()=>this.afterMenu(()=>this.controller?.requestPaneMutation(this.item.id,'rename')))
+    MenuItem({content:$r('app.string.copy_conversation_id'),startIcon:$r('app.media.ic_rounded_content_copy')})
+      .id('eta-conversation-menu-copy-id').onClick(()=>{
+        const id=this.item.id;
+        const copy=this.controller?.ports.copySelectionText??copyEtaText;
+        this.afterMenu(()=>{void copy(id).then(()=>this.markdownNotice($r('app.string.copy_copied')))
+          .catch(()=>this.markdownNotice($r('app.string.pang_trial_copy_failed')));});
+      })
     MenuItem({content:this.controller?.canExportConversation()?$r('app.string.pang_markdown_export_title'):$r('app.string.pang_markdown_export_unavailable'),startIcon:$r('app.media.ic_rounded_download')}).enabled(Boolean(this.controller?.canExportConversation())&&!this.busy).onClick(()=>this.afterMenu(()=>this.confirmMarkdown()))
     MenuItem({content:$r('app.string.eta_move_to_group')}).id('pane-move-row').enabled(!this.item.isActiveRun&&!this.busy)
       .onClick(()=>this.afterMenu(()=>{if(!this.item.isActiveRun)this.moving=true;}))

@@ -7,6 +7,7 @@ export interface AgentFileReference { displayName: string; absolutePath: string;
 export interface PendingImageUi { id: string; uri: string; dataUrl: string; mimeType: string; }
 export interface PendingFileReferenceUi { id: string; reference: AgentFileReference; }
 export interface QueuedMessageUi {
+  references?:string;
   attachments?:string[];
   id: string; content: string; pendingImages: PendingImageUi[];
   pendingFileReferences: PendingFileReferenceUi[]; immediateInterrupt: boolean;
@@ -19,7 +20,7 @@ export type ToolActivityStatusUi = 'Running' | 'Success' | 'Failed' | 'Unknown';
 export type SystemNoticeCode = 'Marker' | 'Stopped' | 'EmptyResult' | 'RuntimeFailed' | 'ModelRetry' | 'ContextCompaction' | 'Interrupted';
 export interface TokenUsageUi { contextTokens: number | null; inputTokens: number | null; outputTokens: number | null; reasoningTokens: number | null; cachedTokens: number | null; }
 export interface MessageBase { id: string; kind: string; completion?:import('../../pang/tasks/taskCompletion').TaskCompletion; }
-export interface UserMessageUi extends MessageBase { generated?:ToolActivityStatusUi[]; attachments?:string[]; kind: 'user'; content: string; images: string[]; isEdited: boolean; }
+export interface UserMessageUi extends MessageBase { references?:string; generated?:ToolActivityStatusUi[]; attachments?:string[]; kind: 'user'; content: string; images: string[]; isEdited: boolean; }
 export interface AgentMessageUi extends MessageBase {
   sources?:import('../../pang/chat/messageSources').CitationSource[];
   unpaired?:boolean;
@@ -53,7 +54,7 @@ export interface ConversationMessage {
 export function conversationMessage(role: string, content: string = ''): ConversationMessage {
   return { role, content, contentJson: '', toolCallId: '', reasoningContent: '', toolCallsJson: '', contextSummary: false, compactedUserTurns: 0, summaryThroughUserTurn: 0, messageId: '' };
 }
-export interface MessageEditUiState { targetMessageId: string; previousInput: string; previousImages: PendingImageUi[]; previousFileReferences: PendingFileReferenceUi[]; hasLaterTurns: boolean; preserveFollowingMessages: boolean; originalStoryText?:string; }
+export interface MessageEditUiState { previousReferences?:string; targetMessageId: string; previousInput: string; previousImages: PendingImageUi[]; previousFileReferences: PendingFileReferenceUi[]; hasLaterTurns: boolean; preserveFollowingMessages: boolean; originalStoryText?:string; }
 export interface AgentChatUiState {
   roleplay: RoleplayBinding | null; roleplayMessages: RoleplayMessageState; roleplayOriginalContents: Map<string, string>;
   messages: AgentChatMessageUi[]; history: ConversationMessage[]; journal: ConversationMessage[];
