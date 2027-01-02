@@ -70,3 +70,41 @@ export function externalCardLink(url:string,main:boolean,gesture:boolean,redirec
   const port=Number(match[2]||'443');
   return port>0&&port<=65535&&match[1].split('.').every(label=>/^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(label));
 }
+
+// Use the same UTF-8 byte stream on every host. Some ArkWeb embedders expose
+// TextEncoder and Base64Helper but do not implement their conversions.
+// Chunk boundaries carry incomplete base64 triples, never split surrogate pairs.
+const base64Alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+export async function encodeCardPage(page:string,active:()=>boolean):Promise<string>{
+  if(!page)throw Error('EMPTY_DOCUMENT');
+  const chunks:string[]=[];
+  let part='',pending=0,count=0;
+  const append=(byte:number):void=>{
+    pending=(pending<<8)|byte;
+    if(++count<3)return;
+    part+=base64Alphabet[pending>>>18]+base64Alphabet[(pending>>>12)&63]+
+      base64Alphabet[(pending>>>6)&63]+base64Alphabet[pending&63];
+    pending=0;count=0;
+  };
+  for(let i=0;i<page.length;){
+    if(i)await new Promise<void>(resolve=>setTimeout(resolve,0));
+    if(!active())return '';
+    const end=Math.min(page.length,i+8192);
+    while(i<end){
+      let cp=page.codePointAt(i++)!;
+      if(cp>0xffff)i++;
+      else if(cp>=0xd800&&cp<=0xdfff)cp=0xfffd;
+      if(cp<128)append(cp);
+      else if(cp<2048){append(192|(cp>>6));append(128|(cp&63));}
+      else if(cp<65536){append(224|(cp>>12));append(128|((cp>>6)&63));append(128|(cp&63));}
+      else{
+        append(240|(cp>>18));append(128|((cp>>12)&63));
+        append(128|((cp>>6)&63));append(128|(cp&63));
+      }
+    }
+    chunks.push(part);part='';
+  }
+  if(count===1)chunks.push(base64Alphabet[pending>>2]+base64Alphabet[(pending&3)<<4]+'==');
+  if(count===2)chunks.push(base64Alphabet[pending>>10]+base64Alphabet[(pending>>4)&63]+base64Alphabet[(pending&15)<<2]+'=');
+  return chunks.join('');
+}

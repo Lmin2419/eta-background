@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {CARD_LIMIT,CARD_POLICY,LocalCardDocument,cardPage,externalCardLink,readOnlyCardPage,webArtifact}
+import {CARD_LIMIT,CARD_POLICY,LocalCardDocument,cardPage,encodeCardPage,externalCardLink,readOnlyCardPage,webArtifact}
   from '../../../entry/src/main/ets/core/pang/media/webArtifact';
 
 test('explicit complete HTML and SVG fences become cards, original source remains available',()=>{
@@ -91,4 +91,26 @@ test('an engine without isolation can display only an inert exact copy of each c
   assert.ok(view.includes('!this.alive||url!==this.document?.url'));
   assert.ok(view.includes(".id('artifact-read-only-source')"));
   assert.ok(view.includes('PangCodeCopyButton({text:this.body,started:true})'));
+});
+
+test('local HTML and SVG URL bytes are exact UTF-8 without platform encoders, including split triples and surrogates',async()=>{
+  const html='<html><title>é 首页</title><body>🌍 </body></html>';
+  const svg='<svg viewBox="0 0 10 10"><title>折線</title><text>α β</text></svg>';
+  for(const page of [cardPage('html',html),readOnlyCardPage('html',html),cardPage('svg',svg),readOnlyCardPage('svg',svg),
+    'a','ab','abc','字'.repeat(8191)+'😀'+'\ud800'+'b\udc00','x'.repeat(8192)+'α'.repeat(8192)+'\u0000',
+    '<html>'+'语'.repeat(CARD_LIMIT-13)+'</html>']){
+    const encoded=await encodeCardPage(page,()=>true);
+    assert.equal(encoded,Buffer.from(page,'utf8').toString('base64'));
+    assert.equal(new LocalCardDocument(encoded).url,'data:text/html;base64,'+encoded);
+  }
+  await assert.rejects(encodeCardPage('',()=>true),/EMPTY_DOCUMENT/);
+});
+
+test('closing a local artifact between work slices discards all partial URL data',async()=>{
+  let alive=true,slices=0;
+  const loading=encodeCardPage('正在生成'.repeat(9000),()=>{slices++;return alive;});
+  alive=false;
+  assert.equal(await loading,'');
+  assert.ok(slices>=2);
+  assert.equal(await encodeCardPage('closed',()=>false),'');
 });
