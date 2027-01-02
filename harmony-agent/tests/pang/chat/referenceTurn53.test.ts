@@ -137,3 +137,23 @@ test('history tool only serves current and explicitly cited IDs, rechecks deleti
   await c.removeConversation(source);
   assert.equal((await call(source)).ok,false);
 });
+
+test('a new attachment during the model write cancels a referenced send without clearing the pending draft',async()=>{
+  const {c,source,requests}=await fixture();
+  const id=c.snapshot().chat.id;
+  const message='引用 @'+source;
+  const picked='77777777-7777-7777-7777-777777777777.txt~draft.txt';
+  const count=requests.length;
+  c.draft(message);
+  const preferences=c.ports.chats.preferences.bind(c.ports.chats);
+  c.ports.chats.preferences=async(...args)=>{
+    await preferences(...args);
+    c.ports.drafts.setAttachments(id,[picked]);
+  };
+  await c.send();
+  await c.runtime.idleConversation(id);
+  assert.equal(requests.length,count);
+  assert.deepEqual(c.ports.chats.get(id)?.turns,[]);
+  assert.equal(c.ports.drafts.message(id).text,message);
+  assert.deepEqual(c.ports.drafts.message(id).attachments,[picked]);
+});
