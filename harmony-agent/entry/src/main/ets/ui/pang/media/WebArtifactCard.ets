@@ -1,10 +1,9 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/artifact/{ArtifactCard,ArtifactWebActivity}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { utf8Bytes } from '../../../platform/Utf8';
 import { util } from '@kit.ArkTS';
 import { common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
-import { CARD_POLICY, LocalCardDocument, cardPage, externalCardLink, readOnlyCardPage } from '../../../core/pang/media/webArtifact';
+import { CARD_POLICY, LocalCardDocument, cardPage, encodeCardPage, externalCardLink, readOnlyCardPage } from '../../../core/pang/media/webArtifact';
 import { PangShapes as R, PangTypography as T, PangSpacing as S } from '../../../core/eta/pangTokens';
 import { PangCodeCopyButton } from '../chat/PangCodeCopyButton';
 import { cardVersions,replyArtifact,ReplyArtifact,Revisions } from '../../../core/pang/data/artifactHistory49';
@@ -44,8 +43,7 @@ struct LocalArtifactWeb {
     try{
       this.interactive=this.supportsIsolation();
       this.page=this.interactive?cardPage(this.language,this.body):readOnlyCardPage(this.language,this.body);
-      const bytes=utf8Bytes(this.page);
-      const encoded=await new util.Base64Helper().encodeToString(bytes);
+      const encoded=await encodeCardPage(this.page,():boolean=>this.alive&&generation===this.generation);
       if(!this.alive||generation!==this.generation)return;
       if(!encoded)throw Error('EMPTY_DOCUMENT');
       this.document=new LocalCardDocument(encoded);this.ready=true;
