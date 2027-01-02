@@ -176,6 +176,9 @@ export class DesktopClient {
   private generation=0;
   private retry?:ReturnType<typeof setTimeout>;
   private heartbeat?:ReturnType<typeof setTimeout>;
+  private heartbeatSetting?:DesktopRead;
+  private heartbeatPing?:DesktopRead;
+  private imageRequest?:DesktopRead;
   private refollow?:ReturnType<typeof setTimeout>;
   private handoff?:ReturnType<typeof setTimeout>;
   private failures=0;
@@ -384,6 +387,7 @@ export class DesktopClient {
   stop():void{
     ++this.generation;clearTimeout(this.handoff);this.state.queuePending=false;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
+    this.heartbeatSetting?.cancel();this.heartbeatPing?.cancel();this.imageRequest?.cancel();
     this.listing++;this.state.listFailed=false;this.state.refreshing=false;this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;this.state.imageRef=undefined;this.state.image='';
     // A new hello may succeed before sessions.list or the resumed snapshot.
     // Retain the last titles and drafts, never the old live activity.
@@ -444,13 +448,21 @@ export class DesktopClient {
   }
   private pulse():void{
     clearTimeout(this.heartbeat);
+    // A foreground change replaces the ping loop even on the same socket.
+    // Drop only its pending request ids so old deadlines cannot close this link.
+    this.heartbeatSetting?.cancel();this.heartbeatPing?.cancel();
     const intervalMs=this.foregrounded?15000:60000;
     this.link?.heartbeat(intervalMs);
-    if(this.state.features.includes('heartbeat'))void this.call('client.heartbeat',{intervalMs},true);
+    if(this.state.features.includes('heartbeat')){
+      this.heartbeatSetting=new DesktopRead();
+      void this.call('client.heartbeat',{intervalMs},true,undefined,this.heartbeatSetting);
+    }
     const version=this.generation;
     const tick=async():Promise<void>=>{
-      const result=await this.call('ping',{},true);
-      if(version!==this.generation||!this.online)return;
+      const request=new DesktopRead();
+      this.heartbeatPing=request;
+      const result=await this.call('ping',{},true,undefined,request);
+      if(request.cancelled||version!==this.generation||!this.online)return;
       if(!result){this.drop('timeout');return;}
       this.connection(true,true);
       if(intervalMs===(this.foregrounded?15000:60000)){
@@ -1160,13 +1172,15 @@ export class DesktopClient {
   }
   async image(ref:string):Promise<void>{
     if(ref&&!this.state.items.some(i=>i.images.includes(ref)))return;
+    this.imageRequest?.cancel();
     const active=++this.preview;
     this.state.image='';this.state.imageRef=ref||undefined;
     if(!ref){this.state.imagePending=false;this.emit();return;}
     const selected=this.selected;
+    const request=new DesktopRead();this.imageRequest=request;
     this.state.imagePending=true;this.emit();
-    const data=await this.call('attachments.image',{ref:JSON.parse(ref)},true);
-    if(active!==this.preview||selected!==this.selected)return;
+    const data=await this.call('attachments.image',{ref:JSON.parse(ref)},true,undefined,request);
+    if(request.cancelled||active!==this.preview||selected!==this.selected)return;
     this.state.imagePending=false;
     const url='data:'+(str(data?.mediaType)||'image/jpeg')+';base64,'+str(data?.data);
     if(desktopImage(url))this.state.image=url;

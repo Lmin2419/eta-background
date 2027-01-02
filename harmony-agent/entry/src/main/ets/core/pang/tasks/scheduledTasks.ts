@@ -1,5 +1,6 @@
 // Ported from data/model/ScheduledTaskModels.kt and agent/scheduler/ @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { operationCancelled,propagateCancellation } from '../../operationCancellation';
 import { notificationFailure,permissionNotice } from './taskNotificationAccess';
 import { networkName,readableNetwork,wifiFailure,wifiNotice,WifiUnavailable } from './wifiSchedule';
 import { Schedule, defaultSchedule, nextRun, misfireReason, checkChain } from './schedule';
@@ -122,7 +123,7 @@ export class ScheduledTasks {
     try{
       this.unlisten=this.host.listen(ssid=>{
         if(generation!==this.wifiSubscription)return;
-        void this.wifiConnected(ssid).catch(()=>this.warning('wifi.trigger','任务保存失败，未继续执行'));
+        void this.wifiConnected(ssid).catch(error=>{if(!operationCancelled(error))this.warning('wifi.trigger','任务保存失败，未继续执行');});
       },failed);
     }catch(cause){failed(wifiFailure(cause));}
   }
@@ -204,7 +205,7 @@ export class ScheduledTasks {
     if(!this.host.checkNotifications){this.refreshHealth();return;}
     const generation=++this.healthGeneration;
     let enabled:boolean|undefined;
-    try{enabled=await this.host.checkNotifications();}catch(_){enabled=undefined;}
+    try{enabled=await this.host.checkNotifications();}catch(error){if(operationCancelled(error))return;enabled=undefined;}
     if(this.healthGeneration===generation)this.updateHealth(enabled);
   }
   refreshHealth():void{
@@ -227,7 +228,7 @@ export class ScheduledTasks {
   async openNotifications():Promise<void>{
     if(!this.host.openNotifications)return;
     try{await this.host.openNotifications();await this.checkHealth();}
-    catch(error){this.warning('notification.settings',notificationFailure(error));}
+    catch(error){if(!operationCancelled(error))this.warning('notification.settings',notificationFailure(error));}
   }
   foreground(visible:boolean):void{
     this.visible=visible;
@@ -241,7 +242,7 @@ export class ScheduledTasks {
     for(const task of this.state.tasks)if(task.enabled&&task.next!==null)due=Math.min(due,task.next);
     if(!Number.isFinite(due))return;
     const shifted=this.state.tasks.some(task=>this.zoneChanged(task,this.now()));
-    this.timer=setTimeout(()=>{void this.checkDue().catch(()=>{this.warning('due','任务保存失败，未继续执行');});},
+    this.timer=setTimeout(()=>{void this.checkDue().catch(error=>{if(!operationCancelled(error))this.warning('due','任务保存失败，未继续执行');});},
       shifted?100:Math.max(100,Math.min(60000,due-this.now())));
   }
   private zoneChanged(task:ScheduledTask,now:number):boolean{
@@ -257,7 +258,7 @@ export class ScheduledTasks {
         task.zoneOffset=calendarZone(task);
         task.alarm=undefined;
         let missing=false;
-        try{task.alarm=await this.publish(task,false);}catch(_){missing=true;}
+        try{task.alarm=await this.publish(task,false);}catch(error){propagateCancellation(error);missing=true;}
         try{await this.write(tasks);}catch(error){await this.cancelAlarm(task.alarm);throw error;}
         await this.cancelAlarm(row.alarm);
         if(missing)this.warning('alarm.reschedule','下次系统提醒设置失败，请检查通知权限');
@@ -277,7 +278,7 @@ export class ScheduledTasks {
   private async cancelAlarm(id?:number):Promise<void>{
     if(id===undefined)return;
     try{await this.alarm?.cancel(id);}
-    catch(_){this.warning('cancelAlarm','未能撤销旧系统提醒，请检查系统通知');}
+    catch(error){if(!operationCancelled(error))this.warning('cancelAlarm','未能撤销旧系统提醒，请检查系统通知');}
   }
   private async publish(task:ScheduledTask,userAction:boolean):Promise<number|undefined>{
     if(!task.remind||!task.enabled||!task.next)return undefined;
@@ -311,7 +312,7 @@ export class ScheduledTasks {
       const tasks=old?rows.map(t=>t.id===old.id?item:t):[...rows,item];
       checkChain(tasks);
       this.state.error='';
-      try{item.alarm=await this.publish(item,true);}catch(e){this.host.log?.('scheduled.alarm.publish');throw e;}
+      try{item.alarm=await this.publish(item,true);}catch(e){if(!operationCancelled(e))this.host.log?.('scheduled.alarm.publish');throw e;}
       if(item.enabled&&(item.delivery!=='silent'||item.progress)&&this.host.permission&&item.alarm===undefined&&(!old||old.delivery!==item.delivery||old.progress!==item.progress||!old.enabled&&item.enabled)){
         const userAction=(!!item.progress&&!old?.progress)||
           (old?.delivery==='silent'&&item.delivery!=='silent');
@@ -320,10 +321,10 @@ export class ScheduledTasks {
           // The list already displays the disabled-notifications row after a
           // passive check. Keep the explicit refusal visible after saving.
           if(!granted&&(userAction||!this.host.notificationsEnabled))this.warning('notification.disabled',permissionNotice);
-        }catch(error){this.warning('notification.request',notificationFailure(error));}
+        }catch(error){propagateCancellation(error);this.warning('notification.request',notificationFailure(error));}
         await this.checkHealth();
       }
-      try{await this.write(tasks);}catch(_){this.host.log?.('scheduled.save');await this.cancelAlarm(item.alarm);throw Error('任务保存失败');}
+      try{await this.write(tasks);}catch(error){await this.cancelAlarm(item.alarm);propagateCancellation(error);this.host.log?.('scheduled.save');throw Error('任务保存失败');}
       await this.cancelAlarm(old?.alarm);
       return item.id;
     });
@@ -408,7 +409,7 @@ export class ScheduledTasks {
       if(source==='timer'){
         t.next=nextRun(t.schedule,Math.max(now,scheduledForAt!));t.enabled=t.next!==null;t.alarm=undefined;
         t.zoneOffset=calendarZone(t);
-        try{t.alarm=await this.publish(t,false);}catch(_){missing=true;}
+        try{t.alarm=await this.publish(t,false);}catch(error){propagateCancellation(error);missing=true;}
       }
       try{await this.write(tasks);}catch(e){if(source==='timer')await this.cancelAlarm(t.alarm);throw e;}
       if(missing){this.warning('alarm.reschedule','下次系统提醒设置失败，请检查通知权限');}
@@ -439,7 +440,7 @@ export class ScheduledTasks {
       started?.();
       if(task.progress&&this.host.notify){
         const shown=Promise.resolve().then(()=>this.host.notify?.(task,true)).catch(error=>{
-          this.warning('notification.progress',notificationFailure(error));
+          if(!operationCancelled(error))this.warning('notification.progress',notificationFailure(error));
         });
         await Promise.race([stop,shown]);
       }
@@ -447,7 +448,8 @@ export class ScheduledTasks {
       if(stopped)await stop;
       output=await Promise.race([stop,this.runText(task,previous,control,cancel=>{abort=cancel;},report)]);
       summary=report.summary||taskSummary(output);
-    }catch(_){
+    }catch(error){
+      if(operationCancelled(error))stopped=true;
       status=stopped&&!timedOut?'stopped':'failed';
       if(status==='failed')this.host.log?.(timedOut?'scheduled.timeout':'scheduled.request');
       summary=timedOut?'运行超时':stopped?'运行已停止':'任务执行失败，请检查模型、密钥和网络';
@@ -490,7 +492,7 @@ export class ScheduledTasks {
     }
     if(finished&&status!=='stopped'&&task.delivery!=='silent'&&
        !(status==='completed'&&task.delivery==='on_change'&&report.outcome==='no_change')){
-      try{await this.host.notify?.(finished,false);}catch(error){this.warning('notification.result',notificationFailure(error));}
+      try{await this.host.notify?.(finished,false);}catch(error){if(!operationCancelled(error))this.warning('notification.result',notificationFailure(error));}
     }
     if(finished&&status==='completed'&&task.then&&this.visible)await this.run(task.then,'chain',summary,depth+1);
   }

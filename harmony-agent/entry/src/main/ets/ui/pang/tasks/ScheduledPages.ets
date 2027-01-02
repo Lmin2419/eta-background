@@ -3,6 +3,7 @@
 import { presetDraft, schedulePreset, schedulePresets } from '../../../core/pang/tasks/schedulePresets';
 import { DesktopConfirmDialog } from '../desktop/DesktopConfirmDialog';
 import { ScheduleInlineDateTime } from '../base/ScheduleInlineDateTime';
+import { operationCancelled } from '../../../core/operationCancellation';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
 import { foundationReasoningChoices } from '../../../core/eta/foundationReasoningConfig';
@@ -248,7 +249,7 @@ export struct ScheduledPages{
       this.task.schedule=editedSchedule(this.fields());
       await this.controller.ports.scheduled.save(this.task);
       if(this.unsubscribe)this.controller.back();
-    }catch(e){this.error=schedulerWarning(e instanceof Error?e.message:'');}
+    }catch(e){if(!operationCancelled(e))this.error=schedulerWarning(e instanceof Error?e.message:'');}
     finally{this.busy=false;}
   }
   private async toggle(task:ScheduledTask,on:boolean):Promise<void>{
@@ -256,6 +257,7 @@ export struct ScheduledPages{
     try{await this.controller?.ports.scheduled?.toggle(task.id,on);}
     catch(e){
       this.toggleRevision++;
+      if(operationCancelled(e))return;
       this.controller?.log('ui','scheduled.toggle');
       this.toast($r('app.string.scheduled_toggle_failed'));
       this.error=schedulerWarning(e instanceof Error?e.message:'');
@@ -264,7 +266,7 @@ export struct ScheduledPages{
   private async remove():Promise<void>{
     this.busy=true;
     try{await this.controller?.ports.scheduled?.stopAndRemove(this.argument);if(this.unsubscribe)this.controller?.back();}
-    catch(e){this.error=schedulerWarning(e instanceof Error?e.message:'');}finally{this.busy=false;}
+    catch(e){if(!operationCancelled(e))this.error=schedulerWarning(e instanceof Error?e.message:'');}finally{this.busy=false;}
   }
   private confirmRemove(task:ScheduledTask):void{
     this.confirmation=new CustomDialogController({
@@ -522,7 +524,7 @@ export struct ScheduledPages{
         launched=true;this.toast($r('app.string.pang_task_manual_started'));
       });
       if(!launched)this.toast(this.current()?$r('app.string.scheduled_toast_already_running'):$r('app.string.scheduled_toast_task_not_found'));
-    }catch(_){this.controller?.log('ui','scheduled.manual.run');this.error=$r('app.string.port_task_log_failed');}
+    }catch(error){if(!operationCancelled(error)){this.controller?.log('ui','scheduled.manual.run');this.error=$r('app.string.port_task_log_failed');}}
   }
   private modelName(task:ScheduledTask):ResourceStr{
     if(task.followDefault)return $r('app.string.scheduled_model_follow_default');
