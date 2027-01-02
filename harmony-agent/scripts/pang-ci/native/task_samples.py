@@ -61,12 +61,12 @@ def apply(main_dir, overlay, once):
     storage = platform / 'TaskStorageDevice.ets'
     source = once(storage.read_text(), 'const events=this.log.events();',
                   "const events=TrialTaskStorage.read('logs')??this.log.events();")
-    source = once(source, 'const incidents=RuntimeHealth.history(this.context).read().incidents;',
-                  "const incidents=TrialTaskStorage.read('crashes')??RuntimeHealth.history(this.context).read().incidents;")
+    source = once(source, 'const incidents=(await RuntimeHealth.snapshot(this.context)).incidents;',
+                  "const incidents=TrialTaskStorage.read('crashes')??(await RuntimeHealth.snapshot(this.context)).incidents;")
     source = once(source, 'await this.log.clearStored();return;',
                   "await this.log.clearStored();TrialTaskStorage.clear('logs');return;")
-    source = once(source, 'RuntimeHealth.history(this.context).clear(now);return;',
-                  "RuntimeHealth.history(this.context).clear(now);TrialTaskStorage.clear('crashes');return;")
+    source = once(source, 'await RuntimeHealth.clear(this.context,now);return;',
+                  "await RuntimeHealth.clear(this.context,now);TrialTaskStorage.clear('crashes');return;")
     storage.write_text("import { TrialTaskStorage } from './TrialTaskStorage';\n" + source)
 
 
