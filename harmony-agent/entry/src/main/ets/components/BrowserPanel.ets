@@ -97,7 +97,7 @@ struct BrowserBarButton {
       Image(this.symbol).width(this.iconSize()).height(this.iconSize())
         .fillColor(this.highlighted?$r('app.color.pang_accent'):this.companion?$r('app.color.pang_text_secondary'):$r('app.color.pang_text_primary'))
     }.width(this.companion?44:40).height(this.companion?44:40).padding(0).id(this.controlId)
-      .accessibilityText(this.label).enabled(this.isEnabled).opacity(this.isEnabled?1:0.35)
+      .accessibilityText(this.label).enabled(this.isEnabled)
       .onClick(()=>this.action()).backgroundColor(Color.Transparent)
   }
 }
@@ -725,6 +725,9 @@ export struct BrowserPanel {
                 .fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
                 .id(this.fullScreen&&this.failed?'browser-error':'browser-address-hint')
             }.width('100%').padding(this.shortPage?8:24)
+              // Center the visible glyphs in the normal stage. Do not move
+              // the first line of a scrollable short window above its inset.
+              .offset({y:this.fullScreen&&!this.shortPage?-2:0})
           }.width('100%').height('100%').align(Alignment.Center).scrollBar(BarState.Auto)
             .backgroundColor($r('app.color.pang_canvas')).id('browser-empty')
         }

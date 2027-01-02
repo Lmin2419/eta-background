@@ -492,7 +492,7 @@ export struct SpeechSettingsScreen {
       EtaOverlayDropdownPreference({title:$r('app.string.speech_system_service'),controlId:'speech-system-service',isEnabled:false,
         items:[new EtaDropdownItem('auto',this.voice.available?$r('app.string.speech_system_auto_with',$r('app.string.speech_system_on_device')):
           $r('app.string.speech_system_auto'))],selectedIndex:0})
-      SpeechSystemProbe({controller:this.controller,available:this.voice.available}).padding({top:S.Dp2,bottom:S.Dp2})
+      SpeechSystemProbe({controller:this.controller,available:this.voice.available})
     }.width('100%')
   }
   @Builder private asrService(){
