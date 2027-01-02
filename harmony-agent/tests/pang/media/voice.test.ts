@@ -250,3 +250,46 @@ test('Android speed choices are ordered, preserve legacy settings and never roun
   assert.deepEqual(defaults.map(speechSpeedLabel),['0.5×','0.75×','1.0×','1.25×','1.5×','2.0×']);
   for(const speed of [NaN,0.25,Infinity,3])assert.deepEqual(speechSpeedChoices(speed),defaults);
 });
+
+test('assistant dictation belongs to a single visible panel and never sends or changes the chat draft',async()=>{
+  const {voice,open,bodies}=await fixture(),c=await open(true);
+  c.draft('my draft');
+  const results:string[]=[],accept=(value:string)=>{results.push(value);};
+  c.dictateAssistant(accept);assert.equal(voice.starts,0);
+  assert.ok(c.openAssistant49());assert.equal(voice.starts,0);
+  c.dictateAssistant(accept);await spin();
+  assert.equal(c.snapshot().voice.phase,'listening');
+  const staleResult=voice.result,staleStatus=voice.status;
+  staleResult('temporary');assert.deepEqual(results,[]);
+  c.back();assert.equal(c.snapshot().voice.phase,'idle');
+  assert.ok(c.openAssistant49());
+  c.dictateAssistant(accept);await spin();
+  staleResult('ignored');staleStatus('','completed');staleStatus('not current','failed');
+  assert.equal(c.snapshot().voice.phase,'listening');
+  voice.result('panel input');await c.voice.finish();voice.status('','completed');voice.status('','completed');
+  assert.deepEqual(results,['panel input']);
+  assert.equal(c.snapshot().chat.input,'my draft');
+  assert.equal(bodies.length,0);
+  c.dictateAssistant(accept);await spin();voice.status('denied','failed');
+  assert.equal(c.snapshot().voice.phase,'error');
+  c.back();assert.equal(c.snapshot().voice.phase,'idle');
+  assert.equal(c.snapshot().chat.input,'my draft');
+});
+
+test('assistant followups use actual role history, hand off and reopen both turns in normal chat',async()=>{
+  const {open,bodies}=await fixture(),c=await open();
+  assert.ok(c.openAssistant49());
+  await c.ask.submit('one',false,'policy');
+  await c.ask.submit('two',false,'policy');
+  assert.equal(bodies.length,2);
+  const sent=JSON.parse(bodies[1]);
+  assert.deepEqual(sent.messages.slice(-3).map((message:{role:string;content:string})=>[message.role,message.content]),
+    [['user','one'],['assistant','answer'],['user','two']]);
+  assert.ok(!sent.tools?.length);
+  assert.equal(await c.ask.prepare(''),true);
+  assert.equal(c.snapshot().ask,undefined);
+  await c.flush();
+  const restored=await open();
+  const rows=restored.snapshot().chat.messages.filter(message=>message.kind==='user'||message.kind==='assistant');
+  assert.deepEqual(rows.map(row=>row.content),['one','answer','two','answer']);
+});

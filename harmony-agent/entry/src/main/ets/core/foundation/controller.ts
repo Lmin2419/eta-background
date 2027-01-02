@@ -1190,7 +1190,15 @@ export class FoundationController {
   });
   openAssistant49():boolean{
     if(!this.ready||this.busy||this.ask.snapshot())return false;
-    this.ask.present({assistant:true,selection:''});return true;
+    this.voice.stop();this.ask.present({assistant:true,selection:''});return true;
+  }
+  dictateAssistant(accept:(text:string)=>void):void{
+    const current=this.ask.snapshot(),scope=this.ask.assistantScope(),view=this.voiceView();
+    if(!scope||scope!==this.speechScope()||this.busy||current?.opening||current?.reply?.busy)return;
+    if(this.ports.voicePreferences&&(!view.ready||!view.preferences.recognition))return;
+    void this.voice.listen(scope,false,text=>{
+      if(this.speechScope()===scope&&this.ask.assistantScope()===scope&&!this.ask.snapshot()?.reply?.busy)accept(text);
+    },false,view.preferences.engine,undefined,view.preferences.refineTranscript);
   }
   async askShared(rows:ShareRecord[],self:string):Promise<void>{
     if(!await this.launcherReady())return;
@@ -1373,6 +1381,8 @@ export class FoundationController {
   }
   private speechScope():string {
     if(!this.isForeground||!this.ready)return '';
+    const assistant=this.ask.assistantScope();
+    if(assistant)return assistant;
     const page=this.navigation.linePages.snapshot()[this.navigation.linePages.size-1]?.name;
     if(page==='SpeechRecognition'||page==='SpeechSynthesis')return 'preview-'+page;
     return this.voiceOwner();

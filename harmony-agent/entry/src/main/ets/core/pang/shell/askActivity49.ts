@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { normalizeSharedContent,ShareRecord,validExternalUri } from './incomingShare';
 import { AskInput,AskRequest } from './askSession49';
+import type { Message } from '../../types';
 import { ProfileRepository } from '../../profiles';
 import { HttpTransport,OpenAIClient } from '../../model';
 import { RuntimePreferences, defaultRuntimePreferences } from '../../eta/runtimePreferences';
@@ -61,7 +62,12 @@ export async function answerQuestion(request:AskRequest,profiles:ProfileReposito
     screenshots:false,sessionId:uuid()},transport(),[]);
   const detach=request.control.onStop(()=>client.cancel());
   try{
-    const result=await client.complete([{role:'user',content:request.prompt}],request.control,delta=>request.delta(redact(delta)));
+    const messages:Message[]=[];
+    if(request.assistant)for(const turn of request.history||[]){
+      messages.push({role:'user',content:turn.command},{role:'assistant',content:turn.body});
+    }
+    messages.push({role:'user',content:request.prompt});
+    const result=await client.complete(messages,request.control,delta=>request.delta(redact(delta)));
     request.control.check();
     if(result.message.tool_calls?.length||typeof result.message.content!=='string')throw Error('ASK_NO_ANSWER');
     return redact(result.message.content);

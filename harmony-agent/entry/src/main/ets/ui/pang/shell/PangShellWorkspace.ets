@@ -179,7 +179,7 @@ export struct PangShellWorkspace {
           !this.state.ask&&!this.state.runningCount&&this.state.sheet==='none'})
       }.layoutGravity(LocalizedAlignment.END)
       if(this.state.ask){
-        AskCard49({view:this.state.ask,controller:this.controller,preview:this.preview,language:this.state.language})
+        AskCard49({view:this.state.ask,voice:this.state.voice,controller:this.controller,preview:this.preview,language:this.state.language})
       }
     }.width('100%').height('100%')
       .bindSheet($$this.editingBar,this.editBar,{height:SheetSize.FIT_CONTENT,showClose:false,

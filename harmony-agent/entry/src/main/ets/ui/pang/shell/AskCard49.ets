@@ -3,7 +3,10 @@
 import { i18n } from '@kit.LocalizationKit';
 import { LengthMetrics } from '@kit.ArkUI';
 import { FoundationController } from '../../../core/foundation/controller';
-import { AskState } from '../../../core/pang/shell/askSession49';
+import { common } from '@kit.AbilityKit';
+import { AssistantLinkHost, AssistantTarget, openAssistantTarget } from '../../../core/pang/shell/assistantLinks53';
+import { VoiceState, emptyVoice, canDictate } from '../../../core/speech/voiceSession';
+import { Asked, AskState } from '../../../core/pang/shell/askSession49';
 import { questionText, previewQuestionPrompt } from '../../../core/pang/shell/askActivity49';
 import { PangSpacing as G, PangTypography as T, PangShapes as R } from '../../../core/eta/pangTokens';
 import { MarkdownRenderSession } from '../../../core/eta/markdown/markdownRendering';
@@ -25,6 +28,13 @@ struct AskResponse49 {
 @Component
 export struct AskCard49 {
   @Prop @Watch('onCard') view:AskState={serial:0,selection:'',files:0,opening:false,openError:false,unreadable:false};
+  @Prop voice:VoiceState=emptyVoice();
+  @Provide('assistantLinks53') private assistantLinks:AssistantLinkHost={
+    active:():boolean=>!!this.view.assistant,
+    open:(url:string):void=>this.openAssistantLink(url)
+  };
+  private messages:Scroller=new Scroller();
+  private followReply:boolean=true;
   @Prop preview:boolean=false;
   @Prop language:string='';
   controller:FoundationController|undefined=undefined;
@@ -39,7 +49,7 @@ export struct AskCard49 {
   private replace():boolean{return this.view.reply?.replace===true&&!this.changed();}
   private complete():boolean{
     const reply=this.view.reply;
-    return !!reply&&!reply.busy&&!reply.failed&&!!reply.body.trim();
+    return !!reply&&!reply.busy&&!reply.failed&&!reply.stopped&&!!reply.body.trim();
   }
   private canAsk():boolean{return this.view.files===0&&(this.changed()||!this.complete());}
   private openLabel():Resource{return this.complete()?$r('app.string.ask_chat'):$r('app.string.ask_continue');}
@@ -111,6 +121,144 @@ export struct AskCard49 {
         })
     }.width('100%')
   }
+  // EtaVoicePanel @ 263f2bc56. Measure input and actions before the message
+  // viewport. Following streamed text must never fight a reader scrolling up.
+  private openAssistantLink(raw:string):void{
+    const host=this.controller,ui=this.getUIContext(),serial=this.view.serial;
+    if(!host||!this.view.assistant||this.view.opening)return;
+    const context=ui.getHostContext() as common.UIAbilityContext;
+    void openAssistantTarget(raw,():boolean=>{
+      const state=host.ask.snapshot();
+      if(!state?.assistant||state.serial!==serial||state.opening)return false;
+      hideKeyboard(ui);return host.ask.close();
+    },async(target:AssistantTarget):Promise<void>=>{
+      await context.startAbility({action:target.action,uri:target.uri});
+    },()=>{
+      try{ui.getPromptAction().showToast({message:$r('app.string.search_open_failed')});}catch(_){}
+    });
+  }
+  private capturing():boolean{
+    return this.voice.phase==='opening'||this.voice.phase==='listening'||this.voice.phase==='recognizing';
+  }
+  private dictateAssistant():void{
+    if(!this.active()||this.capturing())return;
+    hideKeyboard(this.getUIContext());
+    const serial=this.view.serial;
+    this.controller?.dictateAssistant((text:string)=>{
+      if(serial===this.view.serial&&this.view.assistant)this.question+=text;
+    });
+  }
+  private submitAssistant():void{
+    const host=this.controller,serial=this.view.serial,question=this.question;
+    if(!host||!this.active()||this.capturing())return;
+    if(!question.trim()){
+      if(this.complete())this.prepare();
+      return;
+    }
+    hideKeyboard(this.getUIContext());this.followReply=true;
+    if(this.voice.phase==='error')host.voice.stop();
+    void host.ask.submit(question,false,this.prompt($r('app.string.ask_policy'),4)).then(()=>{
+      const state=host.ask.snapshot(),reply=state?.reply;
+      if(state?.serial===serial&&reply&&!reply.busy&&!reply.failed&&!reply.stopped&&
+        reply.command===question.trim()&&this.question===question)this.question='';
+    });
+  }
+  @Builder private assistantQuestion(command:string){
+    Row(){
+      Text(command).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+        .backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({maxWidth:'80%'})
+        .borderRadius(R.Lg).padding({left:G.Lg,right:G.Lg,top:G.Md,bottom:G.Md}).copyOption(CopyOptions.LocalDevice)
+    }.width('100%').justifyContent(FlexAlign.End)
+  }
+  @Builder private assistantInput(){
+    Row({space:G.Sm}){
+      TextArea({text:this.capturing()?this.voice.text||this.question:this.view.reply?.busy?'':this.question,
+        placeholder:$r('app.string.ask_task')})
+        .fontColor($r('app.color.pang_text_primary')).fontSize(T.Body).enterKeyType(EnterKeyType.Send)
+        .enableAutoFill(false).enabled(this.active()&&!this.capturing()).maxLines(4)
+        .constraintSize({minHeight:48,maxHeight:104}).layoutWeight(1).id('ask-question')
+        .onChange((value:string)=>{if(this.active()&&!this.capturing())this.question=value;})
+        .onSubmit(()=>this.submitAssistant())
+      if(this.view.reply?.busy){
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.pang_native_stop')).width(20).height(20).fillColor($r('app.color.pang_on_primary_button'))
+        }.width(48).height(48).padding(0).backgroundColor($r('app.color.pang_primary_button'))
+          .id('assistant-stop').accessibilityText($r('app.string.action_stop')).onClick(()=>this.controller?.ask.stopAssistant())
+      }else if(this.capturing()){
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.pang_symbol_close')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
+        }.width(48).height(48).padding(0).backgroundColor($r('app.color.pang_surface_sunken'))
+          .id('assistant-mic-cancel').accessibilityText($r('app.string.action_cancel')).onClick(()=>this.controller?.voice.stop())
+        Button({type:ButtonType.Circle}){
+          if(this.voice.phase==='listening'){
+            Image($r('app.media.ic_rounded_check')).width(20).height(20).fillColor($r('app.color.pang_on_primary_button'))
+          }else{
+            LoadingProgress().width(20).height(20).color($r('app.color.pang_on_primary_button'))
+          }
+        }.width(48).height(48).padding(0).backgroundColor($r('app.color.pang_primary_button'))
+          .id('assistant-mic-finish').accessibilityText($r('app.string.speech_dictation_finish'))
+          .enabled(this.voice.phase==='listening').onClick(()=>{void this.controller?.voice.finish();})
+      }else{
+        if(canDictate(this.voice)){
+          Button({type:ButtonType.Circle}){
+            Image($r('app.media.ic_rounded_mic')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
+          }.width(48).height(48).padding(0).backgroundColor($r('app.color.pang_surface_sunken'))
+            .id('assistant-mic').enabled(this.active()).accessibilityText($r('app.string.voice_tap_to_speak'))
+            .onClick(()=>this.dictateAssistant())
+        }
+        Button({type:ButtonType.Circle}){
+          if(this.view.opening){
+            LoadingProgress().width(20).height(20).color($r('app.color.pang_on_primary_button'))
+          }else{
+            Image(!this.question.trim()&&this.complete()?$r('app.media.pang_symbol_open_in_new'):$r('app.media.pang_native_arrow_upward'))
+              .width(20).height(20).fillColor($r('app.color.pang_on_primary_button'))
+          }
+        }.width(48).height(48).padding(0).backgroundColor($r('app.color.pang_primary_button'))
+          .enabled(this.active()&&(this.complete()||!!this.question.trim())).id('ask-main')
+          .accessibilityText(!this.question.trim()&&this.complete()?this.openLabel():$r('app.string.ask_pang'))
+          .onClick(()=>this.submitAssistant())
+      }
+    }.width('100%')
+  }
+  @Builder private assistantCard(){
+    Column({space:G.Sm}){
+      Row(){
+        Text($r('app.string.ask_pang')).fontSize(T.Body).fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.pang_text_primary')).layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.pang_symbol_close')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
+        }.width(48).height(48).padding(0).backgroundColor($r('app.color.eta_transparent'))
+          .enabled(!this.view.opening).id('ask-close').accessibilityText($r('app.string.action_close')).onClick(()=>this.close())
+      }.width('100%')
+      Scroll(this.messages){
+        Column({space:G.Md}){
+          ForEach(this.view.earlier||[],(turn:Asked)=>{
+            this.assistantQuestion(turn.command)
+            AskResponse49({text:turn.body})
+          },(_turn:Asked,index:number)=>String(this.view.serial)+'-'+(this.view.earlierCount||0)+'-'+index)
+          if(this.view.reply){
+            this.assistantQuestion(this.view.reply.command)
+            this.answer()
+            if(this.view.reply.stopped){
+              Text($r('app.string.system_notice_stopped')).fontSize(T.Subhead)
+                .fontColor($r('app.color.pang_text_secondary')).id('assistant-stopped')
+            }
+          }
+          if(this.voice.phase==='error'){
+            Text(this.voice.text||$r('app.string.voice_failed')).fontSize(T.Subhead)
+              .fontColor($r('app.color.miuix_error')).id('assistant-voice-error')
+          }
+        }.alignItems(HorizontalAlign.Start).width('100%').onAreaChange(()=>{
+          if(this.followReply)this.messages.scrollEdge(Edge.Bottom);
+        })
+      }.width('100%').layoutWeight(1).id('assistant-messages').scrollBar(BarState.Auto)
+        .align(Alignment.Bottom).onDidScroll((_x:number,y:number)=>{if(y<0)this.followReply=false;})
+        .onReachEnd(()=>{this.followReply=true;})
+      this.assistantInput()
+    }.width('calc(100% - 24vp)').height('calc(100% - 24vp)').constraintSize({maxWidth:480,maxHeight:600})
+      .padding({left:G.Lg,right:G.Lg,top:G.Sm,bottom:G.Md})
+      .borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface_raised')).clip(true).id('ask-card')
+  }
   @Builder private card(){
     Column({space:10}){
       Row(){
@@ -152,9 +300,13 @@ export struct AskCard49 {
   build(){
     Stack(){
       Column().width('100%').height('100%').onClick(()=>this.close())
-      Scroll(){this.card()}.constraintSize({maxWidth:480,maxHeight:'calc(100% - 24vp)'}).width('calc(100% - 24vp)')
-        .borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface_raised')).clip(true)
-        .id('ask-card').scrollBar(BarState.Auto)
+      if(this.view.assistant){
+        this.assistantCard()
+      }else{
+        Scroll(){this.card()}.constraintSize({maxWidth:480,maxHeight:'calc(100% - 24vp)'}).width('calc(100% - 24vp)')
+          .borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface_raised')).clip(true)
+          .id('ask-card').scrollBar(BarState.Auto)
+      }
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_scrim'))
   }
 }
