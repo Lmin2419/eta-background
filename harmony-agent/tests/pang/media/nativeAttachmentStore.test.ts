@@ -344,3 +344,25 @@ test('legacy photo reads do not reuse a good neighbouring file after access is l
   assert.notEqual(retry.image,firstOpen.image);
   assert.equal((await shelf.read('a',first,0,80,-1)).image,firstOpen.image);
 });
+
+test('history file reference checks open permission without following links or reading file contents',async()=>{
+  let linked=false,missing=false,closed=0,opened=0;
+  const {shelf}=adapter({'@kit.CoreFileKit':{fileIo:{
+    OpenMode:{READ_ONLY:1,NOFOLLOW:8},
+    lstat:async()=>({isFile:()=>true,isSymbolicLink:()=>linked,size:0}),
+    async open(path:string,mode:number){
+      opened++;
+      assert.equal(path,'private/chat-attachments/here/'+uuid+'.txt');assert.equal(mode,9);
+      return {fd:7};
+    },
+    async stat(fd:number){assert.equal(fd,7);if(missing)fail();return {isFile:()=>true,size:0};},
+    async close(file:{fd:number}){assert.equal(file.fd,7);closed++;}
+  }}});
+  const key=keys.attachmentKey(uuid,'empty.txt');
+  assert.equal(await shelf.readable('here',key),true);
+  missing=true;
+  await assert.rejects(shelf.readable('here',key));
+  linked=true;
+  await assert.rejects(shelf.readable('here',key));
+  assert.equal(opened,2);assert.equal(closed,2);
+});

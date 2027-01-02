@@ -33,6 +33,17 @@ export class VoicePreferencesRepository {
   private loaded=false;
   private loading:Promise<void>|null=null;
   private pending:Promise<void>=Promise.resolve();
+  // SpeechSettingsStore.leaving @ 263f2bc56. A write can still be waiting for
+  // the credential store and may not have reached save() at the time we leave.
+  private leaving:Promise<void>=Promise.resolve();
+  trackPageWrite(write:Promise<void>):void{
+    this.leaving=Promise.all([this.leaving,write.catch(()=>{})]).then(()=>{});
+  }
+  async afterPageWrites():Promise<void>{
+    let latest:Promise<void>;
+    do{latest=this.leaving;await latest;}while(latest!==this.leaving);
+    await this.pending;
+  }
   constructor(private storage:ConversationStorage){}
   snapshot():VoicePreferences {return {...this.settings};}
   get ready():boolean{return this.loaded;}

@@ -3,7 +3,7 @@ import { SpeechCredentialWarning } from './SpeechCredentialWarning';
 // Adapted from ui/voice/SpeechOssScreen.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
-import { OssConfig,emptyCloud,validOss } from '../../../core/speech/cloudSpeech';
+import { OssConfig,emptyCloud,validOss,normalizeOssEndpoint } from '../../../core/speech/cloudSpeech';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle } from '../../eta/components/EtaPreferenceStyle';
 import { EtaTextButton } from '../../eta/components/EtaControls';
@@ -30,11 +30,20 @@ export struct SpeechField {
     this.stackLabel=(context?.config?.fontSizeScale||1)>1.3;
   }
   @Builder private input(){
-    TextInput({text:this.typed.show(this.value)}).type(this.secret&&!this.revealed?InputType.Password:InputType.Normal)
-      .id(this.controlId).accessibilityText(this.label).layoutWeight(this.stackLabel?1:58).padding(G.Xs)
-      .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
-      .enableAutoFill(false).showPasswordIcon(false).enterKeyType(EnterKeyType.Next)
-      .onChange((value:string)=>this.change(this.typed.typed(value.trim())))
+    if(this.controlId==='speech-oss-endpoint'){
+      TextArea({text:this.typed.show(this.value)})
+        .id(this.controlId).accessibilityText(this.label).layoutWeight(this.stackLabel?1:58).padding(G.Xs)
+        .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
+        .maxLines(5).wordBreak(WordBreak.BREAK_ALL).enterKeyType(EnterKeyType.Next)
+        .onSubmit(()=>{this.getUIContext().getFocusController().requestFocus('speech-oss-bucket');})
+        .onChange((value:string)=>this.change(this.typed.typed(normalizeOssEndpoint(value))))
+    }else{
+      TextInput({text:this.typed.show(this.value)}).type(this.secret&&!this.revealed?InputType.Password:InputType.Normal)
+        .id(this.controlId).accessibilityText(this.label).layoutWeight(this.stackLabel?1:58).padding(G.Xs)
+        .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
+        .enableAutoFill(false).showPasswordIcon(false).enterKeyType(EnterKeyType.Next)
+        .onChange((value:string)=>this.change(this.typed.typed(value.trim())))
+    }
     if(this.secret||this.value.length>0){
       Button({type:ButtonType.Circle}){
         Image(this.secret?(this.revealed?$r('app.media.ic_rounded_visibility'):$r('app.media.ic_rounded_visibility_off')):$r('app.media.ic_rounded_close'))
@@ -73,6 +82,8 @@ export struct SpeechOssScreen {
   aboutToDisappear():void{this.disposed=true;this.oss=emptyCloud().oss;}
   private async load():Promise<void>{
     try{
+      await this.controller?.ports.voicePreferences?.afterPageWrites();
+      if(this.disposed)return;
       const account=await this.controller?.ports.cloudSpeech?.read();
       if(this.disposed)return;
       if(!account)throw Error('cloud speech');
@@ -95,7 +106,11 @@ export struct SpeechOssScreen {
       return;
     }
     this.saving=true;
-    try{await store.save({oss:this.oss});if(!this.disposed)this.feedback=$r('app.string.speech_saved');}
+    try{
+      const write=store.save({oss:this.oss});
+      this.controller?.ports.voicePreferences?.trackPageWrite(write);
+      await write;
+      if(!this.disposed)this.feedback=$r('app.string.speech_saved');}
     catch(_){this.controller?.log('storage','speech.oss.save');if(!this.disposed)this.feedback=$r('app.string.speech_save_retry');}
     finally{if(!this.disposed)this.saving=false;}
   }

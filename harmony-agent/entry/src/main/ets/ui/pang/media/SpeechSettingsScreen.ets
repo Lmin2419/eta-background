@@ -19,6 +19,8 @@ import { SpeechAccountVoiceSheet } from './SpeechAccountVoiceSheet';
 import { SpeechField } from './SpeechOssScreen';
 import { EtaOverlayDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { speechSpeedChoices, speechSpeedLabel } from '../../../core/speech/voicePreferences';
+import { isDoubaoV3,normalizeDoubao } from '../../../core/speech/doubaoTts';
+import { EtaListSkeleton } from '../../eta/components/EtaSkeleton';
 import { SpeechSettingsDraft, SpeechSaveQueue } from '../../../core/speech/speechSettingsDraft';
 import { VoiceState, emptyVoice } from '../../../core/speech/voiceSession';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -71,11 +73,18 @@ export struct SpeechSettingsScreen {
   @State private saving:boolean=false;
   @State private feedback:number=0;
 
+  @State private opening:boolean=true;
   aboutToAppear():void{
-    const pref=this.voice.preferences;
+    this.disposed=false;
+    void this.restoreSettings();
+  }
+  private async restoreSettings():Promise<void>{
+    const preferences=this.controller?.ports.voicePreferences;
+    await preferences?.afterPageWrites();
+    if(this.disposed)return;
+    const pref=preferences?.snapshot()||this.voice.preferences;
     this.recognition=pref.recognition;this.refine=pref.refineTranscript===true;
-    this.engine=pref.engine;this.disposed=false;
-    if(this.route!=='SpeechSettings'&&this.controller?.ports.cloudSpeech)void this.loadAccount();
+    this.engine=pref.engine;
     this.boundOutput=pref.tts==='bound';
     this.speaker=pref.tts==='bound'?'system':pref.tts||'system';
     this.synthesis=pref.synthesis;
@@ -84,9 +93,15 @@ export struct SpeechSettingsScreen {
     this.speedItems=this.speeds.map((speed:number):EtaDropdownItem=>
       new EtaDropdownItem(String(speed),speechSpeedLabel(speed)));
     this.sample=settingText(this.getUIContext(),'speech_preview_default_text');
+    if(this.route!=='SpeechSettings'&&this.controller?.ports.cloudSpeech)await this.loadAccount();
+    if(!this.disposed)this.opening=false;
+  }
+  private flushPage():void{
+    const write=this.writes.flush();
+    this.controller?.ports.voicePreferences?.trackPageWrite(write);
   }
   aboutToDisappear():void{
-    void this.writes.flush();
+    this.flushPage();
     this.disposed=true;this.change++;this.keyText='';this.doubaoAsr=doubaoDefaults();this.connections=asrDefaults();this.tts=ttsDefaults();}
   private async loadAccount():Promise<void>{
     try{
@@ -168,9 +183,11 @@ export struct SpeechSettingsScreen {
   private async changeAssistant(autoSpeak:boolean,continuous:boolean):Promise<void>{
     if(!this.controller||this.saving)return;
     this.saving=true;this.feedback=0;
-    try{await this.controller.saveVoiceSettings({autoSpeak,continuous});}
-    catch(_){this.feedback=-1;}
-    finally{this.saving=false;}
+    const action=this.controller.saveVoiceSettings({autoSpeak,continuous});
+    this.controller.ports.voicePreferences?.trackPageWrite(action);
+    try{await action;}
+    catch(_){if(!this.disposed)this.feedback=-1;}
+    finally{if(!this.disposed)this.saving=false;}
   }
   private async test():Promise<void> {
     if(this.voice.phase!=='idle'&&this.voice.phase!=='error'){
@@ -532,6 +549,7 @@ export struct SpeechSettingsScreen {
     if(this.feedback===1)return $r('app.string.speech_saved');
     if(this.feedback===-9)return $r('app.string.speech_bound_unavailable');
     if(this.feedback===-2)return $r('app.string.voice_i18n_config_required_field','API Key');
+    if(this.feedback===-10)return $r('app.string.pang53_voice_i18n_doubao_tts_voice_not_found');
     if(this.feedback===-4)return $r('app.string.voice_i18n_config_base_url_invalid');
     if(this.feedback===-6)return $r('app.string.voice_i18n_config_required_field',$r('app.string.voice_i18n_field_tts_model'));
     if(this.feedback===-8)return $r('app.string.voice_i18n_config_required_field',$r('app.string.speech_app_id'));
@@ -574,7 +592,13 @@ export struct SpeechSettingsScreen {
       this.editingVoice=false;
       next.voice=reconcileVoice(before.voice,oldGroup,newGroup);
     }
-    this.tts=changeTts(this.tts,this.speaker,next);
+    this.tts=changeTts(this.tts,this.speaker,this.speaker==='doubao'&&before.model!==next.model?normalizeDoubao(next):next);
+  }
+  private doubaoV3():boolean{
+    return this.speaker==='doubao'&&isDoubaoV3(this.speechConfig().model);
+  }
+  private legacySpeaker():boolean{
+    return this.speaker==='doubao'&&!this.doubaoV3()&&this.speechConfig().legacyAuth===true;
   }
   private async validatedSpeaker():Promise<TtsConnection|undefined>{
     if(this.speaker==='system'||!this.accountLoaded)return undefined;
@@ -634,7 +658,7 @@ export struct SpeechSettingsScreen {
         SpeechField({controlId:'speech-tts-stream-model',label:$r('app.string.speech_qwen_stream_model_hint'),
           value:this.speechConfig().streamModel||'',change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.streamModel=text;})})
       }
-      if(this.speaker==='doubao'){
+      if(this.speaker==='doubao'&&!this.doubaoV3()){
         SpeechField({controlId:'speech-tts-sub-model',label:$r('app.string.speech_doubao_tts_sub_model_hint'),
           value:this.speechConfig().subModel||'',change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.subModel=text;})})
       }
@@ -650,10 +674,10 @@ export struct SpeechSettingsScreen {
           onSelectedIndexChange:(index:number)=>this.modifySpeaker((item:TtsConnection)=>{item.international=index===1;})})
       }
       Column({space:S.Dp12}){
-        SpeechField({controlId:'speech-tts-key',scope:this.speaker+(this.speechConfig().legacyAuth?'legacy':''),
-          label:this.speechConfig().legacyAuth?$r('app.string.speech_access_token'):$r('app.string.speech_api_key'),
+        SpeechField({controlId:'speech-tts-key',scope:this.speaker+(this.legacySpeaker()?'legacy':''),
+          label:this.legacySpeaker()?$r('app.string.speech_access_token'):$r('app.string.speech_api_key'),
           value:this.speechConfig().key,secret:true,change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.key=text;})})
-        if(this.speaker==='doubao'&&this.speechConfig().legacyAuth){
+        if(this.legacySpeaker()){
           SpeechField({controlId:'speech-tts-app-id',label:$r('app.string.speech_app_id'),value:this.speechConfig().appId||'',
             change:(text:string)=>this.modifySpeaker((item:TtsConnection)=>{item.appId=text;})})
         }
@@ -662,7 +686,7 @@ export struct SpeechSettingsScreen {
         summary:this.advancedSpeaker?$r('app.string.speech_collapse'):$r('app.string.speech_expand'),
         onAction:()=>{this.advancedSpeaker=!this.advancedSpeaker;}})
       if(this.advancedSpeaker){
-        if(this.speaker==='doubao'){
+        if(this.speaker==='doubao'&&!this.doubaoV3()){
           EtaSwitchPreference({controlId:'speech-tts-legacy',title:$r('app.string.speech_legacy_auth'),
             checked:this.speechConfig().legacyAuth===true,
             onCheckedChange:(enabled:boolean)=>this.modifySpeaker((item:TtsConnection)=>{item.legacyAuth=enabled;})})
@@ -735,7 +759,8 @@ export struct SpeechSettingsScreen {
       if(this.speaker==='qwen'||this.speaker==='doubao'){
         EtaPreferenceGroup({content:()=>{this.voiceConnection();}})
         if(this.advancedSpeaker){
-          this.note(this.speaker==='qwen'?$r('app.string.speech_qwen_base_url_note'):$r('app.string.speech_doubao_connection_advanced_note'))
+          this.note(this.speaker==='qwen'?$r('app.string.speech_qwen_base_url_note'):
+            this.doubaoV3()?$r('app.string.pang53_speech_doubao_v3_connection_advanced_note'):$r('app.string.speech_doubao_connection_advanced_note'))
         }
         EtaPreferenceGroup({content:()=>{this.speechModel();}})
       }else{
@@ -797,7 +822,8 @@ export struct SpeechSettingsScreen {
   }
   @Builder private content(){
     Column(){
-      if(!this.voice.ready){this.note($r('app.string.speech_load_failed'))}
+      if(this.opening){EtaListSkeleton({rows:3})}
+      else if(!this.voice.ready){this.note($r('app.string.speech_load_failed'))}
       else if(this.route==='SpeechSettings'){
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
         EtaPreferenceGroup({content:()=>{this.recognitionRow();}})
@@ -860,6 +886,6 @@ export struct SpeechSettingsScreen {
     MiuixScaffoldPage({title:this.route==='SpeechRecognition'?$r('app.string.speech_recognition_title'):
       this.route==='SpeechSynthesis'?$r('app.string.speech_synthesis_title'):$r('app.string.speech_settings_title'),
       tightTitle:true,tightTitleBottom:this.route==='SpeechSettings'?7:6,chevronBack:true,
-      content:()=>{this.content();},onBack:()=>{this.controller?.back();}})
+      content:()=>{this.content();},onBack:()=>{this.flushPage();this.controller?.back();}})
   }
 }

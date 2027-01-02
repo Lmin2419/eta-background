@@ -220,15 +220,43 @@
     },
     {
       "waitFor": {
-        "id": "gallery-cancel"
+        "text": "撤销"
+      },
+      "timeout": 3
+    },
+    {
+      "waitFor": {
+        "id": "generated-missing-0"
+      },
+      "timeout": 3
+    },
+    {
+      "tap": {
+        "text": "撤销"
+      },
+      "settle": 1.4
+    },
+    {
+      "expectMissing": {
+        "id": "generated-missing-0"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "generated-tile-0"
       },
       "timeout": 15
     },
     {
-      "tap": {
-        "id": "gallery-cancel"
+      "waitFor": {
+        "id": "generated-tile-1"
       },
-      "settle": 1.4
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "text": "撤销"
+      }
     },
     {
       "waitFor": {
@@ -256,15 +284,46 @@
     },
     {
       "waitFor": {
+        "text": "撤销"
+      },
+      "timeout": 3
+    },
+    {
+      "waitFor": {
+        "id": "generated-missing-0"
+      },
+      "timeout": 3
+    },
+    {
+      "expectMissing": {
         "id": "gallery-confirm"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "gallery-cancel"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "generated-tile-0"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "generated-tile-0"
       },
       "timeout": 15
     },
     {
-      "tap": {
-        "id": "gallery-confirm"
-      },
-      "settle": 1.4
+      "expectMissing": {
+        "id": "generated-missing-0"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "撤销"
+      }
     },
     {
       "expectMissing": {

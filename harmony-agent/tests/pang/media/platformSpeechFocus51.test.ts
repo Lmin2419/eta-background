@@ -4,6 +4,7 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { ModuleKind,ScriptTarget,transpileModule } from 'typescript';
 import * as cloud from '../../../entry/src/main/ets/core/speech/cloudSpeech';
+import * as doubao from '../../../entry/src/main/ets/core/speech/doubaoTts';
 import * as provider from '../../../entry/src/main/ets/core/speech/providerTts';
 import * as realtime from '../../../entry/src/main/ets/core/speech/realtimeAsr';
 import * as streaming from '../../../entry/src/main/ets/core/speech/realtimeTts';
@@ -62,7 +63,7 @@ function trial(){
       destroy(){calls.push('destroy');}
     })}},
     '@kit.CryptoArchitectureKit':{},'../core/speech/cloudSpeech':cloud,'../core/speech/realtimeAsr':realtime,
-    '../core/speech/realtimeTts':streaming,'../core/speech/providerTts':provider,'../core/speech/boundSpeech':{},
+    '../core/speech/realtimeTts':streaming,'../core/speech/providerTts':provider,'../core/speech/doubaoTts':doubao,'../core/speech/boundSpeech':{},
     './Utf8':{},'./TextSha256':{},'./RealtimeSpeechDevice':{},'./QwenSpeechSocket':{}
   };
   function load(source:string,exports:object){

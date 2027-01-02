@@ -71,6 +71,10 @@
       },
       "timeout": 20
     },
+    {"waitFor":{"id":"image-presets-value","text":"Nano Banana 3"},"timeout":20},
+    {"tap":{"id":"image-presets"},"settle":1.4},
+    {"waitFor":{"id":"image-presets-1"},"timeout":20},
+    {"tap":{"id":"image-presets-1"},"settle":1.4},
     {
       "waitFor": {
         "id": "image-presets-value",
@@ -140,6 +144,10 @@
       },
       "settle": 1.4
     },
+    {"waitFor":{"id":"image-model","text":"gemini-3-pro-image"},"timeout":20},
+    {"tap":{"id":"image-presets"},"settle":1.4},
+    {"waitFor":{"id":"image-presets-5"},"timeout":20},
+    {"tap":{"id":"image-presets-5"},"settle":1.4},
     {
       "waitFor": {
         "id": "image-model",

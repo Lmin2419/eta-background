@@ -38,6 +38,7 @@ import { DataPages } from '../../pang/data/DataPages';
 import { PangCharacterScreen } from '../../pang/library/PangCharacterScreen';
 import { PangBackupInventoryScreen } from '../../harmony/PangBackupInventoryScreen';
 import { canReadGalleryFull, GalleryFullOwner, GalleryFullAccess } from '../../../core/pang/data/galleryFullOwner';
+import { ImageUndoToast } from '../../pang/media/ImageUndoToast';
 import { HubBarEditor } from '../../pang/shell/HubBarEditor';
 import { PangHomeTabs, PangHubTab, PangHomeTabMetrics } from '../components/PangHomeTabs';
 import { ConversationDocument } from '../../../core/conversations';
@@ -526,6 +527,7 @@ export struct AgentAppShell {
     // Conditional content only. An empty overlay on Navigation intercepts its pointer hit tests.
     Stack({alignContent:Alignment.Bottom}){
       this.shellBody49()
+      if(this.state.ready&&this.controller?.ports.images){ImageUndoToast({studio:this.controller?.ports.images})}
       this.startupOverlay()
     }.width('100%').height('100%')
       .bindSheet($$this.editingBar,this.editBar,{height:SheetSize.FIT_CONTENT,showClose:false,

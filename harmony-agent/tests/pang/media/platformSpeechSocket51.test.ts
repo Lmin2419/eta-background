@@ -4,6 +4,8 @@ import {runInNewContext} from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {ModuleKind,ScriptTarget,transpileModule} from 'typescript';
+import * as doubao from '../../../entry/src/main/ets/core/speech/doubaoTts';
+import * as provider from '../../../entry/src/main/ets/core/speech/providerTts';
 import * as recognition from '../../../entry/src/main/ets/core/speech/realtimeAsr';
 import * as synthesis from '../../../entry/src/main/ets/core/speech/realtimeTts';
 import {utf8Size} from '../../../entry/src/main/ets/core/eta/searchSuggestionsBudget';
@@ -16,7 +18,7 @@ interface SpeechPorts{
     close:()=>void;
   };
   QwenSpeechSocket:new()=>{
-    run:(config:TtsConnection,text:string,feed:(audio:Uint8Array)=>void)=>Promise<void>;
+    run:(config:TtsConnection,text:string,feed:(audio:Uint8Array)=>void,doubao?:boolean)=>Promise<void>;
     close:()=>void;
   };
 }
@@ -44,7 +46,9 @@ function fixture(input:boolean){
   const api={} as SpeechPorts;
   runInNewContext(src,{exports:api,require:(id:string)=>{
     if(id==='@kit.NetworkKit')return kit;
-    if(id==='@kit.BasicServicesKit')return {};
+    if(id==='@kit.BasicServicesKit')return {deviceInfo:{sdkApiVersion:26}};
+    if(id.endsWith('/providerTts'))return provider;
+    if(id.endsWith('/doubaoTts'))return doubao;
     if(id==='@kit.ArkTS')return {util};
     if(id.endsWith('/realtimeAsr'))return recognition;
     if(id.endsWith('/realtimeTts'))return synthesis;
@@ -58,7 +62,9 @@ function fixture(input:boolean){
       .start(value=>updates.push(value),code=>failure.push(code)):
     new api.QwenSpeechSocket().run({...ttsDefaults().qwen,key:'example'},'hello',audio=>updates.push([...audio]));
   const event=(name:string,error?:unknown,data?:unknown)=>handlers.get(name)!(error,data);
-  return {state,writes,start,timers,event,updates,failure};
+  const v3=()=>new api.QwenSpeechSocket().run({...ttsDefaults().doubao,key:'example',model:doubao.DOUBAO_TTS_3,voice:'sample'},
+    'hello',audio=>updates.push([...audio]),true);
+  return {state,writes,start,timers,event,updates,failure,v3};
 }
 
 for(const input of [true,false]){
@@ -113,4 +119,35 @@ test('a working recognition stream reports a later failure exactly once after st
   await operation;
   f.event('error');f.event('error');f.event('close');await tick();
   assert.deepEqual(f.failure,['speech connection']);assert.equal(f.state.closed,1);assert.equal(f.timers.size,0);
+});
+
+test('Doubao 3.0 waits for ready, sends text only once and retires after a checked final',async()=>{
+  const f=fixture(false),operation=f.v3();
+  f.event('open');await tick();assert.equal(f.writes.length,1);
+  const {session_id,...init}=JSON.parse(f.writes[0]);assert.ok(session_id);
+  assert.deepEqual(init,{event:'init',model_id:'doubao-seed-tts-3.0',output_format:{format:'pcm',sample_rate:24000},enable_subtitle:false});
+  f.event('message',null,'{"event":"ready"}');await tick();
+  f.event('message',null,'{"event":"ready"}');await tick();
+  assert.deepEqual(f.writes.slice(1).map(raw=>JSON.parse(raw)),[{event:'text',content:'hello'},{event:'close'}]);
+  f.event('message',null,'{"event":"audio","audio":"AQI="}');
+  f.event('message',null,'{"event":"final","reason":"TTS_STREAM_FINAL_REASON_CLOSED","is_final":true}');
+  await operation;
+  f.event('message',null,'{"event":"audio","audio":"AwQ="}');
+  assert.deepEqual(f.updates,[[1,2]]);
+  assert.equal(f.state.closed,1);assert.equal(f.timers.size,0);
+});
+
+test('Doubao handshake rejection and authentication error never retry the same request in HTTP',async()=>{
+  for(const refusal of [false,true]){
+    const f=fixture(false),operation=f.v3().catch(e=>e.message);
+    if(refusal)f.event('openInfo',null,{status:403,message:'private'});
+    else{
+      f.event('open');await tick();
+      f.event('message',null,'{"event":"error","error":{"code":"voice_access_denied","message":"private"}}');
+    }
+    const code=await operation;
+    assert.equal(code,refusal?'tts doubao auth':'tts doubao voice_access_denied');
+    assert.equal(doubao.allowTtsFallback(false,code),false);
+    assert.equal(f.state.closed,1);assert.equal(f.timers.size,0);
+  }
 });

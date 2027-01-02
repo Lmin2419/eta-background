@@ -18,7 +18,7 @@ export function speechPresets(engine:string,synthesis:boolean):EtaDropdownItem[]
     new EtaDropdownItem('qwen3-tts-instruct-flash',$r('app.string.speech_model_qwen_tts_instruct_flash'))];
   if(engine==='doubao')return [
     new EtaDropdownItem('seed-tts-2.0',$r('app.string.speech_model_doubao_tts_2')),
-    new EtaDropdownItem('seed-tts-3.0',$r('app.string.speech_model_doubao_tts_3')),
+    new EtaDropdownItem('doubao-seed-tts-3.0',$r('app.string.speech_model_doubao_tts_3')),
     new EtaDropdownItem('seed-icl-2.0',$r('app.string.speech_model_doubao_tts_icl_2'))];
   if(engine==='gemini')return [
     new EtaDropdownItem('gemini-3.8-flash-tts',$r('app.string.speech_gemini_flash')),

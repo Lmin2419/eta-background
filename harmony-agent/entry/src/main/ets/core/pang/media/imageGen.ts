@@ -1,6 +1,6 @@
 // Ported from agent/imagegen/{ImageGenRuntimeConfig,ImageGenClients,ImageGenToolCatalog}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { ImageLink,ImageOptions,STANDALONE,CAT_PROMPT,effectiveSize,imageLink,imageRoot,vertexImageUrl } from './imageOptions';
+import { ImageLink,ImageOptions,STANDALONE,CAT_PROMPT,effectiveSize,supportedSizes,imageLink,imageRoot,vertexImageUrl } from './imageOptions';
 import { safeHeaders } from '../../modelMetadata';
 import { ModelProfile,ProfileRepository,ProfileStorage,SecretStorage } from '../../profiles';
 import { RunControl } from '../../types';
@@ -44,7 +44,7 @@ function decodedSize(base64:string):number{
 export type Backend='gemini'|'openai_compatible'|'xai'|'doubao'|'qwen'|'siliconflow';
 export interface ImagePreset {backend:Backend;label:string;baseUrl:string;model:string;}
 export const IMAGE_PRESETS:ImagePreset[]=[
-  {backend:'gemini',label:'Gemini',baseUrl:'https://generativelanguage.googleapis.com/v1beta',model:'gemini-nano-banana-2.1'},
+  {backend:'gemini',label:'Gemini',baseUrl:'https://generativelanguage.googleapis.com/v1beta',model:'gemini-nano-banana-3'},
   {backend:'openai_compatible',label:'OpenAI',baseUrl:'https://api.openai.com/v1',model:'gpt-image-2.6-flare'},
   {backend:'xai',label:'xAI',baseUrl:'https://api.x.ai/v1',model:'grok-imagine-image-2.0'},
   {backend:'doubao',label:'豆包',baseUrl:'https://ark.cn-beijing.volces.com/api/v3',model:'doubao-seedream-5-5-261028'},
@@ -52,13 +52,13 @@ export const IMAGE_PRESETS:ImagePreset[]=[
   {backend:'siliconflow',label:'硅基流动',baseUrl:'https://api.siliconflow.cn/v1',model:'Qwen/Qwen-Image'}
 ];
 export const RATIOS=['auto','1:1','16:9','9:16','4:3','3:4','3:2','2:3'];
-export const RESOLUTIONS=['1K','2K','4K'];
+export const RESOLUTIONS=['1K','2K','4K','8K'];
 export interface ImageConfig extends ImageOptions {backend:Backend;baseUrl:string;model:string;enabled:boolean;ratio:string;resolution:string;}
 export interface ImageDraft extends ImageConfig {key:string;hasKey:boolean;clearKey?:boolean;}
 export interface ImageProgress {
   owner:string;turn:string;startedAt:number;editing:boolean;count:number;ratio:string;prompt:string;
 }
-export interface ImageEntry {batch?:string;bytes?:number;backend?:Backend;id:string;at:number;prompt:string;model:string;owner:string;turn:string;width:number;height:number;uri:string;}
+export interface ImageEntry {pending?:boolean;batch?:string;bytes?:number;backend?:Backend;id:string;at:number;prompt:string;model:string;owner:string;turn:string;width:number;height:number;uri:string;}
 export interface StudioState {pendingDeletion?:string[];loaded:boolean;busy:boolean;error:string;settings:ImageDraft;gallery:ImageEntry[];}
 export function preset(index:number):ImageDraft{
   const item=IMAGE_PRESETS[index]||IMAGE_PRESETS[0];
@@ -94,14 +94,14 @@ export function referenceLimit(c:ImageConfig):number{
 function input(config:ImageConfig,args:Record<string,unknown>,owned:(id:string)=>boolean):ImageInput{
   const prompt=typeof args.prompt==='string'?args.prompt.trim():'';
   const ratio=args.aspect_ratio&&args.aspect_ratio!=='auto'?String(args.aspect_ratio):config.ratio;
-  const resolution=String(args.resolution||config.resolution),count=Number(args.count??1);
+  const resolution=String(args.resolution||config.resolution).trim().toUpperCase(),count=Number(args.count??1);
   if(!prompt)throw Error(STUDIO_FAILURES.prompt);
   if(!RATIOS.includes(ratio)||!RESOLUTIONS.includes(resolution)||!Number.isInteger(count)||count<1||count>4)throw Error(STUDIO_FAILURES.size);
   const refs=args.reference_images??[];
   if(!Array.isArray(refs)||refs.length>referenceLimit(config))throw Error('请检查模型支持的参考图数量');
   if(refs.some(r=>typeof r!=='string'||(!['latest_user_image','latest_generated_image'].includes(r)&&!owned(r))))
     throw Error('只能使用当前对话中的图片');
-  return {prompt,ratio,resolution,count,reference:refs[0]||'',references:refs.slice()};
+  return {prompt,ratio,resolution:effectiveSize(config,resolution),count,reference:refs[0]||'',references:refs.slice()};
 }
 // Tables retain the documented sizes for each provider in Android ratio order.
 function size(ratio:string,row:string):string{return row.split(' ')[RATIOS.indexOf(ratio)];}
@@ -111,10 +111,8 @@ function siliconSize(model:string,r:ImageInput):string{
   return size(r.ratio,r.resolution==='1K'?'1024x1024 1024x1024 1280x720 720x1280 1152x864 864x1152 1152x768 768x1152':
     '1328x1328 1328x1328 1664x928 928x1664 1472x1140 1140x1472 1584x1056 1056x1584');
 }
-function doubaoSize(model:string,r:ImageInput):string{
-  let resolution=r.resolution;
-  if(/5[.-]5/.test(model)&&resolution==='4K')resolution='1K';
-  if(/5[.-]0-lite|5-0-2601|4[.-]5/.test(model)&&resolution==='1K')resolution='2K';
+function doubaoSize(r:ImageInput):string{
+  const resolution=r.resolution;
   if(resolution==='1K')return size(r.ratio,'1K 1024x1024 1424x800 800x1424 1152x864 864x1152 1248x832 832x1248');
   if(resolution==='2K')return size(r.ratio,'2K 2048x2048 2816x1584 1584x2816 2368x1776 1776x2368 2496x1664 1664x2496');
   return size(r.ratio,'4K 4096x4096 5504x3040 3040x5504 4704x3520 3520x4704 4992x3328 3328x4992');
@@ -179,7 +177,7 @@ export function imageRequest(c:ImageConfig,key:string,r:ImageInput,images:string
       }
       break;
     case 'doubao':
-      body.size=doubaoSize(model,r);body.watermark=!!c.watermark;body.response_format='url';
+      body.size=doubaoSize(r);body.watermark=!!c.watermark;body.response_format='url';
       if(reference)body.image=refs.length===1?reference:refs;
       break;
     case 'qwen':
@@ -271,10 +269,11 @@ export class ImageStudio{
   }
   chatImages(owner:string,turn:string):ImageEntry[]{
     if(!owner||!turn)return [];
-    return this.state.gallery.filter(v=>v.owner===owner&&v.turn===turn).map(v=>({...v})).reverse();
+    return this.state.gallery.filter(v=>v.owner===owner&&v.turn===turn)
+      .map(v=>this.removing(v.id)?{...v,pending:true}:{...v}).reverse();
   }
   chatImage(owner:string,id:string):ImageEntry|undefined{
-    const item=owner&&this.state.gallery.find(v=>v.owner===owner&&v.turn&&v.id===id);
+    const item=owner&&!this.removing(id)&&this.state.gallery.find(v=>v.owner===owner&&v.turn&&v.id===id);
     return item?{...item}:undefined;
   }
   private slots=new Map<Backend,Slot>();
@@ -283,24 +282,31 @@ export class ImageStudio{
   private revision=0;
   constructor(private store:ProfileStorage,private secrets:SecretStorage,private files:ImagePort,private uuid:()=>string,private profiles?:ProfileRepository){}
   private deletions=new Map<string,ReturnType<typeof setTimeout>>();
+  private committing=new Set<string>();
+  private removalQueue=Promise.resolve();
+  undoableRemovals():string[]{return [...this.deletions.keys()];}
+  private removing(id:string):boolean{return this.deletions.has(id)||this.committing.has(id);}
   // Keep undo timers with the gallery. Leaving a page cannot commit an
   // unconfirmed removal; a stopped process leaves the original intact.
-  stageRemoval(id:string,timeout:number,failed:()=>void):void{
+  stageRemoval(id:string,timeout:number,failed:()=>void,expectedUri?:string):void{
+    if(this.removing(id))return;
     const item=this.state.gallery.find(v=>v.id===id);
-    if(!item||this.state.busy||this.deletions.has(id))return;
-    const handle=setTimeout(async()=>{
+    const report=():void=>{try{failed();}catch(_){}};
+    if(!item||this.state.busy||(expectedUri!==undefined&&expectedUri!==item.uri)){report();return;}
+    const handle=setTimeout(()=>{
       if(this.deletions.get(id)!==handle)return;
-      this.deletions.delete(id);
-      const current=this.state.gallery.find(v=>v.id===id);
-      if(!current){this.changed();return;}
-      try{
-        if(current.uri!==item.uri)throw Error();
-        await this.remove([id]);
-      }catch(_){
-        this.changed();
-        // The page that staged this operation may no longer own a window.
-        try{failed();}catch(_){}
-      }
+      this.deletions.delete(id);this.committing.add(id);this.changed();
+      // Multiple undo periods can expire while the first file is still being
+      // removed. Serialise the writes without re-showing a stale thumbnail.
+      this.removalQueue=this.removalQueue.then(async()=>{
+        try{
+          const current=this.state.gallery.find(v=>v.id===id);
+          if(!current)return;
+          if(current.uri!==item.uri)throw Error();
+          await this.remove([id]);
+        }catch(_){report();}
+        finally{this.committing.delete(id);this.changed();}
+      });
     },Math.max(4000,timeout));
     this.deletions.set(id,handle);this.changed();
   }
@@ -309,7 +315,7 @@ export class ImageStudio{
     if(handle===undefined)return false;
     clearTimeout(handle);this.deletions.delete(id);this.changed();return true;
   }
-  snapshot():StudioState{return {...this.state,pendingDeletion:[...this.deletions.keys()],settings:{...this.state.settings},gallery:this.state.gallery.map(v=>({...v}))};}
+  snapshot():StudioState{return {...this.state,pendingDeletion:[...this.deletions.keys(),...this.committing],settings:{...this.state.settings},gallery:this.state.gallery.map(v=>({...v}))};}
   observe(fn:()=>void):()=>void{this.listeners.add(fn);fn();return ()=>{this.listeners.delete(fn);};}
   private changed():void{for(const fn of this.listeners)fn();}
   private serialize(active:Backend,slots:Map<Backend,Slot>,gallery:ImageEntry[],removing?:string[]):string{
@@ -524,7 +530,7 @@ export class ImageStudio{
     }finally{this.end();}
   }
   async export(id:string):Promise<boolean>{
-    if(!this.state.gallery.some(v=>v.id===id))throw Error('图片已删除');
+    if(this.removing(id)||!this.state.gallery.some(v=>v.id===id))throw Error('图片已删除');
     return this.files.export(id);
   }
   async generate(args:Record<string,unknown>,owner='',turn='',userImage?:()=>Promise<string>,control=new RunControl()):Promise<ImageEntry[]>{
@@ -541,7 +547,7 @@ export class ImageStudio{
     control:RunControl,label=''):Promise<ImageEntry[]>{
     const {config,local,profile}=this.resolve(draft);
     if(!local&&!profile&&!draft.key.trim())throw Error(STUDIO_FAILURES.credentials);
-    const request=input(config,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id));
+    const request=input(config,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id&&!this.removing(v.id)));
     this.start();this.control=control;
     if(owner&&turn){
       this.progress={owner,turn,startedAt:Date.now(),editing:!!request.references?.length,
@@ -566,7 +572,7 @@ export class ImageStudio{
         if(ref==='latest_user_image'){
           if(userImage)image=await userImage();
         }else{
-          const previous=this.state.gallery.find(v=>v.owner===owner&&(ref==='latest_generated_image'||v.id===ref));
+          const previous=this.state.gallery.find(v=>v.owner===owner&&!this.removing(v.id)&&(ref==='latest_generated_image'||v.id===ref));
           if(previous){
             image=await this.files.reference(previous.id);
             lastAspect=previous.width/previous.height;
@@ -614,7 +620,7 @@ export class ImageStudio{
     const origin=this.resolve(c),provider=origin.profile,available=!!origin.local||!!provider;
     const definition=tool('generate_image','用用户已配置的生图服务生成图片并存入本机图库。需用户确认。',{
       prompt:field('string','描述主体、构图、风格和文字'),
-      aspect_ratio:{type:'string',enum:RATIOS},resolution:{type:'string',enum:RESOLUTIONS},
+      aspect_ratio:{type:'string',enum:RATIOS},resolution:{type:'string',enum:supportedSizes(origin.config)},
       count:{type:'integer',minimum:1,maximum:4},reference_images:{type:'array',maxItems:referenceLimit(origin.config),
         description:'当前对话的 latest_user_image、latest_generated_image 或已生成图片 ID',items:{type:'string'}}
     },['prompt']);

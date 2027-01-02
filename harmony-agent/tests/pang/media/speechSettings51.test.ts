@@ -148,3 +148,39 @@ test('SpeechRecognitionScreen automatically saves recognition off without enabli
   assert.deepEqual(after.snapshot(),{...voiceDefaults(),recognition:false,refineTranscript:true});
   assert.equal(await new SpeechSettingsDraft({...input,enabled:true}).allowsAutomatic(after.snapshot()),false);
 });
+
+test('exiting speech pages in quick succession waits for the captured edit before reading any preference',async()=>{
+  const file=document(),prefs=new VoicePreferencesRepository(file);
+  await prefs.load();
+  await prefs.save({synthesis:true,speed:1.25});
+  const queue=new SpeechSaveQueue();
+  let release=()=>{},opened=false;
+  const slow=new Promise<void>(resolve=>{release=resolve;});
+  queue.schedule(()=>async()=>{await slow;await prefs.save({speed:1.5});});
+  prefs.trackPageWrite(queue.flush());
+  prefs.trackPageWrite(Promise.resolve());
+  const entering=prefs.afterPageWrites().then(()=>{
+    opened=true;
+    return prefs.snapshot();
+  });
+  await Promise.resolve();
+  assert.equal(opened,false);
+  release();
+  const fresh=await entering;
+  assert.equal(fresh.speed,1.5);
+  await prefs.save({...fresh,refineTranscript:true});
+  const reloaded=new VoicePreferencesRepository(file);
+  await reloaded.load();
+  assert.equal(reloaded.snapshot().speed,1.5);
+  assert.equal(reloaded.snapshot().refineTranscript,true);
+  prefs.trackPageWrite(Promise.reject(Error('storage')));
+  await prefs.afterPageWrites();
+  assert.deepEqual(prefs.snapshot(),reloaded.snapshot());
+});
+
+import { normalizeOssEndpoint } from '../../../entry/src/main/ets/core/speech/cloudSpeech';
+test('a wrapped recording endpoint remains one URL and keeps invalid internal characters visible for validation',()=>{
+  assert.equal(normalizeOssEndpoint(' \r\nhttps://oss-cn-bei\njing.ali\ryuncs.com  '),'https://oss-cn-beijing.aliyuncs.com');
+  assert.equal(normalizeOssEndpoint('  bad address  '),'bad address');
+  assert.equal(normalizeOssEndpoint(' \n '),'');
+});
