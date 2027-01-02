@@ -1,3 +1,4 @@
+import { retrySeries, retrySummary } from '../../pang/chat/retryCountdown';
 // Harmony 0.9 adapter for app/src/main/kotlin/io/github/mangi/eta/data/db/ConversationEntities.kt,
 // HistoryPayloadMigration.kt and ui/app/AgentConversationStore.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -69,7 +70,7 @@ export function legacyRows(c: Conversation): MessageRow[] {
       const row = append(t, 'step:' + s.id, 'tool', ''); row.toolName = s.tool;
       row.toolStatus = s.status === 'completed' ? 'Success' : s.status === 'failed' ? 'Failed' : 'Unknown'; row.resultSummary = s.detail || null;
     }
-    for(const round of t.retryRounds||[])append(t,'retry:'+round,'system_notice','model_retry');
+    for(const group of retrySeries(t.retryRounds))append(t,'retry:'+group.first,'system_notice','model_retry').argumentsSummary=retrySummary(group);
     if (t.reply) { const row = append(t, 'assistant', 'assistant', t.reply); row.renderMarkdown = true; row.inputTokens = t.usage?.input ?? null; row.outputTokens = t.usage?.output ?? null; }
     const notice = t.waitingNetwork?'marker':t.status === 'running' || t.status === 'interrupted' ? 'interrupted' : t.status === 'stopped' ? 'stopped' : t.status === 'failed' ? 'runtime_failed' : null;
     if (notice) { const row = append(t, 'notice', 'system_notice', notice); row.resultSummary = t.notice || null; }

@@ -619,14 +619,20 @@ export struct ChatMessageItem {
     }else if(this.message.kind==='notice'&&this.message.code==='ModelRetry'){
       if(this.message.retrySeconds){
         Row(){
-          Text($r('app.string.refine37_countdown',this.message.retrySeconds)).fontSize(13).fontFeature('tnum')
+          Text(){
+            Span($r('app.string.refine37_countdown',this.message.retrySeconds))
+            if(this.message.retryProgress){Span(' · '+this.message.retryProgress)}
+          }.fontSize(13).fontFeature('tnum')
             .fontColor($r('app.color.pang_text_secondary')).layoutWeight(1).id('chat-retry-seconds')
           Button($r('app.string.refine37_now')).constraintSize({minHeight:44}).fontSize(15)
             .padding({left:16,right:16,top:10,bottom:10}).id('chat-retry-now')
-            .onClick(()=>{this.controller?.runtime.retryNow(this.ownerId(),this.message.id);})
+            .onClick(()=>{this.controller?.runtime.retryNow(this.ownerId(),(this.message as SystemNoticeMessageUi).retryWindowId||this.message.id);})
         }.width('100%')
       }else{
-        Text($r('app.string.system_notice_model_retry')).fontSize(13).fontColor($r('app.color.pang_text_secondary'))
+        Text(){
+          Span($r('app.string.system_notice_model_retry'))
+          if(this.message.retryProgress){Span(' · '+this.message.retryProgress)}
+        }.fontSize(13).fontColor($r('app.color.pang_text_secondary'))
       }
     }else if(this.message.kind==='notice'&&this.message.code==='Marker'&&this.message.reviewFailures){
       CompletionReviewMarker({failures:this.message.reviewFailures})

@@ -1,5 +1,5 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/model/{AgentModelFailure,ModelIssue37}.kt @ bc97071
-import {AgentModelFailure} from '../../eta/protocol/agentModelFailure';
+import {AgentModelFailure,explicitBilling} from '../../eta/protocol/agentModelFailure';
 import {object} from '../../eta/protocol/providerTypes';
 
 /** NetworkKit could not resolve or connect, before an HTTP exchange.
@@ -58,8 +58,7 @@ export function modelHttpFailure(status:number,body:string,delay?:number):AgentM
   let billing=false;
   try{
     const error=object(object(JSON.parse(preview))?.error);
-    billing=[error?.code,error?.type].some(value=>typeof value==='string'&&
-      ['insufficient_quota','quota_exceeded','billing_error','usage_limit_reached'].includes(value));
+    billing=!!error&&explicitBilling(error);
   }catch{ /* Only a structured code can select the billing notice. */ }
   if(billing)return new AgentModelFailure('MODEL_BILLING',false,'服务商额度不足，请检查余额或换模型。');
   const failure=AgentModelFailure.http(status,preview);

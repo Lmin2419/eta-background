@@ -18,7 +18,7 @@
   {"waitFor": {"text": "retry-cold-51", "within": {"id": "pang-sidebar-list"}}, "timeout": 20},
   {"tap": {"text": "retry-cold-51", "within": {"id": "pang-sidebar-list"}}, "settle": 1.6},
   {"waitFor": {"text": "retry-cold-51", "within": {"id": "eta-chat-message-list"}}, "timeout": 20},
-  {"waitFor": {"text": "模型请求重试"}, "timeout": 20},
+  {"waitFor": {"text": "模型请求重试 · 1/8"}, "timeout": 20},
   {"expectMissing": {"id": "chat-retry-now"}},
   {"expectMissing": {"id": "chat-retry-seconds"}},
   {"expectMissing": {"id": "eta-stop"}},

@@ -1,3 +1,4 @@
+import { retrySeries } from '../chat/retryCountdown';
 // Ported from data/repository/CharacterBackupData.kt and agent/roleplay/RoleplayMessageState.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import type { ChatTurn,Conversation } from '../../conversations';
@@ -90,7 +91,7 @@ export function exportStoryRevisions(chat:Conversation,start:number):ExportRevis
       emit(false,!!turn.deletedAssistant,turn.request+suffix,q&&suffix?
         {original:q.original+suffix,candidates:q.candidates.map(value=>value+suffix),selected:q.selected}:q);
     }
-    next+=Number(!!turn.reasoning)+turn.steps.length+(turn.retryRounds?.length||0)+Number(!!turn.reviewFailures);
+    next+=Number(!!turn.reasoning)+turn.steps.length+retrySeries(turn.retryRounds).length+Number(!!turn.reviewFailures);
     if(turn.reply&&!turn.deletedAssistant)emit(true,!!turn.deletedUser,turn.reply,turn.replyCandidates);
     if(turn.notice||turn.waitingNetwork)next++;
   }

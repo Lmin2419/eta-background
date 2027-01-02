@@ -1,3 +1,4 @@
+import { retrySeries } from '../pang/chat/retryCountdown';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatBody.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { waitingMarker } from '../pang/chat/network';
@@ -22,7 +23,9 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
     // Keep the verified warning available when the process preceding a final answer folds.
     if(row.reviewFailures)add({...noticeMessage('assistant-'+row.id+'-review-1','Marker'),
       reviewFailures:row.reviewFailures,keepVisible:true});
-    if(!row.active)for(const round of row.retryRounds||[])add(noticeMessage('assistant-'+row.id+'-retry-'+round,'ModelRetry'));
+    if(!row.active)for(const group of retrySeries(row.retryRounds)){
+      add({...noticeMessage('assistant-'+row.id+'-retry-'+group.first,'ModelRetry'),retryProgress:group.attempt+'/'+group.max});
+    }
     const completion=completionFor(row,toolSteps?.get(row.id));
     const card=completion?{completion}:{};
     const hasNotice=!!row.notice || (row.resultStatus==='stopped'&&!row.active&&!row.deletedAssistant);

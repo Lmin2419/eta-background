@@ -38,3 +38,31 @@ test('explicitOverflowFailsWithoutCompactionOrReplay', async () => { let normal 
 test('hostedToolOverflowDoesNotReplayOrStartCompaction', async () => { let requests = 0; await assert.rejects(run([...jsonHistory(), { role: 'user', content: '查询' }], async (_r, _c, emit) => { requests++; emit({ type: 'HostedToolStarted', id: 'hosted', name: 'web_search' }); throw new AgentModelFailure('CONTEXT_OVERFLOW', false, 'fixture'); }), e => e instanceof ContextExecutionFailure && (e.cause as AgentModelFailure).retryable === false); assert.equal(requests, 1); });
 test('summaryRequestIncludesAllCompletedHistoryInOneRequest', async () => { let requests = 0; const seen: string[] = []; const result = await compactContext(config, async r => { requests++; seen.push(String(r.messages[1].content)); return response('之前的工作已完成。'); }, new RunControl(), jsonHistory(), 1, new Set()); assert.equal(requests, 1); for (let turn = 1; turn <= 4; turn++) assert.ok(seen.some(t => t.includes('问题 ' + turn))); assert.ok(JSON.stringify(result).includes('问题 6')); });
 test('completedAnswerRemainsSuccessfulWhenFinalCompactionFails', async () => { const events: ContextCompactionEvent[] = [], finalText = '完整结果'.repeat(17000); const result = await run([...jsonHistory(), { role: 'user', content: '继续' }], async (r, _c, emit) => { if (r.purpose === 'compaction') return response('不完整', 'length'); emit({ type: 'Usage', usage: { contextTokens: null, inputTokens: 70000, outputTokens: null, cachedTokens: null, reasoningTokens: null } }); return response(finalText); }, { config: { ...config, contextWindow: 80000 }, events }); assert.equal(result.assistant?.content, finalText); assert.ok(events.some(e => e.phase === 'failed')); assert.ok(result.contextSnapshot); assert.equal(result.contextSnapshot.messages[result.contextSnapshot.messages.length - 1].content, finalText); assert.equal(result.transcript[result.transcript.length - 1].content, finalText); });
+
+test('263f2bc56 first rejected chat request compacts once, never after a provider event or an earlier round',async()=>{
+  const overflow=AgentModelFailure.http(413,'{"error":{"code":"REQUEST_TOO_LARGE"}}');
+  assert.equal(overflow.rejectedBeforeGeneration,true);
+  const history=[...jsonHistory(),{role:'user',content:'keep latest'}];
+  for(const mode of ['initial','disabled','unknown','later','tool','started','twice','sse','title'] as const){
+    const calls:string[]=[];
+    const request={config:{...config,autoCompactionEnabled:mode!=='disabled',contextWindow:mode==='unknown'?undefined:128000},
+      sessionId:'test',messages:history.slice(),purpose:mode==='title'?'title_generation' as const:'chat' as const,tools:[]};
+    const task=runTextContext(request,new RunControl(),async(req,_run,emit)=>{
+      calls.push(req.purpose||'chat');
+      if(req.purpose==='compaction')return response('saved');
+      if(calls.length===3&&mode==='initial'){
+        assert.equal(req.messages.at(-1)?.content,'keep latest');
+        assert.ok(req.messages.some(m=>m._eta_context_summary));
+        return response('answer');
+      }
+      emit({type:'RequestStarted'});emit({type:'ResponseHeaders',httpCode:413});
+      if(mode==='tool')emit({type:'HostedToolStarted',id:'h',name:'test'});
+      if(mode==='started')emit({type:'BlockDelta',kind:'TEXT',index:0,delta:'seen'});
+      if(mode==='sse')throw AgentModelFailure.stream({code:'prompt_too_long'});
+      throw overflow;
+    },()=>{},{operationId:'o',afterFirstRequest:mode==='later',onSnapshot:noPersist});
+    if(mode==='initial')assert.equal((await task).assistant?.content,'answer');
+    else await assert.rejects(task,ContextExecutionFailure);
+    assert.deepEqual(calls,mode==='initial'||mode==='twice'?['chat','compaction','chat']:[request.purpose],mode);
+  }
+});

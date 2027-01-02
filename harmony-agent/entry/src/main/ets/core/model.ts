@@ -125,6 +125,7 @@ export async function testModel(settings: ModelSettings, transport: HttpTranspor
   return '文本接口与工具调用测试通过；截图理解能力仍需实际任务验证';
 }
 export class OpenAIClient implements ModelClient {
+  private requested=false;
   private sessionId = 'request-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
   constructor(private settings: ModelSettings, private transport: HttpTransport, private tools: Record<string,unknown>[] = TOOLS,
     private projectMessages?:(messages:Message[])=>Message[]) {}
@@ -159,6 +160,9 @@ export class OpenAIClient implements ModelClient {
     if(this.settings.protocol==='gemini'&&(this.settings.geminiGenerateContent||this.settings.geminiVertex)){
       return completeProtocol('gemini',base,this.settings,this.transport,this.tools,messages,control,onText||(()=>{}),onReasoning||(()=>{}));
     }
-    return completeFoundationProvider({...this.settings,sessionId:this.settings.sessionId||this.sessionId},base,this.transport,this.tools,messages,control,onText,onReasoning);
+    const context=this.settings.contextCompaction;
+    const afterFirstRequest=this.requested;
+    this.requested=true;
+    return completeFoundationProvider({...this.settings,contextCompaction:context?{...context,afterFirstRequest}:undefined,sessionId:this.settings.sessionId||this.sessionId},base,this.transport,this.tools,messages,control,onText,onReasoning);
   }
 }

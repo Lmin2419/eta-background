@@ -523,7 +523,7 @@ export class FoundationController {
         return generated?.length?{...message,generated}:message;
       });
     }
-    if(activity?.active&&activity.retry)messages.push({...noticeMessage(activity.retry.id,'ModelRetry'),retrySeconds:activity.retry.seconds});
+    if(activity?.active&&activity.retry)messages.push({...noticeMessage(activity.retry.noticeId||activity.retry.id,'ModelRetry'),retryWindowId:activity.retry.id,retryProgress:activity.retry.progress,retrySeconds:activity.retry.seconds});
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
     for(const key of this.messageCache.keys()) if(key!==id)this.messageCache.delete(key);

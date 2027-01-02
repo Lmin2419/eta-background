@@ -1,3 +1,4 @@
+import { appendRetry, retrySeries, retrySummary } from '../chat/retryCountdown';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/data/repository/EtaBackupRepository.kt,
 // EtaBackupValidation.kt and CharacterBackupData.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -173,7 +174,7 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
     }else if(type==='system_notice'&&content==='model_retry'){
       if(turn.waitingNetwork)invalid();
       const rounds=turn.retryRounds??=[];
-      rounds.push(rounds.length+1);
+      appendRetry(rounds,message.argumentsSummary);
     }else if(type==='user')turn.request=content;
     else if(type==='assistant'){
       turn.reply+=(turn.reply?'\n':'')+content;
@@ -424,7 +425,7 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
       if(t.reviewFailures)await append('system_notice','marker',{resultSummary:JSON.stringify({
         icon:'review',failures:t.reviewFailures,title:'已自动复核',details:'回答前还有 '+t.reviewFailures+' 个失败没解决，已让它先排查、能修就修，再给结论。'
       })});
-      for(const _round of t.retryRounds||[])await append('system_notice','model_retry');
+      for(const group of retrySeries(t.retryRounds))await append('system_notice','model_retry',{argumentsSummary:retrySummary(group)});
       if(t.reasoning)await append('thinking',t.reasoning,{elapsedSeconds:t.reasoningSeconds});
       for(const step of t.steps){
         const split=step.tool==='update_plan'?step.argsLength:undefined;
