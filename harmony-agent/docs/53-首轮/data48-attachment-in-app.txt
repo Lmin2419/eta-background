@@ -1,0 +1,34 @@
+https://github.com/Lmin2419/eta-background/actions/runs/53295127687/job/165048133880
+2027-01-02T12:18:27.5365585Z FAIL 13 {"waitFor": {"a11y": "image.png"}, "timeout": 20, "only": "preview"}  -> not found: {"a11y": "image.png"}
+2027-01-02T12:18:27.5879924Z    visible elements (31), also in failed-step-13-elements.txt:
+2027-01-02T12:18:27.5880404Z      Stack | id=pang-workspace-list |  |  |  |  | 0,0 624x1848
+2027-01-02T12:18:27.5881017Z      Text |  | '最近对话' |  |  |  | 24,0 575x112
+2027-01-02T12:18:27.5881476Z      Button | id=pang-workspace-new |  | a11y=最近对话 · 新建对话 |  |  | 24,112 575x100
+2027-01-02T12:18:27.5881868Z      Text |  | '新建对话' |  |  |  | 112,145 463x35
+2027-01-02T12:18:27.5882464Z      Button | id=pang-workspace-search |  | a11y=最近对话 · 搜索 |  |  | 24,220 575x100
+2027-01-02T12:18:27.5882725Z      Text |  | '搜索' |  |  |  | 112,253 463x35
+2027-01-02T12:18:27.5883000Z      Button | id=pang-workspace-settings |  | a11y=最近对话 · 设置 |  |  | 24,328 575x100
+2027-01-02T12:18:27.5883249Z      Text |  | '设置' |  |  |  | 112,361 463x35
+2027-01-02T12:18:27.5883521Z      Button | id=pang-workspace-thread-c1 |  | a11y=最近对话 · 新会话 |  |  | 24,436 575x100
+2027-01-02T12:18:27.5884012Z      Text |  | '新会话' |  |  |  | 112,469 463x35
+2027-01-02T12:18:27.5884313Z      Column | id=pang-workspace-divider |  | a11y=调整列表宽度 |  |  | 599,0 24x1848
+2027-01-02T12:18:27.5884885Z      Column | id=pang-workspace-detail |  |  |  |  | 624,0 640x1848
+2027-01-02T12:18:27.5885237Z      Button | id=eta-history-open |  | a11y=会话历史 |  |  | 640,8 96x96
+2027-01-02T12:18:27.5885519Z      Button | id=pang-chat-browser |  | a11y=打开浏览器 |  |  | 1056,8 96x96
+2027-01-02T12:18:27.5885800Z      Button | id=pang-home-local-search |  | a11y=搜索 |  |  | 1152,8 96x96
+2027-01-02T12:18:27.5886038Z      Column | id=pang-home-layout |  |  |  |  | 624,112 640x1608
+2027-01-02T12:18:27.5886258Z      Column | id=pang-home-greeting |  |  |  |  | 624,606 640x228
+2027-01-02T12:18:27.5886484Z      Image | id=pang-home-paw |  |  |  |  | 902,616 84x84
+2027-01-02T12:18:27.5886746Z      Text | id=pang-home-greeting-title | '下午好' |  |  |  | 656,734 576x72
+2027-01-02T12:18:27.5886999Z      Column | id=pang-home-composer-shell |  |  |  |  | 624,834 640x393
+2027-01-02T12:18:27.5887243Z      Button |  |  | a11y=移除 |  |  | 805,874 96x96
+2027-01-02T12:18:27.5887514Z      TextArea | id=eta-composer |  |  | placeholder=写下你的问题 |  | 665,1014 558x96
+2027-01-02T12:18:27.5887845Z      Button | id=pang-attachment-preview-add |  | a11y=添加附件 |  |  | 665,1110 96x96
+2027-01-02T12:18:27.5888199Z      Button | id=eta-model-unselected |  | a11y=切换模型，当前为 示例模型 |  |  | 761,1110 145x96
+2027-01-02T12:18:27.5888496Z      Text | id=pang-home-model-label | '示例模型' |  |  |  | 781,1143 105x30
+2027-01-02T12:18:27.5888726Z      Span |  | '示例模型' |  |  |  | 781,1143 105x30
+2027-01-02T12:18:27.5888956Z      Button | id=eta-send |  | a11y=发送 |  |  | 1127,1110 96x96
+2027-01-02T12:18:27.5889214Z      Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 640,1720 152x128
+2027-01-02T12:18:27.5889510Z      Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 792,1720 152x128
+2027-01-02T12:18:27.5889810Z      Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 944,1720 152x128
+2027-01-02T12:18:27.5890091Z      Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 1096,1720 152x128
