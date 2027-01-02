@@ -200,7 +200,7 @@
     "26-pang-local-task-center.json": {
       "name": "26-pang-local-task-center",
       "original_sha256": "ea28909865b1cc203aae989cf4cfe9ebbff6b36ef1065f9132a831c50b66335f",
-      "accepted_sha256": "ea28909865b1cc203aae989cf4cfe9ebbff6b36ef1065f9132a831c50b66335f",
+      "accepted_sha256": "99cc850f10bd05681bf65945ce99d17b306350ee314f059aedeabd04526571e5",
       "lines": [
         "chat",
         "tasks"
