@@ -181,7 +181,7 @@ export struct AgentChatBody {
     }
     return {measured:this.viewportHeight>0,firstVisibleItemIndex:this.firstIndex,visibleItems:visible,isScrollInProgress:this.dragging,canScrollForward:!this.atBottom};
   }
-  private configuration():PagingConfiguration {return {entryKeys:this.entries.map(e=>e.key),messageStartIndex:(this.chat.earlierTurns||0)+this.start,messageCount:this.chat.messages.length-this.start,hasEarlier:this.earlier,loadState:'Idle',enabled:!this.chat.active,canReleasePages:!this.chat.active&&!this.chat.messageSelection.active,keepBottomAnchored:this.anchored};}
+  private configuration():PagingConfiguration {return {entryKeys:this.entries.map(e=>e.key),messageStartIndex:(this.chat.earlierTurns||0)+this.start,messageCount:this.chat.messages.length-this.start,hasEarlier:this.earlier,loadState:this.chat.historyLoadState||'Idle',enabled:!this.chat.active,canReleasePages:!this.chat.active&&!this.chat.messageSelection.active,keepBottomAnchored:this.anchored};}
   private chatChanged():void {this.refresh();}
   private documentChanged(id:string,blocks:MarkdownBlock[]):void {
     if(!this.mounted)return;
@@ -371,7 +371,7 @@ export struct AgentChatBody {
     // the 48vp floating status row. The inset scrolls away with the first
     // message and never changes when a request starts or finishes.
     List({scroller:this.scroller,initialIndex:this.anchored?this.entries.length+(this.earlier?1:0):0}){
-      if(this.earlier){ListItem(){Button($r('app.string.conversation_retry_earlier_messages')).accessibilityText($r('app.string.conversation_retry_earlier_messages')).constraintSize({minHeight:S.Dp48}).width('100%').backgroundColor($r('app.color.eta_transparent')).fontColor($r('app.color.miuix_on_surface_variant_summary')).enabled(!this.chat.active).onClick(()=>this.paging?.requestEarlier(this.viewport()))}}
+      if(this.earlier){ListItem(){Button(this.chat.historyLoadState==='Loading'?$r('app.string.conversation_loading'):$r('app.string.conversation_retry_earlier_messages')).accessibilityText(this.chat.historyLoadState==='Loading'?$r('app.string.conversation_loading'):$r('app.string.conversation_retry_earlier_messages')).constraintSize({minHeight:S.Dp48}).width('100%').backgroundColor($r('app.color.eta_transparent')).fontColor($r('app.color.miuix_on_surface_variant_summary')).enabled(!this.chat.active&&this.chat.historyLoadState!=='Loading').onClick(()=>this.paging?.requestEarlier(this.viewport()))}}
       LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,onUserExpansion:(key:string,expanded:boolean)=>this.workExpansion(key,expanded),actionsEnabled:!this.mutationPending&&!this.chat.active&&!this.chat.messageEdit&&!this.chat.messageSelection.active,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>this.contentResized())}},(item:TimelineItem)=>item.data.key)
       ListItem(){
         if(this.chat.compaction||this.chat.compactionProblem){

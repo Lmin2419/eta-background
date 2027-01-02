@@ -114,6 +114,7 @@ export interface MessageMutation { conversationId:string; messageId:string; turn
 type CompactionProblem='stopped'|'failed';
 interface ManualCompaction {id:string;turnId:string;cancelled:boolean;interrupted?:boolean;problem?:CompactionProblem}
 export interface ChatView {
+  historyLoadState?:'Idle'|'Loading'|'Failed';
   earlierTurns?:number;find?:ChatFindView;explicitBlank?:boolean;
   portrait?:string; characterName?:string; projectId?:string; projectName?:string;
   canCompact?:boolean;
@@ -237,6 +238,7 @@ export class FoundationController {
   private search = '';
   private searchReturn?:SearchReturn;
   private searchRestore?:SearchReturn;
+  private readingCreations?:Promise<void>;
   private creationSearch?:{revision:number;catalog:CatalogResult};
   private searchLanding?:{screen:'chat'|'gallery'|'settings';id:string;category?:PangSettingsCategoryKey};
   private libraryFocus?:{query:string;id:string};
@@ -276,6 +278,7 @@ export class FoundationController {
   openChatFind(id:string):void{
     if(!id||id!==this.ports.chats.selectedId||this.localSelection.active()||this.edits.has(id)||
       this.navigation.screen!=='chat'||this.navigation.sheet!=='none'||this.busy)return;
+    if(this.awaitHistory(id,()=>this.openChatFind(id)))return;
     this.findInChat?.close();
     this.findInChat=new ChatFindSession(id,()=>this.ports.chats.get(id),count=>{
       if(this.renderedHistory.id===id&&count>this.renderedHistory.count)this.renderedHistory={id,count};
@@ -287,13 +290,48 @@ export class FoundationController {
     this.findInChat?.close();this.findInChat=undefined;this.changed();
   }
   private renderedHistory={id:'',count:EtaMessageDefaults.PageSize};
-  pageHistory(id:string,earlier:boolean):void{
+  private historyRead?:Promise<void>;
+  private historyLoadState:'Idle'|'Loading'|'Failed'='Idle';
+  private awaitHistory(id:string,action:()=>void):boolean{
+    const chats=this.ports.chats,revision=chats.contentRevision,input=this.inputVersion;
+    const pending=chats.prepareHistory(id);
+    if(!pending)return false;
+    void pending.then(()=>{
+      if(chats.selectedId===id&&chats.contentRevision===revision&&this.inputVersion===input&&
+         this.navigation.screen==='chat'&&!this.navigation.drawer)action();
+    }).catch(()=>{if(chats.selectedId===id)this.feedback.show('conversation_load_failed');});
+    return true;
+  }
+  async pageHistory(id:string,earlier:boolean):Promise<void>{
     if(this.savingSelection||!id||id!==this.ports.chats.selectedId||id!==this.renderedHistory.id||
       this.runtime.active(id)||this.edits.has(id)||!earlier&&this.localSelection.active())return;
     const count=earlier?this.renderedHistory.count+EtaMessageDefaults.PageSize:EtaMessageDefaults.PageSize;
     if(count===this.renderedHistory.count)return;
-    if(earlier)this.localSelection.expectEarlier(id);
-    else this.projectedChat=undefined;
+    const chats=this.ports.chats,window=this.renderedHistory;
+    if(earlier){
+      if(this.historyRead)return;
+      const pending=chats.prepareHistory(id,count);
+      if(pending){
+        const revision=chats.contentRevision;
+        this.historyRead=pending;this.historyLoadState='Loading';this.changed();
+        try{await pending;}catch(_){
+          if(this.historyRead===pending&&chats.selectedId===id){
+            this.historyRead=undefined;this.historyLoadState='Failed';this.changed();
+          }
+          return;
+        }
+        if(this.historyRead!==pending)return;
+        this.historyRead=undefined;this.historyLoadState='Idle';
+        if(window!==this.renderedHistory||chats.selectedId!==id||revision!==chats.contentRevision||
+            this.savingSelection||this.edits.has(id)||this.runtime.active(id)){this.changed();return;}
+      }
+      this.localSelection.expectEarlier(id);
+    }else{
+      this.historyRead=undefined;
+      this.projectedChat=undefined;
+      if(!this.findInChat)chats.releaseEarlier(id);
+    }
+    this.historyLoadState='Idle';
     this.renderedHistory={id,count};
     this.changed();
   }
@@ -433,7 +471,10 @@ export class FoundationController {
       this.findInChat.close();this.findInChat=undefined;
     }
     this.findInChat?.invalidate(current.revision);
-    if(this.renderedHistory.id!==id)this.renderedHistory={id,count:EtaMessageDefaults.PageSize};
+    if(this.renderedHistory.id!==id){
+      this.historyRead=undefined;this.historyLoadState='Idle';
+      this.renderedHistory={id,count:EtaMessageDefaults.PageSize};
+    }
     // Editing, retry, selection and export still validate the complete source.
     // Only project the timeline window that the list has actually requested.
     const earlierTurns=this.edits.has(id)?0:Math.max(0,(selected?.turns.length||0)-this.renderedHistory.count);
@@ -514,7 +555,7 @@ export class FoundationController {
       ask:this.ask.snapshot(),runningCount:this.runtime.activeCount(),browserOpen:this.browserAvailable(id),browserToolsEnabled:this.ports.toolSettings?.browserEnabled,voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       paneSelected:this.paneSelection.slice(),paneArchived:this.paneArchived,conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
-      chat: { earlierTurns,explicitBlank:id===this.explicitBlankId,find:this.findInChat?.snapshot(),projectId:selected?.projectId,
+      chat: { earlierTurns,historyLoadState:this.historyLoadState,explicitBlank:id===this.explicitBlankId,find:this.findInChat?.snapshot(),projectId:selected?.projectId,
         projectName:selected?.projectId?this.ports.chats.projectFor(selected.projectId)?.name:undefined,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
         compactionProblem:this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction.problem:undefined,
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
@@ -613,6 +654,19 @@ export class FoundationController {
     const chats=this.ports.chats;
     try{
       if(this.creationSearch?.revision!==chats.contentRevision){
+        if(this.readingCreations)return matches;
+        const ready=chats.prepareSnapshot();
+        if(ready){
+          const revision=chats.contentRevision;
+          this.readingCreations=ready;
+          void ready.catch(()=>{
+            if(revision===chats.contentRevision)this.creationSearch={revision,catalog:{entries:[],complete:false}};
+          }).finally(()=>{
+            this.readingCreations=undefined;
+            if(this.navigation.localPanel?.kind==='localSearch')this.changed();
+          });
+          return matches;
+        }
         this.creationSearch={revision:chats.contentRevision,catalog:localArtifactCatalog(chats.snapshot())};
       }
       matches.creations=matchingCreations(this.creationSearch.catalog,query);
@@ -698,7 +752,7 @@ export class FoundationController {
       const found=this.historySearch.matches;
       if(found)return chats.list().filter(c=>conversationCaseFold(c.title).includes(folded)||found.has(c.id));
     }
-    return chats.list().filter(c=>conversationCaseFold(c.title).includes(folded)||this.etaState(c.id).messages.some(m=>messageMatchesQuery(m,query,notices)));
+    return chats.list().filter(c=>conversationCaseFold(c.title).includes(folded)||this.etaState(c.id,true).messages.some(m=>messageMatchesQuery(m,query,notices)));
   }
   private paneGroups(summaries:ConversationSummary[]):ConversationDrawerGroup[]{
     if(!this.ready||!this.ports.paneDate)return [];const context=this.ports.paneDate();
@@ -831,7 +885,7 @@ export class FoundationController {
     if(!c||id!==this.ports.chats.selectedId)return false;
     try{
       // Take a coherent snapshot before awaiting the chooser. UI dismissal is not delivery.
-      const markdown=ConversationMarkdownExporter.export(c.title,this.etaState(id).messages,labels());
+      const markdown=ConversationMarkdownExporter.export(c.title,this.etaState(id,true).messages,labels());
       const name=this.ports.exportName?.(c.title)||ConversationMarkdownExporter.defaultFileName(c.title,'conversation');
       await port(name,markdown);
       return true;
@@ -841,6 +895,8 @@ export class FoundationController {
     try{
       await this.runtime.checkpointConversation(id);
       await this.ports.chats.pendingWrites();
+      const ready=this.ports.chats.prepareHistory(id);
+      if(ready)await ready;
     }catch(_){
       this.log('storage','chat.export.persist','');
       throw Error(this.label('conversation_persistence_failed','无法保存对话，请重试'));
@@ -855,7 +911,7 @@ export class FoundationController {
       const c=this.ports.chats.get(id);if(!c)throw new Error('会话不存在');
       if(!this.ports.exportMarkdown||!this.ports.exportLabels)throw new Error('导出服务尚未初始化');
       // Snapshot before the picker; later selection or streaming cannot export a different conversation.
-      const labels=this.ports.exportLabels(),markdown=ConversationMarkdownExporter.export(c.title,this.etaState(id).messages,labels);
+      const labels=this.ports.exportLabels(),markdown=ConversationMarkdownExporter.export(c.title,this.etaState(id,true).messages,labels);
       const name=this.ports.exportName?.(c.title)||ConversationMarkdownExporter.defaultFileName(c.title,'conversation');
       saved=await this.ports.exportMarkdown(name,markdown);
     });
@@ -1779,13 +1835,15 @@ export class FoundationController {
       await this.ports.chats.setReasoningOverride(id,choice.profileId,choice.model,effort);
     });
   }
-  private etaState(id:string):AgentChatUiState {
+  private etaState(id:string,full=false):AgentChatUiState {
     const c=this.ports.chats.get(id),state=emptyChatState();
     state.input=this.ports.drafts.message(id).text;state.isStreaming=this.runtime.active(id);
     state.queuedMessages=this.queueStates.get(id)||[];state.messageEdit=this.edits.get(id)||null;
-    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,...(t.reviewFailures?{reviewFailures:t.reviewFailures}:{}),...(t.retryRounds?{retryRounds:t.retryRounds}:{}),...(t.waitingNetwork?{waitingNetwork:true}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
+    const turns=full||this.edits.has(id)?c?.turns||[]:
+      id===this.renderedHistory.id?c?.turns.slice(-this.renderedHistory.count)||[]:[];
+    const rows:MessageRow[]=turns.map(t=>({id:t.id,...(t.reviewFailures?{reviewFailures:t.reviewFailures}:{}),...(t.retryRounds?{retryRounds:t.retryRounds}:{}),...(t.waitingNetwork?{waitingNetwork:true}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
     state.messages=foundationChatMessages(rows);
-    for(const turn of c?.turns||[]){if(!turn.deletedUser)state.history.push(conversationMessage('user',turn.request));if(turn.reply&&!turn.deletedAssistant)state.history.push(conversationMessage('assistant',turn.reply));}
+    for(const turn of turns){if(!turn.deletedUser)state.history.push(conversationMessage('user',turn.request));if(turn.reply&&!turn.deletedAssistant)state.history.push(conversationMessage('assistant',turn.reply));}
     state.journal=state.history;return state;
   }
   private queueState(id:string,state:AgentChatUiState):void {
@@ -2052,6 +2110,7 @@ export class FoundationController {
   editMessage(messageId:string):void {
     if(this.localSelection.active())return;
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
+    if(this.awaitHistory(id,()=>this.editMessage(messageId)))return;
     const chat=this.ports.chats.get(id);
     if(chat?.story){
       const turn=chat.turns.find(t=>!t.deletedUser&&t.id+'-user'===messageId||!t.deletedAssistant&&t.id+'-assistant'===messageId);

@@ -46,6 +46,8 @@ export class ChatCompactions {
       chat.modelCheckpoint?.sourceTurnIds.length!==chat.turns.length;
   }
   async run(id:string,manual:boolean):Promise<void>{
+    const ready=this.chats.prepareHistory(id);
+    if(ready)await ready;
     const source=this.chats.get(id);
     if(!source||!this.canCompact(source))return;
     const prefs=this.preferences.snapshot(),last=source.turns[source.turns.length-1],window=last.contextUsageSource?.contextWindow;

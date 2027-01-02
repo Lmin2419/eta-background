@@ -9,7 +9,7 @@ type BodyField = 'request' | 'reply' | 'reasoning';
 type Query = (sql:string,args:SqlValue[])=>SqlRow[];
 interface Page { conversation:string; index:number; ids:string[] }
 interface Cell { stored:string; resolved?:string }
-interface Body { field:BodyField; read:()=>string }
+interface Body { field:BodyField; read:()=>string; deferred?:DeferredField }
 interface IndexedTurn { metadata:ChatTurn; fields:Body[]; replyPreview?:()=>string }
 const indexed=new WeakMap<ChatTurn,IndexedTurn>();
 
@@ -34,7 +34,10 @@ export function copyTurnView(turn:ChatTurn,copy:(source:ChatTurn)=>ChatTurn,mode
   if(!entry)return copy(turn);
   const result=copy(entry.metadata);
   if(mode==='owner')indexed.set(result,{metadata:{...result},fields:entry.fields,replyPreview:entry.replyPreview});
-  for(const field of entry.fields)bind(result,field,mode==='presented');
+  for(const field of entry.fields){
+    if(mode!=='owner'&&field.deferred?.value!==undefined)result[field.field]=field.deferred.value;
+    else bind(result,field,mode==='presented');
+  }
   return result;
 }
 export function requestPreview(turn:ChatTurn|undefined):string {
@@ -55,9 +58,9 @@ export function requestPreview(turn:ChatTurn|undefined):string {
 export class RuntimeMessagePages {
   private page?:Page;
   private cache=new Map<Page,Map<string,Cell>>();
-  constructor(private query:Query){}
+  constructor(private query:Query, private background?:BackgroundQuery){}
 
-  add(turn:ChatTurn,field:BodyField,conversation:string,sortIndex:number,id:string):void{
+  add(turn:ChatTurn,field:BodyField,conversation:string,sortIndex:number,id:string,preview?:string):void{
     let entry=indexed.get(turn);
     if(!entry){
       entry={metadata:{...turn},fields:[]};
@@ -66,7 +69,7 @@ export class RuntimeMessagePages {
     if(field==='reply'&&turn.deletedUser){
       // For the last unpaired answer only. Avoid reading all of its chunks
       // merely to show the drawer, and leave ordinary cold startup untouched.
-      let cached:string|undefined;
+      let cached:string|undefined=preview;
       entry.replyPreview=():string=>{
         if(cached!==undefined)return cached;
         const rows=this.query(
@@ -83,7 +86,12 @@ export class RuntimeMessagePages {
     if(this.page?.conversation!==conversation||this.page.index!==index)this.page={conversation,index,ids:[]};
     const page=this.page;
     page.ids.push(id);
-    const body:Body={field,read:()=>this.read(page,id)};
+    const deferred:DeferredField|undefined=this.background?{id,page,query:this.background}:undefined;
+    const body:Body={field,deferred,read:()=>{
+      if(!deferred)return this.read(page,id);
+      if(deferred.value===undefined)throw Error('请先读取会话记录');
+      return deferred.value;
+    }};
     entry.fields.push(body);
     bind(turn,body);
   }
@@ -120,5 +128,69 @@ export class RuntimeMessagePages {
     if(value.length!==Number(match[2]))throw Error('会话正文长度无效');
     cell.resolved=value;
     return value;
+  }
+}
+
+type BackgroundQuery=(statement:string,args:SqlValue[])=>Promise<SqlRow[]>;
+interface DeferredField{ id:string; page:Page; query:BackgroundQuery; value?:string }
+
+// Group the requested turns by the immutable page they belong to. Only
+// publish after all rows and all chunks are accounted for. The caller can
+// abandon a draft, switch conversations or restore a backup during any read.
+export function prepareTurnBodies(turns:ChatTurn[],source?:BackgroundQuery):Promise<void>|undefined{
+  const missing=new Map<Page,DeferredField[]>();
+  for(const turn of turns){
+    const entry=indexed.get(turn);
+    if(!entry)continue;
+    for(const body of entry.fields){
+      const field=body.deferred;
+      if(!field||field.value!==undefined)continue;
+      const list=missing.get(field.page);
+      if(list)list.push(field);else missing.set(field.page,[field]);
+    }
+  }
+  return missing.size?loadFields([...missing.values()],source):undefined;
+}
+
+async function loadFields(groups:DeferredField[][],source?:BackgroundQuery):Promise<void>{
+  const pending=new Map<DeferredField,string>();
+  for(const fields of groups){
+    const query=source??fields[0].query;
+    const ids=fields.map(f=>f.id);
+    const rows=await query('SELECT id,content FROM conversation_messages WHERE id IN ('+ids.map(()=>'?').join(',')+')',ids);
+    const values=new Map(rows.map(row=>[String(row.id),row.content]));
+    if(values.size!==ids.length||rows.length!==ids.length)throw Error('会话消息已更新，请重新打开');
+    for(const field of fields){
+      const text=values.get(field.id);
+      if(typeof text!=='string')throw Error('会话消息已更新，请重新打开');
+      pending.set(field,text.startsWith(REFERENCE_PREFIX)?await loadChunks(query,field.id,text):text);
+    }
+  }
+  for(const [field,value] of pending)field.value=value;
+}
+
+async function loadChunks(query:BackgroundQuery,id:string,marker:string):Promise<string>{
+  const match=/^@eta:chunks:v1:(\d+):(\d+)$/.exec(marker);
+  const count=Number(match?.[1]),length=Number(match?.[2]);
+  if(!Number.isSafeInteger(count)||count<=0||!Number.isSafeInteger(length)||length<=0)throw Error('会话正文索引无效');
+  const parts:string[]=[];
+  for(let offset=0;offset<count;offset+=MESSAGE_PAGE_SIZE){
+    const limit=Math.min(MESSAGE_PAGE_SIZE,count-offset);
+    const rows=await query("SELECT chunkIndex,content FROM agent_text_chunks WHERE ownerTable='conversation_messages' AND ownerId=? AND field='content' AND chunkIndex>=? ORDER BY chunkIndex LIMIT ?",[id,offset,limit]);
+    if(rows.length!==limit)throw Error('会话正文不完整');
+    for(const row of rows){
+      if(row.chunkIndex!==parts.length||typeof row.content!=='string')throw Error('会话正文顺序无效');
+      parts.push(row.content);
+    }
+  }
+  const text=parts.join('');
+  if(text.length!==length)throw Error('会话正文长度无效');
+  return text;
+}
+
+export function releaseTurnBodies(turns:ChatTurn[]):void{
+  for(const turn of turns){
+    const entry=indexed.get(turn);
+    if(entry)for(const body of entry.fields)if(body.deferred)delete body.deferred.value;
   }
 }

@@ -3,7 +3,8 @@ import { ConversationChange, ConversationChangeResult, TrashIdentity, TrashRow, 
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentContextSession.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { CitationSource,normalizedSources } from './pang/chat/messageSources';
-import { copyTurnView, requestPreview } from './eta/storage/runtimeMessagePages';
+import { EtaMessageDefaults } from './eta/tokens';
+import { copyTurnView, requestPreview, prepareTurnBodies, releaseTurnBodies } from './eta/storage/runtimeMessagePages';
 import { selectedMessageDeletion,DeleteSelectedResult } from './pang/data/selectedMessageDeletion';
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
 import { encodeContextSnapshot } from './eta/context/agentContextSession';
@@ -244,6 +245,41 @@ export class ConversationRepository {
   useEtaEmptyConversationPolicy(hasAttachments:(id:string)=>boolean=()=>false):void{this.skipEmpty=true;this.hasAttachments=hasAttachments;}
   constructor(private storage:ConversationStorage,private id:()=>string,private now:()=>number=Date.now,private changed:()=>void=()=>{},private concurrentLimit=1,private gate?:DataGate) {}
   snapshot():ConversationDocument{return {version:1,selectedId:this.state.selectedId,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{}),conversations:this.state.conversations.map(c=>copyChat(c))};}
+  /** Only the index is synchronous. Callers needing a full transcript or an
+   * earlier window first resolve its bodies without changing the selection. */
+  prepareHistory(id:string,count?:number):Promise<void>|undefined {
+    const turns=this.state.conversations.find(c=>c.id===id)?.turns;
+    return turns?prepareTurnBodies(count===undefined?turns:turns.slice(-count)):undefined;
+  }
+  async readHistory(id:string,count?:number):Promise<Conversation|undefined> {
+    const chat=this.state.conversations.find(c=>c.id===id);
+    if(!chat)return undefined;
+    const turns=count===undefined?chat.turns:chat.turns.slice(-count);
+    const load=prepareTurnBodies(turns);
+    if(load)await load;
+    if(!this.state.conversations.includes(chat))throw Error('会话消息已更新，请重新打开');
+    return copyChat({...chat,turns});
+  }
+  prepareSnapshot():Promise<void>|undefined{
+    // Large exports and gallery scans share the connection with active
+    // chats. Resolve one conversation at a time, even for thousands of IDs.
+    const rows=this.state.conversations;
+    for(let i=0;i<rows.length;i++){
+      const first=prepareTurnBodies(rows[i].turns);
+      if(first)return first.then(async()=>{
+        for(let j=i+1;j<rows.length;j++){
+          const next=prepareTurnBodies(rows[j].turns);
+          if(next)await next;
+        }
+        if(this.state.conversations!==rows)throw Error('会话消息已更新，请重新打开');
+      });
+    }
+    return undefined;
+  }
+  releaseEarlier(id:string):void{
+    const chat=this.state.conversations.find(c=>c.id===id);
+    if(chat&&!chat.turns.some(t=>t.status==='running'))releaseTurnBodies(chat.turns.slice(0,-EtaMessageDefaults.PageSize));
+  }
   get textImportLimits():typeof ETA_TEXT_IMPORT{return this.storage.writeChanges?ETA_TEXT_IMPORT:CHAT_LIMITS;}
   get canSearchStorage():boolean{return !!this.storage.searchMessages;}
   searchMessages(query:string,codes:SystemNoticeCode[],check:()=>void):Promise<Set<string>|null>{
@@ -371,6 +407,11 @@ export class ConversationRepository {
     return result.finally(()=>{this.outstandingWrites--;release?.();});
   }
   private async commit(next:ConversationDocument,previousDurable:ConversationDocument=this.durable):Promise<void> {
+    const selected=next.conversations.find(c=>c.id===next.selectedId);
+    if(selected){
+      const ready=prepareTurnBodies(selected.turns.slice(-EtaMessageDefaults.PageSize));
+      if(ready)await ready;
+    }
     // Import preserves even previously persisted empty records, while the normal
     // new-chat policy still excludes never-saved empty drafts.
     const previousIds=new Set(previousDurable.conversations.filter(c=>!c.turns.length).map(c=>c.id));
@@ -859,6 +900,8 @@ export class ConversationRepository {
       if(!this.storage.writeChanges&&request.length>CHAT_LIMITS.request)throw new Error('旧版文本存储单条消息最多 8000 字符');
       if(this.state.conversations.reduce((n,c)=>n+c.turns.filter(t=>t.status==='running').length,0)>=this.concurrentLimit) throw new Error('已有任务运行中或等待恢复，请先停止');
       const next=this.edit(id),c=this.find(next,id);this.idle(c);
+      const pending=prepareTurnBodies(c.turns);
+      if(pending)await pending;
       if(runId && c.turns.some(t=>t.id===runId))throw new Error('运行已经接纳，拒绝重复执行');
       // Revision and admission are one durable write. A failed write leaves the old history intact.
       let projection=c;

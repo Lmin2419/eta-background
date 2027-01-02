@@ -66,6 +66,7 @@ export struct PangShellWorkspace {
       const message:Resource=key==='conversation_model_unavailable'?$r('app.string.conversation_model_unavailable',value):
         key==='eta_model_queued_next_turn'?$r('app.string.eta_model_queued_next_turn',value):
         key==='chat_queue_steer_images_deferred'?$r('app.string.chat_queue_steer_images_deferred'):
+        key==='conversation_load_failed'?$r('app.string.conversation_load_failed'):
         key==='conversation_load_turn_start'?$r('app.string.conversation_load_turn_start'):
         key==='ui_misc_compaction_interrupted'?$r('app.string.ui_misc_compaction_interrupted'):
         key==='ui_misc_compaction_stopped'?$r('app.string.ui_misc_compaction_stopped'):

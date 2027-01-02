@@ -9,7 +9,8 @@ import { storeText, restoreText, extendMessageText, CHUNK_CHARS, REFERENCE_PREFI
 import { decodeLegacySnapshot, validateLegacySnapshot, legacyRows, readMigrationRecord } from './legacyConversationMigration';
 import { MigrationDao } from './migrationPorts';
 import { ConversationSqlConnection, SqlConversationDatabase, SqlValue, SqlRow, withConversationDao } from './sqlConversationDatabase';
-import { RuntimeMessagePages } from './runtimeMessagePages';
+import { EtaMessageDefaults } from '../tokens';
+import { RuntimeMessagePages, prepareTurnBodies } from './runtimeMessagePages';
 import { SystemNoticeCode } from '../model/conversation';
 
 interface RetainedRange { first:number; end:number; turns:number }
@@ -450,7 +451,11 @@ export class RuntimeConversations {
     // Migration and restore verify every byte against the source. On normal
     // opens load only the index, reading actual text as a page is consumed.
     const pages=!expected&&this.raw.queryCommitted
-      ?new RuntimeMessagePages((sql,args)=>this.raw.queryCommitted!(sql,args)):undefined;
+      ?new RuntimeMessagePages((sql,args)=>{
+        const result=this.raw.queryCommitted!(sql,args);
+        if(!Array.isArray(result))throw Error('请使用异步消息分页');
+        return result;
+      },this.raw.backgroundReads?async(sql,args)=>this.raw.queryCommitted!(sql,args):undefined):undefined;
     let pending='',cursor:MessageRow|undefined;
     for (let offset = 0;; offset += MESSAGE_PAGE_SIZE) {
       const page:MessageRow[]=pages?await this.indexPage(cursor):await dao.searchRowsPage(MESSAGE_PAGE_SIZE,offset);
@@ -471,6 +476,21 @@ export class RuntimeConversations {
       }
       return expected;
     }
+    if(this.raw.backgroundReads&&pages){
+      // During migration or restore the index can still belong to an open
+      // transaction. Prime its selected tail through that same connection.
+      const needed:ChatTurn[]=[];
+      for(const c of byId.values()){
+        if(c.id===selectedId)needed.push(...c.turns.slice(-EtaMessageDefaults.PageSize));
+        const live=c.turns.filter(t=>t.status==='running');
+        for(const t of live){
+          const old=t.rewriteTarget?c.turns.find(other=>other.id===t.rewriteTarget):undefined;
+          if(old&&!needed.includes(old))needed.push(old);
+          if(!needed.includes(t))needed.push(t);
+        }
+      }
+      await prepareTurnBodies(needed,(sql,args)=>this.raw.query(sql,args));
+    }
     return {version:1,selectedId,...rows,...(projects ? {projects} : {})};
   }
 
@@ -478,7 +498,7 @@ export class RuntimeConversations {
     // No message content in an index cursor except the drawer's 100-character
     // preview. For an indirect request take it from chunk zero, not its marker.
     const rows=await this.raw.query(
-      "SELECT id,conversationId,sortIndex,type,toolName,resultSummary,imagesJson,CASE WHEN type='user' THEN "+
+      "SELECT id,conversationId,sortIndex,type,toolName,resultSummary,imagesJson,CASE WHEN type IN ('user','assistant','system_notice') THEN "+
       "CASE WHEN substr(content,1,?)=? THEN (SELECT substr(k.content,1,100) FROM agent_text_chunks k "+
       "WHERE k.ownerTable='conversation_messages' AND k.ownerId=m.id AND k.field='content' AND k.chunkIndex=0) "+
       "ELSE substr(content,1,100) END ELSE '' END AS content FROM conversation_messages m "+
@@ -518,7 +538,7 @@ export class RuntimeConversations {
         if (row.resultSummary) row.resultSummary=await text('result',row.resultSummary);
         if(row.type==='assistant'||row.type==='thinking'){
           const field=row.type==='assistant'?'reply':'reasoning';
-          if(pages)pages.add(turn,field,c.id,row.sortIndex,row.id);
+          if(pages)pages.add(turn,field,c.id,row.sortIndex,row.id,this.raw.backgroundReads?row.content:undefined);
           else turn[field]=await text('content',row.content);
         }
         else if (row.type === 'tool') {
