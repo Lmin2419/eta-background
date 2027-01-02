@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import { DEFAULT_BAR, barTabs, decodeBar, encodeBar, pickBar, pinBar, sidebarDestinations } from '../../../entry/src/main/ets/core/pang/shell/hubBar';
 import { AppearanceSettingsRepository } from '../../../entry/src/main/ets/core/eta/appearanceSettings';
 
@@ -48,4 +49,19 @@ test('PangDrawer keeps pinned shortcuts reachable and re-exposes any core tab th
   assert.deepEqual(sidebarDestinations('-,Tasks,-'),['Projects','Desktop',...ordinary]);
   assert.deepEqual(sidebarDestinations('Tasks,Tasks,Images'),['Projects','Desktop',...ordinary]);
   assert.deepEqual(sidebarDestinations(encodeBar(pinBar(decodeBar(pinned),'Tasks'))),ordinary);
+});
+
+test('folding or showing the keyboard may remove the tab strip but keeps its editor on the shell',()=>{
+  const ui='entry/src/main/ets/ui/';
+  const tabs=readFileSync(ui+'eta/components/PangHomeTabs.ets','utf8');
+  assert.match(tabs,/@Consume\('pangHubBarEditing'\) private editing:boolean/);
+  assert.match(tabs,/new BarLongPress\(.*this\.editing=true/);
+  assert.doesNotMatch(tabs,/\.bindSheet\(|HubBarEditor\(\{/);
+  for(const shell of ['pang/shell/PangShellWorkspace.ets','eta/navigation/AgentAppShell.ets']){
+    const source=readFileSync(ui+shell,'utf8');
+    assert.match(source,/@Provide\(.*'pangHubBarEditing'.*\) private editingBar:boolean/);
+    const root=source.slice(source.lastIndexOf('  build(){'));
+    assert.match(root,/^    Stack\(/m);
+    assert.match(root,/^    \}\.width\('100%'\)\.height\('100%'\)\s*\.bindSheet\(\$\$this\.editingBar,this\.editBar,/m);
+  }
 });

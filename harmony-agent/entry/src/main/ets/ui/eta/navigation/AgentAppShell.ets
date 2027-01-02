@@ -38,6 +38,7 @@ import { DataPages } from '../../pang/data/DataPages';
 import { PangCharacterScreen } from '../../pang/library/PangCharacterScreen';
 import { PangBackupInventoryScreen } from '../../harmony/PangBackupInventoryScreen';
 import { canReadGalleryFull, GalleryFullOwner, GalleryFullAccess } from '../../../core/pang/data/galleryFullOwner';
+import { HubBarEditor } from '../../pang/shell/HubBarEditor';
 import { PangHomeTabs, PangHubTab, PangHomeTabMetrics } from '../components/PangHomeTabs';
 import { ConversationDocument } from '../../../core/conversations';
 import { PhoneOpsScreen } from '../../harmony/PhoneOpsScreen';
@@ -516,11 +517,18 @@ export struct AgentAppShell {
       .onAreaChange((_old, area) => {const width=Number(area.width);if(this.widthVp!==width)this.widthVp=width;
         const height=Number(area.height);if(height>0&&height!==this.sheetViewport)this.sheetViewport=height;})
   }
+  // Own the bottom bar, detail rail and task rail even in a standalone shell.
+  @Provide({allowOverride:'pangHubBarEditing'}) private editingBar:boolean=false;
+  @Builder private editBar(){
+    HubBarEditor({controller:this.controller,configured:this.state.appearance.barSlots,onClose:()=>{this.editingBar=false;}})
+  }
   build(){
     // Conditional content only. An empty overlay on Navigation intercepts its pointer hit tests.
     Stack({alignContent:Alignment.Bottom}){
       this.shellBody49()
       this.startupOverlay()
     }.width('100%').height('100%')
+      .bindSheet($$this.editingBar,this.editBar,{height:SheetSize.FIT_CONTENT,showClose:false,
+        backgroundColor:$r('app.color.eta_transparent')})
   }
 }

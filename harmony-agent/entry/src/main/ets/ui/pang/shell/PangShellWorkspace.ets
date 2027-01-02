@@ -15,6 +15,7 @@ import { PangWorkspaceConversationList } from './PangWorkspaceConversationList';
 import { PangWorkspaceSettingsList } from './PangWorkspaceSettingsList';
 import { PangSettingsCategory, PangSettingsCategoryKey, availableSettingsCategories, availableShellSettingRows } from '../../../core/pang/shell/settingsCategories';
 import { WorkspaceListPage, workspaceListPage } from '../../../core/pang/shell/workspaceRouting';
+import { HubBarEditor } from './HubBarEditor';
 import { PangHomeTabs, PangHubTab } from '../../eta/components/PangHomeTabs';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { AgentAppShell } from '../../eta/navigation/AgentAppShell';
@@ -155,6 +156,11 @@ export struct PangShellWorkspace {
       onBrowserFull:(active:boolean)=>{this.browserFull=active;},
       externalWorkspaceRail:workspacePaneSizes(this.viewport,this.preferredVp,this.workspacePage()!=='none').railVp>0})
   }
+  // The wide workspace rail is removed when the window folds.
+  @Provide('pangHubBarEditing') private editingBar:boolean=false;
+  @Builder private editBar(){
+    HubBarEditor({controller:this.controller,configured:this.state.appearance.barSlots,onClose:()=>{this.editingBar=false;}})
+  }
   build(){
     Stack({alignContent:Alignment.Top}){
       PangAdaptiveWorkspace({showList:this.workspacePage()!=='none',preferredListVp:this.preferredVp,
@@ -176,6 +182,8 @@ export struct PangShellWorkspace {
         AskCard49({view:this.state.ask,controller:this.controller,preview:this.preview,language:this.state.language})
       }
     }.width('100%').height('100%')
+      .bindSheet($$this.editingBar,this.editBar,{height:SheetSize.FIT_CONTENT,showClose:false,
+        backgroundColor:$r('app.color.eta_transparent')})
       .onAreaChange((_previous:Area,current:Area)=>{
         // Previewer does not create a WindowStage. Native input uses the
         // unoccluded window size, independent of keyboard animation.
