@@ -1,4 +1,4 @@
-// Harmony services for ScheduledTaskEvents.kt and ScheduledTaskNotificationManager.kt @ bc970716.
+// Harmony services for ScheduledTaskEvents.kt and ScheduledTaskNotificationManager.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { preferences } from '@kit.ArkData';
 import { common, bundleManager, wantAgent } from '@kit.AbilityKit';
@@ -82,14 +82,22 @@ export class ScheduledEnvironment implements ScheduleHost{
     return notificationAccess(userAction,()=>notificationManager.isNotificationEnabled(),
       ()=>notificationManager.requestEnableNotification(this.context));
   }
-  async dismiss():Promise<void>{await notificationManager.cancel(PROGRESS_ID);}
+  private progressIds:Map<string,number>=new Map();
+  private progressSequence:number=PROGRESS_ID;
+  async dismiss(taskId:string=''):Promise<void>{
+    const id=this.progressIds.get(taskId);
+    if(id===undefined)return;
+    this.progressIds.delete(taskId);
+    await notificationManager.cancel(id);
+  }
   async notify(task:ScheduledTask,running:boolean):Promise<void>{
+    const id=running?this.progressSequence--:98100002+Math.floor(Math.random()*99999);
+    if(running)this.progressIds.set(task.id,id);
     if(!notificationEnabled(await notificationManager.isNotificationEnabled()))throw Error('disabled');
     const manager=this.context.resourceManager;
     const failed=task.history[0]?.status==='failed';
     const status=running?$r('app.string.scheduled_status_running'):failed?
       $r('app.string.scheduled_notification_failed_fallback'):$r('app.string.pang_schedule_result');
-    const id=running?PROGRESS_ID:98100002+Math.floor(Math.random()*99999);
     const flags=bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT;
     const own=typeof bundleManager.getBundleInfoForSelf==='function'?
       await bundleManager.getBundleInfoForSelf(flags):bundleManager.getBundleInfoForSelfSync(flags);
@@ -105,6 +113,10 @@ export class ScheduledEnvironment implements ScheduleHost{
       content:{notificationContentType:notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
         normal:{title:face.title,text:face.text}},tapDismissed:!running,isAlertOnce:running,wantAgent:agent};
     if(face.hideOnLock)card.notificationFlags={lockScreenEnabled:NOTIFICATION_FLAG_CLOSE};
+    if(running&&this.progressIds.get(task.id)!==id)return;
     await notificationManager.publish(card);
+    // A stop can race with the system publish. Never leave a stale progress
+    // card or cancel the notification belonging to the next run of this task.
+    if(running&&this.progressIds.get(task.id)!==id)await notificationManager.cancel(id);
   }
 }

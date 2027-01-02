@@ -17,9 +17,16 @@ class ScheduledReadSample implements ProfileStorage {
     if(++this.reads===1)throw Error('unavailable');
     if(this.reads===2)return '[{"enabled":"false"}]';
     if(this.saved)return this.saved;
+    // The recovered plan keeps two Android timeline examples. Use yesterday's
+    // local date so the asserted wall times are independent of the host zone.
+    const day=new Date();day.setDate(day.getDate()-1);
+    const due=day.setHours(7,5,0,0);
     const plan:ScheduledTask={id:'plan',name:'Evening review',prompt:'Check a short note',model:'Example',memo:'Next record 12',
       profileId:'preview',schedule:newTask().schedule,then:'',enabled:false,remind:false,
-      timeout:300,next:null,failures:0,history:[]};
+      timeout:300,next:null,failures:0,history:[
+        {at:due+10*60000,scheduledForAt:due+10*60000,source:'timer',status:'skipped',summary:'SKIP_OVERLAP'},
+        {at:due+4*60000,scheduledForAt:due,source:'timer',status:'completed',summary:'Morning review',catchUp:true}
+      ]};
     return JSON.stringify([plan]);
   }
   async write(raw:string):Promise<void>{

@@ -1,4 +1,4 @@
-// Ported from agent/scheduler/{ScheduledTaskScheduleCalculator,ScheduledTaskChains}.kt @ bc970716.
+// Ported from agent/scheduler/{ScheduledTaskScheduleCalculator,ScheduledTaskChains}.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { networkName } from './wifiSchedule';
 export type Trigger='once'|'daily'|'weekdays'|'weekly'|'interval'|'cron'|'wifi';
@@ -94,21 +94,34 @@ export function nextRun(s:Schedule,after:number):number|null{
   if(s.kind==='weekly'&&(!s.days.length||s.days.some(d=>!integer(d,1,7))))throw Error('请至少选择一天');
   const cron=s.kind==='cron'?parseCron(s.cron):null;
   const times:number[]=[];
-  for(const h of cron?.hours||[s.hour])for(const m of cron?.minutes||[s.minute])if(!quietAt(s,h*60+m))times.push(h*60+m);
+  for(const h of cron?.hours||[s.hour])for(const m of cron?.minutes||[s.minute])if(!cron||!quietAt(s,h*60+m))times.push(h*60+m);
   if(!times.length)return null;
   const d=new Date(after);d.setHours(0,0,0,0);
-  for(let i=0;i<=(cron?1464:8);i++,d.setDate(d.getDate()+1)){
+  for(let i=0;i<=(cron?1464:366);i++,d.setDate(d.getDate()+1)){
     const weekday=d.getDay()||7;
     if(cron&&!cron.matches(d)||s.kind==='weekly'&&!s.days.includes(weekday)||s.kind==='weekdays'&&weekday>5)continue;
     for(const n of times){
-      const t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(n/60),n%60).getTime();
+      // Construct from the calendar date instead of adding elapsed hours.
+      // Date takes the earlier occurrence of a repeated local minute, and
+      // rolls a gap forward for daily/weekly schedules. Cron skips gaps.
+      const candidate=new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(n/60),n%60);
+      if(cron&&(candidate.getDate()!==d.getDate()||candidate.getHours()*60+candidate.getMinutes()!==n))continue;
+      const t=candidate.getTime();
       if(t>after&&!quiet(s,t))return t;
     }
   }
   return null;
 }
+export type MisfireReason='SKIP_QUIET'|'SKIP_OVERLAP'|'SKIP_POLICY'|'SKIP_WINDOW';
+export function misfireReason(s:Schedule,at:number,now:number,running=false):MisfireReason|''{
+  if(s.kind!=='once'&&quiet(s,now))return 'SKIP_QUIET';
+  if(running)return 'SKIP_OVERLAP';
+  if(now-at<=120000)return '';
+  if(!s.catchUp)return 'SKIP_POLICY';
+  return now-at<=s.window*60000?'':'SKIP_WINDOW';
+}
 export function shouldRun(s:Schedule,at:number,now:number):boolean{
-  return at<=now&&!quiet(s,now)&&(now-at<=120000||s.catchUp&&now-at<=s.window*60000);
+  return at<=now&&!misfireReason(s,at,now);
 }
 export function checkChain(rows:{id:string;then:string}[]):void{
   const links=new Map(rows.map(t=>[t.id,t.then]));

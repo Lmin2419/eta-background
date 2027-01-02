@@ -38,7 +38,7 @@ export interface ScheduleHost {
   // belongs to an explicit change to delivery or progress notifications.
   permission?:(userAction:boolean)=>Promise<boolean>;
   notify?:(task:ScheduledTask,running:boolean)=>Promise<void>;
-  dismiss?:()=>Promise<void>;
+  dismiss?:(taskId?:string)=>Promise<void>;
   log?:(stage:string)=>void;
 }
 export type RunTask=(task:ScheduledTask,previous:string,control:RunControl,abort:(cancel:()=>void)=>void,report:RunReport)=>Promise<string>;

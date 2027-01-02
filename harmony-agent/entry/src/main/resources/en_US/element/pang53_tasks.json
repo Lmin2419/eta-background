@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "pang53_scheduled_skip_quiet_hours",
+      "value": "Skipped during quiet hours"
+    },
+    {
+      "name": "pang53_scheduled_skip_misfire_policy",
+      "value": "Missed scheduled time; skipped per policy"
+    },
+    {
+      "name": "pang53_scheduled_skip_misfire_window_expired",
+      "value": "Missed scheduled time past the catch-up window; skipped"
+    },
+    {
+      "name": "pang53_scheduled_skip_overlap_running",
+      "value": "Previous run is still in progress; skipped overlapping trigger"
+    },
+    {
+      "name": "pang53_scheduled_skip_unplugged",
+      "value": "Skipped because the device was not charging at the scheduled time."
+    },
+    {
+      "name": "pang53_scheduled_original_time",
+      "value": "Scheduled for %1$s"
+    }
+  ]
+}

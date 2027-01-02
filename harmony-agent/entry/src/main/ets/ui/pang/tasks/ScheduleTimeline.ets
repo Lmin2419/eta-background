@@ -1,4 +1,4 @@
-// Ported from ScheduledTaskUiFormatting.kt and ScheduledTaskDetailScreen.kt @ bc970716.
+// Ported from ScheduledTaskUiFormatting.kt and ScheduledTaskDetailScreen.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TaskDraft, TaskRecord } from '../../../core/pang/tasks/scheduledTasks';
 import { timeLabel } from '../../../core/pang/tasks/schedule';
@@ -64,7 +64,28 @@ export struct ScheduleTimeline {
     if(this.run.status==='completed'&&this.run.outcome!=='no_change')return $r('app.color.eta_preference_green');
     return $r('app.color.pang_text_tertiary');
   }
+  private due():boolean{
+    return this.run.scheduledForAt!==undefined&&(this.run.status==='skipped'||this.run.catchUp===true);
+  }
+  private originalTime():Resource{
+    const date=new Date(this.run.scheduledForAt||0),today=new Date();
+    const time=timeLabel(date.getHours()*60+date.getMinutes());
+    let label=time;
+    try{
+      const resources=this.getUIContext().getHostContext()?.resourceManager;
+      if(date.toDateString()===today.toDateString()){
+        label=resources?.getStringSync($r('app.string.scheduled_timestamp_today').id,time)||time;
+      }else{
+        today.setDate(today.getDate()-1);
+        label=date.toDateString()===today.toDateString()?
+          resources?.getStringSync($r('app.string.scheduled_timestamp_yesterday').id,time)||time:
+          resources?.getStringSync($r('app.string.scheduled_date_time_short').id,date.getMonth()+1,date.getDate(),time)||time;
+      }
+    }catch(_){label=time;}
+    return $r('app.string.pang53_scheduled_original_time',label.includes(time)?label:time);
+  }
   private summary():ResourceStr{
+    if(this.due()&&this.run.status!=='skipped'&&!this.run.summary)return '';
     if(this.live)return $r('app.string.scheduled_timeline_tap_live');
     if(this.run.status!=='completed'||!this.run.conversationId)return taskRecordText(this.run);
     return this.run.summary||$r('app.string.scheduled_timeline_tap_conversation');
@@ -82,8 +103,12 @@ export struct ScheduleTimeline {
             Span(runDuration(this.run.duration))
           }
         }.fontSize(T.RowTitle).width('100%').fontColor($r('app.color.pang_text_primary'))
-        if(this.summary()){
-          Text(this.summary()).width('100%').fontSize(T.Subhead).lineHeight(T.SubheadLineHeight)
+        if(this.due()||this.summary()){
+          Text(){
+            if(this.due()){Span(this.originalTime())}
+            if(this.due()&&this.summary()){Span(' · ')}
+            if(this.summary()){Span(this.summary())}
+          }.width('100%').fontSize(T.Subhead).lineHeight(T.SubheadLineHeight)
             .fontColor($r('app.color.pang_text_secondary')).copyOption(this.canOpen()?CopyOptions.None:CopyOptions.InApp)
             .hitTestBehavior(this.canOpen()?HitTestMode.None:HitTestMode.Default)
         }
