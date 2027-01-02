@@ -242,6 +242,45 @@
       "settle": 2
     },
     {
+      "type": "fixture-c",
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search",
+        "text": "fixture-c"
+      },
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search-cancel"
+      },
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-option-fixture-c"
+      },
+      "only": "preview"
+    },
+    {
+      "expectMissing": {
+        "id": "chat-regenerate-option-fixture-extra"
+      },
+      "only": "preview"
+    },
+    {
+      "screenshot": "regenerate-focus-match",
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "id": "chat-regenerate-search-clear"
+      },
+      "only": "preview"
+    },
+    {
       "waitFor": {
         "id": "chat-regenerate-search-cancel"
       }
