@@ -209,3 +209,111 @@ test('unavailable share items leave valid plain text usable, a denied file by it
   assert.equal(f.copies.size,0);
   assert.equal(f.requests.length,0);
 });
+
+function cited(chat:string,name='@A',start=0):string{
+  return JSON.stringify([{start,text:name,name:name.slice(1),chat}]);
+}
+
+test('failed Ask replacement restores the original reference identities, retention and offsets on reopen',async()=>{
+  const f=fixture(),c=await f.open(),id=c.snapshot().chat.id;
+  const text='@A and @B';
+  const refs=JSON.stringify([{start:0,text:'@A',name:'A',chat:'source-a'},{start:7,text:'@B',name:'B',chat:'source-b'}]);
+  c.draft(text,refs);await c.flush();
+  const original=c.ports.drafts.message(id);
+  assert.ok(c.askDraft(id,0,2));await c.ask.submit('rewrite',true,'only new text');
+  f.draftData.fail=true;
+  assert.equal(await c.ask.prepare('',true),false);
+  f.draftData.fail=false;
+  assert.deepEqual(c.ports.drafts.message(id),original);
+  await c.flush();
+  const restored=await f.open();
+  assert.equal(restored.snapshot().chat.input,text);
+  assert.equal(restored.snapshot().chat.inputReferences,refs);
+  assert.ok(await c.ask.prepare('',true));
+  const updated=await f.open();
+  assert.equal(updated.snapshot().chat.input,'received and @B');
+  assert.equal(updated.snapshot().chat.inputReferences,cited('source-b','@B',13));
+});
+
+test('Ask rejects a same-label reference to a different object and never overwrites it',async()=>{
+  const f=fixture(),c=await f.open(),id=c.snapshot().chat.id;
+  c.draft('@A',cited('source-a'));
+  assert.ok(c.askDraft(id,0,2));await c.ask.submit('rewrite',true,'only new text');
+  c.draft('@A',cited('source-b'));
+  assert.equal(await c.ask.prepare('',true),false);
+  assert.equal(c.ports.drafts.message(id).references,cited('source-b'));
+  await c.flush();
+  assert.equal((await f.open()).snapshot().chat.inputReferences,cited('source-b'));
+});
+
+test('late Ask write failure cannot undo a newer same-text reference edit',async()=>{
+  const f=fixture(),c=await f.open(),id=c.snapshot().chat.id;
+  c.draft('rewrite @A',cited('source-a','@A',8));await c.flush();
+  assert.ok(c.askDraft(id,0,7));await c.ask.submit('rewrite',true,'only new text');
+  const write=f.draftData.write.bind(f.draftData);
+  f.draftData.write=async(raw:string)=>{
+    assert.ok(raw.includes('received @A'));
+    c.draft('received @A',cited('source-b','@A',9));
+    throw Error('interrupted write');
+  };
+  assert.equal(await c.ask.prepare('',true),false);
+  f.draftData.write=write;
+  await c.flush();
+  const next=await f.open();
+  assert.equal(next.snapshot().chat.input,'received @A');
+  assert.equal(next.snapshot().chat.inputReferences,cited('source-b','@A',9));
+});
+
+test('share rollback releases imported files while keeping a newer referenced draft',async()=>{
+  const f=fixture(),c=await f.open(),id=c.snapshot().chat.id;
+  const write=f.draftData.write.bind(f.draftData);
+  f.draftData.write=async(raw:string)=>{
+    if(!raw.includes('incoming text'))return write(raw);
+    f.draftData.write=write;
+    c.draft('@A',cited('source-a'));
+    throw Error('interrupted write');
+  };
+  assert.equal(await c.receiveShare([{text:'incoming text'},{uri:document}],app),false);
+  assert.equal(f.copies.size,0);
+  assert.equal(c.ports.drafts.message(id).text,'@A');
+  assert.equal(c.ports.drafts.message(id).references,cited('source-a'));
+  assert.deepEqual(c.ports.drafts.message(id).attachments,[]);
+  await c.flush();
+  assert.equal((await f.open()).snapshot().chat.inputReferences,cited('source-a'));
+});
+
+test('a rewrite that repeats a reference label leaves plain text instead of binding the old object',async()=>{
+  const f=fixture(),c=await f.open(),id=c.snapshot().chat.id;
+  c.ports.transport=()=>({cancel(){},post:async()=>JSON.stringify({choices:[
+    {message:{role:'assistant',content:'@A'},finish_reason:'stop'}
+  ]})});
+  c.draft('@A',cited('source-a'));await c.flush();
+  assert.ok(c.askDraft(id,0,2));await c.ask.submit('rewrite',true,'only new text');
+  assert.ok(await c.ask.prepare('',true));
+  const next=await f.open();
+  assert.equal(next.snapshot().chat.input,'@A');
+  assert.equal(next.snapshot().chat.inputReferences,undefined);
+});
+
+test('a file added while a share is being copied prevents replacing the live draft',async()=>{
+  const f=fixture(),c=await f.open(),id=c.snapshot().chat.id;
+  const keep=attachmentKey('77777777-7777-7777-7777-777777777777','notes.txt');
+  const receive=f.shelf.receive!;
+  f.shelf.receive=async(owner,files)=>{
+    const keys=await receive(owner,files);
+    // Mirror the picker, including committing the owner of a previously
+    // empty conversation before the independent share callback returns.
+    c.ports.drafts.setAttachments(id,[keep]);
+    await c.ports.chats.select(id);
+    await c.ports.drafts.flush();
+    return keys;
+  };
+  assert.equal(await c.receiveShare([{text:'incoming text'},{uri:document}],app),false);
+  assert.equal(f.copies.size,0);
+  assert.equal(c.ports.drafts.message(id).text,'');
+  assert.deepEqual(c.ports.drafts.message(id).attachments,[keep]);
+  await c.flush();
+  const next=await f.open();
+  assert.equal(next.snapshot().chat.id,id);
+  assert.deepEqual(next.snapshot().chat.attachments,[keep]);
+});

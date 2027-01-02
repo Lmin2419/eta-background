@@ -3,7 +3,7 @@
 import { RunControl } from '../../types';
 import { IncomingShare } from './incomingShare';
 
-export interface AskEdit { chat:string; original:string; start:number; end:number }
+export interface AskEdit { chat:string; original:string; references?:string; start:number; end:number }
 export interface AskInput { assistant?:boolean; selection:string; share?:IncomingShare; self?:string; unreadable?:boolean; edit?:AskEdit }
 export interface Asked { command:string; body:string }
 export interface AskReply extends Asked { stopped?:boolean; busy:boolean; failed:boolean; replace:boolean }
