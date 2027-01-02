@@ -3,12 +3,13 @@
 import { ChatTurn, ConversationDocument } from '../core/conversations';
 import { CatalogEntry, LocalPreview } from '../core/eta/presentation/localArtifactCatalog';
 import { ArtifactLibraryScreen } from '../ui/pang/data/ArtifactLibraryScreen';
+import { libraryReply, librarySize } from './ScrollLibrarySource';
 import { registerEtaFonts } from '../platform/EtaFonts';
 
 function library():ConversationDocument {
   const turns:ChatTurn[]=[];
-  for(let i=0;i<500;i++){
-    turns.push({id:'fixture-'+i,request:'',reply:'```csv\nA,B\n1,2\n```',mode:'chat',
+  for(let i=0;i<librarySize;i++){
+    turns.push({id:'fixture-'+i,request:'',reply:libraryReply,mode:'chat',
       startedAt:1766450000000,endedAt:1766450000000,modelLabel:'',status:'completed',steps:[],notice:''});
   }
   return {version:1,selectedId:'fixture',conversations:[{id:'fixture',title:'Library',profileId:'',
