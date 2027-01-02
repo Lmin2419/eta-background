@@ -16,3 +16,12 @@ export function browserAgentForMode(original:string,desktop:boolean):string {
   if(!original.trim()||/[\r\n\0]/.test(original))throw Error('BROWSER_ENGINE_UNAVAILABLE');
   return desktop?original.replace(/\bMobile\b/gi,'').replace(/ +/g,' ').trim():original;
 }
+
+// BrowserAddressBar.kt and AgentBrowserScreen.kt @ 263f2bc56. In the
+// inline dock a separate close button shares the measured bar width.
+export function compactAddressBar(width:number,inline:boolean):boolean{
+  return width-(inline?40:0)<320;
+}
+export function shortBrowserPage(height:number,fontScale:number):boolean{
+  return height>0&&height<136*(Number.isFinite(fontScale)&&fontScale>0?fontScale:1);
+}

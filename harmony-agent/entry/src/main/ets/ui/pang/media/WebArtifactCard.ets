@@ -34,14 +34,22 @@ struct LocalArtifactWeb {
   private alive:boolean=false;
   private pending:string='';
 
+  @State private ready:boolean=false;
+  private generation:number=0;
   aboutToAppear():void{
-    this.alive=true;
+    this.alive=true;this.ready=false;
+    void this.prepare(++this.generation);
+  }
+  private async prepare(generation:number):Promise<void>{
     try{
       this.interactive=this.supportsIsolation();
       this.page=this.interactive?cardPage(this.language,this.body):readOnlyCardPage(this.language,this.body);
       const bytes=utf8Bytes(this.page);
-      this.document=new LocalCardDocument(new util.Base64Helper().encodeToStringSync(bytes));
-    }catch(_){this.stop();}
+      const encoded=await new util.Base64Helper().encodeToString(bytes);
+      if(!this.alive||generation!==this.generation)return;
+      if(!encoded)throw Error('EMPTY_DOCUMENT');
+      this.document=new LocalCardDocument(encoded);this.ready=true;
+    }catch(_){if(this.alive&&generation===this.generation)this.stop();}
   }
   aboutToDisappear():void{this.release();}
   private release():void{
@@ -89,7 +97,7 @@ struct LocalArtifactWeb {
   }
   build(){
     Column(){
-      if(this.document&&!this.interactive){
+      if(this.ready&&this.document&&!this.interactive){
         Row({space:S.Md}){
           Text($r('app.string.tool_browser_preview')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
           Text($r('app.string.status_unsupported')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1)
@@ -110,7 +118,7 @@ struct LocalArtifactWeb {
             const url=typeof data==='string'?data:data?.getRequestUrl()||'';
             return !this.alive||url!==this.document?.url;
           })
-      }else if(this.document){
+      }else if(this.ready&&this.document){
         Web({src:this.document.url,controller:this.controller,incognitoMode:true,sharedRenderProcessToken:this.processToken})
           .id('artifact-preview-web').width('100%').height('100%').javaScriptAccess(true).blockNetwork(true).fileAccess(false)
           .databaseAccess(false).domStorageAccess(false).onlineImageAccess(false).geolocationAccess(false)

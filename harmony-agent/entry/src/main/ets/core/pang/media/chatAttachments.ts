@@ -43,7 +43,7 @@ export interface AttachmentShelf {
   portrait?(owner:string):Promise<string>;
   select(owner:string,kind:AttachmentKind,directory?:string):Promise<string[]>;
   thumbnail(owner:string,key:string):string;
-  read(owner:string,key:string,offset:number,budget:number,imageLimit:number,query?:DocumentQuery):Promise<AttachmentPage>;
+  read(owner:string,key:string,offset:number,budget:number,imageLimit:number,query?:DocumentQuery,active?:()=>boolean):Promise<AttachmentPage>;
   remove(owner:string,key:string):Promise<void>;
 }
 export interface AttachmentInput {
@@ -76,7 +76,7 @@ function documentTools(shelf:AttachmentShelf,owner:string,files:string[],imageLi
       await control.checkpoint();
       const query=checkedQuery({page:args.page as number|undefined,through:args.end_page as number|undefined,
         sheet:args.sheet as string|undefined,range:args.range as string|undefined});
-      const page=await shelf.read(owner,key,offset,6000,imageLimit,query);
+      const page=await shelf.read(owner,key,offset,6000,imageLimit,query,()=>!control.cancelled);
       control.check();
       if(page.opaque)throw Error('无法读取此文件格式');
       const images=page.image&&imageLimit>0&&page.image.startsWith('data:image/jpeg;base64,')?[{type:'image_url',image_url:{url:page.image}}]:undefined;

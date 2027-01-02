@@ -124,7 +124,7 @@ export struct ChatAttachmentStrip {
       const table=['csv','tsv','xlsx'].includes(attachmentExt(key));
       const page=await this.controller?.previewAttachment(key,current.offset,table?
         tablePreviewQuery({page:current.page,sheet:current.sheet,range:current.range}):
-        {page:current.page,sheet:current.sheet,range:current.range});
+        {page:current.page,sheet:current.sheet,range:current.range},()=>generation===this.generation);
       if(!page)throw new AttachmentUnavailableError();
       if(generation===this.generation){
         if(this.offsets.length&&!this.page.opaque&&!this.page.image&&!this.problem)this.documentScroll.scrollEdge(Edge.Top);

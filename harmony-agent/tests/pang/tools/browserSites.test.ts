@@ -59,3 +59,26 @@ test('large lists restore every valid origin in order and tolerate a bad entry w
   assert.throws(()=>sites.clear());
   assert.deepEqual(sites.all(),valid);
 });
+
+import {AsyncBrowserSites,SitePreferences} from '../../../entry/src/main/ets/core/pang/tools/browserSites';
+test('a new panel waits for a previous flush, late loads cannot undo clear-all, and a failed write is retryable',async()=>{
+  const files=new Map<string,string>();
+  let resume=()=>{},failed=false;
+  const held=new Promise<void>(resolve=>{resume=resolve;});
+  const store:SitePreferences={
+    read:async key=>files.get(key)||'',
+    write:async(key,value)=>{await held;if(failed)throw Error('no space');files.set(key,value);},
+    remove:async key=>{files.delete(key);},clear:async()=>{files.clear();}
+  };
+  const a=new AsyncBrowserSites('a',store),b=new AsyncBrowserSites('b',store),next=new AsyncBrowserSites('a',store);
+  const visit=a.visit('https://first.example/private?token=secret'),later=next.all();
+  await Promise.resolve();assert.equal(files.size,0);resume();
+  assert.deepEqual(await visit,['https://first.example']);assert.deepEqual(await later,['https://first.example']);
+  assert.deepEqual(await b.all(),[]);assert.doesNotMatch(JSON.stringify(Array.from(files)),/private|secret/);
+  failed=true;await assert.rejects(a.visit('https://failed.example/'),/space/);
+  failed=false;assert.deepEqual(await a.visit('https://retry.example/'),['https://retry.example','https://first.example']);
+  await b.visit('https://other.example/');await a.clear();assert.deepEqual(await next.all(),[]);
+  assert.deepEqual(await b.all(),['https://other.example']);
+  const clearing=b.clearAll(),reopened=b.all();
+  await clearing;assert.deepEqual(await reopened,[]);assert.equal(files.size,0);
+});

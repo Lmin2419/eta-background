@@ -1,4 +1,6 @@
 import {readableScript,scrollScript} from './eta/browser/browserDomScripts';
+import { browserEvaluation,invalidBrowserArgument } from './eta/browser/browserWire';
+export { invalidBrowserArgument } from './eta/browser/browserWire';
 import {BrowserDocumentState} from './eta/browser/browserReceipt';
 import {limitBrowserPayload} from './eta/browser/browserPayload';
 import { DeviceTools, RunControl, ToolResult, UnknownToolOutcomeError } from './types';
@@ -31,17 +33,6 @@ function readScript(offset:number,max:number,nodeOffset=0):string{
  nodes:nodes.map((e,i)=>({id:i,tag:e.tagName,type:e.type||'',label:(e.innerText||e.getAttribute('aria-label')||e.placeholder||'').slice(0,120),disabled:Boolean(e.disabled),readOnly:Boolean(e.readOnly)}))})})()`;
 }
 export const BROWSER_READ_SCRIPT=readScript(0,8000);
-export function invalidBrowserArgument(name:string,args:Record<string,unknown>):ToolResult|undefined{
- if(name==='browser_input'&&typeof args.text!=='string')return {ok:false,code:'INVALID_ARGUMENT',message:'text 必须是文本'};
- if(name==='browser_click'){
-  for(const key of ['coordinate_x','coordinate_y']){
-   const value=args[key];
-   if(key in args&&(typeof value!=='number'||!Number.isInteger(value)||value<0||value>2147483647))
-    return {ok:false,code:'INVALID_ARGUMENT',message:key+' 必须是合法坐标整数'};
-  }
- }
- return undefined;
-}
 export class BrowserTools implements DeviceTools{
  private snapshot='';private serial=0;private document=new BrowserDocumentState();
  constructor(private port:BrowserPort){}
@@ -57,7 +48,9 @@ export class BrowserTools implements DeviceTools{
   try{
     const raw=await this.document.receipt(()=>this.port.script(code),control);
     if(generation!==this.document.generation||!this.port.ready())throw Error('DOCUMENT_CHANGED');
-    const decoded=JSON.parse(raw),data=typeof decoded==='string'?JSON.parse(decoded):decoded;
+    const result=browserEvaluation(raw);
+    if(!result.ok)return result;
+    const data=result.data;
     if(!data||typeof data!=='object'||(scroll?typeof data.moved!=='boolean':typeof data.text!=='string'))throw Error('INVALID_RESULT');
     return {ok:true,data:limitBrowserPayload(data)};
   }catch{
@@ -97,9 +90,9 @@ export class BrowserTools implements DeviceTools{
     const raw=await this.document.receipt(()=>this.port.script(readScript(offset,max,nodeOffset)),control);
     control.check();
     if(gen!==this.document.generation||!this.port.ready())throw Error('浏览器已被接管，请重新读取');
-    let page:Record<string,unknown>;
-    try{const decoded=JSON.parse(raw);page=typeof decoded==='string'?JSON.parse(decoded):decoded;}
-    catch{throw Error('浏览器页面读取失败');}
+    const result=browserEvaluation(raw);
+    if(!result.ok)return result;
+    const page=result.data;
     if(page?.invalidOffset)return {ok:false,code:'INVALID_ARGUMENT',message:'请从上次返回的 next_offset 续读'};
     if(!page||typeof page.url!=='string'||!Array.isArray(page.nodes)||page.nodes.length>8000)throw Error('浏览器内容格式无效');
     const payload=limitBrowserPayload(page);

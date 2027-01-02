@@ -18,7 +18,7 @@ async function stagedPhoto(context:common.UIAbilityContext,source:string,tempora
     return {path,size:info.size};
   }
   if(!/^data:image\/(png|jpeg|webp|gif);base64,/.test(source))throw Error('invalid photo');
-  const bytes=new util.Base64Helper().decodeSync(source.slice(source.indexOf(',')+1));
+  const bytes=await new util.Base64Helper().decode(source.slice(source.indexOf(',')+1));
   if(!bytes.length)throw Error('invalid photo');
   const file=await fs.open(temporary,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.NOFOLLOW);
   try{
