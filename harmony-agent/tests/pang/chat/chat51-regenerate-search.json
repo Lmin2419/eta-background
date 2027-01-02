@@ -3,6 +3,7 @@
   "page": "pages/PangConversationGallery49",
   "devicePage": "pages/Index",
   "regenerateModels": true,
+  "typeIntoFocusedField": "chat-regenerate-search",
   "screen": {
     "width": 822,
     "height": 2100,
@@ -176,6 +177,30 @@
       "expectChange": false
     },
     {
+      "dump": "regenerate-input-first",
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-subtitle",
+        "text": "示例模型"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search-cancel"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search",
+        "text": ""
+      },
+      "only": "device"
+    },
+    {
       "type": "absent"
     },
     {
@@ -297,6 +322,17 @@
     },
     {
       "screenshot": "regenerate-cleared"
+    },
+    {
+      "dump": "regenerate-input-cleared",
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-subtitle",
+        "text": "示例模型"
+      },
+      "only": "device"
     },
     {
       "type": "extra"
@@ -421,6 +457,30 @@
         "id": "chat-regenerate-search"
       },
       "expectChange": false
+    },
+    {
+      "dump": "regenerate-input-reopened",
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-subtitle",
+        "text": "示例模型"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search-cancel"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search",
+        "text": ""
+      },
+      "only": "device"
     },
     {
       "type": "extra"

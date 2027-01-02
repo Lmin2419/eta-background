@@ -532,6 +532,14 @@ def verify_trial_chart(phone, scene, stage, report):
     elif not first.is_file() or first.read_bytes() != data: raise Stop('重开后的图表文件与保存时不同')
     return f'图表 PNG 共 {len(data)} 字节'
 
+def focused_input_top(field, expected):
+    if not field or field['id'] != expected or field['attrs'].get('focused') not in (True, 'true'):
+        raise Stop('点过的输入框没有保持焦点：' + expected)
+    x, y, w, h = field['rect']
+    if min(overlap(field['seen'], [x + w / 2, y + h / 2, 1, 1])[2:]) <= 0:
+        raise Stop('输入框中心已移出可见区域：' + expected)
+    return y
+
 def do(phone, scene, step, report):
     if 'expectStorageFiles' in step:
         import task_samples
@@ -603,13 +611,19 @@ def do(phone, scene, step, report):
             if aimed and aimed['type'] in FIELDS: return aimed
             return next((n for n in phone.nodes if n['type'] in FIELDS and visible(n) and overlap(n['seen'], [*phone.spot, 1, 1])[2] > 0), None)
         before = field(); old = before['text'] if before else ''; spot = center(before) if before else phone.spot
-        # 空输入框连点带输一条命令做完；已经有字时不再点，免得光标跑掉。
-        phone.look(('uitest uiInput text %s' % shlex.quote(step['type']) if old else 'uitest uiInput inputText %d %d %s' % (*spot, shlex.quote(step['type']))) + ' >/dev/null; sleep 0.6; ')
+        # inputText 会再点一次坐标。场景明确要求在已聚焦的框内打字时，先核对
+        # 原点击目标、可见区域和焦点，再直接发按键。失焦或被键盘遮住就报错。
+        expected = scene.get('typeIntoFocusedField')
+        focused = expected and phone.field and phone.field.get('id') == expected
+        if focused: top = focused_input_top(before, expected)
+        phone.look(('uitest uiInput text %s' % shlex.quote(step['type']) if old or focused else 'uitest uiInput inputText %d %d %s' % (*spot, shlex.quote(step['type']))) + ' >/dev/null; sleep 0.6; ')
         after = field(); new = after['text'] if after else ''
+        if focused: end_top = focused_input_top(after, expected)
         # 系统的注入工具靠 Ctrl+V 贴字，偶尔把 V 也敲进去；这是工具的错，退格重输一次，再错就如实报。
         if after and len(new) == len(old) + len(step['type']) + 1 and new.replace('V', '', 1).replace('v', '', 1).lower() in (old + step['type']).lower().replace('v', '', 1):
             phone.look('i=0; while [ $i -lt %d ]; do uitest uiInput keyEvent 2055 >/dev/null; i=$((i+1)); done; ' % len(new) if len(new) <= 80 else '')
             phone.look('uitest uiInput text %s >/dev/null; sleep 0.8; ' % shlex.quote(old + step['type'])); return '注入工具多敲了一个 V，已重输'
+        if focused: return f'焦点在 {expected}，输入框顶部 {top} → {end_top}，键盘高度 {phone.keyboard}，未重复点按'
     elif 'key' in step:
         if step['key'] != 'End': raise Stop('不认识的按键')
         phone.look('uitest uiInput keyEvent 2082 >/dev/null; sleep 0.3; ')
