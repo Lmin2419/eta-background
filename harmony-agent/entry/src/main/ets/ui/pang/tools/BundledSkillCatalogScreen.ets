@@ -10,6 +10,7 @@ import { SkillTransferDialog } from './SkillTransferDialog';
 import { SkillDirectoryItem } from '../../../core/pang/tools/skillDirectory';
 import { bundledSkillCatalog } from '../../../core/pang/tools/bundledSkillCatalog';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { EtaListSkeleton } from '../../eta/components/EtaSkeleton';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { SkillDirectory } from './SkillDirectory';
 
@@ -114,7 +115,9 @@ export struct BundledSkillCatalogScreen {
     }
   }
   @Builder private pageContent(){
-    if(this.managing&&this.unreadable){
+    if(this.managing&&this.unreadable&&this.busy){
+      EtaListSkeleton({skills:true}).padding({left:S.Dp16,right:S.Dp16})
+    }else if(this.managing&&this.unreadable){
       Column({space:12}){
         Text($r('app.string.state_unable_to_read_skills_599082')).fontSize(F.Body1).fontColor($r('app.color.pang_text_primary'))
         Text($r('app.string.state_the_skill_list_is_temporarily_unavailable_please_try_29b0be')).fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary'))

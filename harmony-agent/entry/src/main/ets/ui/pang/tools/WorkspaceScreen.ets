@@ -1,9 +1,10 @@
-// Ported from ui/screens/terminal/WorkspaceScreen.kt @ bc970716.
+// Ported from ui/screens/terminal/WorkspaceScreen.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
 import { WorkspaceFile,WORKSPACE_EDIT_BYTES } from '../../../core/workspace';
 import { WorkspaceEdit,WorkspaceFiles,workspaceText } from '../../../core/pang/tools/workspaceFiles';
 import { EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { EtaListSkeleton } from '../../eta/components/EtaSkeleton';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaPreferenceGroup,EtaPreferenceGroupTitle,EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
@@ -42,7 +43,8 @@ export struct WorkspaceScreen {
   }
   private async run(action:(files:WorkspaceFiles)=>Promise<void>):Promise<void>{
     const files=this.controller?.ports.workspace;
-    if(this.busy||!this.active||!files)return;
+    if(this.busy||!this.active)return;
+    if(!files){this.failed=true;this.notice=$r('app.string.capability_workspace_failed');return;}
     this.notice='';this.failed=false;this.busy=true;
     try{await action(files);}catch(_){this.failed=true;}
     try{const rows=await files.list();if(this.active)this.rows=rows;}
@@ -143,7 +145,9 @@ export struct WorkspaceScreen {
         EtaPreferenceGroupTitle({title:$r('app.string.capability_workspace_files')})
         if(this.rows.length>0){
           EtaPreferenceGroup({content:()=>{this.documentRows();}})
-        }else if(!this.busy&&!this.failed){
+        }else if(this.busy){
+          EtaListSkeleton({files:true}).padding({left:S.Dp16,right:S.Dp16})
+        }else if(!this.failed){
           Text($r('app.string.capability_workspace_empty')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
             .padding(S.Dp16).id('workspace-empty')
         }

@@ -1,5 +1,6 @@
-// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaSkeleton.kt @ bc970716.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaSkeleton.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { EtaPreferenceDefaults as P } from '../../../core/eta/tokens';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 
 @Component
@@ -26,6 +27,8 @@ export struct EtaSkeleton {
 export struct EtaListSkeleton {
   @Prop rows:number=4;
   @Prop document:boolean=false;
+  @Prop files:boolean=false;
+  @Prop skills:boolean=false;
   @State private shown:boolean=false;
   private timer:number=-1;
   aboutToAppear():void{
@@ -51,11 +54,15 @@ export struct EtaListSkeleton {
         if(this.document){
           this.line(index===Math.min(8,Math.max(1,this.rows))-1?'55%':'90%',T.BodyLineHeight)
         }else{
-          Column({space:2}){
-            this.line('46%',T.RowTitleLineHeight)
-            this.line('72%',T.FootnoteLineHeight)
-          }.width('100%').constraintSize({minHeight:66}).padding({left:16,right:16,top:12,bottom:12})
-            .justifyContent(FlexAlign.Center)
+          Row({space:P.IconTextGap}){
+            if(this.files){
+              Column(){}.width(P.IconSize).height(P.IconSize).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(8)
+            }
+            Column({space:2}){
+              this.line('46%',T.RowTitleLineHeight)
+              this.line('72%',this.skills?T.SubheadLineHeight:T.FootnoteLineHeight)
+            }.layoutWeight(1)
+          }.width('100%').constraintSize({minHeight:66}).padding({left:P.SidePadding,right:P.SidePadding,top:12,bottom:12})
         }
       },(index:number)=>String(index))
     }.width('100%').alignItems(HorizontalAlign.Start).opacity(this.shown?1:0)
