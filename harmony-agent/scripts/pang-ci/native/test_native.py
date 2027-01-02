@@ -304,6 +304,39 @@ class Native(unittest.TestCase):
         self.assertIn({'expectChatRequests': 1, 'only': 'device'}, scene['steps'][:restart])
         self.assertIn({'expectChatRequests': 2, 'only': 'device'}, scene['steps'][restart+1:])
 
+    def test_regeneration_keyboard_targets_only_the_focused_visible_field_without_a_second_tap(self):
+        from types import SimpleNamespace
+        scene = json.loads((plan.PROJECT / 'tests/pang/chat/chat51-regenerate-search.json').read_text())
+        field = 'chat-regenerate-search'
+        self.assertEqual(scene['typeIntoFocusedField'], field)
+        calls = []
+
+        def run(settings, target=field, actual=field, focused=True, top=588, disappear=False):
+            calls.clear()
+            tree = node('TextInput', f'[66,{top}],[326,{top + 44}]', id=actual, focused=focused)
+            def look(cmd=''):
+                calls.append(cmd)
+                if disappear and cmd: phone.nodes = []
+            phone = SimpleNamespace(field={'id': target}, spot=(196,610), keyboard=248,
+                                    nodes=drive.flatten(tree,(416,848)), look=look)
+            drive.do(phone, settings, {'type':'absent'}, None)
+
+        for on in (True, 'true'):
+            run(scene, focused=on)
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(calls[1].startswith('uitest uiInput text absent '))
+        for kwargs in ({'focused': False}, {'focused':'false'}, {'actual':'eta-composer'}, {'top':835}, {'top':1134}):
+            with self.assertRaises(drive.Stop):
+                run(scene, **kwargs)
+            self.assertEqual(calls, [''])
+        with self.assertRaises(drive.Stop):
+            run(scene, disappear=True)
+        self.assertEqual(len(calls), 2)
+        run({})
+        self.assertTrue(calls[1].startswith('uitest uiInput inputText 196 610 absent '))
+        run(scene, target='eta-composer', actual='eta-composer')
+        self.assertTrue(calls[1].startswith('uitest uiInput inputText 196 610 absent '))
+
     def test_command_role_failure_only_occurs_on_the_first_installation(self):
         scene = json.loads((plan.PROJECT / 'tests/pang/chat/chat51-command-recovery.json').read_text())
         self.assertEqual(drive.device_page(scene), 'pages/Index')
