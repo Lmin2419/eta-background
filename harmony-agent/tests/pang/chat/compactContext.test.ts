@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 import { FoundationController } from '../../../entry/src/main/ets/core/foundation/controller';
 import { ConversationRepository,conversationContext } from '../../../entry/src/main/ets/core/conversations';
@@ -97,4 +99,37 @@ test('tool boundaries compact full responses, then commit only the summary and t
   const c=await f.open(),chat=c.ports.chats.get(f.id)!;
   assert.equal(c.compactionSummary(f.id),'Summary');assert.equal(chat.turns[4].reply,'Answer');
   assert.doesNotMatch(JSON.stringify(chat.modelCheckpoint),/tool-result-/);
+});
+
+test('an open summary keeps the chosen text across background compaction until close or conversation change',async()=>{
+  const raw=readFileSync('entry/src/main/ets/ui/pang/chat/ContextCompactionNotice.ets','utf8');
+  assert.match(raw,/\.id\('context-compaction-notice'\)\s*\.bindSheet\(\$\$this\.visible,this\.detail/);
+  assert.match(raw,/@Watch\('phaseChanged'\) phase:/);
+  assert.match(raw,/onDisappear:\(\)=>this\.sheetClosed\(\)/);
+  const methods=raw.slice(raw.indexOf('  private resetCopy('),raw.indexOf('  private formatted('))
+    .replaceAll('private ','').replaceAll(':void','');
+  const card=runInNewContext('new class {'+methods+'}',{clearTimeout,summaryDetails});
+  const f=await fixture();
+  await f.c.compactContext(f.id);
+  Object.assign(card,{conversationId:f.id,controller:f.c,phase:'saved',visible:false});
+  card.phaseChanged();
+  assert.equal(card.details.body,'Summary');
+  const chosen=card.details;
+  card.visible=true;
+  card.phase='background';
+  card.phaseChanged();
+  assert.equal(card.details,chosen);
+  assert.equal(card.details.body,'Summary');
+  card.phase='saved';
+  card.phaseChanged();
+  assert.equal(card.details,chosen);
+  card.visible=false;
+  card.sheetClosed();
+  assert.notEqual(card.details,chosen);
+  assert.deepEqual(card.details,summaryDetails(f.c.ports.chats.get(f.id)));
+  card.visible=true;
+  card.conversationId='other';
+  card.conversationChanged();
+  assert.equal(card.visible,false);
+  assert.equal(card.details.body,'');
 });
