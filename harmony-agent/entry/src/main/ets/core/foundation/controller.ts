@@ -1288,24 +1288,32 @@ export class FoundationController {
   }
   askDraft(chat:string,start:number,end:number):boolean{
     if(!this.ready||this.busy||chat!==this.ports.chats.selectedId||this.edits.has(chat)||this.localSelection.active()||this.ask.snapshot())return false;
-    const original=this.ports.drafts.message(chat).text;
+    const draft=this.ports.drafts.message(chat),original=draft.text;
     if(start===end){start=0;end=original.length;}
     if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<=start||end>original.length)return false;
     const raw=original.slice(start,end),selection=quotedText(raw);
     if(!selection)return false;
     this.voice.stop();
-    this.ask.present({selection,edit:selection===raw?{chat,original,start,end}:undefined});
+    this.ask.present({selection,edit:selection===raw?{chat,original,references:draft.references,start,end}:undefined});
     return true;
   }
   private async replaceAsked(edit:AskEdit,body:string):Promise<boolean>{
-    const drafts=this.ports.drafts;
-    if(this.busy||this.edits.has(edit.chat)||this.ports.chats.selectedId!==edit.chat||drafts.message(edit.chat).text!==edit.original)return false;
+    const drafts=this.ports.drafts,before=drafts.message(edit.chat);
+    if(this.busy||this.edits.has(edit.chat)||this.ports.chats.selectedId!==edit.chat||
+      before.text!==edit.original||before.references!==edit.references)return false;
     const next=edit.original.slice(0,edit.start)+body+edit.original.slice(edit.end);
+    // A generated replacement is plain text. Keep only untouched tokens,
+    // even when the replacement happens to repeat the old visible label.
+    const original=decodeReferences(before.references,before.text);
+    const references=encodeReferences([
+      ...original.filter(t=>t.start+t.text.length<=edit.start),
+      ...shiftedReferences(original.filter(t=>t.start>=edit.end),next.length-before.text.length)
+    ]);
     try{
-      drafts.setMessage(edit.chat,next);drafts.rememberText(edit.chat);
+      drafts.setMessage(edit.chat,next,undefined,references||'');drafts.rememberText(edit.chat);
       await drafts.flush();this.inputVersion++;return true;
     }catch(_){
-      if(drafts.message(edit.chat).text===next)drafts.setMessage(edit.chat,edit.original);
+      drafts.rollbackText(before,next,references);
       return false;
     }
   }
@@ -1348,7 +1356,9 @@ export class FoundationController {
           if(share.files.length)keys=await shelf!.receive!(id,share.files);
           if(keys.length!==share.files.length)throw Error('分享附件不完整');
           checkAttachmentKeys(keys);
-          if(chats.selectedId!==previous||drafts.message(id).text!==prior.text)throw Error('分享草稿已变更');
+          const current=drafts.message(id),before=prior.attachments||[],now=current.attachments||[];
+          if(chats.selectedId!==previous||current.text!==prior.text||current.references!==prior.references||
+             before.length!==now.length||before.some((key,index)=>key!==now[index]))throw Error('分享草稿已变更');
           if(!reusable&&!chat?.turns.length)drafts.rememberText(previous);
           written=true;
           drafts.setMessage(id,share.text);drafts.rememberText(id);drafts.setAttachments(id,keys);
@@ -1356,8 +1366,10 @@ export class FoundationController {
           await chats.admitShare(previous,id,choice?.profileId||'',choice?.model||'');
         }catch(_){
           if(written){
-            drafts.setMessage(id,prior.text);
-            drafts.setAttachments(id,prior.attachments||[]);
+            drafts.rollbackText(prior,share.text);
+            const imported=new Set(keys);
+            const kept=(drafts.message(id).attachments||[]).filter(key=>!imported.has(key));
+            drafts.setAttachments(id,[...new Set([...(prior.attachments||[]),...kept])]);
             await drafts.flush().catch(()=>{});
           }
           for(const key of keys)await shelf?.remove(id,key).catch(()=>{});

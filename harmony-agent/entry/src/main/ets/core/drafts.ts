@@ -70,6 +70,15 @@ export class DraftRepository {
       ...(tokens.length?{references:encodeReferences(tokens)}:{}),followBottom:previous.followBottom,
       attachments:previous.attachments,retained:text?previous.retained:undefined});
   }
+  // Undo only the staged text. New input can have the same label but point
+  // at another source, and viewport or attachment changes are independent.
+  rollbackText(before:EditorDraft,staged:string,references?:string):void{
+    const now=this.message(before.id);
+    if(now.text!==staged||now.references!==references)return;
+    this.setMessage(before.id,before.text,undefined,before.references||'');
+    const row=this.document.messages.find(entry=>entry.id===before.id);
+    if(row)row.retained=before.retained;
+  }
   rememberText(id:string):void{
     const draft=this.document.messages.find(entry=>entry.id===id);
     if(draft?.text)draft.retained=true;
