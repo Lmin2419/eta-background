@@ -29,7 +29,9 @@ export class SpeechSettingsDraft {
   // Keep a first preview disposable even if it stays open for several seconds.
   async allowsAutomatic(current:VoicePreferences):Promise<boolean>{
     const f=this.fields;
-    if(!f.enabled)return false;
+    // Recognition off is a local opt-out. Keep it across the next launch
+    // without writing any edited provider or credential in the background.
+    if(!f.enabled)return f.input&&current.recognition&&current.engine===f.engine;
     if(f.input){
       if(!current.recognition||current.engine!==f.engine)return false;
       if(f.engine==='system')return true;

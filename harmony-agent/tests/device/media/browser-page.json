@@ -21,6 +21,7 @@
   {"waitFor":{"id":"browser-address","enabled":true},"timeout":20},
   {"waitFor":{"id":"browser-forward","enabled":false},"timeout":20},
   {"expectMissing":{"id":"browser-error"}},
+  {"expect":{"id":"browser-address-hint","text":"搜索或输入网址"}},
   {"expectMissing":{"id":"eta-composer"}},
   {"screenshot":"ClosedStagePage"},
   {"tap":{"id":"browser-address"},"settle":1.4},
@@ -49,6 +50,7 @@
   {"expectMissing":{"id":"eta-composer"}},
   {"expectMissing":{"id":"browser-address","text":"draftonly"}},
   {"expectMissing":{"id":"browser-error"}},
+  {"expect":{"id":"browser-address-hint","text":"搜索或输入网址"}},
   {"waitFor":{"id":"browser-forward","enabled":false},"timeout":20},
   {"screenshot":"ReopenedStageAfterClosing"}
 ]}

@@ -133,3 +133,18 @@ test('BoundSpeechSelector rejects stale profile/model pairs and keeps the workin
   assert.equal(await new SpeechSettingsDraft(f,s).persist(async()=>assert.fail('replaced output')),-9);
   assert.deepEqual(await s.read(),saved);
 });
+
+test('SpeechRecognitionScreen automatically saves recognition off without enabling, changing service or reading credentials',async()=>{
+  const storage=document(),repo=new VoicePreferencesRepository(storage);
+  await repo.load();
+  const queue=new SpeechSaveQueue();
+  const input={...fields(),input:true,enabled:false,loaded:false,refine:true};
+  const draft=new SpeechSettingsDraft(input);
+  assert.equal(await draft.allowsAutomatic(repo.snapshot()),true);
+  assert.equal(await new SpeechSettingsDraft({...input,engine:'openai'}).allowsAutomatic(repo.snapshot()),false);
+  queue.schedule(()=>async()=>{assert.equal(await draft.persist(patch=>repo.save(patch)),1);});
+  await queue.flush();
+  const after=new VoicePreferencesRepository(storage);await after.load();
+  assert.deepEqual(after.snapshot(),{...voiceDefaults(),recognition:false,refineTranscript:true});
+  assert.equal(await new SpeechSettingsDraft({...input,enabled:true}).allowsAutomatic(after.snapshot()),false);
+});
