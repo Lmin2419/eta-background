@@ -173,6 +173,14 @@
       "value": "思考"
     },
     {
+      "name": "failure_no_details",
+      "value": "沒有收到更多錯誤資訊。"
+    },
+    {
+      "name": "failure_previous_unsure",
+      "value": "沒能確認結果。請先看看有沒有執行，再決定是否重試。"
+    },
+    {
       "name": "message_selection_share",
       "value": "分享"
     },

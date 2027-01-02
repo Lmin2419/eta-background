@@ -9,6 +9,7 @@ import { array, object } from '../../eta/protocol/providerTypes';
 const requests: Record<string, number> = {
   'limit-48':429,
   'model-failure-402-fixture':402,
+  'model-unknown-53':418,
   'model-failure-503-fixture':503
 };
 function ordinaryFinalText(body:string):string {

@@ -1,4 +1,4 @@
-// Ported from ui/app/ModelIssueCard37.kt @ bc970716.
+// Ported from ui/app/ModelIssueCard37.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { copyEtaText } from '../../../platform/EtaTextActions';
 import { EtaDialogContent } from '../../eta/components/EtaDialogs';
@@ -16,14 +16,19 @@ export struct ModelIssueDetails {
   @Builder private body(){
     Column({space:8}){
       Scroll(){
-        Text(this.details).width('100%').fontSize(14).fontColor($r('app.color.miuix_on_surface_secondary'))
+        Text(this.details||$r('app.string.failure_no_details')).width('100%').fontSize(14).fontColor($r('app.color.miuix_on_surface_secondary'))
           .id('chat-issue-safe-details').copyOption(CopyOptions.LocalDevice)
       }.width('100%').constraintSize({maxHeight:'40%'})
-      EtaTextButton({controlId:'chat-issue-copy',text:$r('app.string.refine37_copy'),fill:true,onAction:()=>{
-        const ui=this.getUIContext();
-        void copyEtaText(this.details).catch(()=>{ui.getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});});
-        this.controller?.close();
-      }})
+      if(this.details){
+        EtaTextButton({controlId:'chat-issue-copy',text:$r('app.string.refine37_copy'),fill:true,onAction:()=>{
+          const ui=this.getUIContext();
+          void copyEtaText(this.details).catch(()=>{ui.getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});});
+          this.controller?.close();
+        }})
+      }else{
+        EtaTextButton({controlId:'chat-issue-close',text:$r('app.string.action_close'),
+          onAction:()=>this.controller?.close()})
+      }
       if(this.perform){
         EtaTextButton({controlId:'chat-issue-action',fill:true,primary:true,
           text:this.configure?$r('app.string.refine37_config'):this.review?$r('app.string.refine37_continue'):$r('app.string.action_retry'),

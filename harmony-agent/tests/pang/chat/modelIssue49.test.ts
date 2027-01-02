@@ -43,3 +43,17 @@ test('reviewing an interrupted answer asks once without resending tools, retains
  assert.equal(c.canReviewInterrupted(id,message),false);
  await c.reviewInterrupted(id,message,'retry?');assert.equal(requests,1);
 });
+
+import { diagnostic,issueCard } from '../../../entry/src/main/ets/core/pang/chat/modelIssue';
+test('unknown model notices show a next step and never leak the provider address, path or credential',()=>{
+  for(const value of ['  ','null',' Null ']){
+    const card=issueCard(value,k=>k);
+    assert.equal(card.titleKey,'failure_previous_unsure');assert.equal(card.details,'');assert.equal(card.configure,false);
+  }
+  const card=issueCard('Unknown response\nhttps://account.invalid/log?query=private\n/home/name/log\nCookie: session=private',k=>k);
+  assert.equal(card.titleKey,'failure_previous_unsure');
+  assert.match(card.details,/Unknown response/);assert.doesNotMatch(card.details,/account|private|name|session/);
+  assert.equal(diagnostic('a'.repeat(4200)).length,1024);
+  const localized=issueCard('本轮未完成。请检查连接和配置后再发送；不会自动重复执行。',k=>'translated '+k);
+  assert.equal(localized.details,'translated pang_failure_intro');
+});

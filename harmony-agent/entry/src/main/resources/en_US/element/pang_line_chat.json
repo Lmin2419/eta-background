@@ -173,6 +173,14 @@
       "value": "Thinking"
     },
     {
+      "name": "failure_no_details",
+      "value": "No further details were returned."
+    },
+    {
+      "name": "failure_previous_unsure",
+      "value": "Result unknown. Check what changed before trying again."
+    },
+    {
       "name": "message_selection_share",
       "value": "Share"
     },

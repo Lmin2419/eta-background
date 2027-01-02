@@ -53,3 +53,5 @@ summarizer_err_truncated
 summarizer_err_content_filter
 summarizer_err_empty
 summarizer_err_too_long
+failure_previous_unsure
+failure_no_details
