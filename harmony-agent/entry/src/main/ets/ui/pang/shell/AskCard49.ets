@@ -30,9 +30,13 @@ export struct AskCard49 {
   controller:FoundationController|undefined=undefined;
   @State private question:string='';
   private serial:number=0;
-  aboutToAppear():void{this.serial=this.view.serial;}
+  aboutToAppear():void{this.restoreQuestion();}
+  private restoreQuestion():void{
+    this.serial=this.view.serial;
+    this.question=this.view.assistant?'':(this.controller?.ask.question(this.serial)??'');
+  }
   private onCard():void{
-    if(this.serial!==this.view.serial){this.serial=this.view.serial;this.question='';}
+    if(this.serial!==this.view.serial)this.restoreQuestion();
   }
   private active():boolean{return !this.view.opening&&!this.view.reply?.busy;}
   private changed():boolean{return !!this.question.trim()&&this.question.trim()!==this.view.reply?.command;}
@@ -135,7 +139,10 @@ export struct AskCard49 {
         TextInput({text:this.question,placeholder:$r('app.string.ask_task')}).width('100%')
           .fontColor($r('app.color.pang_text_primary')).fontSize(T.Body).enterKeyType(EnterKeyType.Send)
           .enableAutoFill(false).enabled(this.active()).id('ask-question')
-          .onChange((value:string)=>{this.question=questionText(value);}).onSubmit(()=>this.ask(this.question))
+          .onChange((value:string)=>{
+            this.question=questionText(value);
+            if(!this.view.assistant)this.controller?.ask.retainQuestion(this.serial,this.question);
+          }).onSubmit(()=>this.ask(this.question))
         if(!this.view.assistant&&!this.view.files&&!this.view.reply){
           Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(4),cross:LengthMetrics.vp(4)}}){
             this.quick($r('app.string.ask_explain'),0)
