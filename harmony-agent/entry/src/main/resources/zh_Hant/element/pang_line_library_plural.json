@@ -1,0 +1,13 @@
+{
+  "plural": [
+    {
+      "name": "eta_delete_group_body",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "刪除分組後，裡面的 %1$d 個會話會回到列表，不會被刪除"
+        }
+      ]
+    }
+  ]
+}

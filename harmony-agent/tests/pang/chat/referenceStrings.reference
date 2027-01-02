@@ -1,9 +1,9 @@
 {
-  "sourceCommit": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "sourceCommit": "263f2bc56ece32beb98600f8da55a3b8d1eba6a1",
   "resources": {
     "base": {
       "sourcePath": "app/src/main/res/values-b+zh+Hans/strings.xml",
-      "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+      "blob": "40c8b277bc0341f7f3c19cf43ee26e87e2927a12",
       "strings": {
         "eta_archived": "已归档",
         "eta_archived_count": "已归档 · %1$d"
@@ -11,7 +11,7 @@
     },
     "en_US": {
       "sourcePath": "app/src/main/res/values/strings.xml",
-      "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+      "blob": "b79019ab8ee9d95781647b62b5bc97fefa099b5f",
       "strings": {
         "eta_archived": "Archived",
         "eta_archived_count": "Archived · %1$d"
@@ -19,7 +19,7 @@
     },
     "zh_Hant": {
       "sourcePath": "app/src/main/res/values-b+zh+Hant/strings.xml",
-      "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+      "blob": "28b5065af50ea1cc000d18af650a6c00dde48771",
       "strings": {
         "eta_archived": "已封存",
         "eta_archived_count": "已封存 · %1$d"

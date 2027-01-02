@@ -870,7 +870,7 @@
     },
     {
       "name": "desktop_pairing_hint",
-      "value": "粘贴服务器部署脚本打印的 pxp:// 配对码，会自动填好地址、证书指纹和 Token。"
+      "value": "向管理员索取 pxp:// 配对码，或从 deploy/server/setup.sh 输出中的第 ③ 步复制。"
     },
     {
       "name": "desktop_pairing_invalid",

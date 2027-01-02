@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Ported from app/src/main and etax/design/brand @ bc97071646536047e93e2c1f2ca8a19f68e89816.
+# Ported from app/src/main and etax/design/brand @ 263f2bc56ece32beb98600f8da55a3b8d1eba6a1.
 # Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 """Generate the current PANG brand and native design tokens; use a clean pinned worktree."""
 import argparse
@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from eta_port_common import PROJECT, emit, emit_json
 
-REF = 'bc97071646536047e93e2c1f2ca8a19f68e89816'
+REF = '263f2bc56ece32beb98600f8da55a3b8d1eba6a1'
 THEME = 'app/src/main/kotlin/io/github/mangi/eta/ui/theme/'
 SOURCE_SYMBOLS = 'app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaSymbols.kt'
 NOTICE = 'Required Notice: Copyright © 2026 蛮吉 (Mangi-11).'
@@ -167,6 +167,17 @@ def current_strings(root, output, check):
                     else: plurals[key]={item.get('quantity'):decode(item) for item in node}
                 except ValueError as error: excluded[key]=str(error)
         maps[locale]=(strings,plurals,excluded,inputs)
+    # The target consolidated and removed Android string IDs. Keep stable
+    # Harmony IDs for existing controls. Never silently accept a missing
+    # translation or count local-only strings as source strings.
+    compat=json.loads((PROJECT/'scripts/eta-port/pang-compatibility.json').read_text())
+    for locale,(strings,_,_,_) in maps.items():
+        for key,target in compat['renamed'].items():
+            if key in strings or target not in strings: raise ValueError('Invalid PANG alias '+key)
+            strings[key]=strings[target]
+        for key,labels in compat['local'].items():
+            if key in strings or not labels[locale].strip(): raise ValueError('Invalid local string '+key)
+            strings[key]=labels[locale]
     # Add only the shell surface's new resources, with an explicit three-language match.
     common = set.intersection(*(set(v[0]) for v in maps.values()))
     desired = {key for key in common if key.startswith(SHELL_PREFIXES) or key in SHELL_KEYS}
@@ -249,7 +260,7 @@ def current_strings(root, output, check):
             table={'string':[{'name':k,'value':strings[k]} for k in fresh if k in strings],
                 'plural':[{'name':k,'value':[{'quantity':q,'value':v} for q,v in plurals[k].items()]} for k in fresh if k in plurals]}
             emit_line_files(folder,line,table,check)
-        report[locale]={'sourceStrings':len(strings),'sourcePlurals':len(plurals),'updatedExisting':sorted(changed),
+        report[locale]={'sourceStrings':len(strings)-len(compat['renamed'])-len(compat['local']),'sourcePlurals':len(plurals),'updatedExisting':sorted(changed),
                         'newShellKeys':additional,'omittedUnsupported':excluded,'sourceInputs':inputs}
         if locale=='zh_Hant':
             report[locale]['compatibilityCorrection']={'key':'eta_language_restart','source':compatibility_path,

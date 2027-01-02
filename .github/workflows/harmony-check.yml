@@ -49,7 +49,7 @@ jobs:
         if: hashFiles('harmony-agent/scripts/port-eta-pang.py') != ''
         run: |
           repo="$(git rev-parse --show-toplevel)"
-          ref=bc97071646536047e93e2c1f2ca8a19f68e89816
+          ref=263f2bc56ece32beb98600f8da55a3b8d1eba6a1
           compat=48b7225b832c1cfa5eee158fd2eff71a466a4393
           git -C "$repo" fetch --depth=1 --no-tags origin "$ref" "$compat"
           git -C "$repo" worktree add --detach "$RUNNER_TEMP/pang-reference" "$ref"

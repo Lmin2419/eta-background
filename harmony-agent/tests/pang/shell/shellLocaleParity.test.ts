@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 // Literal source values from app/src/main/res/values*/strings.xml
-// @ bc97071646536047e93e2c1f2ca8a19f68e89816.
+// @ 263f2bc56ece32beb98600f8da55a3b8d1eba6a1.
 const keys=['data_backup_title','ui_about_bed172','ui_model_provider_e8c7f5','fold37_recent','command_skill_draft'];
 const expected:Record<string,string[]>={
   base:['数据备份','关于','模型提供商','最近对话','请使用「%1$s」帮我'],
@@ -51,7 +51,7 @@ test('ordinary settings labels use exact fixed Android text in each locale witho
   const manifest=readFileSync(new URL('scripts/eta-port/pang-keys/shell.txt',project),'utf8').split(/\r?\n/);
   for(const key of keys) assert.equal(manifest.filter(line=>line.trim()===key).length,1,key);
   const report=JSON.parse(readFileSync(new URL('docs/pang-assets.json',project),'utf8'));
-  assert.equal(report.pangCommit,'bc97071646536047e93e2c1f2ca8a19f68e89816');
+  assert.equal(report.pangCommit,'263f2bc56ece32beb98600f8da55a3b8d1eba6a1');
   for(const [locale,values] of Object.entries(expected)){
     const folder=new URL('entry/src/main/resources/'+locale+'/element/',project);
     const rows=readdirSync(folder).filter(name=>name.endsWith('.json')).flatMap(name=>{

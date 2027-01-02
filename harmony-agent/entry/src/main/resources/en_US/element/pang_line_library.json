@@ -137,10 +137,6 @@
       "value": "Delete group"
     },
     {
-      "name": "eta_delete_group_body",
-      "value": "The %1$d conversations in this group will return to the list. They will not be deleted."
-    },
-    {
       "name": "eta_move_group_down",
       "value": "Move down"
     },

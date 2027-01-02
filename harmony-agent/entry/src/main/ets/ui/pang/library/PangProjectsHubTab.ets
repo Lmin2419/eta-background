@@ -302,7 +302,7 @@ export struct PangProjectsHubTab {
         if(this.deletionAvailable){Button($r('app.string.eta_delete_group')).width('100%').height(48).backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_danger')).enabled(!this.busy).id('project-hub-delete').onClick(()=>{this.showDelete()})}
       }else if(this.sheetMode==='delete'&&this.deleteTarget){
         Text($r('app.string.project_delete_confirm_title',this.deleteTarget.name)).fontSize(T.Title2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).id('project-hub-delete-title')
-        Text($r('app.string.eta_delete_group_body',this.deleteTarget.count)).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+        Text($r('app.plural.eta_delete_group_body',this.deleteTarget.count,this.deleteTarget.count)).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
         Text($r('app.string.project_delete_confirm_message')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
         Button($r('app.string.action_delete')).width('100%').height(48).backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_danger')).enabled(!this.busy).id('project-hub-delete-confirm').onClick(()=>{this.confirmDelete()})
       }else if(this.sheetMode==='move'){

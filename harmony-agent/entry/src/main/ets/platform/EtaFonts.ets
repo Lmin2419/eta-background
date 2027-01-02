@@ -6,7 +6,7 @@ import { UIContext } from '@kit.ArkUI';
 export class EtaFontFamilies {
   static readonly Normal: string = 'EtaMonospace';
   static readonly Bold: string = 'EtaMonospaceBold';
-  // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaTypography.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
+  // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaTypography.kt @ 263f2bc56ece32beb98600f8da55a3b8d1eba6a1.
   static readonly BrandRegular: string = 'PangSerif';
   static readonly BrandMedium: string = 'PangSerifMedium';
 }

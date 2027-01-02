@@ -418,7 +418,7 @@
     },
     {
       "name": "scheduled_editor_prompt_label",
-      "value": "What should PANG do"
+      "value": "What should PANG do: goal, sources, output"
     },
     {
       "name": "scheduled_editor_section_content",

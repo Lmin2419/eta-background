@@ -114,7 +114,7 @@ test('license and Required Notice survive port and package resources', () => {
 
 test('pinned PANG generation keeps all new shell resources in three locales with no duplicate keys', () => {
   const report = json('docs/pang-assets.json');
-  assert.equal(report.pangCommit, 'bc97071646536047e93e2c1f2ca8a19f68e89816');
+  assert.equal(report.pangCommit, '263f2bc56ece32beb98600f8da55a3b8d1eba6a1');
   const expected = new Set(report.strings.base.newShellKeys);
   for (const lang of ['base','en_US','zh_Hant']) {
     const dir = `entry/src/main/resources/${lang}/element`;

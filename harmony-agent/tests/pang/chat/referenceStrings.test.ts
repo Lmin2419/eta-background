@@ -7,7 +7,7 @@ interface StringFile { string?:{name:string;value:string}[]; }
 const manifest=JSON.parse(readFileSync(new URL('./referenceStrings.reference',import.meta.url),'utf8')) as ReferenceStrings;
 const resources=new URL('../../../entry/src/main/resources/',import.meta.url);
 test('pinned Android archive strings keep exact three-language text and unique names',()=>{
-  assert.equal(manifest.sourceCommit,'bc97071646536047e93e2c1f2ca8a19f68e89816');
+  assert.equal(manifest.sourceCommit,'263f2bc56ece32beb98600f8da55a3b8d1eba6a1');
   assert.deepEqual(Object.keys(manifest.resources).sort(),['base','en_US','zh_Hant']);
   for(const locale of ['base','en_US','zh_Hant']){
     const source=manifest.resources[locale];

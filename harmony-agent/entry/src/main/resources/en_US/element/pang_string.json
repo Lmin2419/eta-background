@@ -645,6 +645,10 @@
       "value": "Turn everything on, one tap, wireless debugging, ADB, pairing code, Shizuku, root, accessibility, overlay, notifications, battery, background running, microphone, location, calendar, all files, engine, background screen"
     },
     {
+      "name": "settings_words_phone_system",
+      "value": "Android phone, HarmonyOS phone, Zhuoyitong, Huawei, tablet, dynamic island, capsule"
+    },
+    {
       "name": "settings_words_power_key",
       "value": "Power button, side key, wake, digital assistant, default assistant, Gemini, Bixby, ColorOS, HyperOS"
     },

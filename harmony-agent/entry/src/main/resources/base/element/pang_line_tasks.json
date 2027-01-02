@@ -418,7 +418,7 @@
     },
     {
       "name": "scheduled_editor_prompt_label",
-      "value": "要 PANG 做什么"
+      "value": "要 PANG 做什么：目标、数据来源、想要的输出"
     },
     {
       "name": "scheduled_editor_section_content",

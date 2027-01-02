@@ -55,7 +55,7 @@ export struct PaneGroupDialog {
   build(){
     EtaDialogContent({title:this.deletion?$r('app.string.eta_delete_group'):
       this.group?$r('app.string.eta_rename_group'):$r('app.string.eta_new_group'),
-      summary:this.deletion?$r('app.string.eta_delete_group_body',this.deletion.count):'',content:()=>{this.body();}})
+      summary:this.deletion?$r('app.plural.eta_delete_group_body',this.deletion.count,this.deletion.count):'',content:()=>{this.body();}})
   }
 }
 

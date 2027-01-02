@@ -13,7 +13,7 @@ def main():
     args=parser.parse_args()
     reference=os.environ.get('PANG_REFERENCE')
     if not reference:
-        raise SystemExit('Set PANG_REFERENCE to a clean detached bc97071646536047e93e2c1f2ca8a19f68e89816 worktree')
+        raise SystemExit('Set PANG_REFERENCE to a clean detached 263f2bc56ece32beb98600f8da55a3b8d1eba6a1 worktree')
     subprocess.run(['python3',str(PROJECT/'scripts/port-eta-pang.py'),'--eta-root',reference]+(['--check'] if args.check else []),check=True,cwd=PROJECT)
     if not args.check: return
     # Still verify every historical generated asset not explicitly superseded.

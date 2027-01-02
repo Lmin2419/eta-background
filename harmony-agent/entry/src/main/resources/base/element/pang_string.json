@@ -645,6 +645,10 @@
       "value": "一键授权、一键全部开启、无线调试、ADB、配对码、Shizuku、Root、无障碍、悬浮窗、通知、电池、后台运行、麦克风、位置、定位、日历、所有文件、引擎、免 Root 后台屏、虚拟屏"
     },
     {
+      "name": "settings_words_phone_system",
+      "value": "安卓手机、鸿蒙手机、卓易通、华为、灵动岛、胶囊、Android、HarmonyOS"
+    },
+    {
       "name": "settings_words_power_key",
       "value": "电源键、侧键、长按、唤醒、助手、数字助理、默认助手、Gemini、Bixby、小爱、小布"
     },

@@ -870,7 +870,7 @@
     },
     {
       "name": "desktop_pairing_hint",
-      "value": "貼上伺服器部署腳本列印的 pxp:// 配對碼，會自動填好位址、憑證指紋和 Token。"
+      "value": "向管理員索取 pxp:// 配對碼，或從 deploy/server/setup.sh 輸出中的第 ③ 步複製。"
     },
     {
       "name": "desktop_pairing_invalid",

@@ -645,6 +645,10 @@
       "value": "一鍵授權、一鍵全部開啟、無線偵錯、ADB、配對碼、Shizuku、Root、無障礙、懸浮窗、通知、電池、背景執行、麥克風、位置、定位、日曆、所有檔案、引擎、免 Root 背景螢幕、虛擬螢幕"
     },
     {
+      "name": "settings_words_phone_system",
+      "value": "安卓手機、鴻蒙手機、卓易通、華為、靈動島、膠囊、Android、HarmonyOS"
+    },
+    {
       "name": "settings_words_power_key",
       "value": "電源鍵、側鍵、長按、喚醒、助手、數位助理、預設助理、Gemini、Bixby、小愛、小布"
     },

@@ -1,0 +1,163 @@
+{
+  "local": {
+    "chat_queue_status_count": {
+      "base": "排队中 · %1$d",
+      "en_US": "Queued · %1$d",
+      "zh_Hant": "排隊中 · %1$d"
+    },
+    "desktop_state_reconnecting": {
+      "base": "重连中 · %1$s",
+      "en_US": "Reconnecting · %1$s",
+      "zh_Hant": "重新連線中 · %1$s"
+    },
+    "desktop_state_refused": {
+      "base": "连接被拒绝：%1$s",
+      "en_US": "Refused: %1$s",
+      "zh_Hant": "連線被拒絕：%1$s"
+    },
+    "hub_me_permissions_ok": {
+      "base": "权限都就绪",
+      "en_US": "All Permissions Ready",
+      "zh_Hant": "權限都已就緒"
+    },
+    "hub_me_permissions_summary": {
+      "base": "Root、无障碍、后台屏引擎",
+      "en_US": "Root, accessibility, background screen engine",
+      "zh_Hant": "Root、無障礙、背景螢幕引擎"
+    },
+    "hub_me_scheduled_summary": {
+      "base": "按时间自动执行任务",
+      "en_US": "Run tasks on a schedule",
+      "zh_Hant": "按時間自動執行任務"
+    },
+    "hub_me_settings_summary": {
+      "base": "外观、通知、长按电源键、后台执行…",
+      "en_US": "Appearance, notifications, power key, background…",
+      "zh_Hant": "外觀、通知、長按電源鍵、背景執行…"
+    },
+    "hub_me_tasks_entry_running": {
+      "base": "%1$d 个正在运行 · 定时、已完成、常用",
+      "en_US": "%1$d running · scheduled, completed, saved",
+      "zh_Hant": "%1$d 個正在執行 · 定時、已完成、常用"
+    },
+    "hub_me_tasks_entry_summary": {
+      "base": "定时、已完成和常用任务",
+      "en_US": "Scheduled, completed and saved tasks",
+      "zh_Hant": "定時、已完成和常用任務"
+    },
+    "hub_tab_me": {
+      "base": "我",
+      "en_US": "Me",
+      "zh_Hant": "我"
+    },
+    "imagegen_gallery_delete_message": {
+      "base": "删除后将无法在聊天历史中再次加载这张本地原图。",
+      "en_US": "Once deleted, this local original image can no longer be loaded in chat history.",
+      "zh_Hant": "刪除後將無法在聊天記錄中再次載入這張本機原圖。"
+    },
+    "imagegen_gallery_delete_title": {
+      "base": "删除这张图片",
+      "en_US": "Delete This Image",
+      "zh_Hant": "刪除這張圖片"
+    },
+    "mcp_server_row_summary_truncated": {
+      "base": "已启用 %1$d/%2$d 个工具（已截断）",
+      "en_US": "%1$d of %2$d tools enabled (truncated)",
+      "zh_Hant": "已啟用 %1$d/%2$d 個工具（已截斷）"
+    },
+    "project_delete_confirm_message": {
+      "base": "项目内的对话将移回历史对话，不会删除任何消息，也不会删除设备上的本地文件夹。",
+      "en_US": "Conversations in this project will return to chat history. No files or folders on your device will be deleted.",
+      "zh_Hant": "專案內的對話將移回歷史對話，不會刪除任何訊息，也不會刪除裝置上的本機資料夾。"
+    },
+    "project_delete_confirm_title": {
+      "base": "删除项目「%1$s」？",
+      "en_US": "Delete %1$s?",
+      "zh_Hant": "刪除專案「%1$s」？"
+    },
+    "project_delete_failed": {
+      "base": "删除项目失败",
+      "en_US": "Could not delete project",
+      "zh_Hant": "刪除專案失敗"
+    },
+    "scheduled_detail_enable_schedule_title": {
+      "base": "启用定时排期",
+      "en_US": "Enable Schedule",
+      "zh_Hant": "啟用定時排程"
+    },
+    "search_no_browser": {
+      "base": "没有可打开链接的浏览器",
+      "en_US": "No browser can open this link",
+      "zh_Hant": "沒有可開啟連結的瀏覽器"
+    },
+    "search_open_failed": {
+      "base": "当前无法打开链接",
+      "en_US": "Cannot open this link right now",
+      "zh_Hant": "目前無法開啟連結"
+    },
+    "tool_inspect_app_description": {
+      "base": "查看指定应用的版本、UID、安装信息、启用状态与权限。",
+      "en_US": "View an app's version, UID, install info, enabled state and permissions.",
+      "zh_Hant": "查看指定應用程式的版本、UID、安裝資訊、啟用狀態與權限。"
+    }
+  },
+  "renamed": {
+    "action_edit": "ui_edit_a7f814",
+    "desk37_choose": "model_picker_title",
+    "desk37_copy": "desktop_failure_copy",
+    "desk37_details": "desktop_failure_details",
+    "desk37_model": "desktop_failure_model",
+    "desk37_need_key": "desktop_failure_need_key",
+    "desk37_plugin": "desktop_failure_plugin",
+    "desk37_preset": "desktop_failure_preset",
+    "desk37_search": "desktop_failure_search",
+    "desk37_workspace": "desktop_failure_workspace",
+    "desk39_diagnose": "desktop_connection_diagnose",
+    "desk39_duplicate_host": "desktop_connection_duplicate_host",
+    "desk39_host_ready": "desktop_connection_host_ready",
+    "desk39_login": "desktop_connection_login",
+    "desk39_missing_session": "desktop_connection_missing_session",
+    "desk39_rate_limit": "desktop_connection_rate_limit",
+    "desk39_timeout": "desktop_connection_timeout",
+    "desk39_workspace_moved": "desktop_connection_workspace_moved",
+    "desk39_workspace_moved_unconfirmed": "desktop_connection_workspace_moved_unconfirmed",
+    "desk39_workspace_moved_unsent": "desktop_connection_workspace_moved_unsent",
+    "fold37_recent": "conversation_pane_recent",
+    "hub_me_images": "hub_tab_images",
+    "library39_all": "artifact_library_all",
+    "library39_chart": "artifact_library_chart",
+    "library39_empty": "artifact_library_empty",
+    "library39_failed": "artifact_library_failed",
+    "library39_file": "artifact_library_file",
+    "library39_global_search_hint": "artifact_library_global_search_hint",
+    "library39_image": "artifact_library_image",
+    "library39_missing": "artifact_library_missing",
+    "library39_no_matches": "artifact_library_no_matches",
+    "library39_original": "artifact_library_original",
+    "library39_scanning": "artifact_library_scanning",
+    "library39_search": "artifact_library_search",
+    "library39_table": "artifact_library_table",
+    "library39_title": "artifact_library_title",
+    "library39_web": "artifact_library_web",
+    "longimage39_failed": "chat_long_image_failed",
+    "longimage39_gallery_action": "chat_long_image_gallery_action",
+    "longimage39_gallery_cancelled": "chat_long_image_gallery_cancelled",
+    "longimage39_gallery_failed": "chat_long_image_gallery_failed",
+    "longimage39_gallery_saving": "chat_long_image_gallery_saving",
+    "longimage39_limit": "chat_long_image_limit",
+    "longimage39_loading": "chat_long_image_loading",
+    "longimage39_next": "chat_long_image_next",
+    "longimage39_page": "chat_long_image_page",
+    "longimage39_preview": "chat_long_image_preview",
+    "longimage39_previous": "chat_long_image_previous",
+    "longimage39_selection_changed": "chat_long_image_selection_changed",
+    "scheduled_editor_name_label": "common_tasks_name",
+    "scheduled_editor_prompt_label": "scheduled_ed_prompt_label",
+    "subagent_settings_reasoning": "hig_reasoning",
+    "task37_locked_summary": "task_privacy_locked_summary",
+    "task37_show_locked": "task_privacy_show_locked",
+    "voice38_continuous": "voice_interruption_continuous",
+    "voice38_continuous_hint": "voice_interruption_continuous_hint",
+    "voice38_interrupt": "voice_interruption_interrupt"
+  }
+}

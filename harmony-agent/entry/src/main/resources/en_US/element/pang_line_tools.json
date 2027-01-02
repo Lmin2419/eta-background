@@ -222,7 +222,7 @@
     },
     {
       "name": "subagent_settings_reasoning",
-      "value": "Reasoning effort"
+      "value": "Thinking Level"
     },
     {
       "name": "subagent_settings_reasoning_follow_default",

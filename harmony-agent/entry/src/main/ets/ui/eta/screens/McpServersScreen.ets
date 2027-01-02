@@ -118,7 +118,7 @@ export struct McpServersScreen {
  @Builder private list(){Column(){
   if(this.state.mcp.readFailed){this.readFailure()}
   else if(this.state.mcp.servers.length===0){ListEmptyState({title:$r('app.string.mcp_empty_title'),summary:$r('app.string.mcp_empty_summary'),hasIcon:true,icon:() => { this.emptyIcon(); },hasAction:true,action:() => { this.addButton(); }})}
-  else{ForEach(this.state.mcp.servers,(server:McpServer,index:number)=>{if(index>0){EtaPreferenceDivider({hasLeading:false})}EtaArrowPreference({title:server.name,summary:this.reauth(server.id)?$r('app.string.mcp_server_row_summary_reauth'):server.discoveryTruncation?$r('app.string.mcp_server_row_summary_truncated',activeMcpTools(server).length,server.tools.length):$r('app.string.mcp_server_row_summary',activeMcpTools(server).length,server.tools.length),onAction:()=>this.controller?.openMcp(server.id)})},(server:McpServer)=>renderKey(server.id+String(this.reauth(server.id)),server))}
+  else{ForEach(this.state.mcp.servers,(server:McpServer,index:number)=>{if(index>0){EtaPreferenceDivider({hasLeading:false})}EtaArrowPreference({title:server.name,summary:this.reauth(server.id)?$r('app.string.mcp_server_row_summary_reauth'):$r('app.string.mcp_server_row_summary',activeMcpTools(server).length,server.tools.length),onAction:()=>this.controller?.openMcp(server.id)})},(server:McpServer)=>renderKey(server.id+String(this.reauth(server.id)),server))}
  }.width('100%')}
  // The selected server is replaced after discovery and edits. Reading the
  // observed state inside each builder avoids capturing the previous object

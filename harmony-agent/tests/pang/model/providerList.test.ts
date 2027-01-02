@@ -37,7 +37,7 @@ test('provider list only exposes custom hostname, not full address, built-in hos
 });
 test('three locale reference resources exactly match fixed source manifest',()=>{
   const manifest=JSON.parse(readFileSync(new URL('./provider-list-resources.reference',import.meta.url),'utf8'));
-  assert.equal(manifest.reference,'bc97071646536047e93e2c1f2ca8a19f68e89816');
+  assert.equal(manifest.reference,'263f2bc56ece32beb98600f8da55a3b8d1eba6a1');
   for(const locale of ['base','en_US','zh_Hant']){
     const resources=JSON.parse(readFileSync(new URL('../../../entry/src/main/resources/'+locale+'/element/pang_model_reference_string.json',import.meta.url),'utf8'));
     const expected=manifest.locales[locale];

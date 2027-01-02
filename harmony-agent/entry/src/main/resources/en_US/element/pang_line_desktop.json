@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "desk37_choose",
-      "value": "Choose model"
+      "value": "Choose Model"
     },
     {
       "name": "desk37_copy",
@@ -870,7 +870,7 @@
     },
     {
       "name": "desktop_pairing_hint",
-      "value": "Paste the pxp:// code printed by the server setup script. It fills in the address, certificate fingerprint and token."
+      "value": "Ask your admin for the pxp:// code or copy it from step ③ in the output of deploy/server/setup.sh."
     },
     {
       "name": "desktop_pairing_invalid",
