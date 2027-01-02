@@ -594,7 +594,7 @@ export struct ChatMessageItem {
       this.getUIContext().showAlertDialog({
         title:token.memory?$r('app.string.composer_reference_memory'):maskReferenceText(token.name),
         message:maskReferenceText(body),autoCancel:true,
-        confirm:{value:$r('app.string.action_close'),action:()=>{}}
+        confirm:{value:$r('app.string.action_close'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}}
       });
     }catch(_){if(active())this.referenceMissing();}
   }
