@@ -20,7 +20,7 @@ export class SkillResourceReader {
   constructor(index:SkillIndexService,maxTextBytes=512*1024){this.index=index;this.maxTextBytes=maxTextBytes;}
   private async root(entry:SkillEntry):Promise<string>{
     const path=entry.rootPath,fs=this.index.fs;
-    if(!entry.installed||!path.startsWith(SKILL_ROOT+'/')||entry.skillFilePath!==path+'/SKILL.md')throw Error('INVALID_SKILL_ROOT');
+    if(entry.readable===false||!entry.installed||!path.startsWith(SKILL_ROOT+'/')||entry.skillFilePath!==path+'/SKILL.md')throw Error('INVALID_SKILL_ROOT');
     try{
       let current=SKILL_ROOT;
       for(const part of skillResourcePath(path.slice(current.length+1)).split('/')){
@@ -77,7 +77,9 @@ export class SkillResourceReader {
   load(entry:SkillEntry):Promise<{body:string;loadedReferences:string[]}>{
     return this.index.locked(async()=>{
       const root=await this.root(entry),fs=this.index.fs;
-      const body=parseSkillText(fs.decode(await fs.read(root+'/SKILL.md',512*1024))).body;
+      const document=parseSkillText(fs.decode(await fs.read(root+'/SKILL.md',512*1024)));
+      if(!Object.keys(document.frontmatter).length)throw Error('INVALID_SKILL');
+      const body=document.body;
       const loadedReferences=await this.list(root,'references').catch(()=>[] as string[]);
       return {body,loadedReferences};
     });

@@ -7,6 +7,14 @@ import { ProfileStorage } from '../../profiles';
 /** Only ids are writable. Instructions come exclusively from the packaged assets. */
 export class ActiveSkills {
   private enabled:string[]=[];
+  private revisions=new Map<string,number>();
+  revision(id:string):number{return this.revisions.get(id)||0;}
+  private applyEnabled(ids:string[]):void{
+    for(const item of BUILTIN_SKILLS){
+      if(this.enabled.includes(item.id)!==ids.includes(item.id))this.revisions.set(item.id,this.revision(item.id)+1);
+    }
+    this.enabled=ids;
+  }
   private failed=false;
   get readFailed():boolean{return this.failed;}
   private removed:string[]=[];
@@ -44,7 +52,7 @@ export class ActiveSkills {
       // This document contains only bundled ids. A retired skill must not
       // silently become active if it ships again in a subsequent version.
       if(entries||enabled.length!==ids.length||disabled.length!==removed.length)await this.storage.write(this.payload(enabled,removed));
-      this.enabled=enabled;this.removed=removed;this.failed=false;
+      this.applyEnabled(enabled);this.removed=removed;this.failed=false;
     });
     this.writes=load.catch(()=>{this.failed=true;});return load;
   }
@@ -55,7 +63,7 @@ export class ActiveSkills {
       const enabled=BUILTIN_SKILLS.filter(s=>s.id===id||this.enabled.includes(s.id)).map(s=>s.id);
       const removed=this.removed.filter(key=>key!==id);
       await this.storage.write(this.payload(enabled,removed));
-      this.enabled=enabled;this.removed=removed;
+      this.applyEnabled(enabled);this.removed=removed;
     });
     this.writes=write.catch(()=>{});
     return write;
@@ -66,7 +74,7 @@ export class ActiveSkills {
       if(this.removed.includes(id)||!BUILTIN_SKILLS.some(s=>s.id===id))throw Error('UNKNOWN_SKILL');
       const next=BUILTIN_SKILLS.filter(s=>s.id===id?enabled:this.enabled.includes(s.id)).map(s=>s.id);
       await this.storage.write(this.payload(next,this.removed));
-      this.enabled=next;
+      this.applyEnabled(next);
     });
     this.writes=write.catch(()=>{});
     return write;

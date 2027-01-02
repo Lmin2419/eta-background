@@ -1,4 +1,4 @@
-// Ported from ui/screens/desktop/DesktopBridgeSettingsScreen.kt @ bc970716.
+// Ported from ui/screens/desktop/DesktopBridgeSettingsScreen.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { pasteboard } from '@kit.BasicServicesKit';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
@@ -93,15 +93,18 @@ export struct DesktopPairingCard {
   @Builder private manualFields(){
     Column({space:S.Sm}){
       TextInput({text:this.address,placeholder:$r('app.string.desktop_address')})
-        .id('desktop-address').accessibilityText($r('app.string.desktop_address')).type(InputType.URL).enableAutoFill(false).constraintSize({minHeight:S.MinTouchTarget})
+        .id('desktop-address').accessibilityText($r('app.string.desktop_address')).type(InputType.URL).enableAutoFill(false).enterKeyType(EnterKeyType.Done)
+          .onSubmit(()=>hideKeyboard(this.getUIContext())).constraintSize({minHeight:S.MinTouchTarget})
         .backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
         .onChange((text:string)=>{this.address=text;this.edited();})
       TextInput({text:this.pin,placeholder:$r('app.string.pang_desktop_pin')})
-        .id('desktop-pin').accessibilityText($r('app.string.pang_desktop_pin')).enableAutoFill(false).constraintSize({minHeight:S.MinTouchTarget})
+        .id('desktop-pin').accessibilityText($r('app.string.pang_desktop_pin')).enableAutoFill(false).enterKeyType(EnterKeyType.Done)
+          .onSubmit(()=>hideKeyboard(this.getUIContext())).constraintSize({minHeight:S.MinTouchTarget})
         .backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
         .onChange((text:string)=>{this.pin=text;this.edited();})
       TextInput({text:this.token,placeholder:this.sameEndpoint()?$r('app.string.desktop_token_saved_hint'):$r('app.string.desktop_token')})
-        .id('desktop-token').accessibilityText($r('app.string.desktop_token')).type(InputType.Password).showPasswordIcon(true).enableAutoFill(false).constraintSize({minHeight:S.MinTouchTarget})
+        .id('desktop-token').accessibilityText($r('app.string.desktop_token')).type(InputType.Password).showPasswordIcon(true).enableAutoFill(false).enterKeyType(EnterKeyType.Done)
+          .onSubmit(()=>hideKeyboard(this.getUIContext())).constraintSize({minHeight:S.MinTouchTarget})
         .backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
         .onChange((text:string)=>{this.token=text;this.edited();})
       if(this.savedPin){
@@ -121,7 +124,8 @@ export struct DesktopPairingCard {
         if(this.manual){this.manualFields()}
         else{
           TextInput({text:this.code,placeholder:'pxp://…'}).id('desktop-code').accessibilityText($r('app.string.desktop_pairing_code'))
-            .type(InputType.Password).showPasswordIcon(false).enableAutoFill(false).constraintSize({minHeight:S.MinTouchTarget+S.Xs})
+            .type(InputType.Password).showPasswordIcon(false).enableAutoFill(false).enterKeyType(EnterKeyType.Done)
+          .onSubmit(()=>hideKeyboard(this.getUIContext())).constraintSize({minHeight:S.MinTouchTarget+S.Xs})
             .backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
             .onChange((text:string)=>{this.code=text;this.edited();})
         }
@@ -142,7 +146,7 @@ export struct DesktopPairingCard {
         }.width('100%')
       }.width('100%').padding(S.Lg).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
       Stack({alignContent:Alignment.Start}){
-        Text(this.manual?$r('app.string.pang_desktop_pin_hint'):$r('app.string.desktop_pairing_hint'))
+        Text(this.manual?$r('app.string.pang_desktop_pin_hint'):$r('app.string.pang53_desktop_pairing_hint')).id('desktop-pairing-hint')
           .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
           .visibility(this.error===''?Visibility.Visible:Visibility.Hidden)
         if(this.error!==''){

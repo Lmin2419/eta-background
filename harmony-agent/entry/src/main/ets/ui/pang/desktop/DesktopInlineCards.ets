@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { StatusRing } from '../../eta/components/StatusRing';
 import { DeskCommand } from '../../../core/pang/desktop/desktopInline';
-import { DeskApproval } from '../../../core/pang/desktop/desktopClient';
+import { DeskApproval, DesktopClient } from '../../../core/pang/desktop/desktopClient';
 import { sessionElapsed } from './DesktopUsageDetails';
 import { PangSpacing as S, PangTypography as T, PangShapes as R } from '../../../core/eta/pangTokens';
 
@@ -33,6 +33,7 @@ export struct DesktopCommandSuggestions {
 
 @Component
 export struct DesktopRunStrip {
+  client:DesktopClient|undefined=undefined;
   @Prop since:number=0;
   @Prop waiting:number=0;
   @Prop blocked:boolean=false;
@@ -40,8 +41,18 @@ export struct DesktopRunStrip {
   stop:()=>void=()=>{};
   @State private now:number=Date.now();
   private timer:number=-1;
-  aboutToAppear():void{this.timer=setInterval(()=>{if(this.since&&!this.waiting)this.now=Date.now();},1000);}
-  aboutToDisappear():void{clearInterval(this.timer);}
+  private release?:()=>void;
+  private updateClock(active:boolean):void{
+    clearInterval(this.timer);
+    if(!active)return;
+    this.now=Date.now();
+    this.timer=setInterval(()=>{if(this.since&&!this.waiting)this.now=Date.now();},1000);
+  }
+  aboutToAppear():void{
+    if(this.client)this.release=this.client.observeForeground((active:boolean)=>this.updateClock(active));
+    else this.updateClock(true);
+  }
+  aboutToDisappear():void{this.release?.();clearInterval(this.timer);}
   build(){
     Row({space:8}){
       StatusRing({diameter:14,announce:false})

@@ -72,7 +72,10 @@ export struct DesktopPages {
   private updateDraft():void{if(this.name==='DesktopChat')this.client()?.setDraft(this.argument,this.draft);}
   @State private unavailable:boolean=false;
   @State private projected:DesktopReferenceProjection=projectDesktopReference([],[],'',[]);
-  @State private showControls:boolean=false;
+  @State @Watch('enterSettings') private showControls:boolean=false;
+  private enterSettings():void{
+    if(this.showControls&&this.desk.online&&this.modelSession())void this.client()?.refreshCatalog();
+  }
   @State private modeOpen:boolean=false;
   @State private modePanel:string='';
   @State private openingChildren:boolean=false;
@@ -204,7 +207,7 @@ export struct DesktopPages {
     if(!presets||!this.unsubscribe||!this.desk.online)return;
     this.targetWorkspace=workspaceId;
     const action=presetAction(presets);
-    if(action==='repair'){this.notifyUser($r('app.string.desk37_preset'));return;}
+    if(action==='repair'){this.notifyUser($r('app.string.desktop_failure_preset'));return;}
     if(action==='ask'){
       this.presetList=presets.filter(p=>p.broken===null).sort((a,b)=>Number(b.isDefault)-Number(a.isDefault));
       this.showPresets=true;return;
@@ -218,10 +221,10 @@ export struct DesktopPages {
     this.preparingSession=false;
     this.showPresets=false;
     if(id&&this.isVisible()&&this.controller?.snapshot().linePages.slice(-1)[0]?.name==='DesktopSessions'){
-      if(this.client()?.workspaceMoved(id))this.notifyUser($r('app.string.desk39_workspace_moved'));
+      if(this.client()?.workspaceMoved(id))this.notifyUser($r('app.string.desktop_connection_workspace_moved'));
       this.open(id);
     }
-    else if(!id&&this.isVisible()&&!this.desk.error)this.notifyUser($r('app.string.desk37_preset'));
+    else if(!id&&this.isVisible()&&!this.desk.error)this.notifyUser($r('app.string.desktop_failure_preset'));
   }
   @Builder private referencePanel(){
     DesktopFileReferenceDialog({client:this.client(),sessionId:this.argument,select:(file:DeskFileCandidate)=>{
@@ -344,7 +347,9 @@ export struct DesktopPages {
     if(this.desk.settingsReadFailures)return $r('app.string.pang_desktop_read_failed',this.desk.settingsReadFailures);
     if(this.desk.error==='pair')return $r('app.string.desktop_pairing_invalid');
     if(this.desk.error==='certificate')return $r('app.string.desktop_err_cert_mismatch_short');
-    if(this.desk.error==='auth')return $r('app.string.desktop_pair_again');
+    if(this.desk.error==='auth')return $r('app.string.failure_computer_refused');
+    if(this.desk.error==='storage')return $r('app.string.failure_computer_save');
+    if(this.desk.reconnectReason)return $r('app.string.failure_computer_lost');
     if(this.desk.error==='timeout')return $r('app.string.desktop_err_timeout');
     if(this.desk.error==='protocol')return $r('app.string.desktop_error_old_plugin');
     if(this.desk.error==='large')return $r('app.string.desktop_files_too_large');
@@ -372,10 +377,15 @@ export struct DesktopPages {
     }.backgroundColor($r('app.color.pang_surface')).borderRadius(this.groupTouch()/2).margin({right:4})
       .translate({y:this.connectedHeading()?-2:0})
   }
+  private rejectedModel():boolean{
+    return this.name==='DesktopChat'&&!!this.modelSession()&&this.desk.error==='request'&&
+      !!this.desk.failure?.chooseModel&&!this.desk.running;
+  }
   @Builder private status(){
     if(this.desk.error==='request'&&this.desk.failure&&(this.desk.failure.hint||this.desk.failure.detail)){
       DesktopFailureDetails({failure:this.desk.failure,code:this.desk.requestError,
-        canChoose:this.name==='DesktopChat'&&!!this.desk.catalog.groups.length,choose:()=>{this.showControls=true;}})
+        canChoose:this.name==='DesktopChat'&&!!this.modelSession(),choose:()=>{this.showControls=true;},
+        dismiss:()=>{this.client()?.dismissRejectedModel(this.modelSession());}})
     }else{
       Row({space:S.Sm}){
         if(this.desk.refreshing){
@@ -385,15 +395,9 @@ export struct DesktopPages {
             this.desk.connecting?$r('app.color.pang_attention'):this.desk.error?$r('app.color.pang_danger'):$r('app.color.pang_text_tertiary'))
         }
         Text(){
-          if(this.desk.connecting&&this.desk.reconnectReason){
-            Span($r('app.string.desktop_state_reconnecting',''))
-            Span(this.desk.reconnectReason==='timeout'?$r('app.string.desktop_err_timeout'):$r('app.string.desktop_err_disconnected'))
-          }else{
-            if(this.desk.error==='auth'){Span($r('app.string.desktop_state_refused',''))}
-            Span(this.statusLabel())
-            if(this.desk.online&&this.desk.server?.version&&!this.desk.error){
-              Span($r('app.string.desktop_connection_version_line','',this.desk.server.version))
-            }
+          Span(this.statusLabel())
+          if(this.desk.online&&this.desk.server?.version&&!this.desk.error){
+            Span($r('app.string.desktop_connection_version_line','',this.desk.server.version))
           }
         }.layoutWeight(1).fontSize(T.Caption).lineHeight(T.CaptionLineHeight+'fp').fontColor($r('app.color.pang_text_secondary')).id('desktop-status')
           .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
@@ -728,7 +732,7 @@ export struct DesktopPages {
       if(!this.isVisible())return;
       if(!result){this.notifyUser(desktopErrorLabel(this.desk.requestError));return;}
       this.showRewind=false;
-      if(result.moved)this.notifyUser($r('app.string.desk39_workspace_moved_unsent'));
+      if(result.moved)this.notifyUser($r('app.string.desktop_connection_workspace_moved_unsent'));
       else if(result.hadFiles)this.notifyUser($r('app.string.desktop_branch_files_not_resent'));
       else if(!result.sent)this.notifyUser($r('app.string.desktop_err_request_failed'));
       this.open(result.id);
@@ -799,8 +803,8 @@ export struct DesktopPages {
           fork:(at:number)=>{void this.fork(at);}})
       }
       if(item.failure){
-        DesktopFailureDetails({failure:item.failure,turn:true,canChoose:!!this.desk.catalog.groups.length,
-          retryable:!this.desk.running&&!this.desk.child&&!this.desk.queue.length&&!!failedPrompt(this.desk.items,item.seq),
+        DesktopFailureDetails({failure:item.failure,turn:true,canChoose:!!this.modelSession(),
+          retryable:!this.rejectedModel()&&!this.desk.running&&!this.desk.child&&!this.desk.queue.length&&!!failedPrompt(this.desk.items,item.seq),
           busy:!this.desk.online||!this.desk.loaded||this.desk.pending,retry:()=>{void this.retryTurn(item.seq);},
           choose:()=>{this.showControls=true;}})
       }else if(item.text&&item.command!=='command'&&item.text!==item.heading){
@@ -864,7 +868,7 @@ export struct DesktopPages {
       const id=await this.client()?.fork(at);
       if(!this.unsubscribe)return;
       if(!id){this.controller?.log('ui','desktop.fork');this.notifyUser($r('app.string.desktop_err_request_failed'));return;}
-      this.notifyUser(this.client()?.workspaceMoved(id)?$r('app.string.desk39_workspace_moved'):$r('app.string.desktop_branched'));this.open(id);
+      this.notifyUser(this.client()?.workspaceMoved(id)?$r('app.string.desktop_connection_workspace_moved'):$r('app.string.desktop_branched'));this.open(id);
     }finally{this.busySession=false;}
   }
   private async compact():Promise<void>{
@@ -897,7 +901,7 @@ export struct DesktopPages {
     }finally{this.busySession=false;}
   }
   @Builder private childrenPanel(){
-    DesktopChildren({client:this.client(),viewport:this.viewport,sheetHeight:this.measuredSheet()?this.childrenHeight:0,onOpen:(child:ChildSession)=>{
+    DesktopChildren({client:this.client(),dismiss:()=>{this.openingChildren=false;},viewport:this.viewport,sheetHeight:this.measuredSheet()?this.childrenHeight:0,onOpen:(child:ChildSession)=>{
       this.openingChildren=false;this.open(child.id);
     }})
   }
@@ -907,8 +911,7 @@ export struct DesktopPages {
   private modelState():DeskModelState{return {catalog:this.desk.catalog,model:this.desk.model};}
   private hasControls():boolean{
     if(this.desk.child)return false;
-    return !!this.modelSession()&&(this.desk.catalog.groups.length>0||!!this.client()?.supportsNotices||!!this.controller?.canExportConversation()||
-      this.desk.features.includes('fork')||this.desk.compact)||this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
+    return !!this.modelSession()||this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
   }
   @Builder private modeSheet(){
     DesktopControls({panel:this.modePanel,close:()=>{this.modeOpen=false;},online:this.desk.online,viewport:this.viewport,
@@ -1011,7 +1014,7 @@ export struct DesktopPages {
           Text($r('app.string.desktop_link_disabled')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
           Text($r('app.string.desktop_link_disabled_summary')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
         }.width('100%').padding(S.Md).onClick(()=>this.configure())
-      }else if(this.desk.error||!this.desk.online){this.status()}
+      }else if(!this.rejectedModel()&&(this.desk.error||!this.desk.online)){this.status()}
       Scroll(this.scroller){
         Column({space:S.Md}){
           if(this.desk.online&&!this.desk.loaded&&!this.desk.error){Text($r('app.string.desktop_loading')).fontSize(T.Footnote)}
@@ -1034,6 +1037,7 @@ export struct DesktopPages {
       }.width('100%').layoutWeight(1).align(Alignment.Top)
         .bindSheet($$this.showRewind,this.rewindPanel,{height:SheetSize.FIT_CONTENT,
           title:{title:this.isEdit?$r('app.string.action_edit'):$r('app.string.action_regenerate')}})
+      if(this.rejectedModel()){this.status()}
       if(this.queued().length){
         Scroll(){
           Column({space:S.Sm}){
@@ -1079,7 +1083,7 @@ export struct DesktopPages {
       }
       if(this.desk.running||this.desk.subagentsRunning>0){
         Column(){
-          DesktopRunStrip({since:runningSince(this.desk.items),waiting:this.desk.running?0:this.desk.subagentsRunning,
+          DesktopRunStrip({client:this.client(),since:runningSince(this.desk.items),waiting:this.desk.running?0:this.desk.subagentsRunning,
             blocked:!this.desk.online||this.desk.pending,stop:()=>{void this.client()?.cancel();},details:()=>{
               if(!this.desk.running&&this.desk.subagentsRunning)this.openingChildren=true;
               else this.showControls=true;

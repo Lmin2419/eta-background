@@ -1,4 +1,4 @@
-// Ported from DesktopFailureHint.kt and DesktopInlineCards.kt @ bc970716.
+// Ported from DesktopFailureHint.kt and DesktopInlineCards.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {DesktopFailure} from '../../../core/pang/desktop/desktopFailure';
 import {PangTypography as T,PangSpacing as S,PangShapes as R} from '../../../core/eta/pangTokens';
@@ -21,25 +21,28 @@ export function desktopErrorLabel(code:string):Resource{
     case 'refused':return $r('app.string.desktop_error_refused');
     case 'unavailable':return $r('app.string.desktop_error_unavailable');
     case 'offline':return $r('app.string.desktop_error_offline');
-    case 'timeout':return $r('app.string.desk39_timeout');
-    default:return $r('app.string.desk39_diagnose');
+    case 'timeout':return $r('app.string.desktop_connection_timeout');
+    default:return $r('app.string.desktop_connection_diagnose');
   }
 }
 
 export function failureLabel(failure:DesktopFailure,turn:boolean,code:string=''):Resource{
   switch(failure.hint){
-    case 'key':return $r('app.string.desk37_need_key');
-    case 'model':return $r('app.string.desk37_model');
-    case 'workspace':return $r('app.string.desk37_workspace');
-    case 'preset':return $r('app.string.desk37_preset');
-    case 'search':return $r('app.string.desk37_search');
-    case 'plugin':return $r('app.string.desktop_error_old_plugin');
-    case 'login':return $r('app.string.desk39_login');
-    case 'ready':return $r('app.string.desk39_host_ready');
-    case 'duplicate':return $r('app.string.desk39_duplicate_host');
-    case 'identity':return $r('app.string.desk39_missing_session');
-    case 'moved':return $r('app.string.desk39_workspace_moved_unconfirmed');
-    case 'rate':return $r('app.string.desk39_rate_limit');
+    case 'key':return $r('app.string.desktop_failure_need_key');
+    case 'model':return failure.detail.toLowerCase().includes('no configured model')?
+      $r('app.string.desktop_model_not_configured'):$r('app.string.desktop_failure_model');
+    case 'image':return $r('app.string.desktop_model_no_images');
+    case 'effort':return $r('app.string.desktop_model_no_effort');
+    case 'workspace':return $r('app.string.desktop_failure_workspace');
+    case 'preset':return $r('app.string.desktop_failure_preset');
+    case 'search':return $r('app.string.desktop_failure_search');
+    case 'plugin':return $r('app.string.desktop_failure_plugin');
+    case 'login':return $r('app.string.desktop_connection_login');
+    case 'ready':return $r('app.string.desktop_connection_host_ready');
+    case 'duplicate':return $r('app.string.desktop_connection_duplicate_host');
+    case 'identity':return $r('app.string.desktop_connection_missing_session');
+    case 'moved':return $r('app.string.desktop_connection_workspace_moved_unconfirmed');
+    case 'rate':return $r('app.string.desktop_connection_rate_limit');
     default:return turn?$r('app.string.desktop_retry_title'):desktopErrorLabel(code);
   }
 }
@@ -51,6 +54,7 @@ export struct DesktopFailureDetails{
   @Prop code:string='';
   @Prop canChoose:boolean=false;
   choose:()=>void=()=>{};
+  dismiss:()=>void=()=>{};
   @Prop retryable:boolean=false;
   @Prop busy:boolean=false;
   retry:()=>void=()=>{};
@@ -71,7 +75,7 @@ export struct DesktopFailureDetails{
         Text(failureLabel(this.failure,this.turn,this.code)).width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
         Text(this.failure.detail).id('desktop-failure-text').width('100%').fontSize(T.Caption)
           .fontColor($r('app.color.pang_text_secondary')).copyOption(CopyOptions.LocalDevice)
-        Button(this.copied?$r('app.string.copy_copied'):$r('app.string.desk37_copy'))
+        Button(this.copied?$r('app.string.copy_copied'):$r('app.string.desktop_failure_copy'))
           .id('desktop-failure-copy').constraintSize({minHeight:S.MinTouchTarget})
           .backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary'))
           .onClick(()=>{void this.copy();})
@@ -92,15 +96,20 @@ export struct DesktopFailureDetails{
           .fontColor($r('app.color.pang_text_primary')).id('desktop-failure-title')
       }.width('100%')
       if(this.failure.detail){
-        Text($r('app.string.desk37_details')).id('desktop-failure-details').fontSize(T.Caption)
+        Text($r('app.string.desktop_failure_details')).id('desktop-failure-details').fontSize(T.Caption)
           .fontColor($r('app.color.pang_text_secondary')).lineHeight(14)
           .onClick(()=>{this.copied=false;this.copyError=false;this.details=true;})
       }
       if(this.retryable||this.failure.chooseModel&&this.canChoose){
         Row({space:8}){
           if(this.failure.chooseModel&&this.canChoose){
-            Button($r('app.string.desk37_choose')).id('desktop-failure-model').constraintSize({minHeight:S.MinTouchTarget})
-              .layoutWeight(1).backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary')).onClick(this.choose)
+            if(!this.turn){
+              Button($r('app.string.action_close')).id('desktop-failure-dismiss').constraintSize({minHeight:S.MinTouchTarget})
+                .layoutWeight(1).backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary')).onClick(this.dismiss)
+            }
+            Button($r('app.string.desktop_failure_choose')).id('desktop-failure-model').constraintSize({minHeight:S.MinTouchTarget})
+              .layoutWeight(1).backgroundColor(this.turn?$r('app.color.pang_control_fill'):$r('app.color.pang_primary_button'))
+              .fontColor(this.turn?$r('app.color.pang_text_primary'):$r('app.color.pang_on_primary_button')).onClick(this.choose)
           }
           if(this.retryable){
             Button($r('app.string.desktop_retry_action')).id('desktop-failure-retry').constraintSize({minHeight:44}).responseRegion({x:0,y:-2,width:'100%',height:S.MinTouchTarget})
@@ -110,6 +119,6 @@ export struct DesktopFailureDetails{
       }
     }.width('100%').alignItems(HorizontalAlign.Start).padding({left:10,right:10,top:14,bottom:14}).borderRadius(R.Lg)
       .backgroundColor($r('app.color.pang_surface_raised'))
-      .bindSheet($$this.details,this.sheet,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.desk37_details')}})
+      .bindSheet($$this.details,this.sheet,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.desktop_failure_details')}})
   }
 }

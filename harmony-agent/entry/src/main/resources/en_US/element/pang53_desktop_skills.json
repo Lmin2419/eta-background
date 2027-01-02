@@ -1,0 +1,116 @@
+{
+  "string": [
+    {
+      "name": "desktop_failure_need_key",
+      "value": "This model needs an API key. Add one in DSH Providers on the computer or select an account model."
+    },
+    {
+      "name": "desktop_failure_model",
+      "value": "This model is unavailable. Choose another in this session or check DSH Providers on the computer."
+    },
+    {
+      "name": "desktop_failure_preset",
+      "value": "Check the agent preset in DSH on the computer or choose another preset."
+    },
+    {
+      "name": "desktop_failure_workspace",
+      "value": "This folder is unavailable. Reopen the workspace on the computer and refresh the list."
+    },
+    {
+      "name": "desktop_failure_choose",
+      "value": "Switch model"
+    },
+    {
+      "name": "desktop_failure_search",
+      "value": "Session search is disabled on the computer. Titles still work."
+    },
+    {
+      "name": "desktop_failure_details",
+      "value": "Computer response"
+    },
+    {
+      "name": "desktop_failure_copy",
+      "value": "Copy details"
+    },
+    {
+      "name": "desktop_failure_plugin",
+      "value": "Update dsh-bridge on the computer to use this feature. Quit DSH, run the desktop plugin installer, then reopen DSH."
+    },
+    {
+      "name": "desktop_connection_login",
+      "value": "Sign in to DSH on the computer, then try again."
+    },
+    {
+      "name": "desktop_connection_host_ready",
+      "value": "The desktop service is not ready. Check the DSH plugin and wait for it to finish starting."
+    },
+    {
+      "name": "desktop_connection_duplicate_host",
+      "value": "The desktop connection is already in use. Check for another DSH process on the computer."
+    },
+    {
+      "name": "desktop_connection_missing_session",
+      "value": "The computer did not return a new conversation. Refresh the list before trying again."
+    },
+    {
+      "name": "desktop_connection_diagnose",
+      "value": "The computer could not finish this operation. Check DSH and its plugin, or open Details."
+    },
+    {
+      "name": "desktop_connection_timeout",
+      "value": "The computer has not replied. Refresh the list before trying again."
+    },
+    {
+      "name": "desktop_connection_workspace_moved",
+      "value": "This workspace folder has moved. Add it again on the computer to group new conversations together."
+    },
+    {
+      "name": "desktop_connection_workspace_moved_unsent",
+      "value": "This workspace folder has moved. The new conversation is open; the previous message was not sent. Add it again on the computer to group new conversations."
+    },
+    {
+      "name": "desktop_connection_workspace_moved_unconfirmed",
+      "value": "This workspace folder may have moved and the conversation may already exist. Find it on the computer before creating another."
+    },
+    {
+      "name": "desktop_connection_rate_limit",
+      "value": "The model service on the computer is rate-limited. Try again later or check the model service in DSH."
+    },
+    {
+      "name": "desktop_model_not_configured",
+      "value": "This model is not configured on your computer."
+    },
+    {
+      "name": "desktop_model_no_images",
+      "value": "This model cannot read images. Switch models or send text only."
+    },
+    {
+      "name": "desktop_model_no_effort",
+      "value": "Change the reasoning effort or switch models."
+    },
+    {
+      "name": "desktop_model_empty_catalog",
+      "value": "No models are listed. Check the providers in DSH on your computer."
+    },
+    {
+      "name": "failure_computer_lost",
+      "value": "Reconnecting. Check the network and wake the computer."
+    },
+    {
+      "name": "failure_computer_refused",
+      "value": "Connection refused. Check the address and pairing settings."
+    },
+    {
+      "name": "failure_computer_save",
+      "value": "Could not save the connection. Check the settings and try again."
+    },
+    {
+      "name": "pang53_desktop_pairing_hint",
+      "value": "Ask your admin for the pxp:// code or copy it from step ③ in the output of deploy/server/setup.sh."
+    },
+    {
+      "name": "skill_i18n_unreadable_or_corrupted",
+      "value": "Cannot read this skill. Reinstall it to repair it."
+    }
+  ]
+}

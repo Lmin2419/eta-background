@@ -1,3 +1,5 @@
+import { DesktopRead } from '../../../core/pang/desktop/desktopRead';
+import { DesktopWait } from './DesktopWait';
 import { desktopBodyLimit } from '../../../core/pang/desktop/desktopSheet';
 // Ported from DesktopSessionSheets.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -18,12 +20,15 @@ export struct DesktopChildren {
   @State private loading:boolean=true;
   @State private failure:boolean=false;
   private version:number=0;
+  private read?:DesktopRead;
+  dismiss:()=>void=()=>{};
   aboutToAppear():void{void this.load();}
-  aboutToDisappear():void{this.version++;}
+  aboutToDisappear():void{this.version++;this.read?.cancel();}
   private async load():Promise<void>{
     const version=++this.version;
     this.loading=true;this.failure=false;
-    const rows=await this.client?.childrenOfSession();
+    this.read?.cancel();this.read=new DesktopRead();
+    const rows=await this.client?.childrenOfSession(this.read);
     if(version!==this.version)return;
     this.loading=false;this.failure=!rows;this.childrenRows=rows||[];
   }
@@ -61,7 +66,9 @@ export struct DesktopChildren {
   build(){
     Scroll(){
       Column(){
-        if(this.loading){LoadingProgress().width(32).height(32).margin(S.Xxl)}
+        if(this.loading){DesktopWait({request:this.version,onCancel:()=>{
+          this.version++;this.read?.cancel();this.dismiss();
+        }})}
         else if(this.failure){
           Text($r('app.string.desktop_err_request_failed')).fontSize(T.Subhead).fontColor($r('app.color.miuix_error')).padding(S.Lg)
           Button($r('app.string.action_retry')).constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>{void this.load();})

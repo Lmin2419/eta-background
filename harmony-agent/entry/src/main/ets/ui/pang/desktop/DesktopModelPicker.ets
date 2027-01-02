@@ -1,8 +1,8 @@
-// Ported from Android DesktopSessionSheet and EtaEffortSlider @ bc970716.
+// Ported from Android DesktopSessionSheet and EtaEffortSlider @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
 import { DeskModelState, DeskProvider, DeskModel, DeskModelSelection, desktopProviderSource,
-  modelEfforts, readCatalog } from '../../../core/pang/desktop/desktopModels';
+  modelEfforts, readCatalog, selectableModel } from '../../../core/pang/desktop/desktopModels';
 import { renderKey } from '../../../core/eta/renderKey';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaOverlayDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
@@ -20,7 +20,7 @@ export struct DesktopModelPicker {
   private dragSelection:DeskModelSelection|null=null;
   private dragLevels:string[]=[];
 
-  private selection():DeskModelSelection|null{return this.state.model||this.state.catalog.fallback;}
+  private selection():DeskModelSelection|null{return selectableModel(this.state);}
   private index(group:DeskProvider):number{
     const current=this.selection();
     if(!current||current.provider!==group.id)return -1;

@@ -7,6 +7,7 @@ import { ItemDescriptionDialog } from '../../eta/components/EtaDialogs';
 export struct SkillSwitchRow49 {
   @Prop item:SkillDirectoryItem={id:'',name:'',description:''};
   @Prop available:boolean=false;
+  @Prop readable:boolean=true;
   @Prop checked:boolean=false;
   @Prop builtin:boolean=false;
   @Prop controlId:string='';
@@ -22,7 +23,9 @@ export struct SkillSwitchRow49 {
   }
   aboutToAppear():void{this.measure();}
   aboutToDisappear():void{this.dialog?.close();}
-  private text():ResourceStr{return this.item.description||$r('app.string.skills_no_description');}
+  private text():ResourceStr{
+    if(!this.readable)return $r('app.string.skill_i18n_unreadable_or_corrupted');
+    return this.item.description||$r('app.string.skills_no_description');}
   private describe():void{
     this.menuVisible=false;
     this.dialog=new CustomDialogController({builder:ItemDescriptionDialog({title:this.item.name,description:this.text()}),
@@ -32,7 +35,7 @@ export struct SkillSwitchRow49 {
   @Builder private actions(){
     Menu(){
       MenuItem({content:$r('app.string.ui_view_description')}).id('skill-inspect-'+this.item.id).onClick(()=>this.describe())
-      if(this.onShare){
+      if(this.onShare||!this.readable){
         MenuItem({content:$r('app.string.skill_transfer_share')}).enabled(this.available)
           .id('skill-share-'+this.item.id).onClick(()=>{this.menuVisible=false;this.onShare?.();})
       }
@@ -54,17 +57,18 @@ export struct SkillSwitchRow49 {
               .fontColor($r('app.color.pang_text_secondary'))
           }
         }.width('100%')
-        Text(this.text()).fontSize(this.fontRatio>1.37?13:15).width('100%').maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
-          .fontColor($r('app.color.pang_text_secondary'))
-      }.layoutWeight(1).onClick(()=>{if(this.available)this.onToggle(!this.checked);})
+        Text(this.text()).fontSize(this.fontRatio>1.37?13:15).width('100%').maxLines(this.readable?1:2).textOverflow({overflow:TextOverflow.Ellipsis})
+          .fontColor(this.readable?$r('app.color.pang_text_secondary'):$r('app.color.pang_danger')).id('skill-summary-'+this.item.id)
+      }.layoutWeight(1).onClick(()=>{if(this.available&&this.readable)this.onToggle(!this.checked);})
       Button({type:ButtonType.Normal}){
         Image($r('app.media.ic_rounded_more_horiz')).width(20).height(20).fillColor($r('app.color.miuix_on_surface_variant_actions'))
       }.width(48).height(48).padding(0).backgroundColor($r('app.color.eta_transparent'))
         .accessibilityText($r('app.string.skills_more_named',this.item.name)).id('skill-menu-'+this.item.id)
         .onClick(()=>{this.menuVisible=true;}).bindMenu(this.menuVisible,this.actions,{onDisappear:()=>{this.menuVisible=false;}})
-      Toggle({type:ToggleType.Switch,isOn:this.checked}).width(48).height(28).margin({left:5,right:0,top:0,bottom:0})
+      Toggle({type:ToggleType.Switch,isOn:this.readable&&this.checked}).width(48).height(28).margin({left:5,right:0,top:0,bottom:0})
         .selectedColor($r('app.color.pang_success')).switchPointColor(Color.White)
-        .accessibilityText(this.item.name).enabled(this.available).onChange((v:boolean)=>{if(v!==this.checked)this.onToggle(v);})
+        .id('skill-switch-'+this.item.id).accessibilityText(this.item.name).enabled(this.available&&this.readable)
+        .onChange((v:boolean)=>{if(this.readable&&v!==this.checked)this.onToggle(v);})
     }.width('100%').padding({left:16,right:16,top:11,bottom:9}).margin({top:1.5}).constraintSize({minHeight:this.fontRatio>1.37?104:70})
       .id(this.controlId).onAreaChange(()=>this.measure())
   }

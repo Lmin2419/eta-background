@@ -1,6 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/skill/SkillModels.kt, SkillInstallationModels.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-export interface SkillEntry {id:string;name:string;description:string;rootPath:string;skillFilePath:string;compatibility:string|null;metadata:Record<string,string>;hasScripts:boolean;hasReferences:boolean;hasAssets:boolean;hasEvals:boolean;source:string;enabled:boolean;installed:boolean;}
+export interface SkillEntry {readable?:boolean;id:string;name:string;description:string;rootPath:string;skillFilePath:string;compatibility:string|null;metadata:Record<string,string>;hasScripts:boolean;hasReferences:boolean;hasAssets:boolean;hasEvals:boolean;source:string;enabled:boolean;installed:boolean;}
 export interface SkillRegistryEntry {enabled:boolean;source:string;installState:string;}
 export interface SkillRegistry {read():Promise<Record<string,SkillRegistryEntry>>;write(entries:Record<string,SkillRegistryEntry>):Promise<void>;}
 export interface BuiltinSkill {id:string;name:string;description:string;files:{path:string;content:string}[];}

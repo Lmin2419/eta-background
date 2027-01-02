@@ -10,7 +10,7 @@ import { utf8Size } from '../../eta/searchSuggestionsBudget';
 import { ProfileStorage } from '../../profiles';
 
 export interface SkillReference {path:string;content:string;}
-export interface ImportedSkill {id:string;name:string;description:string;instructions:string;active:boolean;loadedReferences?:string[];references?:SkillReference[];transferLink?:string;archiveParts?:string[];assetPaths?:string[];}
+export interface ImportedSkill {readable?:boolean;id:string;name:string;description:string;instructions:string;active:boolean;loadedReferences?:string[];references?:SkillReference[];transferLink?:string;archiveParts?:string[];assetPaths?:string[];}
 export interface SkillInput {decode(bytes:Uint8Array):string;inflateRaw(bytes:Uint8Array,size:number):Promise<Uint8Array>;}
 function validReferenceText(text:string):boolean{
   return typeof text==='string'&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text)&&utf8Size(text)<=SKILL_LIMITS.maxSkillFileBytes;
@@ -22,6 +22,15 @@ function clone(item:ImportedSkill):ImportedSkill{
   if(item.loadedReferences)copy.loadedReferences=item.loadedReferences.slice();
   if(item.references)copy.references=item.references.map(ref=>({...ref}));
   return copy;
+}
+// A registry row is the installed SKILL.md on Harmony. Keep the original in
+// storage until the user explicitly removes or replaces the damaged skill.
+function readableSkill(item:ImportedSkill):boolean{
+  try{
+    return item.readable!==false&&typeof item.active==='boolean'&&typeof item.name==='string'&&!!item.name.trim()&&
+      typeof item.description==='string'&&!!item.description.trim()&&typeof item.instructions==='string'&&
+      !!item.instructions.trim()&&utf8Size(item.instructions)<=SKILL_LIMITS.maxSkillFileBytes&&validReferences(item);
+  }catch(_){return false;}
 }
 function validReferences(item:ImportedSkill):boolean{
   if(item.transferLink!==undefined&&!readSkillLink(item.transferLink))return false;
@@ -107,6 +116,7 @@ export async function readSelectedSkills(bytes:Uint8Array,codec:SkillInput,roots
 // Re-open what will actually be sent and compare every reviewed field.
 // A renamed/changed document or a ZIP with unreviewed files must fail closed.
 export async function skillShareZip(item:ImportedSkill,codec:SkillInput):Promise<Uint8Array>{
+  if(item.readable===false)throw Error('INVALID_SKILL');
   const bytes=item.archiveParts?restoreSkillZip(item.archiveParts):readSkillLink(item.transferLink??'');
   if(!bytes)throw Error('INVALID_ARCHIVE');
   const checked=await readSkill(bytes,codec,true);
@@ -119,6 +129,17 @@ export async function skillShareZip(item:ImportedSkill,codec:SkillInput):Promise
 }
 export class UserSkills {
   private current:ImportedSkill[]=[];
+  private unreadable=new Set<string>();
+  private revisions=new Map<string,number>();
+  revision(id:string):number{return this.revisions.get(id)||0;}
+  private update(items:ImportedSkill[],changed:string[]):void{
+    this.generation++;
+    for(const id of changed){
+      this.unreadable.delete(id);
+      this.revisions.set(id,this.generation);
+    }
+    this.current=items;
+  }
   private busy=false;
   private blocked=false;
   get unavailable():boolean{return this.blocked;}
@@ -158,51 +179,66 @@ export class UserSkills {
   private async readRegistry():Promise<void>{
     const pending=await this.recovery?.read();
     const raw=pending||await this.storage.read();
-    if(!raw){this.current=[];this.generation++;return;}
-    const items=JSON.parse(raw) as ImportedSkill[];
-    if(!Array.isArray(items)||new Set(items.map(i=>i?.id)).size!==items.length||!items.every(i=>i&&validSkillId(i.id)&&!BUILTIN_SKILLS.some(b=>b.id===i.id)&&
-      validReferences(i)&&
-      typeof i.active==='boolean'&&typeof i.name==='string'&&typeof i.description==='string'&&typeof i.instructions==='string'))throw Error('INVALID_SKILLS');
+    const items=JSON.parse(raw||'[]') as ImportedSkill[];
+    if(!Array.isArray(items)||new Set(items.map(i=>i?.id)).size!==items.length||!items.every(i=>i&&typeof i.id==='string'&&
+      validSkillId(i.id)&&!BUILTIN_SKILLS.some(b=>b.id===i.id)))throw Error('INVALID_SKILLS');
+    const unreadable=new Set<string>();
+    for(const item of items)if(!readableSkill(item))unreadable.add(item.id);
     if(pending&&this.recovery){
       await this.storage.write(pending);
       if(await this.storage.read()!==pending)throw Error('SKILL_RECOVERY_REQUIRED');
       await this.recovery.write('');
       if(await this.recovery.read())throw Error('SKILL_RECOVERY_REQUIRED');
     }
-    this.current=items;this.generation++;
+    const before=new Map<string,ImportedSkill>();
+    for(const item of this.current)before.set(item.id,item);
+    const changed:string[]=[];
+    for(const item of items){
+      if(JSON.stringify(before.get(item.id))!==JSON.stringify(item))changed.push(item.id);
+      before.delete(item.id);
+    }
+    this.update(items,changed.concat(Array.from(before.keys())));
+    this.unreadable=unreadable;
   }
-  list():ImportedSkill[]{return this.current.map(clone);}
-  guidance():string{return this.blocked?'':this.current.filter(i=>i.active).map(i=>'<skill id="'+i.id+'">\n'+i.instructions+'\n</skill>').join('\n\n');}
+  list():ImportedSkill[]{
+    return this.current.map((item):ImportedSkill=>this.unreadable.has(item.id)?
+      {id:item.id,name:item.id,active:false,readable:false,description:'',instructions:''}:clone(item));
+  }
+  guidance():string{return this.blocked?'':this.current.filter(i=>i.active&&!this.unreadable.has(i.id)).map(i=>'<skill id="'+i.id+'">\n'+i.instructions+'\n</skill>').join('\n\n');}
   async installReviewed(items:ImportedSkill[],version:number,replaceId?:string,enableAfterReview=false):Promise<void>{
     if(this.blocked)throw Error('INVALID_SKILLS');
     if(this.busy||version!==this.generation)throw Error('SKILL_CHANGED');
     if(!items.length||new Set(items.map(item=>item.id)).size!==items.length||items.some(item=>
-      !validSkillId(item.id)||item.id!==item.name||!validReferences(item)||BUILTIN_SKILLS.some(b=>b.id===item.id)))throw Error('INVALID_SKILL');
+      !validSkillId(item.id)||item.id!==item.name||!readableSkill(item)||BUILTIN_SKILLS.some(b=>b.id===item.id)))throw Error('INVALID_SKILL');
     const conflicts=items.filter(item=>this.current.some(row=>row.id===item.id));
     if(replaceId?(items.length!==1||conflicts[0]?.id!==replaceId):conflicts.length>0)throw Error('SKILL_CONFLICT');
     this.busy=true;
     try{
       const next=this.current.filter(row=>row.id!==replaceId).concat(items.map(item=>({...clone(item),active:enableAfterReview})));
-      await this.save(JSON.stringify(next));this.current=next;this.generation++;
+      await this.save(JSON.stringify(next));this.update(next,items.map(item=>item.id));
     }finally{this.busy=false;}
   }
   async change(id:string,value:ImportedSkill|boolean|null):Promise<void>{
     if(this.blocked)throw Error('INVALID_SKILLS');
     if(this.busy||!validSkillId(id)||BUILTIN_SKILLS.some(b=>b.id===id))throw Error('INVALID_SKILL');
-    if(value&&typeof value==='object'&&(value.id!==id||!validReferences(value)))throw Error('MISMATCH');
+    if(value&&typeof value==='object'&&(value.id!==id||!readableSkill(value)))throw Error('MISMATCH');
     this.busy=true;
     try{
-      const items=this.list();
+      const items=this.current.slice();
       const at=items.findIndex(i=>i.id===id);
       if(typeof value==='boolean'){
         if(at<0)throw Error('NO_SKILL');
-        items[at].active=value;
+        if(this.unreadable.has(id)){
+          if(value)throw Error('INVALID_SKILL');
+          return;
+        }
+        items[at]={...items[at],active:value};
       }else{
         if(at>=0)items.splice(at,1);
         if(value)items.push({...clone(value),active:false});
       }
       const raw=JSON.stringify(items);
-      await this.save(raw);this.current=items;this.generation++;
+      await this.save(raw);this.update(items,[id]);
     }finally{this.busy=false;}
   }
 }

@@ -12,7 +12,9 @@ test('DSH failure precedence distinguishes provider setup, desktop service and w
   ['service/unavailable','','ready'],['','Plugin not loaded','ready'],
   ['session-create/no-id','','identity'],['bad-response','','identity'],
   ['session/workspace-attach-failed','ENOENT','moved'],['','address already in use','duplicate'],
-  ['model/not-found','no API key','model'],['','MODEL disabled','model'],['','Invalid API KEY','key']
+  ['model/not-found','no API key','key'],['model/not-found','','model'],
+  ['session/model-unavailable','missing API key','key'],['workspace/archived','no configured model','workspace'],
+  ['','MODEL disabled','model'],['','Invalid API KEY','key']
  ]){
    const failure=desktopFailure(code,message);
    assert.equal(failure.hint,expected);

@@ -1,11 +1,11 @@
-// Ported from Android DesktopBridgeProtocol.kt and DesktopChatProjector.kt @ bc970716.
+// Ported from Android DesktopBridgeProtocol.kt and DesktopChatProjector.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { DeskFrame, list, object, str } from './desktopControls';
 
 export interface DeskModelSelection {provider:string;model:string;reasoningEffort?:string}
 export interface DeskModel {id:string;name:string;efforts:string[];defaultEffort:string}
 export interface DeskProvider {id:string;name:string;models:DeskModel[]}
-export interface DeskCatalog {fallback:DeskModelSelection|null;groups:DeskProvider[]}
+export interface DeskCatalog {checked?:boolean;fallback:DeskModelSelection|null;groups:DeskProvider[]}
 export interface DeskModelState {
   catalog:DeskCatalog;
   model:DeskModelSelection|null;
@@ -34,10 +34,14 @@ export function readCatalog(data:DeskFrame={}):DeskCatalog{
     }
     if(models.length)groups.push({id:provider,name:str(group.name)||provider,models});
   }
-  return {fallback:modelSelection(data.default),groups};
+  return {checked:Array.isArray(data.groups),fallback:modelSelection(data.default),groups};
 }
 export function findModel(catalog:DeskCatalog,selection:DeskModelSelection):DeskModel|undefined{
   return catalog.groups.find(group=>group.id===selection.provider)?.models.find(item=>item.id===selection.model);
+}
+export function selectableModel(state:DeskModelState):DeskModelSelection|null{
+  const current=state.model||state.catalog.fallback;
+  return current&&findModel(state.catalog,current)?current:null;
 }
 export function modelCaption(state:DeskModelState):string{
   const selection=state.model||state.catalog.fallback;
