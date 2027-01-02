@@ -33,7 +33,7 @@ export interface ProviderRequest { config: ProviderModelConfig; messages: JsonOb
 export function effectiveRequest(request: ProviderRequest): ProviderRequest {
   return !request.purpose || request.purpose === 'chat' ? request : { ...request, config: { ...request.config, hostedWebSearchEnabled: false, extraBodyJson: '', customBody: [] }, tools: [] };
 }
-export interface ProviderRunControl { check(): void; }
+export interface ProviderRunControl { check(): void; onStop?(handler:()=>void):()=>void; }
 export type AssistantBlockKind = 'TEXT' | 'THINKING' | 'TOOL_CALL';
 export interface ProviderUsage { contextTokens: number | null; inputTokens: number | null; outputTokens: number | null; cachedTokens: number | null; reasoningTokens: number | null; }
 export type ProviderEvent =

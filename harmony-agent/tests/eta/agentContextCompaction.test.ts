@@ -93,3 +93,27 @@ test('summary budget, refusal, truncation, filtering and retry of semantic failu
   const value=await summarizeContext(config,async()=>response(++count===1?'好的！':'a'.repeat(32000)),new RunControl(),original,'s');
   assert.equal(count,2);assert.equal(value.length,32000);
 });
+
+test('summary retries twice at most, never after a tool, refusal, excessive delay or stop',async()=>{
+  const source=[conversationMessage('assistant','the original transcript')];
+  for(const reason of ['recover','exhaust','tool','permanent','delay','stop']){
+    let attempts=0;
+    const control=new RunControl();
+    const request=summarizeContext(config,async(req,_control,emit)=>{
+      attempts++;
+      assert.equal(req.purpose,'compaction');
+      assert.deepEqual(req.tools,[]);
+      if(reason==='recover'&&attempts===3)return response('a summary');
+      if(reason==='tool'){
+        try{emit({type:'BlockStart',index:1,kind:'TOOL_CALL',blockId:'tool',name:'x'});}catch{/* provider wraps a callback error */}
+      }
+      throw new AgentModelFailure('HTTP_429',reason!=='permanent','fixture',reason==='delay'?60001:reason==='stop'?60000:0);
+    },control,source,'test');
+    if(reason==='stop')setTimeout(()=>control.stop(),1);
+    if(reason==='recover')assert.equal(await request,'a summary');
+    else if(reason==='stop')await assert.rejects(request,/CANCELLED/);
+    else await assert.rejects(request,error=>error instanceof AgentModelFailure&&error.code==='HTTP_429');
+    assert.equal(attempts,reason==='recover'||reason==='exhaust'?3:1);
+    assert.equal(source[0].content,'the original transcript');
+  }
+});
