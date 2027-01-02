@@ -13,7 +13,7 @@ import {EtaTextButton} from '../../eta/components/EtaControls';
 @Component
 export struct ContextCompactionNotice{
   @Prop @Watch('conversationChanged') conversationId:string='';
-  @Prop @Watch('refreshDetails') phase:string='';
+  @Prop @Watch('phaseChanged') phase:string='';
   @Prop problem:string='';
   controller:FoundationController|undefined=undefined;
   @State private visible:boolean=false;
@@ -25,6 +25,10 @@ export struct ContextCompactionNotice{
   aboutToDisappear():void{this.resetCopy();}
   private resetCopy():void{clearTimeout(this.timer);this.copied=false;}
   private conversationChanged():void {this.visible=false;this.resetCopy();this.refreshDetails();}
+  // A streamed answer can start another compaction while the previous
+  // summary is open. Keep the text the user chose, including for Copy.
+  private phaseChanged():void{if(!this.visible)this.refreshDetails();}
+  private sheetClosed():void{this.resetCopy();this.refreshDetails();}
   private refreshDetails():void {
     this.details=summaryDetails(this.phase==='saved'?this.controller?.ports.chats.get(this.conversationId):undefined);
   }
@@ -149,8 +153,6 @@ export struct ContextCompactionNotice{
         }.padding(S.Dp0).id('context-compaction-saved').constraintSize({minWidth:S.Dp48,minHeight:S.Dp48})
           .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.compaction_view_summary_desc'))
           .onClick(()=>{this.refreshDetails();this.visible=true;})
-          .bindSheet($$this.visible,this.detail,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface'),
-            onDisappear:()=>this.resetCopy()})
       }else if(this.phase==='manual'||this.phase==='background'){
         Row({space:S.Dp8}){
           Column(){
@@ -161,5 +163,7 @@ export struct ContextCompactionNotice{
         }.width('100%').justifyContent(FlexAlign.Center)
       }
     }.width('100%').padding({left:S.Dp20,right:S.Dp20,top:S.Dp6,bottom:S.Dp6}).id('context-compaction-notice')
+      .bindSheet($$this.visible,this.detail,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.miuix_surface'),
+        onDisappear:()=>this.sheetClosed()})
   }
 }
