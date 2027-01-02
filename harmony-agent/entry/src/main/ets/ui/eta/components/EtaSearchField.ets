@@ -1,4 +1,4 @@
-// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaSearchField.kt @ bc970716.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaSearchField.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
@@ -34,15 +34,23 @@ export struct EtaSearchField {
       Row({space:S.Dp8}){
         Image($r('app.media.pang_symbol_search')).width(S.Dp20).height(S.Dp20)
           .fillColor($r('app.color.pang_text_tertiary')).accessibilityLevel('no')
-        TextInput({text:this.typed.show(this.value),placeholder:this.label}).id(this.controlId)
+        Stack({alignContent:Alignment.Start}){
+          // Keep the focus owner mounted. Only the drawn, separately measurable hint wraps.
+          if(!this.value.length){
+            Text(this.label).width('100%').fontSize(this.scaled(T.Subhead,27)+'vp')
+              .lineBreakStrategy(LineBreakStrategy.BALANCED).fontColor($r('app.color.pang_text_tertiary'))
+              .padding({top:S.Dp10,bottom:S.Dp10}).accessibilityLevel('no').hitTestBehavior(HitTestMode.None)
+          }
+          TextInput({text:this.typed.show(this.value),placeholder:this.label}).id(this.controlId)
           .fontSize(this.scaled(T.Subhead,27)+'vp').placeholderFont({size:this.scaled(T.Subhead,27)+'vp'})
           .fontColor($r('app.color.pang_text_primary'))
-          .caretColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_tertiary'))
+          .caretColor($r('app.color.pang_text_primary')).placeholderColor(Color.Transparent)
           .enterKeyType(EnterKeyType.Search).height(this.fieldHeight())
-          .backgroundColor($r('app.color.eta_transparent')).layoutWeight(1)
+          .backgroundColor($r('app.color.eta_transparent')).width('100%')
           .padding({left:0,right:0,top:S.Dp10,bottom:S.Dp10}).accessibilityText(this.label)
           .onFocus(()=>{this.focused=true;}).onBlur(()=>{this.focused=false;})
           .onChange((value:string)=>this.onValueChange(this.typed.typed(value)))
+        }.layoutWeight(1)
         if(this.value.length){
           Button({type:ButtonType.Normal}){
             Image($r('app.media.pang_symbol_close')).width(S.Dp20).height(S.Dp20)

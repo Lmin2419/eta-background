@@ -3,6 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { PangLocalRoleRepository } from '../../../core/role/localRoleLibrary';
 import { PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
+import { EtaButtonPair } from '../../eta/components/EtaButtonPair';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { CharacterFormField } from './CharacterWorldbookEditor';
@@ -117,19 +118,23 @@ export struct CharacterNotes {
       .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface'))
       .id('character-notes-editor').onChange((value:string)=>{this.content=value;this.notice=null;})
   }
+  @Builder private reload(){
+    EtaTextButton({controlId:'character-notes-reload',
+      text:this.characterId?$r('app.string.character_memory_reload'):$r('app.string.action_retry'),
+      fill:true,isEnabled:!this.busy,onAction:()=>{void this.load();}})
+  }
+  @Builder private saveAction(){
+    EtaTextButton({controlId:'character-notes-save',
+      text:this.characterId?$r('app.string.character_memory_save'):$r('app.string.character_persona_save'),
+      fill:true,primary:true,isEnabled:this.ready&&!this.busy,onAction:()=>{void this.save();}})
+  }
   @Builder private actions(){
-    Row({space:S.Sm}){
+    Column(){
       if(this.characterId!==''||!this.ready){
-        Column(){
-          EtaTextButton({controlId:'character-notes-reload',
-            text:this.characterId?$r('app.string.character_memory_reload'):$r('app.string.action_retry'),
-            fill:true,isEnabled:!this.busy,onAction:()=>{void this.load();}})
-        }.layoutWeight(1)
-      }
-      Column(){
-        EtaTextButton({controlId:'character-notes-save',text:this.characterId?$r('app.string.character_memory_save'):$r('app.string.character_persona_save'),
-          fill:true,primary:true,isEnabled:this.ready&&!this.busy,onAction:()=>{void this.save();}})
-      }.layoutWeight(1)
+        EtaButtonPair({firstLabel:this.characterId?$r('app.string.character_memory_reload'):$r('app.string.action_retry'),
+          secondLabel:this.characterId?$r('app.string.character_memory_save'):$r('app.string.character_persona_save'),
+          first:()=>{this.reload();},second:()=>{this.saveAction();}})
+      }else{this.saveAction()}
     }.width('100%').padding({top:S.Lg,bottom:S.Lg})
   }
   @Builder private fields(){

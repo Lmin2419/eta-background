@@ -334,6 +334,7 @@ export struct AgentAppShell {
           if(this.homeHeight!==Number(current.height))this.homeHeight=Number(current.height);
         })
       }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background')).enabled(!this.state.chat.messageSelection.previewOpen)
+        .accessibilityLevel(this.state.chat.messageSelection.previewOpen?'no-hide-descendants':'auto')
       if(this.state.chat.messageSelection.previewOpen){
         ChatLongImagePreviewPage({conversationId:this.state.chat.messageSelection.conversationId,session:this.state.chat.messageSelection.session,controller:this.controller,
           readPreviewFixturePalette:()=>this.preview?this.readLongImagePreviewFixturePalette():null}).width('100%').height('100%')
@@ -497,6 +498,8 @@ export struct AgentAppShell {
     Navigation(this.pathStack) {
       ConversationSidePaneScaffold({ isOpen: this.state.drawer, isCurrent: this.state.screen === 'chat' && !this.state.chat.messageSelection.active && !this.state.localPanel && !this.state.linePages.length,
         pane: () => { this.pane(); }, content: () => { this.homeContent(); }, onOpenChange: (open: boolean) => this.controller?.drawer(open) })
+        .accessibilityLevel(this.state.screen==='chat'&&!this.state.localPanel&&!this.state.linePages.length&&
+          this.state.routes.length<=1?'auto':'no-hide-descendants')
     }.mode(NavigationMode.Stack).hideTitleBar(true).navDestination(this.destination)
       .width('100%').layoutWeight(1).backgroundColor($r('app.color.miuix_background'))
       .bindSheet($$this.sheetVisible, this.modelSheet, { height: (ProviderMetrics.SheetHeightFraction*100)+'%', showClose: false,
