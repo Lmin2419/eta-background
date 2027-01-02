@@ -248,6 +248,25 @@ class Native(unittest.TestCase):
                          {'sampleDocument':True}, {'rejectFirstDelete':True}, {'syntheticProfileKeys':True}):
             with self.assertRaises(drive.Stop): drive.seed_options({**scene,**override})
 
+    def test_character_trials_start_with_real_home_and_empty_via_delete(self):
+        for kind in ('default', 'hero', 'import', 'share'):
+            path = 'tests/pang/library/library49-character-' + kind + '-in-app.json'
+            scene = json.loads((plan.PROJECT / path).read_text())
+            self.assertEqual(plan.scenes('refs/heads/harmony/pang-41-library').count(path), 1)
+            self.assertEqual(drive.device_page(scene), 'pages/Index')
+            self.assertEqual(drive.seed_options(scene), ' --ps pangSeed role' + kind.capitalize())
+            self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+            for bad in ({'trialRole':'wrong'}, {'devicePage':None}, {'trialPicker':'photo'}, {'seed':False},
+                        {'name':'other'}, {'old':True}, {'trialBackup':'plain'}, {'trialImages':True}):
+                with self.assertRaises(drive.Stop): drive.seed_options({**scene, **bad})
+            steps = [step for step in scene['steps'] if step.get('only') != 'preview']
+            self.assertEqual(steps[0]['waitFor'], {'id':'eta-composer'})
+            self.assertLess(next(i for i,s in enumerate(steps) if s.get('tap',{}).get('id')=='character-delete-confirm'),
+                            next(i for i,s in enumerate(steps) if s.get('waitFor',{}).get('id')=='character-create-empty'))
+            split = steps.index({'restart':True,'only':'device'})
+            self.assertIn({'id':'character-detail-name','text':'muse' if kind=='hero' else 'Nova'},
+                          [s.get('waitFor') for s in steps[split+1:]])
+
     def test_trial_picker_reads_only_current_home_sample_and_never_reseeds(self):
         choices = {'chat49-paths':'folder', 'chat49-photos':'photo', 'data49-image-omission':'photo',
                    'tools49-skill-share':'skill'}
@@ -773,6 +792,13 @@ class Native(unittest.TestCase):
             trial = (platform / 'pang/media/ChatAttachmentStore.ets').read_text()
             self.assertIn('NativeBridge.trialPicker.folder(options)', trial)
             self.assertIn('NativeBridge.trialPicker.photos(options)', trial)
+            self.assertIn('NativeBridge.trialPicker.character({maxSelectNumber:1})', (platform / 'CharacterFiles.ets').read_text())
+            self.assertIn('NativeBridge.characterId(uuid)', role)
+            page = (platform.parent / 'pages/Index.ets').read_text()
+            self.assertIn("if(NativeBridge.trialRole==='roleShare')", page)
+            self.assertIn('previewCharacterLink(link,new NativeCardEncoding())', page)
+            self.assertIn('this.trialSharedRole=link;', page)
+            self.assertNotIn('trialSharedRole', (plan.PROJECT / 'entry/src/main/ets/pages/Index.ets').read_text())
             self.assertIn('pickedAttachmentPath(picked[0],request)', trial)
             self.assertIn('await copySelection(uri,path);', trial)
             self.assertIn('return readSkill(bytes,new SkillCodec(),true);', (platform / 'ImportSkill.ets').read_text())

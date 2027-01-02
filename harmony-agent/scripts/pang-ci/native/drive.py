@@ -148,6 +148,15 @@ def seed_options(scene, fresh=True):
             raise Stop('复制、相册和分享替身只用于正式首页的独立验收包')
         return ' --ps pangSeed trialOutput' + mode.capitalize() if fresh else ' --ps pangSeed no'
 
+    if 'trialRole' in scene:
+        kind = scene['trialRole']
+        if (kind not in ('default', 'hero', 'import', 'share') or
+                set(scene) != {'name', 'trialRole', 'page', 'devicePage', 'steps'} or
+                scene['name'] != 'library49-character-' + kind + '-in-app' or
+                scene['page'] != 'pages/PangCharacterOriginalLayoutPreview' or device_page(scene) != 'pages/Index'):
+            raise Stop('角色选择器仅用于独立安装包的正式首页和指定角色场景')
+        return ' --ps pangSeed role' + kind.capitalize() if fresh else ' --ps pangSeed no'
+
     if 'trialPicker' in scene:
         choices = {'chat49-paths':'folder', 'chat49-photos':'photo', 'data49-image-omission':'photo',
                    'tools49-skill-share':'skill'}

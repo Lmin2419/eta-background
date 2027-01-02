@@ -40,6 +40,49 @@ def media_services(main_dir, overlay):
                        + once(browser.read_text(), original,
                               "    if (NativeBridge.mediaSample==='receipts'&&code===BROWSER_READ_SCRIPT) code=receiptPage+code;\n" + original))
 
+def character_inputs(main_dir):
+    # Preserve product parsing, duplicate names, persistence, avatar storage
+    # and link creation. Only the file selection and the share receiver are local.
+    card = main_dir / 'ets/platform/CharacterFiles.ets'
+    select = 'await new picker.DocumentViewPicker(context).select({maxSelectNumber:1})'
+    source = once(card.read_text(), select, 'NativeBridge.trialRole&&NativeBridge.trialPicker?' +
+                  'NativeBridge.trialPicker.character({maxSelectNumber:1}):' + select)
+    source = once(source, 'await readCardBytes(selected[0])',
+                  'await readCardBytes(NativeBridge.trialRole&&NativeBridge.trialPicker?' +
+                  'NativeBridge.trialPicker.resolve(selected[0]):selected[0])')
+    card.write_text("import { NativeBridge } from './NativeBridge';\n" + source)
+
+    index = main_dir / 'ets/pages/Index.ets'
+    share = """    if(NativeBridge.trialRole==='roleShare'){
+      this.controller.ports.shareSelectionText=async(link:string):Promise<void>=>{
+        const result=previewCharacterLink(link,new NativeCardEncoding());
+        if(result.name!=='Nova'||result.creator!=='Field Notes'||!result.cardJson)throw Error('wrong role link');
+        this.trialSharedRole=link;
+      };
+    }
+"""
+    page = once(index.read_text(), 'struct Index {', "struct Index {\n  @State private trialSharedRole:string='';")
+    start = '    this.controller = FoundationHost.get(context).controller;\n'
+    page = once(page, start, start + share)
+    shell = """        PangShellWorkspace({controller:this.controller,keyboardVisible:this.keyboardVisible,
+          preferredVp:this.preferredVp,onResizeEnd:(width:number)=>this.resize(width)})"""
+    page = once(page, shell, """        if(NativeBridge.trialRole==='roleShare'){
+          Stack({alignContent:Alignment.Bottom}){
+""" + shell + """
+            if(this.trialSharedRole){
+              Text(this.trialSharedRole).maxLines(1).id('character-fixture-shared-link')
+                .backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_text_primary'))
+                .width('100%').height(48).onClick(()=>{this.trialSharedRole='';})
+            }
+          }.width('100%').height('100%')
+        }else{
+""" + shell + """
+        }""")
+    index.write_text("""import { NativeBridge } from '../platform/NativeBridge';
+import { NativeCardEncoding } from '../platform/CharacterFiles';
+import { previewCharacterLink } from '../core/pang/library/characterCodec';
+""" + page)
+
 def attachment_inputs(main_dir, overlay):
     # 如同在系统中选取一个文件。只改副本，不预先写会话，也不替换文档或技能解析器。
     import re
@@ -107,6 +150,7 @@ def main(app, overlay):
     media_services(main_dir, overlay)
 
     attachment_inputs(main_dir, overlay)
+    character_inputs(main_dir)
     studio = main_dir / 'ets/platform/pang/media/ImageStudioPort.ets'
     method = '  async request(wire:ImageWire):Promise<string>{\n'
     sample = '    const trial = NativeBridge.trialImages;\n    if (trial) return trial.reply(wire.url, wire.headers, wire.body);\n'
@@ -151,6 +195,7 @@ def main(app, overlay):
     original = "new DatabaseDocumentStorage(db,'pang_local_role_library_v1')"
     wrapped = "NativeBridge.rejectCommandRole?new CommandRoleStorage(db,'pang_local_role_library_v1'):" + original
     roles = once(role.read_text(), original, wrapped)
+    roles = once(roles, ",uuid,defaultCharacter);", ",():string=>NativeBridge.characterId(uuid),defaultCharacter);")
     role.write_text("import { NativeBridge } from './NativeBridge';\n" + roles + """
 class CommandRoleStorage extends DatabaseDocumentStorage {
   async read():Promise<string>{
