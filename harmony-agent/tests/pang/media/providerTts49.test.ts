@@ -153,11 +153,11 @@ test('Qwen regional endpoint, explicit model, partial audio, service error and f
   assert.throws(()=>ttsAudio('qwen','',frame({code:'ServiceUnavailable'})+end,decode),/tts service/);
 });
 test('Doubao sends one credential scheme, both request IDs, optional sub-model and accumulates NDJSON audio',()=>{
-  const config={...ttsDefaults().doubao,key:'secret',subModel:'new-version',model:'seed-tts-3.0',voice:'custom-id'};
+  const config={...ttsDefaults().doubao,key:'secret',subModel:'new-version',model:'seed-tts-2.0',voice:'custom-id'};
   const request=ttsRequest('doubao',config,'text','new-request','new-connection');
   assert.equal(request.url,'https://openspeech.bytedance.com/api/v3/tts/unidirectional');assert.equal(request.ndjson,true);
   assert.equal(request.headers['X-Api-Key'],'secret');assert.equal(request.headers.Authorization,undefined);
-  assert.equal(request.headers['X-Api-Resource-Id'],'seed-tts-3.0');
+  assert.equal(request.headers['X-Api-Resource-Id'],'seed-tts-2.0');
   assert.equal(request.headers['X-Api-Request-Id'],'new-request');assert.equal(request.headers['X-Api-Connect-Id'],'new-connection');
   assert.deepEqual(JSON.parse(request.body),{req_params:{text:'text',speaker:'custom-id',model:'new-version',audio_params:{format:'pcm',sample_rate:24000}}});
   const legacy={...config,legacyAuth:true,model:'',appId:'app',subModel:''};

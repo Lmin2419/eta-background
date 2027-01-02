@@ -282,20 +282,20 @@
     },
     {
       "waitFor": {
-        "id": "speech-tts-model-seed-tts-3.0"
+        "id": "speech-tts-model-doubao-seed-tts-3.0"
       },
       "timeout": 20
     },
     {
       "tap": {
-        "id": "speech-tts-model-seed-tts-3.0"
+        "id": "speech-tts-model-doubao-seed-tts-3.0"
       },
       "settle": 1.3
     },
     {
       "waitFor": {
         "id": "speech-tts-model",
-        "text": "seed-tts-3.0"
+        "text": "doubao-seed-tts-3.0"
       },
       "timeout": 20
     },
@@ -315,6 +315,7 @@
   {"expect":{"id":"speech-open-synthesis"},"only":"device"},
   {"tap":{"id":"speech-open-synthesis"},"settle":1,"only":"device"},
   {"waitFor":{"id":"speech-tts-engine"},"timeout":20,"only":"device"},
+  {"expectMissing":{"id":"speech-tts-model","text":"doubao-seed-tts-3.0"},"only":"device"},
   {"expectMissing":{"id":"speech-tts-model","text":"seed-tts-3.0"},"only":"device"},
   {"screenshot":"UnsavedPresetDiscarded","only":"device"}
   ]

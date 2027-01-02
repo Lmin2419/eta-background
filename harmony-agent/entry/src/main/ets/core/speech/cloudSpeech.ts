@@ -1,4 +1,5 @@
 import { BoundConnection,BoundOutput,SpeechBinding,bindSpeech,boundOutput,boundTranscript,copyBinding,validBindings } from './boundSpeech';
+import { normalizeDoubao } from './doubaoTts';
 import { RealtimeEngine,QwenAsrConfig,DoubaoAsrConfig,realtime,qwenEndpoint,readyStream,validRealtimeFields,flashModel,fileModel } from './realtimeAsr';
 import { TtsConnection, TtsConnections, TtsProvider, ttsDefaults, allTtsProviders, ttsProviders, activeTts, validTts } from './providerTts';
 // Adapted from agent/voice/{FileSpeechRecognition,OssSpeechSigner,SpeechOssUpload}.kt @ bc97071.
@@ -140,6 +141,7 @@ export class CloudSpeechStore {
       account.tts.qwen=defaults.qwen;account.tts.doubao=defaults.doubao;
     }
     if(account.tts&&allTtsProviders.some(provider=>!validTts(provider,account.tts![provider],false)))throw Error('speech credentials');
+    if(account.tts)account.tts.doubao=normalizeDoubao(account.tts.doubao);
     return account;
   }
   // Called only after showing the affected account types and an explicit

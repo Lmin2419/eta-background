@@ -1,5 +1,7 @@
 // SpeechSettingsStore.kt, SpeechRecognitionScreen.kt and SpeechSynthesisScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import {isDoubaoV3} from './doubaoTts';
+import {needsDoubaoVoiceSelection} from './voiceCatalog';
 import {CloudAccount,CloudSpeechStore,SpeechEngine,cloudReady} from './cloudSpeech';
 import {AsrConnection,asrDefaults,connectionFor,changeConnection,isProviderEngine,speechRoot} from './providerAsr';
 import {SpeechRenderer,TtsConnection,ttsDefaults,changeTts,ttsModel,ttsRoot,validTts} from './providerTts';
@@ -100,7 +102,11 @@ export class SpeechSettingsDraft {
       try{await this.store.boundSpeaker(f.binding);return 1;}catch(_){return -9;}
     }
     if(!ttsRoot(f.speaker,c))return -4;
-    if(f.speaker==='doubao'&&c.legacyAuth&&!c.appId?.trim())return -8;
+    if(f.speaker==='doubao'){
+      if(isDoubaoV3(c.model)){
+        if(needsDoubaoVoiceSelection(c.voice))return -10;
+      }else if(c.legacyAuth&&!c.appId?.trim())return -8;
+    }
     if(!ttsModel(f.speaker,c)&&f.speaker!=='deepseek')return -6;
     if(!c.voice.trim())return -7;
     return validTts(f.speaker,await this.store.effectiveTts(f.speaker,c))?1:-2;

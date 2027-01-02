@@ -1,6 +1,6 @@
 // SpeechVoiceFields.kt @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TtsEngine, TtsConnection, ttsDefaults, ttsModel } from '../../../core/speech/providerTts';
-import { voiceGroup, voicePresets } from '../../../core/speech/voiceCatalog';
+import { voiceGroup, voicePresets, needsDoubaoVoiceSelection } from '../../../core/speech/voiceCatalog';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { PangSpacing as G,PangTypography as T } from '../../../core/eta/pangTokens';
 import { TypedText } from '../../../core/eta/typedText';
@@ -10,6 +10,10 @@ import { voiceLabel,voiceSummary } from './VoiceCatalog';
 export function voiceNote(speaker:TtsEngine,config:TtsConnection):Resource{
   const model=ttsModel(speaker,config);
   if(speaker==='qwen')return $r('app.string.speech_qwen_voice_note_dynamic',model);
+  if(speaker==='doubao'&&voiceGroup(speaker,model)==='doubaoV3'){
+    if(needsDoubaoVoiceSelection(config.voice))return $r('app.string.pang53_voice_i18n_doubao_tts_voice_not_found');
+    return $r('app.string.pang53_speech_doubao_v3_voice_note',model);
+  }
   if(speaker==='doubao')return voiceGroup(speaker,model)==='doubaoICL'?
     $r('app.string.speech_doubao_icl_voice_note',model):$r('app.string.speech_doubao_voice_note_dynamic',model);
   if(speaker==='gemini')return $r('app.string.speech_gemini_voice_note');

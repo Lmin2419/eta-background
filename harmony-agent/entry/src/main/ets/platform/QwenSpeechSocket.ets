@@ -2,7 +2,9 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { webSocket } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
-import { TtsConnection } from '../core/speech/providerTts';
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { DoubaoV3Decoder,doubaoV3Socket,doubaoHttpFailure } from '../core/speech/doubaoTts';
+import { TtsConnection,ttsChunks } from '../core/speech/providerTts';
 import { QwenSynthesis,qwenTtsSocket,ttsStreamTimeout } from '../core/speech/realtimeTts';
 import { streamFrameBudget } from '../core/speech/realtimeAsr';
 
@@ -22,18 +24,25 @@ export class QwenSpeechSocket {
       }
     }catch(_){this.close('tts send');}
   }
-  async run(config:TtsConnection,text:string,feed:(audio:Uint8Array)=>void):Promise<void>{
-    const handshake=qwenTtsSocket(config);
+  async run(config:TtsConnection,text:string,feed:(audio:Uint8Array)=>void,doubao:boolean=false):Promise<void>{
+    const handshake=doubao?doubaoV3Socket(config,util.generateRandomUUID()):qwenTtsSocket(config);
+    const decoder=new DoubaoV3Decoder((raw:string)=>new util.Base64Helper().decodeSync(raw),true);
+    const chunks=doubao?ttsChunks(text):[];
     await new Promise<void>((resolve,reject)=>{
       this.resolve=resolve;this.reject=reject;
       this.timer=setTimeout(()=>this.close('tts timeout'),ttsStreamTimeout);
       this.opening=setTimeout(()=>this.close('tts timeout'),15000);
       try{
+        if(doubao&&deviceInfo.sdkApiVersion>=26){
+          this.socket.on('openInfo',(error,info)=>{
+            if(!this.closed&&info&&info.status>=400)this.close(doubaoHttpFailure(info.status,'',true));
+          });
+        }
         this.socket.on('open',(error)=>{
           if(this.closed)return;
           if(error){this.close('tts connection');return;}
           clearTimeout(this.opening);
-          try{void this.write([this.parser.open(config)]);}catch(_){this.close('tts send');}
+          try{void this.write([doubao?decoder.open(config,util.generateRandomUUID()):this.parser.open(config)]);}catch(_){this.close('tts send');}
         });
         this.socket.on('message',(error,data)=>{
           if(this.closed)return;
@@ -42,12 +51,13 @@ export class QwenSpeechSocket {
           }
           try{
             const raw=typeof data==='string'?data:util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(new Uint8Array(data));
-            const update=this.parser.receive(raw,text);
+            const update=doubao?decoder.receive(raw,chunks):this.parser.receive(raw,text);
             if(update.write)void this.write(update.write);
             if(update.audio)feed(update.audio);
             if(update.complete)this.close('');
           }catch(e){
-            this.close(e instanceof Error&&e.message.startsWith('tts ')?e.message:'tts receive');
+            const code=(e as Error)?.message;
+            this.close(code?.startsWith('tts ')?code:'tts receive');
           }
         });
         this.socket.on('close',()=>this.close('tts ended'));

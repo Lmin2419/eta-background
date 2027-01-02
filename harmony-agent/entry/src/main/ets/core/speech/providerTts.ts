@@ -1,6 +1,8 @@
 // Adapted from SpeechTtsProviderFields.kt, SpeechSettings.kt, SpeechModelCatalog.kt,
 // SpeechText.kt and agent/voice/{Gemini,MiniMax,Mimo,DeepSeek,OpenAiCompatible}SpeechSynthesis.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import {doubaoModel,doubaoRoot,isDoubaoV3,doubaoV3Request,doubaoLegacyFailure} from './doubaoTts';
+import {needsDoubaoVoiceSelection} from './voiceCatalog';
 import type { ProfileRepository } from '../profiles';
 import { deepSeekAsrKey, speechRoot } from './providerAsr';
 
@@ -41,10 +43,11 @@ export function ttsDefaults():TtsConnections{
 export function ttsRoot(provider:TtsEngine,config:TtsConnection):string{
   if(provider==='qwen'&&typeof config.baseUrl==='string'&&!config.baseUrl.trim())
     return config.international?'https://dashscope-intl.aliyuncs.com':'https://dashscope.aliyuncs.com';
+  if(provider==='doubao')return doubaoRoot(config.baseUrl,config.model);
   return speechRoot(config.baseUrl);
 }
 export function ttsModel(provider:TtsEngine,config:TtsConnection):string{
-  return config.model.trim()||(provider==='doubao'?'seed-tts-2.0':provider==='qwen'?'qwen3-tts-flash':'');
+  return provider==='doubao'?doubaoModel(config.model):config.model.trim()||(provider==='qwen'?'qwen3-tts-flash':'');
 }
 export function ttsStyle(provider:TtsEngine,model:string):boolean{
   return provider==='gemini'||provider==='mimo'||provider==='openai'&&!['tts-1','tts-1-hd'].includes(model.trim());
@@ -57,7 +60,8 @@ export function validTts(provider:TtsProvider,value:TtsConnection,requireKey=tru
   const clean=(field:string|undefined)=>field===undefined||typeof field==='string'&&!/[\r\n]/.test(field);
   if(provider==='qwen'&&(typeof value.international!=='boolean'||!clean(value.streamModel)))return false;
   if(provider==='doubao'&&(typeof value.legacyAuth!=='boolean'||!clean(value.appId)||!clean(value.subModel)||
-    value.legacyAuth&&!/^[!-~]+$/.test((value.appId||'').trim())||!/^[!-~]+$/.test(ttsModel(provider,value))))return false;
+    requireKey&&isDoubaoV3(value.model)&&(typeof value.voice!=='string'||needsDoubaoVoiceSelection(value.voice))||
+    !isDoubaoV3(value.model)&&value.legacyAuth&&!/^[!-~]+$/.test((value.appId||'').trim())||!/^[!-~]+$/.test(ttsModel(provider,value))))return false;
   return !!ttsRoot(provider,value)&&typeof value.key==='string'&&(!requireKey&&!value.key||/^[!-~]+$/.test(value.key))&&
     (provider==='deepseek'||!!ttsModel(provider,value))&&typeof value.voice==='string'&&!!value.voice.trim()&&
     !/[\r\n]/.test(value.voice+value.model)&&typeof value.style==='string'&&typeof value.filterMarkdown==='boolean'&&
@@ -84,7 +88,7 @@ export function ttsChunks(text:string):string[]{
   }
   return result;
 }
-export interface TtsRequest {chatAudio?:boolean;url:string; headers:Record<string,string>; body:string; sse:boolean; ndjson?:boolean}
+export interface TtsRequest {doubaoV3?:boolean;chatAudio?:boolean;url:string; headers:Record<string,string>; body:string; sse:boolean; ndjson?:boolean}
 export function ttsRequest(provider:TtsProvider,config:TtsConnection,text:string,requestId='',connectId=''):TtsRequest{
   if(!validTts(provider,config)||!text.trim())throw Error('tts configuration');
   const base=ttsRoot(provider,config),key=config.key,model=ttsModel(provider,config),voice=config.voice.trim(),style=config.style.trim();
@@ -101,6 +105,7 @@ export function ttsRequest(provider:TtsProvider,config:TtsConnection,text:string
     return request;
   }
   if(provider==='doubao'){
+    if(isDoubaoV3(model))return doubaoV3Request(config,text,requestId);
     if(!/^[a-zA-Z0-9-]+$/.test(requestId)||!/^[a-zA-Z0-9-]+$/.test(connectId)||requestId===connectId)throw Error('tts identifiers');
     const headers:Record<string,string>={'Content-Type':'application/json; charset=utf-8','X-Api-Resource-Id':model,
       'X-Api-Request-Id':requestId,'X-Api-Connect-Id':connectId};
@@ -178,7 +183,7 @@ export function ttsAudio(provider:TtsProvider,contentType:string,body:string|Uin
       complete=message.output.finish_reason==='stop';
     }else if(provider==='doubao'){
       const code=message.code;
-      if(code!==0&&code!==20000000)throw Error('tts service');
+      if(code!==0&&code!==20000000)throw Error(doubaoLegacyFailure(Number(code)));
       complete=code===20000000;
       const value=(message as unknown as {data?:unknown}).data;
       if(value!=null&&typeof value!=='string')throw Error('tts encoding');

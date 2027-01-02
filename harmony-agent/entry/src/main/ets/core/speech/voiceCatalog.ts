@@ -1,6 +1,6 @@
 // SpeechVoiceCatalog.kt, SpeechModelCatalog.kt and SpeechVoiceFields.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { TtsEngine } from './providerTts';
+import type { TtsEngine } from './providerTts';
 
 export type VoiceGroup=Exclude<TtsEngine,'doubao'>|'doubaoV2'|'doubaoV3'|'doubaoICL';
 export function voiceGroup(provider:TtsEngine,model:string):VoiceGroup{
@@ -33,8 +33,19 @@ const groups:Record<VoiceGroup,string[]>={
     'zh_male_shenyeboke_uranus_bigtts',
   ],
   doubaoV3:[
-    'multi_female_vv_v3_uranus_bigtts','multi_female_xiaohe_v3_uranus_bigtts','multi_female_tuanzi_v3_uranus_bigtts',
-    'multi_female_dacey_v3_uranus_bigtts','multi_male_alex_v3_uranus_bigtts',
+    'multi_female_tuanzi_v3_uranus_bigtts',
+    'multi_female_xiaohe_taiwan_v3_uranus_bigtts',
+    'multi_male_m191_v3_uranus_bigtts',
+    'multi_male_taocheng_v3_uranus_bigtts',
+    'multi_female_wenroushunv_v3_uranus_bigtts',
+    'multi_female_wenrouxiaoya_v3_uranus_bigtts',
+    'multi_female_zhixingnv_v3_uranus_bigtts',
+    'multi_male_youyoujunzi_v3_uranus_bigtts',
+    'multi_male_yangguangqingnian_v3_uranus_bigtts',
+    'multi_male_ruyayichen_v3_uranus_bigtts',
+    'multi_male_shenyeboke_v3_uranus_bigtts',
+    'multi_female_dacey_v3_uranus_bigtts',
+    'multi_male_jamie_v3_uranus_bigtts',
   ],
   gemini:[
     'Kore','Puck','Charon',
@@ -64,18 +75,30 @@ const groups:Record<VoiceGroup,string[]>={
 export function voicePresets(group:VoiceGroup):string[]{return groups[group].slice();}
 export function reconcileVoice(voice:string,previous:VoiceGroup,next:VoiceGroup):string{
   if(previous===next)return voice;
-  const current=voice.trim(),presets=groups[next];
+  const current=previous==='doubaoV3'?normalizeDoubaoVoice(voice):voice.trim(),presets=groups[next];
   if(current&&presets.includes(current))return current;
   if(current&&!groups[previous].includes(current))return voice;
-  // Only the two like-for-like presets are mapped by Android. A user-defined
-  // voice must never be silently replaced on changing the selected generation.
-  const related=[
-    ['zh_female_vv_uranus_bigtts','multi_female_vv_v3_uranus_bigtts'],
-    ['zh_female_xiaohe_uranus_bigtts','multi_female_xiaohe_v3_uranus_bigtts']
-  ];
-  for(const [v2,v3] of related){
-    if(previous==='doubaoV2'&&next==='doubaoV3'&&current===v2)return v3;
-    if(previous==='doubaoV3'&&next==='doubaoV2'&&current===v3)return v2;
+  if(previous==='doubaoV2'&&next==='doubaoV3'||previous==='doubaoV3'&&next==='doubaoV2'){
+    const index=previous==='doubaoV2'?0:1;
+    const related=DOUBAO_PAIRS.find(pair=>pair[index]===current);
+    return related?related[1-index]:current;
   }
   return presets[0]||'';
+}
+
+// SpeechVoiceCatalog.kt @ 263f2bc56. Never infer a replacement for a discontinued voice.
+const DOUBAO_PAIRS=[
+  ['zh_female_xiaohe_uranus_bigtts','multi_female_xiaohe_taiwan_v3_uranus_bigtts'],
+  ['zh_male_m191_uranus_bigtts','multi_male_m191_v3_uranus_bigtts'],
+  ['zh_male_taocheng_uranus_bigtts','multi_male_taocheng_v3_uranus_bigtts'],
+  ['zh_male_ruyayichen_uranus_bigtts','multi_male_ruyayichen_v3_uranus_bigtts'],
+  ['zh_male_shenyeboke_uranus_bigtts','multi_male_shenyeboke_v3_uranus_bigtts'],
+];
+export function normalizeDoubaoVoice(voice:string):string{
+  const id=voice.trim();
+  return id==='multi_female_xiaohe_v3_uranus_bigtts'?'multi_female_xiaohe_taiwan_v3_uranus_bigtts':id;
+}
+export function needsDoubaoVoiceSelection(voice:string):boolean{
+  const id=normalizeDoubaoVoice(voice);
+  return !id||groups.doubaoV2.includes(id)||id.endsWith('_v3_uranus_bigtts')&&!groups.doubaoV3.includes(id);
 }

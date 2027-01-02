@@ -1,0 +1,140 @@
+{
+  "string": [
+    {
+      "name": "pang53_speech_doubao_v3_connection_advanced_note",
+      "value": "Seed TTS 3.0 only supports new-console API Key auth and defaults to voice.cn-beijing.volces.com."
+    },
+    {
+      "name": "pang53_speech_doubao_v3_voice_note",
+      "value": "Current model: %1$s. Only Doubao Seed TTS 3.0 voices are supported."
+    },
+    {
+      "name": "pang53_speech_model_summary_doubao_3",
+      "value": "doubao-seed-tts-3.0 · 3.0 multilingual voices"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_dacey",
+      "value": "Dacey 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_jamie",
+      "value": "Jamie 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_podcast",
+      "value": "Late-Night Podcast 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_tuanzi",
+      "value": "Tuanzi 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_wenroushunv",
+      "value": "Gentle Lady 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_wenrouxiaoya",
+      "value": "Xiaoya 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_xiaohe",
+      "value": "Xiaohe 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_xiaotian",
+      "value": "Xiaotian 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_yangguangqingnian",
+      "value": "Sunny Youth 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_yichen",
+      "value": "Yichen 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_youyoujunzi",
+      "value": "Gentleman 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_yunzhou",
+      "value": "Yunzhou 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_zhixingnv",
+      "value": "Intellectual 3.0"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_connection_ended_early",
+      "value": "Doubao speech synthesis connection closed unexpectedly"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_failed_code",
+      "value": "Doubao speech synthesis failed (%1$d)"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_failed_code_str",
+      "value": "Doubao speech synthesis failed (%1$s)"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_insufficient_credits",
+      "value": "Insufficient Doubao speech credits. Check your account balance."
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_invalid_api_key",
+      "value": "Invalid Doubao API Key. Check your credentials."
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_invalid_frame",
+      "value": "Doubao speech synthesis returned an invalid protocol frame"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_invalid_params_code",
+      "value": "Invalid Doubao speech synthesis parameters (%1$s)"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_model_access_denied",
+      "value": "This account does not have access to the selected Doubao model (model_access_denied)"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_model_not_found",
+      "value": "Doubao model unavailable. Check the Model ID configuration."
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_permission_denied",
+      "value": "Doubao permission denied (%1$s)"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_rate_limited",
+      "value": "Doubao speech rate or concurrency limit exceeded. Please try again later."
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_resource_not_granted",
+      "value": "Doubao resource not granted or invalid Resource ID (45000030). Check service activation and model version."
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_speaker_mismatch",
+      "value": "Doubao speech synthesis failed (55000000). Verify that the voice matches the selected model version."
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_stream_failed",
+      "value": "Doubao speech synthesis failed. Check the voice and service configuration."
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_voice_access_denied",
+      "value": "This account does not have access to the selected Doubao voice (voice_access_denied)"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_voice_not_found",
+      "value": "This voice is unavailable. Choose another voice."
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_voice_permission_denied",
+      "value": "Doubao voice or resource permission denied (45000000). Check voice authorization and model version."
+    },
+    {
+      "name": "pang53_voice_i18n_http_auth_failed",
+      "value": "Speech service authentication failed. Check your credentials and permissions."
+    }
+  ]
+}

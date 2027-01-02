@@ -3,6 +3,7 @@ import { SpeechBinding,boundChatRequest,boundChatAudio } from '../core/speech/bo
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { audio } from '@kit.AudioKit';
 import { QwenSpeechSocket } from './QwenSpeechSocket';
+import { doubaoHttpFailure, doubaoV3Audio, isDoubaoV3, allowTtsFallback } from '../core/speech/doubaoTts';
 import { SpeechBuffers,qwenStreamModel } from '../core/speech/realtimeTts';
 import { http } from '@kit.NetworkKit';
 import { common } from '@kit.AbilityKit';
@@ -49,11 +50,16 @@ export class CloudSpeechPlayer {
         expectDataType:(input.sse||input.ndjson||input.chatAudio)?http.HttpDataType.STRING:http.HttpDataType.ARRAY_BUFFER,extraData:input.body};
       const response=await request.request(input.url,options);
       if(token!==this.generation)throw Error('tts cancelled');
-      if(response.responseCode<200||response.responseCode>=300)throw Error('tts http '+response.responseCode);
+      if(response.responseCode<200||response.responseCode>=300){
+        if(provider==='doubao')throw Error(doubaoHttpFailure(response.responseCode,
+          typeof response.result==='string'?response.result:'',!!input.doubaoV3));
+        throw Error('tts http '+response.responseCode);
+      }
       const headers=response.header as Record<string,string>;
       const mime=headers['content-type']||headers['Content-Type']||'';
       const body=response.result;
       const decode=(value:string):Uint8Array=>new util.Base64Helper().decodeSync(value);
+      if(input.doubaoV3&&typeof body==='string')return doubaoV3Audio(body,decode);
       if(input.chatAudio&&typeof body==='string')return boundChatAudio(body,decode);
       if((input.sse||input.ndjson)&&typeof body==='string')return ttsAudio(provider,mime,body,decode);
       if(!input.sse&&!input.ndjson&&body instanceof ArrayBuffer)return ttsAudio(provider,mime,new Uint8Array(body),decode);
@@ -68,7 +74,7 @@ export class CloudSpeechPlayer {
     try{renderer.off('writeData');}catch(_){}
     try{await renderer.release();}catch(_){this.diagnostics?.record('app','speech.tts.release');}
   }
-  private async stream(config:TtsConnection,text:string,token:number):Promise<boolean>{
+  private async stream(config:TtsConnection,text:string,token:number,doubao:boolean):Promise<boolean>{
     // As in SpeechPlaybackController, HTTP fallback is allowed only before
     // receiving a single audio frame. Never speak an already heard prefix twice.
     const socket=new QwenSpeechSocket(),queue=new SpeechBuffers();
@@ -84,7 +90,7 @@ export class CloudSpeechPlayer {
             produced=true;
             playback=this.output(queue,token).catch(()=>{playbackFailed=true;socket.close('tts playback');});
           }
-        });
+        },doubao);
       }finally{
         queue.finish();
         if(this.session===socket)this.session=undefined;
@@ -95,8 +101,9 @@ export class CloudSpeechPlayer {
       return true;
     }catch(e){
       if(token!==this.generation)return true;
-      if(produced)throw Error((e as Error).message||'tts provider');
-      this.diagnostics?.record('http','speech.tts.websocket.fallback','qwen');
+      const code=(e as Error).message||'tts provider';
+      if(!allowTtsFallback(produced,code))throw Error(code);
+      this.diagnostics?.record('http','speech.tts.websocket.fallback',doubao?'doubao':'qwen');
       return false;
     }finally{queue.clear();}
   }
@@ -149,6 +156,26 @@ export class CloudSpeechPlayer {
     }
   }
   private failure(provider:TtsProvider,code:string):Resource{
+    if(provider==='doubao'){
+      if(code==='tts ended')return $r('app.string.pang53_voice_i18n_doubao_tts_connection_ended_early');
+      if(code==='tts doubao auth')return $r('app.string.pang53_voice_i18n_http_auth_failed');
+      if(code.startsWith('tts doubao ')){
+        switch(code.split(' ')[2]){
+          case 'invalid_api_key':return $r('app.string.pang53_voice_i18n_doubao_tts_invalid_api_key');
+          case 'voice_access_denied':return $r('app.string.pang53_voice_i18n_doubao_tts_voice_access_denied');
+          case 'model_access_denied':return $r('app.string.pang53_voice_i18n_doubao_tts_model_access_denied');
+          case 'insufficient_credits':return $r('app.string.pang53_voice_i18n_doubao_tts_insufficient_credits');
+          case 'voice_not_found':return $r('app.string.pang53_voice_i18n_doubao_tts_voice_not_found');
+          case 'model_not_found':return $r('app.string.pang53_voice_i18n_doubao_tts_model_not_found');
+          case 'rate_limited':return $r('app.string.pang53_voice_i18n_doubao_tts_rate_limited');
+          case 'resource_not_granted':return $r('app.string.pang53_voice_i18n_doubao_tts_resource_not_granted');
+          case 'voice_permission_denied':return $r('app.string.pang53_voice_i18n_doubao_tts_voice_permission_denied');
+          case 'speaker_mismatch':return $r('app.string.pang53_voice_i18n_doubao_tts_speaker_mismatch');
+          case 'invalid_params_code':return $r('app.string.pang53_voice_i18n_doubao_tts_invalid_params_code');
+          case 'permission_denied':return $r('app.string.pang53_voice_i18n_doubao_tts_permission_denied');
+        }
+      }
+    }
     if(code==='tts playback')return $r('app.string.voice_i18n_audio_playback_failed');
     if(code==='tts timeout')return $r('app.string.voice_i18n_service_timeout');
     if(code==='tts ended')return $r('app.string.voice_i18n_qwen_tts_connection_ended_early');
@@ -181,7 +208,9 @@ export class CloudSpeechPlayer {
       if(!chunks.length)throw Error('tts empty');
       if(token!==this.generation)return;
       stage='request';
-      const streamed=engine!=='bound'&&provider==='qwen'&&!!qwenStreamModel(config)&&await this.stream(config,text,token);
+      const doubao=provider==='doubao'&&isDoubaoV3(config.model);
+      const streamed=engine!=='bound'&&(doubao||provider==='qwen'&&!!qwenStreamModel(config))&&
+        await this.stream(config,text,token,doubao);
       for(let i=0;!streamed&&i<chunks.length;i++){
         if(token!==this.generation)return;
         if(this.paused)await new Promise<void>(resolve=>{this.releaseWait=resolve;});
@@ -202,7 +231,10 @@ export class CloudSpeechPlayer {
       if(token===this.generation){
         const label=stage==='settings'&&engine==='bound'?$r('app.string.speech_bound_unavailable'):stage==='playback'?$r('app.string.pang_speech_synthesis_unavailable'):this.failure(provider,(error as Error).message);
         this.diagnostics?.record(stage==='request'?'http':'app','speech.tts.'+stage,provider+' '+label.id);
-        status(this.context.resourceManager.getStringSync(label.id),'failed');
+        const detail=provider==='doubao'?/^tts doubao (?:invalid_params_code|permission_denied) ([a-z_]{1,48})$/.exec((error as Error).message):null;
+        const message=detail?this.context.resourceManager.getStringSync(label.id,detail[1]):
+          this.context.resourceManager.getStringSync(label.id);
+        status(message,'failed');
       }
     }finally{if(token===this.generation)this.stop();}
   }

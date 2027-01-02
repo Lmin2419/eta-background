@@ -1,0 +1,140 @@
+{
+  "string": [
+    {
+      "name": "pang53_speech_doubao_v3_connection_advanced_note",
+      "value": "語音合成 3.0 僅支援新版主控台 API Key 驗證，預設連線 voice.cn-beijing.volces.com。"
+    },
+    {
+      "name": "pang53_speech_doubao_v3_voice_note",
+      "value": "目前模型：%1$s。僅支援豆包語音合成 3.0 音色。"
+    },
+    {
+      "name": "pang53_speech_model_summary_doubao_3",
+      "value": "doubao-seed-tts-3.0 · 適配 3.0 多語種音色"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_dacey",
+      "value": "Dacey 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_jamie",
+      "value": "Jamie 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_podcast",
+      "value": "深夜播客 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_tuanzi",
+      "value": "團子 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_wenroushunv",
+      "value": "溫柔淑女 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_wenrouxiaoya",
+      "value": "溫柔小雅 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_xiaohe",
+      "value": "小何 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_xiaotian",
+      "value": "小天 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_yangguangqingnian",
+      "value": "陽光青年 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_yichen",
+      "value": "儒雅逸辰 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_youyoujunzi",
+      "value": "悠悠君子 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_yunzhou",
+      "value": "雲舟 3.0"
+    },
+    {
+      "name": "pang53_speech_voice_doubao_v3_zhixingnv",
+      "value": "知性女聲 3.0"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_connection_ended_early",
+      "value": "豆包語音合成連線提前結束"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_failed_code",
+      "value": "豆包語音合成失敗（%1$d）"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_failed_code_str",
+      "value": "豆包語音合成失敗（%1$s）"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_insufficient_credits",
+      "value": "豆包語音服務餘額不足，請檢查帳號額度"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_invalid_api_key",
+      "value": "豆包 API Key 無效或格式錯誤，請檢查憑據"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_invalid_frame",
+      "value": "豆包語音合成傳回了無效協定訊框"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_invalid_params_code",
+      "value": "豆包語音合成參數無效（%1$s）"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_model_access_denied",
+      "value": "目前帳號未開通該豆包模型權限（model_access_denied）"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_model_not_found",
+      "value": "目前豆包模型不可用，請檢查模型 ID 設定"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_permission_denied",
+      "value": "目前帳號無該豆包服務權限（%1$s）"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_rate_limited",
+      "value": "豆包語音服務請求過於頻繁或並行已達上限，請稍後重試"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_resource_not_granted",
+      "value": "豆包資源未授權或資源 ID 無效（45000030），請檢查服務開通狀態與模型版本"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_speaker_mismatch",
+      "value": "豆包語音合成失敗（55000000），請檢查音色與模型版本是否相符"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_stream_failed",
+      "value": "豆包語音合成失敗，請檢查音色與服務設定"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_voice_access_denied",
+      "value": "目前帳號無權使用該豆包音色（voice_access_denied）"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_voice_not_found",
+      "value": "這個音色已無法使用，請重新選擇。"
+    },
+    {
+      "name": "pang53_voice_i18n_doubao_tts_voice_permission_denied",
+      "value": "豆包音色或資源驗證失敗（45000000），請檢查音色權限與模型版本"
+    },
+    {
+      "name": "pang53_voice_i18n_http_auth_failed",
+      "value": "語音服務驗證失敗，請檢查憑據與服務權限"
+    }
+  ]
+}
