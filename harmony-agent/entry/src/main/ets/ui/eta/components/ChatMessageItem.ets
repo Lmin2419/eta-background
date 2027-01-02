@@ -33,7 +33,7 @@ import { StreamingMarkdown } from '../markdown/StreamingMarkdown';
 import { PangTypography, PangMotion } from '../../../core/eta/pangTokens';
 import { TurnStatsLine } from '../../pang/chat/ChatStatsPopover';
 import { displayedMessageUsageCounts,replyTiming } from '../../../core/eta/presentation/messageUsageLine';
-import { ModelIssue,issueCard } from '../../../core/pang/chat/modelIssue';
+import { ModelIssue,issueCard,useUnknownIssueTitle } from '../../../core/pang/chat/modelIssue';
 import { CompletionReviewMarker } from '../../pang/chat/CompletionReviewMarker';
 import { WaitingForNetwork } from '../../pang/chat/WaitingForNetwork';
 import { ModelIssueDetails } from '../../pang/chat/ModelIssueCard';
@@ -709,13 +709,13 @@ export struct ChatMessageItem {
           Text(this.noticeLabel()).id('chat-stopped-status').fontSize(F.Body1)
             .fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
         }
-      }else if(this.message.code==='RuntimeFailed'&&this.issue()?.titleKey==='failure_previous_unsure'){
+      }else if(this.message.code==='RuntimeFailed'&&useUnknownIssueTitle(this.content(),this.issue())){
         Text($r('app.string.failure_previous_unsure')).id('chat-issue-unknown').fontSize(F.Body1)
           .fontColor($r('app.color.pang_text_primary')).margin({top:S.Dp8})
       }else if(this.message.code!=='RuntimeFailed'||!this.content()){
         Text(this.noticeLabel()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
       }
-      if(this.content()&&this.issue()?.titleKey!=='failure_previous_unsure'){
+      if(this.content()&&!useUnknownIssueTitle(this.content(),this.issue())){
         // A failed reply remains readable while the user scrolls. The 48vp
         // jump button sits 16vp from the right edge, with an 8vp gap.
         Text(){

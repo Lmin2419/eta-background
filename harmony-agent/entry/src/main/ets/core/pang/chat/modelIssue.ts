@@ -32,6 +32,11 @@ export function diagnostic(text:string):string{
   const safe=clean.replace(/\b(?:bearer\s+[^\s,;]+|(?:authorization|(?:x-)?api[-_]?key|token|password|cookie)["']?\s*[:=].*|sk-[\w-]+|AIza[\w-]+|eyJ[\w.-]+)/gi,'•••');
   return redact(safe,[],1024).slice(0,1024);
 }
+// An interrupted reply has a separate, fixed warning about the text
+// already received. Never use an arbitrary provider suffix as this signal.
+export function useUnknownIssueTitle(text:string,issue:ModelIssue|undefined):boolean{
+  return issue?.titleKey==='failure_previous_unsure'&&failureNoticeParts(text)?.partial!==true;
+}
 export function issueCard(text:string,translate:(key:string)=>string):ModelIssue{
   const known=modelIssue(text,translate);
   if(known)return known;

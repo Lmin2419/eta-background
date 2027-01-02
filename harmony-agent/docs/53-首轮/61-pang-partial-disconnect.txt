@@ -1,0 +1,146 @@
+53287059458 / 165022850722 / d75aea378 / attempt 1
+{
+ "scenario": "61-pang-partial-disconnect",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"expect\": {\"id\": \"pang-a3-fixture-request-count\", \"text\": \"Fixture requests: 0\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"expect\": {\"id\": \"pang-a3-fixture-disconnect\", \"enabled\": false}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"tap\": {\"id\": \"eta-composer\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"type\": \"prior a3\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\", \"text\": \"prior a3\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"tap\": {\"id\": \"eta-send\", \"enabled\": true}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"waitFor\": {\"contains\": \"Synthetic first reply completed.\", \"within\": {\"id\": \"eta-chat-message-list\"}}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"waitFor\": {\"id\": \"eta-send-disabled\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"expect\": {\"id\": \"pang-a3-fixture-request-count\", \"text\": \"Fixture requests: 1\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"screenshot\": \"prior-complete\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"tap\": {\"id\": \"eta-composer\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"type\": \"partial a3\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\", \"text\": \"partial a3\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"tap\": {\"id\": \"eta-send\", \"enabled\": true}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"waitFor\": {\"contains\": \"Synthetic second reply received.\", \"within\": {\"id\": \"eta-chat-message-list\"}}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 17,
+   "action": "{\"waitFor\": {\"a11y\": \"停止\", \"enabled\": true}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 18,
+   "action": "{\"expect\": {\"id\": \"pang-a3-fixture-request-count\", \"text\": \"Fixture requests: 2\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 19,
+   "action": "{\"waitFor\": {\"id\": \"pang-a3-fixture-disconnect\", \"enabled\": true}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 20,
+   "action": "{\"screenshot\": \"partial-while-running\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 21,
+   "action": "{\"tap\": {\"id\": \"pang-a3-fixture-disconnect\", \"enabled\": true}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 22,
+   "action": "{\"waitFor\": {\"contains\": \"已保留收到的部分内容，不代表任务已完成。\", \"within\": {\"id\": \"eta-chat-message-list\"}}, \"timeout\": 15}",
+   "ok": false,
+   "error": "not found: {\"contains\": \"已保留收到的部分内容，不代表任务已完成。\", \"within\": {\"id\": \"eta-chat-message-list\"}}"
+  }
+ ]
+}
+Text | id=pang-a3-fixture-request-count | 'Fixture requests: 2' |  |  |  | 16,30 882x28
+Text |  | 'Synthetic first reply completed.' |  |  |  | 40,408 482x52
+Span |  | 'Synthetic first reply completed.' |  |  |  | 40,408 482x52
+Text |  | 'Synthetic second reply received.' |  |  |  | 40,670 499x52
+Span |  | 'Synthetic second reply received.' |  |  |  | 40,670 499x52
+Text | id=chat-issue-unknown | '没能确认结果。请先看看有没有执行，再决定是否重试。' |  |  |  | 40,890 801x38
+Button | id=chat-issue-details | '详情' |  |  |  | 40,944 129x96

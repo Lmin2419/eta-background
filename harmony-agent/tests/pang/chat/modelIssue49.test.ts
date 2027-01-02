@@ -44,7 +44,7 @@ test('reviewing an interrupted answer asks once without resending tools, retains
  await c.reviewInterrupted(id,message,'retry?');assert.equal(requests,1);
 });
 
-import { diagnostic,issueCard } from '../../../entry/src/main/ets/core/pang/chat/modelIssue';
+import { diagnostic,issueCard,useUnknownIssueTitle } from '../../../entry/src/main/ets/core/pang/chat/modelIssue';
 test('unknown model notices show a next step and never leak the provider address, path or credential',()=>{
   for(const value of ['  ','null',' Null ']){
     const card=issueCard(value,k=>k);
@@ -56,4 +56,14 @@ test('unknown model notices show a next step and never leak the provider address
   assert.equal(diagnostic('a'.repeat(4200)).length,1024);
   const localized=issueCard('本轮未完成。请检查连接和配置后再发送；不会自动重复执行。',k=>'translated '+k);
   assert.equal(localized.details,'translated pang_failure_intro');
+});
+
+test('the durable partial warning remains inline, arbitrary server text stays in redacted details',()=>{
+  const generic='本轮未完成。请检查连接和配置后再发送；不会自动重复执行。';
+  const partial=' 已保留收到的部分内容，不代表任务已完成。';
+  const unknown=(text:string)=>useUnknownIssueTitle(text,issueCard(text,k=>k));
+  assert.equal(unknown(generic+partial),false);
+  assert.equal(unknown(generic),true);
+  assert.equal(unknown('uncategorized provider text'+partial),true);
+  assert.equal(unknown(''),true);
 });
