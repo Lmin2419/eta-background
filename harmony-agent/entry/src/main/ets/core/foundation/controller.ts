@@ -1896,7 +1896,7 @@ export class FoundationController {
     // 停在半路时补一句，就是让它带着这句话接着做。
     else if(this.ports.phone?.holds(id))void this.ports.phone.resume();
   }
-  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[],voiceTurn?:VoiceTurn,retryModelKey?:string,rewrite=false,references?:string,draftText?:string):Promise<void>{
+  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[],voiceTurn?:VoiceTurn,retryModelKey?:string,rewrite=false,references?:string,canSubmit?:()=>boolean):Promise<boolean>{
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     // Resolve only enabled models, after any destructive history prompt.
     // Prepare attachments against that exact model before updating the chat.
@@ -1931,7 +1931,7 @@ export class FoundationController {
     const input=(files.length||prior.length)&&shelf?await prepareAttachments(shelf,id,files,vision,profile?.protocol==='anthropic',prior):undefined;
     // Inline files are not new picks. Do not persist temporary project keys or show a duplicate attachment strip.
     if(input&&submission)input.keys=keys.slice();
-    if(draftText!==undefined&&(this.ports.chats.selectedId!==id||this.ports.drafts.message(id).text!==draftText))return;
+    if(canSubmit&&!canSubmit())return false;
     const before=reviseFromTurnId?this.attachmentSet(id):undefined;
     if(retryModel&&this.selection(id)?.key!==retryModel.id){
       const available=():boolean=>this.ports.chats.selectedId===id&&!!this.regenerationModel(retryModel.id);
@@ -1942,11 +1942,11 @@ export class FoundationController {
     }
     // Stop/background may occur while the durable model preference write is pending.
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
-    if(voiceTurn&&(this.voice.waiting()!==voiceTurn||id!==this.voiceOwner()))return;
+    if(voiceTurn&&(this.voice.waiting()!==voiceTurn||id!==this.voiceOwner()))return false;
     if(!this.isForeground)throw Error(this.label('capability_background_failed','无法开始后台任务，请回到 PANG 后重试'));
     const deferUnsent=!!this.ports.network?.check&&!voiceTurn&&!handoff&&!rewrite&&!retryModelKey&&
       !!profile&&requiresNetwork(profile.baseUrl)&&(!reviseFromTurnId||!!this.ports.chats.get(id)?.turns.some(t=>t.id===reviseFromTurnId&&t.waitingNetwork));
-    if(draftText!==undefined&&(this.ports.chats.selectedId!==id||this.ports.drafts.message(id).text!==draftText))return;
+    if(canSubmit&&!canSubmit())return false;
     if(submission&&[...submission.selected].some(target=>!this.ports.chats.get(target)))throw this.unavailableReference();
     const run=this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id,rewrite,deferUnsent,submission);
     if(voiceTurn)voiceTurn.run=run;
@@ -1954,6 +1954,7 @@ export class FoundationController {
     await this.runtime.admitted(id);
     if(before)await this.discardUnused(id,before);
     this.ports.drafts.setViewport(id,0,true);
+    return true;
   }
   taskPrompt(messageId:string):string{
     const selected=this.ports.chats.selectedId;
@@ -2015,7 +2016,12 @@ export class FoundationController {
     if(this.localSelection.active()||voiceTurn&&this.voice.waiting()!==voiceTurn)return;
     await this.action(async()=>{
       const id=this.ports.chats.selectedId,draft=this.ports.drafts.message(id),original=draft.text;
-      const keys=this.pendingKeys(id),editing=this.edits.has(id);
+      const keys=this.pendingKeys(id).slice(),editing=this.edits.has(id);
+      const current=():boolean=>{
+        const next=this.ports.drafts.message(id),pending=this.pendingKeys(id);
+        return this.ports.chats.selectedId===id&&next.text===original&&next.references===draft.references&&
+          this.edits.has(id)===editing&&keys.length===pending.length&&keys.every((key,index)=>key===pending[index]);
+      };
       let text=original,references:string|undefined;
       if(draft.references||/[@＠]/.test(original)){
         const typed=original.trim(),offset=original.length-original.trimStart().length;
@@ -2024,7 +2030,7 @@ export class FoundationController {
         if(tokens.length){
           if(!withinReferenceLimit(tokens))throw Error(this.label('composer_reference_limit','最多引用 16 项，其中对话最多 3 个。'));
           const resolved=await validateReferences(this.ports,id,keys,tokens);
-          if(this.ports.chats.selectedId!==id||this.ports.drafts.message(id).text!==original)return;
+          if(!current())return;
           if(resolved.missing){
             const start=resolved.missing.start+offset;
             this.missingReference={id,text:original,start,end:start+resolved.missing.text.length};
@@ -2061,7 +2067,8 @@ export class FoundationController {
           const previous=this.attachmentSet(id);
           await this.ports.chats.waitForNetwork(id,text.trim()?text:attachmentLabel(keys[0]),keys,target?.turnId,references);
           this.runtime.forget(id);this.editAttachments.delete(id);await this.discardUnused(id,previous);
-        }else await this.submit(id,text,target?.turnId||'',undefined,keys,voiceTurn,undefined,false,references,references?original:undefined);
+        }else if(!await this.submit(id,text,target?.turnId||'',undefined,keys,voiceTurn,undefined,false,references,
+          references?current:undefined))return;
         if(voiceTurn&&!voiceTurn.run)return;
         this.edits.delete(id);this.editAttachments.delete(id);
       }
