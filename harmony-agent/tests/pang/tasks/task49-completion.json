@@ -1,4 +1,4 @@
-{"name":"task49-completion","page":"pages/FoundationPreview","screen":{"width":822,"height":2200,"density":320},"steps":[
+{"name":"task49-completion","page":"pages/FoundationPreview","trialTask":"taskNoSources","screen":{"width":822,"height":2200,"density":320},"steps":[
   {"waitFor":{"id":"eta-composer"},"timeout":20},
   {"tap":{"id":"eta-composer"},"expectChange":false},
   {"type":"search-fixture-45"},
@@ -8,6 +8,7 @@
   {"tap":{"id":"task-card-details"}},
   {"waitFor":{"text":"没有附带证据"}},
   {"expect":{"contains":"工具调用 1 次"}},
+  {"expect":{"text":"工具调用 1 次，失败 0 次"},"only":"device"},
   {"screenshot":"task-completion-details"},
   {"tap":{"id":"task-card-save"}},
   {"waitFor":{"text":"已存为常用任务"}},
