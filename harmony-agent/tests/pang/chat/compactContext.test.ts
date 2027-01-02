@@ -8,6 +8,8 @@ import { ProfileRepository } from '../../../entry/src/main/ets/core/profiles';
 import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
 import { RuntimePreferencesRepository } from '../../../entry/src/main/ets/core/eta/runtimePreferences';
 import { WEB_TOOLS } from '../../../entry/src/main/ets/core/webTools';
+import { emptySessionPerformance,sessionPerformance } from '../../../entry/src/main/ets/core/pang/chat/chatStats';
+import { pangContextRing } from '../../../entry/src/main/ets/core/pang/chat/contextRing';
 import { savedSummary,summaryDetails } from '../../../entry/src/main/ets/core/pang/chat/contextCompaction';
 
 const storage=()=>{let data='';return {read:async()=>data,write:async(raw:string)=>{data=raw;}};};
@@ -132,4 +134,39 @@ test('an open summary keeps the chosen text across background compaction until c
   card.conversationChanged();
   assert.equal(card.visible,false);
   assert.equal(card.details.body,'');
+});
+
+test('finishing compaction invalidates live usage but leaves an open previous response measurement readable',async()=>{
+  const f=await fixture(true);
+  await f.c.updateRuntimePreferences({backgroundCompaction:true,compactionModel:f.profile.id+':tiny',startPercent:60,keepRecentTurns:2});
+  f.c.draft('latest');await f.c.send();await f.c.runtime.idle();await f.running;
+  const running=f.c.snapshot();
+  assert.equal(running.chat.compaction,'background');
+  assert.equal(running.contextUsage.contextTokens,6100);
+  const top=readFileSync('entry/src/main/ets/ui/eta/navigation/AgentTopBar.ets','utf8');
+  assert.match(top,/if\(this.conversationTitle.length>0\)\{\s*AgentContextUsageButton\(/);
+  const raw=readFileSync('entry/src/main/ets/ui/eta/components/AgentChatModelControls.ets','utf8');
+  assert.match(raw,/@Watch\('usageClosed'\) conversationId/);
+  assert.match(raw,/onDisappear:\(\)=>this\.usageClosed\(\)/);
+  assert.equal(raw.match(/if\(this.hasRing\(\)\)/g)?.length,2);
+  const methods=raw.slice(raw.indexOf('  private reading('),raw.indexOf('  onCompact:'))
+    .replaceAll('private ','').replace(/:(AgentContextUsageUi|boolean|void)\{/g,'{');
+  const ring=runInNewContext('new class {'+methods+'}',{pangContextRing,sessionPerformance,emptySessionPerformance});
+  Object.assign(ring,{controller:f.c,conversationId:f.id,usage:running.contextUsage,backgroundCompacting:true});
+  assert.equal(ring.hasRing(),true);
+  ring.show();
+  f.release(reply('Summary'));await new Promise(resolve=>setImmediate(resolve));
+  const completed=f.c.snapshot();
+  assert.equal(completed.chat.compaction,'saved');
+  assert.equal(completed.contextUsage.contextTokens,null);
+  ring.usage=completed.contextUsage;
+  ring.backgroundCompacting=false;
+  assert.equal(ring.hasRing(),true);
+  assert.equal(ring.visible,true);
+  assert.equal(ring.reading().contextTokens,6100);
+  assert.equal(ring.reading().contextWindow,10000);
+  ring.usageClosed();
+  assert.equal(ring.hasRing(),false);
+  assert.equal(ring.visible,false);
+  assert.equal(ring.reading().contextTokens,null);
 });
