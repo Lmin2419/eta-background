@@ -5,7 +5,7 @@ import { settingText } from '../pang/shell/SettingText';
 import { common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
-import { HealthHistory,Incident,StartTiming,coldMedian,healthHistory,RuntimeHistory } from '../../core/diagnostic/runtimeHealth';
+import { HealthHistory,Incident,StartTiming,coldMedian,healthHistory } from '../../core/diagnostic/runtimeHealth';
 import { EngineStep } from '../../core/diagnostic/engineSmokeReport';
 import { RuntimeHealth } from '../../platform/RuntimeHealth';
 import { EngineDocuments } from '../../platform/HealthFiles';
@@ -47,34 +47,44 @@ export struct PangRuntimeHistory {
   @Prop @Watch('refresh') revision:number=0;
   private generation:number=0;
   private clearDialog:CustomDialogController=new CustomDialogController({
-    builder:HealthDialog({clear:true,approve:()=>{this.clear();}}),customStyle:true,autoCancel:true});
+    builder:HealthDialog({clear:true,approve:()=>{void this.clear();}}),customStyle:true,autoCancel:true});
   private smokeDialog:CustomDialogController=new CustomDialogController({
     builder:HealthDialog({text:this.summary,approve:()=>{void this.copyEngine();}}),customStyle:true,autoCancel:true});
   aboutToAppear():void{this.refresh();}
   aboutToDisappear():void{this.generation++;this.smokeDialog.close();this.clearDialog.close();}
   private context():common.UIAbilityContext{return this.getUIContext().getHostContext() as common.UIAbilityContext;}
-  private history():RuntimeHistory{return RuntimeHealth.history(this.context());}
   private refresh():void{
     if(this.busy)return;
     this.notice='';this.detail=-1;
     const token=++this.generation;
-    setTimeout(()=>{
+    void RuntimeHealth.snapshot(this.context()).then(data=>{
       if(token!==this.generation)return;
-      try{this.data=this.history().read();this.failed=false;}
-      catch(_){this.failed=true;console.warn('Health history: read failed');}
-      this.loading=false;
-    },0);
+      this.data=data;this.failed=false;this.loading=false;
+    }).catch(()=>{
+      if(token!==this.generation)return;
+      this.failed=true;this.loading=false;console.warn('Health history: read failed');
+    });
   }
-  private clear():void{
-    try{this.history().clear(Date.now());this.refresh();}
-    catch(_){this.notice=$r('app.string.pang49_clear_failed');console.warn('Health history: clear failed');}
+  private async clear():Promise<void>{
+    if(this.busy)return;
+    const token=++this.generation;
+    this.busy=true;
+    try{
+      await RuntimeHealth.clear(this.context(),Date.now());
+      if(token!==this.generation)return;
+      this.busy=false;this.refresh();
+    }catch(_){
+      if(token!==this.generation)return;
+      this.busy=false;this.notice=$r('app.string.pang49_clear_failed');console.warn('Health history: clear failed');
+    }
   }
   private async save():Promise<void>{
     if(this.busy)return;
     const token=this.generation;
     this.busy=true;this.notice='';
     try{
-      const data=this.history().read();
+      const data=await RuntimeHealth.snapshot(this.context());
+      if(token!==this.generation)return;
       const json=JSON.stringify({activeTasks:this.active,startups:data.starts,incidents:data.incidents},null,2);
       const saved=await EngineDocuments.save(this.context(),json);
       if(token===this.generation)this.notice=saved?$r('app.string.background_diagnostics_saved'):$r('app.string.status_cancelled');

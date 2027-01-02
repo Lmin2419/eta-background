@@ -7,7 +7,7 @@ import { hiAppEvent } from '@kit.PerformanceAnalysisKit';
 import { systemDateTime } from '@kit.BasicServicesKit';
 import { FrameCallback, UIContext } from '@kit.ArkUI';
 import { LocalDiagnosticExitRuntime } from '../core/diagnostic/localReport';
-import { HealthKind, Incident, RuntimeHistory, StartMarks, startupTiming, exitKind } from '../core/diagnostic/runtimeHealth';
+import { HealthKind, HealthHistory, Incident, RuntimeHistory, StartMarks, startupTiming, exitKind } from '../core/diagnostic/runtimeHealth';
 
 function tick():number{
   try{
@@ -28,6 +28,7 @@ class Painted extends FrameCallback {
 }
 export class RuntimeHealth {
   static current:RuntimeHistory|undefined;
+  private static launchHistory:RuntimeHistory|undefined;
   private static first:boolean=true;
   private static listening:boolean=false;
   private static marks:StartMarks|undefined;
@@ -46,8 +47,44 @@ export class RuntimeHealth {
         catch(e){storage.putSync('history',prior);throw e as Error;}
       }
     });
+    RuntimeHealth.launchHistory=RuntimeHealth.current;
   }
-  static history(context:common.UIAbilityContext):RuntimeHistory{
+  // Window interactions, launch timings and OS events share a serial
+  // read-modify-flush queue. Only early crash detection and acknowledgment
+  // need a durable synchronous decision before the next lifecycle action.
+  private static writes:Promise<void>=Promise.resolve();
+  static pending():Promise<void>{return RuntimeHealth.writes;}
+  private static change(context:common.UIAbilityContext|undefined,update:(history:RuntimeHistory)=>void):Promise<void>{
+    const result=RuntimeHealth.writes.then(async()=>{
+      const active=RuntimeHealth.current;
+      if(active&&active!==RuntimeHealth.launchHistory){update(active);return;}
+      const storage=RuntimeHealth.store??(context?await preferences.getPreferences(context,{name:'pang_health49'}):undefined);
+      if(!storage)throw Error('health preferences unavailable');
+      const prior=String(await storage.get('history',''));
+      let next=prior;
+      update(new RuntimeHistory({read:():string=>prior,write:(value:string)=>{next=value;}}));
+      if(next===prior)return;
+      try{
+        await storage.put('history',next);
+        await storage.flush();
+      }catch(e){
+        await storage.put('history',prior);
+        throw e as Error;
+      }
+    });
+    RuntimeHealth.writes=result.catch(()=>{});
+    return result;
+  }
+  static async snapshot(context:common.UIAbilityContext):Promise<HealthHistory>{
+    let data:HealthHistory|undefined=undefined;
+    await RuntimeHealth.change(context,history=>{data=history.read();});
+    if(!data)throw Error('health history unavailable');
+    return data;
+  }
+  static clear(context:common.UIAbilityContext,time:number):Promise<void>{
+    return RuntimeHealth.change(context,history=>{history.clear(time);});
+  }
+  private static history(context:common.UIAbilityContext):RuntimeHistory{
     if(!RuntimeHealth.current)RuntimeHealth.open(context);
     return RuntimeHealth.current!;
   }
@@ -138,7 +175,8 @@ export class RuntimeHealth {
       row.code=RuntimeHealth.previousCode;
       row.uptimeMs=at-RuntimeHealth.previousStart;
     }
-    RuntimeHealth.current?.addIncident(row);
+    void RuntimeHealth.change(undefined,history=>{history.addIncident(row);})
+      .catch(()=>{RuntimeHealth.report('incident storage failed');});
   }
   static initialized():void{
     const m=RuntimeHealth.marks;
@@ -163,7 +201,8 @@ export class RuntimeHealth {
         m.frame=tick();m.time=Date.now();
         try{
           const row=startupTiming(m);
-          if(row)setTimeout(()=>{try{RuntimeHealth.current?.addStartup(row);}catch(_){RuntimeHealth.report('timing storage failed');}},0);
+          if(row)void RuntimeHealth.change(undefined,history=>{history.addStartup(row);})
+            .catch(()=>{RuntimeHealth.report('timing storage failed');});
         }catch(_){RuntimeHealth.report('invalid frame timing');}
       }));
     }catch(_){RuntimeHealth.report('frame callback unavailable');}

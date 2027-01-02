@@ -84,7 +84,7 @@ class AppStorage implements CleanupOwner {
       return recordsUsage(events.length,JSON.stringify(events));
     }
     if(kind==='crashes'){
-      const incidents=RuntimeHealth.history(this.context).read().incidents;
+      const incidents=(await RuntimeHealth.snapshot(this.context)).incidents;
       return recordsUsage(incidents.length,JSON.stringify(incidents));
     }
     if(kind==='temporary'){
@@ -106,7 +106,7 @@ class AppStorage implements CleanupOwner {
   async clear(kind:CleanupKind):Promise<void>{
     const now=Date.now();
     if(kind==='logs'){await this.log.clearStored();return;}
-    if(kind==='crashes'){RuntimeHealth.history(this.context).clear(now);return;}
+    if(kind==='crashes'){await RuntimeHealth.clear(this.context,now);return;}
     if(kind==='generated'){
       await this.images.clearGenerated(async():Promise<()=>Promise<void>>=>{
         const files=await cleanupFiles(this.disk,'generated',now);

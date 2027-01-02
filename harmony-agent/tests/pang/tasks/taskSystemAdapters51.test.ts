@@ -51,7 +51,7 @@ function cleanup(){
    unlink:async(path:string)=>{state.deleted.push(path);state.files=state.files.filter(name=>!path.endsWith(name));}
  };
  const {storageCleanup}=adapter<{storageCleanup:(ctx:object,images:object,log:object,evidence:object)=>storage.StorageCleanup}>(
-   'TaskStorageDevice',{'@kit.CoreFileKit':{fileIo:fs},'./RuntimeHealth':{RuntimeHealth:{history:()=>({read:()=>({incidents:[]})})}}});
+   'TaskStorageDevice',{'@kit.CoreFileKit':{fileIo:fs},'./RuntimeHealth':{RuntimeHealth:{snapshot:async()=>({incidents:[]})}}});
  const view=storageCleanup({cacheDir:'/private/cache',filesDir:'/private/files'},{snapshot:()=>({loaded:true,gallery:[]})},
    {events:()=>[]},{usage:async()=>({items:0,bytes:0})});
  const temporary=()=>view.snapshot().rows.find(row=>row.kind==='temporary')!;
