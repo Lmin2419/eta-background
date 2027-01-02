@@ -158,6 +158,14 @@ export class ChatAttachmentStore implements AttachmentShelf {
     try{await copySelection(this.thumbnail(source,key),path);}
     catch(error){await this.remove(destination,key);throw error as Error;}
   }
+  async readable(owner:string,key:string):Promise<boolean>{
+    await this.bytes(owner,key);
+    const file=await fs.open(this.path(owner,key),fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+    try{
+      const info=await fs.stat(file.fd);
+      return info.isFile()&&Number.isSafeInteger(info.size)&&info.size>=0;
+    }finally{await fs.close(file);}
+  }
   async bytes(owner:string,key:string):Promise<number>{
     const info=await fs.lstat(this.path(owner,key));
     if(!info.isFile()||info.isSymbolicLink())throw new AttachmentUnavailableError('Missing file');
