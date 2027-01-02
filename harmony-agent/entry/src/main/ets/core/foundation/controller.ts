@@ -1342,7 +1342,7 @@ export class FoundationController {
       try{return this.ports.chatText?.(name)||fallback;}catch(_){return fallback;}
     };
     this.chatReader=new ChatSentenceReader(id,run,{
-      code:label('voice38_code','写好了一段代码。'),table:label('voice38_table','给你列了张表。'),link:label('voice38_link','附上了链接。')
+      code:label('voice_interruption_code','写好了一段代码。'),table:label('voice_interruption_table','给你列了张表。'),link:label('voice_interruption_link','附上了链接。')
     },(text:string,next:()=>void)=>{void this.voice.read(id,text,preferences.speed,{next},preferences.tts);});
   }
   private syncChatReader(scope:string):void{

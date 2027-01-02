@@ -3,13 +3,14 @@
 import { common } from '@kit.AbilityKit';
 
 export class SpeechService {
+  labels?:common.UIAbilityContext;
   static readonly supported: boolean = false;
 
   static foreground(): void {}
   static background(): void {}
 
   private unavailable(status: (text: string) => void): Error {
-    const message = '当前模拟器不支持系统语音服务，请使用文字输入。';
+    const message=this.labels?.resourceManager.getStringSync($r('app.string.pang53_system_speech_unavailable').id)||'';
     status(message);
     return new Error(message);
   }

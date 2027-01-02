@@ -256,8 +256,8 @@ export struct SpeechSettingsScreen {
         checked:this.voice.preferences.autoSpeak,isEnabled:!this.saving&&this.voice.preferences.synthesis,
         onCheckedChange:(value:boolean)=>{void this.changeAssistant(value,this.voice.preferences.continuous);}})
         .padding({top:S.Dp3,bottom:S.Dp1})
-      EtaSwitchPreference({controlId:'speech-continuous',title:$r('app.string.voice38_continuous'),
-        summary:$r('app.string.voice38_continuous_hint'),checked:this.voice.preferences.continuous,
+      EtaSwitchPreference({controlId:'speech-continuous',title:$r('app.string.voice_interruption_continuous'),
+        summary:$r('app.string.voice_interruption_continuous_hint'),checked:this.voice.preferences.continuous,
         isEnabled:!this.saving&&(this.voice.preferences.engine==='system'||realtime(this.voice.preferences.engine))&&this.voice.preferences.recognition&&this.voice.preferences.synthesis&&this.voice.preferences.autoSpeak,
         onCheckedChange:(value:boolean)=>{void this.changeAssistant(this.voice.preferences.autoSpeak,value);}})
     }

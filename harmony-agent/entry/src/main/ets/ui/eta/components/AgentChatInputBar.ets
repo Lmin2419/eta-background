@@ -285,7 +285,7 @@ export struct AgentChatInputBar {
       Image($r('app.media.ic_rounded_record_voice_over')).width(C.ActionIconSize).height(C.ActionIconSize)
         .fillColor($r('app.color.miuix_on_surface'))
     }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
-      .id('pang-start-voice-chat').accessibilityText($r('app.string.voice38_continuous'))
+      .id('pang-start-voice-chat').accessibilityText($r('app.string.voice_interruption_continuous'))
       .enabled(!this.state.busy).onClick(()=>this.controller?.startVoiceConversation())
   }
   @Builder private microphone(){
@@ -443,10 +443,11 @@ export struct AgentChatInputBar {
         Row({space:S.Dp8}){
           Image($r('app.media.ic_rounded_record_voice_over')).width(C.ActionIconSize).height(C.ActionIconSize)
             .fillColor($r('app.color.miuix_primary'))
-          Text(this.state.voice.continuous?$r('app.string.voice38_continuous'):$r('app.string.speech_auto_speak'))
+          Text(this.state.voice.continuous?$r('app.string.voice_interruption_continuous'):$r('app.string.speech_auto_speak'))
             .fontSize(F.Body2).fontColor($r('app.color.miuix_primary')).layoutWeight(1)
           if(this.state.voice.phase==='waiting'){
-            Button($r('app.string.voice38_interrupt')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48}).id('pang-end-voice-chat').fontSize(F.Body2)
+            Button($r('app.string.voice_interruption_interrupt')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48}).id('pang-end-voice-chat').fontSize(F.Body2)
+              .accessibilityDescription($r('app.string.voice_interruption_interrupt_info'))
               .onClick(()=>{this.controller?.stop();})
           }
         }.width('100%').padding(S.Dp8)
