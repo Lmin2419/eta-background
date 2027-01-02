@@ -58,7 +58,7 @@ export interface ImageDraft extends ImageConfig {key:string;hasKey:boolean;clear
 export interface ImageProgress {
   owner:string;turn:string;startedAt:number;editing:boolean;count:number;ratio:string;prompt:string;
 }
-export interface ImageEntry {batch?:string;bytes?:number;backend?:Backend;id:string;at:number;prompt:string;model:string;owner:string;turn:string;width:number;height:number;uri:string;}
+export interface ImageEntry {pending?:boolean;batch?:string;bytes?:number;backend?:Backend;id:string;at:number;prompt:string;model:string;owner:string;turn:string;width:number;height:number;uri:string;}
 export interface StudioState {pendingDeletion?:string[];loaded:boolean;busy:boolean;error:string;settings:ImageDraft;gallery:ImageEntry[];}
 export function preset(index:number):ImageDraft{
   const item=IMAGE_PRESETS[index]||IMAGE_PRESETS[0];
@@ -269,10 +269,11 @@ export class ImageStudio{
   }
   chatImages(owner:string,turn:string):ImageEntry[]{
     if(!owner||!turn)return [];
-    return this.state.gallery.filter(v=>v.owner===owner&&v.turn===turn).map(v=>({...v})).reverse();
+    return this.state.gallery.filter(v=>v.owner===owner&&v.turn===turn)
+      .map(v=>this.removing(v.id)?{...v,pending:true}:{...v}).reverse();
   }
   chatImage(owner:string,id:string):ImageEntry|undefined{
-    const item=owner&&this.state.gallery.find(v=>v.owner===owner&&v.turn&&v.id===id);
+    const item=owner&&!this.removing(id)&&this.state.gallery.find(v=>v.owner===owner&&v.turn&&v.id===id);
     return item?{...item}:undefined;
   }
   private slots=new Map<Backend,Slot>();
@@ -281,24 +282,31 @@ export class ImageStudio{
   private revision=0;
   constructor(private store:ProfileStorage,private secrets:SecretStorage,private files:ImagePort,private uuid:()=>string,private profiles?:ProfileRepository){}
   private deletions=new Map<string,ReturnType<typeof setTimeout>>();
+  private committing=new Set<string>();
+  private removalQueue=Promise.resolve();
+  undoableRemovals():string[]{return [...this.deletions.keys()];}
+  private removing(id:string):boolean{return this.deletions.has(id)||this.committing.has(id);}
   // Keep undo timers with the gallery. Leaving a page cannot commit an
   // unconfirmed removal; a stopped process leaves the original intact.
-  stageRemoval(id:string,timeout:number,failed:()=>void):void{
+  stageRemoval(id:string,timeout:number,failed:()=>void,expectedUri?:string):void{
+    if(this.removing(id))return;
     const item=this.state.gallery.find(v=>v.id===id);
-    if(!item||this.state.busy||this.deletions.has(id))return;
-    const handle=setTimeout(async()=>{
+    const report=():void=>{try{failed();}catch(_){}};
+    if(!item||this.state.busy||(expectedUri!==undefined&&expectedUri!==item.uri)){report();return;}
+    const handle=setTimeout(()=>{
       if(this.deletions.get(id)!==handle)return;
-      this.deletions.delete(id);
-      const current=this.state.gallery.find(v=>v.id===id);
-      if(!current){this.changed();return;}
-      try{
-        if(current.uri!==item.uri)throw Error();
-        await this.remove([id]);
-      }catch(_){
-        this.changed();
-        // The page that staged this operation may no longer own a window.
-        try{failed();}catch(_){}
-      }
+      this.deletions.delete(id);this.committing.add(id);this.changed();
+      // Multiple undo periods can expire while the first file is still being
+      // removed. Serialise the writes without re-showing a stale thumbnail.
+      this.removalQueue=this.removalQueue.then(async()=>{
+        try{
+          const current=this.state.gallery.find(v=>v.id===id);
+          if(!current)return;
+          if(current.uri!==item.uri)throw Error();
+          await this.remove([id]);
+        }catch(_){report();}
+        finally{this.committing.delete(id);this.changed();}
+      });
     },Math.max(4000,timeout));
     this.deletions.set(id,handle);this.changed();
   }
@@ -307,7 +315,7 @@ export class ImageStudio{
     if(handle===undefined)return false;
     clearTimeout(handle);this.deletions.delete(id);this.changed();return true;
   }
-  snapshot():StudioState{return {...this.state,pendingDeletion:[...this.deletions.keys()],settings:{...this.state.settings},gallery:this.state.gallery.map(v=>({...v}))};}
+  snapshot():StudioState{return {...this.state,pendingDeletion:[...this.deletions.keys(),...this.committing],settings:{...this.state.settings},gallery:this.state.gallery.map(v=>({...v}))};}
   observe(fn:()=>void):()=>void{this.listeners.add(fn);fn();return ()=>{this.listeners.delete(fn);};}
   private changed():void{for(const fn of this.listeners)fn();}
   private serialize(active:Backend,slots:Map<Backend,Slot>,gallery:ImageEntry[],removing?:string[]):string{
@@ -522,7 +530,7 @@ export class ImageStudio{
     }finally{this.end();}
   }
   async export(id:string):Promise<boolean>{
-    if(!this.state.gallery.some(v=>v.id===id))throw Error('图片已删除');
+    if(this.removing(id)||!this.state.gallery.some(v=>v.id===id))throw Error('图片已删除');
     return this.files.export(id);
   }
   async generate(args:Record<string,unknown>,owner='',turn='',userImage?:()=>Promise<string>,control=new RunControl()):Promise<ImageEntry[]>{
@@ -539,7 +547,7 @@ export class ImageStudio{
     control:RunControl,label=''):Promise<ImageEntry[]>{
     const {config,local,profile}=this.resolve(draft);
     if(!local&&!profile&&!draft.key.trim())throw Error(STUDIO_FAILURES.credentials);
-    const request=input(config,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id));
+    const request=input(config,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id&&!this.removing(v.id)));
     this.start();this.control=control;
     if(owner&&turn){
       this.progress={owner,turn,startedAt:Date.now(),editing:!!request.references?.length,
@@ -564,7 +572,7 @@ export class ImageStudio{
         if(ref==='latest_user_image'){
           if(userImage)image=await userImage();
         }else{
-          const previous=this.state.gallery.find(v=>v.owner===owner&&(ref==='latest_generated_image'||v.id===ref));
+          const previous=this.state.gallery.find(v=>v.owner===owner&&!this.removing(v.id)&&(ref==='latest_generated_image'||v.id===ref));
           if(previous){
             image=await this.files.reference(previous.id);
             lastAspect=previous.width/previous.height;

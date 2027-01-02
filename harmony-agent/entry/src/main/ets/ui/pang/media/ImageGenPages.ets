@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ImageTypography, imageTypography } from '../../../core/pang/media/imageTypography';
 import { common } from '@kit.AbilityKit';
-import { accessibility } from '@kit.AccessibilityKit';
+import { stageImageDeletion } from './ImageUndoToast';
 import { shareGenerated } from '../../../platform/pang/media/GeneratedGallery';
 import { ChatImageViewer } from './ChatImageViewer';
 import { RunControl } from '../../../core/types';
@@ -279,12 +279,7 @@ export struct ImageGenPages{
   }
   private stageDeletion(item:ImageEntry):void{
     this.error='';this.hint='';
-    const ui=this.getUIContext();
-    let timeout=4000;
-    try{if(accessibility.isScreenReaderOpenSync())timeout=10000;}catch(_){}
-    this.controller?.ports.images?.stageRemoval(item.id,timeout,()=>{
-      ui.getPromptAction().showToast({message:$r('app.string.imagegen_gallery_delete_failed')});
-    });
+    stageImageDeletion(this.controller?.ports.images,item,this.getUIContext());
   }
   private async clearGallery(ids:string[]):Promise<void>{
     const studio=this.controller?.ports.images;
@@ -600,17 +595,6 @@ export struct ImageGenPages{
       },(item:ImageEntry,row:number)=>String(row)+':'+this.visible.slice(row*3,row*3+3).map((v:ImageEntry)=>v.id).join(','))
     }
   }
-  @Builder private undo(){
-    Column({space:6}){
-      ForEach(this.data.pendingDeletion||[],(id:string)=>{
-        Row({space:12}){
-          Text($r('app.string.imagegen_gallery_deleted')).layoutWeight(1).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
-          EtaTextButton({text:$r('app.string.eta_undo'),controlId:'gallery-undo-'+id,
-            onAction:()=>{this.controller?.ports.images?.undoRemoval(id);}})
-        }.width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface_raised')).padding({left:16,right:8,top:4,bottom:4})
-      },(id:string)=>id)
-    }.width('100%').constraintSize({maxWidth:420}).padding(16)
-  }
   @Builder private body(){
     if(!this.data.loaded){
       Text(this.data.error?this.failure(this.data.error):$r('app.string.imagegen_loading')).fontSize(T.Subhead)
@@ -633,7 +617,6 @@ export struct ImageGenPages{
       if(this.data.loaded&&this.name!=='ImageGenGallery'&&!this.noticeInView&&(this.error||this.data.error||this.hint)){
         Column(){this.notice()}.width('100%').padding({bottom:P.Lg}).hitTestBehavior(HitTestMode.None)
       }
-      if(this.name==='ImageGenGallery'&&this.data.pendingDeletion?.length){this.undo()}
       if(this.zoom){Image(this.zoom).width('100%').height('100%').backgroundColor(Color.Black).objectFit(ImageFit.Contain)
         .accessibilityText($r('app.string.port_image_close')).onClick(()=>{this.zoom='';})}
     }.width('100%').height('100%').onAreaChange(()=>this.refreshTypography())

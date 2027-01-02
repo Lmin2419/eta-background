@@ -513,3 +513,28 @@ for(const enabled of [false,true]){
    else assert.equal(await studio.savedKey('gemini'),'');
  });
 }
+
+test('a card stages the original file only and keeps the same slot hidden from other actions until unlink finishes',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const f=fixture(),studio=f.open();await studio.load();await studio.save(openai);
+ const [one]=await studio.generate({prompt:'one'},'owner','turn');
+ const [two]=await studio.generate({prompt:'two'},'owner','turn');
+ let failures=0;
+ const stage=(uri:string)=>studio.stageRemoval(one.id,4000,()=>{failures++;},uri);
+ const cards=()=>studio.chatImages('owner','turn');
+ stage(one.uri+'-stale');
+ assert.equal(failures,1);assert.deepEqual(studio.undoableRemovals(),[]);
+ stage(one.uri);assert.deepEqual(studio.undoableRemovals(),[one.id]);
+ assert.deepEqual(cards().map(x=>x.id),[one.id,two.id]);assert.equal(cards()[0].pending,true);
+ assert.equal(studio.chatImage('owner',one.id),undefined);
+ assert.equal(studio.undoRemoval(one.id),true);assert.equal(!!cards()[0].pending,false);
+ assert.equal(studio.chatImage('owner',one.id)?.uri,one.uri);
+ let release=()=>{};const held=new Promise<void>(resolve=>{release=resolve;});
+ const remove=f.port.remove;f.port.remove=async id=>{await held;await remove(id);};
+ stage(one.uri);t.mock.timers.tick(4000);await new Promise<void>(done=>setImmediate(done));
+ assert.deepEqual(studio.undoableRemovals(),[]);assert.equal(studio.undoRemoval(one.id),false);
+ assert.equal(cards()[0].pending,true);assert.deepEqual(studio.snapshot().pendingDeletion,[one.id]);
+ release();await new Promise<void>(done=>setImmediate(done));
+ assert.deepEqual(cards().map(x=>x.id),[two.id]);assert.equal(failures,1);
+ const reopened=f.open();await reopened.load();assert.deepEqual(reopened.chatImages('owner','turn').map(x=>x.id),[two.id]);
+});

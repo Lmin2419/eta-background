@@ -10,18 +10,23 @@ import { PangShapes as R,PangTypography as T } from '../../../core/eta/pangToken
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { saveGenerated,shareGenerated } from '../../../platform/pang/media/GeneratedGallery';
-import { ImageConfirmation } from './ImageConfirmation';
+import { stageImageDeletion } from './ImageUndoToast';
 import { ChatImageViewer } from './ChatImageViewer';
 
 @Component
 struct ImageBusy {
   @Require @Prop progress:ImageProgress;
   @State private elapsed:number=0;
-  @State private pulse:number=0.36;
+  @State private visiblePulse:boolean=false;
   private timer:number=-1;
-  aboutToAppear():void{
-    this.tick();
-    this.timer=setInterval(()=>this.tick(),1000);
+  private setVisible(visible:boolean):void{
+    this.visiblePulse=visible;
+    if(visible&&this.timer===-1){
+      this.tick();
+      this.timer=setInterval(()=>this.tick(),1000);
+    }else if(!visible){
+      clearInterval(this.timer);this.timer=-1;
+    }
   }
   private tick():void{this.elapsed=Math.max(0,Math.floor((Date.now()-this.progress.startedAt)/1000));}
   aboutToDisappear():void{clearInterval(this.timer);}
@@ -32,9 +37,8 @@ struct ImageBusy {
   build(){
     Column(){
       Stack(){
-        Column().width('100%').height('100%').backgroundColor($r('app.color.miuix_primary')).opacity(this.pulse*0.12)
-          .animation({duration:1200,curve:Curve.FastOutSlowIn,iterations:-1,playMode:PlayMode.Alternate})
-          .onAppear(()=>{this.pulse=0.85;})
+        Column().width('100%').height('100%').backgroundColor($r('app.color.miuix_primary')).opacity(this.visiblePulse?0.102:0.0432)
+          .animation(this.visiblePulse?{duration:1200,curve:Curve.FastOutSlowIn,iterations:-1,playMode:PlayMode.Alternate}:undefined)
         Column({space:6}){
           LoadingProgress().width(30).height(30).color($r('app.color.miuix_primary'))
           Text(this.label()).fontSize(T.Subhead).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
@@ -48,6 +52,7 @@ struct ImageBusy {
       }
     }.width('100%').constraintSize({maxWidth:300}).clip(true).backgroundColor($r('app.color.pang_surface_sunken'))
       .borderRadius(R.Lg).borderWidth(0.75).borderColor($r('app.color.pang_outline')).id('generated-progress')
+      .onVisibleAreaChange([0],(visible:boolean,ratio:number)=>{this.setVisible(visible&&ratio>0);})
   }
 }
 
@@ -74,8 +79,8 @@ struct GeneratedTile {
   }
   build(){
     Stack({alignContent:Alignment.TopEnd}){
-      if(this.missing){
-        Text($r('app.string.imagegen_card_image_missing')).textAlign(TextAlign.Center).fontSize(T.Caption)
+      if(this.missing||this.item.pending){
+        Text($r('app.string.imagegen_card_image_missing')).id('generated-missing-'+String(this.index)).textAlign(TextAlign.Center).fontSize(T.Caption)
           .fontColor($r('app.color.pang_text_secondary')).width('100%').height('100%')
       }else{
         Image(this.item.uri).width('100%').height('100%').objectFit(ImageFit.Cover).id('generated-tile-'+String(this.index))
@@ -87,6 +92,7 @@ struct GeneratedTile {
         Image($r('app.media.pang_symbol_more_horiz')).width(18).height(18).fillColor($r('app.color.pang_text_primary'))
       }.width(32).height(32).padding(0).margin(8).responseRegion({x:-8,y:-8,width:48,height:48})
         .backgroundColor($r('app.color.pang_surface_raised')).accessibilityText($r('app.string.action_more')).id('generated-more-'+String(this.index))
+        .visibility(this.item.pending?Visibility.None:Visibility.Visible)
         .onClick(()=>{this.menu=!this.menu;}).bindMenu(this.menu,this.actions,{onDisappear:()=>{this.menu=false;}})
     }.width('100%').aspectRatio(this.single?generatedRatio(this.item):1).backgroundColor($r('app.color.pang_surface_sunken'))
       .borderRadius(16).borderWidth(0.75).borderColor($r('app.color.pang_outline')).clip(true)
@@ -102,9 +108,8 @@ struct GeneratedBatch {
   @State private showing:boolean=false;
   @State private page:number=0;
   private mounted:boolean=false;
-  private confirmation?:CustomDialogController;
   aboutToAppear():void{this.mounted=true;}
-  aboutToDisappear():void{this.mounted=false;this.confirmation?.close();this.confirmation=undefined;}
+  aboutToDisappear():void{this.mounted=false;}
   private toast(message:Resource):void{
     if(!this.mounted)return;
     try{this.getUIContext().getPromptAction().showToast({message});}catch(_){}
@@ -128,22 +133,6 @@ struct GeneratedBatch {
   private async edit(index:number):Promise<void>{
     if(await this.controller?.editGeneratedImage(this.entries[index].id))this.toast($r('app.string.imagegen_card_edit_loaded_hint'));
   }
-  private confirm(index:number):void{
-    const studio=this.controller?.ports.images,entry=this.entries[index];
-    if(!studio||!entry)return;
-    const ui=this.getUIContext();
-    this.confirmation=new CustomDialogController({customStyle:true,builder:ImageConfirmation({
-      title:$r('app.string.imagegen_gallery_delete_title'),summary:$r('app.string.imagegen_gallery_delete_message'),
-      accept:$r('app.string.action_delete'),destructive:true,onAccept:()=>{
-        void studio.remove([entry.id]).then(()=>{
-          try{ui.getPromptAction().showToast({message:$r('app.string.imagegen_gallery_deleted')});}catch(_){}
-        },()=>{
-          try{ui.getPromptAction().showToast({message:$r('app.string.imagegen_gallery_delete_failed')});}catch(_){}
-        });
-      }
-    })});
-    this.confirmation.open();
-  }
   @Builder private viewer(){
     ChatImageViewer({onSaveFailed:()=>this.controller?.log('storage','image.gallery.save'),
       source:this.entries[this.page].uri,label:this.entries[this.page].prompt,
@@ -152,7 +141,9 @@ struct GeneratedBatch {
   }
   @Builder private tile(index:number){
     GeneratedTile({item:this.entries[index],index:index,single:this.entries.length===1,
-      onShow:()=>{this.page=index;this.showing=true;},onRemove:()=>this.confirm(index),
+      onShow:()=>{this.page=index;this.showing=true;},onRemove:()=>{
+        stageImageDeletion(this.controller?.ports.images,this.entries[index],this.getUIContext());
+      },
       onSave:()=>{void this.save([this.entries[index]]);},onShare:()=>{void this.share(index);}})
   }
   @Builder private chip(icon:Resource,label:Resource,id:string,active:boolean,action:()=>void){
@@ -177,9 +168,9 @@ struct GeneratedBatch {
       }
       Flex({wrap:FlexWrap.Wrap,alignItems:ItemAlign.Center,space:{main:LengthMetrics.vp(6),cross:LengthMetrics.vp(6)}}){
         this.chip($r('app.media.ic_rounded_download'),this.saving?$r('app.string.imagegen_card_saving'):this.entries.length>1?
-          $r('app.string.imagegen_card_save_all'):$r('app.string.action_save'),'generated-save',!this.saving,()=>{void this.save(this.entries);})
-        this.chip($r('app.media.pang_chat_ios_share'),$r('app.string.imagegen_card_action_share'),'generated-share',true,()=>{void this.share(0);})
-        this.chip($r('app.media.pang_symbol_edit'),$r('app.string.imagegen_card_action_edit'),'generated-edit',true,()=>{void this.edit(0);})
+          $r('app.string.imagegen_card_save_all'):$r('app.string.action_save'),'generated-save',!this.saving&&!this.entries.some((v:ImageEntry)=>v.pending===true),()=>{void this.save(this.entries);})
+        this.chip($r('app.media.pang_chat_ios_share'),$r('app.string.imagegen_card_action_share'),'generated-share',!this.entries[0].pending,()=>{void this.share(0);})
+        this.chip($r('app.media.pang_symbol_edit'),$r('app.string.imagegen_card_action_edit'),'generated-edit',!this.entries[0].pending,()=>{void this.edit(0);})
         if(this.entries[0].prompt){
           Row({space:4}){
             Text($r('app.string.imagegen_card_prompt_label')).fontSize(T.Micro).fontColor($r('app.color.pang_text_secondary'))
@@ -222,7 +213,7 @@ export struct GeneratedStrip {
     if(this.previous!==key){this.previous=key;this.rows=next;}
   }
   private cardKey(card:GeneratedCard):string{
-    return card.status+':'+card.id+':'+card.tiles.map((v:ImageEntry)=>v.id).join(',');
+    return card.status+':'+card.id+':'+card.tiles.map((v:ImageEntry)=>v.id+(v.pending?':pending':'')).join(',');
   }
   aboutToDisappear():void{this.unsubscribe?.();this.unsubscribe=undefined;}
   build(){

@@ -128,5 +128,17 @@
   {"waitFor":{"id":"generated-prompt","text":"Tiny blue planet"},"timeout":25},
   {"waitFor":{"id":"generated-save","enabled":true},"timeout":25},
   {"waitFor":{"id":"generated-share","enabled":true},"timeout":25},
-  {"screenshot":"generated-card-reopened"}
+  {"screenshot":"generated-card-reopened"},
+  {"scrollTo":{"id":"generated-more-0"}},
+  {"tap":{"id":"generated-more-0"},"settle":1.4},
+  {"waitFor":{"id":"generated-delete-one"},"timeout":15},
+  {"tap":{"id":"generated-delete-one"},"settle":0.6},
+  {"waitFor":{"text":"撤销"},"timeout":3},
+  {"waitFor":{"id":"generated-missing-0"},"timeout":3},
+  {"tap":{"text":"撤销"},"settle":1.4},
+  {"expectMissing":{"id":"generated-missing-0"}},
+  {"waitFor":{"id":"generated-tile-0"},"timeout":15},
+  {"waitFor":{"id":"generated-save","enabled":true},"timeout":15},
+  {"waitFor":{"id":"generated-share","enabled":true},"timeout":15},
+  {"screenshot":"generated-card-restored"}
 ]}
