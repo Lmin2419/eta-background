@@ -95,6 +95,7 @@ test('off-screen image attachment keeps its name and action independently of Pix
   const start=strip.indexOf('ChatImagePixels({');
   const tile=strip.slice(strip.lastIndexOf('Button({type:ButtonType.Normal})',start),strip.indexOf('AttachmentReceipt({'));
   assert.match(tile,/^Button\(\{type:ButtonType.Normal\}\)\{\s*ChatImagePixels\(/);
+  assert.match(tile,/ChatImagePixels\(\{source:.*label:attachmentLabel\(key\)\}\)/);
   assert.match(tile,/\.accessibilityGroup\(true\)\.accessibilityText\(attachmentLabel\(key\)\)/);
   assert.match(tile,/\.accessibilityDescription\(\$r\('app.string.chat_view_image'\)\)/);
   assert.match(tile,/\.onClick\(.*this\.readPage\(key,/);
