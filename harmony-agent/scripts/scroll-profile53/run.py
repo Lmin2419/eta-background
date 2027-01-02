@@ -5,7 +5,7 @@ from pathlib import Path
 import signal
 import sys
 import tempfile
-from scroll_cost import SCENES, LinuxMeter, frame_row, gesture, positions, report
+from scroll_cost import SCENES, LinuxMeter, paired_row, gesture, positions, report
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'ui-preview'))
 from uitest import Preview, ERROR_PATTERNS
@@ -26,7 +26,7 @@ class Probe(Preview):
 
     def pointer_reply(self, name, result):
         if name == self.pointer_pending == 'MouseMove' and self.meter:
-            self.receipt = self.meter.stamp()
+            self.receipt = self.meter.snapshot()
         super().pointer_reply(name, result)
 
     async def frames_loop(self):
@@ -34,7 +34,7 @@ class Probe(Preview):
             if not isinstance(data, bytes) or b'\xff\xd8\xff' not in data:
                 continue
             self.frames += 1
-            if self.receipt and self.drawn and not self.drawn.done():
+            if self.drawn is not None and not self.drawn.done():
                 self.drawn.set_result(self.meter.snapshot())
 
     async def view(self, marker):
@@ -78,7 +78,7 @@ class Probe(Preview):
                     end = await asyncio.wait_for(self.drawn, timeout=2.5)
                 except asyncio.TimeoutError:
                     raise RuntimeError(f'no rendered frame after move {index}') from None
-                rows.append(frame_row(index, start, self.receipt, end))
+                rows.append(paired_row(index, start, self.receipt, end))
             self.check()
             await self.inspect()
             after = positions(self.nodes())
