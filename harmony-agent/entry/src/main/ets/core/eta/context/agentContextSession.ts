@@ -4,11 +4,11 @@ import { splitRetainedSummary } from './criticalContext';
 import { JsonObject, ProviderModelConfig, ProviderRunControl, integer } from '../protocol/providerTypes';
 import { AgentContextSnapshot, contextSnapshot } from '../model/conversation';
 import { transcript } from './conversationWireCodec';
-import { compactContext, ContextProvider } from './agentContextCompactor';
+import { compactContext, ContextProvider, OversizedSummary } from './agentContextCompactor';
 import { pendingSignedContext, signedContextFailure } from './ephemeralContext';
 import { AgentModelFailure } from '../protocol/agentModelFailure';
 import { decodeTranscript, encodeTranscript } from '../storage/conversationCodec';
-export interface ContextCompactionEvent { operationId: string; phase: 'started' | 'completed' | 'failed'; before: number | null; reasonCode?: string; }
+export interface ContextCompactionEvent { operationId: string; phase: 'started' | 'completed' | 'failed'; before: number | null; reasonCode?: string; size?:number; limit?:number; }
 export function encodeContextSnapshot(snapshot: AgentContextSnapshot): string { return JSON.stringify({ version: 1, ...snapshot, messages: JSON.parse(encodeTranscript(snapshot.messages)) }); }
 function positiveStat(value:unknown):number|undefined{
   return typeof value==='number'&&Number.isSafeInteger(value)&&value>0?value:undefined;
@@ -50,6 +50,9 @@ export class AgentContextSession {
     try { const candidate = await compactContext(this.config, this.provider, this.control, this.messages, this.systemCount, this.sensitiveIds(), this.operationId, this.roleplay,0,undefined,!retainRecentTail?'none':force?'latest':'auto'); this.control.check();
       const wasCompacted = this.compacted; this.compacted = true; try { await this.publish(candidate); } catch (failure) { this.compacted = wasCompacted; throw failure; }
       this.messages.splice(0, this.messages.length, ...candidate); this.inputTokens = null; this.emit({ operationId, phase: 'completed', before });
-    } catch (failure) { this.control.check(); this.emit({ operationId, phase: 'failed', before, reasonCode: failure instanceof AgentModelFailure ? failure.code : 'CONTEXT_SUMMARY_FAILED' }); if (!final) throw failure; this.committed = this.createSnapshot(this.messages); }
+    } catch (failure) { this.control.check(); this.emit({ operationId, phase: 'failed', before,
+      reasonCode: failure instanceof AgentModelFailure ? failure.code : 'CONTEXT_SUMMARY_FAILED',
+      size:failure instanceof OversizedSummary?failure.actual:undefined,
+      limit:failure instanceof OversizedSummary?failure.limit:undefined }); if (!final) throw failure; this.committed = this.createSnapshot(this.messages); }
   }
 }

@@ -117,3 +117,19 @@ test('summary retries twice at most, never after a tool, refusal, excessive dela
     assert.equal(source[0].content,'the original transcript');
   }
 });
+
+test('post-answer summary failure exposes the size and limit without exposing model output',async()=>{
+  const events:ContextCompactionEvent[]=[];
+  const result=await run([...jsonHistory(),{role:'user',content:'继续'}],async(r,_c,emit)=>{
+    if(r.purpose==='compaction')return response('x'.repeat(34000));
+    emit({type:'Usage',usage:{contextTokens:null,inputTokens:70000,outputTokens:null,cachedTokens:null,reasoningTokens:null}});
+    return response('answer'.repeat(17000));
+  },{config:{...config,contextWindow:80000},events});
+  const event=events.find(e=>e.phase==='failed');
+  assert.ok(event);
+  assert.equal(event?.reasonCode,'CONTEXT_SUMMARY_TOO_LONG');
+  assert.equal(event.size,34000);
+  assert.ok(event.limit&&event.limit<=32000);
+  assert.doesNotMatch(JSON.stringify(event),/xxxx/);
+  assert.equal(result.assistant?.content,'answer'.repeat(17000));
+});

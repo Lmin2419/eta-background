@@ -173,3 +173,28 @@ test('finishing compaction invalidates live usage but leaves an open previous re
   assert.equal(ring.visible,false);
   assert.equal(ring.reading().contextTokens,null);
 });
+
+test('overlong background summary keeps the completed answer and shows counts only on the matching chat',async()=>{
+  const f=await fixture(true);
+  await f.c.updateRuntimePreferences({backgroundCompaction:true,compactionModel:f.profile.id+':tiny',startPercent:60,keepRecentTurns:2});
+  f.c.draft('latest');await f.c.send();await f.c.runtime.idle();await f.running;
+  f.release(reply('X'.repeat(32111)));
+  await new Promise(resolve=>setImmediate(resolve));
+  const view=f.c.snapshot().chat;
+  assert.equal(view.compactionProblem,'failed');
+  assert.equal(view.compactionReason,'CONTEXT_SUMMARY_TOO_LONG');
+  assert.equal(view.summarySize,32111);
+  assert.ok(view.summaryLimit&&view.summaryLimit<=32000);
+  assert.equal(view.rows.at(-1)?.reply,'Answer');
+  assert.equal(view.rows.at(-1)?.resultStatus,'completed');
+  assert.equal(f.c.ports.chats.get(f.id)?.modelCheckpoint,undefined);
+  await f.c.newConversation();
+  const other=f.c.snapshot().chat;
+  assert.equal(other.compactionProblem,undefined);
+  assert.equal(other.summarySize,undefined);
+  f.c.dismissCompactionProblem(other.id);
+  await f.c.selectConversation(f.id);
+  assert.equal(f.c.snapshot().chat.summarySize,32111);
+  f.c.dismissCompactionProblem(f.id);
+  assert.equal(f.c.snapshot().chat.compactionProblem,undefined);
+});

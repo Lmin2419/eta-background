@@ -559,6 +559,9 @@ export class FoundationController {
     picker.isChanging=this.busy;
     const contextWindow=picker.selectedModel?.contextWindow??null;
     const latest=selected?.turns[selected.turns.length-1],source=latest?.contextUsageSource;
+    const manual=this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction:undefined;
+    const automatic=activity&&activity.id===latest?.id?activity.compactionFailure:undefined;
+    const issue=manual||automatic;
     // The ring is explicitly the previous response's measured input, not a token estimate
     // for the next request. No fallback to stale history or another provider/model window.
     const checkpoint=selected?.modelCheckpoint;
@@ -579,8 +582,8 @@ export class FoundationController {
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { earlierTurns,historyLoadState:this.historyLoadState,explicitBlank:id===this.explicitBlankId,find:this.findInChat?.snapshot(),projectId:selected?.projectId,
         projectName:selected?.projectId?this.ports.chats.projectFor(selected.projectId)?.name:undefined,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
-        compactionReason:this.manualCompaction?.reason,summarySize:this.manualCompaction?.size,summaryLimit:this.manualCompaction?.limit,
-        compactionProblem:this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction.problem:undefined,
+        compactionReason:issue?.reason,summarySize:issue?.size,summaryLimit:issue?.limit,
+        compactionProblem:manual?.problem??(automatic?'failed':undefined),
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
         attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputReferences:draft.references, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:current.ordinary?ordinaryFailedRetryNoticeIds(presented,id,rows,messages):[], model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
         active: Boolean(activity?.active),
@@ -2112,8 +2115,11 @@ export class FoundationController {
     this.compactions?.cancel(id);
   }
   dismissCompactionProblem(id:string):void{
-    if(this.manualCompaction?.id!==id||!this.manualCompaction.problem)return;
-    this.manualCompaction=undefined;this.changed();
+    const activity=this.runtime.activity(id);
+    if(activity?.compactionFailure)this.runtime.setCompactionFailure(id,activity.id);
+    if(this.manualCompaction?.id===id&&this.manualCompaction.problem){
+      this.manualCompaction=undefined;this.changed();
+    }
   }
   async compactContext(id:string):Promise<void>{
     if(!this.ready||!this.isForeground||this.busy||this.navigation.screen!=='chat'||this.navigation.drawer||
@@ -2124,6 +2130,7 @@ export class FoundationController {
       if(!source||!this.compactions!.canCompact(source))return;
       const attempt:ManualCompaction={id,turnId:source.turns[source.turns.length-1].id,cancelled:false};
       this.manualCompaction=attempt;
+      this.runtime.setCompactionFailure(id,attempt.turnId);
       try{await this.compactions!.run(id,true);}
       catch(error){
         if(!attempt.cancelled&&error instanceof AgentModelFailure)attempt.reason=error.code;
@@ -2156,7 +2163,16 @@ export class FoundationController {
     if(!stopped)void this.titles?.generate(id);
     const head=this.queueStates.get(id)?.[0];
     if(!head||this.recoveredQueue.has(head.id)){
-      if(!stopped)void this.compactions?.run(id,false).catch(()=>this.log('chat','后台压缩未完成，保留原始上下文'));
+      const turnId=this.runtime.activity(id)?.id;
+      if(!stopped&&turnId)void this.compactions?.run(id,false).catch(error=>{
+        if(error instanceof Error&&error.message==='CANCELLED')return;
+        this.log('chat','后台压缩未完成，保留原始上下文');
+        this.runtime.setCompactionFailure(id,turnId,{
+          reason:error instanceof AgentModelFailure?error.code:undefined,
+          size:error instanceof OversizedSummary?error.actual:undefined,
+          limit:error instanceof OversizedSummary?error.limit:undefined
+        });
+      });
       return;
     }
     const next=Queue.pollNextToSendAfterRun(this.etaState(id),stopped);

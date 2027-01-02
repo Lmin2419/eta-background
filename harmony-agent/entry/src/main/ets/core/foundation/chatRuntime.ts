@@ -31,7 +31,9 @@ import { implementedProtocol } from '../eta/protocol/foundationProviderBridge';
 
 import { ChatRetryTransport, RetryTick } from '../pang/chat/retryCountdown';
 import type { HomeCompletion } from '../pang/shell/homeCompletion';
+interface CompactionFailure {reason?:string;size?:number;limit?:number}
 export interface ChatActivity {
+  compactionFailure?:CompactionFailure;
   firstPublishedAtElapsedMs?:number;
   retry?:RetryTick;lastTool?:string;profileId?:string;
   rewriteTarget?:string;
@@ -137,6 +139,12 @@ export class FoundationChatRuntime {
     const plan=a.active?this.chats.livePlan(id,a.id):undefined;
     return plan?{...a,plan}:{...a};
   }
+  setCompactionFailure(id:string,turnId:string,failure?:CompactionFailure):void{
+    const activity=this.executions.get(id)?.activity;
+    if(!activity||activity.id!==turnId)return;
+    activity.compactionFailure=failure;
+    this.changed();
+  }
   private completions=new Set<(notice:HomeCompletion)=>void>();
   observeCompletions(listener:(notice:HomeCompletion)=>void):()=>void{
     this.completions.add(listener);return ()=>this.completions.delete(listener);
@@ -220,7 +228,10 @@ export class FoundationChatRuntime {
           transport:()=>new LifecycleTextTransport(this.transport(),()=>this.mayRun(conversationId)),interrupted:()=>this.pendingSupplement(conversationId)}));
         const tools=hands?combineChatTools(joined?[joined,hands]:[hands]):joined;
         if (stopped) throw new Error('CANCELLED');
-        loop = new AgentLoop(new OpenAIClient({ ...snapshot, elapsedClock:this.clock, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:rewrite?undefined:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, retry, tools?.definitions||[],storyProjection(conversation.story)),
+        loop = new AgentLoop(new OpenAIClient({ ...snapshot, elapsedClock:this.clock, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:rewrite?undefined:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{
+          if(stopped)return;
+          activity.compactionFailure=event.phase==='failed'?{reason:event.reasonCode,size:event.size,limit:event.limit}:undefined;
+          activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, retry, tools?.definitions||[],storyProjection(conversation.story)),
           tools?.device||new ChatDevice(), (event: RunEvent) => {
             if (stopped) return;
             if(event.kind==='stream'||event.kind==='reasoning')delete activity.lastTool;
