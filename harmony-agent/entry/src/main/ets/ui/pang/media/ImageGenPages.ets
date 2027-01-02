@@ -143,6 +143,9 @@ export struct ImageGenPages{
     this.clearKey=true;this.revealed=false;this.changed();
   }
   private apiKey(value:string):void{
+    // The saved draft intentionally has an empty password. A native editor may
+    // echo that reset, which is not a request to remove the stored credential.
+    if(this.draft.key===value)return;
     this.draft.key=value;this.draft.clearKey=true;this.clearKey=true;
     this.draft.hasKey=false;this.draft.linkedProviderId=STANDALONE;this.changed();
   }
@@ -330,6 +333,7 @@ export struct ImageGenPages{
     }
   }
   private setModel(model:string):void{
+    if(this.draft.model===model)return;
     this.draft.model=model;this.draft.resolution=effectiveSize(this.draft);this.changed();
   }
   private models():EtaDropdownItem[]{

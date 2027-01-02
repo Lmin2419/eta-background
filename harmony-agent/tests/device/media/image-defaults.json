@@ -65,6 +65,8 @@
   {"tap":{"id":"image-config-save"},"settle":1.4},
   {"scrollTo":{"id":"image-feedback"}},
   {"waitFor":{"id":"image-feedback","text":"配置已保存"},"timeout":20},
+  {"scrollTo":{"id":"image-key-remove"}},
+  {"waitFor":{"id":"image-key-remove","enabled":true},"timeout":20},
   {"restart":true},
   {"waitFor":{"id":"eta-composer"},"timeout":20},
   {"tap":{"a11y":"会话历史"},"settle":1.4},

@@ -472,3 +472,44 @@ test('a confirmed clear takes over queued gallery timers before a slow file dele
  assert.equal(failures,0);assert.equal(f.byId.size,0);
  assert.deepEqual(studio.snapshot().pendingDeletion,[]);
 });
+
+import { runInNewContext } from 'node:vm';
+import { ScriptTarget, transpileModule } from 'typescript';
+import { STANDALONE, effectiveSize } from '../../../entry/src/main/ets/core/pang/media/imageOptions';
+
+// Use the page's real callbacks with the same empty-value notification a password
+// editor sends when the saved draft drops its plaintext after an ASSET write.
+function imageEditor(studio:ImageStudio,enabled:boolean){
+ const source=readFileSync('entry/src/main/ets/ui/pang/media/ImageGenPages.ets','utf8');
+ function methods(start:string,end:string){
+   const i=source.indexOf(start),j=source.indexOf(end,i);
+   assert.ok(i>=0&&j>i);return source.slice(i,j);
+ }
+ const src=methods('private changed()', 'private setBackend(')+methods('private apiKey(', 'private async reveal(')
+   +methods('private async save()', 'private async generate(')+methods('private setModel(', 'private models(');
+ const code=transpileModule('new class Form { '+src+' }()',{compilerOptions:{target:ScriptTarget.ES2022}}).outputText;
+ const form=runInNewContext(code,{STANDALONE,effectiveSize,STUDIO_FAILURES,$r:(s:string)=>s}) as {
+   apiKey(text:string):void;setModel(text:string):void;save():Promise<void>;hint:string;error:string;
+ };
+ return Object.assign(form,{controller:{ports:{images:studio}},data:studio.snapshot(),
+   draft:{...studio.pageDraft('gemini'),enabled},drafts:new Map(),revision:0,clearKey:false});
+}
+for(const enabled of [false,true]){
+ test('image settings retain feedback and stored key when native editor echoes the post-save reset, enabled='+enabled,async()=>{
+   const f=fixture(),studio=f.open();await studio.load();
+   const page=imageEditor(studio,enabled);
+   page.apiKey('galleryexample');await page.save();
+   const saved=enabled?'app.string.imagegen_status_saved_enabled':'app.string.imagegen_status_saved';
+   assert.equal(page.hint,saved);assert.equal(page.draft.key,'');assert.equal(page.draft.hasKey,true);
+   page.apiKey('');assert.equal(page.hint,saved);page.setModel(page.draft.model);
+   assert.equal(page.hint,saved);assert.equal(page.draft.hasKey,true);assert.equal(page.clearKey,false);
+   await page.save();assert.equal(page.hint,saved);
+   const restarted=f.open();await restarted.load();
+   assert.equal(await restarted.savedKey('gemini'),'galleryexample');
+   page.apiKey('edited');assert.equal(page.hint,'');
+   page.apiKey('');assert.equal(page.clearKey,true);assert.equal(page.draft.hasKey,false);
+   await page.save();
+   if(enabled)assert.equal(page.error,'app.string.imagegen_error_enable_requires_api_key');
+   else assert.equal(await studio.savedKey('gemini'),'');
+ });
+}

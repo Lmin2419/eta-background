@@ -62,6 +62,8 @@
   {"tap":{"id":"image-save","enabled":true},"settle":1.4},
   {"scrollTo":{"id":"image-feedback"}},
   {"waitFor":{"id":"image-feedback","text":"已保存并启用 AI 生图"},"timeout":25},
+  {"scrollTo":{"id":"image-key-remove"}},
+  {"waitFor":{"id":"image-key-remove","enabled":true},"timeout":20},
   {"back":true,"settle":1.6},
   {"waitFor":{"id":"pang-settings-row-image_gen_settings_title"},"timeout":25},
   {"back":true,"settle":1.6},
