@@ -22,6 +22,7 @@ import { EtaPreferenceRow } from '../../components/EtaPreferenceRow';
 import { EtaPreferenceDivider, EtaPreferenceGroupTitle } from '../../components/EtaPreferenceStyle';
 import { EtaTextButton } from '../../components/EtaControls';
 import { EtaCard } from '../../components/EtaCard';
+import { CatalogRow53, catalogRows53, catalogKey53 } from '../../../../core/pang/model/catalogRows53';
 import { renderKey } from '../../../../core/eta/renderKey';
 // EtaButton.kt uses a tonal capsule for both the header and the two list actions.
 @Component
@@ -171,9 +172,17 @@ export struct CommunityCatalogScreen {
 export struct CommunityCatalogProviderScreen {
   @Prop @Watch('refreshRows') state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   @State private visibleCount:number=0;
-  private source:EtaListDataSource<CommunityCatalogModel>=new EtaListDataSource<CommunityCatalogModel>();private entriesKey:string='';
+  private source:EtaListDataSource<CatalogRow53>=new EtaListDataSource<CatalogRow53>();
+  private currentModels:CommunityCatalogModel[]=[];
   aboutToAppear():void{this.refreshRows();}
-  private refreshRows():void{const rows=this.controller?.community?.models()||[];const key=this.state.catalog.selection?.id+'\n'+rows.map(m=>m.modelId).join('\n');if(key!==this.entriesKey){this.entriesKey=key;this.visibleCount=rows.length;this.source.replace(rows);}}
+  private refreshRows():void{
+    const models=this.controller?.community?.models()||[];
+    // The store filters a fixed selection snapshot and clones its models on a fresh visit.
+    if(models.length===this.currentModels.length&&models.every((model,index)=>this.currentModels[index]===model))return;
+    this.currentModels=models;
+    this.visibleCount=models.length;
+    this.source.replace(catalogRows53(models));
+  }
   private actionSize():number{
     const ui=this.getUIContext();
     return providerTextFp(T.Callout,24,ui.px2vp(ui.fp2px(T.Callout))/T.Callout);
@@ -297,11 +306,11 @@ export struct CommunityCatalogProviderScreen {
     if(!this.visibleCount){
       ListItem(){ListEmptyState({title:$r('app.string.catalog_i18n_no_matching_models'),hasAction:true,action:()=>{this.clearModelSearch();}})}
     }
-    LazyForEach(this.source,(model:CommunityCatalogModel,index:number)=>{
+    LazyForEach(this.source,(row:CatalogRow53)=>{
       ListItem(){
-        EtaPreferenceGroupItem({first:index===0,last:index===this.visibleCount-1,hasLeading:false,content:()=>{this.choice(model);}})
+        EtaPreferenceGroupItem({first:row.first,last:row.last,hasLeading:false,content:()=>{this.choice(row.model);}})
       }
-    },(model:CommunityCatalogModel,index:number)=>renderKey(String(index)+'-'+this.visibleCount+'-'+model.modelId,model))
+    },(row:CatalogRow53)=>catalogKey53(row))
     }
   }
   build(){ProviderPage({compactTitle:true,
