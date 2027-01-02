@@ -487,6 +487,18 @@ def verify_trial_chart(phone, scene, stage, report):
     return f'图表 PNG 共 {len(data)} 字节'
 
 def do(phone, scene, step, report):
+    if 'expectStorageFiles' in step:
+        import task_samples
+        try: samples = task_samples.files(scene, step['expectStorageFiles'])
+        except ValueError as error: raise Stop(str(error)) from None
+        for name, size in samples.items():
+            path = FILES + '/' + name
+            if size is None:
+                actual = phone.sh(f'test -d {FILES} && test ! -e {path} && echo absent')
+                if actual != 'absent': raise Stop('清理后仍有样本文件')
+            elif phone.sh(f'wc -c < {path}').strip() != str(size):
+                raise Stop('样本文件字节数不符')
+        return '已核对独立安装包中的任务证据、生成图和诊断文件'
     if 'expectTaskPermission' in step:
         import task_samples
         try: expected = task_samples.permission_witness(scene, step['expectTaskPermission'])

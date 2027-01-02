@@ -817,6 +817,28 @@ class Native(unittest.TestCase):
         self.assertEqual(model_server.pace('local task history'), model_server.pace('local task fixture'))
         self.assertEqual(model_server.pace('ordinary'), 0.5)
 
+    def test_storage_samples_do_not_reseed_on_reopen(self):
+        import task_samples
+        from types import SimpleNamespace
+        for suffix, stages in (('', ['initial', 'cleared', 'cleared']), ('-dark', ['initial', 'initial'])):
+            scene = json.loads((plan.PROJECT / 'tests/pang/tasks' / f'task49-storage{suffix}.json').read_text())
+            self.assertEqual(drive.device_page(scene), 'pages/Index')
+            self.assertEqual(drive.seed_options(scene), ' --ps pangSeed taskStorage')
+            self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no --ps pangTaskRead storage')
+            self.assertEqual([s['expectStorageFiles'] for s in scene['steps'] if 'expectStorageFiles' in s], stages)
+            with self.assertRaises(drive.Stop): drive.seed_options(dict(scene, sampleDocument=True))
+            for stage in stages:
+                step = {'expectStorageFiles': stage}
+                files = task_samples.files(scene, stage)
+                self.assertEqual(files['pang-trial-crashes.json'], 1229056 if stage == 'initial' else None)
+                self.assertEqual(sum(v or 0 for k, v in files.items() if 'generated-images/' in k), 614656 if stage == 'initial' else 0)
+                def shell(command):
+                    name, = [name for name in files if name in command]
+                    return 'absent' if files[name] is None else str(files[name])
+                drive.do(SimpleNamespace(sh=shell), scene, step, None)
+                with self.assertRaises(drive.Stop):
+                    drive.do(SimpleNamespace(sh=lambda _: ''), scene, step, None)
+
     def test_task_release_uses_the_local_server(self):
         server = ThreadingHTTPServer(('127.0.0.1', 0), model_server.Handler)
         thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()

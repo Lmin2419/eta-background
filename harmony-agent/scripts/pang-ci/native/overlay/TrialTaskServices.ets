@@ -1,5 +1,6 @@
 // Test package only. A settings callback and a refused request must travel
 // through the normal health refresh and the stored scheduled-task edit.
+import { TrialTaskStorage } from './TrialTaskStorage';
 import { common, Want } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 
@@ -12,6 +13,7 @@ export class TrialTaskServices {
     TrialTaskServices.scenario = '';
     if (page !== 'pages/Index' || want.parameters?.pangOld !== undefined ||
       want.parameters?.pangBackupRead !== undefined) return;
+    TrialTaskStorage.start(context, want);
     const seed = want.parameters?.pangSeed;
     if (seed === 'taskSettings' || seed === 'taskDenied' || seed === 'taskUpdates') {
       TrialTaskServices.scenario = seed;
