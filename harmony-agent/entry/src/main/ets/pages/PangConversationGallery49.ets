@@ -8,6 +8,8 @@ import { pdfGalleryShelf } from '../core/pang/chat/pdfGalleryFixture';
 import { modelPickerPreviewFixture } from '../core/pang/model/modelPickerPreviewFixture';
 import { LocalRoleStorage, PangLocalRoleRepository } from '../core/role/localRoleLibrary';
 import { registerEtaFonts } from '../platform/EtaFonts';
+import { ChatReferencePanel } from '../ui/pang/chat/ChatReferencePanel';
+import { ReferenceItem } from '../core/pang/chat/referenceCatalog53';
 import { PangShellWorkspace } from '../ui/pang/shell/PangShellWorkspace';
 
 const firstQuestion='帮我整理本周的工作进展，按项目列出来。';
@@ -66,6 +68,15 @@ struct PangConversationGallery49 {
   @Provide('pangWorkspaceState') private state:ShellState=emptyShellState();
   @State private scene:string='';
   @State private ready:boolean=false;
+  // ReferencePanelTest.kt @ 263f2bc56. Only this gallery provides example rows.
+  @State private stageHeight:number=0;
+  @State private chosen:string='';
+  private examples:ReferenceItem[]=[
+    {kind:'file',key:'f1',title:'春季露营清单.xlsx',more:false},
+    {kind:'chat',key:'c1',title:'周末计划与出发时间',more:false},
+    {kind:'memory',key:'m1',title:'习惯坐靠窗的位置',more:false},
+    {kind:'mcp',key:'s1',title:'天气预报',more:false}
+  ];
   @State private dark:boolean=false;
   private controller=previewController(false,undefined,{voice:new ConversationVoice()});
   private unsubscribe:()=>void=()=>{};
@@ -169,10 +180,21 @@ struct PangConversationGallery49 {
   }
   build(){
     Column(){
-      if(this.scene){
+      if(this.scene==='references'){
+        Stack({alignContent:Alignment.Center}){
+          ChatReferencePanel({rows:this.examples,active:0,heightVp:this.stageHeight,
+            choose:(item:ReferenceItem)=>{this.chosen=item.title;},dismiss:()=>{this.scene='';this.chosen='';}})
+            .margin({bottom:6})
+          if(this.chosen){Text(this.chosen).id('reference-picked').position({x:0,y:0})}
+        }.width('100%').height('100%').padding(16).backgroundColor($r('app.color.pang_surface'))
+          .onAreaChange((_old,area)=>{this.stageHeight=Number(area.height);})
+      }else if(this.scene){
         PangShellWorkspace({controller:this.controller,preview:true}).layoutWeight(1)
       }else{
-        Button(this.dark?'Light':'Dark').id('gallery-theme').onClick(()=>{this.dark=!this.dark;})
+        Row({space:8}){
+          Button(this.dark?'Light':'Dark').id('gallery-theme').onClick(()=>{this.dark=!this.dark;})
+          Button('References').id('gallery-references').enabled(this.ready).onClick(()=>{this.scene='references';})
+        }
         ForEach(['chat','process','recheck','queued','selection','regeneration','commands','auxiliary','pdf'],(kind:string)=>{
           Button(kind).id('gallery-'+kind).enabled(this.ready).onClick(()=>{void this.open(kind);})
         })
