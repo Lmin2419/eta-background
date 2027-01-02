@@ -16,6 +16,7 @@ import { TypedText } from '../core/eta/typedText';
 
 import { EtaDialogContent,MiuixDialogActions } from '../ui/eta/components/EtaDialogs';
 import { MiuixFontSizes as F } from '../core/eta/tokens';
+import { PangTypography as T } from '../core/eta/pangTokens';
 
 class BrowserPreferences implements SitePreferences {
   private context:common.UIAbilityContext;
@@ -708,10 +709,12 @@ export struct BrowserPanel {
                 }.width(32).height(32).padding(0).backgroundColor(Color.Transparent).id('browser-open')
                   .accessibilityText($r('app.string.action_open')).enabled(!this.clearing).onClick(()=>this.open(this.url))
               }
-              Text($r('app.string.browser_stage_companion_title')).fontSize(this.fullScreen?17:F.Body1).fontWeight(FontWeight.Medium)
+              Text($r('app.string.browser_stage_companion_title')).fontSize(this.fullScreen?T.Headline:F.Body1)
+                .lineHeight(this.fullScreen?T.HeadlineLineHeight+'fp':0).fontWeight(this.fullScreen?600:FontWeight.Medium)
                 .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
               Text(this.failed?$r('app.string.browser_user_action_failed'):$r('app.string.browser_search_or_address'))
-                .fontSize(this.fullScreen?17:F.Body2).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+                .fontSize(this.fullScreen?T.Body:F.Body2).lineHeight(this.fullScreen?T.BodyLineHeight+'fp':0)
+                .fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
                 .id(this.fullScreen&&this.failed?'browser-error':'browser-address-hint')
             }.width('100%').padding(this.shortPage?8:24)
           }.width('100%').height('100%').align(Alignment.Center).scrollBar(BarState.Auto)

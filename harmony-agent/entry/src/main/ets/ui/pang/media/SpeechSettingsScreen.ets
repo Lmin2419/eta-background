@@ -265,7 +265,7 @@ export struct SpeechSettingsScreen {
   @Builder private recognitionService(){
     EtaSwitchPreference({controlId:'speech-recognition-enabled',title:$r('app.string.speech_recognition_enabled'),
       summary:$r('app.string.speech_recognition_enabled_summary'),checked:this.recognition,isEnabled:!this.saving,
-      onCheckedChange:(value:boolean)=>{this.recognition=value;this.modified();}}).padding({top:S.Dp2,bottom:S.Dp2})
+      onCheckedChange:(value:boolean)=>{this.recognition=value;this.modified();}})
   }
   @Builder private engineChoice(){
     EtaOverlayDropdownPreference({controlId:'speech-engine',title:$r('app.string.speech_service_and_model'),
@@ -825,7 +825,7 @@ export struct SpeechSettingsScreen {
       if(this.opening){EtaListSkeleton({rows:3})}
       else if(!this.voice.ready){this.note($r('app.string.speech_load_failed'))}
       else if(this.route==='SpeechSettings'){
-        EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
+        EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')}).offset({y:S.Dp2})
         EtaPreferenceGroup({content:()=>{this.recognitionRow();}})
         EtaPreferenceGroup({content:()=>{this.synthesisRow();}})
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_assistant')}).offset({y:S.Dp2})
@@ -836,11 +836,11 @@ export struct SpeechSettingsScreen {
         if(this.route==='SpeechRecognition'){
           EtaPreferenceGroup({content:()=>{this.recognitionService();}})
           if(this.recognition){
-            EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
+            EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')}).offset({y:S.Dp2})
             if(this.controller?.ports.cloudSpeech){this.cloudSettings()}
           }else{this.note($r('app.string.speech_recognition_disabled_note'))}
         }else{
-          EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
+          EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')}).offset({y:S.Dp2})
           EtaPreferenceGroup({content:()=>{this.synthesisService();}})
           if(this.synthesis){
             if(this.boundOutput){
