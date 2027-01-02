@@ -2166,12 +2166,24 @@ export class FoundationController {
     // Register before publishing the dequeued state, so even a synchronous Stop listener
     // can invalidate this handoff. A foreground return never clears its cancellation.
     const handoff={cancelled:!this.isForeground,item};this.queuedHandoffs.set(id,handoff);this.queueState(id,state);
-    try{await this.submit(id,item.content,'',handoff,item.attachments,undefined,undefined,false,item.references);}
-    catch(e){this.queueStates.set(id,[{...item,immediateInterrupt:false},...(this.queueStates.get(id)||[])]);this.error=e instanceof Error?e.message:'排队消息未发送';this.changed();}
-    finally{
+    let admitted=false,cancelled=false;
+    try{
+      admitted=await this.submit(id,item.content,'',handoff,item.attachments,undefined,undefined,false,item.references);
+      // Reference validation and history reads may stop before creating a run.
+      cancelled=!admitted;
+    }catch(error){
+      cancelled=operationCancelled(error);
+      if(!cancelled)this.error=error instanceof Error?error.message:'排队消息未发送';
+    }finally{
       if(this.queuedHandoffs.get(id)===handoff){
         this.queuedHandoffs.delete(id);
+        if(!admitted){
+          // As on reopen, only an explicit queue action may retry an interrupted handoff.
+          if(cancelled||handoff.cancelled)this.recoveredQueue.add(item.id);
+          this.queueStates.set(id,[{...item,immediateInterrupt:false},...(this.queueStates.get(id)||[])]);
+        }
         this.ports.drafts.setQueue(id,this.queueStates.get(id)||[]);
+        if(!admitted)this.changed();
         await this.flush();
       }
     }
