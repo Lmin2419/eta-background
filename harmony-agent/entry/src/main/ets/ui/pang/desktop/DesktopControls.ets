@@ -1,3 +1,4 @@
+import { desktopBodyLimit } from '../../../core/pang/desktop/desktopSheet';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/desktop/DesktopSessionControls.kt @ bc97071
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
@@ -24,6 +25,7 @@ export struct DesktopControls {
   @Prop modelState:DeskModelState={catalog:readCatalog(),model:null};
   @Prop @Watch('resetOutput') sessionId:string='';
   @Prop viewport:number=0;
+  @Prop sheetHeight:number=0;
   @Prop panel:string='';
   close:()=>void=()=>{};
   private logs:Scroller=new Scroller();
@@ -497,7 +499,7 @@ export struct DesktopControls {
         // 48vp ArkUI button already contributes 2vp on either side of 44dp.
         DesktopUsageDetails({usage:this.usage})
       }.width('100%').padding({left:16,right:16,top:this.overview()?0:16,bottom:this.overview()?38:16}).alignItems(HorizontalAlign.Start)
-    }.width('100%').constraintSize({maxHeight:this.viewport>0?this.viewport*0.8:undefined}).align(Alignment.Top).backgroundColor(this.overview()?$r('app.color.pang_surface'):$r('app.color.pang_canvas'))
+    }.width('100%').constraintSize({maxHeight:desktopBodyLimit(this.viewport,this.sheetHeight)}).align(Alignment.Top).backgroundColor(this.overview()?$r('app.color.pang_surface'):$r('app.color.pang_canvas'))
   }
   build(){
     Column(){
@@ -513,7 +515,7 @@ export struct DesktopControls {
                 else if(this.panel==='permissions'){this.permissionSection()}
                 else{this.goalSection()}
               }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,bottom:16})
-            }.width('100%').align(Alignment.Top).constraintSize({maxHeight:this.viewport?Math.min(520,this.viewport*0.8):520})
+            }.width('100%').align(Alignment.Top).constraintSize({maxHeight:Math.min(520,desktopBodyLimit(this.viewport,this.sheetHeight)??520)})
           }
         }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(28).clip(true)
       }else{

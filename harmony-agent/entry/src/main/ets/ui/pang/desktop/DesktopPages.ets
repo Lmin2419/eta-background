@@ -83,6 +83,14 @@ export struct DesktopPages {
   private targetWorkspace:string='';
   @State private viewport:number=0;
   @State private pageWidth:number=0;
+  @State private controlsHeight:number=0;
+  @State private modeHeight:number=0;
+  @State private childrenHeight:number=0;
+  // A full sheet reports the system's actual height, including its short-side
+  // cap on tablets. A fitted sheet must never constrain itself by its own
+  // changing content height (opening a permission list would shrink it).
+  private measuredSheet():boolean{return this.pageWidth>=S.ExpandedBreakpoint;}
+  private sessionSheetSize():SheetSize{return this.measuredSheet()?SheetSize.LARGE:SheetSize.FIT_CONTENT;}
   // The connected host is a compact heading on phone. The cover screen
   // and the unconfigured title use the regular title to banner spacing.
   private connectedHeading():boolean{
@@ -889,7 +897,7 @@ export struct DesktopPages {
     }finally{this.busySession=false;}
   }
   @Builder private childrenPanel(){
-    DesktopChildren({client:this.client(),viewport:this.viewport,onOpen:(child:ChildSession)=>{
+    DesktopChildren({client:this.client(),viewport:this.viewport,sheetHeight:this.measuredSheet()?this.childrenHeight:0,onOpen:(child:ChildSession)=>{
       this.openingChildren=false;this.open(child.id);
     }})
   }
@@ -904,12 +912,14 @@ export struct DesktopPages {
   }
   @Builder private modeSheet(){
     DesktopControls({panel:this.modePanel,close:()=>{this.modeOpen=false;},online:this.desk.online,viewport:this.viewport,
+      sheetHeight:this.measuredSheet()?this.modeHeight:0,
       client:this.client(),sessionId:this.argument,controls:this.desk.controls,features:this.desk.features,
       ready:this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.busySession,error:!!this.desk.error})
   }
   private overview():boolean{return !!this.modelSession()&&desktopOverview(this.desk.catalog.groups.length,this.desk.features);}
   @Builder private controlsPanel(){
-    DesktopControls({close:()=>{this.showControls=false;},online:this.desk.online,viewport:this.viewport,client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
+    DesktopControls({close:()=>{this.showControls=false;},online:this.desk.online,viewport:this.viewport,
+      sheetHeight:this.measuredSheet()?this.controlsHeight:0,client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
       ready:this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.busySession,error:!!this.desk.error,
       canRemind:!!this.client()?.supportsNotices,reminder:reminds(this.desk.prefs,this.argument),
       canExport:!!this.controller?.canExportConversation(),canCompact:this.desk.compact,running:this.desk.running,
@@ -979,19 +989,22 @@ export struct DesktopPages {
           Button($r('app.string.desktop_subagents')).constraintSize({minHeight:S.MinTouchTarget})
             .fontSize(T.Footnote).fontColor($r('app.color.pang_text_primary')).backgroundColor(Color.Transparent)
             .enabled(this.desk.online&&this.desk.loaded).id('desktop-children').onClick(()=>{this.openingChildren=true;})
-            .bindSheet($$this.openingChildren,this.childrenPanel,{height:SheetSize.FIT_CONTENT,title:{title:$r('app.string.desktop_subagents')}})
+            .bindSheet($$this.openingChildren,this.childrenPanel,{height:this.sessionSheetSize(),
+              onHeightDidChange:(h:number)=>{this.childrenHeight=h;},title:{title:$r('app.string.desktop_subagents')}})
         }
         if(this.hasControls()){
           Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
             .width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface_sunken'))
             .accessibilityText($r('app.string.desktop_session_settings')).id('desktop-controls')
             .onClick(()=>{this.showControls=true;})
-            .bindSheet($$this.showControls,this.controlsPanel,{height:SheetSize.FIT_CONTENT,
+            .bindSheet($$this.showControls,this.controlsPanel,{height:this.sessionSheetSize(),
+              onHeightDidChange:(h:number)=>{this.controlsHeight=h;},
               title:this.overview()?undefined:{title:$r('app.string.desktop_session_settings')},showClose:!this.overview(),
               backgroundColor:this.overview()?Color.Transparent:$r('app.color.pang_canvas')})
         }else{Blank().width(S.MinTouchTarget)}
       }.width('100%').padding(S.Sm)
-        .bindSheet($$this.modeOpen,this.modeSheet,{height:SheetSize.FIT_CONTENT,showClose:false,
+        .bindSheet($$this.modeOpen,this.modeSheet,{height:this.sessionSheetSize(),
+              onHeightDidChange:(h:number)=>{this.modeHeight=h;},showClose:false,
           backgroundColor:Color.Transparent})
       if(!this.desk.prefs.enabled&&this.desk.address){
         Column({space:S.Xs}){

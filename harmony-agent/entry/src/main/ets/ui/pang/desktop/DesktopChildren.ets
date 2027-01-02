@@ -1,3 +1,4 @@
+import { desktopBodyLimit } from '../../../core/pang/desktop/desktopSheet';
 // Ported from DesktopSessionSheets.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
@@ -11,6 +12,7 @@ import { sessionElapsed } from './DesktopUsageDetails';
 export struct DesktopChildren {
   client:DesktopClient|undefined=undefined;
   @Prop viewport:number=0;
+  @Prop sheetHeight:number=0;
   onOpen:(child:ChildSession)=>void=()=>{};
   @State private childrenRows:ChildSession[]=[];
   @State private loading:boolean=true;
@@ -69,6 +71,6 @@ export struct DesktopChildren {
           ForEach(this.childrenRows,(child:ChildSession)=>{this.row(child)},(child:ChildSession)=>renderKey(child.id,child))
         }
       }.width('100%').padding({bottom:S.Lg})
-    }.width('100%').constraintSize({maxHeight:this.viewport>0?this.viewport*0.75:undefined}).align(Alignment.Top)
+    }.width('100%').constraintSize({maxHeight:desktopBodyLimit(this.viewport,this.sheetHeight,true)}).align(Alignment.Top)
   }
 }
