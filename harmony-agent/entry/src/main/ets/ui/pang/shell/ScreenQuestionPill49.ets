@@ -3,7 +3,7 @@
 import { common } from '@kit.AbilityKit';
 import { curves, window } from '@kit.ArkUI';
 import { ScreenQuestionSettings, pickQuestionImage } from '../../../platform/ScreenQuestionSettings';
-import { ScreenQuestion49, ScreenQuestionPreferences, ShotPrompt, shotPreferences } from '../../../core/pang/shell/screenQuestion49';
+import { ScreenQuestionOwner49, ShotFault, ShotPrompt } from '../../../core/pang/shell/screenQuestion49';
 import { FoundationController } from '../../../core/foundation/controller';
 import { PangMotion as M, PangShapes as R, PangSpacing as G, PangTypography as T } from '../../../core/eta/pangTokens';
 
@@ -14,9 +14,8 @@ export struct ScreenQuestionPill49 {
   @Prop @Watch('checkReady') eligible:boolean=false;
   @StorageLink('pangShotEnabled49') @Watch('toggle') private shotEnabled:boolean=true;
   @State private prompt:ShotPrompt='';
-  private settings:ScreenQuestionPreferences=shotPreferences();
-  private model?:ScreenQuestion49;
-  private prefs?:ScreenQuestionSettings;
+  private owner?:ScreenQuestionOwner49;
+  private deferredCapture:boolean=false;
   private epoch:number=0;
   private win?:window.Window;
   private mounted:boolean=false;
@@ -31,7 +30,7 @@ export struct ScreenQuestionPill49 {
 
   private event=(event:window.WindowEventType):void=>{
     this.active=event===window.WindowEventType.WINDOW_ACTIVE;
-    if(!this.active)this.model?.dismiss();
+    if(!this.active){this.deferredCapture=false;this.owner?.model?.dismiss();}
     else if(this.pendingError){
       const message=this.pendingError;
       this.pendingError=undefined;
@@ -43,44 +42,31 @@ export struct ScreenQuestionPill49 {
     // 正在操作手机时，截图是 PANG 自己看屏幕用的，不是用户截的。
     const phone=this.controller?.ports.phone;
     if(phone&&(phone.state.phase!=='idle'||phone.link.state.phase==='checking'))return;
-    this.model?.show(true);
+    if(!this.owner?.model){this.deferredCapture=true;return;}
+    this.owner.model.show(true);
   };
-  private checkReady():void{if(!this.eligible)this.model?.dismiss();}
-  private toggle():void{
-    if(this.model&&this.settings.enabled!==this.shotEnabled)this.model.configure(this.shotEnabled);
+  private checkReady():void{
+    if(!this.eligible){this.deferredCapture=false;this.owner?.model?.dismiss();}
   }
-  private persist(next:ScreenQuestionPreferences):boolean{
-    try{
-      if(!this.preview){
-        if(!this.prefs)throw Error('missing capture settings');
-        this.prefs.save(next);
-      }
-    }catch(_){
-      this.shotEnabled=this.settings.enabled;
-      this.controller?.log('app','capture.preference','write');
+  private toggle():void{
+    if(!this.shotEnabled)this.deferredCapture=false;
+    void this.owner?.toggle(this.shotEnabled);
+  }
+  private restored(enabled:boolean,error:ShotFault):void{
+    if(this.shotEnabled!==enabled)this.shotEnabled=enabled;
+    if(error)this.controller?.log('app','capture.preference',error);
+    if(error==='write'){
       this.notifyError($r('app.string.page_save_failed_40525a'));
-      return false;
     }
-    this.settings=next;
-    if(this.shotEnabled!==next.enabled)this.shotEnabled=next.enabled;
-    return true;
+    if(this.deferredCapture){this.deferredCapture=false;this.captured();}
   }
   aboutToAppear():void{
     const epoch=++this.epoch;
-    this.mounted=true;this.picking=false;this.active=true;
+    this.mounted=true;this.picking=false;this.active=true;this.deferredCapture=false;
     const ctx=this.getUIContext().getHostContext() as common.UIAbilityContext;
-    if(!this.preview){
-      try{
-        this.prefs=new ScreenQuestionSettings(ctx);
-        this.settings=this.prefs.read();
-      }catch(_){
-        this.controller?.log('app','capture.preference','read');
-        this.settings=shotPreferences(false);
-      }
-    }else{this.settings=shotPreferences(this.shotEnabled);}
-    this.shotEnabled=this.settings.enabled;
-    this.model=new ScreenQuestion49(this.settings,(next:ScreenQuestionPreferences)=>this.persist(next),
-      (value:ShotPrompt)=>{this.prompt=value;});
+    this.owner=new ScreenQuestionOwner49(this.preview?undefined:new ScreenQuestionSettings(ctx),
+      (enabled:boolean,error:ShotFault)=>this.restored(enabled,error),(value:ShotPrompt)=>{this.prompt=value;});
+    void this.owner.start(this.shotEnabled);
     if(this.preview)return;
     window.getLastWindow(ctx).then((main:window.Window)=>{
       if(!this.mounted||this.epoch!==epoch)return;
@@ -95,8 +81,8 @@ export struct ScreenQuestionPill49 {
   }
   aboutToDisappear():void{
     this.mounted=false;this.epoch++;this.pendingError=undefined;
-    this.model?.dismiss();
-    this.model=undefined;this.prefs=undefined;
+    this.deferredCapture=false;
+    this.owner?.dispose();this.owner=undefined;
     this.unsubscribe();
   }
   private unsubscribe():void{
@@ -105,7 +91,7 @@ export struct ScreenQuestionPill49 {
     this.win=undefined;
   }
   private async choose():Promise<void>{
-    if(!this.eligible||!this.active||this.picking||!this.model?.accept())return;
+    if(!this.eligible||!this.active||this.picking||!this.owner?.model?.accept())return;
     const epoch=this.epoch;
     this.picking=true;
     try{
