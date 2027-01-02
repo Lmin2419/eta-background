@@ -1,5 +1,6 @@
 // Ported from ui/screens/desktop/DesktopBridgeSettingsScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { EtaButtonPair } from '../../eta/components/EtaButtonPair';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { desktopPair } from '../../../core/pang/desktop/desktopSocket';
@@ -113,6 +114,22 @@ export struct DesktopPairingCard {
       }
     }.width('100%')
   }
+  @Builder private pairAction(){
+    Button(this.manual?$r('app.string.desktop_save_connect'):$r('app.string.desktop_pair')).id('desktop-pair')
+      .width('100%').constraintSize({minHeight:44}).fontSize(T.Callout)
+      .backgroundColor(this.ready()?$r('app.color.pang_primary_button'):$r('app.color.miuix_secondary'))
+      .fontColor(this.ready()?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_secondary'))
+      .enabled(this.ready()).onClick(()=>this.enter())
+  }
+  @Builder private pasteAction(){
+    Column(){
+      PasteButton({text:PasteDescription.PASTE,buttonType:ButtonType.Capsule})
+        .id('desktop-paste')
+        .width('100%').constraintSize({minHeight:44})
+        .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button'))
+        .enabled(!this.loading).onClick((_:ClickEvent,result:PasteButtonOnClickResult)=>{void this.paste(result);})
+    }.width('100%').accessibilityDescription($r('app.string.desktop_paste_pair'))
+  }
   build(){
     Column({space:S.Xs+S.Xxs}){
       Text(this.manual?$r('app.string.desktop_manual_title'):$r('app.string.desktop_pairing_code'))
@@ -125,21 +142,8 @@ export struct DesktopPairingCard {
             .backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
             .onChange((text:string)=>{this.code=text;this.edited();})
         }
-        Row({space:S.Sm}){
-          Button(this.manual?$r('app.string.desktop_save_connect'):$r('app.string.desktop_pair')).id('desktop-pair').layoutWeight(1).constraintSize({minHeight:S.MinTouchTarget-S.Xs})
-            .backgroundColor(this.ready()?$r('app.color.pang_primary_button'):$r('app.color.miuix_secondary'))
-            .fontColor(this.ready()?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_secondary'))
-            .enabled(this.ready()).onClick(()=>this.enter())
-          if(!this.manual){
-            Column(){
-              PasteButton({text:PasteDescription.PASTE,buttonType:ButtonType.Capsule})
-                .id('desktop-paste')
-                .width('100%').constraintSize({minHeight:S.MinTouchTarget-S.Xs})
-                .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button'))
-                .enabled(!this.loading).onClick((_:ClickEvent,result:PasteButtonOnClickResult)=>{void this.paste(result);})
-            }.layoutWeight(1).accessibilityDescription($r('app.string.desktop_paste_pair'))
-          }
-        }.width('100%')
+        EtaButtonPair({firstLabel:$r('app.string.desktop_pair'),secondLabel:$r('app.string.desktop_paste_pair'),
+          single:this.manual,first:()=>{this.pairAction();},second:()=>{this.pasteAction();}})
       }.width('100%').padding(S.Lg).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
       Stack({alignContent:Alignment.Start}){
         Text(this.manual?$r('app.string.pang_desktop_pin_hint'):$r('app.string.desktop_pairing_hint'))

@@ -1,7 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/CommunityCatalogScreens.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaListSkeleton } from '../../components/EtaSkeleton';
-import { LengthMetrics } from '@kit.ArkUI';
+import { listContentFade53 } from '../../components/EtaListMotion53';
+import { EtaButtonPair } from '../../components/EtaButtonPair';
 import { providerTextFp } from '../../../../core/pang/model/providerSizing';
 import { EtaSearchField } from '../../components/EtaSearchField';
 import { PangTypography as T } from '../../../../core/eta/pangTokens';
@@ -39,7 +40,7 @@ struct CatalogAction {
       Text(this.text).fontSize(this.fontSizeFp()).lineHeight((this.fontSizeFp()*T.CalloutLineHeight/T.Callout)+'fp').textAlign(TextAlign.Center)
         // The native disabled button already reduces contrast for all its children.
         .fontColor($r('app.color.pang_text_primary'))
-    }.constraintSize({minHeight:S.Dp44}).padding(this.inToolbar?
+    }.width(this.inToolbar?undefined:'100%').constraintSize({minHeight:S.Dp44}).padding(this.inToolbar?
       {left:S.Dp10,right:S.Dp10,top:S.Dp6,bottom:S.Dp6}:{left:S.Dp16,right:S.Dp16,top:S.Dp10,bottom:S.Dp10})
       .backgroundColor($r('app.color.pang_control_fill')).enabled(this.isEnabled).opacity(1).id(this.controlId)
       .onClick(this.onAction)
@@ -156,9 +157,15 @@ export struct CommunityCatalogScreen {
           hasIcon:true,icon:()=>{this.emptyIcon();},hasAction:true,action:()=>{this.retryOrClear();}})
       }
     }
-    LazyForEach(this.source,(p:CommunityCatalogProvider)=>{ListItem(){EtaCard({insidePadding:S.Dp0,clickable:true,sinkFeedback:false,content:()=>{this.provider(p);},onAction:()=>this.controller?.chooseCommunity(p.id)}).margin({left:S.Dp16,right:S.Dp16,top:S.Dp6,bottom:S.Dp6})}},(p:CommunityCatalogProvider)=>renderKey(p.id,p))
+    LazyForEach(this.source,(p:CommunityCatalogProvider)=>{ListItem(){EtaCard({insidePadding:S.Dp0,clickable:true,sinkFeedback:false,content:()=>{this.provider(p);},onAction:()=>this.controller?.chooseCommunity(p.id)}).margin({left:S.Dp16,right:S.Dp16,top:S.Dp6,bottom:S.Dp6})
+      .transition(listContentFade53(false))
+    }},(p:CommunityCatalogProvider)=>renderKey(p.id,p))
   }
-  build(){ProviderPage({title:$r('app.string.eta_catalog_add'),blurEnabled:this.state.appearance.blurEnabled,actions:() => { this.refreshButton(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})}
+  private largeType():boolean{
+    const ui=this.getUIContext();
+    return ui.px2vp(ui.fp2px(T.Callout))>T.Callout;
+  }
+  build(){ProviderPage({compactTitle:this.largeType(),title:$r('app.string.eta_catalog_add'),blurEnabled:this.state.appearance.blurEnabled,actions:() => { this.refreshButton(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})}
 }
 @Component
 export struct CommunityCatalogProviderScreen {
@@ -167,6 +174,18 @@ export struct CommunityCatalogProviderScreen {
   private source:EtaListDataSource<CommunityCatalogModel>=new EtaListDataSource<CommunityCatalogModel>();private entriesKey:string='';
   aboutToAppear():void{this.refreshRows();}
   private refreshRows():void{const rows=this.controller?.community?.models()||[];const key=this.state.catalog.selection?.id+'\n'+rows.map(m=>m.modelId).join('\n');if(key!==this.entriesKey){this.entriesKey=key;this.visibleCount=rows.length;this.source.replace(rows);}}
+  private actionSize():number{
+    const ui=this.getUIContext();
+    return providerTextFp(T.Callout,24,ui.px2vp(ui.fp2px(T.Callout))/T.Callout);
+  }
+  @Builder private selectVisible(){
+    CatalogAction({controlId:'catalog-select-visible',text:$r('app.string.eta_catalog_select_visible'),
+      isEnabled:!!this.visibleCount&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.selectVisible()})
+  }
+  @Builder private clearSelection(){
+    CatalogAction({controlId:'catalog-clear-selection',text:$r('app.string.eta_catalog_clear'),
+      isEnabled:!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.clear()})
+  }
   private selectedProvider():CommunityCatalogProvider|null{
     const header=this.state.catalog.selection;
     const provider=this.controller?.community?.state.selection;
@@ -269,12 +288,9 @@ export struct CommunityCatalogProviderScreen {
       }
     }
     ListItem(){
-      Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.SpaceBetween,alignItems:ItemAlign.Center,
-        space:{main:LengthMetrics.vp(S.Dp8),cross:LengthMetrics.vp(S.Dp8)}}){
-        CatalogAction({controlId:'catalog-select-visible',text:$r('app.string.eta_catalog_select_visible'),
-          isEnabled:!!this.visibleCount&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.selectVisible()})
-        CatalogAction({controlId:'catalog-clear-selection',text:$r('app.string.eta_catalog_clear'),
-          isEnabled:!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.clear()})
+      Column(){
+        EtaButtonPair({firstLabel:$r('app.string.eta_catalog_select_visible'),secondLabel:$r('app.string.eta_catalog_clear'),
+          fontFp:this.actionSize(),first:()=>{this.selectVisible();},second:()=>{this.clearSelection();}})
       }.padding({left:S.Dp16,right:S.Dp16}).width('100%')
     }
     ListItem(){EtaPreferenceGroupTitle({titleSize:T.Footnote,title:$r('app.string.catalog_i18n_models_count',this.visibleCount)}).padding({top:S.Dp1})}

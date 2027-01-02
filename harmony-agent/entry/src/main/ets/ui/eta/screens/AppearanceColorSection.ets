@@ -225,7 +225,7 @@ export struct AppearanceColorSection {
             else if(key==='wallpaper'){Image($r('app.media.ic_rounded_image')).width(16).height(16).fillColor(Color.White).accessibilityLevel('no')}
           }
         }.width(44).height(44).borderRadius(22).border({width:selected?2:0,color:$r('app.color.pang_text_primary')})
-        Text(this.accentLabel(key)).fontSize(T.Caption).lineHeight(this.captionLine()).maxLines(1)
+        Text(this.accentLabel(key)).accessibilityLevel('no').fontSize(T.Caption).lineHeight(this.captionLine()).maxLines(1)
           .textOverflow({overflow:TextOverflow.Ellipsis}).fontColor(selected?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
       }.padding({top:4,bottom:4})
     }.width(56*this.fontScaleRatio()).padding(0).borderRadius(14).backgroundColor(Color.Transparent)
@@ -239,7 +239,7 @@ export struct AppearanceColorSection {
           Row().width(48).height(18).borderRadius(10).linearGradient({angle:90,colors:gradient(glowColors(this.settings,this.wallpaper(),key))})
           if(selected){this.check(14)}
         }.height(26).width(56).borderRadius(14).border({width:selected?2:0,color:$r('app.color.pang_text_primary')})
-        Text(this.glowLabel(key)).fontSize(T.Caption).lineHeight(this.captionLine()).maxLines(1)
+        Text(this.glowLabel(key)).accessibilityLevel('no').fontSize(T.Caption).lineHeight(this.captionLine()).maxLines(1)
           .fontColor(selected?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
       }.padding(4)
     }.width(64*this.fontScaleRatio()).padding(0).borderRadius(14).backgroundColor(Color.Transparent).id('appearance-glow-'+key)
