@@ -9,6 +9,46 @@ import drive, model_server, overlay, plan  # noqa: E402
 def node(kind, box, children=(), **attrs): return {'$type': kind, '$rect': box, '$attrs': attrs, '$children': list(children)}
 
 class Native(unittest.TestCase):
+    def test_legacy_history53_has_one_owner_and_never_reseeds_on_restart(self):
+        path = 'tests/device/chat/history53.json'
+        scene = json.loads((plan.PROJECT / path).read_text())
+        self.assertEqual(plan.scenes('refs/heads/harmony/pang-41-chat').count(path), 1)
+        self.assertEqual(drive.device_page(scene), 'pages/Index')
+        self.assertEqual(drive.seed_options(scene), ' --ps pangSeed longHistory53')
+        self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+        for bad in ({'name':'other'}, {'page':'pages/FoundationPreview'}, {'old':True}, {'longHistory53':False},
+                    {'trialImages':True}, {'shotPrompt':True}, {'trialBackup':'plain'}, {'seed':True}):
+            with self.assertRaises(drive.Stop): drive.seed_options(dict(scene, **bad))
+        steps = scene['steps']
+        restart = steps.index({'restart':True})
+        for half in (steps[:restart], steps[restart+1:]):
+            self.assertIn({'tap':{'id':'eta-history-open'}}, half)
+            numbers = [step['scrollEarlier53'] for step in half if 'scrollEarlier53' in step]
+            self.assertEqual(numbers[-4:], [6,5,4,1])
+            self.assertEqual(numbers, sorted(set(numbers), reverse=True))
+            self.assertTrue(any('question-005' in step.get('dump','') for step in half))
+            self.assertTrue(any('question-004' in step.get('dump','') for step in half))
+        self.assertFalse(any('continueOnFailure' in step or 'only' in step for step in steps))
+
+    def test_legacy_history53_swipes_down_in_the_list_and_refuses_gaps_and_jumps(self):
+        scene = json.loads((plan.PROJECT / 'tests/device/chat/history53.json').read_text())
+        class Window:
+            def __init__(self,frames): self.frames, self.actions = iter(frames), []
+            def look(self, command=''):
+                if command: self.actions.append(command)
+                cells = [node('Text', f'28,{100+80*i},130,30', text='旧版提问%03d' % number)
+                         for i,number in enumerate(next(self.frames))]
+                self.nodes = drive.flatten(node('List','10,80,350,420', cells, id='eta-chat-message-list'), (380,800))
+        sample = Window([[6,7,8],[5,6,7],[4,5,6]])
+        self.assertIn('[4, 5, 6]', drive.do(sample,scene,{'scrollEarlier53':4},HERE))
+        self.assertEqual(len(sample.actions),2)
+        for action in sample.actions:
+            self.assertTrue(action.startswith('uitest uiInput swipe '))
+            x1,y1,x2,y2 = map(int,action.split()[3:7])
+            self.assertTrue(10 < x1 == x2 < 360 and 80 < y1 < y2 < 500)
+        for frames in ([[5,6],[7,8]], [[4,6]], [[4,5,5]], [[2,3,4]], [[]], [[6,7]]*15):
+            with self.assertRaises(drive.Stop): drive.earlier_page53(Window(frames),scene,4)
+
     def test_output_receivers_are_home_only_and_exclusive(self):
         for mode, seed in [('speech','trialOutputSpeech'), ('generated','trialOutputGenerated')]:
             path = 'tests/device/media/output-' + mode + '.json'

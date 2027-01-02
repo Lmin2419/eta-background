@@ -73,6 +73,7 @@ export class NativeBridge {
   static regenerateModels: boolean = false;
   static reasoningModel: boolean = false;
   static old: boolean = false;
+  private static longHistory53: boolean = false;
   static shots: boolean = false;
   private static rejectChatSpeechWrite: boolean = false;
   static refuseChatSpeechWrite(raw: string): boolean {
@@ -111,6 +112,7 @@ export class NativeBridge {
       (media === 'voices' || media === 'receipts') ? media : '';
     NativeBridge.dark = want.parameters?.pangColor === 'dark';
     NativeBridge.old = want.parameters?.pangOld === 'yes';
+    NativeBridge.longHistory53 = !NativeBridge.old && page === 'pages/Index' && want.parameters?.pangSeed === 'longHistory53';
     NativeBridge.shots = want.parameters?.pangShots === 'yes';
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
     NativeBridge.sampleDocument = want.parameters?.pangSeed === 'sampleDocument';
@@ -221,9 +223,13 @@ export class NativeBridge {
       await db.executeSql('INSERT OR IGNORE INTO documents(id,payload) VALUES(?,?)',
         ['pang_local_role_library_v1', '{"version":1,"roles":[{"id":"command-role-51","name":"reader51","description":"Role command sample"}]}']);
     }
-    if (!NativeBridge.old) return;
+    if (!NativeBridge.old && !NativeBridge.longHistory53) return;
     const found = await db.querySql("SELECT id FROM documents WHERE id='conversation_meta'");
     try { if (found.goToFirstRow()) return; } finally { found.close(); }
+    if (NativeBridge.longHistory53) {
+      await NativeBridge.oldConversation53(db);
+      return;
+    }
     // 老记录 + 无示例模型是独立的附件场景，保留原来五个会话的数量和位置。
     if (!NativeBridge.seed) { await NativeBridge.oldMedia(db); return; }
     const long = ('旧版长回复，' + '这一段和平时的回复差不多长。'.repeat(4) + '\\n\\n').repeat(200) + '到此为止', many = '旧版很多段。\\n\\n'.repeat(1500) + '到此为止', solid = '旧版一整段 '.repeat(4000) + '到此为止';
@@ -240,6 +246,20 @@ export class NativeBridge {
       chat('old-3', '旧版归档的一条', now - 180000, ',"archived":true', [turn('t4', '旧归档问题', '旧归档回答', now - 180000)])];
     for (const row of rows) await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)', row);
     await db.executeSql('INSERT INTO documents(id,payload) VALUES(?,?)', ['conversation_meta', '{"version":1,"selectedId":"old-1"}']);
+  }
+  // Independent of the five original upgrade records. Use the old serialized
+  // format only, so all migration, paging and reopening are the app's own work.
+  private static async oldConversation53(db: relationalStore.RdbStore): Promise<void> {
+    const baseTime = Date.now() - 200000;
+    const turns: string[] = [];
+    for (let i = 1; i <= 132; i++) {
+      const label = String(i).padStart(3, '0');
+      const started = baseTime + i * 1000;
+      turns.push(`{"id":"older53-${label}","request":"旧版提问${label}","reply":"旧版回答${label}","status":"completed","mode":"chat","modelLabel":"示例模型","startedAt":${started},"endedAt":${started + 900},"steps":[],"notice":"","reasoning":"","revisionOf":"","usage":{"input":12,"output":3,"total":15},"contextNote":"","attachments":[]}`);
+    }
+    const payload = `{"id":"history53","title":"旧版长对话","createdAt":${baseTime},"updatedAt":${baseTime + 133000},"profileId":"","mode":"chat","turns":[${turns.join(',')}]}`;
+    await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)', ['history53', payload]);
+    await db.executeSql('INSERT INTO documents(id,payload) VALUES(?,?)', ['conversation_meta', '{"version":1,"selectedId":"history53"}']);
   }
   private static async oldMedia(db: relationalStore.RdbStore): Promise<void> {
     const directory = NativeBridge.filesDir + '/chat-attachments/old-media';

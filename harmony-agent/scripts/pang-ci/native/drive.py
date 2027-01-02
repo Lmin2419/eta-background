@@ -139,6 +139,11 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if 'longHistory53' in scene:
+        if (scene.get('longHistory53') is not True or scene.get('name') != 'device-chat-history53' or
+                scene.get('page') != 'pages/Index' or set(scene) - {'name', 'page', 'longHistory53', 'steps', 'screen'}):
+            raise Stop('长对话仅用于从正式首页进入的独立升级场景')
+        return ' --ps pangSeed longHistory53' if fresh else ' --ps pangSeed no'
     if 'mediaSample' in scene:
         mode = scene['mediaSample']
         names = {'voices': 'media49-account-voices-in-app', 'receipts': 'media49-browser-receipts-in-app'}
@@ -556,7 +561,46 @@ def focused_input_top(field, expected):
         raise Stop('输入框中心已移出可见区域：' + expected)
     return y
 
+def earlier_page53(phone, scene, index):
+    """Only the public list and visible row text are used. Drag the finger down to read older replies."""
+    if (scene.get('longHistory53') is not True or type(index) is not int or not 1 <= index < 132):
+        raise Stop('翻旧消息仅用于 132 轮的独立升级验收')
+    seed_options(scene, False)
+    previous = 133
+    phone.look()
+    for attempt in range(15):
+        holder = find(phone.nodes, {'id': 'eta-chat-message-list'}, True)
+        if not holder: raise Stop('正式聊天列表不在屏幕上')
+        x, y, width, height = holder['seen']
+        numbers, complete = {}, set()
+        for node in phone.nodes:
+            hit = re.fullmatch('旧版提问([0-9]{3})', node['text'])
+            if not hit or not visible(node): continue
+            inside = overlap(node['seen'], holder['seen'])
+            if min(inside[2:]) <= 1: continue
+            number = int(hit.group(1))
+            if number in numbers: raise Stop('翻页后同一问题出现两次：' + str(number))
+            numbers[number] = inside[1]
+            if inside[3] >= node['rect'][3] - 1: complete.add(number)
+        ordered = sorted(numbers, key=numbers.get)
+        if not ordered or ordered != list(range(ordered[0], ordered[-1] + 1)):
+            raise Stop('旧消息缺失或次序错误：' + str(ordered))
+        if ordered[0] > previous: raise Stop('向上翻页时跳回了后面的消息：' + str(ordered))
+        previous = ordered[0]
+        if index in complete:
+            # Keep both sides of the SQL page boundary on screen together.
+            if index == 4 and 5 not in complete: raise Stop('读到第 4 轮时第 5 轮已跳出屏幕')
+            return '当前可见问题：' + str(ordered)
+        if index > ordered[-1] or attempt == 14: break
+        distance = min(112, height * .22) if previous - index <= 3 else height * .68
+        speed = 320 if previous - index <= 3 else 1250
+        cx, cy = x + width * .45, y + height / 2
+        phone.look('uitest uiInput swipe %d %d %d %d %d >/dev/null; sleep 0.5; ' %
+                   (cx, cy - distance / 2, cx, cy + distance / 2, speed))
+    raise Stop('未在聊天列表中看到旧版提问%03d' % index)
+
 def do(phone, scene, step, report):
+    if 'scrollEarlier53' in step: return earlier_page53(phone, scene, step['scrollEarlier53'])
     if 'expectStorageFiles' in step:
         import task_samples
         try: samples = task_samples.files(scene, step['expectStorageFiles'])
