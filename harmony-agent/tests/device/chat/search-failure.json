@@ -61,6 +61,30 @@
       }
     },
     {
+      "waitFor": {
+        "id": "eta-send-disabled"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-completion-review"
+      }
+    },
+    {
+      "expect": {
+        "text": "Fixture unavailable"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "screenshot": "search-failure-reviewed"
+    },
+    {
       "tap": {
         "id": "pang-work-process-header",
         "a11y": "收起工作过程"
@@ -103,6 +127,30 @@
       "expectMissing": {
         "text": "Fixture forecast: sunny"
       }
+    },
+    {
+      "waitFor": {
+        "id": "eta-send-disabled"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-completion-review"
+      }
+    },
+    {
+      "expect": {
+        "text": "Fixture unavailable"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "screenshot": "search-failure-reviewed-reopened"
     },
     {
       "tap": {

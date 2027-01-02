@@ -37,13 +37,18 @@ export function foldFinishedTurns(
       }
     }
     const messages:AgentChatMessageUi[]=[];
+    // A pinned review marker already stays outside the process. Counting
+    // it as foldable content would replace a single open work row on
+    // completion, throwing away its expansion and nesting it on reopen.
+    let foldable=0;
     let reveal=false;
     for(let j=start+1;j<last;j++){
       const entry=entries[j];
+      if(!(entry.kind==='message'&&entry.message.kind==='notice'&&entry.message.keepVisible))foldable++;
       if(entry.kind==='work')for(const message of entry.messages)messages.push(message);
       else if(entry.message.id===revealId)reveal=true;
     }
-    if(!messages.length||last===start+2){
+    if(!messages.length||foldable===1){
       for(let j=start+1;j<end;j++)out.push(entries[j]);
       continue;
     }

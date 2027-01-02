@@ -48,3 +48,19 @@ test('a workflow boundary keeps its visible progress marker independently of fol
   const folded=foldFinishedTurns(list,false,new Set(),[],new Set(['workflow']));
   assert.deepEqual(folded.map(row=>row.key),['workflow','turn-work-k1','step','a']);
 });
+
+test('automatic review keeps the opened failed search under the same key after streaming and on reopen',()=>{
+  const failed=toolActivityMessage('s','web_search','Failed');
+  const marker={...noticeMessage('review','Marker'),reviewFailures:1,keepVisible:true};
+  const messages=[userMessage('q','weather'),failed,marker];
+  const live=toTimelineEntries([...messages,agentMessage('a','answer',true)]);
+  const opened=live[1];
+  assert.ok(opened.kind==='work'&&opened.foldedTurn===undefined);
+  const complete=toTimelineEntries([...messages,agentMessage('a','answer')],live);
+  const finished=foldFinishedTurns(complete,false,new Set(),live);
+  assert.equal(finished[1],opened,'finishing the review must not replace the visible steps with a different collapsed row');
+  for(const view of [finished,foldFinishedTurns(complete,false,new Set())]){
+    assert.deepEqual(view.map(entry=>entry.key),['q','work-s','review','a']);
+    assert.equal(view[2],complete[2]);
+  }
+});
