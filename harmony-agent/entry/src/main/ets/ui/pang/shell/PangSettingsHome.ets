@@ -1,5 +1,6 @@
 // SettingsHome.kt, SettingsCategory.kt, SettingsCategoryRows.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { sheetBodyLimit, usesMeasuredSheet } from '../../../core/pang/shell/sheetViewport';
 import { homeTouchHeight } from '../../../core/pang/shell/compactWindow49';
 import { i18n } from '@kit.LocalizationKit';
 import { readSettingsPermissions } from '../../../platform/SettingsPermissions';
@@ -53,6 +54,7 @@ export struct PangSettingsHome {
   @State private localCategory:PangSettingsCategoryKey|''='';
   @State private query:string='';
   @State private choosing:boolean=false;
+  @State private pickerHeight:number=0;
   @State private menuOpen:boolean=false;
   @State private modelQuery:string='';
   @State private saveFailed:boolean=false;
@@ -661,7 +663,8 @@ export struct PangSettingsHome {
             }
           },(item:AgentModelOptionUi)=>JSON.stringify([item.providerId,item.modelId,item.displayName,this.selectedDefault(item)]))
         },(group:AgentModelProviderGroupUi)=>JSON.stringify([group.providerId,group.providerName,group.models.map((m:AgentModelOptionUi)=>m.id),this.modelName()]))
-      }.width('100%').constraintSize({maxHeight:Math.max(96,this.contentHeight*.60)})
+      }.width('100%').constraintSize({maxHeight:Math.max(96,
+        sheetBodyLimit(this.contentHeight,usesMeasuredSheet(this.windowWidth)?this.pickerHeight:0,0.60)??0)})
     }.width('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Lg})
   }
   @Builder private activityItem(value:number,label:Resource){
@@ -713,7 +716,9 @@ export struct PangSettingsHome {
       })
       .bindPopup(this.menuOpen,{builder:this.modelMenu,placement:Placement.Bottom,enableArrow:false,
         popupColor:$r('app.color.pang_surface'),onStateChange:(event)=>{this.menuOpen=event.isVisible;}})
-      .bindSheet($$this.choosing,this.defaultModels,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.pang_surface')})
+      .bindSheet($$this.choosing,this.defaultModels,{
+        height:usesMeasuredSheet(this.windowWidth)?SheetSize.LARGE:SheetSize.FIT_CONTENT,
+        onHeightDidChange:(h:number)=>{this.pickerHeight=h;},showClose:false,backgroundColor:$r('app.color.pang_surface')})
   }
   private clearSearch():void{
     this.getUIContext().getFocusController().clearFocus();

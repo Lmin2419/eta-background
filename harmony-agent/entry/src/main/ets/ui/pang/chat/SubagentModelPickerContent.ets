@@ -1,5 +1,6 @@
 // Ported from ui/screens/subagent/SubagentSettingsScreen.kt (SubagentModelPickerContent and model rows).
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { sheetBodyLimit } from '../../../core/pang/shell/sheetViewport';
 import { window } from '@kit.ArkUI';
 import { ModelProfile } from '../../../core/profiles';
 import { AuxiliaryGroup, AuxiliaryOption, auxiliaryGroups, matchingAuxiliaryGroups } from '../../../core/pang/chat/auxiliaryModelPicker';
@@ -20,16 +21,17 @@ export struct SubagentModelPickerContent {
   @State private groups:AuxiliaryGroup[]=[];
   private list:Scroller=new Scroller();
 
-  @State private viewportLimit:number|undefined=undefined;
+  @Prop sheetHeight:number=0;
+  @State private windowHeight:number=0;
+  private viewportLimit():number|undefined{return sheetBodyLimit(this.windowHeight,this.sheetHeight,0.68);}
   @State private unfilteredHeight:number=0;
   private owner:window.Window|undefined=undefined;
   private resized=(size:window.Size):void=>{
-    if(size.height>0)this.viewportLimit=this.getUIContext().px2vp(size.height)*0.68;
+    if(size.height>0)this.windowHeight=this.getUIContext().px2vp(size.height);
   };
   aboutToAppear():void{
     this.refreshGroups();
-    // The reference measures against the app window, never against the sheet
-    // itself. A relative percentage here shrinks again on each measure.
+    // Use the window until the centered sheet reports its own height.
     try{
       const name=this.getUIContext().getWindowName();
       if(name){
@@ -120,8 +122,8 @@ export struct SubagentModelPickerContent {
         },(g:AuxiliaryGroup)=>JSON.stringify([g.id,g.name,g.options,this.provider,this.modelKey]))
       }.alignItems(HorizontalAlign.Start).width('100%').padding({bottom:S.Dp16})}
         .width('100%').flexShrink(1).align(Alignment.Top)
-    }.width('100%').constraintSize({maxHeight:this.viewportLimit,
-      minHeight:this.query||this.provider?Math.min(this.unfilteredHeight,this.viewportLimit??this.unfilteredHeight):0})
+    }.width('100%').constraintSize({maxHeight:this.viewportLimit(),
+      minHeight:this.query||this.provider?Math.min(this.unfilteredHeight,this.viewportLimit()??this.unfilteredHeight):0})
       .onAreaChange((_:Area,area:Area)=>{
         if(!this.query&&!this.provider)this.unfilteredHeight=Number(area.height);
       })
