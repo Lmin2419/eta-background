@@ -63,3 +63,17 @@ test('a manually opened capsule stays reachable, collapse during an active brows
   assert.equal(timeline.mode(5,false,false,false,false),'hidden');
   assert.equal(timeline.shouldPause(284),true);
 });
+
+test('after a browser reply the menu can reopen the auto-hidden page without losing it',()=>{
+  const timeline=new BrowserDockTimeline();
+  timeline.update(true,false,0);timeline.onAgent();
+  timeline.update(true,true,100);
+  timeline.update(false,false,1800);
+  assert.equal(timeline.mode(2100,false,false,false,false),'capsule');
+  assert.equal(timeline.mode(2700,false,false,false,false),'hidden');
+  assert.equal(timeline.shouldPause(2980),true);
+  timeline.choose('expanded');
+  assert.equal(timeline.mode(3100,false,false,false,false),'expanded');
+  assert.equal(timeline.shouldPause(3100),false);
+  assert.equal(timeline.shouldRelease(100000),false);
+});
