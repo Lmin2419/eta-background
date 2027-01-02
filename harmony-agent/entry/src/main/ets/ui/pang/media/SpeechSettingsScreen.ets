@@ -19,6 +19,7 @@ import { SpeechAccountVoiceSheet } from './SpeechAccountVoiceSheet';
 import { SpeechField } from './SpeechOssScreen';
 import { EtaOverlayDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { speechSpeedChoices, speechSpeedLabel } from '../../../core/speech/voicePreferences';
+import { EtaListSkeleton } from '../../eta/components/EtaSkeleton';
 import { SpeechSettingsDraft, SpeechSaveQueue } from '../../../core/speech/speechSettingsDraft';
 import { VoiceState, emptyVoice } from '../../../core/speech/voiceSession';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -71,11 +72,18 @@ export struct SpeechSettingsScreen {
   @State private saving:boolean=false;
   @State private feedback:number=0;
 
+  @State private opening:boolean=true;
   aboutToAppear():void{
-    const pref=this.voice.preferences;
+    this.disposed=false;
+    void this.restoreSettings();
+  }
+  private async restoreSettings():Promise<void>{
+    const preferences=this.controller?.ports.voicePreferences;
+    await preferences?.afterPageWrites();
+    if(this.disposed)return;
+    const pref=preferences?.snapshot()||this.voice.preferences;
     this.recognition=pref.recognition;this.refine=pref.refineTranscript===true;
-    this.engine=pref.engine;this.disposed=false;
-    if(this.route!=='SpeechSettings'&&this.controller?.ports.cloudSpeech)void this.loadAccount();
+    this.engine=pref.engine;
     this.boundOutput=pref.tts==='bound';
     this.speaker=pref.tts==='bound'?'system':pref.tts||'system';
     this.synthesis=pref.synthesis;
@@ -84,9 +92,15 @@ export struct SpeechSettingsScreen {
     this.speedItems=this.speeds.map((speed:number):EtaDropdownItem=>
       new EtaDropdownItem(String(speed),speechSpeedLabel(speed)));
     this.sample=settingText(this.getUIContext(),'speech_preview_default_text');
+    if(this.route!=='SpeechSettings'&&this.controller?.ports.cloudSpeech)await this.loadAccount();
+    if(!this.disposed)this.opening=false;
+  }
+  private flushPage():void{
+    const write=this.writes.flush();
+    this.controller?.ports.voicePreferences?.trackPageWrite(write);
   }
   aboutToDisappear():void{
-    void this.writes.flush();
+    this.flushPage();
     this.disposed=true;this.change++;this.keyText='';this.doubaoAsr=doubaoDefaults();this.connections=asrDefaults();this.tts=ttsDefaults();}
   private async loadAccount():Promise<void>{
     try{
@@ -168,9 +182,11 @@ export struct SpeechSettingsScreen {
   private async changeAssistant(autoSpeak:boolean,continuous:boolean):Promise<void>{
     if(!this.controller||this.saving)return;
     this.saving=true;this.feedback=0;
-    try{await this.controller.saveVoiceSettings({autoSpeak,continuous});}
-    catch(_){this.feedback=-1;}
-    finally{this.saving=false;}
+    const action=this.controller.saveVoiceSettings({autoSpeak,continuous});
+    this.controller.ports.voicePreferences?.trackPageWrite(action);
+    try{await action;}
+    catch(_){if(!this.disposed)this.feedback=-1;}
+    finally{if(!this.disposed)this.saving=false;}
   }
   private async test():Promise<void> {
     if(this.voice.phase!=='idle'&&this.voice.phase!=='error'){
@@ -797,7 +813,8 @@ export struct SpeechSettingsScreen {
   }
   @Builder private content(){
     Column(){
-      if(!this.voice.ready){this.note($r('app.string.speech_load_failed'))}
+      if(this.opening){EtaListSkeleton({rows:3})}
+      else if(!this.voice.ready){this.note($r('app.string.speech_load_failed'))}
       else if(this.route==='SpeechSettings'){
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
         EtaPreferenceGroup({content:()=>{this.recognitionRow();}})
@@ -860,6 +877,6 @@ export struct SpeechSettingsScreen {
     MiuixScaffoldPage({title:this.route==='SpeechRecognition'?$r('app.string.speech_recognition_title'):
       this.route==='SpeechSynthesis'?$r('app.string.speech_synthesis_title'):$r('app.string.speech_settings_title'),
       tightTitle:true,tightTitleBottom:this.route==='SpeechSettings'?7:6,chevronBack:true,
-      content:()=>{this.content();},onBack:()=>{this.controller?.back();}})
+      content:()=>{this.content();},onBack:()=>{this.flushPage();this.controller?.back();}})
   }
 }

@@ -32,6 +32,8 @@ export interface CloudAccount {
 export const emptyCloud=():CloudAccount=>({international:false,key:'',oss:{region:'cn-beijing',
   endpoint:'https://oss-cn-beijing.aliyuncs.com',bucket:'',prefix:'eta-speech/',accessId:'',accessSecret:''}});
 const validHeader=(value:string)=>typeof value==='string'&&/^[!-~]+$/.test(value);
+// SpeechOssScreen.kt @ 263f2bc56. Visual wrapping is not part of the address.
+export function normalizeOssEndpoint(value:string):string{return value.replace(/[\r\n]/g,'').trim();}
 export function validOss(oss:OssConfig):boolean{
   return !!oss&&typeof oss.region==='string'&&typeof oss.prefix==='string'&&typeof oss.accessId==='string'&&typeof oss.bucket==='string'&&
     /^[a-z]+-[a-z0-9-]+$/.test(oss.region)&&oss.endpoint==='https://oss-'+oss.region+'.aliyuncs.com'&&
