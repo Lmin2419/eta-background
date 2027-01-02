@@ -1,5 +1,6 @@
 // Ported from agent/imagegen/{ImageGenRuntimeConfig,ImageGenClients,ImageGenToolCatalog}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { operationCancelled,propagateCancellation } from '../../operationCancellation';
 import { ImageLink,ImageOptions,STANDALONE,CAT_PROMPT,effectiveSize,supportedSizes,imageLink,imageRoot,vertexImageUrl } from './imageOptions';
 import { safeHeaders } from '../../modelMetadata';
 import { ModelProfile,ProfileRepository,ProfileStorage,SecretStorage } from '../../profiles';
@@ -59,7 +60,7 @@ export interface ImageProgress {
   owner:string;turn:string;startedAt:number;editing:boolean;count:number;ratio:string;prompt:string;
 }
 export interface ImageEntry {pending?:boolean;batch?:string;bytes?:number;backend?:Backend;id:string;at:number;prompt:string;model:string;owner:string;turn:string;width:number;height:number;uri:string;}
-export interface StudioState {pendingDeletion?:string[];loaded:boolean;busy:boolean;error:string;settings:ImageDraft;gallery:ImageEntry[];}
+export interface StudioState {loadCancelled?:boolean;pendingDeletion?:string[];loaded:boolean;busy:boolean;error:string;settings:ImageDraft;gallery:ImageEntry[];}
 export function preset(index:number):ImageDraft{
   const item=IMAGE_PRESETS[index]||IMAGE_PRESETS[0];
   return {backend:item.backend,baseUrl:item.baseUrl,model:item.model,ratio:'auto',resolution:item.backend==='doubao'?'2K':'1K',enabled:false,key:'',hasKey:false,linkedProviderId:item.backend==='doubao'?STANDALONE:'',vertexLocation:'global',promptExtend:true};
@@ -333,7 +334,7 @@ export class ImageStudio{
     return this.initializing;
   }
   private async readStudio():Promise<void>{
-    if(this.state.error){this.state.error='';this.changed();}
+    if(this.state.error||this.state.loadCancelled){this.state.error='';delete this.state.loadCancelled;this.changed();}
     try{
       const text=await this.store.read();
       const slots=new Map<Backend,Slot>();
@@ -367,7 +368,7 @@ export class ImageStudio{
           for(const id of pending)if(!ids.has(id))throw Error();
           const gone=new Set<string>();
           for(const id of pending){
-            try{if(await this.files.missing?.(id))gone.add(id);}catch(_){}
+            try{if(await this.files.missing?.(id))gone.add(id);}catch(error){propagateCancellation(error);}
           }
           gallery=gallery.filter(item=>!gone.has(item.id));
           if(gone.size!==pending.size)this.state.error=STUDIO_FAILURES.imageCleanup;
@@ -375,7 +376,7 @@ export class ImageStudio{
       }
       if(this.files.size){
         for(const item of gallery){
-          if(!Number.isFinite(item.bytes))item.bytes=await this.files.size(item.id).catch(()=>0);
+          if(!Number.isFinite(item.bytes))item.bytes=await this.files.size(item.id).catch(error=>{propagateCancellation(error);return 0;});
         }
       }
       // Nothing from a failed read may escape, including a valid slot at
@@ -384,7 +385,10 @@ export class ImageStudio{
       this.state.settings=this.draft(active);
       this.state.gallery=gallery;
       this.state.loaded=true;
-    }catch(_){this.state.error=STUDIO_FAILURES.load;}
+    }catch(error){
+      if(operationCancelled(error))this.state.loadCancelled=true;
+      else this.state.error=STUDIO_FAILURES.load;
+    }
     this.changed();
   }
   draft(backend:Backend):ImageDraft{

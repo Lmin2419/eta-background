@@ -1,5 +1,6 @@
 // Ported from agent/subagent/AgentSubagentToolCatalog.kt, SubagentExecutor.kt and
 // data/model/SubagentSettings.kt @ bc97071. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { operationCancelled,propagateCancellation } from '../../operationCancellation';
 import { ChildActivity,ChildStep,ChildActivityFeed,loadActivity,viewChild,clipText,appendStep } from './childActivity';
 import { toolSummary,toolOutcome } from '../../toolSummary';
 import { TokenUsage,usageOf,sumUsage } from '../../usage';
@@ -123,7 +124,7 @@ export class Subagents {
     await this.queue;
     if(this.readFailed){
       try{await this.load();}
-      catch(_){throw Error('SUBAGENTS_UNAVAILABLE');}
+      catch(error){propagateCancellation(error);throw Error('SUBAGENTS_UNAVAILABLE');}
     }
   }
   async save(s:ChildSettings):Promise<void>{
@@ -279,6 +280,7 @@ export class Subagents {
       }
       return mark('CHILD_STEP_LIMIT');
     }catch(e){
+      if(operationCancelled(e)&&!child.cancelled)child.stop();
       const result=mark(child.cancelled?'SUBAGENT_CANCELLED':'SUBAGENT_FAILED');
       control.check();
       if(e instanceof UnknownToolOutcomeError)throw e;
@@ -290,7 +292,7 @@ export class Subagents {
       if(!saved){
         activity.status=child.cancelled?'cancelled':'failed';
         for(const step of activity.steps)if(step.status==='running')step.status=activity.status;
-        try{await persist();}catch(_){this.onError('activity.save');}
+        try{await persist();}catch(error){if(!operationCancelled(error))this.onError('activity.save');}
       }
       if(messageId)this.activity.finish(activity);
       this.running.delete(key);

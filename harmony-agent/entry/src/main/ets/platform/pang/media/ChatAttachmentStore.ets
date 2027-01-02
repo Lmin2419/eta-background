@@ -15,7 +15,7 @@ import { readOffice,OfficeCodec } from '../../../core/pang/media/officeReader';
 import { readDelimited,readTextLines,DocumentQuery } from '../../../core/pang/media/tableReader';
 import { util } from '@kit.ArkTS';
 import { attachmentPath,pickedAttachmentPath,folderManifest,folderReference,FolderItem,isFolderReference,AttachmentKind, AttachmentPage, AttachmentShelf, AttachmentUnavailableError, MAX_DOCUMENT_BYTES } from '../../../core/pang/media/chatAttachments';
-import { AttachmentPickError, AttachmentCleanupError, discardAttachmentBatch, stageAttachmentSelection } from '../../../core/pang/media/attachmentBatch';
+import { cancelledSelection, AttachmentPickError, AttachmentCleanupError, discardAttachmentBatch, stageAttachmentSelection } from '../../../core/pang/media/attachmentBatch';
 import { attachmentExt, attachmentAlias, attachmentKey, isChatImage, isTextDocument, MAX_IMAGES } from '../../../core/pang/media/attachmentKeys';
 
 function checkPhotoSize(size:image.Size):void{
@@ -241,6 +241,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
       const uri=wanted?.workspace!==undefined?fileUri.getUriFromPath(target):target;
       return await this.receive(owner,[{uri,image:false}]);
     }catch(error){
+      if(cancelledSelection(error))return [];
       this.report(request===null?'attachment.folder.select':'attachment.path.select');
       if(error instanceof AttachmentPickError||error instanceof AttachmentCleanupError)throw error as Error;
       const code=(error as BusinessError)?.code;
@@ -267,6 +268,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
       if(result.resultCode!==0||result.resultUri!==target)throw Error('拍照失败');
       return [target];
     }catch(e){
+      if(cancelledSelection(e))return [];
       const code=(e as BusinessError)?.code;
       const denied=code===201||code===13900013;
       this.report('attachment.'+kind+(denied?'.denied':'.pick'));
@@ -287,6 +289,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
       if(uris.length>max)throw Error('Invalid picker result');
       return uris;
     }catch(e){
+      if(cancelledSelection(e))return [];
       const code=(e as BusinessError)?.code;
       const denied=code===201||code===13900013;
       this.report(denied?'attachment.image.denied':'attachment.image.pick');
@@ -331,9 +334,10 @@ export class ChatAttachmentStore implements AttachmentShelf {
         }
       }
       return keys;
-    }catch(_){
-      this.report(readingImage?'attachment.image.copy':'attachment.file.copy');
+    }catch(error){
+      if(!cancelledSelection(error))this.report(readingImage?'attachment.image.copy':'attachment.file.copy');
       await discardAttachmentBatch(keys,(key:string):Promise<void>=>this.remove(owner,key));
+      if(cancelledSelection(error))return [];
       if(readingImage)throw Error(this.notice('state_ui_unable_to_read_this_image_please_try_again_or_us_d94978'));
       throw Error('附件读取失败，请检查文件格式及大小（最多 50 MB）');
     }

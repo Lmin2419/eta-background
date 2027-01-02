@@ -1,4 +1,5 @@
 // Android SystemSpeechProbe.kt @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { operationCancelled } from '../operationCancellation';
 import { RunControl } from '../types';
 import type { VoiceDevice } from './voiceSession';
 
@@ -47,6 +48,7 @@ export function probeSpeech(device:VoiceDevice|undefined,control:RunControl,prog
       if(engine)complete({outcome:'ready'});else deadline();
     }).catch(error=>{
       if(finished)return;
+      if(operationCancelled(error)){complete();return;}
       const code=typeof error?.code==='number'&&Number.isInteger(error.code)?error.code:undefined;
       const message=typeof error?.message==='string'?error.message:'';
       if(code===201)complete({outcome:'refused'});

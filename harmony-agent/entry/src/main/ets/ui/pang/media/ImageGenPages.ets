@@ -108,6 +108,7 @@ export struct ImageGenPages{
     if(!studio){this.error=$r('app.string.pang_studio_unavailable');return;}
     this.disposed=false;this.draft=studio.pageDraft(studio.snapshot().settings.backend);
     this.unsubscribe=studio.observe(()=>this.refreshGallery());
+    if(studio.snapshot().loadCancelled)void studio.load();
     this.releaseBack=this.controller?.navigation.linePages.attachBack(()=>{
       if(this.viewing){this.viewing=false;return true;}
       if(!this.zoom)return false;
@@ -598,9 +599,11 @@ export struct ImageGenPages{
   }
   @Builder private body(){
     if(!this.data.loaded){
-      Text(this.data.error?this.failure(this.data.error):$r('app.string.imagegen_loading')).fontSize(T.Subhead)
-        .fontColor($r('app.color.pang_text_secondary')).padding(P.Xxl).width('100%')
-      if(this.data.error){
+      if(!this.data.loadCancelled){
+        Text(this.data.error?this.failure(this.data.error):$r('app.string.imagegen_loading')).fontSize(T.Subhead)
+          .fontColor($r('app.color.pang_text_secondary')).padding(P.Xxl).width('100%')
+      }
+      if(this.data.error||this.data.loadCancelled){
         EtaTextButton({controlId:'image-studio-retry',text:$r('app.string.action_retry'),
           onAction:()=>{void this.controller?.ports.images?.load();}})
       }
