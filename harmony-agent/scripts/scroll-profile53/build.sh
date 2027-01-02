@@ -13,7 +13,7 @@ cp -R entry/{oh-package.json5,oh-package-lock.json5,build-profile.json5,hvigorfi
 cp -R entry/src/{main,emulator} "$src/entry/src/"
 cp scripts/target-source-stage.cjs "$src/scripts/"
 cp scripts/ui-preview/build-preview.cjs "$src/scripts/ui-preview/"
-cp "$here"/pages/Scroll*.ets "$src/entry/src/main/ets/pages/"
+cp "$here"/pages/Scroll*.ets "$here"/pages/Scroll*.ts "$src/entry/src/main/ets/pages/"
 printf '%s\n' '{"src":["pages/ScrollRichHistory","pages/ScrollConversations","pages/ScrollLibrary","pages/ScrollSettings"]}' > "$src/entry/src/main/resources/base/profile/main_pages.json"
 export NODE_PATH="$PWD/node_modules${NODE_PATH:+:$NODE_PATH}"
 node "$src/scripts/ui-preview/build-preview.cjs" "$out/build" 2>&1 | tee "$out/compile.log"
