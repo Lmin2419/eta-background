@@ -1,3 +1,4 @@
+import { operationCancelled } from '../core/operationCancellation';
 import { ProjectDirectories } from './ProjectDirectories';
 import { RuntimeHealth } from './RuntimeHealth';
 import { DesktopNotices } from './DesktopNotices';
@@ -273,10 +274,10 @@ export class FoundationHost {
       this.controller.ports.desktop?.restoreSavedLink();
       await this.runtimePreferences.load();
       try{await this.controller.ports.toolSettings?.load();}
-      catch(_){this.diagnostics.record('app','tools.settings.load','');}
+      catch(error){if(!operationCancelled(error))this.diagnostics.record('app','tools.settings.load','');}
       recordProductChatStage('PREFERENCES_READY');
       try{await this.controller.ports.localMcp?.load();}catch(_){this.diagnostics.record('app','启动本地 MCP 失败','');}
-      try{await this.controller.ports.subagents?.load();}catch(_){this.diagnostics.record('app','恢复分身失败','');}
+      try{await this.controller.ports.subagents?.load();}catch(error){if(!operationCancelled(error))this.diagnostics.record('app','恢复分身失败','');}
       try{await this.controller.ports.userSkills?.load();}catch(_){this.diagnostics.record('app','恢复用户技能失败','');}
       try{await this.controller.ports.activeSkills?.load();}catch(_){this.diagnostics.record('app','恢复技能失败','');}
       await profiles.load(); recordProductChatStage('PROFILES_READY');
