@@ -29,3 +29,22 @@ test('only the current prompt accepts once; hidden or replaced events cannot cou
   assert.ok(session.accept());assert.equal(session.accept(),false);scheduled[1]();
   assert.equal(disk.ignored,0);session.show(true);session.dismiss();scheduled[2]();assert.equal(disk.ignored,0);
 });
+
+test('uncommitted enables never show a prompt and failed dismissals do not increment the next count',async()=>{
+  let granted=false;
+  const visible:ShotPrompt[]=[],scheduled:(()=>void)[]=[],saved:ReturnType<typeof shotPreferences>[]=[];
+  const session=new ScreenQuestion49(shotPreferences(false),async next=>{
+    if(!granted)throw Error('save failed');
+    saved.push(next);
+  },prompt=>visible.push(prompt),f=>{scheduled.push(f);return 0 as unknown as ReturnType<typeof setTimeout>;});
+  const enabling=session.configure(true);session.show(true);
+  assert.deepEqual(visible,[]);await enabling;session.show(true);assert.deepEqual(visible,[]);
+  granted=true;await session.configure(true);
+  granted=false;session.show(true);await new Promise<void>(resolve=>setImmediate(resolve));
+  assert.deepEqual(visible,['hint']);scheduled[0]();
+  await new Promise<void>(resolve=>setImmediate(resolve));
+  granted=true;session.show(true);assert.equal(visible.at(-1),'hint');
+  scheduled[1]();await new Promise<void>(resolve=>setImmediate(resolve));
+  assert.deepEqual(saved.at(-1),shotPreferences(true,1,true));
+  session.dismiss();
+});

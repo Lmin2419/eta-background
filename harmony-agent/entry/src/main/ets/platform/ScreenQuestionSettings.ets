@@ -3,36 +3,57 @@
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
-import { ScreenQuestionPreferences, shotPreferences } from '../core/pang/shell/screenQuestion49';
+import { ScreenQuestionPreferences, ShotStorage49, shotPreferences } from '../core/pang/shell/screenQuestion49';
 
 // A single value keeps the switch, hint and ignore count on the same revision.
 // Opening again for each operation allows recovery after a denied first read.
-export class ScreenQuestionSettings {
+export class ScreenQuestionSettings implements ShotStorage49 {
+  private static pending:Promise<void>=Promise.resolve();
   private context:common.UIAbilityContext;
   constructor(context:common.UIAbilityContext){this.context=context;}
-  private open():preferences.Preferences{
-    return preferences.getPreferencesSync(this.context,{name:'screen_question'});
+  // All windows and replacement owners read the same ArkData process cache.
+  // A reopened page must wait for both flush and any rollback of the old page.
+  private enqueue<T>(operation:()=>Promise<T>):Promise<T>{
+    const result=ScreenQuestionSettings.pending.then(operation);
+    ScreenQuestionSettings.pending=result.then(()=>{},()=>{});
+    return result;
   }
-  read():ScreenQuestionPreferences{
-    const prefs=this.open();
-    const raw=prefs.getSync('state.v1','');
-    if(raw==='')return shotPreferences(prefs.getSync('enabled',true)===true,
-      Number(prefs.getSync('ignored',0)),prefs.getSync('hint',false)===true);
+  private open():Promise<preferences.Preferences>{
+    return preferences.getPreferences(this.context,{name:'screen_question'});
+  }
+  read():Promise<ScreenQuestionPreferences>{return this.enqueue(()=>this.load());}
+  save(next:ScreenQuestionPreferences):Promise<void>{return this.enqueue(()=>this.write(next));}
+  // The user can reach settings while the initial read is still in flight.
+  // Reserve this write immediately, preserving the last durable hint state.
+  configure(on:boolean):Promise<ScreenQuestionPreferences>{
+    return this.enqueue(async():Promise<ScreenQuestionPreferences>=>{
+      const restored=await this.load();
+      const next=shotPreferences(on,0,restored.hinted);
+      await this.write(next);
+      return next;
+    });
+  }
+  private async load():Promise<ScreenQuestionPreferences>{
+    const prefs=await this.open();
+    const raw=await prefs.get('state.v1','');
+    if(raw==='')return shotPreferences(await prefs.get('enabled',true)===true,
+      Number(await prefs.get('ignored',0)),await prefs.get('hint',false)===true);
     if(typeof raw!=='string')throw Error('invalid capture preference');
     const value=JSON.parse(raw) as ScreenQuestionPreferences;
     if(!value||typeof value.enabled!=='boolean'||typeof value.hinted!=='boolean'||
       !Number.isInteger(value.ignored)||value.ignored<0)throw Error('invalid capture preference');
     return shotPreferences(value.enabled,value.ignored,value.hinted);
   }
-  save(next:ScreenQuestionPreferences):void{
-    const prefs=this.open();
-    const previous=prefs.getSync('state.v1','');
+  private async write(next:ScreenQuestionPreferences):Promise<void>{
+    const prefs=await this.open();
+    const previous=await prefs.get('state.v1','');
     try{
-      prefs.putSync('state.v1',JSON.stringify(next));
-      prefs.flushSync();
+      await prefs.put('state.v1',JSON.stringify(next));
+      await prefs.flush();
     }catch(_){
-      // putSync also changes the process cache. Undo that change before re-entry.
-      prefs.putSync('state.v1',previous);
+      // put changes the in-process cache even when the later flush fails.
+      try{await prefs.put('state.v1',previous);}
+      catch(_){await preferences.removePreferencesFromCache(this.context,{name:'screen_question'});}
       throw Error('capture preference not saved');
     }
   }
