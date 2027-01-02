@@ -1,10 +1,11 @@
+import { decodeReferences,encodeReferences,editReferences } from './pang/chat/referenceTokens53';
 import { queuedMessage,QueuedMessageUi } from './eta/model/conversation';
 import { validAttachment } from './pang/media/attachmentKeys';
 import { ConversationStorage } from './conversations';
 import { ModelDraft, copyModelDraft, emptyModelDraft } from './modelForm';
 
-export interface EditorDraft {retained?:true;id:string;text:string;scroll:number;followBottom?:boolean;attachments?:string[]}
-interface PendingDraft { owner:string; id:string; text:string; attachments?:string[] }
+export interface EditorDraft {references?:string;retained?:true;id:string;text:string;scroll:number;followBottom?:boolean;attachments?:string[]}
+interface PendingDraft { references?:string; owner:string; id:string; text:string; attachments?:string[] }
 interface DraftDocument {version:1;current?:string;queue?:PendingDraft[];messages:EditorDraft[];providers:ModelDraft[]}
 /** Provider secrets are never written to ordinary draft storage. */
 export class DraftRepository {
@@ -45,20 +46,30 @@ export class DraftRepository {
   queue(owner:string):QueuedMessageUi[]{
     return (this.document.queue||[]).filter(item=>item.owner===owner).map(item=>{
       const restored=queuedMessage(item.id,item.text);
+      if(item.references)restored.references=encodeReferences(decodeReferences(item.references,item.text));
       if(item.attachments?.length)restored.attachments=item.attachments.slice();
       return restored;
     });
   }
   setQueue(owner:string,queue:QueuedMessageUi[]):void{
     const pending=(this.document.queue||[]).filter(item=>item.owner!==owner);
-    for(const item of queue)pending.push({owner,id:item.id,text:item.content,attachments:item.attachments?.slice()});
+    for(const item of queue)pending.push({owner,id:item.id,text:item.content,references:item.references,attachments:item.attachments?.slice()});
     if(pending.length)this.document.queue=pending;else delete this.document.queue;
   }
   editors():EditorDraft[]{return JSON.parse(JSON.stringify(this.document.messages));}
   message(id:string):EditorDraft{return {...(this.document.messages.find(d=>d.id===id)||{id,text:'',scroll:0})};}
   provider(id:string):ModelDraft|undefined{const p=this.document.providers.find(p=>p.id===id);return p?{...copyModelDraft(p),...this.headers.get(id),apiKey:this.keys.get(id)||''}:undefined;}
   hasProviderKey(id:string):boolean{return this.keys.has(id);}
-  setMessage(id:string,text:string,scroll?:number):void{const previous=this.message(id);scroll=scroll===undefined?previous.scroll:scroll;this.document.messages=this.document.messages.filter(d=>d.id!==id);if(text||scroll||previous.attachments?.length)this.document.messages.push({id,text,scroll,followBottom:previous.followBottom,attachments:previous.attachments,retained:text?previous.retained:undefined});}
+  setMessage(id:string,text:string,scroll?:number,references?:string):void{
+    const previous=this.message(id);
+    scroll=scroll===undefined?previous.scroll:scroll;
+    const tokens=references!==undefined?decodeReferences(references,text):
+      editReferences(previous.text,text,decodeReferences(previous.references,previous.text),true).tokens;
+    this.document.messages=this.document.messages.filter(d=>d.id!==id);
+    if(text||scroll||previous.attachments?.length)this.document.messages.push({id,text,scroll,
+      ...(tokens.length?{references:encodeReferences(tokens)}:{}),followBottom:previous.followBottom,
+      attachments:previous.attachments,retained:text?previous.retained:undefined});
+  }
   rememberText(id:string):void{
     const draft=this.document.messages.find(entry=>entry.id===id);
     if(draft?.text)draft.retained=true;

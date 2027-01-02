@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/data/repository/EtaBackupRepository.kt,
 // EtaBackupValidation.kt and CharacterBackupData.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { decodeReferences,encodeReferences } from '../chat/referenceTokens53';
 import { normalizedSources,sourceListFromJson } from '../chat/messageSources';
 import { androidModelFields, exportModelFields, stageBodies, encodeBody, OVERRIDE_FAILURE, BODY_FAILURE } from './androidModelFields';
 import { bodyChunks, readBodies } from '../model/customBody';
@@ -174,7 +175,11 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
       if(turn.waitingNetwork)invalid();
       const rounds=turn.retryRounds??=[];
       rounds.push(rounds.length+1);
-    }else if(type==='user')turn.request=content;
+    }else if(type==='user'){
+      turn.request=content;
+      const references=encodeReferences(decodeReferences(text(message.argumentsSummary),content));
+      if(references)turn.references=references;
+    }
     else if(type==='assistant'){
       turn.reply+=(turn.reply?'\n':'')+content;
       const sources=sourceListFromJson(message.sourcesJson??message.sources_json);
@@ -419,7 +424,7 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
       const images:string[]=[];
       if(out.image)for(const key of t.attachments||[])if(isChatImage(key))images.push(await out.image(c.id,key,false));
       const question='message_'+String(messages);
-      if(!t.deletedUser)await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images)},!!t.deletedAssistant);
+      if(!t.deletedUser)await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images),argumentsSummary:t.references},!!t.deletedAssistant);
       if(t.waitingNetwork){await append('system_notice','marker',{id:'offline37-'+question});continue;}
       if(t.reviewFailures)await append('system_notice','marker',{resultSummary:JSON.stringify({
         icon:'review',failures:t.reviewFailures,title:'已自动复核',details:'回答前还有 '+t.reviewFailures+' 个失败没解决，已让它先排查、能修就修，再给结论。'

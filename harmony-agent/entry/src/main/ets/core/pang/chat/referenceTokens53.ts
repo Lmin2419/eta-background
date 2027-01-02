@@ -58,7 +58,7 @@ export function decodeReferences(raw:string|undefined,text?:string):ReferenceTok
   }catch(_){return [];}
 }
 export function encodeReferences(tokens:ReferenceToken[]):string|undefined{
-  return tokens.length?JSON.stringify(tokens):undefined;
+  return tokens.length?JSON.stringify(tokens.map(t=>({start:t.start,text:t.text,name:t.name,chat:t.chat,file:t.file,memory:t.memory,mcp:t.mcp,tool:t.tool}))):undefined;
 }
 export function shiftedReferences(tokens:ReferenceToken[],delta:number):ReferenceToken[]{
   return delta===0?tokens:tokens.map(token=>({...token,start:token.start+delta}));

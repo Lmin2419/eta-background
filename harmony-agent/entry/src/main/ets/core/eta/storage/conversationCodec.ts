@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentConversationCodec.kt,
 // ui/app/AgentConversationStore.kt serialization helpers @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { decodeReferences,encodeReferences } from '../../pang/chat/referenceTokens53';
 import { AgentChatMessageUi, ConversationMessage, SystemNoticeCode, agentMessage, userMessage, thinkingMessage, noticeMessage, toolActivityMessage, conversationMessage } from '../model/conversation';
 import { RoleplayMessageState, emptyRoleplayMessages } from '../model/runtimeProjection';
 import { MessageRow, messageRow } from './conversationDao';
@@ -51,7 +52,7 @@ export function decodeTranscript(raw: string): ConversationMessage[] {
 export function toMessageRow(message: AgentChatMessageUi, id: string, sortIndex: number): MessageRow | null {
   const r = messageRow(message.id, id, sortIndex, message.kind, '');
   switch (message.kind) {
-    case 'user': return { ...r, content: message.content, imagesJson: JSON.stringify(message.images), isEdited: message.isEdited };
+    case 'user': return { ...r, argumentsSummary: message.references || null, content: message.content, imagesJson: JSON.stringify(message.images), isEdited: message.isEdited };
     case 'assistant': return !message.content.trim() && message.isStreaming ? null : { ...r, content: message.content, renderMarkdown: message.renderMarkdown, ...(message.usage || {}) };
     case 'thinking': return { ...r, content: message.content, elapsedSeconds: message.elapsedSeconds };
     case 'notice': return { ...r, type: 'system_notice', content: noticeCodes[message.code], resultSummary: message.detail, contextTokens: message.contextTokens, renderMarkdown: false };
@@ -62,7 +63,12 @@ export function toMessageRow(message: AgentChatMessageUi, id: string, sortIndex:
 }
 export function fromMessageRow(r: MessageRow): AgentChatMessageUi | null {
   switch (r.type) {
-    case 'user': return userMessage(r.id, r.content, strings(r.imagesJson), r.isEdited);
+    case 'user': {
+      const message=userMessage(r.id,r.content,strings(r.imagesJson),r.isEdited);
+      const refs=encodeReferences(decodeReferences(r.argumentsSummary||'',r.content));
+      if(refs)message.references=refs;
+      return message;
+    }
     case 'assistant': {
       const usage = { contextTokens: r.contextTokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens, reasoningTokens: r.reasoningTokens, cachedTokens: r.cachedTokens };
       return { ...agentMessage(r.id, r.content), renderMarkdown: r.renderMarkdown ?? true, usage: Object.values(usage).some(v => v !== null) ? usage : null };

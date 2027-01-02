@@ -85,6 +85,7 @@ import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
 
 export interface MessageRow {
+  references?:string;
   waitingNetwork?:boolean;reviewFailures?:number;retryRounds?:number[];
   candidateCount?:number;selectedCandidate?:number;roleReply?:boolean;rewriteInterrupted?:boolean;
   savingsModelName?:string;savingsDefaultModelId?:string;
@@ -121,7 +122,7 @@ export interface ChatView {
   compactionProblem?:CompactionProblem;
   attachments?:string[];
   queuedMessages:QueuedMessageUi[]; messageEdit:MessageEditUiState|null; messageSelection:ChatMessageSelectionView;
-  id: string; title: string; input: string; inputVersion: number; rows: MessageRow[]; messages: AgentChatMessageUi[]; failedRetryNoticeIds:string[];
+  id: string; title: string; input: string; inputReferences?:string; inputVersion: number; rows: MessageRow[]; messages: AgentChatMessageUi[]; failedRetryNoticeIds:string[];
   model: string; provider: string; profileId: string; active: boolean; nextTurnPreset?:boolean; nextTurnModel?:boolean; queuedModel?:boolean; changedModel?:string; phase: string; error: string;
   followBottom: boolean; scroll: number;
 }
@@ -447,7 +448,7 @@ export class FoundationController {
         rewriteInterrupted:turn.rewriteInterrupted}:{}),
       ...(turn.savingsModelName?{savingsModelName:turn.savingsModelName,savingsDefaultModelId:turn.savingsDefaultModelId}:{}),
       ...(turn===latestReply&&turn.steps.length&&canRecheck(presented,turn.id+'-assistant')?{recheck:true}:{}),
-      id: turn.id, ...(turn.deletedUser?{deletedUser:true}:{}),...(turn.deletedAssistant?{deletedAssistant:true}:{}),request: turn.request, supplements:turn.supplements?.map(s=>({...s})), attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
+      id: turn.id, ...(turn.deletedUser?{deletedUser:true}:{}),...(turn.deletedAssistant?{deletedAssistant:true}:{}),request: turn.request, references:turn.references, supplements:turn.supplements?.map(s=>({...s})), attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
       reasoningSeconds:turn.reasoningSeconds,reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
       notice: activity?.id === turn.id && activity.active && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
@@ -518,7 +519,7 @@ export class FoundationController {
         projectName:selected?.projectId?this.ports.chats.projectFor(selected.projectId)?.name:undefined,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
         compactionProblem:this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction.problem:undefined,
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
-        attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:current.ordinary?ordinaryFailedRetryNoticeIds(presented,id,rows,messages):[], model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
+        attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputReferences:draft.references, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:current.ordinary?ordinaryFailedRetryNoticeIds(presented,id,rows,messages):[], model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
         active: Boolean(activity?.active),
         nextTurnModel:switchable,queuedModel,changedModel:switched&&!queuedModel?picker.selectedModel?.displayName:'',
         nextTurnPreset:!!this.ports.modelPresets?.hasSaved()&&switchable, phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
@@ -1783,7 +1784,7 @@ export class FoundationController {
     const c=this.ports.chats.get(id),state=emptyChatState();
     state.input=this.ports.drafts.message(id).text;state.isStreaming=this.runtime.active(id);
     state.queuedMessages=this.queueStates.get(id)||[];state.messageEdit=this.edits.get(id)||null;
-    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,...(t.reviewFailures?{reviewFailures:t.reviewFailures}:{}),...(t.retryRounds?{retryRounds:t.retryRounds}:{}),...(t.waitingNetwork?{waitingNetwork:true}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
+    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,...(t.reviewFailures?{reviewFailures:t.reviewFailures}:{}),...(t.retryRounds?{retryRounds:t.retryRounds}:{}),...(t.waitingNetwork?{waitingNetwork:true}:{}),...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,references:t.references,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
     state.messages=foundationChatMessages(rows);
     for(const turn of c?.turns||[]){if(!turn.deletedUser)state.history.push(conversationMessage('user',turn.request));if(turn.reply&&!turn.deletedAssistant)state.history.push(conversationMessage('assistant',turn.reply));}
     state.journal=state.history;return state;
@@ -1923,7 +1924,7 @@ export class FoundationController {
         await this.ports.chats.editStoryText(id,storyEdit.targetMessageId,storyEdit.originalStoryText,text);
         this.runtime.forget(id);this.messageCache.delete(id);
         this.edits.delete(id);this.editAttachments.delete(id);
-        this.ports.drafts.setMessage(id,storyEdit.previousInput);
+        this.ports.drafts.setMessage(id,storyEdit.previousInput,undefined,storyEdit.previousReferences||'');
         this.inputVersion++;await this.flush();
         return;
       }
@@ -2058,17 +2059,17 @@ export class FoundationController {
       if(!turn||turn.status==='running')return;
       const original=messageId===turn.id+'-user'?turn.request:turn.reply;
       if(!original)return;
-      this.edits.set(id,{targetMessageId:messageId,previousInput:this.ports.drafts.message(id).text,previousImages:[],
+      this.edits.set(id,{targetMessageId:messageId,previousInput:this.ports.drafts.message(id).text,previousReferences:this.ports.drafts.message(id).references,previousImages:[],
         previousFileReferences:[],hasLaterTurns:false,preserveFollowingMessages:true,originalStoryText:original});
       this.editAttachments.set(id,[]);
-      this.ports.drafts.setMessage(id,original);this.inputVersion++;this.changed();
+      this.ports.drafts.setMessage(id,original,undefined,messageId.endsWith('-user')?turn.references||'':'');this.inputVersion++;this.changed();
       return;
     }
     const waiting=chat?.turns.find(t=>t.waitingNetwork&&t.id+'-user'===messageId);
     if(waiting){
       this.editAttachments.set(id,waiting.attachments?.slice()||[]);
-      this.edits.set(id,{targetMessageId:messageId,previousInput:this.ports.drafts.message(id).text,previousImages:[],previousFileReferences:[],hasLaterTurns:false,preserveFollowingMessages:false});
-      this.ports.drafts.setMessage(id,waiting.request);this.inputVersion++;this.changed();return;
+      this.edits.set(id,{targetMessageId:messageId,previousInput:this.ports.drafts.message(id).text,previousReferences:this.ports.drafts.message(id).references,previousImages:[],previousFileReferences:[],hasLaterTurns:false,preserveFollowingMessages:false});
+      this.ports.drafts.setMessage(id,waiting.request,undefined,waiting.references||'');this.inputVersion++;this.changed();return;
     }
     const boundary=Revision.boundary(this.etaState(id),messageId);
     if(!boundary||boundary.userMessage.id!==messageId){
@@ -2077,10 +2078,10 @@ export class FoundationController {
     }
     if(boundary.contextWasCompacted||revisionWasCompacted(chat,messageId))this.feedback.show('state_ui_the_earlier_context_has_been_compressed_and_will_cf6c86');
     this.editAttachments.set(id,this.ports.chats.get(id)?.turns.find(t=>t.id+'-user'===boundary.userMessage.id)?.attachments?.filter(validAttachment)||[]);
-    this.edits.set(id,{targetMessageId:boundary.userMessage.id,previousInput:this.ports.drafts.message(id).text,previousImages:[],previousFileReferences:[],hasLaterTurns:boundary.laterTurnCount>0,preserveFollowingMessages:false});
-    this.ports.drafts.setMessage(id,boundary.userMessage.content);this.inputVersion++;this.changed();
+    this.edits.set(id,{targetMessageId:boundary.userMessage.id,previousInput:this.ports.drafts.message(id).text,previousReferences:this.ports.drafts.message(id).references,previousImages:[],previousFileReferences:[],hasLaterTurns:boundary.laterTurnCount>0,preserveFollowingMessages:false});
+    this.ports.drafts.setMessage(id,boundary.userMessage.content,undefined,boundary.userMessage.references||'');this.inputVersion++;this.changed();
   }
-  cancelMessageEdit():void{if(this.busy)return;const id=this.ports.chats.selectedId,edit=this.edits.get(id);if(!edit)return;this.ports.drafts.setMessage(id,edit.previousInput);this.edits.delete(id);this.editAttachments.delete(id);this.inputVersion++;this.changed();void this.flush();}
+  cancelMessageEdit():void{if(this.busy)return;const id=this.ports.chats.selectedId,edit=this.edits.get(id);if(!edit)return;this.ports.drafts.setMessage(id,edit.previousInput,undefined,edit.previousReferences||'');this.edits.delete(id);this.editAttachments.delete(id);this.inputVersion++;this.changed();void this.flush();}
   /** Fresh read-only guard for a manually tapped failed notice. Inspect only the selected turn and its existing projection. */
   canRetryFailedNotice(expectedConversationId:string,noticeId:string):boolean{
     if(this.localSelection.active())return false;
