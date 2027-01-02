@@ -165,3 +165,14 @@ export class SpeechSaveQueue {
 export function stackSpeechLabel(controlId:string,fontScale:number):boolean{
   return controlId==='speech-oss-endpoint'||fontScale>1.3;
 }
+
+// Android's 17sp body grows to about 20sp in SpeechOssLayoutTest at 130%.
+// Keep the same type hierarchy at 200% as the other Android settings pages.
+export function speechFormLength(base:number,style:number,scale:number):string{
+  if(!Number.isFinite(scale)||scale<=1)return base+'fp';
+  const medium=style===30?30:20;
+  const large=style===30?36.25:29;
+  const size=scale<=1.3?style+(scale-1)*(medium-style)/0.3:
+    scale<2?medium+(scale-1.3)*(large-medium)/0.7:large*scale/2;
+  return base*size/style+'vp';
+}

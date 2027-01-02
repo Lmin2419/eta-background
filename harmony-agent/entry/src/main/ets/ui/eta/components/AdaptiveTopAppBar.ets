@@ -16,6 +16,7 @@ export struct AdaptiveTopAppBar {
   @Prop settingsInsets: boolean = false;
   @Prop settingsTitleBottom:number=11;
   @Prop capLargeHeading:boolean=false;
+  headingSize?: (base:number,scale:number)=>string;
   @Prop toolbarTitleSize:number=0;
   @Prop wide: boolean = false;
   @Prop compact: boolean = false;
@@ -40,6 +41,7 @@ export struct AdaptiveTopAppBar {
   }
   aboutToAppear():void{this.readTypeScale();}
   private titleLength(value:number):string{
+    if(this.headingSize)return this.headingSize(value,this.typeScale);
     if(this.capLargeHeading&&!this.headlineAfterTitle)return this.headingLength(value);
     return homeTextLength(value,F.LargeTitle,this.headlineAfterTitle?this.typeScale:1);
   }

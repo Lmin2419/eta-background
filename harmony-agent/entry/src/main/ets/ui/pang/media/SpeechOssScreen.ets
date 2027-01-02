@@ -1,6 +1,6 @@
 import { SpeechCredentialsLost } from '../../../core/speech/cloudSpeech';
 import { SpeechCredentialWarning } from './SpeechCredentialWarning';
-// Adapted from ui/voice/SpeechOssScreen.kt @ bc97071.
+// Adapted from ui/voice/SpeechOssScreen.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
 import { OssConfig,emptyCloud,validOss,normalizeOssEndpoint } from '../../../core/speech/cloudSpeech';
@@ -11,7 +11,7 @@ import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/t
 import { common } from '@kit.AbilityKit';
 import { PangTypography as T, PangSpacing as G } from '../../../core/eta/pangTokens';
 import { TypedText } from '../../../core/eta/typedText';
-import { stackSpeechLabel } from '../../../core/speech/speechSettingsDraft';
+import { speechFormLength,stackSpeechLabel } from '../../../core/speech/speechSettingsDraft';
 
 @Component
 export struct SpeechField {
@@ -30,18 +30,25 @@ export struct SpeechField {
     const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.stackLabel=stackSpeechLabel(this.controlId,context?.config?.fontSizeScale||1);
   }
+  private fieldLength(base:number):string{
+    if(!this.controlId.startsWith('speech-oss-'))return base+'fp';
+    const ui=this.getUIContext();
+    return speechFormLength(base,T.Body,ui.px2vp(ui.fp2px(16))/16);
+  }
   @Builder private input(){
     if(this.controlId==='speech-oss-endpoint'){
       TextArea({text:this.typed.show(this.value)})
-        .id(this.controlId).accessibilityText(this.label).layoutWeight(this.stackLabel?1:58).padding(G.Xs)
-        .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
-        .maxLines(5).wordBreak(WordBreak.BREAK_ALL).enterKeyType(EnterKeyType.Next)
+        .id(this.controlId).accessibilityText(this.label).layoutWeight(this.stackLabel?1:58).padding(this.controlId.startsWith('speech-oss-')?0:G.Xs)
+        .fontSize(this.fieldLength(T.Body)).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
+        .lineHeight(this.fieldLength(T.BodyLineHeight))
+        // Offset the leading inside the editable field, leaving the clear button centred.
+        .translate({y:-3.5}).maxLines(5).wordBreak(WordBreak.BREAK_WORD).enterKeyType(EnterKeyType.Next)
         .onSubmit(()=>{this.getUIContext().getFocusController().requestFocus('speech-oss-bucket');})
         .onChange((value:string)=>this.change(this.typed.typed(normalizeOssEndpoint(value))))
     }else{
       TextInput({text:this.typed.show(this.value)}).type(this.secret&&!this.revealed?InputType.Password:InputType.Normal)
-        .id(this.controlId).accessibilityText(this.label).layoutWeight(this.stackLabel?1:58).padding(G.Xs)
-        .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
+        .id(this.controlId).accessibilityText(this.label).layoutWeight(this.stackLabel?1:58).padding(this.controlId.startsWith('speech-oss-')?0:G.Xs)
+        .fontSize(this.fieldLength(T.Body)).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
         .enableAutoFill(false).showPasswordIcon(false).enterKeyType(EnterKeyType.Next)
         .onChange((value:string)=>this.change(this.typed.typed(value.trim())))
     }
@@ -58,12 +65,18 @@ export struct SpeechField {
   build(){
     if(this.stackLabel){
       Column(){
-        Text(this.label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
+        Text(this.label).fontSize(T.Footnote).lineHeight((this.controlId==='speech-oss-endpoint'?16:T.FootnoteLineHeight)+'fp').fontColor($r('app.color.pang_text_secondary')).width('100%')
         Row(){this.input()}.width('100%').constraintSize({minHeight:S.Dp44})
-      }.width('100%').padding({top:S.Dp6,bottom:S.Dp6})
+      }.width('100%').padding({
+        // TextArea includes leading above and below its two wrapped lines.
+        top:this.controlId==='speech-oss-endpoint'?S.Dp3:S.Dp6,
+        bottom:this.controlId==='speech-oss-endpoint'?S.Dp2:S.Dp6
+      })
     }else{
       Row({space:G.Sm}){
-        Text(this.label).layoutWeight(42).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary'))
+        Text(this.label).layoutWeight(42).fontSize(this.fieldLength(T.RowTitle)).wordBreak(WordBreak.BREAK_WORD)
+          .lineHeight(this.controlId.startsWith('speech-oss-')?this.fieldLength(T.RowTitleLineHeight):undefined)
+          .fontColor($r('app.color.pang_text_primary'))
         this.input()
       }.width('100%').constraintSize({minHeight:G.MinTouchTarget})
     }
@@ -135,14 +148,14 @@ export struct SpeechOssScreen {
   }
   @Builder private content(){
     Column(){
-      Text($r('app.string.speech_oss_note')).width('100%').fontSize(F.Body2)
-        .fontColor($r('app.color.miuix_on_surface_variant_summary')).padding(S.Dp16)
+      Text($r('app.string.speech_oss_note')).width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp')
+        .fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({left:32,right:32,top:7,bottom:11})
       if(this.lost){
         SpeechCredentialWarning({controller:this.controller,failure:this.credentialFailure,retry:()=>this.load()})
       }else if(this.ready){
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_storage')})
         EtaPreferenceGroup({content:()=>{this.storage();}})
-        EtaPreferenceGroupTitle({title:$r('app.string.speech_group_credentials')})
+        EtaPreferenceGroupTitle({title:$r('app.string.speech_group_credentials')}).margin({top:S.Dp3,bottom:-S.Dp2})
         EtaPreferenceGroup({content:()=>{this.credentials();}})
         EtaTextButton({text:$r('app.string.speech_save'),controlId:'speech-oss-save',primary:true,
           isEnabled:!this.saving,onAction:()=>{void this.save();}}).padding(S.Dp12)
@@ -152,6 +165,7 @@ export struct SpeechOssScreen {
     }.width('100%').enabled(!this.saving)
   }
   build(){
-    MiuixScaffoldPage({title:$r('app.string.speech_oss_title'),content:()=>{this.content();},onBack:()=>{this.controller?.back();}})
+    MiuixScaffoldPage({title:$r('app.string.speech_oss_title'),tightTitle:true,tightTitleTop:1,tightTitleBottom:9,
+      titleLength:(base:number,scale:number)=>speechFormLength(base,T.LargeTitle,scale),content:()=>{this.content();},onBack:()=>{this.controller?.back();}})
   }
 }

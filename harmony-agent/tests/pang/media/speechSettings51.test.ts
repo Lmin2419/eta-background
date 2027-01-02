@@ -185,12 +185,28 @@ test('a wrapped recording endpoint remains one URL and keeps invalid internal ch
   assert.equal(normalizeOssEndpoint(' \n '),'');
 });
 
-import {stackSpeechLabel} from '../../../entry/src/main/ets/core/speech/speechSettingsDraft';
+import {speechFormLength,stackSpeechLabel} from '../../../entry/src/main/ets/core/speech/speechSettingsDraft';
 test('the multiline OSS endpoint keeps a full width row at all scales including the 360dp 130% reference',()=>{
   for(const scale of [1,1.3,1.31,2]){
     assert.equal(stackSpeechLabel('speech-oss-endpoint',scale),true);
     for(const singleLine of ['speech-oss-bucket','speech-oss-region','speech-tts-url','speech-asr-key']){
       assert.equal(stackSpeechLabel(singleLine,scale),scale>1.3);
     }
+  }
+});
+
+test('speech storage heading, label and wrapped URL keep the Android 130% and 200% hierarchy',()=>{
+  assert.equal(speechFormLength(17,17,1),'17fp');
+  assert.equal(speechFormLength(17,17,1.3),'20vp');
+  assert.equal(speechFormLength(30,30,1.3),'30vp');
+  assert.equal(speechFormLength(17,17,2),'29vp');
+  assert.equal(speechFormLength(30,30,2),'36.25vp');
+  assert.equal(speechFormLength(17,17,3),'43.5vp');
+  assert.equal(speechFormLength(30,30,NaN),'30fp');
+  for(const scale of [1.01,1.3,1.5,2,2.5]){
+    const size=Number.parseFloat(speechFormLength(17,17,scale));
+    const line=Number.parseFloat(speechFormLength(26,17,scale));
+    assert.ok(Math.abs(line*17-size*26)<1e-8);
+    assert.ok(size<Number.parseFloat(speechFormLength(30,30,scale)));
   }
 });

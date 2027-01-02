@@ -57,6 +57,7 @@ export struct MiuixScaffoldPage {
   @StorageProp('pangWindowUnitRatio51') private unitRatio:number=1;
   @Prop chevronBack:boolean=true;
   @Prop capLargeHeading:boolean=false;
+  titleLength?: (base:number,scale:number)=>string;
   @Prop toolbarTitleSize:number=0;
   @Prop compactTitle: boolean = false;
   @Prop fixedTitle: boolean = false;
@@ -165,7 +166,7 @@ export struct MiuixScaffoldPage {
   @Builder private topBar() {
     Column() {
       Blank().height(this.topInset)
-      AdaptiveTopAppBar({ fixedTitle:this.fixedTitle,title: this.title,largeTitleLineHeight:this.largeTitleLineHeight,toolbarTitleSize:this.toolbarTitleSize,capLargeHeading:this.capLargeHeading, settingsInsets: this.settingsInsets,settingsTitleBottom:this.settingsTitleBottom, tightTitle:this.tightTitle,tightTitleTop:this.tightTitleTop,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth || this.windowWidth >= P.WideScreenMinWidth,
+      AdaptiveTopAppBar({ headingSize:this.titleLength,fixedTitle:this.fixedTitle,title: this.title,largeTitleLineHeight:this.largeTitleLineHeight,toolbarTitleSize:this.toolbarTitleSize,capLargeHeading:this.capLargeHeading, settingsInsets: this.settingsInsets,settingsTitleBottom:this.settingsTitleBottom, tightTitle:this.tightTitle,tightTitleTop:this.tightTitleTop,tightTitleBottom:this.tightTitleBottom, headlineAfterTitle:this.headlineAfterTitle, wide: this.widthVp >= P.WideScreenMinWidth || this.windowWidth >= P.WideScreenMinWidth,
         compact: this.compactTitle || isShortPageWindow(this.viewportHeight), scrollOffset: this.fixedTitle?0:this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,
         navigationIcon: () => { this.back(); }, actions: () => { this.actions(); } })
       this.fixedHeader()
