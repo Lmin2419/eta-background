@@ -118,11 +118,13 @@ export class HarmonyHttpTransport implements HttpTransport {
         abort=():void=>reject(new Error('CANCELLED'));
         this.abortRequest=abort;
         try{
-          request.request(url,{
-            method:method,header:headers,extraData:body,
+          const requestOptions:http.HttpRequestOptions={
+            method:method,header:headers,
             expectDataType:http.HttpDataType.STRING,connectTimeout:options?.timeoutMs??15000,readTimeout:options?.timeoutMs??60000,
             usingCache:false,maxRedirects:0,maxLimit:options?.maxBytes??MODEL_REPLY_BYTES
-          }).then((response:http.HttpResponse)=>resolve(response)).catch((e:BusinessError)=>reject(modelNetworkFailure(networkCode(e))));
+          };
+          if(body!==undefined)requestOptions.extraData=body;
+          request.request(url,requestOptions).then((response:http.HttpResponse)=>resolve(response)).catch((e:BusinessError)=>reject(modelNetworkFailure(networkCode(e))));
         }catch(e){reject(modelNetworkFailure(networkCode(e as BusinessError)));}
       });
       if(!response||!validStatus(response.responseCode))throw modelNetworkFailure(Number.NaN);

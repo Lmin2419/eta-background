@@ -18,6 +18,7 @@ const url='https://model.invalid/v1/chat/completions';
 type Signal=(value?:unknown)=>void;
 function host(){
  const timers=new Set<Signal>();
+ const bodies:{present:boolean;body?:string}[]=[];
  const events:Record<string,Signal>={};
  const api={sdkApiVersion:26 as number|undefined};
  const send=(text:string)=>events.dataReceive(new TextEncoder().encode(text).buffer);
@@ -30,7 +31,8 @@ function host(){
    return {
     on:(key:string,signal:Signal)=>{events[key]=signal;},
     destroy:()=>{state.closed++;if(state.failClose)throw Error(secret);},
-    request:(_:string,options:{maxRedirects:number,maxLimit?:number})=>{
+    request:(_:string,options:{maxRedirects:number,maxLimit?:number,extraData?:string})=>{
+      bodies.push({present:Object.hasOwn(options,'extraData'),body:options.extraData});
       assert.equal(options.maxRedirects,0);
       // 和真机一样：写了这一项却是空的，等于一个字节都不许收。
       if('maxLimit' in options&&!(options.maxLimit!>0))return Promise.reject({code:2300023});
@@ -52,7 +54,7 @@ function host(){
  const output={} as {HarmonyHttpTransport:new()=>Required<HttpTransport>};
  runInNewContext(code,{exports:output,require:(id:string)=>{assert.ok(modules[id],id);return modules[id];},
    setTimeout:(f:Signal)=>{timers.add(f);return f;},clearTimeout:(f:Signal)=>timers.delete(f)});
- return {api,state,timers,events,send,transport:new output.HarmonyHttpTransport()};
+ return {api,state,timers,events,send,bodies,transport:new output.HarmonyHttpTransport()};
 }
 
 test('first fetch, missing or malformed model list and HTTP failure retain their own outcomes even when cleanup fails',async()=>{
@@ -133,4 +135,12 @@ test('NetworkKit stream sends the provider delay through the real retry window, 
  assert.deepEqual(chunks,['data: ready\n\n']);
  assert.equal(ticks.at(-1),undefined);
  assert.equal(timers.size,0);assert.equal(state.closed,2);
+});
+
+test('model GET omits the SDK body property and POST retains exactly the requested content',async()=>{
+ const {bodies,transport}=host();
+ await transport.get(url,{});
+ await transport.post(url,{},'');
+ await transport.post(url,{},'{}');
+ assert.deepEqual(bodies,[{present:false,body:undefined},{present:true,body:''},{present:true,body:'{}'}]);
 });

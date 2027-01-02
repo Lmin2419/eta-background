@@ -83,9 +83,11 @@ export class ScheduledEnvironment implements ScheduleHost{
     const text=!running&&!failed&&task.history[0]?.summary?task.history[0].summary:manager.getStringSync(status.id);
     const face=await privateNotification(this.context,$r('app.string.route_scheduled_tasks'),task.name,text);
     if(!agent||!face.title?.trim()||!face.text?.trim())throw Error('NOTIFICATION_SERVICE');
-    await notificationManager.publish({id,notificationFlags:face.hideOnLock?{lockScreenEnabled:NOTIFICATION_FLAG_CLOSE}:undefined,
+    const card:notificationManager.NotificationRequest={id,
       notificationSlotType:running?notificationManager.SlotType.CONTENT_INFORMATION:notificationManager.SlotType.SERVICE_INFORMATION,
       content:{notificationContentType:notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
-        normal:{title:face.title,text:face.text}},tapDismissed:!running,isAlertOnce:running,wantAgent:agent});
+        normal:{title:face.title,text:face.text}},tapDismissed:!running,isAlertOnce:running,wantAgent:agent};
+    if(face.hideOnLock)card.notificationFlags={lockScreenEnabled:NOTIFICATION_FLAG_CLOSE};
+    await notificationManager.publish(card);
   }
 }
