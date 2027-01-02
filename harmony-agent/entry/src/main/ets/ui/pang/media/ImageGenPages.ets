@@ -1,5 +1,6 @@
 // Ported from ui/screens/imagegen/{ImageGenSettingsScreen,ImageGenGalleryScreen}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ChatImagePixels } from './ChatImagePixels';
 import { ImageTypography, imageTypography } from '../../../core/pang/media/imageTypography';
 import { common } from '@kit.AbilityKit';
 import { stageImageDeletion } from './ImageUndoToast';
@@ -572,9 +573,9 @@ export struct ImageGenPages{
   @Builder private thumbnail(index:number){
     Column(){
       if(this.visible[index]){
-        Image(this.visible[index].uri).width('100%').aspectRatio(1).objectFit(ImageFit.Cover)
-          .sourceSize({width:480,height:480}).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md)
-          .id('gallery-tile-'+String(index)).accessibilityText(this.visible[index].prompt.slice(0,60))
+        ChatImagePixels({source:this.visible[index].uri,controlId:'gallery-tile-'+String(index),
+          label:this.visible[index].prompt.slice(0,60)})
+          .width('100%').aspectRatio(1).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md).clip(true)
           .gesture(GestureGroup(GestureMode.Exclusive,
             LongPressGesture().onActionEnd(()=>this.stageDeletion(this.visible[index])),
             TapGesture().onAction(()=>{this.page=index;this.viewing=true;})))

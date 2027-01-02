@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatImageViewer.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ChatImagePixels } from './ChatImagePixels';
 import { common } from '@kit.AbilityKit';
 import { adjacentPhoto,boundImagePan,imageScale } from '../../../core/pang/chat/chatImage';
 import { saveChatPhoto } from '../../../platform/pang/media/ChatGallery';
@@ -79,12 +80,10 @@ export struct ChatImageViewer {
   }
   @Builder private photo(){
     Stack(){
-      Image(this.source).id('pang-attachment-image').width('100%').height('100%').objectFit(ImageFit.Contain)
-        .scale({x:this.zoom,y:this.zoom}).translate({x:this.panX,y:this.panY})
-        .onComplete(event=>{if(event&&event.height>0)this.aspect=event.width/event.height;})
-        .onError(()=>{this.decodeFailed=true;this.showTools=true;})
-        .accessibilityText(this.label)
-        .accessibilityDescription(this.showTools?$r('app.string.image_hide_controls'):$r('app.string.image_show_controls'))
+      ChatImagePixels({source:this.source,controlId:'pang-attachment-image',limit:2560,fit:ImageFit.Contain,
+        label:this.label,description:this.showTools?$r('app.string.image_hide_controls'):$r('app.string.image_show_controls'),
+        onAspect:(aspect:number)=>{this.aspect=aspect;},onFailed:()=>{this.decodeFailed=true;this.showTools=true;}})
+        .width('100%').height('100%').scale({x:this.zoom,y:this.zoom}).translate({x:this.panX,y:this.panY})
     }.width('100%').height('100%').clip(true)
       .onAreaChange((_old,area)=>{this.viewWidth=Number(area.width);this.viewHeight=Number(area.height);
         this.place(this.zoom,this.panX,this.panY);})

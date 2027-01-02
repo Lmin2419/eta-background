@@ -1,3 +1,4 @@
+import { chatImagePixels } from '../platform/pang/media/ChatImagePixels';
 import { RuntimeHealth } from '../platform/RuntimeHealth';
 import { receiveMcpAuthorization } from '../platform/McpAuthorization';
 import { StartupGuard } from '../platform/StartupGuard';
@@ -62,12 +63,14 @@ export default class EntryAbility extends UIAbility {
     return AbilityConstant.OnSaveResult.ALL_AGREE;
   }
   onDestroy(): void {
+    chatImagePixels.clear();
     StartupGuard.end();
     this.startup.destroy();
   }
   onNewWant(want: Want, _launch: AbilityConstant.LaunchParam): void { StartupGuard.plainLaunch=false;this.receive(want); }
   onForeground(): void { if(StartupGuard.blocked)return; FoundationHost.get(this.context).controller.foreground(true); TrialPlatform.foreground(true); }
   onBackground(): void {
+    chatImagePixels.clear();
     if(StartupGuard.blocked)return;
     const controller = FoundationHost.get(this.context).controller;
     controller.foreground(false); TrialPlatform.foreground(false); void controller.flush();
