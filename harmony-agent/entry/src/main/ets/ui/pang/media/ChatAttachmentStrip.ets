@@ -290,8 +290,11 @@ export struct ChatAttachmentStrip {
             if(isChatImage(key)){
               // Reserve a separate tap target. A 48vp overlay would remove a 64vp image on a centre tap.
               // Keep the name and tap target when an off-screen thumbnail releases its pixels.
-              ChatImagePixels({source:this.controller?.attachmentThumbnail(key)||''})
-                .width(S.Dp64).height(S.Dp64).borderRadius(S.Dp12).clip(true)
+              Button({type:ButtonType.Normal}){
+                ChatImagePixels({source:this.controller?.attachmentThumbnail(key)||''})
+                  .width('100%').height('100%').accessibilityLevel('no')
+              }.width(S.Dp64).height(S.Dp64).padding(0).borderRadius(S.Dp12).clip(true)
+                .backgroundColor(Color.Transparent)
                 .accessibilityGroup(true).accessibilityText(attachmentLabel(key))
                 .accessibilityDescription($r('app.string.chat_view_image'))
                 .margin({right:this.draft?S.Dp48:S.Dp0})
