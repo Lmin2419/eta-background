@@ -65,7 +65,7 @@
     },
     {
       "tap": {
-        "id": "tool-web_search"
+        "type": "Toggle", "within": {"id": "tool-web_search"}
       }
     },
     {

@@ -47,7 +47,8 @@ struct ToolCard {
   @Builder private title(){
     Text(this.label.title).width('100%').fontSize(T.RowTitle).lineHeight(T.RowTitleLineHeight+'fp')
       .fontWeight(FontWeight.Medium).fontColor(this.isEnabled?$r('app.color.miuix_on_background'):$r('app.color.miuix_disabled_on_secondary_variant'))
-      .onClick(()=>{if(this.destination)this.open(this.destination);else this.change(!this.checked);})
+      .accessibilityLevel(this.destination?'yes':'no')
+      .onClick(()=>{if(this.destination&&this.isEnabled)this.open(this.destination);})
     Text(this.entry.available?this.label.summary:$r('app.string.pang_tool_desc_not_available'))
       .width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').padding({top:S.Dp2})
       .fontColor(this.isEnabled?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_disabled_on_secondary_variant'))
@@ -79,7 +80,9 @@ struct ToolCard {
       .responseRegion({x:(C.SwitchWidth-S.Dp48)/2,y:(C.SwitchHeight-S.Dp48)/2,width:S.Dp48,height:S.Dp48})
       .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(C.SwitchHeight/2)
       .switchPointColor(Color.White)
-      .enabled(this.isEnabled).accessibilityLevel('no')
+      .enabled(this.isEnabled).accessibilityLevel('yes').accessibilityText(this.label.title)
+      .accessibilityRole(AccessibilityRoleType.SWITCH).accessibilityChecked(this.checked)
+      .id('tool-switch-'+this.entry.name)
       .onChange((v:boolean)=>{this.change(v);})
   }
   build(){
@@ -87,8 +90,8 @@ struct ToolCard {
       hasCustomTitle:true,titleAction:()=>{this.title();},
       hasBottom:!!this.destination&&!this.covered,bottomAction:()=>{this.action();},
       hasLeading:true,startAction:()=>{this.start();},hasActions:true,endActions:()=>{this.end();},
-      isEnabled:this.isEnabled,onAction:()=>{this.change(!this.checked);}})
-      .accessibilityRole(AccessibilityRoleType.SWITCH).accessibilityChecked(this.checked)
+      isEnabled:this.isEnabled,onAction:()=>{if(this.destination&&this.isEnabled)this.open(this.destination);}})
+      .accessibilityGroup(false).accessibilityLevel('no')
   }
 }
 

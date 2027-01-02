@@ -152,7 +152,7 @@
     },
     {
       "tap": {
-        "id": "tool-web_search"
+        "type": "Toggle", "within": {"id": "tool-web_search"}
       },
       "settle": 1
     },
@@ -232,7 +232,7 @@
     },
     {
       "tap": {
-        "id": "tool-web_search"
+        "type": "Toggle", "within": {"id": "tool-web_search"}
       },
       "settle": 1
     },

@@ -1,0 +1,144 @@
+{
+  "name": "tools53-row-detail",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Tools"
+      },
+      "settle": 1
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-settings_tools_list"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "tool-switch-web_search",
+        "type": "Toggle",
+        "a11y": "搜索网页",
+        "attrs": {
+          "isOn": "true"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "tool-web_search"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "web-backend-search-value"
+      }
+    },
+    {
+      "screenshot": "web-tool-details"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "tool-switch-web_search",
+        "a11y": "搜索网页",
+        "attrs": {
+          "isOn": "true"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "tool-switch-web_search"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "tool-settings-result",
+        "text": "已保存"
+      }
+    },
+    {
+      "expect": {
+        "id": "tool-switch-web_search",
+        "attrs": {
+          "isOn": "false"
+        }
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-settings_tools_list"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-settings_tools_list"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "tool-switch-web_search",
+        "a11y": "搜索网页",
+        "attrs": {
+          "isOn": "false"
+        }
+      }
+    },
+    {
+      "screenshot": "web-tool-off"
+    },
+    {
+      "tap": {
+        "id": "tool-switch-web_search"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "tool-settings-result",
+        "text": "已保存"
+      }
+    },
+    {
+      "expect": {
+        "id": "tool-switch-web_search",
+        "attrs": {
+          "isOn": "true"
+        }
+      }
+    }
+  ]
+}
