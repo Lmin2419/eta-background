@@ -36,35 +36,58 @@ struct Index {
     RuntimeHealth.firstFrame(this.getUIContext());
     if(!this.safe)this.openApp();
   }
+  private generation:number=0;
+  private writes:Promise<void>=Promise.resolve();
   private openApp():void {
-    const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    try{
-      this.layoutStore=preferences.getPreferencesSync(context,{name:'pang_workspace_layout'});
-      const saved=Number(this.layoutStore.getSync('listVp',W.DefaultListWidth));
-      if(saved>=W.ListMinWidth&&saved<=W.ListMaxWidth)this.preferredVp=saved;
-    }catch(_){console.warn('Workspace layout unavailable');}
+    const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
+    const generation=++this.generation;
     this.keyboardVisible=false;
     void this.keyboard.attach(context,this.getUIContext(),(visible:boolean)=>{this.keyboardVisible=visible;});
-    this.controller = FoundationHost.get(context).controller;
-    this.unsubscribe=this.controller.subscribeShell((state:ShellState)=>{this.state=state;});
-    this.state=this.controller.shellProperties();
-    void this.controller.initialize().then(()=>this.guideOnce());
+    const controller=FoundationHost.get(context).controller;
+    this.controller=controller;
+    // Initialize storage in parallel but never show the split view at a
+    // temporary width. A previous window must not reopen onboarding.
+    const layout=this.loadLayout(context,controller,generation);
+    void controller.initialize().then(async()=>{
+      const seen=await layout;
+      if(this.attached&&generation===this.generation)this.guideOnce(seen);
+    });
   }
-  private guideOnce():void{
+  private async loadLayout(context:common.UIAbilityContext,controller:FoundationController,generation:number):Promise<boolean>{
+    let seen=true;
+    this.layoutStore=undefined;
+    try{
+      await this.writes;
+      const store=await preferences.getPreferences(context,{name:'pang_workspace_layout'});
+      const saved=Number(await store.get('listVp',W.DefaultListWidth));
+      seen=await store.get('onboarding_seen',false)===true;
+      if(!this.attached||generation!==this.generation)return true;
+      if(saved>=W.ListMinWidth&&saved<=W.ListMaxWidth)this.preferredVp=saved;
+      this.layoutStore=store;
+    }catch(_){console.warn('Workspace layout unavailable');}
+    if(this.attached&&generation===this.generation){
+      this.unsubscribe=controller.subscribeShell((state:ShellState)=>{this.state=state;});
+      this.state=controller.shellProperties();
+    }
+    return seen;
+  }
+  private guideOnce(seen:boolean):void{
     if(!this.attached||!this.controller||!this.layoutStore||!StartupGuard.plainLaunch)return;
     const current=this.controller.shellProperties();
     if(current.screen!=='chat'||current.sheet!=='none'||current.localPanel||current.linePages.length||current.drawer)return;
     try{
-      const seen=this.layoutStore.getSync('onboarding_seen',false)===true;
       const guide=firstGuide(seen,StartupGuard.plainLaunch,current.ready,this.controller.ports.profiles.document.profiles,productProvidesModel(current));
       if(!guide.remember)return;
       if(guide.show&&!this.controller.openLinePage('Onboarding'))return;
-      this.layoutStore.putSync('onboarding_seen',true);
-      this.layoutStore.flushSync();
+      const store=this.layoutStore;
+      this.writes=this.writes.then(async()=>{
+        await store.put('onboarding_seen',true);
+        await store.flush();
+      }).catch(()=>{this.controller?.log('app','onboarding.seen','Could not save first launch status');});
     }catch(_){this.controller.log('app','onboarding.seen','Could not save first launch status');}
   }
   aboutToDisappear(): void {
-    this.attached=false;
+    this.attached=false;this.generation++;
     this.keyboard.detach();
     this.unsubscribe?.();
     this.controller?.editor.close();
@@ -75,10 +98,12 @@ struct Index {
   @State private preferredVp:number=W.DefaultListWidth;
   private resize(width:number):void{
     this.preferredVp=width;
-    try{
-      this.layoutStore?.putSync('listVp',width);
-      this.layoutStore?.flushSync();
-    }catch(_){console.warn('Could not save workspace layout');}
+    const store=this.layoutStore;
+    if(!store)return;
+    this.writes=this.writes.then(async()=>{
+      await store.put('listVp',width);
+      await store.flush();
+    }).catch(()=>{console.warn('Could not save workspace layout');});
   }
   @State private resuming:boolean=false;
   private visible:boolean=true;

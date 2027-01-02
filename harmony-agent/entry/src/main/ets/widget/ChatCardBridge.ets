@@ -65,8 +65,8 @@ export class ChatCardPublisher {
   private async publish(state:WidgetState,voice:boolean):Promise<void>{
     const raw=JSON.stringify(state),stamp=String(voice)+raw;
     if(this.committed===stamp)return;
-    const store=preferences.getPreferencesSync(this.context,{name:CARD_STORE});
-    store.putSync('state',raw);store.putSync('voice',voice);
+    const store=await preferences.getPreferences(this.context,{name:CARD_STORE});
+    await store.put('state',raw);await store.put('voice',voice);
     await store.flush();
     const cards=await formProvider.getPublishedRunningFormInfos();
     let failed=false;

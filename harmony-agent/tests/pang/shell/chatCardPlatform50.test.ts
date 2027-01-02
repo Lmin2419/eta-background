@@ -38,7 +38,10 @@ function adapter(){
     '@kit.ArkData':{preferences:{getPreferencesSync:()=>{
       checked('read');
       return {getSync:(key:string,fallback:unknown)=>store.get(key)??fallback,
-        putSync:(key:string,value:unknown)=>store.set(key,value),flush:async()=>checked('flush')};
+        };
+    },getPreferences:async()=>{
+      checked('read');
+      return {put:async(key:string,value:unknown)=>store.set(key,value),flush:async()=>checked('flush')};
     }}},
     '@kit.FormKit':{
       FormExtensionAbility:class {},
