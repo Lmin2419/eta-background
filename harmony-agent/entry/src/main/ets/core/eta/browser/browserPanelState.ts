@@ -1,5 +1,6 @@
 // Ported from agent/browser/{BrowserSessionRegistry,BrowserCaptureReadiness}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { sameDocumentUrl } from './browserWire';
 // Only the visible panel can be used by chat. A late callback from a released panel
 // must not detach the replacement, including when the same chat is reopened.
 export class BrowserPanels<T> {
@@ -43,7 +44,7 @@ export class BrowserNavigation {
     }
   }
   fail(url:string,mainFrame:boolean):boolean{
-    if(!mainFrame||!url||!this.loading||url!==this.page.url)return false;
+    if(!mainFrame||!url||!this.loading||!sameDocumentUrl(url,this.page.url))return false;
     this.page.loading=false;
     this.page.interrupted=true;
     return true;
@@ -51,7 +52,7 @@ export class BrowserNavigation {
   end(url:string,current:string):boolean{
     // ArkWeb can report onPageEnd for an error document or a cancelled load.
     // Neither should be remembered as a successful visit.
-    if(!url||this.page.interrupted||url!==current||this.loading&&this.page.url&&url!==this.page.url)return false;
+    if(!url||this.page.interrupted||!current||!sameDocumentUrl(url,current)||this.loading&&this.page.url&&!sameDocumentUrl(url,this.page.url))return false;
     this.page.loading=false;
     return true;
   }

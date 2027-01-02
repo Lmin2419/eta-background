@@ -21,3 +21,15 @@ test('the desktop viewport fits narrow and wide browser stages without clipping 
     assert.ok(frame.height*frame.scale<=h+1e-7);
   }
 });
+
+import {compactAddressBar,shortBrowserPage} from '../../../entry/src/main/ets/core/eta/browser/browserViewport';
+test('the measured 320dp bar and a short 136dp page reserve input and wrap scaled empty text',()=>{
+  for(const width of [250,319.5,320,411]){
+    assert.equal(compactAddressBar(width,false),width<320);
+    assert.equal(compactAddressBar(width+40,true),width<320);
+  }
+  for(const scale of [1,1.5,2]){
+    assert.equal(shortBrowserPage(136*scale,scale),false);
+    assert.equal(shortBrowserPage(136*scale-1,scale),true);
+  }
+});
