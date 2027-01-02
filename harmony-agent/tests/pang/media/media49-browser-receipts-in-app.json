@@ -47,6 +47,10 @@
       },
       "timeout": 45
     },
+    {"tap":{"id":"eta-conversation-more"},"settle":1.0,"only":"device"},
+    {"waitFor":{"id":"pang-chat-browser","enabled":true},"timeout":12,"only":"device"},
+    {"tap":{"id":"pang-chat-browser"},"settle":1.4,"only":"device"},
+    {"waitFor":{"id":"browser-address"},"timeout":20,"only":"device"},
     {
       "tap": {
         "id": "browser-close"

@@ -201,6 +201,10 @@ class Handler(BaseHTTPRequestHandler):
         if retry_after is not None: self.send_header('Retry-After', str(retry_after))
         self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
     def do_GET(self):
+        # Simulate a slow catalogue, including requests that return the same
+        # empty list or error. A retry must actually show the loading sheet.
+        if self.path in ('/sample-voices/first', '/sample-voices/empty', '/sample-voices/denied'):
+            time.sleep(1.5)
         if self.path == '/sample-voices/first':
             return self.answer(dict(voices=[dict(name='voices/Kore', displayName='Kore', type='SYSTEM', language_code='en-US'),
                                             dict(id='voice-river', display_name='River', type='CLONED',
