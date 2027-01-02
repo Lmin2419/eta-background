@@ -157,3 +157,44 @@ test('a new attachment during the model write cancels a referenced send without 
   assert.equal(c.ports.drafts.message(id).text,message);
   assert.deepEqual(c.ports.drafts.message(id).attachments,[picked]);
 });
+
+test('history page cursors preserve surrogate pairs, stick to one read and refresh from zero',async()=>{
+  const intro=JSON.stringify({role:'user',content:''}).length-2;
+  const request='x'.repeat(255-intro)+'🙂'+'y'.repeat(800);
+  const chat:Conversation={id:'source',title:'Archived',createdAt:1,updatedAt:1,profileId:'p',mode:'chat',
+    turns:[{id:'t',request,reply:'answer',mode:'chat',status:'completed',modelLabel:'m',startedAt:1,notice:'',steps:[]}]};
+  let reads=0;
+  const tool=referenceHistoryTool({get:()=>chat,readHistory:async()=>{reads++;return chat;}},'owner',new Set(['source'])).device;
+  async function page(offset:number){
+    return (await tool.execute('conversation_history',{conversation_id:'source',max_chars:256,offset},new RunControl())).data!;
+  }
+  const start=await page(0);
+  assert.equal(start.has_more,true);
+  assert.equal(start.next_offset,255);
+  assert.equal(start.next_message_index,0);
+  chat.turns[0].request='edited';
+  const next=await page(255);
+  assert.ok((next.entries as {text:string}[])[0].text.startsWith('🙂'));
+  assert.equal(reads,1);
+  const fresh=await page(0);
+  assert.equal(reads,2);
+  assert.equal(fresh.has_more,false);
+  assert.match((fresh.entries as {text:string}[])[0].text,/edited/);
+  await assert.rejects(page(99),/Invalid history cursor/);
+});
+
+test('a stale history read cannot release a result after removal or tool invalidation',async()=>{
+  for(const invalidate of [false,true]){
+    let chat:Conversation|undefined={id:'read',title:'Long',createdAt:1,updatedAt:1,profileId:'p',mode:'chat',turns:[]};
+    const prior=chat;
+    let finish:(value:Conversation)=>void=()=>{};
+    const wait=new Promise<Conversation>(resolve=>{finish=resolve;});
+    const tool=referenceHistoryTool({get:()=>chat,readHistory:()=>wait},'owner',new Set(['read'])).device;
+    const result=tool.execute('conversation_history',{conversation_id:'read'},new RunControl());
+    if(invalidate)tool.invalidate();else chat=undefined;
+    finish(prior);
+    const reply=await result;
+    assert.equal(reply.ok,false);
+    assert.equal(reply.data?.entries,undefined);
+  }
+});
