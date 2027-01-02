@@ -1,3 +1,5 @@
+import { VisibleMotion,VisibleSeconds } from '../../../platform/WindowMotion';
+import { breath } from '../../../core/eta/windowMotion';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/GeneratedImageMessageCard.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
@@ -17,19 +19,19 @@ import { ChatImageViewer } from './ChatImageViewer';
 struct ImageBusy {
   @Require @Prop progress:ImageProgress;
   @State private elapsed:number=0;
-  @State private visiblePulse:boolean=false;
-  private timer:number=-1;
+  @State private pulse:number=.0432;
+  private motion:VisibleMotion=new VisibleMotion();
+  private seconds:VisibleSeconds=new VisibleSeconds();
   private setVisible(visible:boolean):void{
-    this.visiblePulse=visible;
-    if(visible&&this.timer===-1){
-      this.tick();
-      this.timer=setInterval(()=>this.tick(),1000);
-    }else if(!visible){
-      clearInterval(this.timer);this.timer=-1;
-    }
+    this.motion.setVisible(this.getUIContext(),visible,(time:number|null)=>{
+      this.pulse=.0432+.0588*breath(time,1200);
+    });
+    this.seconds.setVisible(visible,()=>{
+      const seconds=Math.max(0,Math.floor((Date.now()-this.progress.startedAt)/1000));
+      if(seconds!==this.elapsed)this.elapsed=seconds;
+    });
   }
-  private tick():void{this.elapsed=Math.max(0,Math.floor((Date.now()-this.progress.startedAt)/1000));}
-  aboutToDisappear():void{clearInterval(this.timer);}
+  aboutToDisappear():void{this.motion.stop();this.seconds.stop();}
   private label():Resource{
     if(this.progress.editing)return this.progress.count>1?$r('app.string.imagegen_card_editing_multiple',this.progress.count):$r('app.string.imagegen_card_editing');
     return this.progress.count>1?$r('app.string.imagegen_card_generating_multiple',this.progress.count):$r('app.string.imagegen_card_generating');
@@ -37,8 +39,7 @@ struct ImageBusy {
   build(){
     Column(){
       Stack(){
-        Column().width('100%').height('100%').backgroundColor($r('app.color.miuix_primary')).opacity(this.visiblePulse?0.102:0.0432)
-          .animation(this.visiblePulse?{duration:1200,curve:Curve.FastOutSlowIn,iterations:-1,playMode:PlayMode.Alternate}:undefined)
+        Column().width('100%').height('100%').backgroundColor($r('app.color.miuix_primary')).opacity(this.pulse)
         Column({space:6}){
           LoadingProgress().width(30).height(30).color($r('app.color.miuix_primary'))
           Text(this.label()).fontSize(T.Subhead).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)

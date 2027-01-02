@@ -1,3 +1,5 @@
+import { VisibleMotion } from '../../../platform/WindowMotion';
+import { breath } from '../../../core/eta/windowMotion';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatModelControls.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { SessionStatsPanel } from '../../pang/chat/ChatStatsPopover';
@@ -19,11 +21,15 @@ export class LocaleNumberFormatter implements NumberFormatter {
 }
 @Component
 struct CompactSignal {
+  private motion:VisibleMotion=new VisibleMotion();
+  aboutToDisappear():void{this.motion.stop();}
   @State private opacityValue:number=0.35;
   build(){
     Circle().width(5).height(5).fill($r('app.color.pang_brand')).opacity(this.opacityValue)
-      .animation({curve:Curve.Linear,duration:900,iterations:-1,playMode:PlayMode.Alternate})
-      .offset({x:11,y:-8}).onAppear(()=>{this.opacityValue=1;})
+      .offset({x:11,y:-8}).onVisibleAreaChange([0],(visible:boolean,ratio:number)=>{
+        this.motion.setVisible(this.getUIContext(),visible&&ratio>0,
+          (time:number|null)=>{this.opacityValue=.35+.65*breath(time,900,true);});
+      })
   }
 }
 @Component

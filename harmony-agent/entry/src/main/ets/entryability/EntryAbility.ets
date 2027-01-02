@@ -1,3 +1,4 @@
+import { motionForeground } from '../platform/WindowMotion';
 import { RuntimeHealth } from '../platform/RuntimeHealth';
 import { receiveMcpAuthorization } from '../platform/McpAuthorization';
 import { StartupGuard } from '../platform/StartupGuard';
@@ -66,8 +67,9 @@ export default class EntryAbility extends UIAbility {
     this.startup.destroy();
   }
   onNewWant(want: Want, _launch: AbilityConstant.LaunchParam): void { StartupGuard.plainLaunch=false;this.receive(want); }
-  onForeground(): void { if(StartupGuard.blocked)return; FoundationHost.get(this.context).controller.foreground(true); TrialPlatform.foreground(true); }
+  onForeground(): void { motionForeground(true); if(StartupGuard.blocked)return; FoundationHost.get(this.context).controller.foreground(true); TrialPlatform.foreground(true); }
   onBackground(): void {
+    motionForeground(false);
     if(StartupGuard.blocked)return;
     const controller = FoundationHost.get(this.context).controller;
     controller.foreground(false); TrialPlatform.foreground(false); void controller.flush();

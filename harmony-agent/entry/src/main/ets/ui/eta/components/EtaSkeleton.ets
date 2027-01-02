@@ -1,3 +1,5 @@
+import { VisibleMotion } from '../../../platform/WindowMotion';
+import { breath } from '../../../core/eta/windowMotion';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaSkeleton.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaPreferenceDefaults as P } from '../../../core/eta/tokens';
@@ -6,7 +8,9 @@ import { PangTypography as T } from '../../../core/eta/pangTokens';
 @Component
 export struct EtaSkeleton {
   @Prop lines:number=3;
-  @State private visiblePulse:boolean=false;
+  @State private opacityValue:number=0.09;
+  private motion:VisibleMotion=new VisibleMotion();
+  aboutToDisappear():void{this.motion.stop();}
   private fractions:string[]=['92%','72%','50%'];
 
   build(){
@@ -16,10 +20,10 @@ export struct EtaSkeleton {
           .margin({bottom:12})
       },(fraction:string)=>fraction)
     }.width('100%').alignItems(HorizontalAlign.Start)
-      .opacity(this.visiblePulse?0.09:0.18)
-      .animation(this.visiblePulse?{duration:600,iterations:-1,playMode:PlayMode.Alternate,curve:Curve.EaseInOut}:undefined)
+      .opacity(this.opacityValue)
       .accessibilityLevel('no-hide-descendants')
-      .onVisibleAreaChange([0],(visible:boolean,ratio:number)=>{this.visiblePulse=visible&&ratio>0;})
+      .onVisibleAreaChange([0],(visible:boolean,ratio:number)=>{this.motion.setVisible(this.getUIContext(),visible&&ratio>0,
+        (time:number|null)=>{this.opacityValue=.09+.09*breath(time,600);});})
   }
 }
 

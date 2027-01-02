@@ -1,3 +1,5 @@
+import { VisibleMotion } from '../../../platform/WindowMotion';
+import { breath } from '../../../core/eta/windowMotion';
 // Ported from ui/AppearanceSettingsScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { AppearanceSettings,defaultAppearance } from '../../../core/eta/appearanceSettings';
@@ -9,6 +11,8 @@ export struct RuntimeGlow49 {
   @Prop shape:number=2;
   @Prop seed:number=-1;
   @State private opacityValue:number=.42;
+  private motion:VisibleMotion=new VisibleMotion();
+  aboutToDisappear():void{this.motion.stop();}
   private stops():Array<[ResourceColor,number]>{
     const tones=glowColors(this.settings,this.seed<0?null:this.seed);
     const result:Array<[ResourceColor,number]>=[];
@@ -27,9 +31,9 @@ export struct RuntimeGlow49 {
       }
     }.width('100%').height('100%').id(this.shape===0?'pang-glow-edge':'pang-glow-top')
       .opacity(this.opacityValue).hitTestBehavior(HitTestMode.None).accessibilityLevel('no-hide-descendants')
-      .onAppear(()=>{
-        this.getUIContext().animateTo({duration:1700,curve:Curve.EaseInOut,iterations:-1,playMode:PlayMode.Alternate},
-          ()=>{this.opacityValue=.76;});
+      .onVisibleAreaChange([0],(visible:boolean,ratio:number)=>{
+        this.motion.setVisible(this.getUIContext(),visible&&ratio>0,
+          (time:number|null)=>{this.opacityValue=.42+.34*breath(time,1700);});
       })
   }
 }

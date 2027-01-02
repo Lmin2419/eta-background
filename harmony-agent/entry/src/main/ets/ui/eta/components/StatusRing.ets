@@ -1,16 +1,28 @@
+import { VisibleMotion } from '../../../platform/WindowMotion';
+import { breath } from '../../../core/eta/windowMotion';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/StatusRing.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 export type TaskVisualStatus='Running'|'Attention'|'Paused'|'Queued'|'Failed'|'Success';
 
 @Component
 export struct StatusRing {
-  @Prop status:TaskVisualStatus='Running';
+  @Prop @Watch('updateMotion') status:TaskVisualStatus='Running';
   @Prop diameter:number=16;
-  @Prop visible:boolean=true;
+  @Prop @Watch('updateMotion') visible:boolean=true;
   @Prop announce:boolean=true;
   @Consume('pangRunColors') private colors:string[]=[];
   @StorageProp('darkTheme') private dark:boolean=false;
   @State private withinWindow:boolean=false;
+  @State private turn:number=0;
+  @State private arcLength:number=250;
+  private motion:VisibleMotion=new VisibleMotion();
+  aboutToDisappear():void{this.motion.stop();}
+  private updateMotion():void{
+    this.motion.setVisible(this.getUIContext(),this.running(),(time:number|null)=>{
+      this.turn=time===null?0:time%1700/1700*360;
+      this.arcLength=70+180*breath(time,1300);
+    },true);
+  }
   private running():boolean{return this.visible&&this.withinWindow&&this.status==='Running';}
   private stroke():number{return Math.min(2,this.diameter/6);}
   private label():Resource{
@@ -42,13 +54,11 @@ export struct StatusRing {
       Circle().width(this.diameter).height(this.diameter).fill(Color.Transparent)
         .stroke($r('app.color.pang_text_primary')).strokeWidth(this.stroke()).opacity(0.10)
       Stack(){
-        Progress({value:this.running()?70:250,total:360,type:ProgressType.Ring})
+        Progress({value:this.arcLength,total:360,type:ProgressType.Ring})
           .width(this.diameter).height(this.diameter).style({strokeWidth:this.stroke(),enableSmoothEffect:false})
           .color(this.sweep()).backgroundColor(Color.Transparent)
-          .rotate({angle:this.running()?-35:-125})
-          .animation(this.running()?{duration:1300,iterations:-1,playMode:PlayMode.Alternate,curve:Curve.EaseInOut}:undefined)
-      }.width(this.diameter).height(this.diameter).rotate({angle:this.running()?360:0})
-        .animation(this.running()?{duration:1700,iterations:-1,curve:Curve.Linear}:undefined)
+          .rotate({angle:this.turn-this.arcLength/2})
+      }.width(this.diameter).height(this.diameter)
     }else if(this.status==='Paused'){
       Circle().width(this.diameter).height(this.diameter).fill(Color.Transparent)
         .stroke(this.fillColor()).strokeWidth(this.stroke())
@@ -77,6 +87,6 @@ export struct StatusRing {
     Stack(){this.symbol()}.width(this.diameter).height(this.diameter)
       .accessibilityLevel(this.announce?'yes':'no-hide-descendants').accessibilityGroup(true)
       .accessibilityText(this.label())
-      .onVisibleAreaChange([0],(visible:boolean,ratio:number)=>{this.withinWindow=visible&&ratio>0;})
+      .onVisibleAreaChange([0],(visible:boolean,ratio:number)=>{this.withinWindow=visible&&ratio>0;this.updateMotion();})
   }
 }
