@@ -10,6 +10,7 @@ import { readAccessibilityProbe, requestAccessibilityGesture } from '../../../pl
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { MiuixScaffoldPage } from '../components/MiuixScaffoldPage';
 import { EtaCard } from '../components/EtaCard';
+import { operationCancelled } from '../../../core/operationCancellation';
 import { EtaTextButton } from '../components/EtaControls';
 // One object-literal parameter: ArkUI re-evaluates it when the probe state changes (positional @Builder
 // parameters keep their first values, so the rows would not update after "刷新").
@@ -22,7 +23,9 @@ export struct DiagnosticsPage {
   @State private probe:AccessibilityProbe=emptyAccessibilityProbe();
   @State private probeClicks:number=0;
   @State private probeNotice:ResourceStr='';
+  private copyGeneration:number=0;
   aboutToAppear():void{this.refreshProbe(false);}
+  aboutToDisappear():void{this.copyGeneration++;}
   private filesDir():string{const context=this.getUIContext().getHostContext();return context!==undefined&&context!==null?(context as common.UIAbilityContext).filesDir:'';}
   private refreshProbe(notify:boolean):void{const dir=this.filesDir();if(dir===''){this.probe=emptyAccessibilityProbe();if(notify)this.probeNotice=$r('app.string.a11y_probe_refreshed');return;}
     this.probe=readAccessibilityProbe(dir);
@@ -32,12 +35,15 @@ export struct DiagnosticsPage {
   private probeTime(value:number):string{return value<=0?'-':new Date(value).toISOString().slice(11,19);}
   private copy():void{
     if(!this.controller)return;
+    const generation=++this.copyGeneration;
+    this.notice='';
     try{void pasteboard.getSystemPasteboard().setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN,this.controller.diagnosticReport()))
-      .then(()=>{this.notice=$r('app.string.eta_diagnostics_copied');}).catch(()=>{this.notice=$r('app.string.eta_diagnostics_copy_failed');});}
-    catch(_){this.notice=$r('app.string.eta_diagnostics_copy_failed');}
+      .then(()=>{if(generation===this.copyGeneration)this.notice=$r('app.string.eta_diagnostics_copied');})
+      .catch((error:Error)=>{if(generation===this.copyGeneration&&!operationCancelled(error))this.notice=$r('app.string.eta_diagnostics_copy_failed');});}
+    catch(error){if(!operationCancelled(error))this.notice=$r('app.string.eta_diagnostics_copy_failed');}
   }
   private clear():void{this.getUIContext().showAlertDialog({title:$r('app.string.eta_diagnostics_clear_title'),message:$r('app.string.eta_diagnostics_clear_message'),
-    primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},secondaryButton:{value:$r('app.string.eta_diagnostics_clear'),fontColor:$r('app.color.miuix_error'),action:()=>{this.controller?.clearDiagnostics();this.notice='';}}});}
+    primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},secondaryButton:{value:$r('app.string.eta_diagnostics_clear'),fontColor:$r('app.color.miuix_error'),action:()=>{this.copyGeneration++;this.controller?.clearDiagnostics();this.notice='';}}});}
   @Builder private facts(){Column({space:S.Dp12}){
     ForEach(this.state.diagnostics.facts,(fact:DiagnosticFact)=>{Row({space:S.Dp16}){
       Text(fact.label).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
