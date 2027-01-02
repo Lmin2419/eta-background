@@ -11,6 +11,7 @@ import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/t
 import { common } from '@kit.AbilityKit';
 import { PangTypography as T, PangSpacing as G } from '../../../core/eta/pangTokens';
 import { TypedText } from '../../../core/eta/typedText';
+import { stackSpeechLabel } from '../../../core/speech/speechSettingsDraft';
 
 @Component
 export struct SpeechField {
@@ -27,7 +28,7 @@ export struct SpeechField {
   private switchAccount():void{this.revealed=false;this.typed=new TypedText();}
   aboutToAppear():void{
     const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
-    this.stackLabel=(context?.config?.fontSizeScale||1)>1.3;
+    this.stackLabel=stackSpeechLabel(this.controlId,context?.config?.fontSizeScale||1);
   }
   @Builder private input(){
     if(this.controlId==='speech-oss-endpoint'){

@@ -160,3 +160,8 @@ export class SpeechSaveQueue {
     return this.tail;
   }
 }
+
+// EtaFormField.kt and SpeechOssScreen.kt @ 263f2bc56.
+export function stackSpeechLabel(controlId:string,fontScale:number):boolean{
+  return controlId==='speech-oss-endpoint'||fontScale>1.3;
+}

@@ -184,3 +184,13 @@ test('a wrapped recording endpoint remains one URL and keeps invalid internal ch
   assert.equal(normalizeOssEndpoint('  bad address  '),'bad address');
   assert.equal(normalizeOssEndpoint(' \n '),'');
 });
+
+import {stackSpeechLabel} from '../../../entry/src/main/ets/core/speech/speechSettingsDraft';
+test('the multiline OSS endpoint keeps a full width row at all scales including the 360dp 130% reference',()=>{
+  for(const scale of [1,1.3,1.31,2]){
+    assert.equal(stackSpeechLabel('speech-oss-endpoint',scale),true);
+    for(const singleLine of ['speech-oss-bucket','speech-oss-region','speech-tts-url','speech-asr-key']){
+      assert.equal(stackSpeechLabel(singleLine,scale),scale>1.3);
+    }
+  }
+});
