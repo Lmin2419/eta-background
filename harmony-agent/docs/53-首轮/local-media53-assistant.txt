@@ -1,0 +1,381 @@
+SDK Previewer / 7e26662fa / shell53b/shell49-assistant/result.json
+{
+ "scenario": "shell49-assistant",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-category-Assistant\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"id\": \"pang-settings-category-Assistant\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-row-assistant_overlay_settings_title\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-assistant_overlay_settings_title\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"waitFor\": {\"id\": \"assistant-model\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"waitFor\": {\"text\": \"跟随主模型 (示例模型)\", \"within\": {\"id\": \"assistant-model\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"waitFor\": {\"id\": \"assistant-effort-unsupported\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"screenshot\": \"AssistantModel\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"tap\": {\"id\": \"assistant-model\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"waitFor\": {\"id\": \"aux-inherit\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"waitFor\": {\"id\": \"aux-search\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"screenshot\": \"AssistantOptions\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"waitFor\": {\"id\": \"aux-option-preview:示例推理模型\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 17,
+   "action": "{\"tap\": {\"id\": \"aux-option-preview:示例推理模型\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 18,
+   "action": "{\"waitFor\": {\"text\": \"示例模型服务 / 示例推理模型\", \"within\": {\"id\": \"assistant-model\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 19,
+   "action": "{\"back\": true, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 20,
+   "action": "{\"waitFor\": {\"id\": \"assistant-test\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 21,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-row-assistant_overlay_settings_title\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 22,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-assistant_overlay_settings_title\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 23,
+   "action": "{\"waitFor\": {\"id\": \"assistant-model\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 24,
+   "action": "{\"waitFor\": {\"text\": \"示例模型服务 / 示例推理模型\", \"within\": {\"id\": \"assistant-model\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 25,
+   "action": "{\"screenshot\": \"AssistantSaved\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 26,
+   "action": "{\"tap\": {\"id\": \"assistant-model\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 27,
+   "action": "{\"waitFor\": {\"id\": \"aux-inherit\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 28,
+   "action": "{\"tap\": {\"id\": \"aux-inherit\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 29,
+   "action": "{\"waitFor\": {\"text\": \"跟随主模型 (示例模型)\", \"within\": {\"id\": \"assistant-model\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 30,
+   "action": "{\"back\": true, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 31,
+   "action": "{\"waitFor\": {\"id\": \"assistant-test\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 32,
+   "action": "{\"tap\": {\"id\": \"assistant-test\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 33,
+   "action": "{\"waitFor\": {\"id\": \"ask-question\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 34,
+   "action": "{\"expectMissing\": {\"id\": \"ask-quotation\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 35,
+   "action": "{\"expectMissing\": {\"id\": \"ask-quick-0\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 36,
+   "action": "{\"tap\": {\"id\": \"ask-question\"}, \"settle\": 1.2, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 37,
+   "action": "{\"type\": \"limit-48\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 38,
+   "action": "{\"waitFor\": {\"id\": \"ask-question\", \"text\": \"limit-48\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 40,
+   "action": "{\"tap\": {\"id\": \"ask-main\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 41,
+   "action": "{\"waitFor\": {\"id\": \"ask-error\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 42,
+   "action": "{\"expect\": {\"id\": \"ask-question\", \"text\": \"limit-48\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 43,
+   "action": "{\"expect\": {\"id\": \"ask-main\", \"enabled\": true}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 44,
+   "action": "{\"screenshot\": \"AssistantFailed\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 45,
+   "action": "{\"tap\": {\"id\": \"ask-close\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 46,
+   "action": "{\"waitFor\": {\"id\": \"assistant-test\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 47,
+   "action": "{\"tap\": {\"id\": \"assistant-test\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 48,
+   "action": "{\"waitFor\": {\"id\": \"ask-question\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 49,
+   "action": "{\"expectMissing\": {\"id\": \"ask-error\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 50,
+   "action": "{\"expectMissing\": {\"id\": \"ask-question\", \"text\": \"limit-48\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 51,
+   "action": "{\"tap\": {\"id\": \"ask-question\"}, \"settle\": 1.2, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 52,
+   "action": "{\"type\": \"shorter\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 53,
+   "action": "{\"waitFor\": {\"id\": \"ask-question\", \"text\": \"shorter\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 55,
+   "action": "{\"tap\": {\"id\": \"ask-main\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 56,
+   "action": "{\"waitFor\": {\"id\": \"ask-reply\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 57,
+   "action": "{\"waitFor\": {\"within\": {\"id\": \"ask-reply\"}, \"contains\": \"这是预览数据\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 58,
+   "action": "{\"waitFor\": {\"within\": {\"id\": \"ask-reply\"}, \"contains\": \"列表第二项\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 59,
+   "action": "{\"waitFor\": {\"id\": \"ask-main\", \"enabled\": true}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 60,
+   "action": "{\"screenshot\": \"AssistantReply\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 61,
+   "action": "{\"tap\": {\"id\": \"ask-main\"}, \"settle\": 1.2}",
+   "ok": false,
+   "error": "inspector did not answer"
+  }
+ ]
+}
+
+首轮第 61 步保存的元素
+Column | id=pang-workspace-detail |  |  |  |  | 0,0 822x1792
+Button |  |  | a11y=返回 |  |  | 427,4 96x96
+Text |  | '唤起与语音' |  |  |  | 523,52 299x40
+Text |  | '唤起与语音' |  |  |  | 411,104 411x93
+Column | id=assistant-test |  |  |  |  | 443,204 379x96
+Text |  | '测试唤起 PANG' |  |  |  | 555,230 267x44
+Text |  | '悬浮窗与语音' |  |  |  | 411,332 411x57
+Column | id=pang-settings-row-assistant_overlay_settings_title |  |  |  |  | 443,389 379x96
+Text |  | '浮窗助手' |  |  |  | 555,415 267x44
+Column | id=pang-settings-row-speech_settings_title |  |  |  |  | 443,486 379x96
+Text |  | '语音' |  |  |  | 555,512 267x44
+
+首轮最后一次点击与删除组件的日志节选。预览器脚本保存到 30000000 字节为止，超出部分没有日志。
+01-02 11:07:56.721 73826 73826 D C03951/InputKeyFlow: [event_manager.cpp(1374)-(0:0:scope)] id: 1, log: {type: Click, tag: Button, inspectorId: ask-main, prcd: D, state: READY, prcd: U, state: SUCCEED}
+01-02 11:07:56.917 73826 73826 D C03947/AceStateMgmt: [jsi_base_utils.cpp(785)-(0:0:scope)] @Component 'MarkdownBlocks'[1115]: aboutToBeDeletedInternal
+01-02 11:07:56.918 73826 73826 D C03947/AceStateMgmt: [jsi_base_utils.cpp(785)-(0:0:scope)] MarkdownBlocks: aboutToBeDeletedInternal
+
+未改源码、脚本、场景或超时。同一构建重跑的完整结果见 local-media53-preview-results.txt 中的 shell53c。

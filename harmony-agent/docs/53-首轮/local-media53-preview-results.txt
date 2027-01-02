@@ -1,0 +1,759 @@
+OpenHarmony SDK 26 Previewer　媒体线 7e26662fa　页面 pages/FoundationPreview
+modules.abc 19675272 bytes
+modules.abc SHA-256 3540533aee81f73227392d6c9ead852e2e51e310b187e9d4a72531df924c06ff
+
+proof53b/47-pang-web-artifact/result.json　17 步全部通过
+tests/ui/47-pang-web-artifact.json SHA-256 58036de2f8752630082dadc6614398b2021867f27f2c763839eaffa6253335aa
+{
+ "scenario": "47-pang-web-artifact",
+ "ok": true,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"eta-composer\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"type\": \"page-card-47\", \"delay\": 0.08}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"eta-send\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"id\": \"eta-send\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"waitFor\": {\"text\": \"Sample page\"}, \"timeout\": 30}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"tap\": {\"id\": \"artifact-source\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"waitFor\": {\"a11y\": \"收起代码\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"tap\": {\"id\": \"artifact-source\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"waitFor\": {\"a11y\": \"查看代码\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"tap\": {\"id\": \"artifact-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"waitFor\": {\"id\": \"artifact-preview-web\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"waitFor\": {\"id\": \"artifact-close\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"screenshot\": \"47-pang-web-artifact\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"tap\": {\"id\": \"artifact-close\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"waitFor\": {\"id\": \"artifact-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 17,
+   "action": "{\"expectMissing\": {\"id\": \"artifact-preview-web\"}}",
+   "ok": true,
+   "error": null
+  }
+ ]
+}
+
+proof53b/47-pang-svg-artifact/result.json　17 步全部通过
+tests/ui/47-pang-svg-artifact.json SHA-256 3c8c99ea2bdd587b68bd159fad9cf42f52145db67f0e336ae0f31091e8acab56
+{
+ "scenario": "47-pang-svg-artifact",
+ "ok": true,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"eta-composer\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"type\": \"drawing-card-47\", \"delay\": 0.08}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"eta-send\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"id\": \"eta-send\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"waitFor\": {\"text\": \"Sample drawing\"}, \"timeout\": 30}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"tap\": {\"id\": \"artifact-source\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"waitFor\": {\"a11y\": \"收起代码\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"tap\": {\"id\": \"artifact-source\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"waitFor\": {\"a11y\": \"查看代码\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"tap\": {\"id\": \"artifact-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"waitFor\": {\"id\": \"artifact-preview-web\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"waitFor\": {\"id\": \"artifact-close\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"screenshot\": \"47-pang-svg-artifact\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"tap\": {\"id\": \"artifact-close\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"waitFor\": {\"id\": \"artifact-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 17,
+   "action": "{\"expectMissing\": {\"id\": \"artifact-preview-web\"}}",
+   "ok": true,
+   "error": null
+  }
+ ]
+}
+
+shell53b/shell49-shot-prompt/result.json　20 步全部通过
+tests/pang/shell/shell49-shot-prompt.json SHA-256 2e9db30c64481a7252345d42fff6ad6ce53b6b18a370bc6dbd4a11f47f641048
+{
+ "scenario": "shell49-shot-prompt",
+ "ok": true,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"swipe\": {\"direction\": \"up\", \"distance\": 0.6, \"duration\": 0.5}, \"only\": \"preview\", \"settle\": 1.3}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"waitFor\": {\"type\": \"Toggle\", \"attrs\": {\"isOn\": \"true\"}, \"within\": {\"id\": \"settings-shot\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"screenshot\": \"ScreenQuestionOn\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"tap\": {\"id\": \"settings-shot\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"waitFor\": {\"type\": \"Toggle\", \"attrs\": {\"isOn\": \"false\"}, \"within\": {\"id\": \"settings-shot\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"back\": true, \"settle\": 1.4}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"waitFor\": {\"a11y\": \"设置\"}, \"only\": \"preview\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"back\": true, \"only\": \"preview\", \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"waitFor\": {\"a11y\": \"设置\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 17,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 18,
+   "action": "{\"swipe\": {\"direction\": \"up\", \"distance\": 0.6, \"duration\": 0.5}, \"only\": \"preview\", \"settle\": 1.3}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 20,
+   "action": "{\"waitFor\": {\"type\": \"Toggle\", \"attrs\": {\"isOn\": \"false\"}, \"within\": {\"id\": \"settings-shot\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 21,
+   "action": "{\"screenshot\": \"ScreenQuestionOff\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 22,
+   "action": "{\"tap\": {\"id\": \"settings-shot\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 23,
+   "action": "{\"waitFor\": {\"type\": \"Toggle\", \"attrs\": {\"isOn\": \"true\"}, \"within\": {\"id\": \"settings-shot\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  }
+ ]
+}
+
+shell53c/shell49-assistant/result.json　66 步全部通过
+tests/pang/shell/shell49-assistant.json SHA-256 2bf3e858130f861103740b557e562943310cbc7e46fc549fba0ba0d424517a14
+{
+ "scenario": "shell49-assistant",
+ "ok": true,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-category-Assistant\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"id\": \"pang-settings-category-Assistant\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-row-assistant_overlay_settings_title\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-assistant_overlay_settings_title\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"waitFor\": {\"id\": \"assistant-model\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"waitFor\": {\"text\": \"跟随主模型 (示例模型)\", \"within\": {\"id\": \"assistant-model\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"waitFor\": {\"id\": \"assistant-effort-unsupported\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"screenshot\": \"AssistantModel\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"tap\": {\"id\": \"assistant-model\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"waitFor\": {\"id\": \"aux-inherit\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"waitFor\": {\"id\": \"aux-search\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"screenshot\": \"AssistantOptions\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"waitFor\": {\"id\": \"aux-option-preview:示例推理模型\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 17,
+   "action": "{\"tap\": {\"id\": \"aux-option-preview:示例推理模型\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 18,
+   "action": "{\"waitFor\": {\"text\": \"示例模型服务 / 示例推理模型\", \"within\": {\"id\": \"assistant-model\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 19,
+   "action": "{\"back\": true, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 20,
+   "action": "{\"waitFor\": {\"id\": \"assistant-test\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 21,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-row-assistant_overlay_settings_title\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 22,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-assistant_overlay_settings_title\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 23,
+   "action": "{\"waitFor\": {\"id\": \"assistant-model\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 24,
+   "action": "{\"waitFor\": {\"text\": \"示例模型服务 / 示例推理模型\", \"within\": {\"id\": \"assistant-model\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 25,
+   "action": "{\"screenshot\": \"AssistantSaved\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 26,
+   "action": "{\"tap\": {\"id\": \"assistant-model\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 27,
+   "action": "{\"waitFor\": {\"id\": \"aux-inherit\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 28,
+   "action": "{\"tap\": {\"id\": \"aux-inherit\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 29,
+   "action": "{\"waitFor\": {\"text\": \"跟随主模型 (示例模型)\", \"within\": {\"id\": \"assistant-model\"}}, \"timeout\": 16}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 30,
+   "action": "{\"back\": true, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 31,
+   "action": "{\"waitFor\": {\"id\": \"assistant-test\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 32,
+   "action": "{\"tap\": {\"id\": \"assistant-test\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 33,
+   "action": "{\"waitFor\": {\"id\": \"ask-question\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 34,
+   "action": "{\"expectMissing\": {\"id\": \"ask-quotation\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 35,
+   "action": "{\"expectMissing\": {\"id\": \"ask-quick-0\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 36,
+   "action": "{\"tap\": {\"id\": \"ask-question\"}, \"settle\": 1.2, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 37,
+   "action": "{\"type\": \"limit-48\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 38,
+   "action": "{\"waitFor\": {\"id\": \"ask-question\", \"text\": \"limit-48\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 40,
+   "action": "{\"tap\": {\"id\": \"ask-main\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 41,
+   "action": "{\"waitFor\": {\"id\": \"ask-error\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 42,
+   "action": "{\"expect\": {\"id\": \"ask-question\", \"text\": \"limit-48\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 43,
+   "action": "{\"expect\": {\"id\": \"ask-main\", \"enabled\": true}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 44,
+   "action": "{\"screenshot\": \"AssistantFailed\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 45,
+   "action": "{\"tap\": {\"id\": \"ask-close\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 46,
+   "action": "{\"waitFor\": {\"id\": \"assistant-test\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 47,
+   "action": "{\"tap\": {\"id\": \"assistant-test\"}, \"settle\": 1.1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 48,
+   "action": "{\"waitFor\": {\"id\": \"ask-question\"}, \"timeout\": 18}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 49,
+   "action": "{\"expectMissing\": {\"id\": \"ask-error\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 50,
+   "action": "{\"expectMissing\": {\"id\": \"ask-question\", \"text\": \"limit-48\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 51,
+   "action": "{\"tap\": {\"id\": \"ask-question\"}, \"settle\": 1.2, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 52,
+   "action": "{\"type\": \"shorter\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 53,
+   "action": "{\"waitFor\": {\"id\": \"ask-question\", \"text\": \"shorter\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 55,
+   "action": "{\"tap\": {\"id\": \"ask-main\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 56,
+   "action": "{\"waitFor\": {\"id\": \"ask-reply\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 57,
+   "action": "{\"waitFor\": {\"within\": {\"id\": \"ask-reply\"}, \"contains\": \"这是预览数据\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 58,
+   "action": "{\"waitFor\": {\"within\": {\"id\": \"ask-reply\"}, \"contains\": \"列表第二项\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 59,
+   "action": "{\"waitFor\": {\"id\": \"ask-main\", \"enabled\": true}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 60,
+   "action": "{\"screenshot\": \"AssistantReply\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 61,
+   "action": "{\"tap\": {\"id\": \"ask-main\"}, \"settle\": 1.2}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 62,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 63,
+   "action": "{\"screenshot\": \"AssistantArchive\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 64,
+   "action": "{\"waitFor\": {\"contains\": \"列表第二项\", \"within\": {\"id\": \"eta-chat-message-list\"}}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 65,
+   "action": "{\"expectMissing\": {\"text\": \"limit-48\", \"within\": {\"id\": \"eta-chat-message-list\"}}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 67,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 68,
+   "action": "{\"waitFor\": {\"contains\": \"列表第二项\", \"within\": {\"id\": \"eta-chat-message-list\"}}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 69,
+   "action": "{\"expectMissing\": {\"text\": \"limit-48\", \"within\": {\"id\": \"eta-chat-message-list\"}}}",
+   "ok": true,
+   "error": null
+  }
+ ]
+}
