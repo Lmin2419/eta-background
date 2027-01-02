@@ -51,3 +51,20 @@
 ## 图表文件验收
 
 仅 tests/device/data/chart-save.json 使用 trialArtifact。首页发送示例请求后，第一次保存模拟拒绝，第二次只给出独立装包内部地址。由应用生成并保存图表，expectTrialChart 检查拒绝前后未写入、保存后的 PNG 分块以及重开后内容不变。报告保留 exported-chart.png。系统选取目录、授权与分享仍要在手机上手工核对。
+
+## 第 52 轮新增样本
+
+下表仅用于脚本构建的一次性安装包。按脚本里登记的名称和入口运行，使用本地样本。杀进程重开时不重新写入业务数据。
+
+| 场景 | 提供的本地输入 | 仍由应用完成的操作 |
+| --- | --- | --- |
+| 64、87、91 和 device-chat52-search-failure | 只对两种固定查询返回天气 RSS 或连续两次 503 | 解析、切换查询来源、显示成功与失败的步数、保存和重开 |
+| device-chat52-stop-en 和 device-chat52-stop-tool-en | trialLocale 选择英文，模型在部分正文后等待 | 从首页按停止，分别核对正文和结果卡片。重开时仍应只出现一次 Stopped |
+| library49-subagent-in-app | 模型请求派生只读分身，分别查询预报、请求只读工具范围外的写入、等待更新 | 启动、拒绝写入、生成实时报告、停止和读取历史 |
+| chat49-paths、chat49-photos、data49-image-omission、tools49-skill-share | trialPicker 提供测试目录、图片或技能包 | 读取文件、添加附件、保存、重新打开或核对错误 |
+| library49-character 四条 | trialRole 提供角色卡、头像或接收实际分享链接 | 从正式首页处理已有角色，导入、删除、保存、读取和生成链接 |
+| media49-account-voices-in-app、media49-browser-receipts-in-app | mediaSample 提供分页目录、空列表、拒绝响应或空白页上的输入框 | 请求、保存、确认输入和生成操作回执 |
+| task49-health、task49-preset-editor、task49-update | trialTask 提供系统通知设置返回、拒绝授权或本机更新服务 | 实际请求权限、刷新、处理拒绝、保存任务或比较版本 |
+| task49-storage、task49-storage-dark | trialTask 首次写入独立的文件和记录 | 分类计量、取消、清理。expectStorageFiles 另查文件长度及应删除的文件是否消失 |
+
+现场验收时需另用真实的照片、目录、系统分享和通知授权面板。模拟器的执行器不代用户点击这些窗口。
