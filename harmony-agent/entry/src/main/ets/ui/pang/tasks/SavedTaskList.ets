@@ -1,5 +1,6 @@
-// Ported from ui/screens/tasks/CommonTasksScreen.kt and TaskParameterDialog.kt @ bc970716.
+// Ported from ui/screens/tasks/CommonTasksScreen.kt and TaskParameterDialog.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { FoundationController } from '../../../core/foundation/controller';
 import { SavedTaskLink,SavedTask,TaskTemplate,SavedTaskSnapshot,emptySavedTasks,savedTaskLimit,savedTaskNameLength,
   savedTaskInstructionLength,blankTemplate,validTemplate,renderTemplate } from '../../../core/pang/tasks/savedTasks';
@@ -122,7 +123,8 @@ export struct SavedTaskList {
           Text(this.saved.name).width('100%').fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
           ForEach(this.saved.parameters,(key:string,index:number)=>{
             this.note(key)
-            TextInput({text:this.values[index],placeholder:key}).id('saved-param-'+index).accessibilityText(key)
+            TextArea({text:this.values[index],placeholder:key}).id('saved-param-'+index).accessibilityText(key)
+              .enterKeyType(EnterKeyType.NEW_LINE)
               .constraintSize({minHeight:S.MinTouchTarget}).width('100%').enabled(!this.running)
               .maxLength(savedTaskInstructionLength).onChange((value:string)=>this.change(index,value))
           },(key:string)=>key)
@@ -130,11 +132,13 @@ export struct SavedTaskList {
         }else{
           this.note($r('app.string.common_tasks_name'))
           TextInput({text:this.name,placeholder:$r('app.string.common_tasks_name')}).id('saved-name')
+            .enterKeyType(EnterKeyType.Done).onSubmit(()=>{hideKeyboard(this.getUIContext());})
             .constraintSize({minHeight:S.MinTouchTarget}).width('100%').enabled(!this.view.busy)
             .maxLength(savedTaskNameLength).onChange((value:string)=>{this.name=value;})
           this.note($r('app.string.common_tasks_instruction'))
           TextArea({text:this.instruction,placeholder:$r('app.string.common_tasks_instruction')}).id('saved-instruction')
-            .width('100%').maxLength(savedTaskInstructionLength).constraintSize({minHeight:110,maxHeight:260})
+            .width('100%').maxLength(savedTaskInstructionLength).enterKeyType(EnterKeyType.NEW_LINE)
+            .lineHeight('25fp').constraintSize({minHeight:'116fp',maxHeight:'266fp'}).padding({left:S.Lg,right:S.Lg,top:S.Sm,bottom:S.Sm})
             .enabled(!this.view.busy).onChange((value:string)=>{this.instruction=value;})
           EtaSwitchPreference({controlId:'saved-ask',title:$r('app.string.task_parameters'),summary:$r('app.string.task_parameters_hint'),
             checked:this.ask,isEnabled:!this.view.busy,onCheckedChange:(next:boolean)=>{this.ask=next;}})

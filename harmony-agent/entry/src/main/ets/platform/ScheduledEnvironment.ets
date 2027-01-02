@@ -40,7 +40,7 @@ export class ScheduledEnvironment implements ScheduleHost{
     this.visited=true;
     this.markSeen().catch(()=>this.log('scheduled.visit.flush'));return true;
   }
-  checkNotifications():Promise<boolean>{return notificationManager.isNotificationEnabled();}
+  checkNotifications():Promise<boolean>{return this.permission(false);}
   // Synchronous port retained for callers explicitly requesting a snapshot.
   // App entry, foreground changes, save and notification settings use checkNotifications.
   notificationsEnabled():boolean{return notificationManager.isNotificationEnabledSync();}

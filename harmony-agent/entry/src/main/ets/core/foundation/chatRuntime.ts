@@ -32,6 +32,7 @@ import { implementedProtocol } from '../eta/protocol/foundationProviderBridge';
 import { ChatRetryTransport, RetryTick } from '../pang/chat/retryCountdown';
 import type { HomeCompletion } from '../pang/shell/homeCompletion';
 export interface ChatActivity {
+  firstPublishedAtElapsedMs?:number;
   retry?:RetryTick;lastTool?:string;profileId?:string;
   rewriteTarget?:string;
   plan?:import('../pang/chat/planTool').PlanProgress;
@@ -163,7 +164,7 @@ export class FoundationChatRuntime {
     const snapshot = { ...modelRoute(profile,model), ...foundationReasoningConfig(profile,model,preferences,conversation.profileId===profileId&&conversation.preferredModel===model?conversation.reasoningOverride:undefined), model, extraHeaders: { ...profile.extraHeaders } };
     const projectRecord=this.chats.projectFor(conversation.projectId||'');
     const secrets: string[] = [];
-    const activity: ChatActivity = { profileId,...(rewrite?{rewriteTarget:reviseFromTurnId}:{}),id: queueId||this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
+    const activity: ChatActivity = { firstPublishedAtElapsedMs:this.clock(),profileId,...(rewrite?{rewriteTarget:reviseFromTurnId}:{}),id: queueId||this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
     let loop: AgentLoop | undefined, stopped = false, admitted = false;
     let resolveAdmission:()=>void=()=>{},rejectAdmission:(error:Error)=>void=()=>{};
     const admission=new Promise<void>((resolve,reject)=>{resolveAdmission=resolve;rejectAdmission=reject;});

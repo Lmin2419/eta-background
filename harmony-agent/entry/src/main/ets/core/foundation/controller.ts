@@ -4,6 +4,7 @@ import { decodeReferences,encodeReferences,typedReferences,withinReferenceLimit,
 import { ReferenceIndex,loadReferences,validateReferences } from '../pang/chat/referenceCatalog53';
 import { projectReader } from '../pang/chat/referenceProjectFiles53';
 import { prepareReferenceTurn,ReferenceSubmission } from '../pang/chat/referenceTurn53';
+import { VisibleTaskClock } from '../pang/tasks/visibleTaskClock';
 import { GlobalMatches,GlobalRow,SearchReturn,emptyMatches,matchingCreations,searchCommands,resolveSearchCommand } from '../pang/shell/globalSearch';
 import { CatalogResult,localArtifactCatalog } from '../eta/presentation/localArtifactCatalog';
 import { schedulePreset } from '../pang/tasks/schedulePresets';
@@ -222,6 +223,7 @@ export class FoundationController {
   readonly editor: ProviderEditor;
   readonly community:CommunityCatalogStore|undefined;
   readonly runtime: FoundationChatRuntime;
+  readonly taskClock: VisibleTaskClock;
   readonly voice:VoiceSession;
   private chatReader?:ChatSentenceReader;
   readonly mcp:McpUiStore|undefined;
@@ -361,6 +363,7 @@ export class FoundationController {
   private manualCompaction?:ManualCompaction;
   private readonly titles?:ConversationTitles;
   constructor(readonly ports: FoundationDependencies) {
+    this.taskClock=new VisibleTaskClock(ports.elapsed);
     this.voice=new VoiceSession(ports.voice,()=>this.changed(),new SpeechRefinement(async()=>{
       const choice=this.selection();
       if(!choice)return;
@@ -2445,6 +2448,7 @@ export class FoundationController {
   }
   foreground(value: boolean): void {
     this.isForeground=value;
+    this.taskClock.foreground(value);
     this.ports.taskScreen?.foreground(value);
     if(value&&this.finishedUnseen.acknowledge(this.shownConversation()))this.changed();
     if(value)this.ports.network?.resume?.();

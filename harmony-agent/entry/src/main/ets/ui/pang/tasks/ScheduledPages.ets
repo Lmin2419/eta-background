@@ -1,4 +1,4 @@
-// Ported from ui/screens/scheduled/{ScheduledTasksScreen,ScheduledTaskDetailScreen,ScheduledTaskEditorScreen}.kt @ bc970716.
+// Ported from ui/screens/scheduled/{ScheduledTasksScreen,ScheduledTaskDetailScreen,ScheduledTaskEditorScreen}.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { presetDraft, schedulePreset, schedulePresets } from '../../../core/pang/tasks/schedulePresets';
 import { DesktopConfirmDialog } from '../desktop/DesktopConfirmDialog';
@@ -410,27 +410,18 @@ export struct ScheduledPages{
     },(key:string)=>key)
   }
   @Builder private healthIcon(){
-    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_warning'),color:$r('app.color.pang_text_secondary')})
-  }
-  @Builder private healthTitle(){
-    Column({space:G.Xxs}){
-      Text($r('app.string.scheduled_health_notification_title')).width('100%').fontSize(T.RowTitle)
-        .lineHeight(T.RowTitleLineHeight+'fp').fontColor($r('app.color.pang_text_primary'))
-      Text($r('app.string.layout_scheduled_ed_health_notification_summary')).width('100%')
-        .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').fontColor($r('app.color.pang_text_secondary'))
-    }.width('100%')
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_warning'),color:$r('app.color.eta_preference_orange')})
   }
   @Builder private healthAction(){
-    Row({space:G.Xl}){
-      Text($r('app.string.scheduled_health_notification_action')).fontSize(T.Subhead).fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.pang_text_primary')).flexShrink(1)
-      Image($r('app.media.ic_miuix_basic_arrow_right')).width(G.Sm).height(14)
-        .fillColor($r('app.color.pang_text_secondary')).accessibilityLevel('no')
-    }
+    Text($r('app.string.scheduled_health_notification_action')).fontSize(T.Subhead).fontWeight(FontWeight.Medium)
+      .lineHeight(T.SubheadLineHeight+'fp').width('100%').fontColor($r('app.color.pang_text_primary'))
+      .id('scheduled-health-action')
   }
   @Builder private health(){
-    EtaPreferenceRow({hasLeading:true,hasActions:true,hasCustomTitle:true,titleAction:()=>{this.healthTitle()},
-      startAction:()=>{this.healthIcon()},endActions:()=>{this.healthAction()},controlId:'scheduled-notifications',
+    EtaArrowPreference({controlId:'scheduled-notifications',hasLeading:true,hasBottom:true,
+      title:$r('app.string.scheduled_health_notification_title'),
+      summary:$r('app.string.layout_scheduled_ed_health_notification_summary'),
+      startAction:()=>{this.healthIcon()},bottomAction:()=>{this.healthAction()},
       onAction:()=>{void this.controller?.ports.scheduled?.openNotifications();}})
   }
   @Builder private taskRows(){
@@ -869,6 +860,7 @@ export struct ScheduledPages{
               .fontColor($r('app.color.pang_text_secondary')).width('100%')
           }
           TextInput({text:this.plan.ssid||'',placeholder:$r('app.string.scheduled_wifi_ssid_label')})
+          .enterKeyType(EnterKeyType.Done).onSubmit(()=>{hideKeyboard(this.getUIContext());})
             .padding(0).height(this.plan.ssid?'27fp':'41fp').fontSize(T.Body).backgroundColor(Color.Transparent)
             .fontColor($r('app.color.pang_text_primary')).id('scheduled-wifi').maxLength(64)
             .accessibilityText($r('app.string.scheduled_wifi_ssid_label'))
@@ -900,7 +892,8 @@ export struct ScheduledPages{
     }else if(this.plan.kind==='cron'){
       Column({space:G.Md}){
         this.note($r('app.string.scheduled_ed_cron_label'))
-        TextInput({text:this.plan.cron}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-cron')
+        TextInput({text:this.plan.cron})
+          .enterKeyType(EnterKeyType.Done).onSubmit(()=>{hideKeyboard(this.getUIContext());}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-cron')
           .accessibilityText($r('app.string.scheduled_ed_cron_label')).maxLength(120).onChange((v:string)=>{this.plan.cron=v;})
       }.padding(G.Lg).width('100%')
     }else{
@@ -948,9 +941,11 @@ export struct ScheduledPages{
       checked:this.plan.quiet,onCheckedChange:(v:boolean)=>{this.plan.quiet=v;}})
     if(this.plan.quiet){
       Row({space:G.Sm}){
-        TextInput({text:this.start}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-start').accessibilityText($r('app.string.pang_schedule_quiet_start')).layoutWeight(1).onChange((v:string)=>{this.start=v;})
+        TextInput({text:this.start})
+          .enterKeyType(EnterKeyType.Done).onSubmit(()=>{hideKeyboard(this.getUIContext());}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-start').accessibilityText($r('app.string.pang_schedule_quiet_start')).layoutWeight(1).onChange((v:string)=>{this.start=v;})
         Text('–').fontColor($r('app.color.pang_text_secondary'))
-        TextInput({text:this.end}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-end').accessibilityText($r('app.string.pang_schedule_quiet_end')).layoutWeight(1).onChange((v:string)=>{this.end=v;})
+        TextInput({text:this.end})
+          .enterKeyType(EnterKeyType.Done).onSubmit(()=>{hideKeyboard(this.getUIContext());}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-end').accessibilityText($r('app.string.pang_schedule_quiet_end')).layoutWeight(1).onChange((v:string)=>{this.end=v;})
       }.padding({left:G.Lg,right:G.Lg})
     }
     EtaPreferenceDivider({hasLeading:false})
@@ -974,6 +969,7 @@ export struct ScheduledPages{
             .fontColor($r('app.color.pang_text_secondary')).width('100%')
         }
         TextInput({text:this.task.name,placeholder:$r('app.string.scheduled_editor_name_label_with_example')})
+          .enterKeyType(EnterKeyType.Done).onSubmit(()=>{hideKeyboard(this.getUIContext());})
           .padding(0).height(this.task.name?'27fp':'41fp').fontSize(T.Body).backgroundColor(Color.Transparent)
           .fontColor($r('app.color.pang_text_primary')).maxLength(80).id('scheduled-name')
           .accessibilityText($r('app.string.scheduled_editor_name_label')).onChange((v:string)=>{this.task.name=v;this.error='';})
@@ -986,7 +982,7 @@ export struct ScheduledPages{
             .fontColor($r('app.color.pang_text_secondary')).width('100%')
         }
         TextArea({text:this.task.prompt,placeholder:$r('app.string.scheduled_ed_prompt_label')})
-          .constraintSize({minHeight:this.task.prompt?'100fp':'114fp',maxHeight:'202fp'})
+          .enterKeyType(EnterKeyType.NEW_LINE).constraintSize({minHeight:this.task.prompt?'100fp':'114fp',maxHeight:'250fp'})
           .padding(0).lineHeight(25).fontSize(T.Body).backgroundColor(Color.Transparent)
           .fontColor($r('app.color.pang_text_primary')).maxLength(8000).id('scheduled-prompt')
           .accessibilityText($r('app.string.scheduled_field_prompt')).onChange((v:string)=>{this.task.prompt=v;this.error='';})
