@@ -32,7 +32,9 @@ export struct ImageSettingField {
       Stack({alignContent:Alignment.Start}){
         // The label reserves its wrapped height even while floating, so editing
         // a long URL hint does not push the next field around at large font sizes.
-        Text(this.label).width('100%').fontSize(this.typography.input).lineHeight(this.typography.titleLine)
+        Text(this.label).width('100%').fontSize(this.typography.input)
+          .lineHeight(this.typography.stack?this.typography.titleLine:$r('app.float.pang_image_caption_line'))
+          .padding({top:$r('app.float.pang_image_caption_inset'),bottom:$r('app.float.pang_image_caption_inset')})
           .fontColor($r('app.color.pang_text_secondary')).visibility(this.floating()?Visibility.Hidden:Visibility.Visible)
           .accessibilityLevel('no').hitTestBehavior(HitTestMode.None)
         Column(){
@@ -69,8 +71,8 @@ export struct ImageSettingField {
         Row(){}.width(P.MinTouchTarget).height(P.MinTouchTarget).accessibilityLevel('no')
           .onClick(()=>{this.getUIContext().getFocusController().requestFocus(this.controlId);})
       }
-    }.width('100%').constraintSize({minHeight:P.Jumbo})
-      .padding({left:P.Lg,right:P.Xs,top:P.Xs,bottom:P.Xs})
+    }.width('100%').constraintSize({minHeight:P.MinTouchTarget})
+      .padding({left:P.Lg,right:P.Xs,top:$r('app.float.pang_image_field_inset'),bottom:$r('app.float.pang_image_field_inset')})
       .backgroundColor($r('app.color.pang_control_fill')).borderRadius(R.Md)
       .border({width:0.5,color:this.focused?$r('app.color.pang_outline_strong'):Color.Transparent})
   }

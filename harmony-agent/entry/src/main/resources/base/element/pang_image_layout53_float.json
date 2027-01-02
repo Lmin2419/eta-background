@@ -1,0 +1,40 @@
+{
+  "float": [
+    {
+      "name": "pang_image_heading_line",
+      "value": "38fp"
+    },
+    {
+      "name": "pang_image_enable_top",
+      "value": "4vp"
+    },
+    {
+      "name": "pang_image_enable_bottom",
+      "value": "2vp"
+    },
+    {
+      "name": "pang_image_first_group_adjustment",
+      "value": "0vp"
+    },
+    {
+      "name": "pang_image_group_adjustment",
+      "value": "0vp"
+    },
+    {
+      "name": "pang_image_caption_line",
+      "value": "22fp"
+    },
+    {
+      "name": "pang_image_caption_inset",
+      "value": "0vp"
+    },
+    {
+      "name": "pang_image_field_inset",
+      "value": "4vp"
+    },
+    {
+      "name": "pang_image_gallery_title_line",
+      "value": "26fp"
+    }
+  ]
+}
