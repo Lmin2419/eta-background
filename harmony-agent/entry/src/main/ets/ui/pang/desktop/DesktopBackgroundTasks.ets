@@ -64,13 +64,14 @@ export struct DesktopBackgroundTasks {
     const title=completionTitle(this.notice?.title||'')||$r('app.string.desktop_untitled');
     return this.notice?.failed?$r('app.string.eta_task_failed_notice',title):$r('app.string.eta_task_done_notice',title);
   }
-  private label():ResourceStr{
+  private label():string{
+    const resources=this.getUIContext().getHostContext()!.resourceManager;
     const first=this.items[0];
-    if(first?.prompt==='approval')return $r('app.string.desktop53_island_review_action');
-    if(first?.prompt==='plan')return $r('app.string.desktop53_island_review_plan');
-    if(first?.prompt==='question')return $r('app.string.desktop53_island_answer_question');
-    if(this.items.length>1)return $r('app.string.eta_background_tasks_count',this.items.length);
-    return taskLabel(first?.title||'',24)||$r('app.string.desktop_untitled');
+    if(first?.prompt==='approval')return resources.getStringSync($r('app.string.desktop53_island_review_action').id);
+    if(first?.prompt==='plan')return resources.getStringSync($r('app.string.desktop53_island_review_plan').id);
+    if(first?.prompt==='question')return resources.getStringSync($r('app.string.desktop53_island_answer_question').id);
+    if(this.items.length>1)return resources.getStringSync($r('app.string.eta_background_tasks_count').id,this.items.length);
+    return taskLabel(first?.title||'',24)||resources.getStringSync($r('app.string.desktop_untitled').id);
   }
   @Builder private computer(){
     Image($r('app.media.pang_symbol_computer')).width(14).height(14).fillColor($r('app.color.pang_text_secondary'))
