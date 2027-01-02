@@ -1,0 +1,152 @@
+== tests/pang/tasks/task-history-in-app.json
+PASS 01 {"waitFor": {"id": "pang-hub-tab-tasks"}, "timeout": 20}
+PASS 02 {"tap": {"id": "pang-hub-tab-tasks"}}
+PASS 03 {"waitFor": {"id": "pang-tasks-tab-completed"}, "timeout": 10}
+PASS 04 {"tap": {"id": "pang-tasks-tab-completed"}}
+PASS 05 {"waitFor": {"text": "还没有已完成的任务", "within": {"id": "pang-completed-task-list"}}, "timeout": 10}
+PASS 06 {"screenshot": "task-history-empty"}
+PASS 07 {"tap": {"id": "pang-hub-tab-chat"}}
+PASS 08 {"waitFor": {"id": "eta-composer"}, "timeout": 10}
+PASS 09 {"tap": {"id": "eta-composer"}, "expectChange": false}
+PASS 10 {"type": "local task history"}
+PASS 11 {"tap": {"a11y": "发送", "enabled": true}, "settle": 0.1}
+PASS 12 {"waitFor": {"id": "pang-local-task-capsule", "enabled": true}, "timeout": 10}
+PASS 13 {"tap": {"id": "pang-local-task-capsule"}, "settle": 0.1}
+PASS 14 {"waitFor": {"text": "已识别的运行中对话：1"}, "timeout": 10}
+PASS 15 {"tap": {"text": "停止当前回复", "enabled": true}, "settle": 0.1}
+PASS 16 {"waitFor": {"id": "task-stop-confirm", "enabled": true}, "timeout": 10}
+PASS 17 {"expect": {"id": "task-stop-cancel", "enabled": true}}
+PASS 18 {"expect": {"text": "停止这个任务？"}}
+PASS 19 {"tap": {"id": "task-stop-confirm"}, "settle": 0.1}
+PASS 20 {"waitFor": {"text": "当前没有本应用正在运行的聊天回复。"}, "timeout": 10}
+PASS 21 {"tap": {"id": "pang-tasks-tab-completed"}}
+PASS 22 {"waitFor": {"text": "local task history", "within": {"id": "pang-completed-task-list"}}, "timeout": 10}
+PASS 23 {"expectMissing": {"text": "还没有已完成的任务", "within": {"id": "pang-completed-task-list"}}}
+PASS 24 {"screenshot": "task-history-stopped"}
+PASS 25 {"tap": {"text": "local task history", "within": {"id": "pang-completed-task-list"}}}
+PASS 26 {"waitFor": {"id": "eta-composer"}, "timeout": 10}
+FAIL 27 {"waitFor": {"contains": "已停止"}, "timeout": 10}  -> not found: {"contains": "已停止"}
+   visible elements (47), also in failed-step-27-elements.txt:
+     Stack | id=pang-workspace-list |  |  |  |  | 0,0 624x1848
+     Text |  | '最近对话' |  |  |  | 24,0 575x112
+     Button | id=pang-workspace-new |  | a11y=最近对话 · 新建对话 |  |  | 24,112 575x100
+     Text |  | '新建对话' |  |  |  | 112,145 463x35
+     Button | id=pang-workspace-search |  | a11y=最近对话 · 搜索 |  |  | 24,220 575x100
+     Text |  | '搜索' |  |  |  | 112,253 463x35
+     Button | id=pang-workspace-settings |  | a11y=最近对话 · 设置 |  |  | 24,328 575x100
+     Text |  | '设置' |  |  |  | 112,361 463x35
+     Button | id=pang-workspace-thread-c1 |  | a11y=最近对话 · local task history |  |  | 24,436 575x100
+     Text |  | 'local task history' |  |  |  | 112,469 463x35
+     Column | id=pang-workspace-divider |  | a11y=调整列表宽度 |  |  | 599,0 24x1848
+     Column | id=pang-workspace-detail |  |  |  |  | 624,0 640x1848
+     Button | id=eta-history-open |  | a11y=会话历史 |  |  | 648,12 96x96
+     Column | id=pang-chat-title-model |  | a11y=local task history |  |  | 736,0 416x112
+     Text | id=pang-chat-title | 'local task history' |  |  |  | 744,24 400x44
+     Row | id=eta-model-unselected |  | a11y=切换模型，当前为 示例模型 |  |  | 744,68 400x32
+     Text | id=pang-chat-subtitle | '示例模型' |  |  |  | 896,68 96x32
+     Button | id=eta-conversation-more |  | a11y=更多选项 |  |  | 1144,12 96x96
+     Column | id=pang-home-layout |  |  |  |  | 624,112 640x1608
+     List | id=eta-chat-message-list |  |  |  |  | 624,112 640x1471
+     Text |  | 'local task history' |  |  |  | 932,222 260x52
+     Text |  | '这是预览数据。' |  |  |  | 664,320 238x52
+     Span |  | '这是预览数据。' |  |  |  | 664,320 238x52
+     Text |  | '回复会逐段显示，也可以点击停止。' |  |  |  | 664,396 544x52
+     Span |  | '回复会逐段显示，也可以点击停止。' |  |  |  | 664,396 544x52
+     Text |  | '可以继续切换会话、编辑模型或查看侧栏。' |  |  |  | 664,472 544x104
+     Span |  | '可以继续切换会话、编辑模型或查看侧栏。' |  |  |  | 664,472 544x104
+     Text |  | '1.' |  |  |  | 664,604 38x52
+     Text |  | '列表第一项' |  |  |  | 718,604 170x52
+     Span |  | '列表第一项' |  |  |  | 718,604 170x52
+     Text |  | '2.' |  |  |  | 664,666 38x52
+     Text |  | '列表第二项' |  |  |  | 718,666 170x52
+     Span |  | '列表第二项' |  |  |  | 718,666 170x52
+     Text | id=pang-message-timing | '4s' |  |  |  | 664,734 560x26
+     Flex | id=chat-latest-actions |  |  |  |  | 642,768 560x80
+     Button |  |  | a11y=复制 |  |  | 642,768 80x80
+     Button |  |  | a11y=重新生成 |  |  | 722,768 80x80
+     Button | id=pang-answer-actions |  | a11y=消息操作 |  |  | 802,768 80x80
+     Button |  |  | a11y=删除 |  |  | 882,768 80x80
+     Column | id=pang-home-composer-shell |  |  |  |  | 624,1583 640x137
+     TextArea | id=eta-composer |  |  | placeholder=给 PANG 发消息… |  | 657,1591 478x96
+     Button | id=pang-attachment-preview-add |  | a11y=添加附件 |  |  | 657,1591 96x96
+     Button | id=eta-send-disabled |  | a11y=发送 |  | disabled | 1135,1591 96x96
+     Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 640,1720 152x128
+     Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 792,1720 152x128
+     Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 944,1720 152x128
+     Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 1096,1720 152x128
+== tests/pang/tasks/task-history-in-app.json
+PASS 01 {"waitFor": {"id": "pang-hub-tab-tasks"}, "timeout": 20}
+PASS 02 {"tap": {"id": "pang-hub-tab-tasks"}}
+PASS 03 {"waitFor": {"id": "pang-tasks-tab-completed"}, "timeout": 10}
+PASS 04 {"tap": {"id": "pang-tasks-tab-completed"}}
+PASS 05 {"waitFor": {"text": "还没有已完成的任务", "within": {"id": "pang-completed-task-list"}}, "timeout": 10}
+PASS 06 {"screenshot": "task-history-empty"}
+PASS 07 {"tap": {"id": "pang-hub-tab-chat"}}
+PASS 08 {"waitFor": {"id": "eta-composer"}, "timeout": 10}
+PASS 09 {"tap": {"id": "eta-composer"}, "expectChange": false}
+PASS 10 {"type": "local task history"}
+PASS 11 {"tap": {"a11y": "发送", "enabled": true}, "settle": 0.1}
+PASS 12 {"waitFor": {"id": "pang-local-task-capsule", "enabled": true}, "timeout": 10}
+PASS 13 {"tap": {"id": "pang-local-task-capsule"}, "settle": 0.1}
+PASS 14 {"waitFor": {"text": "已识别的运行中对话：1"}, "timeout": 10}
+PASS 15 {"tap": {"text": "停止当前回复", "enabled": true}, "settle": 0.1}
+PASS 16 {"waitFor": {"id": "task-stop-confirm", "enabled": true}, "timeout": 10}
+PASS 17 {"expect": {"id": "task-stop-cancel", "enabled": true}}
+PASS 18 {"expect": {"text": "停止这个任务？"}}
+PASS 19 {"tap": {"id": "task-stop-confirm"}, "settle": 0.1}
+PASS 20 {"waitFor": {"text": "当前没有本应用正在运行的聊天回复。"}, "timeout": 10}
+PASS 21 {"tap": {"id": "pang-tasks-tab-completed"}}
+PASS 22 {"waitFor": {"text": "local task history", "within": {"id": "pang-completed-task-list"}}, "timeout": 10}
+PASS 23 {"expectMissing": {"text": "还没有已完成的任务", "within": {"id": "pang-completed-task-list"}}}
+PASS 24 {"screenshot": "task-history-stopped"}
+PASS 25 {"tap": {"text": "local task history", "within": {"id": "pang-completed-task-list"}}}
+PASS 26 {"waitFor": {"id": "eta-composer"}, "timeout": 10}
+FAIL 27 {"waitFor": {"contains": "已停止"}, "timeout": 10}  -> not found: {"contains": "已停止"}
+   visible elements (47), also in failed-step-27-elements.txt:
+     Stack | id=pang-workspace-list |  |  |  |  | 0,0 624x1848
+     Text |  | '最近对话' |  |  |  | 24,0 575x112
+     Button | id=pang-workspace-new |  | a11y=最近对话 · 新建对话 |  |  | 24,112 575x100
+     Text |  | '新建对话' |  |  |  | 112,145 463x35
+     Button | id=pang-workspace-search |  | a11y=最近对话 · 搜索 |  |  | 24,220 575x100
+     Text |  | '搜索' |  |  |  | 112,253 463x35
+     Button | id=pang-workspace-settings |  | a11y=最近对话 · 设置 |  |  | 24,328 575x100
+     Text |  | '设置' |  |  |  | 112,361 463x35
+     Button | id=pang-workspace-thread-c1 |  | a11y=最近对话 · local task history |  |  | 24,436 575x100
+     Text |  | 'local task history' |  |  |  | 112,469 463x35
+     Column | id=pang-workspace-divider |  | a11y=调整列表宽度 |  |  | 599,0 24x1848
+     Column | id=pang-workspace-detail |  |  |  |  | 624,0 640x1848
+     Button | id=eta-history-open |  | a11y=会话历史 |  |  | 648,12 96x96
+     Column | id=pang-chat-title-model |  | a11y=local task history |  |  | 736,0 416x112
+     Text | id=pang-chat-title | 'local task history' |  |  |  | 744,24 400x44
+     Row | id=eta-model-unselected |  | a11y=切换模型，当前为 示例模型 |  |  | 744,68 400x32
+     Text | id=pang-chat-subtitle | '示例模型' |  |  |  | 896,68 96x32
+     Button | id=eta-conversation-more |  | a11y=更多选项 |  |  | 1144,12 96x96
+     Column | id=pang-home-layout |  |  |  |  | 624,112 640x1608
+     List | id=eta-chat-message-list |  |  |  |  | 624,112 640x1471
+     Text |  | 'local task history' |  |  |  | 932,222 260x52
+     Text |  | '这是预览数据。' |  |  |  | 664,320 238x52
+     Span |  | '这是预览数据。' |  |  |  | 664,320 238x52
+     Text |  | '回复会逐段显示，也可以点击停止。' |  |  |  | 664,396 544x52
+     Span |  | '回复会逐段显示，也可以点击停止。' |  |  |  | 664,396 544x52
+     Text |  | '可以继续切换会话、编辑模型或查看侧栏。' |  |  |  | 664,472 544x104
+     Span |  | '可以继续切换会话、编辑模型或查看侧栏。' |  |  |  | 664,472 544x104
+     Text |  | '1.' |  |  |  | 664,604 38x52
+     Text |  | '列表第一项' |  |  |  | 718,604 170x52
+     Span |  | '列表第一项' |  |  |  | 718,604 170x52
+     Text |  | '2.' |  |  |  | 664,666 38x52
+     Text |  | '列表第二项' |  |  |  | 718,666 170x52
+     Span |  | '列表第二项' |  |  |  | 718,666 170x52
+     Text | id=pang-message-timing | '3s' |  |  |  | 664,734 560x26
+     Flex | id=chat-latest-actions |  |  |  |  | 642,768 560x80
+     Button |  |  | a11y=复制 |  |  | 642,768 80x80
+     Button |  |  | a11y=重新生成 |  |  | 722,768 80x80
+     Button | id=pang-answer-actions |  | a11y=消息操作 |  |  | 802,768 80x80
+     Button |  |  | a11y=删除 |  |  | 882,768 80x80
+     Column | id=pang-home-composer-shell |  |  |  |  | 624,1583 640x137
+     TextArea | id=eta-composer |  |  | placeholder=给 PANG 发消息… |  | 657,1591 478x96
+     Button | id=pang-attachment-preview-add |  | a11y=添加附件 |  |  | 657,1591 96x96
+     Button | id=eta-send-disabled |  | a11y=发送 |  | disabled | 1135,1591 96x96
+     Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 640,1720 152x128
+     Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 792,1720 152x128
+     Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 944,1720 152x128
+     Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 1096,1720 152x128
