@@ -2195,7 +2195,7 @@ export class FoundationController {
       this.edits.set(id,{targetMessageId:messageId,previousInput:this.ports.drafts.message(id).text,previousReferences:this.ports.drafts.message(id).references,previousImages:[],previousFileReferences:[],hasLaterTurns:false,preserveFollowingMessages:false});
       this.ports.drafts.setMessage(id,waiting.request,undefined,waiting.references||'');this.inputVersion++;this.changed();return;
     }
-    const boundary=Revision.boundary(this.etaState(id),messageId);
+    const boundary=Revision.boundary(this.etaState(id,true),messageId);
     if(!boundary||boundary.userMessage.id!==messageId){
       if(!boundary&&this.snapshot().chat.earlierTurns)this.feedback.show('conversation_load_turn_start');
       return;
