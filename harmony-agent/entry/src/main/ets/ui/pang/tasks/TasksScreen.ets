@@ -91,6 +91,7 @@ struct PangLocalTaskCard {
             .fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight+'fp').fontWeight(600).fontColor($r('app.color.pang_danger'))
             .textAlign(TextAlign.Center).padding({left:S.Dp12,right:S.Dp12,top:S.Dp6,bottom:S.Dp6})
         }.height('auto').constraintSize({minHeight:S.Dp34}).padding(0).backgroundColor(Color.Transparent)
+          .visibility(this.row.phase==='stopping'?Visibility.Hidden:Visibility.Visible)
           .enabled(this.row.phase!=='stopping'&&(this.row.current||!this.busy)).onClick(this.onStop)
       }.width('100%')
     }.width('100%')
@@ -174,6 +175,7 @@ export struct TasksScreen {
           if(token!==this.generation)return;
           const runtime=this.controller?.runtime,run=runtime?.activity(row.conversationId);
           if(!run?.active||run.id!==row.runId||run.conversationId!==row.conversationId)this.notice=$r('app.string.pang_tasks_changed');
+          else if(row.current)this.stop(row);
           else runtime?.stop(row.conversationId);
         }}),
       customStyle:true,autoCancel:true
@@ -235,7 +237,7 @@ export struct TasksScreen {
         ForEach(this.view.rows, (row: LocalTaskRow) => {
           PangLocalTaskCard({
             row, controller:this.controller,busy: this.view.busy,
-            onOpen: () => { void this.open(row); }, onStop: () => { if(row.current)this.stop(row);else this.confirmStop(row); },
+            onOpen: () => { void this.open(row); }, onStop: () => { this.confirmStop(row); },
           })
         }, (row: LocalTaskRow) => renderKey(row.conversationId + ':' + row.runId, row))
       }
