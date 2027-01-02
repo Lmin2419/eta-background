@@ -46,6 +46,15 @@ export class NativeBridge {
   private static sampleDocument: boolean = false;
 
   static trialPicker?: TrialAttachmentPicker;
+  static trialRole: string = '';
+  private static roleSequence: number = 0;
+  static characterId(uuid: () => string): string {
+    // The initial character gets its ordinary id. The two cases asserting
+    // distinct card ids use the preview's sequence for subsequently saved cards.
+    if (NativeBridge.trialRole !== 'roleDefault' && NativeBridge.trialRole !== 'roleImport') return uuid();
+    const next = NativeBridge.roleSequence++;
+    return next === 0 ? uuid() : 'role-fixture-' + String(next);
+  }
   static async prepareDocument(): Promise<void> {
     if (NativeBridge.trialPicker && NativeBridge.seed) await NativeBridge.trialPicker.prepare();
     if (!NativeBridge.sampleDocument || !NativeBridge.seed || NativeBridge.page !== 'pages/Index') return;
@@ -102,11 +111,17 @@ export class NativeBridge {
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
     NativeBridge.sampleDocument = want.parameters?.pangSeed === 'sampleDocument';
     NativeBridge.trialPicker = undefined;
+    NativeBridge.trialRole = '';
+    NativeBridge.roleSequence = 0;
     if (!NativeBridge.old && NativeBridge.page === 'pages/Index' && want.parameters?.pangBackupRead === undefined) {
       const key = want.parameters?.pangSeed;
       const read = want.parameters?.pangPickerRead;
       if (read === undefined && typeof key === 'string' && (key === 'pickFolder' || key === 'pickPhoto' || key === 'pickSkill')) {
         NativeBridge.trialPicker = new TrialAttachmentPicker(context.filesDir, key.slice(4).toLowerCase());
+      } else if (read === undefined && typeof key === 'string' &&
+        (key === 'roleDefault' || key === 'roleHero' || key === 'roleImport' || key === 'roleShare')) {
+        NativeBridge.trialRole = key;
+        NativeBridge.trialPicker = new TrialAttachmentPicker(context.filesDir, key === 'roleHero' ? 'portrait' : 'character');
       } else if (key === 'no' && read === 'skill') {
         // 重开后第 73 步再次导入同一个压缩包，不能补写文件或技能状态。
         NativeBridge.trialPicker = new TrialAttachmentPicker(context.filesDir, 'skill');
