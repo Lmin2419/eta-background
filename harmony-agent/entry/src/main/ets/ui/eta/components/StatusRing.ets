@@ -1,7 +1,7 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/StatusRing.kt @ 263f2bc56.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { VisibleMotion } from '../../../platform/WindowMotion';
 import { breath } from '../../../core/eta/windowMotion';
-// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/StatusRing.kt @ bc970716.
-// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 export type TaskVisualStatus='Running'|'Attention'|'Paused'|'Queued'|'Failed'|'Success';
 
 @Component

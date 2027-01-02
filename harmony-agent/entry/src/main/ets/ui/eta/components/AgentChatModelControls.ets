@@ -1,7 +1,7 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatModelControls.kt @ 263f2bc56.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { VisibleMotion } from '../../../platform/WindowMotion';
 import { breath } from '../../../core/eta/windowMotion';
-// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatModelControls.kt @ 3b1794d.
-// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { SessionStatsPanel } from '../../pang/chat/ChatStatsPopover';
 import { SessionPerformance,emptySessionPerformance,sessionPerformance } from '../../../core/pang/chat/chatStats';
 import { FoundationController } from '../../../core/foundation/controller';

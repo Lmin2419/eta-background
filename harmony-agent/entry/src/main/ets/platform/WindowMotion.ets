@@ -41,7 +41,6 @@ class WindowFrames {
 
 export function motionForeground(active:boolean):void{
   foreground=active;
-  elapsedClocks.forEach((clock:VisibleSeconds)=>clock.resume(active));
   sources.forEach((source:WindowFrames)=>source.resume(active));
 }
 
@@ -67,30 +66,5 @@ export class VisibleMotion {
   stop():void{
     this.unsubscribe?.();
     this.unsubscribe=undefined;
-  }
-}
-
-// Elapsed time is information, so keep it up to date even at animation scale 0.
-const elapsedClocks=new Set<VisibleSeconds>();
-export class VisibleSeconds {
-  private tick:(()=>void)|undefined=undefined;
-  private handle:number=-1;
-  setVisible(visible:boolean,callback:()=>void):void{
-    if(!visible){this.stop();return;}
-    this.tick=callback;
-    elapsedClocks.add(this);
-    this.resume(foreground);
-  }
-  resume(active:boolean):void{
-    if(this.handle>=0)clearInterval(this.handle);
-    this.handle=-1;
-    if(!active||!this.tick)return;
-    this.tick();
-    this.handle=setInterval(()=>{this.tick?.();},1000);
-  }
-  stop():void{
-    elapsedClocks.delete(this);
-    this.resume(false);
-    this.tick=undefined;
   }
 }

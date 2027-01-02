@@ -1,4 +1,5 @@
-import { VisibleMotion,VisibleSeconds } from '../../../platform/WindowMotion';
+import { VisibleTaskClock } from '../../../core/pang/tasks/visibleTaskClock';
+import { VisibleMotion } from '../../../platform/WindowMotion';
 import { breath } from '../../../core/eta/windowMotion';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/GeneratedImageMessageCard.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -22,17 +23,20 @@ struct ImageBusy {
   @State private elapsed:number=0;
   @State private pulse:number=.0432;
   private motion:VisibleMotion=new VisibleMotion();
-  private seconds:VisibleSeconds=new VisibleSeconds();
+  clock?:VisibleTaskClock;
+  private releaseClock?:()=>void;
   private setVisible(visible:boolean):void{
     this.motion.setVisible(this.getUIContext(),visible,(time:number|null)=>{
       this.pulse=.0432+.0588*breath(time,1200);
     });
-    this.seconds.setVisible(visible,()=>{
-      const seconds=Math.max(0,Math.floor((Date.now()-this.progress.startedAt)/1000));
+    if(!visible){this.releaseClock?.();this.releaseClock=undefined;return;}
+    if(this.releaseClock)return;
+    this.releaseClock=(this.clock??new VisibleTaskClock()).observe((wall:number)=>{
+      const seconds=Math.max(0,Math.floor((wall-this.progress.startedAt)/1000));
       if(seconds!==this.elapsed)this.elapsed=seconds;
     });
   }
-  aboutToDisappear():void{this.motion.stop();this.seconds.stop();}
+  aboutToDisappear():void{this.motion.stop();this.releaseClock?.();this.releaseClock=undefined;}
   private label():Resource{
     if(this.progress.editing)return this.progress.count>1?$r('app.string.imagegen_card_editing_multiple',this.progress.count):$r('app.string.imagegen_card_editing');
     return this.progress.count>1?$r('app.string.imagegen_card_generating_multiple',this.progress.count):$r('app.string.imagegen_card_generating');
@@ -222,7 +226,7 @@ export struct GeneratedStrip {
   build(){
     Column({space:12}){
       ForEach(this.rows,(card:GeneratedCard)=>{
-        if(card.progress){ImageBusy({progress:card.progress})}
+        if(card.progress){ImageBusy({progress:card.progress,clock:this.controller?.taskClock})}
         else if(card.tiles.length){GeneratedBatch({controller:this.controller,entries:card.tiles})}
         else{
           Text(card.status==='Success'?$r('app.string.imagegen_card_completed'):$r('app.string.imagegen_card_failed'))
