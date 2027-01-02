@@ -79,12 +79,16 @@ export class ChatNoticeDriver implements NotificationDriver {
       if(action.input)button.userInput={inputKey:'harmony.reply'};
       actions.push(button);
     }
+    const open=await this.agent(view,'open',0);
+    const content:notificationManager.NotificationContent={
+      notificationContentType:notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
+      normal:{title:face.title,text:face.text}};
     const card:notificationManager.NotificationRequest={id:view.id,notificationSlotType:notificationManager.SlotType.CONTENT_INFORMATION,
-      notificationFlags:deviceInfo.sdkApiVersion<23?undefined:{bannerEnabled:NOTIFICATION_FLAG_CLOSE,
-        lockScreenEnabled:face.hideOnLock?NOTIFICATION_FLAG_CLOSE:undefined},
-      content:{notificationContentType:notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,normal:{title:face.title,text:face.text}},
-      updateOnly:view.updateOnly,tapDismissed:false,isAlertOnce:true,
-      wantAgent:await this.agent(view,'open',0),actionButtons:actions};
+      content,updateOnly:view.updateOnly,tapDismissed:false,isAlertOnce:true,wantAgent:open,actionButtons:actions};
+    if(deviceInfo.sdkApiVersion>=23){
+      card.notificationFlags={bannerEnabled:NOTIFICATION_FLAG_CLOSE};
+      if(face.hideOnLock)card.notificationFlags.lockScreenEnabled=NOTIFICATION_FLAG_CLOSE;
+    }
     await notificationManager.publish(card);
     if(!view.alert||!view.terminal||!this.mayAlert(view.conversationId))return;
     await new Promise<void>((resolve)=>{setTimeout(()=>resolve(),120);});
@@ -92,10 +96,12 @@ export class ChatNoticeDriver implements NotificationDriver {
     const interactive=await this.canAlert();
     const elapsed=systemDateTime.getUptime(systemDateTime.TimeType.STARTUP)-started;
     if(!shouldRequestBanner(this.mayAlert(view.conversationId),elapsed,active,interactive))return;
-    card.notificationSlotType=notificationManager.SlotType.SERVICE_INFORMATION;
-    card.notificationFlags=face.hideOnLock?{lockScreenEnabled:NOTIFICATION_FLAG_CLOSE}:undefined;
-    card.updateOnly=true;card.isAlertOnce=false;
-    await notificationManager.publish(card);
+    // Start a new request. An absent banner flag means use the slot's default.
+    const banner:notificationManager.NotificationRequest={id:view.id,
+      notificationSlotType:notificationManager.SlotType.SERVICE_INFORMATION,content,
+      updateOnly:true,tapDismissed:false,isAlertOnce:false,wantAgent:open,actionButtons:actions};
+    if(face.hideOnLock)banner.notificationFlags={lockScreenEnabled:NOTIFICATION_FLAG_CLOSE};
+    await notificationManager.publish(banner);
   }
   cancel(id:number):Promise<void>{return notificationManager.cancel(id);}
 }

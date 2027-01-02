@@ -30,9 +30,11 @@ class BrowserAuthorization implements OAuthPort {
     try{
       const headers:Record<string,string>={'Accept':'application/json'};
       if(body!==undefined)headers['Content-Type']=form?'application/x-www-form-urlencoded':'application/json';
-      const response=await request.request(url,{method:body===undefined?http.RequestMethod.GET:http.RequestMethod.POST,
-        header:headers,extraData:body,expectDataType:http.HttpDataType.STRING,usingCache:false,maxRedirects:0,
-        connectTimeout:15000,readTimeout:60000});
+      const options:http.HttpRequestOptions={method:body===undefined?http.RequestMethod.GET:http.RequestMethod.POST,
+        header:headers,expectDataType:http.HttpDataType.STRING,usingCache:false,maxRedirects:0,
+        connectTimeout:15000,readTimeout:60000};
+      if(body!==undefined)options.extraData=body;
+      const response=await request.request(url,options);
       if(response.responseCode<200||response.responseCode>=300)throw Error('MCP_OAUTH_FAILED');
       return response.result as string;
     }finally{request.destroy();}
