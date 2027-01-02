@@ -135,7 +135,7 @@
   {"tap":{"id":"generated-delete-one"},"settle":0.6},
   {"waitFor":{"text":"撤销"},"timeout":3},
   {"waitFor":{"id":"generated-missing-0"},"timeout":3},
-  {"tap":{"text":"撤销"},"settle":1.4},
+  {"tap":{"id":"gallery-undo-0","enabled":true},"settle":1.4},
   {"expectMissing":{"id":"generated-missing-0"}},
   {"waitFor":{"id":"generated-tile-0"},"timeout":15},
   {"waitFor":{"id":"generated-save","enabled":true},"timeout":15},
