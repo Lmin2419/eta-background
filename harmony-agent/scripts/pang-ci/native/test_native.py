@@ -983,6 +983,40 @@ class Native(unittest.TestCase):
             self.assertIn('code===BROWSER_READ_SCRIPT', browser)
             self.assertIn('await this.controller.runJavaScript(code)', browser)
 
+    def test_media_refresh_sample_only_runs_for_the_narrow_real_home(self):
+        path = 'tests/device/media/browser-narrow-53.json'
+        scene = json.loads((plan.PROJECT / path).read_text())
+        self.assertEqual(drive.device_page(scene), 'pages/Index')
+        self.assertEqual(drive.seed_options(scene), ' --ps pangMedia refresh')
+        self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no')
+        self.assertEqual(plan.scenes('refs/heads/harmony/pang-41-media').count(path), 1)
+        for patch in ({'name':'other'}, {'page':'pages/FoundationPreview'}, {'devicePage':'pages/Test'},
+                      {'mediaSample':'receipts'}, {'seed':False}, {'trialSpeech':True}, {'trialOutput':'speech'}):
+            for fresh in (True, False):
+                with self.assertRaises(drive.Stop): drive.seed_options(dict(scene, **patch), fresh)
+        steps = scene['steps']
+        self.assertEqual([s['waitFor']['enabled'] for s in steps if s.get('waitFor', {}).get('id') == 'browser-refresh'],
+                         [False, True, False])
+        self.assertEqual([s['waitFor'].get('text') for s in steps if s.get('waitFor', {}).get('id') == 'browser-address'
+                          and 'text' in s['waitFor']], ['https://first.example/', 'first.example', 'again.example'])
+        self.assertEqual(sum(s.get('tap', {}).get('id') == 'browser-refresh' for s in steps), 1)
+        self.assertFalse(any({'only','continueOnFailure','tapAt'} & set(s) for s in steps))
+        with tempfile.TemporaryDirectory() as folder:
+            main = Path(folder)
+            panel = Path('ets/components/BrowserPanel.ets')
+            original = (plan.PROJECT / 'entry/src/main' / panel).read_text()
+            (main / panel).parent.mkdir(parents=True)
+            (main / panel).write_text(original)
+            overlay.browser_refresh_sample(main)
+            patched = (main / panel).read_text()
+            self.assertNotIn('refreshResponse', original)
+            sample, plain = patched.split("      if(NativeBridge.mediaSample==='refresh'){\n")[1].split('      }else{\n      Web(', 1)
+            self.assertTrue(sample.endswith('.onInterceptRequest((event)=>refreshResponse(event?.request))\n'))
+            self.assertIn('this.loaded(event?.url', sample)
+            self.assertIn('this.loaded(event?.url', plain)
+            self.assertNotIn('refreshResponse', plain)
+            self.assertEqual(patched.count('this.host.controller.refresh();'), original.count('this.host.controller.refresh();'))
+
     def test_media_voice_catalog_pages_and_failures(self):
         server = ThreadingHTTPServer(('127.0.0.1', 0), model_server.Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()

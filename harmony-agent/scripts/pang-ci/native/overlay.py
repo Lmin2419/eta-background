@@ -40,6 +40,20 @@ def media_services(main_dir, overlay):
                        + once(browser.read_text(), original,
                               "    if (NativeBridge.mediaSample==='receipts'&&code===BROWSER_READ_SCRIPT) code=receiptPage+code;\n" + original))
 
+def browser_refresh_sample(main_dir):
+    # Only this scene installs the resource callback. All other WebViews,
+    # including receipts on about:blank, keep the original unmodified builder.
+    panel = main_dir / 'ets/components/BrowserPanel.ets'
+    source = panel.read_text()
+    start = source.index("      Web({src:'about:blank',controller:this.host.controller})")
+    end = source.index('        if(!this.committed&&!this.loading&&!this.agentUsed&&!this.focused)', start)
+    web = source[start:end]
+    sample = web + '        .onInterceptRequest((event)=>refreshResponse(event?.request))\n'
+    panel.write_text("import { NativeBridge } from '../platform/NativeBridge';\n"
+                     + "import { refreshResponse } from '../platform/MediaSamples';\n"
+                     + once(source, web, "      if(NativeBridge.mediaSample==='refresh'){\n"
+                            + sample + "      }else{\n" + web + "      }\n"))
+
 def character_inputs(main_dir):
     # Preserve product parsing, duplicate names, persistence, avatar storage
     # and link creation. Only the file selection and the share receiver are local.
@@ -148,6 +162,7 @@ def main(app, overlay):
     table_samples(main_dir)
     media_outputs(main_dir, overlay)
     media_services(main_dir, overlay)
+    browser_refresh_sample(main_dir)
 
     attachment_inputs(main_dir, overlay)
     character_inputs(main_dir)

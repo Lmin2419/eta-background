@@ -30,3 +30,29 @@ export const receiptPage = `(()=>{
   field.setAttribute('aria-label','Sample note');
   document.body.appendChild(field);
 })();`;
+
+// The two reserved .example origins live entirely inside the acceptance
+// WebView. A second visit, a redirect, or returning from history is not a
+// reload. Only the browser's own navigation timing can trigger the change.
+export function refreshDocument(url:string,method:string,main:boolean):string{
+  if(!main||method!=='GET')return '';
+  if(url==='https://first.example/')return `<!doctype html><title>First page</title><p>Original</p>
+<script>
+const nav = performance.getEntriesByType('navigation')[0];
+if (nav ? nav.type === 'reload' : performance.navigation.type === 1) location.replace('https://again.example/');
+</script>`;
+  if(url==='https://again.example/')return '<!doctype html><title>Reloaded</title><p>Reloaded</p>';
+  return '';
+}
+
+export function refreshResponse(request:WebResourceRequest|undefined):WebResourceResponse{
+  const body=request?refreshDocument(request.getRequestUrl(),request.getRequestMethod(),request.isMainFrame()):'';
+  const response=new WebResourceResponse();
+  response.setResponseEncoding('utf-8');
+  response.setResponseMimeType(body?'text/html':'text/plain');
+  response.setResponseCode(body?200:403);
+  response.setReasonMessage(body?'OK':'Blocked');
+  response.setResponseHeader([{headerKey:'Cache-Control',headerValue:'no-store'}]);
+  response.setResponseData(body);
+  return response;
+}

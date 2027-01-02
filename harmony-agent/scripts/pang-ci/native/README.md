@@ -64,6 +64,7 @@
 | chat49-paths、chat49-photos、data49-image-omission、tools49-skill-share | trialPicker 提供测试目录、图片或技能包 | 读取文件、添加附件、保存、重新打开或核对错误 |
 | library49-character 四条 | trialRole 提供角色卡、头像或接收实际分享链接 | 从正式首页处理已有角色，导入、删除、保存、读取和生成链接 |
 | media49-account-voices-in-app、media49-browser-receipts-in-app | mediaSample 提供分页目录、空列表、拒绝响应或空白页上的输入框 | 请求、保存、确认输入和生成操作回执 |
+| device-media53-browser-narrow | 只在正式首页首次启动启用 refresh。副本为 first.example 和 again.example 返回本地正文，其他请求拒绝。第一页只在浏览器报告 reload 时跳到第二页 | 打开、加载回调、菜单禁用和启用、实际刷新、关闭页面、空地址报错和重开 |
 | task49-health、task49-preset-editor、task49-update | trialTask 提供系统通知设置返回、拒绝授权或本机更新服务 | 实际请求权限、刷新、处理拒绝、保存任务或比较版本 |
 | task49-storage、task49-storage-dark | trialTask 首次写入独立的文件和记录 | 分类计量、取消、清理。expectStorageFiles 另查文件长度及应删除的文件是否消失 |
 

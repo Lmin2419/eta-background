@@ -148,8 +148,10 @@ def seed_options(scene, fresh=True):
         mode = scene['mediaSample']
         names = {'voices': 'media49-account-voices-in-app', 'receipts': 'media49-browser-receipts-in-app'}
         allowed = {'name', 'page', 'devicePage', 'mediaSample', 'steps', 'screen'}
-        if (mode not in ('voices', 'receipts') or scene.get('name') != names[mode] or
-                scene.get('page') != 'pages/FoundationPreview' or scene.get('devicePage') != 'pages/Index' or
+        names['refresh'] = 'device-media53-browser-narrow'
+        page = 'pages/Index' if mode == 'refresh' else 'pages/FoundationPreview'
+        if (mode not in ('voices', 'receipts', 'refresh') or scene.get('name') != names[mode] or
+                scene.get('page') != page or scene.get('devicePage') != 'pages/Index' or
                 set(scene) - allowed):
             raise Stop('媒体样本只能用于对应的正式首页验收场景')
         if fresh: return ' --ps pangMedia ' + mode

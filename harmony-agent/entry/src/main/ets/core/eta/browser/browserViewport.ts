@@ -25,3 +25,9 @@ export function compactAddressBar(width:number,inline:boolean):boolean{
 export function shortBrowserPage(height:number,fontScale:number):boolean{
   return height>0&&height<136*(Number.isFinite(fontScale)&&fontScale>0?fontScale:1);
 }
+
+// BrowserAddressBar.kt:81. The editable draft may have a URL on a blank
+// page, or be empty while the current page is still open.
+export function canRefreshPage(pageUrl:string,focused:boolean,loading:boolean,actionPending:boolean):boolean{
+  return !focused&&!!pageUrl.trim()&&pageUrl!=='about:blank'&&(loading||!actionPending);
+}
