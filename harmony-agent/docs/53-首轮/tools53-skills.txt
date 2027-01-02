@@ -1,0 +1,93 @@
+53287502095 / 165024228962 / 7ede362c8 / attempt 1
+{
+ "scenario": "tools53-skills",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"eta-history-open\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"tap\": {\"id\": \"pang-settings-category-Tools\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-route_skills\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"tap\": {\"id\": \"skill-manage\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"waitFor\": {\"id\": \"skill-summary-damaged\", \"text\": \"读不出来，请重新安装这个技能。\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"expect\": {\"id\": \"skill-summary-timer\", \"text\": \"日程提醒\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"expect\": {\"id\": \"skill-switch-damaged\", \"enabled\": false}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"expect\": {\"id\": \"skill-switch-timer\", \"enabled\": true}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"screenshot\": \"skill53-unreadable\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"tap\": {\"id\": \"skill-menu-damaged\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"waitFor\": {\"id\": \"skill-delete-damaged\", \"enabled\": true}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"expect\": {\"id\": \"skill-share-damaged\", \"enabled\": false}}",
+   "ok": false,
+   "error": "not found: {\"id\": \"skill-share-damaged\", \"enabled\": false}"
+  }
+ ]
+}
+{"id":"skill-share-damaged","enabled":true,"touchable":true}
+{"id":"skill-delete-damaged","enabled":true,"touchable":true}

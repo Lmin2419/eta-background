@@ -36,8 +36,11 @@ export struct SkillSwitchRow49 {
     Menu(){
       MenuItem({content:$r('app.string.ui_view_description')}).id('skill-inspect-'+this.item.id).onClick(()=>this.describe())
       if(this.onShare||!this.readable){
-        MenuItem({content:$r('app.string.skill_transfer_share')}).enabled(this.available)
-          .id('skill-share-'+this.item.id).onClick(()=>{this.menuVisible=false;this.onShare?.();})
+        MenuItem({content:$r('app.string.skill_transfer_share')}).enabled(this.available&&this.readable&&!!this.onShare)
+          .id('skill-share-'+this.item.id).onClick(()=>{
+            if(!this.available||!this.readable||!this.onShare)return;
+            this.menuVisible=false;this.onShare();
+          })
       }
       if(this.onDelete){
         MenuItem({content:$r('app.string.ui_delete_3755f5')}).enabled(this.available)
