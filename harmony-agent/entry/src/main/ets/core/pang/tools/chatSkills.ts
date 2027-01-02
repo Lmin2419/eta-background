@@ -1,7 +1,7 @@
-// Ported from agent/{model/AgentSkillToolCatalog,tool/AgentLocalTools}.kt @ bc970716.
+// Ported from agent/{model/AgentSkillToolCatalog,tool/RunSkillTools}.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {BUILTIN_SKILLS} from '../../eta/skills/builtinSkills';
-import {parseSkillText} from '../../eta/skills/skillParser';
+import {parseSkillText,normalizeSkillLookup} from '../../eta/skills/skillParser';
 import {skillResourcePath} from '../../eta/skills/skillResourceReader';
 import {prefix} from '../../eta/web/webPageContent';
 import {ChatTools} from '../../foundation/chatTools';
@@ -33,7 +33,7 @@ function metadata(entry:Entry){
 function fail(code:string):ToolResult{return {ok:false,code,message:code};}
 
 export function chatSkills(builtin:ActiveSkills,users:UserSkills):ChatTools{
-  const enabled=builtin.snapshot(),revision=users.version;
+  const enabled=builtin.snapshot();
   const items:Entry[]=[];
   for(const skill of BUILTIN_SKILLS){
     if(!enabled.includes(skill.id))continue;
@@ -41,24 +41,38 @@ export function chatSkills(builtin:ActiveSkills,users:UserSkills):ChatTools{
     if(file)items.push({id:skill.id,name:skill.name,description:skill.description,active:true,
       instructions:parseSkillText(file.content).body,source:'builtin'});
   }
-  for(const item of users.list())if(item.active)items.push({...item,source:'user'});
+  for(const item of users.list())if(item.active&&item.readable!==false&&!users.unavailable)items.push({...item,source:'user'});
+  const revisions=new Map<string,number>();
+  const revision=(entry:Entry):number=>entry.source==='builtin'?builtin.revision(entry.id):users.revision(entry.id);
+  for(const entry of items)revisions.set(entry.id,revision(entry));
+  const visible=(entry:Entry):boolean=>revisions.get(entry.id)===revision(entry);
+  let started=false,invalidated=false;
   const available=items.some(entry=>entry.references?.length)?definitions:definitions.slice(0,2);
   return {definitions:items.length?available:[],device:{
-    invalidate(){},
+    // AgentLoop invalidates before creating a fresh RunControl as well as on stop.
+    invalidate(){if(started)invalidated=true;},
     async execute(name,args,control){
-      control.check();
-      if(revision!==users.version||JSON.stringify(enabled)!==JSON.stringify(builtin.snapshot()))return fail('NEXT_TURN_REQUIRED');
+      control.check();started=true;
+      if(invalidated||users.unavailable||builtin.readFailed)return fail('NEXT_TURN_REQUIRED');
       if(name==='skills_list'){
         const query=typeof args.query==='string'?args.query.trim().toLowerCase():'';
-        const list=items.map(metadata).filter(item=>[item.id,item.name,item.description,item.skillFilePath]
+        const list=items.filter(visible).map(metadata).filter(item=>[item.id,item.name,item.description,item.skillFilePath,item.rootPath]
           .some(value=>value.toLowerCase().includes(query))).slice(0,numberArg(args.limit,50,1,200));
         return {ok:true,data:{query,count:list.length,items:list},message:String(list.length)};
       }
       if(name!=='skills_read'&&name!=='skills_read_resource')return fail('UNKNOWN_TOOL');
       const id=typeof args.skillId==='string'?args.skillId.trim():'';
       if(!id)return fail('MISSING_PARAM');
-      const entry=items.find(item=>item.id===id||item.name===id||metadata(item).skillFilePath===id);
-      if(!entry)return fail('NOT_FOUND');
+      const lookup=normalizeSkillLookup(id);
+      const matches=(item:ImportedSkill):boolean=>!!lookup&&[item.id,item.name,'skills/'+item.id]
+        .some(key=>normalizeSkillLookup(key)===lookup);
+      const entry=items.find(item=>item.id===id)||items.find(matches);
+      if(!entry){
+        const added=users.list().some(item=>item.active&&matches(item))||
+          builtin.snapshot().some(key=>normalizeSkillLookup(key)===lookup||normalizeSkillLookup('skills/'+key)===lookup);
+        return fail(added?'NEXT_TURN_REQUIRED':'NOT_FOUND');
+      }
+      if(!visible(entry))return fail('NEXT_TURN_REQUIRED');
       const limit=numberArg(args.maxChars,16000,512,64000);
       if(name==='skills_read'){
         const body=prefix(entry.instructions,limit),truncated=body.length<entry.instructions.length;

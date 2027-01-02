@@ -18,6 +18,8 @@ struct PangToolsReferencePreview {
   }
   private async prepare():Promise<void>{
     await this.controller.ports.subagents?.load();
+    await this.controller.ports.userSkills?.load();
+    await this.controller.ports.activeSkills?.load();
     await this.controller.initialize();
   }
   aboutToDisappear():void{this.release?.();}

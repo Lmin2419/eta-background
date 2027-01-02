@@ -181,7 +181,7 @@ export struct UserSkillSettings {
   }
   @Builder private row(item:ImportedSkill){
     Column(){
-      SkillSwitchRow49({item:{id:item.id,name:item.name,description:item.description},checked:item.active,
+      SkillSwitchRow49({item:{id:item.id,name:item.name,description:item.description},checked:item.active,readable:item.readable!==false,
         controlId:'user-skill-'+item.id,available:!this.busy&&!this.parentBusy&&!this.needsRecovery,
         onShare:item.transferLink||item.archiveParts?()=>this.transfer(item):undefined,
         onDelete:()=>this.openReview(item,true),onToggle:(v:boolean)=>{void this.change(item.id,v);}})
