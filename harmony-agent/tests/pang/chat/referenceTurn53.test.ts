@@ -224,3 +224,95 @@ test('controller @ menu keeps live attachments ahead of older pages and tracks p
   await restored.pageHistory(owner,false);
   assert.deepEqual(await preview(),['file71.txt','file7.txt','file6.txt','file5.txt','file4.txt']);
 });
+
+test('aborted queued history expansion restores FIFO and waits for an explicit send even after restart',async()=>{
+  const {c,source,requests,release,open}=await fixture();
+  const owner=c.snapshot().chat.id;
+  const references=encodeReferences([{start:0,text:'@source',name:'source',chat:source}]);
+  c.draft('HOLD');await c.send();
+  c.draft('@source',references);await c.send(true);
+  c.draft('after reference');await c.send();
+  const original=c.snapshot().chat.queuedMessages;
+  assert.equal(original.length,2);
+  assert.equal(original[0].references,references);
+  const read=c.ports.chats.readHistory.bind(c.ports.chats);
+  let attempts=0;
+  c.ports.chats.readHistory=async(id,count)=>{
+    if(id!==source)return read(id,count);
+    attempts++;
+    const error=Error('read interrupted');error.name='AbortError';throw error;
+  };
+  release();await c.runtime.idleConversation(owner);await c.flush();
+  assert.equal(attempts,1);
+  assert.equal(requests.length,2);
+  assert.equal(c.snapshot().error,'');
+  assert.deepEqual(c.snapshot().chat.queuedMessages,original);
+  assert.deepEqual(c.ports.drafts.queue(owner),original);
+  c.draft('a separate question');await c.send();await c.runtime.idleConversation(owner);
+  assert.equal(attempts,1);
+  assert.equal(requests.length,3);
+  assert.deepEqual(c.snapshot().chat.queuedMessages,original);
+  await c.flush();
+  const next=await open();
+  assert.equal(next.snapshot().chat.id,owner);
+  assert.deepEqual(next.snapshot().chat.queuedMessages,original);
+  assert.equal(requests.length,3);
+  await next.steerQueued(original[0].id);await next.runtime.idleConversation(owner);
+  assert.equal(requests.length,4);
+  assert.match(requests[3],/source text/);
+  assert.equal(next.ports.chats.get(owner)?.turns.at(-1)?.references,references);
+  assert.deepEqual(next.snapshot().chat.queuedMessages,[original[1]]);
+  await next.flush();
+  assert.deepEqual((await open()).snapshot().chat.queuedMessages,[original[1]]);
+});
+
+test('cancelled file revalidation retains the same attachment and reference for recall after reopen',async()=>{
+  const {c,release,open,requests}=await fixture();
+  const owner=c.snapshot().chat.id;
+  const file='77777777-7777-7777-7777-777777777777.txt~draft.txt';
+  const references=encodeReferences([{start:0,text:'@draft.txt',name:'draft.txt',file}]);
+  let checks=0;
+  c.ports.attachments={select:async()=>[],thumbnail:()=>'',read:async()=>({text:''}),remove:async()=>{},
+    readable:async()=>{
+      if(++checks===1)return true;
+      throw Error('CANCELLED');
+    }};
+  c.draft('HOLD');await c.send();
+  c.ports.drafts.setAttachments(owner,[file]);
+  c.draft('@draft.txt',references);await c.send();
+  const original=c.snapshot().chat.queuedMessages;
+  assert.equal(original.length,1);
+  assert.deepEqual(original[0].attachments,[file]);
+  assert.equal(original[0].references,references);
+  release();await c.runtime.idleConversation(owner);await c.flush();
+  assert.equal(checks,2);
+  assert.equal(requests.length,2);
+  assert.equal(c.snapshot().error,'');
+  assert.deepEqual(c.snapshot().chat.queuedMessages,original);
+  const next=await open();
+  assert.deepEqual(next.snapshot().chat.queuedMessages,original);
+  next.recallQueued(original[0].id,'');
+  assert.equal(next.snapshot().chat.input,'@draft.txt');
+  assert.equal(next.snapshot().chat.inputReferences,references);
+  assert.deepEqual(next.snapshot().chat.attachments,[file]);
+  assert.equal(requests.length,2);
+});
+
+test('ordinary queued reference read failure still reports its error and retains the original item',async()=>{
+  const {c,source,release,open,requests}=await fixture();
+  const owner=c.snapshot().chat.id;
+  c.draft('HOLD');await c.send();
+  c.draft('@source',encodeReferences([{start:0,text:'@source',name:'source',chat:source}]));await c.send();
+  const original=c.snapshot().chat.queuedMessages;
+  assert.equal(original.length,1);
+  const read=c.ports.chats.readHistory.bind(c.ports.chats);
+  c.ports.chats.readHistory=async(id,count)=>{
+    if(id===source)throw Error('history lookup failed');
+    return read(id,count);
+  };
+  release();await c.runtime.idleConversation(owner);await c.flush();
+  assert.equal(requests.length,2);
+  assert.match(c.snapshot().error,/引用的内容已不可用/);
+  assert.deepEqual(c.snapshot().chat.queuedMessages,original);
+  assert.deepEqual((await open()).snapshot().chat.queuedMessages,original);
+});
