@@ -179,6 +179,8 @@ class CommandRoleStorage extends DatabaseDocumentStorage {
     text = once(text, '    TrialPlatform.launched(launch);\n', '    TrialPlatform.launched(launch);\n    NativeBridge.launched(this.context, want);\n')
     text = once(text, "await stage.loadContent('pages/Index');", 'await stage.loadContent(NativeBridge.content());NativeBridge.start(stage, this.context);')
     ability.write_text(text)
+    import task_samples
+    task_samples.apply(main_dir, overlay, once)
 
 if __name__ == '__main__':
     if sys.argv[1] == '--services': emulator_services(Path(sys.argv[2]) / 'entry/src/main')

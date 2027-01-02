@@ -1,4 +1,4 @@
-{"name":"task49-preset-editor","page":"pages/FoundationPreview","screen":{"width":822,"height":1792,"density":320},"steps":[
+{"name":"task49-preset-editor","page":"pages/FoundationPreview","trialTask":"taskDenied","screen":{"width":822,"height":1792,"density":320},"steps":[
   {"waitFor":{"id":"pang-hub-tab-tasks"},"timeout":20},
   {"tap":{"id":"pang-hub-tab-tasks"}},
   {"waitFor":{"id":"tasks-schedule"}},
@@ -27,6 +27,8 @@
   {"tap":{"id":"scheduled-charging"}},
   {"tap":{"id":"scheduled-save"},"settle":1},
   {"waitFor":{"id":"scheduled-count","text":"全部任务 · 1/1 已开启"}},
+  {"expectTaskPermission":"denied","only":"device"},
+  {"expect":{"id":"scheduled-notifications"},"only":"device"},
   {"back":true},
   {"waitFor":{"id":"tasks-schedule"}},
   {"restart":true,"only":"device"},

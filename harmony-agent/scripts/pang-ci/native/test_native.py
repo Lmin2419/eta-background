@@ -797,6 +797,38 @@ class Native(unittest.TestCase):
                 self.assertNotIn('galleryexample', text, path)
 
 
+    def test_task_samples_only_enter_their_own_index_scene(self):
+        from types import SimpleNamespace
+        for suffix, seed, witness in [('health', 'taskSettings', 'settings'), ('preset-editor', 'taskDenied', 'denied'),
+                                      ('update', 'taskUpdates', '')]:
+            data = json.loads((plan.PROJECT / 'tests/pang/tasks' / f'task49-{suffix}.json').read_text())
+            self.assertEqual(drive.device_page(data), 'pages/Index')
+            self.assertEqual(drive.seed_options(data), ' --ps pangSeed ' + seed)
+            self.assertEqual(drive.seed_options(data, False), ' --ps pangSeed no')
+            for extra in ({'old': True}, {'page': 'pages/Index'}, {'trialTask': 'unregistered'}, {'trialSpeech': True}):
+                with self.assertRaises(drive.Stop):
+                    drive.seed_options(dict(data, **extra))
+            steps = [s for s in data['steps'] if 'expectTaskPermission' in s]
+            self.assertEqual(steps, [{'expectTaskPermission': witness, 'only': 'device'}] if witness else [])
+            for step in steps:
+                drive.do(SimpleNamespace(sh=lambda _: witness), data, step, None)
+                with self.assertRaises(drive.Stop):
+                    drive.do(SimpleNamespace(sh=lambda _: ''), data, step, None)
+        self.assertEqual(model_server.pace('local task history'), model_server.pace('local task fixture'))
+        self.assertEqual(model_server.pace('ordinary'), 0.5)
+
+    def test_task_release_uses_the_local_server(self):
+        server = ThreadingHTTPServer(('127.0.0.1', 0), model_server.Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
+        try:
+            with urllib.request.urlopen(f'http://127.0.0.1:{server.server_port}/task52/releases', timeout=3) as res:
+                release, = json.load(res)
+                self.assertEqual(release['tag_name'], 'etax-2031010101-cafe42')
+                self.assertEqual(release['assets'], [{'name': 'pang.hap', 'state': 'uploaded'}])
+                self.assertTrue(release['html_url'].endswith('/releases/tag/' + release['tag_name']))
+        finally:
+            server.shutdown(); server.server_close(); thread.join()
+
     def test_product_never_ships_the_bridge(self):
         for path in (plan.PROJECT / 'entry/src').rglob('*'):
             if path.suffix in ('.ets', '.ts', '.json', '.json5'): self.assertNotIn('NativeBridge', path.read_text(), path)

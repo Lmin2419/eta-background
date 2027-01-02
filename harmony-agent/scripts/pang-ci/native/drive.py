@@ -123,6 +123,10 @@ def listing(nodes):
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 def seed_options(scene, fresh=True):
+    if 'trialTask' in scene:
+        import task_samples
+        try: return task_samples.seed(scene, fresh)
+        except ValueError as error: raise Stop(str(error)) from None
     if 'trialOutput' in scene:
         mode = scene.get('trialOutput')
         if (mode not in ('speech', 'generated') or set(scene) != {'name', 'page', 'devicePage', 'trialOutput', 'steps'} or
@@ -483,6 +487,13 @@ def verify_trial_chart(phone, scene, stage, report):
     return f'图表 PNG 共 {len(data)} 字节'
 
 def do(phone, scene, step, report):
+    if 'expectTaskPermission' in step:
+        import task_samples
+        try: expected = task_samples.permission_witness(scene, step['expectTaskPermission'])
+        except ValueError as error: raise Stop(str(error)) from None
+        if phone.sh(f'cat {FILES}/pang-trial-task-notification 2>/dev/null') != expected:
+            raise Stop('通知设置或授权没有按预期调用')
+        return '已核对通知系统替身的调用记录'
     if 'expectImageOutput' in step: return verify_image_output(phone, scene, step['expectImageOutput'])
     scale = 160 / scene.get('screen', {}).get('density', 320)  # 场景里的偏移按预览的 2 倍密度写，模拟器是 1 倍
     if 'expectTrialBackup' in step: return verify_trial_backup(phone, scene, step['expectTrialBackup'])
