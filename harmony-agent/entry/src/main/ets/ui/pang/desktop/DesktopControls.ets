@@ -477,6 +477,10 @@ export struct DesktopControls {
           .padding({left:this.overview()?16:0,right:this.overview()?16:0})
         if(this.sessionId&&this.modelState.catalog.groups.length){
           DesktopModelPicker({overview:this.overview(),client:this.client,ready:this.ready,sessionId:this.sessionId,state:this.modelState})
+        }else if(this.sessionId&&this.modelState.catalog.checked){
+          Text($r('app.string.desktop_model_empty_catalog')).id('desktop-model-empty')
+            .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            .padding({left:this.overview()?16:0,right:this.overview()?16:0,top:8,bottom:8})
         }
         if(this.overview()){
           this.controlRows()

@@ -54,6 +54,7 @@ export struct DesktopFailureDetails{
   @Prop code:string='';
   @Prop canChoose:boolean=false;
   choose:()=>void=()=>{};
+  dismiss:()=>void=()=>{};
   @Prop retryable:boolean=false;
   @Prop busy:boolean=false;
   retry:()=>void=()=>{};
@@ -102,8 +103,13 @@ export struct DesktopFailureDetails{
       if(this.retryable||this.failure.chooseModel&&this.canChoose){
         Row({space:8}){
           if(this.failure.chooseModel&&this.canChoose){
+            if(!this.turn){
+              Button($r('app.string.action_close')).id('desktop-failure-dismiss').constraintSize({minHeight:S.MinTouchTarget})
+                .layoutWeight(1).backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary')).onClick(this.dismiss)
+            }
             Button($r('app.string.desktop_failure_choose')).id('desktop-failure-model').constraintSize({minHeight:S.MinTouchTarget})
-              .layoutWeight(1).backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary')).onClick(this.choose)
+              .layoutWeight(1).backgroundColor(this.turn?$r('app.color.pang_control_fill'):$r('app.color.pang_primary_button'))
+              .fontColor(this.turn?$r('app.color.pang_text_primary'):$r('app.color.pang_on_primary_button')).onClick(this.choose)
           }
           if(this.retryable){
             Button($r('app.string.desktop_retry_action')).id('desktop-failure-retry').constraintSize({minHeight:44}).responseRegion({x:0,y:-2,width:'100%',height:S.MinTouchTarget})

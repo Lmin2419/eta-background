@@ -72,7 +72,10 @@ export struct DesktopPages {
   private updateDraft():void{if(this.name==='DesktopChat')this.client()?.setDraft(this.argument,this.draft);}
   @State private unavailable:boolean=false;
   @State private projected:DesktopReferenceProjection=projectDesktopReference([],[],'',[]);
-  @State private showControls:boolean=false;
+  @State @Watch('enterSettings') private showControls:boolean=false;
+  private enterSettings():void{
+    if(this.showControls&&this.desk.online&&this.modelSession())void this.client()?.refreshCatalog();
+  }
   @State private modeOpen:boolean=false;
   @State private modePanel:string='';
   @State private openingChildren:boolean=false;
@@ -374,10 +377,15 @@ export struct DesktopPages {
     }.backgroundColor($r('app.color.pang_surface')).borderRadius(this.groupTouch()/2).margin({right:4})
       .translate({y:this.connectedHeading()?-2:0})
   }
+  private rejectedModel():boolean{
+    return this.name==='DesktopChat'&&!!this.modelSession()&&this.desk.error==='request'&&
+      !!this.desk.failure?.chooseModel&&!this.desk.running;
+  }
   @Builder private status(){
     if(this.desk.error==='request'&&this.desk.failure&&(this.desk.failure.hint||this.desk.failure.detail)){
       DesktopFailureDetails({failure:this.desk.failure,code:this.desk.requestError,
-        canChoose:this.name==='DesktopChat'&&!!this.desk.catalog.groups.length,choose:()=>{this.showControls=true;}})
+        canChoose:this.name==='DesktopChat'&&!!this.modelSession(),choose:()=>{this.showControls=true;},
+        dismiss:()=>{this.client()?.dismissRejectedModel(this.modelSession());}})
     }else{
       Row({space:S.Sm}){
         if(this.desk.refreshing){
@@ -795,8 +803,8 @@ export struct DesktopPages {
           fork:(at:number)=>{void this.fork(at);}})
       }
       if(item.failure){
-        DesktopFailureDetails({failure:item.failure,turn:true,canChoose:!!this.desk.catalog.groups.length,
-          retryable:!this.desk.running&&!this.desk.child&&!this.desk.queue.length&&!!failedPrompt(this.desk.items,item.seq),
+        DesktopFailureDetails({failure:item.failure,turn:true,canChoose:!!this.modelSession(),
+          retryable:!this.rejectedModel()&&!this.desk.running&&!this.desk.child&&!this.desk.queue.length&&!!failedPrompt(this.desk.items,item.seq),
           busy:!this.desk.online||!this.desk.loaded||this.desk.pending,retry:()=>{void this.retryTurn(item.seq);},
           choose:()=>{this.showControls=true;}})
       }else if(item.text&&item.command!=='command'&&item.text!==item.heading){
@@ -903,8 +911,7 @@ export struct DesktopPages {
   private modelState():DeskModelState{return {catalog:this.desk.catalog,model:this.desk.model};}
   private hasControls():boolean{
     if(this.desk.child)return false;
-    return !!this.modelSession()&&(this.desk.catalog.groups.length>0||!!this.client()?.supportsNotices||!!this.controller?.canExportConversation()||
-      this.desk.features.includes('fork')||this.desk.compact)||this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
+    return !!this.modelSession()||this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
   }
   @Builder private modeSheet(){
     DesktopControls({panel:this.modePanel,close:()=>{this.modeOpen=false;},online:this.desk.online,viewport:this.viewport,
@@ -1007,7 +1014,7 @@ export struct DesktopPages {
           Text($r('app.string.desktop_link_disabled')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
           Text($r('app.string.desktop_link_disabled_summary')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
         }.width('100%').padding(S.Md).onClick(()=>this.configure())
-      }else if(this.desk.error||!this.desk.online){this.status()}
+      }else if(!this.rejectedModel()&&(this.desk.error||!this.desk.online)){this.status()}
       Scroll(this.scroller){
         Column({space:S.Md}){
           if(this.desk.online&&!this.desk.loaded&&!this.desk.error){Text($r('app.string.desktop_loading')).fontSize(T.Footnote)}
@@ -1030,6 +1037,7 @@ export struct DesktopPages {
       }.width('100%').layoutWeight(1).align(Alignment.Top)
         .bindSheet($$this.showRewind,this.rewindPanel,{height:SheetSize.FIT_CONTENT,
           title:{title:this.isEdit?$r('app.string.action_edit'):$r('app.string.action_regenerate')}})
+      if(this.rejectedModel()){this.status()}
       if(this.queued().length){
         Scroll(){
           Column({space:S.Sm}){

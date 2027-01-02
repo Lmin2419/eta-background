@@ -74,7 +74,7 @@ export interface DesktopPorts {
   read():Promise<string>;save(value:string):Promise<void>;clear():Promise<void>;
   tls():DesktopTls;codec:DesktopCodec;uuid():string;
 }
-interface Pending {fallback?:(code:string)=>boolean;op:string;quiet:boolean;done:(data:Frame|null)=>void;timer:ReturnType<typeof setTimeout>}
+interface Pending {owner?:number;fallback?:(code:string)=>boolean;op:string;quiet:boolean;done:(data:Frame|null)=>void;timer:ReturnType<typeof setTimeout>}
 
 function row(f:Frame):DesktopReferenceRow{
   return {id:str(f.id),title:str(f.title),workspaceId:str(f.workspaceId)||null,cwd:str(f.cwd)||undefined,updatedAt:seq(f.updatedAt),
@@ -177,6 +177,7 @@ export class DesktopClient {
   private handoff?:ReturnType<typeof setTimeout>;
   private failures=0;
   private listing=0;
+  private catalogRequest=0;
   private started=0;
   private foregrounded=true;
   private readingOnOpen=false;
@@ -460,7 +461,8 @@ export class DesktopClient {
       const limit=op==='commands.run'?300000:op==='sessions.fork'?60000:['hello','ping'].includes(op)?10000:op==='workspace.bytes'?120000:['attachments.image','team.set','workspace.read'].includes(op)||op.startsWith('schedule.')?60000:
         op==='sessions.prompt'&&(fields.images||fields.files)?120000:20000;
       const timer=setTimeout(()=>this.drop('timeout'),limit);
-      this.calls.set(id,{op,done:resolve,timer,quiet,fallback});
+      this.calls.set(id,{op,done:resolve,timer,quiet,fallback,
+        owner:op==='sessions.prompt'||op==='sessions.selectModel'?this.selected:undefined});
       try{
         if(!link.send(JSON.stringify({id,op,...fields}))){
           clearTimeout(timer);this.calls.delete(id);this.state.error='large';resolve(null);this.emit();
@@ -483,7 +485,7 @@ export class DesktopClient {
     this.connection(true);
     this.state.features=Array.isArray(data.features)?data.features.map(str).filter(Boolean):[];
     this.pulse();
-    void this.loadCatalog(version);
+    void this.refreshCatalog();
     if(this.state.features.includes('schedule'))void this.schedules();
     this.state.questions=[];
     for(const frame of list(data.questions)){
@@ -497,12 +499,19 @@ export class DesktopClient {
     await this.refresh();
     if(version===this.generation&&this.state.sessionId)this.follow();
   }
-  private async loadCatalog(version:number):Promise<void>{
-    // Older plugins may lack modelController. Keep other desktop functions usable.
+  async refreshCatalog():Promise<void>{
+    if(!this.state.online)return;
+    const version=this.generation,request=++this.catalogRequest;
     const data=await this.call('models.list',{},true);
-    if(version!==this.generation||!this.online)return;
-    this.state.catalog=readCatalog(data||{});
+    // An unavailable controller or a stale reply says nothing about the last verified list.
+    if(version!==this.generation||request!==this.catalogRequest||!this.state.online||!data||!Array.isArray(data.groups))return;
+    this.state.catalog=readCatalog(data);
     this.emit();
+  }
+  dismissRejectedModel(sessionId:string):void{
+    if(this.state.sessionId===sessionId&&this.state.error==='request'&&this.state.failure?.chooseModel){
+      this.state.failure=undefined;this.state.error='';this.state.requestError='';this.emit();
+    }
   }
   async selectModel(sessionId:string,choice:DeskModelSelection):Promise<boolean>{
     const s=this.state;
@@ -632,6 +641,9 @@ export class DesktopClient {
     const child=this.children.get(id);if(id&&!child)this.children.clear();
     this.state={...old,cards:[],imageRef:undefined,questions:old.questions.filter(q=>!!q.questionId),child,hasChildren:false,workflowLinks:[],subagentsRunning:0,commands:[],compact:false,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:child?.title||old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
       queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
+    if(this.state.error==='request'&&this.state.failure?.chooseModel){
+      this.state.error='';this.state.requestError='';this.state.failure=undefined;
+    }
     if(id&&this.state.online)this.follow();
     this.emit();
   }
@@ -1162,7 +1174,7 @@ export class DesktopClient {
         const error=object(frame.error),code=str(error.code),failure=desktopFailure(code,str(error.message));
         const recovered=recoveredSession(call.op,code,str(error.message));
         if(recovered){call.done({sessionId:recovered,workspaceMoved:{}});return;}
-        if(!call.quiet&&!call.fallback?.(code)){
+        if(!call.quiet&&!call.fallback?.(code)&&(call.owner===undefined||call.owner===this.selected)){
           s.error='request';s.requestError=code;s.failure=failure;
         }else if(call.op==='sessions.search'&&this.lastSearch===key)s.searchFailure=failure;
       }

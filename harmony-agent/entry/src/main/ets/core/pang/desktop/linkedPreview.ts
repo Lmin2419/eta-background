@@ -131,7 +131,12 @@ class LinkedPreview extends DesktopClient {
       questions:state.questions.filter(q=>q.sessionId===state.sessionId),approvals:state.approvals.filter(a=>a.sessionId===state.sessionId),items:this.threads.get(state.sessionId)||[]};
   }
   private publish():void{for(const fn of this.observers)fn();}
+  override dismissRejectedModel(sessionId:string):void{
+    if(this.view.sessionId!==sessionId||!this.view.failure?.chooseModel)return;
+    this.view={...this.view,error:'',requestError:'',failure:undefined};this.publish();
+  }
   override select(id:string):void{
+    this.dismissRejectedModel(this.view.sessionId);
     const row=this.view.rows.find(entry=>entry.id===id);
     this.view={...this.view,sessionId:id,title:row?.title||'',loaded:!!row,running:!!row?.busy,queue:this.inbox.get(id)||[]};
     const parent=this.example&&id==='s1';
@@ -367,6 +372,12 @@ class LinkedPreview extends DesktopClient {
   override async send(text:string):Promise<boolean>{
     const id=this.view.sessionId,value=text.trim();
     if(!this.view.online||!this.view.loaded||!id||!value)return false;
+    if(value==='Atlas'&&this.view.model?.model!=='deep'){
+      const code='session/model-unavailable';
+      this.view={...this.view,error:'request',requestError:code,
+        failure:desktopFailure(code,'pi-ai provider "sample" has no configured model "Atlas"')};
+      this.publish();return false;
+    }
     if(this.view.compact&&value==='/compact')return this.compactSession();
     if(this.view.running){
       const label=String(++this.sequence);
@@ -434,6 +445,7 @@ class LinkedPreview extends DesktopClient {
   }
   override async selectModel(sessionId:string,choice:DeskModelSelection):Promise<boolean>{
     if(!this.view.online||!this.view.loaded||sessionId!==this.view.sessionId||!validModelChoice(this.view,choice))return false;
+    this.dismissRejectedModel(sessionId);
     this.view.model={...choice};
     this.selectedModels.set(sessionId,this.view.model);
     this.publish();
