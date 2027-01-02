@@ -1,0 +1,239 @@
+SDK Previewer / editor53l / proof53l/42-ref-360-light-2/result.json
+{
+ "scenario": "42-ref-360-light-2",
+ "ok": true,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"gallery-references\", \"enabled\": true}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"gallery-references\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"waitFor\": {\"id\": \"chat-reference-panel\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"chat-reference-file\", \"a11y\": \"引用，文件，春季露营清单.xlsx\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"expect\": {\"text\": \"周末计划与出发时间\", \"within\": {\"id\": \"chat-reference-conversation\"}}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"expect\": {\"text\": \"习惯坐靠窗的位置\", \"within\": {\"id\": \"chat-reference-memory\"}}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"screenshot\": \"42-ref-360-light-2\", \"painted\": [{\"id\": \"chat-reference-file\"}, {\"id\": \"chat-reference-memory\"}]}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"expect\": {\"id\": \"chat-reference-scroll-hint\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"tap\": {\"id\": \"chat-reference-file\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"waitFor\": {\"id\": \"reference-picked\", \"text\": \"春季露营清单.xlsx\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"swipe\": {\"on\": {\"id\": \"chat-reference-scroll-hint\"}, \"direction\": \"up\", \"distance\": 0.74}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"expectMissing\": {\"id\": \"chat-reference-scroll-hint\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"waitFor\": {\"id\": \"chat-reference-mcp\", \"a11y\": \"引用，MCP，天气预报\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"screenshot\": \"42-ref-360-light-2-end\", \"painted\": [{\"id\": \"chat-reference-mcp\"}]}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"tap\": {\"id\": \"chat-reference-mcp\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"waitFor\": {\"id\": \"reference-picked\", \"text\": \"天气预报\"}}",
+   "ok": true,
+   "error": null
+  }
+ ]
+}
+check-reference53.py / 滚动后屏外行尺寸
+Traceback (most recent call last):
+  File "/workspace/long48/harmony-agent/scripts/ui-preview/check-reference53.py", line 99, in <module>
+    end=bounds(json.loads((root/name/(name+'-end-tree.json')).read_text()),int(width),int(scale))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/long48/harmony-agent/scripts/ui-preview/check-reference53.py", line 72, in bounds
+    raise AssertionError('row inset, width or hit height: '+str(nodes))
+AssertionError: row inset, width or hit height: {'chat-reference-panel': [16.0, 272.5, 328.0, 249.0], 'chat-reference-close': [266.0, 273.5, 74.0, 48.0], 'chat-reference-list': [17.0, 321.5, 326.0, 199.0], 'chat-reference-file': [0.0, 0.0, 0.0, 0.0], 'chat-reference-conversation': [22.0, 319.5, 316.0, 94.0], 'chat-reference-memory': [22.0, 413.5, 316.0, 51.0], 'chat-reference-mcp': [22.0, 464.5, 316.0, 51.0]}
+SDK Previewer / editor53l / proof53l/42-ref-360-dark-2/result.json
+{
+ "scenario": "42-ref-360-dark-2",
+ "ok": true,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"gallery-references\", \"enabled\": true}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"gallery-references\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"waitFor\": {\"id\": \"chat-reference-panel\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"chat-reference-file\", \"a11y\": \"引用，文件，春季露营清单.xlsx\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"expect\": {\"text\": \"周末计划与出发时间\", \"within\": {\"id\": \"chat-reference-conversation\"}}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"expect\": {\"text\": \"习惯坐靠窗的位置\", \"within\": {\"id\": \"chat-reference-memory\"}}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"screenshot\": \"42-ref-360-dark-2\", \"painted\": [{\"id\": \"chat-reference-file\"}, {\"id\": \"chat-reference-memory\"}]}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"expect\": {\"id\": \"chat-reference-scroll-hint\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"tap\": {\"id\": \"chat-reference-file\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"waitFor\": {\"id\": \"reference-picked\", \"text\": \"春季露营清单.xlsx\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"swipe\": {\"on\": {\"id\": \"chat-reference-scroll-hint\"}, \"direction\": \"up\", \"distance\": 0.74}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"expectMissing\": {\"id\": \"chat-reference-scroll-hint\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"waitFor\": {\"id\": \"chat-reference-mcp\", \"a11y\": \"引用，MCP，天气预报\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"screenshot\": \"42-ref-360-dark-2-end\", \"painted\": [{\"id\": \"chat-reference-mcp\"}]}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"tap\": {\"id\": \"chat-reference-mcp\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"waitFor\": {\"id\": \"reference-picked\", \"text\": \"天气预报\"}}",
+   "ok": true,
+   "error": null
+  }
+ ]
+}
+check-reference53.py / 滚动后屏外行尺寸
+Traceback (most recent call last):
+  File "/workspace/long48/harmony-agent/scripts/ui-preview/check-reference53.py", line 99, in <module>
+    end=bounds(json.loads((root/name/(name+'-end-tree.json')).read_text()),int(width),int(scale))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/long48/harmony-agent/scripts/ui-preview/check-reference53.py", line 72, in bounds
+    raise AssertionError('row inset, width or hit height: '+str(nodes))
+AssertionError: row inset, width or hit height: {'chat-reference-panel': [16.0, 272.5, 328.0, 249.0], 'chat-reference-close': [266.0, 273.5, 74.0, 48.0], 'chat-reference-list': [17.0, 321.5, 326.0, 199.0], 'chat-reference-file': [0.0, 0.0, 0.0, 0.0], 'chat-reference-conversation': [22.0, 319.5, 316.0, 94.0], 'chat-reference-memory': [22.0, 413.5, 316.0, 51.0], 'chat-reference-mcp': [22.0, 464.5, 316.0, 51.0]}
+
+compare-reference53.py / 首次修复后窄屏字行检查
+42-ref-360-light-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.0, 'labels': 0.75}
+42-ref-360-light-2 248.0 249.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 3.25}
+42-ref-360-light-2-end 248.0 249.0 {'height': 1.0, 'edges': 0.5, 'titles': 2.5, 'labels': 1.75}
+42-ref-360-dark-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.25, 'labels': 0.75}
+42-ref-360-dark-2 248.0 249.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 3.0}
+42-ref-360-dark-2-end 248.0 249.0 {'height': 1.0, 'edges': 0.5, 'titles': 2.5, 'labels': 1.75}
+42-ref-411-light-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.0, 'labels': 0.75}
+42-ref-411-light-2 258.0 259.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 1.75}
+42-ref-411-dark-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.25, 'labels': 0.75}
+42-ref-411-dark-2 258.0 259.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 1.5}
+42-ref-840-light-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.0, 'labels': 0.75}
+42-ref-840-light-2 258.0 259.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 1.75}
+42-ref-840-dark-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.25, 'labels': 0.75}
+42-ref-840-dark-2 258.0 259.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 1.5}
+AssertionError: mismatched text bands or positions differ by at least 2dp: [('42-ref-360-light-2', 'labels', [-102.0, -52.5, 21.0, 94.0], [-103.75, -54.0, 18.5, 90.75]), ('42-ref-360-light-2-end', 'titles', [-101.75, -56.0, -11.25, 39.5, 90.25], [-103.25, -53.5, -10.5, 40.5, 91.25]), ('42-ref-360-dark-2', 'labels', [-102.0, -52.5, 21.0, 94.0], [-103.75, -54.0, 18.5, 91.0]), ('42-ref-360-dark-2-end', 'titles', [-101.75, -56.0, -11.25, 39.5, 90.5], [-103.25, -53.5, -10.75, 40.5, 91.25])]

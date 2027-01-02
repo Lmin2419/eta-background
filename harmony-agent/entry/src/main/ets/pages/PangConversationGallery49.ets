@@ -187,18 +187,18 @@ struct PangConversationGallery49 {
             .margin({bottom:6})
           if(this.chosen){Text(this.chosen).id('reference-picked').position({x:0,y:0})}
         }.width('100%').height('100%').padding(16).backgroundColor($r('app.color.pang_surface'))
-          .onAreaChange((_old,area)=>{this.stageHeight=Number(area.height);})
       }else if(this.scene){
         PangShellWorkspace({controller:this.controller,preview:true}).layoutWeight(1)
       }else{
         Row({space:8}){
           Button(this.dark?'Light':'Dark').id('gallery-theme').onClick(()=>{this.dark=!this.dark;})
-          Button('References').id('gallery-references').enabled(this.ready).onClick(()=>{this.scene='references';})
+          Button('References').id('gallery-references').enabled(this.ready&&this.stageHeight>0).onClick(()=>{this.scene='references';})
         }
         ForEach(['chat','process','recheck','queued','selection','regeneration','commands','auxiliary','pdf'],(kind:string)=>{
           Button(kind).id('gallery-'+kind).enabled(this.ready).onClick(()=>{void this.open(kind);})
         })
       }
     }.width('100%').height('100%')
+      .onAreaChange((_old,area)=>{this.stageHeight=Number(area.height);})
   }
 }

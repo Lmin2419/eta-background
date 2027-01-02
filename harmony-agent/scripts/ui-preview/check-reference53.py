@@ -26,7 +26,7 @@ def scene(width, color, scale):
         {'waitFor':{**first,'a11y':'引用，文件，春季露营清单.xlsx'}},
         {'expect':{'text':'周末计划与出发时间','within':{'id':'chat-reference-conversation'}}},
         {'expect':{'text':'习惯坐靠窗的位置','within':{'id':'chat-reference-memory'}}},
-        {'screenshot':shot},
+        {'screenshot':shot,'painted':[first,{'id':'chat-reference-memory'}]},
         {'expect' if overflow else 'expectMissing':hint},
         {'tap':first},
         {'waitFor':{'id':'reference-picked','text':'春季露营清单.xlsx'}}
@@ -36,14 +36,14 @@ def scene(width, color, scale):
             {'swipe':{'on':hint,'direction':'up','distance':0.74}},
             {'expectMissing':hint},
             {'waitFor':{'id':'chat-reference-mcp','a11y':'引用，MCP，天气预报'}},
-            {'screenshot':shot+'-end'},
+            {'screenshot':shot+'-end','painted':[{'id':'chat-reference-mcp'}]},
             {'tap':{'id':'chat-reference-mcp'}},
             {'waitFor':{'id':'reference-picked','text':'天气预报'}}
         ])
     return dict(name=shot,page='pages/PangConversationGallery49',
                 screen=dict(width=width*2,height=HEIGHTS[width]*2,density=320,color=color),steps=steps)
 
-def bounds(tree,width):
+def bounds(tree,width,scale):
     nodes={}
     def walk(node):
         attrs=node.get('$attrs',{})
@@ -60,10 +60,19 @@ def bounds(tree,width):
     left,top,w,h=nodes['chat-reference-panel']
     if abs(left-16)>=2 or abs(w-width+32)>=2 or abs(top+h/2-HEIGHTS[width]/2+3)>=2:
         raise AssertionError('panel inset, width or vertical centre differs by at least 2dp: '+str(nodes))
+    # Stage 3, 263f2bc56 run 52472253730. Both screenshots are at 2 pixels per dp.
+    # The original width, touch area and overflow checks also apply after scrolling.
+    large=scale==2
+    expected_height=(248 if width==360 else 258) if large else 246
+    if abs(h-expected_height)>=2 or abs(nodes['chat-reference-close'][3]-48)>=2:
+        raise AssertionError('panel or close height differs by at least 2dp: '+str(nodes))
     for kind in ('file','conversation','memory'):
         x,y,size,height=nodes['chat-reference-'+kind]
         if abs(x-left-6)>=2 or abs(size-w+12)>=2 or height<48:
             raise AssertionError('row inset, width or hit height: '+str(nodes))
+        expected_row=94 if large and width==360 and kind=='conversation' else (51 if large else 48)
+        if abs(height-expected_row)>=2:
+            raise AssertionError('reference row height differs by at least 2dp: '+str(nodes))
     if 'chat-reference-list' in nodes:
         _,y,_,height=nodes['chat-reference-list']
         _,last,_,row=nodes['chat-reference-mcp']
@@ -85,9 +94,9 @@ if __name__=='__main__':
         os.environ['PREVIEWER_SHIM']=str(font)+':'+os.environ['PREVIEWER_SHIM']
         os.environ['PREVIEW_FONT_200']='1'
     if not asyncio.run(run(build,config,root)):sys.exit(1)
-    result=bounds(json.loads((root/name/(name+'-tree.json')).read_text()),int(width))
+    result=bounds(json.loads((root/name/(name+'-tree.json')).read_text()),int(width),int(scale))
     if int(width)==360 and scale=='2':
-        end=bounds(json.loads((root/name/(name+'-end-tree.json')).read_text()),int(width))
+        end=bounds(json.loads((root/name/(name+'-end-tree.json')).read_text()),int(width),int(scale))
         if 'chat-reference-list' not in end:
             raise AssertionError('scroll indicator still present after reaching the final item')
     print(name,json.dumps(result,ensure_ascii=False))

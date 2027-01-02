@@ -1,0 +1,16 @@
+SDK Previewer / editor53q / 12 组 132 步通过，比较原始截图字行中心
+42-ref-360-light-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.0, 'labels': 0.75}
+42-ref-360-light-2 248.0 249.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 1.75}
+42-ref-360-light-2-end 248.0 249.0 {'height': 1.0, 'edges': 0.5, 'titles': 2.0, 'labels': 1.75}
+42-ref-360-dark-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.25, 'labels': 0.75}
+42-ref-360-dark-2 248.0 249.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 1.75}
+42-ref-360-dark-2-end 248.0 249.0 {'height': 1.0, 'edges': 0.5, 'titles': 2.0, 'labels': 1.75}
+42-ref-411-light-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.0, 'labels': 0.75}
+42-ref-411-light-2 258.0 259.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 1.75}
+42-ref-411-dark-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.25, 'labels': 0.75}
+42-ref-411-dark-2 258.0 259.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 1.75}
+42-ref-840-light-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.0, 'labels': 0.75}
+42-ref-840-light-2 258.0 259.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 1.75}
+42-ref-840-dark-1 246.0 247.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.25, 'labels': 0.75}
+42-ref-840-dark-2 258.0 259.0 {'height': 1.0, 'edges': 0.5, 'titles': 1.5, 'labels': 2.0}
+AssertionError: mismatched text bands or positions differ by at least 2dp: [('42-ref-360-light-2-end', 'titles', [-101.75, -56.0, -11.25, 39.5, 90.25], [-103.25, -54.0, -10.25, 41.0, 91.75]), ('42-ref-360-dark-2-end', 'titles', [-101.75, -56.0, -11.25, 39.5, 90.5], [-103.25, -54.0, -10.25, 41.0, 91.75]), ('42-ref-840-dark-2', 'labels', [-107.0, -57.5, -6.5, 44.5, 94.0], [-108.5, -57.5, -6.5, 44.5, 96.0])]
