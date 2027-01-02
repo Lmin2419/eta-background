@@ -226,6 +226,17 @@
       }
     },
     {
+      "expect": {
+        "id": "pang-chat-subtitle",
+        "text": "示例模型"
+      },
+      "only": "device"
+    },
+    {
+      "expectChatRequests": 1,
+      "only": "device"
+    },
+    {
       "screenshot": "regenerate-no-match"
     },
     {
@@ -357,6 +368,17 @@
       "expectMissing": {
         "id": "chat-regenerate-option-示例模型"
       }
+    },
+    {
+      "expect": {
+        "id": "pang-chat-subtitle",
+        "text": "示例模型"
+      },
+      "only": "device"
+    },
+    {
+      "expectChatRequests": 1,
+      "only": "device"
     },
     {
       "screenshot": "regenerate-single-option"
