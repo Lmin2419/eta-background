@@ -165,3 +165,22 @@ test('Wi-Fi disconnection, background and a late event after detach discard a pe
   assert.ok(!state.logs.join().includes('Example'));
  }finally{svc.foreground(false);}
 });
+
+test('notification preference ignores old IPC replies, treats empty and failed reads as unknown and stops on exit',async()=>{
+ const reader=new notifications.NotificationStatusReader();
+ const seen:(boolean|undefined)[]=[];
+ const apply=(value:boolean|undefined)=>{seen.push(value);};
+ let grant=(_value:boolean)=>{};
+ const slow=()=>new Promise<boolean>(resolve=>{grant=resolve;});
+ const first=reader.read(slow,apply);
+ assert.deepEqual(seen,[]);
+ await reader.read(async()=>false,apply);
+ grant(true);await first;
+ assert.deepEqual(seen,[false]);
+ await reader.read(async()=>Promise.reject(Error('permission refused')),apply);
+ await reader.read(async()=>undefined as unknown as boolean,apply);
+ await reader.read(async()=>true,apply);
+ const stale=reader.read(slow,apply);
+ reader.close();grant(false);await stale;
+ assert.deepEqual(seen,[false,undefined,undefined,true]);
+});

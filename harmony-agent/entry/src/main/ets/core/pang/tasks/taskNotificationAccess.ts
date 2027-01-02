@@ -15,3 +15,16 @@ export async function notificationAccess(userAction:boolean,check:()=>Promise<bo
   await request();
   return notificationEnabled(await check());
 }
+
+// The system settings return and visibility callbacks can overlap. A late IPC
+// reply belongs to the view and refresh that requested it.
+export class NotificationStatusReader {
+  private revision=0;
+  close():void{this.revision++;}
+  async read(check:()=>Promise<boolean>,apply:(value:boolean|undefined)=>void):Promise<void>{
+    const ticket=++this.revision;
+    let value:boolean|undefined;
+    try{value=notificationEnabled(await check());}catch(_){value=undefined;}
+    if(ticket===this.revision)apply(value);
+  }
+}

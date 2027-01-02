@@ -3,6 +3,7 @@
 import { common } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { openTaskNotificationSettings, watchSettingsReturn } from '../../../platform/SettingsPermissions';
+import { NotificationStatusReader } from '../../../core/pang/tasks/taskNotificationAccess';
 import { TaskScreen,KeepScreenMode,keepScreenModes } from '../../../core/pang/tasks/taskScreen';
 import { EtaDropdownPreference,EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
@@ -57,24 +58,28 @@ export struct SystemNotificationPreference {
   report:(stage:string)=>void=()=>{};
   @State private pending:boolean=false;
   @State private allowed:boolean=false;
-  @State private unknown:boolean=false;
+  @State private unknown:boolean=true;
+  private mounted:boolean=false;
+  private statusReader:NotificationStatusReader=new NotificationStatusReader();
   @State private failed:boolean=false;
   private unwatch?:()=>void;
   @Builder private taskNotificationsIcon(){
     EtaPreferenceIcon({icon:$r('app.media.ic_rounded_notifications'),color:$r('app.color.eta_preference_blue')})
   }
   aboutToAppear():void{
-    this.read();
+    this.mounted=true;this.read();
     this.unwatch=watchSettingsReturn(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.read());
   }
-  aboutToDisappear():void{this.unwatch?.();}
+  aboutToDisappear():void{
+    this.mounted=false;this.statusReader.close();this.unwatch?.();
+  }
   private read():void{
-    try{
-      const status=notificationManager.isNotificationEnabledSync();
-      if(typeof status!=='boolean')throw Error('unavailable');
-      this.allowed=status;this.unknown=false;
-    }
-    catch(_){this.unknown=true;this.report('settings.notifications.read');}
+    if(!this.mounted)return;
+    void this.statusReader.read(()=>notificationManager.isNotificationEnabled(),(status:boolean|undefined)=>{
+      this.unknown=status===undefined;
+      if(status===undefined)this.report('settings.notifications.read');
+      else this.allowed=status;
+    });
   }
   private async manage():Promise<void>{
     if(this.pending)return;
