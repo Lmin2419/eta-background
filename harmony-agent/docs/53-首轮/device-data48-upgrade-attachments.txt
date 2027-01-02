@@ -1,0 +1,182 @@
+https://github.com/Lmin2419/eta-background/actions/runs/53289179517/job/165031009618
+{
+ "name": "device-data48-upgrade-attachments",
+ "page": "pages/FoundationPreview",
+ "kind": "整机",
+ "ok": false,
+ "why": "第 15 步 {\"expect\": {\"a11y\": \"preview.png\"}}：没等到：{\"a11y\": \"preview.png\"}",
+ "done": 14,
+ "steps": 64,
+ "offscreen": 0,
+ "covered": 0,
+ "seconds": 24.8,
+ "detail": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"onboarding-intro\"}, \"timeout\": 35, \"only\": \"device\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 2,
+   "action": "{\"scrollTo\": {\"id\": \"onboarding-finish\"}, \"only\": \"device\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 3,
+   "action": "{\"waitFor\": {\"id\": \"onboarding-finish\", \"enabled\": true}, \"timeout\": 20, \"only\": \"device\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 4,
+   "action": "{\"screenshot\": \"UpgradeFirstLaunch\", \"only\": \"device\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"id\": \"onboarding-finish\"}, \"settle\": 1.5, \"only\": \"device\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 6,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 35}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 7,
+   "action": "{\"expectMissing\": {\"id\": \"onboarding-finish\"}, \"only\": \"device\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 8,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 9,
+   "action": "{\"waitFor\": {\"text\": \"旧版附件恢复\", \"within\": {\"id\": \"pang-sidebar-list\"}}, \"timeout\": 15}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 10,
+   "action": "{\"tap\": {\"text\": \"旧版附件恢复\", \"within\": {\"id\": \"pang-sidebar-list\"}}, \"settle\": 1.4}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 11,
+   "action": "{\"waitFor\": {\"contains\": \"中断前保留的回答\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 12,
+   "action": "{\"waitFor\": {\"contains\": \"任务已中断\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 13,
+   "action": "{\"expect\": {\"text\": \"读取附件\"}}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 14,
+   "action": "{\"expect\": {\"text\": \"missing.txt\"}}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 15,
+   "action": "{\"expect\": {\"a11y\": \"preview.png\"}}",
+   "ok": false,
+   "error": "没等到：{\"a11y\": \"preview.png\"}",
+   "note": ""
+  }
+ ]
+}
+Stack | id=pang-workspace-list |  |  |  |  | 0,39 312x901
+Text |  | '最近对话' |  |  |  | 12,39 287x56
+Button | id=pang-workspace-new |  | a11y=最近对话 · 新建对话 |  |  | 12,95 287x50
+Text |  | '新建对话' |  |  |  | 56,111 231x18
+Button | id=pang-workspace-search |  | a11y=最近对话 · 搜索 |  |  | 12,149 287x50
+Text |  | '搜索' |  |  |  | 56,165 231x18
+Button | id=pang-workspace-settings |  | a11y=最近对话 · 设置 |  |  | 12,203 287x50
+Text |  | '设置' |  |  |  | 56,219 231x18
+Button | id=pang-workspace-thread-old-media |  | a11y=最近对话 · 旧版附件恢复 |  |  | 12,257 287x50
+Text |  | '旧版附件恢复' |  |  |  | 56,273 231x18
+Button | id=pang-workspace-thread-old-word-0 |  | a11y=最近对话 · 旧版分页文档 |  |  | 12,311 287x50
+Text |  | '旧版分页文档' |  |  |  | 56,327 231x18
+Button | id=pang-workspace-thread-old-word-1 |  | a11y=最近对话 · 旧版损坏文档 |  |  | 12,365 287x50
+Text |  | '旧版损坏文档' |  |  |  | 56,381 231x18
+Button | id=pang-workspace-thread-old-table |  | a11y=最近对话 · 旧版表格文档 |  |  | 12,419 287x50
+Text |  | '旧版表格文档' |  |  |  | 56,435 231x18
+Button | id=pang-workspace-thread-old-photos |  | a11y=最近对话 · 旧版三张照片 |  |  | 12,473 287x50
+Text |  | '旧版三张照片' |  |  |  | 56,489 231x18
+Column | id=pang-workspace-divider |  | a11y=调整列表宽度 |  |  | 299,39 12x901
+Column | id=pang-workspace-detail |  |  |  |  | 312,39 320x901
+Button | id=eta-history-open |  | a11y=会话历史 |  |  | 324,45 48x48
+Column | id=pang-chat-title-model |  | a11y=旧版附件恢复 |  |  | 368,39 208x56
+Text | id=pang-chat-title | '旧版附件恢复' |  |  |  | 372,51 200x22
+Row | id=eta-model-switch |  | a11y=切换模型，当前为 gpt-6.1-sol |  | disabled | 372,73 200x16
+Text | id=pang-chat-subtitle | 'GPT-6.1 Sol' |  |  |  | 440,73 64x16
+Button | id=eta-conversation-more |  | a11y=更多选项 |  |  | 572,45 48x48
+Column | id=pang-home-layout |  |  |  |  | 312,95 320x781
+List | id=eta-chat-message-list |  |  |  |  | 312,95 320x712
+__Common__ |  |  | a11y=readme.txt |  |  | 338,148 132x56
+Text |  | 'TXT' |  |  |  | 350,168 22x16
+Text |  | 'readme.txt' |  |  |  | 380,157 73x20
+Text |  | '1 行' |  |  |  | 380,177 24x18
+Text |  | ' · ' |  |  |  | 404,179 14x15
+Text |  | '已读好' |  |  |  | 418,177 40x18
+__Common__ |  |  | a11y=missing.txt |  |  | 478,148 198x56
+Text |  | 'TXT' |  |  |  | 490,168 22x16
+Text |  | 'missing.txt' |  |  |  | 520,157 73x20
+Text |  | '文件不可用，请重新选择' |  |  |  | 520,177 144x18
+__Common__ |  |  | a11y=broken.txt |  |  | 756,148 250x56
+Text |  | 'TXT' |  |  |  | 768,168 22x16
+Text |  | 'broken.txt' |  |  |  | 798,157 69x20
+Text |  | '文件损坏或格式不符，请重新导出' |  |  |  | 798,177 196x18
+Text |  | '读取附件' |  |  |  | 528,226 68x26
+Text |  | '中断前保留的回答' |  |  |  | 332,275 136x26
+Span |  | '中断前保留的回答' |  |  |  | 332,275 136x26
+Flex | id=chat-latest-actions |  |  |  |  | 321,305 280x40
+Button |  |  | a11y=复制 |  |  | 321,305 40x40
+Button |  |  | a11y=重新生成 |  |  | 361,305 40x40
+Button | id=pang-answer-actions |  | a11y=消息操作 |  |  | 401,305 40x40
+Button |  |  | a11y=删除 |  |  | 441,305 40x40
+Text |  | '任务已中断。已保留部分输出，未自动重试尚未完成的操作。' |  |  |  | 332,356 273x38
+Text |  | '上次运行已中断，未自动恢复操作。继续前请先确认手机当前状态。' |  |  |  | 332,406 273x38
+Span |  | '上次运行已中断，未自动恢复操作。继续前请先确认手机当前状态。' |  |  |  | 332,406 273x38
+Button | id=chat-review-interrupted | '接着做' |  |  |  | 332,444 81x48
+Column | id=pang-home-composer-shell |  |  |  |  | 312,807 320x69
+TextArea | id=eta-composer |  |  | placeholder=给 PANG 发消息… |  | 329,811 238x48
+Button | id=pang-attachment-preview-add |  | a11y=添加附件 |  |  | 329,811 48x48
+Button | id=eta-send-disabled |  | a11y=发送 |  | disabled | 567,811 48x48
+Button | id=pang-hub-tab-chat |  | a11y=对话 |  |  | 320,876 76x64
+Button | id=pang-hub-tab-projects |  | a11y=项目 |  |  | 396,876 76x64
+Button | id=pang-hub-tab-desktop |  | a11y=电脑 |  |  | 472,876 76x64
+Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 548,876 76x64

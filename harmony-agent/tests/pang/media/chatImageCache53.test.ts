@@ -89,3 +89,14 @@ test('ImageKit receives sampled dimensions, releases native sources on refusal a
   assert.equal(released,3);assert.equal(frames,3);assert.equal(count,3);
   assert.equal(files,2);assert.equal(closed,2);
 });
+
+test('off-screen image attachment keeps its name and action independently of PixelMap visibility',()=>{
+  const strip=readFileSync('entry/src/main/ets/ui/pang/media/ChatAttachmentStrip.ets','utf8');
+  const tile=strip.slice(strip.indexOf('ChatImagePixels({'),strip.indexOf('AttachmentReceipt({'));
+  assert.match(tile,/\.accessibilityGroup\(true\)\.accessibilityText\(attachmentLabel\(key\)\)/);
+  assert.match(tile,/\.accessibilityDescription\(\$r\('app.string.chat_view_image'\)\)/);
+  assert.match(tile,/\.onClick\(.*this\.readPage\(key,/);
+  const viewer=readFileSync('entry/src/main/ets/ui/pang/media/ChatImagePixels.ets','utf8');
+  assert.match(viewer,/Image\(this.pixels\?\?this.source\).*\.id\(this.controlId\)/);
+  assert.match(viewer,/if\(next\)this.show\(\);else this.drop\(\)/);
+});
