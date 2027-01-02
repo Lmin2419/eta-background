@@ -3,7 +3,7 @@
 // Desktop takes its original slot only after its real route and gallery's sidebar entry are connected.
 import { FoundationController } from '../../../core/foundation/controller';
 import { CustomTab,barTabs,decodeBar,DEFAULT_BAR } from '../../../core/pang/shell/hubBar';
-import { HubBarEditor,barIcon,barName } from '../../pang/shell/HubBarEditor';
+import { barIcon,barName } from '../../pang/shell/HubBarEditor';
 import { PangSpacing as G } from '../../../core/eta/pangTokens';
 import { PangHubTab as CoreHubTab, PangDisplayTab as CoreDisplayTab, pangDisplayTabs } from '../../../core/pang/shell/homeTabs';
 export type PangHubTab=CoreHubTab;
@@ -43,7 +43,8 @@ export struct PangHomeTabs {
     if(target==='desktop')return this.pending>=0?this.pending:this.actions;
     return 0;
   }
-  @State private editing:boolean=false;
+  // The parent outlives both tab orientations and the keyboard hiding this row.
+  @Consume('pangHubBarEditing') private editing:boolean=false;
   @Prop active:PangDisplayTab='chat';
   @Prop galleryInSidebar:boolean=false;
   @Prop vertical:boolean=false;
@@ -53,9 +54,6 @@ export struct PangHomeTabs {
   private tabs():PangDisplayTab[]{
     if(this.controller&&this.onSelectDesktop&&this.galleryInSidebar)return barTabs(decodeBar(this.configured));
     return pangDisplayTabs(!!this.onSelectDesktop,this.galleryInSidebar);
-  }
-  @Builder private editor(){
-    HubBarEditor({controller:this.controller,configured:this.configured,onClose:()=>{this.editing=false;}})
   }
   private choose(target:PangDisplayTab):void{
     if(this.active===target||!this.tabs().includes(target))return;
@@ -119,7 +117,6 @@ export struct PangHomeTabs {
         ForEach(this.tabs(),(target:PangDisplayTab)=>{this.cell(target)},(target:PangDisplayTab)=>target)
       }.width(PangHomeTabMetrics.RailWidth).height('100%').padding({top:G.Lg,bottom:G.Lg})
         .backgroundColor(this.active==='chat'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))
-        .bindSheet($$this.editing,this.editor,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.eta_transparent')})
     }else{
       Row(){
         Row(){
@@ -127,7 +124,6 @@ export struct PangHomeTabs {
         }.width('100%').constraintSize({maxWidth:PangHomeTabMetrics.MaxBarWidth}).height(PangHomeTabMetrics.BarHeight)
       }.width('100%').padding({left:G.Sm,right:G.Sm}).justifyContent(FlexAlign.Center)
         .backgroundColor(this.active==='chat'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))
-        .bindSheet($$this.editing,this.editor,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.eta_transparent')})
     }
   }
 }
