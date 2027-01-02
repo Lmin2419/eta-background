@@ -33,6 +33,13 @@ function complete(reply:AskReply|undefined):boolean{
 
 export class AskSession49 {
   private serial=0;
+  // A card can be recreated while the same AskSession is still alive. Do not persist
+  // selected private text to disk or start a request just to reconstruct the editor.
+  private draft='';
+  question(serial:number):string{return this.input&&serial===this.serial?this.draft:'';}
+  retainQuestion(serial:number,value:string):void{
+    if(this.input&&!this.input.assistant&&serial===this.serial&&!this.opening&&!this.run)this.draft=value;
+  }
   private pending:AskInput[]=[];
   private input?:AskInput;
   private earlier:Asked[]=[];
@@ -57,6 +64,7 @@ export class AskSession49 {
     if(this.opening)return true;
     const active=this.run;
     this.run=undefined;this.reply=undefined;this.earlier=[];this.openError=false;
+    this.draft='';
     this.serial++;this.input=this.pending.shift();
     active?.stop();this.ports.changed();return true;
   }

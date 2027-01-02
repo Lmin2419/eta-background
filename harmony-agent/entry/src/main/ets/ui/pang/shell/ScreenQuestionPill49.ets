@@ -22,10 +22,21 @@ export struct ScreenQuestionPill49 {
   private mounted:boolean=false;
   private active:boolean=true;
   private picking:boolean=false;
+  private pendingError:Resource|undefined=undefined;
+  private notifyError(message:Resource):void{
+    if(!this.active){this.pendingError=message;return;}
+    try{this.getUIContext().getPromptAction().showToast({message,duration:2000});}
+    catch(_){this.controller?.log('app','capture.toast','unavailable');}
+  }
 
   private event=(event:window.WindowEventType):void=>{
     this.active=event===window.WindowEventType.WINDOW_ACTIVE;
     if(!this.active)this.model?.dismiss();
+    else if(this.pendingError){
+      const message=this.pendingError;
+      this.pendingError=undefined;
+      this.notifyError(message);
+    }
   };
   private captured=():void=>{
     if(!this.mounted||!this.eligible||this.picking||!this.active||!this.shotEnabled)return;
@@ -47,7 +58,7 @@ export struct ScreenQuestionPill49 {
     }catch(_){
       this.shotEnabled=this.settings.enabled;
       this.controller?.log('app','capture.preference','write');
-      this.getUIContext().getPromptAction().showToast({message:$r('app.string.page_save_failed_40525a')});
+      this.notifyError($r('app.string.page_save_failed_40525a'));
       return false;
     }
     this.settings=next;
@@ -83,7 +94,7 @@ export struct ScreenQuestionPill49 {
     });
   }
   aboutToDisappear():void{
-    this.mounted=false;this.epoch++;
+    this.mounted=false;this.epoch++;this.pendingError=undefined;
     this.model?.dismiss();
     this.model=undefined;this.prefs=undefined;
     this.unsubscribe();
@@ -105,7 +116,7 @@ export struct ScreenQuestionPill49 {
     }catch(_){
       if(this.mounted&&this.epoch===epoch){
         this.controller?.log('app','capture.image','unavailable');
-        this.getUIContext().getPromptAction().showToast({message:$r('app.string.ask_unreadable')});
+        this.notifyError($r('app.string.ask_unreadable'));
       }
     }finally{if(this.epoch===epoch)this.picking=false;}
   }
