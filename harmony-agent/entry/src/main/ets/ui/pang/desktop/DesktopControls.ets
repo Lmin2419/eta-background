@@ -11,6 +11,7 @@ import { DeskModelState, readCatalog } from '../../../core/pang/desktop/desktopM
 import { DesktopUsageDetails } from './DesktopUsageDetails';
 import { DesktopInspect } from './DesktopInspect';
 import { DeskUsage, emptyUsage } from '../../../core/pang/desktop/desktopInspect';
+import { DesktopRead } from '../../../core/pang/desktop/desktopRead';
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
 import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermissionConfirmation, terminalJob, terminalClosed, sameJobRun, jobResult, activeJob, appendJobLog, desktopOverview } from '../../../core/pang/desktop/desktopControls';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
@@ -60,10 +61,24 @@ export struct DesktopControls {
   private generation:number=0;
   private changeDialog:CustomDialogController|undefined;
 
-  aboutToAppear():void{if(this.panel!=='goal'&&this.features.includes('jobs'))void this.client?.jobs();}
+  private foreground=true;
+  private releaseForeground?:()=>void;
+  private logRead?:DesktopRead;
+  private nextByte?:number;
+  private cancelPoll():void{
+    clearTimeout(this.poll);this.generation++;this.logRead?.cancel();this.logRead=undefined;
+  }
+  aboutToAppear():void{
+    this.releaseForeground=this.client?.observeForeground((active:boolean)=>{
+      this.foreground=active;
+      if(!active){this.cancelPoll();return;}
+      if(this.panel!=='goal'&&this.features.includes('jobs'))void this.client?.jobs();
+      if(this.reading&&this.online)this.retryOutput();
+    });
+  }
   aboutToDisappear():void{
     this.changeDialog?.close();this.changeDialog=undefined;
-    clearTimeout(this.poll);this.generation++;
+    this.releaseForeground?.();this.cancelPoll();
   }
   private async permissionCatalog():Promise<void>{
     if(this.permissionLoading)return;
@@ -104,7 +119,7 @@ export struct DesktopControls {
     if(await this.client?.goal(action,this.objective)){this.editing=false;this.objective='';if(close)this.close();}
   }
   private resetOutput():void{
-    clearTimeout(this.poll);this.generation++;
+    this.cancelPoll();this.nextByte=undefined;
     this.follow=true;this.stopping=false;
     this.reading=undefined;this.selected='';this.output='';this.gap=false;this.logState='';
   }
@@ -120,9 +135,9 @@ export struct DesktopControls {
   private observeLink():void{
     if(!this.reading)return;
     if(!this.online){
-      clearTimeout(this.poll);this.generation++;
+      this.cancelPoll();
       this.logState='offline';
-    }else if(this.logState==='offline'&&this.ready){
+    }else if(this.foreground&&this.logState==='offline'&&this.ready){
       void this.client?.jobs();
       this.retryOutput();
     }
@@ -137,15 +152,18 @@ export struct DesktopControls {
   private retryOutput():void{
     if(!this.reading)return;
     if(!this.online){this.logState='offline';return;}
-    clearTimeout(this.poll);this.generation++;
-    this.output='';this.gap=false;this.logState='loading';
-    void this.readOutput(this.selected,this.generation);
+    if(!this.foreground)return;
+    this.cancelPoll();
+    if(this.nextByte===undefined){this.output='';this.gap=false;this.logState='loading';}
+    void this.readOutput(this.selected,this.generation,this.nextByte);
   }
   private async readOutput(id:string,generation:number,from?:number):Promise<void>{
-    const page=await this.client?.jobOutput(id,from);
+    if(!this.foreground||generation!==this.generation)return;
+    this.logRead=new DesktopRead();
+    const page=await this.client?.jobOutput(id,from,this.logRead);
     if(generation!==this.generation||!this.reading||id!==this.selected)return;
     if(!page){this.logState=this.online?'failed':'offline';return;}
-    this.logState='ready';
+    this.nextByte=page.next;this.logState='ready';
     const tail=appendJobLog({text:this.output,gap:this.gap},page);
     this.gap=tail.gap;
     this.output=tail.text;

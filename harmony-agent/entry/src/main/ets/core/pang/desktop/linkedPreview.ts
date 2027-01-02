@@ -1,3 +1,4 @@
+import {DesktopRead} from './desktopRead';
 import {BranchResult,rewindPoint} from './desktopBranches';
 import {DeskCard,CardAnswer,canActCard} from './desktopToolDetail';
 import {toolExample} from './desktopToolExample';
@@ -42,6 +43,7 @@ class LinkedPreview extends DesktopClient {
   private firstHistory=true;
   private firstReferenceSearch=true;
   private firstLogRead=true;
+  private textPages=0;
   private firstPermissionRead=true;
   private terminalLogs=false;
   private example=false;
@@ -409,6 +411,7 @@ class LinkedPreview extends DesktopClient {
   override async files(path:string,search=''):Promise<DeskDirectory|null>{
     if(!this.view.loaded||!this.view.online)return null;
     if(this.view.sessionId!=='s2')return directory({entries:[]},path,false);
+    if(search.trim()==='example')return directory({matches:[{path:'example.txt',type:'file',size:12}]},path,true);
     const files=[{path:'notes/Broken.pdf',type:'file',size:6},{path:'notes/Cache.md',type:'file',size:23},{path:'README.md',type:'file',size:0}];
     if(search.trim()){
       const matches=files.filter(file=>file.path.toLowerCase().includes(search.trim().toLowerCase()));
@@ -422,8 +425,17 @@ class LinkedPreview extends DesktopClient {
     return path==='notes'?directory({entries:[{name:'Cache.md',type:'file',size:23},
       {name:'Missing.md',type:'file',size:45},{name:'Broken.pdf',type:'file',size:6}]},path,false):null;
   }
-  override async previewFile(path:string,offset=1):Promise<DeskPreview|null>{
+  override async previewFile(path:string,offset=1,read?:DesktopRead):Promise<DeskPreview|null>{
     if(!this.view.online||this.view.sessionId!=='s2')return null;
+    // DesktopWaitTest: a hanging second page, then offline, then success.
+    if(path==='example.txt'&&read){
+      if(offset===1)return workspacePreview({text:'first',offset,lines:1,eof:false},'',offset);
+      if(offset!==2)return null;
+      this.textPages++;
+      if(this.textPages===1)return new Promise<null>(resolve=>read.bind(()=>resolve(null)));
+      if(this.textPages===2){read.fail('offline','internal detail');return null;}
+      return workspacePreview({text:'second',offset,lines:1,eof:true},'',offset);
+    }
     if(path==='notes/Broken.pdf')return workspacePreview({data:'YnJva2Vu'},'pdf',1);
     if(path==='README.md')return workspacePreview({text:'',eof:true},'',1);
     if(path!=='notes/Cache.md'||(offset!==1&&offset!==2))return null;
