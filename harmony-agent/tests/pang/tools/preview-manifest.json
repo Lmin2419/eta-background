@@ -1,5 +1,6 @@
 [
   {"file":"tools53-skills.json","page":"pages/PangToolsReferencePreview"},
+  {"file":"tools53-row-detail.json","page":"pages/FoundationPreview"},
   {"file":"tools51-skill-recovery.json","page":"pages/PangToolsRecoveryPreview"},
   {
     "file": "tools48-mcp-invalid-port.json",
