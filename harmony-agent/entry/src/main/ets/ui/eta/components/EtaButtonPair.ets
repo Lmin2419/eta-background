@@ -1,4 +1,4 @@
-// Ported from ui/components/EtaButtonPair.kt @ 263f2bc56.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaButtonPair.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { LengthMetrics } from '@kit.ArkUI';
 import { pairIntrinsic53 } from '../../../core/eta/commonLayout53';

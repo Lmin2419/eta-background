@@ -1,4 +1,4 @@
-// Ported from ui/theme/EtaMotion.kt and ui/components/EtaLazyItemMotion.kt @ 263f2bc56.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaMotion.kt and ui/components/EtaLazyItemMotion.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { curves } from '@kit.ArkUI';
 import { PangMotion as M } from '../../../core/eta/pangTokens';

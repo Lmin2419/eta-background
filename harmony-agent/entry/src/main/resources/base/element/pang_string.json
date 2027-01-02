@@ -89,10 +89,6 @@
       "value": "默认模型"
     },
     {
-      "name": "hub_me_images",
-      "value": "生图"
-    },
-    {
       "name": "hub_me_mcp",
       "value": "外部工具"
     },
@@ -109,36 +105,12 @@
       "value": "模型、权限、后台屏、示例任务"
     },
     {
-      "name": "hub_me_permissions_ok",
-      "value": "权限都就绪"
-    },
-    {
       "name": "hub_me_permissions_pending",
       "value": "还有 %1$d 项权限未就绪"
     },
     {
-      "name": "hub_me_permissions_summary",
-      "value": "Root、无障碍、后台屏引擎"
-    },
-    {
       "name": "hub_me_pick_default_model",
       "value": "选择默认模型"
-    },
-    {
-      "name": "hub_me_scheduled_summary",
-      "value": "按时间自动执行任务"
-    },
-    {
-      "name": "hub_me_settings_summary",
-      "value": "外观、通知、长按电源键、后台执行…"
-    },
-    {
-      "name": "hub_me_tasks_entry_running",
-      "value": "%1$d 个正在运行 · 定时、已完成、常用"
-    },
-    {
-      "name": "hub_me_tasks_entry_summary",
-      "value": "定时、已完成和常用任务"
     },
     {
       "name": "hub_me_tasks_running",
@@ -195,10 +167,6 @@
     {
       "name": "hub_tab_images",
       "value": "生图"
-    },
-    {
-      "name": "hub_tab_me",
-      "value": "我"
     },
     {
       "name": "hub_tab_memory",
@@ -455,10 +423,6 @@
     {
       "name": "search_chats_unavailable",
       "value": "暂时无法搜索对话"
-    },
-    {
-      "name": "search_no_browser",
-      "value": "没有可打开链接的浏览器"
     },
     {
       "name": "search_open_failed",

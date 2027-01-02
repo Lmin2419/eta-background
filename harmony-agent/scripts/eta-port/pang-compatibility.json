@@ -15,41 +15,6 @@
       "en_US": "Refused: %1$s",
       "zh_Hant": "連線被拒絕：%1$s"
     },
-    "hub_me_permissions_ok": {
-      "base": "权限都就绪",
-      "en_US": "All Permissions Ready",
-      "zh_Hant": "權限都已就緒"
-    },
-    "hub_me_permissions_summary": {
-      "base": "Root、无障碍、后台屏引擎",
-      "en_US": "Root, accessibility, background screen engine",
-      "zh_Hant": "Root、無障礙、背景螢幕引擎"
-    },
-    "hub_me_scheduled_summary": {
-      "base": "按时间自动执行任务",
-      "en_US": "Run tasks on a schedule",
-      "zh_Hant": "按時間自動執行任務"
-    },
-    "hub_me_settings_summary": {
-      "base": "外观、通知、长按电源键、后台执行…",
-      "en_US": "Appearance, notifications, power key, background…",
-      "zh_Hant": "外觀、通知、長按電源鍵、背景執行…"
-    },
-    "hub_me_tasks_entry_running": {
-      "base": "%1$d 个正在运行 · 定时、已完成、常用",
-      "en_US": "%1$d running · scheduled, completed, saved",
-      "zh_Hant": "%1$d 個正在執行 · 定時、已完成、常用"
-    },
-    "hub_me_tasks_entry_summary": {
-      "base": "定时、已完成和常用任务",
-      "en_US": "Scheduled, completed and saved tasks",
-      "zh_Hant": "定時、已完成和常用任務"
-    },
-    "hub_tab_me": {
-      "base": "我",
-      "en_US": "Me",
-      "zh_Hant": "我"
-    },
     "imagegen_gallery_delete_message": {
       "base": "删除后将无法在聊天历史中再次加载这张本地原图。",
       "en_US": "Once deleted, this local original image can no longer be loaded in chat history.",
@@ -85,11 +50,6 @@
       "en_US": "Enable Schedule",
       "zh_Hant": "啟用定時排程"
     },
-    "search_no_browser": {
-      "base": "没有可打开链接的浏览器",
-      "en_US": "No browser can open this link",
-      "zh_Hant": "沒有可開啟連結的瀏覽器"
-    },
     "search_open_failed": {
       "base": "当前无法打开链接",
       "en_US": "Cannot open this link right now",
@@ -123,7 +83,6 @@
     "desk39_workspace_moved_unconfirmed": "desktop_connection_workspace_moved_unconfirmed",
     "desk39_workspace_moved_unsent": "desktop_connection_workspace_moved_unsent",
     "fold37_recent": "conversation_pane_recent",
-    "hub_me_images": "hub_tab_images",
     "library39_all": "artifact_library_all",
     "library39_chart": "artifact_library_chart",
     "library39_empty": "artifact_library_empty",

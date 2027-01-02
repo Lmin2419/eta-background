@@ -89,10 +89,6 @@
       "value": "預設模型"
     },
     {
-      "name": "hub_me_images",
-      "value": "生圖"
-    },
-    {
       "name": "hub_me_mcp",
       "value": "外部工具"
     },
@@ -109,36 +105,12 @@
       "value": "模型、權限、背景螢幕、範例任務"
     },
     {
-      "name": "hub_me_permissions_ok",
-      "value": "權限都已就緒"
-    },
-    {
       "name": "hub_me_permissions_pending",
       "value": "還有 %1$d 項權限未就緒"
     },
     {
-      "name": "hub_me_permissions_summary",
-      "value": "Root、無障礙、背景螢幕引擎"
-    },
-    {
       "name": "hub_me_pick_default_model",
       "value": "選擇預設模型"
-    },
-    {
-      "name": "hub_me_scheduled_summary",
-      "value": "按時間自動執行任務"
-    },
-    {
-      "name": "hub_me_settings_summary",
-      "value": "外觀、通知、長按電源鍵、背景執行…"
-    },
-    {
-      "name": "hub_me_tasks_entry_running",
-      "value": "%1$d 個正在執行 · 定時、已完成、常用"
-    },
-    {
-      "name": "hub_me_tasks_entry_summary",
-      "value": "定時、已完成和常用任務"
     },
     {
       "name": "hub_me_tasks_running",
@@ -195,10 +167,6 @@
     {
       "name": "hub_tab_images",
       "value": "生圖"
-    },
-    {
-      "name": "hub_tab_me",
-      "value": "我"
     },
     {
       "name": "hub_tab_memory",
@@ -455,10 +423,6 @@
     {
       "name": "search_chats_unavailable",
       "value": "暫時無法搜尋對話"
-    },
-    {
-      "name": "search_no_browser",
-      "value": "沒有可開啟連結的瀏覽器"
     },
     {
       "name": "search_open_failed",

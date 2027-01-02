@@ -1,0 +1,92 @@
+53285864416 / 68feb7937 / attempt 1
+{
+ "scenario": "47-pang-svg-artifact",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"eta-composer\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"type\": \"drawing-card-47\", \"delay\": 0.08}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"eta-send\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"id\": \"eta-send\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"waitFor\": {\"text\": \"Sample drawing\"}, \"timeout\": 30}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"tap\": {\"id\": \"artifact-source\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"waitFor\": {\"a11y\": \"收起代码\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"tap\": {\"id\": \"artifact-source\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"waitFor\": {\"a11y\": \"查看代码\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"tap\": {\"id\": \"artifact-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"waitFor\": {\"id\": \"artifact-preview-web\"}}",
+   "ok": false,
+   "error": "not found: {\"id\": \"artifact-preview-web\"}"
+  }
+ ]
+}
+
+Button | id=pang-hub-tab-tasks |  | a11y=任务 |  |  | 1096,1720 152x128
+Text | id=artifact-web-title | 'Sample drawing' |  |  |  | 24,16 253x44
+Text | id=artifact-view-version | '第 1 版' |  |  |  | 24,62 76x36
+Button | id=artifact-save | '保存' |  |  |  | 998,12 113x88
+Button | id=artifact-close | '关闭' |  |  |  | 1127,12 113x88
+Button |  | '预览已停止，重新打开' |  |  |  | 440,114 385x96
+
+01-02 10:43:16.777  3076  3076 W A0c0d0/JSAPP: The encodeInto interface in the previewer is a mocked implementation and may behave differently than on a real device.
+01-02 10:43:16.777  3076  3076 W A0c0d0/JSAPP: The encodeToString interface in the previewer is a mocked implementation and may behave differently than on a real device.
+01-02 10:43:16.777  3076  3076 W A0c0d0/JSAPP: The stop interface in the previewer is a mocked implementation and may behave differently than on a real device.
+01-02 10:43:16.777  3076  3076 D C03947/AceStateMgmt: [jsi_base_utils.cpp(785)-(0:0:scope)] TrackedObject.notifyObjectValueAssignment notifying change as assignment (non-optimised)
+01-02 10:43:16.777  3076  3076 D C03947/AceStateMgmt: [jsi_base_utils.cpp(785)-(0:0:scope)] @State 'stopped'[-466] <@Component 'WebArtifactCard'[361]>: notifyPropertyHasChangedPU.

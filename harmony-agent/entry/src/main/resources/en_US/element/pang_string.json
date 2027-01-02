@@ -89,10 +89,6 @@
       "value": "Default Model"
     },
     {
-      "name": "hub_me_images",
-      "value": "Images"
-    },
-    {
       "name": "hub_me_mcp",
       "value": "MCP"
     },
@@ -109,36 +105,12 @@
       "value": "Model, permissions, background screen, a sample task"
     },
     {
-      "name": "hub_me_permissions_ok",
-      "value": "All Permissions Ready"
-    },
-    {
       "name": "hub_me_permissions_pending",
       "value": "%1$d Permissions Need Attention"
     },
     {
-      "name": "hub_me_permissions_summary",
-      "value": "Root, accessibility, background screen engine"
-    },
-    {
       "name": "hub_me_pick_default_model",
       "value": "Choose the Default Model"
-    },
-    {
-      "name": "hub_me_scheduled_summary",
-      "value": "Run tasks on a schedule"
-    },
-    {
-      "name": "hub_me_settings_summary",
-      "value": "Appearance, notifications, power key, background…"
-    },
-    {
-      "name": "hub_me_tasks_entry_running",
-      "value": "%1$d running · scheduled, completed, saved"
-    },
-    {
-      "name": "hub_me_tasks_entry_summary",
-      "value": "Scheduled, completed and saved tasks"
     },
     {
       "name": "hub_me_tasks_running",
@@ -195,10 +167,6 @@
     {
       "name": "hub_tab_images",
       "value": "Images"
-    },
-    {
-      "name": "hub_tab_me",
-      "value": "Me"
     },
     {
       "name": "hub_tab_memory",
@@ -455,10 +423,6 @@
     {
       "name": "search_chats_unavailable",
       "value": "Conversation search is temporarily unavailable"
-    },
-    {
-      "name": "search_no_browser",
-      "value": "No browser can open this link"
     },
     {
       "name": "search_open_failed",
