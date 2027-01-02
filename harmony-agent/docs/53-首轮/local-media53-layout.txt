@@ -1,0 +1,186 @@
+安卓 263f2bc56  run 52472253730
+  052c3b1723c16d3a5629c992e8570524a79ec43e57dfd2ac6495f4eb90384e69  androidUI/eta-stage3/imagegen-settings-zh-light.png
+  9de4fc2213053f4f6a0b1d5ca313593a69aa06336380d33f8883c8bf21aaece3  androidUI/eta-stage3/imagegen-gallery-zh-light.png
+  2e08de0af12f32f4ceff1773720d9853cb29e72649b0c3450cd27e8a4c6dd307  androidUI/eta-stage3/speech-oss-endpoint-360-130.png
+  be8acb87bc083302984316f2f644f477358a9f8632d09c9a564a6209f5b92863  androidUI/eta-stage3/imagegen-settings-dark.png
+  dcbde4fe0ff897d71db14aac70ac51a3ef2ba28114bc1be5464ae16c9ff719f1  androidUI/eta-stage3/imagegen-gallery-dark.png
+  df258027e858344331c1fe3263adffff05ea26793a6dac34fd07c5b8b55b2dc5  androidDevice/page-SpeechSettings.png
+  f9f8a219336974a5af4064e53542ab5444f8744b70c923a4b552e2f8f4529168  androidDevice/page-SpeechSynthesis.png
+  fec6e3304655376ae03ff4c1b2007094e93b38cfd1ccc9118ba34a7b6a3cf1c5  androidDevice/page-SpeechRecognition.png
+  2117a270f969be4fb1a3c9b96d2a6bd34ee6ffbeef9ef19568240b29fc33883f  androidDevice/voice-entry-light.png
+  01fe8f157c8fb9d82d4f0810702ae29cf07f1684bc90a87d5a2b8f3c0f0ccc90  androidDevice/voice-entry-dark.png
+  85ee1f8205e56c78a3188c50de9f553fd3dfb87b6b6fb92fb7a07cae0a46228a  androidUI/eta-stage3/pages5/browser-light-after.png
+  47cbb02784951910db9469f813012ee709b0607382aefd51760189a4923fea77  androidUI/eta-stage3/pages5/browser-narrow-after.png
+  5d7615d92ca5f7e1927f5c056db7f2ab18d472654ba392e3c6b29169d1f8f0e1  androidUI/eta-stage3/pages5/browser-dark-after.png
+  71252583cff4a37a418f40c02b698bbc0e530d7c1bebaff2fda76c2c2de48582  androidUI/eta-stage3/pages5/browser-unfolded-after.png
+
+鸿蒙 OpenHarmony SDK 26  pages/FoundationPreview  首轮 7e26662fa
+  3540533aee81f73227392d6c9ead852e2e51e310b187e9d4a72531df924c06ff  modules.abc
+  c4003e7614ac51715bc24b164fd1a8d6edf711566f41c447a7a1245ecff44ed5  resources.index
+  media53-layout-cover 600 1540 320 9 / 9 PASS
+    ed7eb0b103cba45a8f2c41a067052ee3f27ac6d23c998133cf6aed6205424d5c  Browser.jpg
+  media53-layout-dark 796 1648 320 dark 9 / 9 PASS
+    2d740a833990c2d91599543ebb27361b6a77f95b8c4d9b598a0f90866350a6eb  Browser.jpg
+  media53-layout-image 822 1792 320 20 / 20 PASS
+    2cb95ccf0e17d14768b6607a36f0c76049dc149f83fbfbbb1a0f2d6e5c0661fe  generation-gallery.jpg
+    55de8c8fb4f1c8f47a37a1ad159ae7adc740955d58b20c462d016ae313bcca52  generation-settings.jpg
+  media53-layout-light 796 1648 320 9 / 9 PASS
+    e5ce67755937789686858b075ee493c3770b0fb36148efdf8b54a78b94eafbd6  Browser.jpg
+  media53-layout-narrow 640 1368 320 9 / 9 PASS
+    760e02823c3186610c1e1b70d0232c7589db4424a0ba76d2007aa79a96f82f97  Browser.jpg
+  media53-layout-unfolded 1560 1632 320 9 / 9 PASS
+    7b8e4893dc37abfd12f9998ba7323591dc5486a9083d86ce0df56f8b44f5013c  Browser.jpg
+  media53-layout-voice 822 1792 320 24 / 24 PASS
+    a2fab04b856f675352ba36c3eda5da601a91a8abb5ead8573cb51a75e42523cc  DisabledRecognition.jpg
+    09e7c57583ddcec2653128c007898e4d4a262a881a5717581da9b9f3fa845329  SpeechInitial.jpg
+    c34b2dc62134404fd94394470d92133c1217c5c563b5c484723b063ba8b66584  SpeechRecognition.jpg
+    4dceb816dde462da0719c066099533c6d276fc232b08b2d1e00226bce26b62ec  SpeechSynthesis.jpg
+
+鸿蒙 OpenHarmony SDK 26  pages/FoundationPreview  调整后 3dce3ae47
+  f0fbea57aca7cd1b6f696a741287ec52a4c916a6ce05e31661bc124373de08c3  modules.abc
+  c4003e7614ac51715bc24b164fd1a8d6edf711566f41c447a7a1245ecff44ed5  resources.index
+  media53-layout-covermenu 500 1540 320 17 / 17 PASS
+    a7eab91b4d972d459c55d4063d87f4f306fa824db0be753dd75800e92d2f6dbd  narrow-empty.jpg
+    1be9e911c434dffb611fd35a06e88abad451df6de3b2e98a7156dff90254146e  narrow-menu-empty.jpg
+  media53-layout-dark 796 1648 320 dark 9 / 9 PASS
+    2e6d7131e591fc7141c8b40b9a26e6db917e430ce64c58038c887bb3ba2ed51b  Browser.jpg
+  media53-layout-light 796 1648 320 9 / 9 PASS
+    80dd45fa000943b9149f9e27b126d7efe6c74d58b696984bc30cdbf34d51d03b  Browser.jpg
+  media53-layout-narrow 640 1368 320 9 / 9 PASS
+    58a2dada362ef92e86538b1deddd7e75bc3a6185e06d9cb747801959ee84312d  Browser.jpg
+  media53-layout-oss 720 1560 320 10 / 28 FAIL
+    414e7ec3c19cf4fde6bfec952b6fc77e5bf793ce5895d2e242ff628aad36c798  failed-step-11.jpg
+{"step": 11, "action": "{\"tap\": {\"id\": \"speech-open-recognition\"}}", "ok": false, "error": "inspector did not answer"}
+  media53-layout-unfolded 1560 1632 320 9 / 9 PASS
+    8736ec255a00be527d0d6b7c9add7fc50d49ec90faa08541eff40224cdc5c6be  Browser.jpg
+  media53-layout-voice 822 1792 320 24 / 24 PASS
+    d54f423718e14731b8f5a86ab1194991592a5565cc4283af4270f3dd6955aae7  DisabledRecognition.jpg
+    463713b70a1ba6e67e91d8ebaf043b12565186a4a7a9b6121ad45fe958474b4b  SpeechInitial.jpg
+    b33ea2e749cce001f41153ddd6ebed3c204ff2db2edf9a70ae1d1220ddb30bf5  SpeechRecognition.jpg
+    9ff3d794d3760c0db3f865e71ee0e61702592d02aa1712270c0ed7746e02a7b3  SpeechSynthesis.jpg
+
+鸿蒙 OpenHarmony SDK 26  pages/FoundationPreview  补充样本 3dce3ae47
+  f0fbea57aca7cd1b6f696a741287ec52a4c916a6ce05e31661bc124373de08c3  modules.abc
+  c4003e7614ac51715bc24b164fd1a8d6edf711566f41c447a7a1245ecff44ed5  resources.index
+  media53-layout-image-dark 822 1792 320 en_US dark 20 / 20 PASS
+    3469eff42aa138ca5386ccf4f1daf6d33fe6e7833785897be5dfdf4111f8b3a2  generation-gallery.jpg
+    558dca1d5055cbc74f3d1172585c708e26c35cb5d644b32ba35abe3a23c119f4  generation-settings.jpg
+  media53-layout-oss 720 1560 320 10 / 28 FAIL
+    414e7ec3c19cf4fde6bfec952b6fc77e5bf793ce5895d2e242ff628aad36c798  failed-step-11.jpg
+{"step": 11, "action": "{\"tap\": {\"id\": \"speech-open-recognition\"}}", "ok": false, "error": "inspector did not answer"}
+
+鸿蒙 OpenHarmony SDK 26  pages/FoundationPreview  二次调整 da8cb2386
+  d0b1a9573f5d2097ee825eb83fbb1a0c82b9def64ab2d9128bd902ad1e36b314  modules.abc
+  c4003e7614ac51715bc24b164fd1a8d6edf711566f41c447a7a1245ecff44ed5  resources.index
+  media53-layout-dark 796 1648 320 dark 9 / 9 PASS
+    c4c180306d62ad709b26c44254e913931167002ded302508db3ac2e901a5c512  Browser.jpg
+  media53-layout-light 796 1648 320 9 / 9 PASS
+    01a8e89425be8a756ed37c576146289ba74b9c6e24246d9605f805b37e77a58e  Browser.jpg
+  media53-layout-narrow 640 1368 320 9 / 9 PASS
+    81cfdb858c7f5f4632df62b08583a29e44b67c4c7ec4743e6ac22922dee43dc1  Browser.jpg
+  media53-layout-unfolded 1560 1632 320 9 / 9 PASS
+    c0b34eb52382a27995613a29538c5eac3bc5d234da4f31fa788c54c68fa03da5  Browser.jpg
+  media53-layout-voice 822 1792 320 13 / 24 FAIL
+    463713b70a1ba6e67e91d8ebaf043b12565186a4a7a9b6121ad45fe958474b4b  SpeechInitial.jpg
+    9ff3d794d3760c0db3f865e71ee0e61702592d02aa1712270c0ed7746e02a7b3  failed-step-14.jpg
+{"step": 14, "action": "{\"tap\": {\"id\": \"speech-open-synthesis\"}, \"settle\": 1.2}", "ok": false, "error": "inspector did not answer"}
+
+鸿蒙 OpenHarmony SDK 26  pages/FoundationPreview  补充复测 da8cb2386
+  d0b1a9573f5d2097ee825eb83fbb1a0c82b9def64ab2d9128bd902ad1e36b314  modules.abc
+  c4003e7614ac51715bc24b164fd1a8d6edf711566f41c447a7a1245ecff44ed5  resources.index
+  media53-layout-light 796 1648 320 9 / 9 PASS
+    02f3d170f8ecac9cfdbd6e7e81fcd7fb4393759a3631cde8171eba7491e097a4  Browser.jpg
+  media53-layout-voice 822 1792 320 24 / 24 PASS
+    d54f423718e14731b8f5a86ab1194991592a5565cc4283af4270f3dd6955aae7  DisabledRecognition.jpg
+    463713b70a1ba6e67e91d8ebaf043b12565186a4a7a9b6121ad45fe958474b4b  SpeechInitial.jpg
+    e5100d10466e1a16e3a34ff7f199175d3209be534f1c330d597b83f9c05f88a8  SpeechRecognition.jpg
+    9ff3d794d3760c0db3f865e71ee0e61702592d02aa1712270c0ed7746e02a7b3  SpeechSynthesis.jpg
+
+鸿蒙 OpenHarmony SDK 26  pages/FoundationPreview  录音存储原脚本复测 da8cb2386
+  d0b1a9573f5d2097ee825eb83fbb1a0c82b9def64ab2d9128bd902ad1e36b314  modules.abc
+  c4003e7614ac51715bc24b164fd1a8d6edf711566f41c447a7a1245ecff44ed5  resources.index
+  media53-layout-oss 720 1560 320 3 / 28 FAIL
+    a080cbbe10465930fcbdd852abfc1fa387d86595d0e851ac212a7585c07716f3  failed-step-04.jpg
+{"step": 4, "action": "{\"tap\": {\"a11y\": \"设置\"}}", "ok": false, "error": "inspector did not answer"}
+
+鸿蒙 OpenHarmony SDK 26  pages/FoundationPreview  英文排版 814dee4fd
+  03301110ceeb20a53cfb956bb4a6f8b31181b6bb3cd9befac21fe4e7298607ab  modules.abc
+  d72111a11bc04ccf28cfdba0d93055824d9a94de884c610b41daa057e3426955  resources.index
+  media53-layout-image 822 1792 320 4 / 20 FAIL
+    cded5d797e70c6f1ef963beb4f4767d714d28d9d4cf1cb4962dd1f83522fe792  failed-step-05.jpg
+{"step": 5, "action": "{\"tap\": {\"id\": \"pang-settings-category-Tools\"}, \"settle\": 2.5}", "ok": false, "error": "inspector did not answer"}
+  media53-layout-image-dark 822 1792 320 en_US dark 20 / 20 PASS
+    aab0db34d9270de3735307327427a1d579f408855fd15febdfa2000269c36b3e  generation-gallery.jpg
+    b8fe0f952d2050f49e26ffc26f2fed7f19548cbf60d11ccf84bbbafbcd04272f  generation-settings.jpg
+  media53-layout-oss 720 1560 320 28 / 28 PASS
+    6428a497295e3e64ca98afbb32c53a9afaa17dc08fbb6e133e8f12ff3b9b73a0  EndpointWrapped.jpg
+  media53-layout-voice-dark 822 1792 320 zh_CN dark 24 / 24 PASS
+    7a15161045d2d2a110f76202f988c3badbdfe64bb79a47ba6d32dc6cc8529472  DisabledRecognition.jpg
+    7c3099c27c0e3d87b4384dc59da9f06b02d43bcd0662281c11870bcf837f55f6  SpeechInitial.jpg
+    cac14e3465a88b96fa8dd205899bc0ed1376e2b1dd657bcdd7c41e7f91669f27  SpeechRecognition.jpg
+    e58db00b5078150e75a7e580f8aad0ec4990fb43c6b489029a86d697923ff302  SpeechSynthesis.jpg
+
+鸿蒙 OpenHarmony SDK 26  pages/FoundationPreview  英文行距调整 1453b2c31
+  03301110ceeb20a53cfb956bb4a6f8b31181b6bb3cd9befac21fe4e7298607ab  modules.abc
+  cbd65e20d0580768f3985ef2c223909e771bdef98a58bbf9312192fd7a863d73  resources.index
+  media53-layout-image 822 1792 320 20 / 20 PASS
+    2cb95ccf0e17d14768b6607a36f0c76049dc149f83fbfbbb1a0f2d6e5c0661fe  generation-gallery.jpg
+    55de8c8fb4f1c8f47a37a1ad159ae7adc740955d58b20c462d016ae313bcca52  generation-settings.jpg
+  media53-layout-image-dark 822 1792 320 en_US dark 20 / 20 PASS
+    aab0db34d9270de3735307327427a1d579f408855fd15febdfa2000269c36b3e  generation-gallery.jpg
+    49a26f19b68a2e49027d55f256d273fb5e8729d0da37423bfc0c714cdabb800b  generation-settings.jpg
+
+浏览器从首页进入，点更多中的全屏入口，采集 browser-stage-exit、browser-address 同屏的空白页。
+语音从会话历史进入设置、唤起与语音、语音，先打开播报，返回打开识别，再停用。
+生图从会话历史进入设置、工具、AI 生图，按 image-settings 原步骤保存默认选项并打开图库。
+这些是额外截图采集。未替代登记场景，不应用于推断安装包或真机通过。
+
+复核范围和复现方法
+  对照包 media-pairs.zip 的 SHA-256 为 145af12963723655e3580960dca25d98d2c8117617d1827d8e7493c2e02f42f8。
+  18 张并排图均为左安卓右鸿蒙。13 张为相同页面和字号，1 张为同一 OSS 地址不同字号，4 张保留改前图。
+  包内另存原图、采集脚本、逐步结果、5 次失败截图和控件树、过渡帧与窄屏菜单。二进制不入库。
+  822×1792 的图去掉安卓上方 112px 测试外框，鸿蒙取同尺寸的顶部 822×1680，各缩到 50%。
+  浏览器安卓 mdpi 原图为 100%，鸿蒙 320dpi 图为 50%。图上每 1px 对应 1dp 或 1vp。
+  鸿蒙为 SDK 26.0.0.38 独立 Previewer，使用 scripts/ui-preview/uitest.py。未运行系统模拟器或真机。
+  以下均为各行中心纵坐标，单位 dp，斜线分隔各项，箭头左为安卓，右为对应鸿蒙复测值。
+
+浏览器全屏空白页，依次为地球、标题、说明、地址栏
+  398×824 亮色   346.50/384/421/796   → 345.75/384.75/421.50/795
+  398×824 深色   346.50/384/421/796   → 345.75/384.75/421.75/795
+  320×684 窄屏   276.50/314/351/656.5 → 275.75/314.75/351.50/655
+  780×816 展开   342.50/380/417/788   → 341.75/380.75/417.50/787
+  取 pages5/browser-*-after 的空白页。androidDevice/page-Browser 实际停在首页，不作为基准。
+  另从首页进入 250dp 的窄屏菜单，前 17 步均通过，包括前进和刷新禁用。未据此判断真机重载可用。
+
+语音
+  总览「服务」和两行设置   114.25/163.25/245.5    → 114.25/163.5/245.5
+  识别开关和说明           123.25/147.25          → 122.75/147.25
+  识别「服务」和服务行     196.25/235.75          → 195.5/234.25
+  检测入口和两行说明       381.25/405.25/423.25   → 381.25/405.75/424.25
+  停用三行说明             200.25/218.25/236.25   → 199.25/217.25/235.25
+  播报「服务」和服务行     114.25/153.75          → 113.5/152.25
+  安卓有离线识别引擎，鸿蒙 SDK 无。可用性说明、保存和系统入口按实际平台保留，不做全屏等同判断。
+  共用顶栏返回箭头中心约 25.75 → 27.75，差 2dp，尚待共用组件核查。
+  speech-oss-endpoint-360-130 两端 https://oss-cn-beijing.aliyuncs.com 均完整分两行。
+  安卓为 130%，鸿蒙驱动只能使用默认字号，不能据此签收真机 130%。voice-entry-font200 仅截到加载框。
+  speech-probe-none 记录的是小米服务连接失败 5，鸿蒙无系统服务，错误正文不比。
+  stage6_voice_light、voice38 是安卓系统悬浮层。鸿蒙已有应用内 AskCard49，源码确认底部操作区 48×48，
+  输入区 48–104 可滚动，触发方式不同。未增设系统浮层。
+
+生图
+  简中亮色标题、服务商、密钥来源、预设、模型  74.75/272/320.25/368.75/488.5  → 75/273/320.75/368.75/489.75
+  简中亮色空图库爪印、标题、操作按钮          159/217/272.25                  → 158.5/217.75/271.75
+  英文深色标题、服务商、密钥来源、预设、模型  72/268/315.25/365.5/478.75     → 72.75/269.75/316.75/366.75/477.75
+  英文深色开关说明四行                       131.75/149.75/167.75/185.75     → 133.25/151.25/169.25/187.25
+  英文深色空图库按钮                         258.75                          → 259.75（原 273.75）
+  1453b2c31 仅修改英文资源。SDK 重新打包后的 ResourceTable.txt 和 814dee4fd 逐字节相同，
+  SHA-256 为 595a81a988415f7311cc7716021757e889445aba0bfa28d23b54f8771885917b。
+  modules.abc 同为 19680392 字节，哈希见上。简中两张哈希和最初版本一致。最终排版回归 2/2。
+
+保留的失败与重测
+  5 次 inspector did not answer 均保留在前文。第 11 步两次均已到识别页，第二次日志显示
+  11:39:20.547 开始，11:39:22.566 结束，11:39:23.286 才发出树，超过原 2.5 秒。
+  OSS 第 4 步已到设置，播报第 14 步已进播报，生图第 5 步已到工具。原采集步骤重测分别为
+  OSS 28/28、语音 24/24、简中生图 20/20。没有修改已登记断言、等待时长或驱动。
+  da8cb2386 的 browser-light 第一次 9/9 在 11:46:25.848 截到菜单退出动画，
+  SDK 11:46:25.924 才报告关闭动画结束。保留该帧，按同版本、同脚本再采 9/9，使用完整空白页测量。
