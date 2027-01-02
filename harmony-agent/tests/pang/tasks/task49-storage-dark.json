@@ -1,6 +1,7 @@
 {
   "name": "task49-storage-dark",
   "page": "pages/FoundationPreview",
+  "trialTask": "taskStorage",
   "screen": {
     "width": 822,
     "height": 1792,
@@ -85,6 +86,7 @@
         "text": "5 项 · 1.2 MB"
       }
     },
+    {"expectStorageFiles":"initial","only":"device"},
     {
       "screenshot": "storage-cleanup-dark"
     },
@@ -199,6 +201,7 @@
         "text": "2 项 · 307 kB"
       },
       "only": "device"
-    }
+    },
+    {"expectStorageFiles":"initial","only":"device"}
   ]
 }
