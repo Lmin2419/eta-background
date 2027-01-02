@@ -332,6 +332,7 @@ export class AgentRunMessageProjector {
     delta: string,
     messages: AgentChatMessageUi[],
   ): AgentChatMessageUi[] {
+    if(!delta.trim()&&!messages.some(m=>m.kind==='thinking'&&m.id===`${runId}-thinking-${round}-${index}`))return messages;
     if (!delta) return messages;
     const transitioned = this.transitionVisibleBlock(
       runId,
@@ -364,6 +365,7 @@ export class AgentRunMessageProjector {
     content: string,
     messages: AgentChatMessageUi[],
   ): AgentChatMessageUi[] {
+    if(!content.trim())return messages;
     if (
       messages.some(
         (message) =>
@@ -390,11 +392,11 @@ export class AgentRunMessageProjector {
     runId: string,
     messages: AgentChatMessageUi[],
   ): AgentChatMessageUi[] {
-    return messages.map((message) =>
+    return messages.map((message):AgentChatMessageUi =>
       message.kind === "thinking" && message.id.startsWith(`${runId}-thinking-`)
         ? this.finished(message)
         : message,
-    );
+    ).filter(message=>message.kind!=='thinking'||!message.id.startsWith(`${runId}-thinking-`)||message.isStreaming||!!message.content.trim());
   }
   finalizeRun(
     runId: string,
@@ -414,11 +416,11 @@ export class AgentRunMessageProjector {
     round: number,
     messages: AgentChatMessageUi[],
   ): AgentChatMessageUi[] {
-    return messages.map((message) =>
+    return messages.map((message):AgentChatMessageUi =>
       message.kind === "thinking" && thinkingForRound(message.id, runId, round)
         ? this.finished(message)
         : message,
-    );
+    ).filter(message=>message.kind!=='thinking'||!thinkingForRound(message.id,runId,round)||message.isStreaming||!!message.content.trim());
   }
   finalizeThinkingBlock(
     runId: string,
@@ -428,11 +430,11 @@ export class AgentRunMessageProjector {
     messages: AgentChatMessageUi[],
   ): AgentChatMessageUi[] {
     const id = `${runId}-thinking-${round}-${index}`;
-    return messages.map((message) =>
+    return messages.map((message):AgentChatMessageUi =>
       message.kind === "thinking" && message.id === id
         ? this.finished(message, content)
         : message,
-    );
+    ).filter(message=>message.kind!=='thinking'||message.id!==id||message.isStreaming||!!message.content.trim());
   }
   finalizeText(
     runId: string,
@@ -610,6 +612,7 @@ export class AgentRunMessageProjector {
     content: string | null = null,
   ): ThinkingMessageUi {
     const start = this.thinkingStartedAt.get(message.id);
+    this.thinkingStartedAt.delete(message.id);
     return {
       ...message,
       content: content ?? message.content,

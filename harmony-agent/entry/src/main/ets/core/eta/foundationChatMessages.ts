@@ -18,7 +18,7 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
     if(!row.deletedUser)add(user);
     if(row.waitingNetwork){add(noticeMessage(waitingMarker(row.id),'Marker'));continue;}
     for(const item of row.supplements||[])add(userMessage(row.id+'-supplement-'+item.id,item.text));
-    if(row.reasoning||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add({...thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply),elapsedSeconds:row.reasoningSeconds??null});
+    if(row.reasoning?.trim()||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add({...thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply),elapsedSeconds:row.reasoningSeconds??null});
     // Optional display-only metadata; all execution/queue projections continue using the default empty map.
     for(const step of toolSteps?.get(row.id)||[])add({...step});
     // Keep the verified warning available when the process preceding a final answer folds.

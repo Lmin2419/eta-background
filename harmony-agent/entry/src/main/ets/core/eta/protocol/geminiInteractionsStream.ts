@@ -99,7 +99,7 @@ export class GeminiInteractionsStream {
   if(status==='requires_action'&&!calls.length)malformed();if(calls.length&&status!=='requires_action')throw AgentModelFailure.incompleteStream('Gemini 工具调用缺少可执行的完整终态。');
   if(this.searchCalls.size!==this.searchResults.size||[...this.searchCalls].some(id=>!this.searchResults.has(id)))throw AgentModelFailure.incompleteStream('Gemini 搜索步骤未完整结束。');
   const texts=steps.filter(s=>s.step.type==='model_output').map(s=>formatted(list(s.step.content))),thoughts=steps.filter(s=>s.step.type==='thought').map(s=>plain(list(s.step.summary)));
-  const result:JsonObject={role:'assistant',content:texts.join('\n'),finish_reason:status==='requires_action'?'tool_calls':'stop'};if(thoughts.some(t=>t.length))result.reasoning_content=thoughts.join('\n');
+  const result:JsonObject={role:'assistant',content:texts.join('\n'),finish_reason:status==='requires_action'?'tool_calls':'stop'};if(thoughts.some(t=>t.trim()))result.reasoning_content=thoughts.join('\n');
   if(calls.length)result.tool_calls=calls.map(s=>({id:str(s.step,'id'),type:'function',function:{name:str(s.step,'name'),arguments:JSON.stringify(obj(s.step.arguments))}}));attachGeminiSteps(result,steps.map(s=>s.step));this.suggestions(result);this.assistant=result;
  }
 }

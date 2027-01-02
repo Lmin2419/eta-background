@@ -79,26 +79,35 @@ function finalOutput(output: unknown[]): FinalOutput {
 /** Incremental parser returns false at the first legal terminal event, allowing transport closure. */
 export class OpenAiResponsesStream {
   private reader: ProviderSseReader; private streamedText = ''; private streamedReasoning = '';
+  private outputIndexes=new Map<string,number>();
   private calls = new Map<string, StreamCall>(); private hosted = new Map<string, boolean>(); private blocks: Block[] = [];
   private active: Block | null = null; private nextIndex = 0; private terminal: JsonObject | null = null; private terminalType = ''; private sawEvent = false; private result: JsonObject | null = null;
   constructor(private control: ProviderRunControl, private emit: ProviderEventSink = () => {}) { this.reader = new ProviderSseReader(control, (name, data) => this.event(name, data)); }
   feed(chunk: string): boolean { return this.reader.feed(chunk); }
   private end(block: Block, content = block.content, force = false): void {
     if (block.ended && !force) return;
-    this.emit({ type: 'BlockEnd', kind: block.kind, index: block.index, blockId: block.identity.itemId.trim() ? block.identity.itemId : null, name: null, content, replaceContent: force && content !== block.content });
+    const changed=content!==block.content;
+    block.content=content;
+    this.emit({ type: 'BlockEnd', kind: block.kind, index: block.index, blockId: block.identity.itemId.trim() ? block.identity.itemId : null, name: null, content, replaceContent: force && changed });
     block.ended = true; if (this.active === block) this.active = null;
   }
   private endActive(): void { if (this.active) this.end(this.active); }
+  private slot(event:JsonObject,family:string):Identity{
+    const part=identity(event,family);
+    if(part.outputIndex<0&&part.itemId)part.outputIndex=this.outputIndexes.get(part.itemId)??-1;
+    return part;
+  }
   private delta(e: JsonObject, kind: AssistantBlockKind, family: string, delta: string): void {
-    if (!delta) return; const id = identity(e, family); let block = this.active;
+    if (!delta) return; const id = this.slot(e, family); let block = this.active;
     if (!block || block.kind !== kind || !matches(block.identity, id)) {
+      if(kind==='THINKING'&&!delta.trim())return;
       this.endActive(); block = { kind, index: this.nextIndex++, identity: id, content: '', ended: false }; this.blocks.push(block); this.active = block;
       this.emit({ type: 'BlockStart', kind, index: block.index, blockId: id.itemId.trim() ? id.itemId : null, name: null });
     }
     block.content += delta; this.emit({ type: 'BlockDelta', kind, index: block.index, delta });
   }
   private done(e: JsonObject, family: string): void {
-    const id = identity(e, family), block = this.active && matches(this.active.identity, id) ? this.active : [...this.blocks].reverse().find(b => !b.ended && matches(b.identity, id)); if (!block) return;
+    const id = this.slot(e, family), block = this.active && matches(this.active.identity, id) ? this.active : [...this.blocks].reverse().find(b => !b.ended && matches(b.identity, id)); if (!block) return;
     const authoritative = string(e.text);
     if (authoritative && authoritative.startsWith(block.content)) { const suffix = authoritative.slice(block.content.length); if (suffix) { block.content += suffix; this.emit({ type: 'BlockDelta', kind: block.kind, index: block.index, delta: suffix }); } }
     this.end(block);
@@ -121,6 +130,7 @@ export class OpenAiResponsesStream {
       case 'response.reasoning_text.done': this.done(e, 'reasoning'); break;
       case 'response.output_item.added': {
         const item = object(e.item) || {}, itemId = nonblank(item.id, 'item_' + integer(e.output_index, 0)), itemType = string(item.type);
+        if(itemId&&integer(e.output_index)>=0)this.outputIndexes.set(itemId,integer(e.output_index));
         if (itemType === 'function_call') { this.endActive(); const call = { itemId, index: this.nextIndex++, callId: string(item.call_id), name: string(item.name), arguments: string(item.arguments), ended: false }; this.calls.set(itemId, call); this.startCall(call); }
         else if (hostedNames[itemType]) this.startHosted(itemId, hostedNames[itemType]); break;
       }
@@ -146,15 +156,23 @@ export class OpenAiResponsesStream {
     }
     return this.terminal === null;
   }
-  private reconcile(part: ContentPart): void {
-    const matchesParts = this.blocks.filter(b => b.kind === part.kind && matches(b.identity, part.identity));
+  private reconcile(part: ContentPart,claimed:Set<number>): void {
+    const id=part.identity;
+    const primary=this.blocks.filter(b=>b.kind===part.kind&&matches(b.identity,id));
+    const matchesParts=primary.length?primary:this.blocks.filter(b=>!claimed.has(b.index)&&
+      b.kind===part.kind&&id.outputIndex>=0&&id.outputIndex===b.identity.outputIndex&&
+      id.partIndex===b.identity.partIndex&&id.family===b.identity.family);
+    for(const b of matchesParts)claimed.add(b.index);
     if (matchesParts.length === 1) {
-      const b = matchesParts[0]; if (b.ended && part.content === b.content) return;
+      const b = matchesParts[0];
+      if(b.identity.outputIndex<0&&id.outputIndex>=0)b.identity.outputIndex=id.outputIndex;
+      if (b.ended && part.content === b.content) return;
       if (!b.ended && part.rawContent.startsWith(b.content)) { const suffix = part.rawContent.slice(b.content.length); if (suffix) { b.content += suffix; this.emit({ type: 'BlockDelta', kind: b.kind, index: b.index, delta: suffix }); } }
       this.end(b, part.content, true); return;
     }
     if (matchesParts.length) { matchesParts.filter(b => !b.ended).forEach(b => this.end(b)); return; }
-    this.endActive(); const b = { kind: part.kind, index: this.nextIndex++, identity: part.identity, content: '', ended: false }; this.blocks.push(b);
+    if(part.kind==='THINKING'&&!part.content.trim())return;
+    this.endActive(); const b = { kind: part.kind, index: this.nextIndex++, identity: part.identity, content: '', ended: false }; this.blocks.push(b); claimed.add(b.index);
     this.emit({ type: 'BlockStart', kind: b.kind, index: b.index, blockId: part.identity.itemId.trim() ? part.identity.itemId : null, name: null });
     if (part.content) { b.content += part.content; this.emit({ type: 'BlockDelta', kind: b.kind, index: b.index, delta: part.content }); } this.end(b, part.content);
   }
@@ -165,7 +183,8 @@ export class OpenAiResponsesStream {
     if (this.terminalType === 'response.failed') throw AgentModelFailure.stream(object(this.terminal.error) || {});
     const output = array(this.terminal.output), hasOutput = output.length > 0;
     const final: FinalOutput = this.terminalType === 'response.completed' && !hasOutput ? { text: this.streamedText, reasoning: this.streamedReasoning, toolCalls: [...this.calls.values()].map(c => ({ ...c, arguments: nonblank(c.arguments, '{}') })), contentParts: [] } : finalOutput(output);
-    final.contentParts.forEach(p => this.reconcile(p)); this.endActive(); this.blocks.filter(b => !b.ended).forEach(b => this.end(b));
+    const claimed=new Set<number>();
+    final.contentParts.forEach(p => this.reconcile(p,claimed)); this.endActive(); this.blocks.filter(b => !b.ended).forEach(b => this.end(b));
     for (const call of this.calls.values()) if (!call.ended) this.endCall(call);
     for (const call of final.toolCalls) if (![...this.calls.values()].some(c => c.callId === call.callId)) { const c = { ...call, index: this.nextIndex++, ended: true }; this.startCall(c); this.endCall(c); }
     for (const [id, ended] of this.hosted) if (!ended) this.emit({ type: 'HostedToolFinished', id, name: '网页搜索', success: true });

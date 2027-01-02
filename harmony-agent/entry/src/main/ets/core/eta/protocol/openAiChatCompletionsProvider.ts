@@ -48,7 +48,8 @@ export class OpenAiChatCompletionsStream {
   feed(chunk: string): boolean { return this.reader.feed(chunk); }
   private endVisible(): void { const b = this.active; if (!b) return; this.emit({ type: 'BlockEnd', kind: b.kind, index: b.index, blockId: null, name: null, content: b.content, replaceContent: false }); this.active = null; }
   private visible(kind: AssistantBlockKind, delta: string): void {
-    if (!delta) return; if (this.active?.kind !== kind) { this.endVisible(); this.active = { kind, index: this.nextIndex++, content: '' }; this.emit({ type: 'BlockStart', kind, index: this.active.index, blockId: null, name: null }); }
+    if (!delta||kind==='THINKING'&&this.active?.kind!==kind&&!delta.trim())return;
+    if (this.active?.kind !== kind) { this.endVisible(); this.active = { kind, index: this.nextIndex++, content: '' }; this.emit({ type: 'BlockStart', kind, index: this.active.index, blockId: null, name: null }); }
     this.active!.content += delta; this.emit({ type: 'BlockDelta', kind, index: this.active!.index, delta });
   }
   private frame(data: string): boolean {
@@ -67,7 +68,7 @@ export class OpenAiChatCompletionsStream {
         const extra = providerSources([{ type: 'message', content: [delta] }]);
         this.citations = normalizedSources(this.citations.concat(extra));
       }
-      const thinking = chatReasoning(delta); this.reasoning += thinking; this.visible('THINKING', thinking);
+      const thinking = chatReasoning(delta); if(this.reasoning||thinking.trim())this.reasoning += thinking; this.visible('THINKING', thinking);
       const text = string(delta.content); this.content += text; this.visible('TEXT', text);
       const toolCalls = array(delta.tool_calls); if (toolCalls.length) this.endVisible();
       toolCalls.forEach((raw, position) => { const item = object(raw); if (!item) return; const index = integer(item.index, position);
