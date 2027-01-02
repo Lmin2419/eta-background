@@ -29,7 +29,7 @@ function setup(){
   const state={uris:['content://picked'],denied:false,max:2,failSync:false,shareFailed:false,grow:false,shortOutput:false};
   const input=new TextEncoder().encode('测试');
   const pick=async()=>{log.push('pick');if(state.denied)throw Error('denied');return state.uris;};
-  const open=()=>{log.push('open');return {fd:9};};
+  const open=(_:string,flags:number)=>{log.push('open');return {fd:flags===1?8:9};};
   const close=()=>{log.push('close');};
   const write=(_:number,buffer:ArrayBuffer)=>{
     const count=Math.min(state.max,buffer.byteLength);
@@ -37,11 +37,11 @@ function setup(){
     return count;
   };
   const sync=()=>{log.push('sync');if(state.failSync)throw Error('provider');};
-  const core={fileIo:{OpenMode:{},openSync:open,open,closeSync:close,close,fsyncSync:sync,fsync:sync,
-    writeSync:write,write,unlink:()=>log.push('unlink'),
-    stat:async()=>({size:out.length-(state.shortOutput?1:0),isFile:()=>true}),
-    statSync:()=>({size:input.byteLength+(state.grow&&log.includes('read')?1:0)}),
-    readSync:(_:number,b:ArrayBuffer,opt:{offset:number})=>{
+  const core={fileIo:{OpenMode:{READ_ONLY:1,WRITE_ONLY:2},open,close,fsync:sync,
+    write,unlink:()=>log.push('unlink'),
+    stat:async(fd:number)=>({isFile:()=>true,size:fd===8?input.byteLength+(state.grow&&log.includes('read')?1:0):
+      out.length-(state.shortOutput?1:0)}),
+    read:async(_:number,b:ArrayBuffer,opt:{offset:number})=>{
       log.push('read');const part=input.subarray(opt.offset,opt.offset+state.max);new Uint8Array(b).set(part);return part.length;
     }},picker:{DocumentViewPicker:class{save=pick;select=pick;}},fileUri:{getUriFromPath:(v:string)=>v}};
   const encode=(text:string)=>{

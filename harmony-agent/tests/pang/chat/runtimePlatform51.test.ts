@@ -76,7 +76,7 @@ function harness(){
     if(fault==='open-sync')deny();
     return fault==='missing-handle'?Promise.resolve(undefined):openStore();
   }};
-  const fileIo={accessSync(){if(fault==='access')deny();return legacy!==undefined;},readTextSync(){if(fault==='file')deny();return legacy;}};
+  const fileIo={async access(){if(fault==='access')deny();return legacy!==undefined;},async readText(){if(fault==='file')deny();return legacy;}};
   const adapter=load<{RuntimeDatabase:new(context:object)=>Runtime}>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{fileIo}});
   const db=new adapter.RuntimeDatabase({});
   const documents=load<{createModelPresetRepository:(db:Runtime,uuid:()=>string)=>presets.ModelPresetRepository}>(

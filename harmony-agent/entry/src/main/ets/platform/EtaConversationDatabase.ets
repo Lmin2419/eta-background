@@ -70,7 +70,7 @@ export class EtaLegacyFileSource implements LegacySnapshotSource {
   constructor(context: common.UIAbilityContext) { this.path = context.filesDir + '/conversations.json'; }
   async read(): Promise<LegacySnapshot> {
     try {
-      const raw = fs.readTextSync(this.path);
+      const raw = await fs.readText(this.path);
       if (!raw || !raw.trim()) throw new MigrationFailure('source_invalid');
       return { document: raw, evidence: raw };
     }

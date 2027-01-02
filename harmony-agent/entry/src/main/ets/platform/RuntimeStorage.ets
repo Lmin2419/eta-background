@@ -26,10 +26,10 @@ function verifyRows(result:relationalStore.ResultSet,read:number):void{
   if(count!==undefined&&count!==read)throw Error('数据库返回的记录不完整');
 }
 
-function legacyDocument(path:string):string|undefined{
+async function legacyDocument(path:string):Promise<string|undefined>{
   try{
-    if(!fs.accessSync(path))return undefined;
-    const raw=fs.readTextSync(path);
+    if(!await fs.access(path))return undefined;
+    const raw=await fs.readText(path);
     if(!raw)throw Error('旧版文件内容为空');
     return raw;
   }
@@ -257,7 +257,7 @@ export class RuntimeDatabase {
         const legacy=await this.readConversationsUnlocked();
         if(legacy)return legacy;
         const file=filesDir+'/conversations.json';
-        return legacyDocument(file)||'';
+        return await legacyDocument(file)||'';
       });
     });
   }
@@ -341,7 +341,7 @@ export class DatabaseProfileStorage implements ProfileStorage {
     const current=await this.db.read('profiles');
     if(current)return current;
     const path=this.filesDir+'/model-profiles.json';
-    const raw=legacyDocument(path);
+    const raw=await legacyDocument(path);
     if(raw===undefined)return '';
     parseProfileDocument(raw);
     await this.db.write('profiles',raw);

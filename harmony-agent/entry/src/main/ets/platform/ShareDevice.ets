@@ -44,12 +44,12 @@ async function writePng(path:string,bytes:ArrayBuffer,create:boolean):Promise<vo
   }finally{await fs.close(file);}
 }
 
-function remove(path:string):void{try{fs.unlinkSync(path);}catch(_){}}
-function prune(root:string):void{
+async function remove(path:string):Promise<void>{try{await fs.unlink(path);}catch(_){}}
+async function prune(root:string):Promise<void>{
   try{
-    for(const name of fs.listFileSync(root)){
+    for(const name of await fs.listFile(root)){
       const match=/^([0-9]{13})-[a-f0-9-]{36}\.png$/.exec(name);
-      if(match&&Number(match[1])+SHARE_EXPIRY<Date.now())remove(root+'/'+name);
+      if(match&&Number(match[1])+SHARE_EXPIRY<Date.now())await remove(root+'/'+name);
     }
   }catch(_){}
 }
@@ -67,15 +67,15 @@ export function imageOutputPort(context:common.UIAbilityContext):ImageOutputPort
   return {
     encode:encodePng,
     stage:async(bytes:ArrayBuffer):Promise<string>=>{
-      if(!fs.accessSync(root))fs.mkdirSync(root,true);
-      prune(root);
+      if(!await fs.access(root))await fs.mkdir(root,true);
+      await prune(root);
       try{
         await writePng(path,bytes,true);
         const uri=fileUri.getUriFromPath(path);
         // No URI means the caller cannot release the staged file.
         if(!uri.trim())throw Error('Unavailable PNG URI');
         return uri;
-      }catch(e){remove(path);throw e as Error;}
+      }catch(e){await remove(path);throw e as Error;}
     },
     share:(uri:string):Promise<void>=>showPngShare(context,uri),
     choose:async(uri:string):Promise<string>=>{
@@ -89,7 +89,7 @@ export function imageOutputPort(context:common.UIAbilityContext):ImageOutputPort
     write:(target:string,bytes:ArrayBuffer):Promise<void>=>writePng(target,bytes,false),
     release:(_uri:string,shared:boolean):void=>{
       if(shared)setTimeout(()=>remove(path),SHARE_EXPIRY);
-      else remove(path);
+      else void remove(path);
     }
   };
 }

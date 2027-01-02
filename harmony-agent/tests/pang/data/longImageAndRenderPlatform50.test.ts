@@ -33,8 +33,8 @@ function setup(){
   async function close(path:string){calls.push('close '+path);}
   const fs={
     OpenMode:{READ_ONLY:0,WRITE_ONLY:1,TRUNC:2,CREATE:4},
-    accessSync:()=>options.dir,mkdirSync:()=>{calls.push('mkdir');options.dir=true;},
-    listFileSync:()=>[],unlinkSync:(path:string)=>{calls.push('unlink');files.delete(path.startsWith('cache/')?'cache/long-images/test.png':path);},
+    access:async()=>options.dir,mkdir:async()=>{calls.push('mkdir');options.dir=true;},
+    listFile:async()=>[],unlink:async(path:string)=>{calls.push('unlink');files.delete(path.startsWith('cache/')?'cache/long-images/test.png':path);},
     open:async(path:string,mode:number)=>{
       const fd=path==='source'?'cache/long-images/test.png':path;
       const key=fd.startsWith('cache/')?'cache/long-images/test.png':fd;

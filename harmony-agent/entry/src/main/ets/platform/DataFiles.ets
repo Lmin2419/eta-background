@@ -13,27 +13,27 @@ export async function chooseData(context:common.UIAbilityContext,limit:number,ro
   const uris=await new picker.DocumentViewPicker(context).select({maxSelectNumber:1});
   if(!uris.length)return '';
   if(!validSelection(uris))throw Error('invalid document selection');
-  const file=fs.openSync(uris[0],fs.OpenMode.READ_ONLY);
+  const file=await fs.open(uris[0],fs.OpenMode.READ_ONLY);
   try{
-    const size=fs.statSync(file.fd).size;
+    const size=(await fs.stat(file.fd)).size;
     if(size>limit)throw new Error('所选文件超过导入限制');
     if(!Number.isSafeInteger(size)||size<=0)throw Error('empty document');
     const bytes=new Uint8Array(size);
     let at=0;
     while(at<size){
       const buffer=new ArrayBuffer(size-at);
-      const n=fs.readSync(file.fd,buffer,{offset:at});
+      const n=await fs.read(file.fd,buffer,{offset:at});
       if(!Number.isInteger(n)||n<=0||n>buffer.byteLength)throw new Error('所选文件读取不完整');
       bytes.set(new Uint8Array(buffer,0,n),at);
       at+=n;
     }
-    if(fs.statSync(file.fd).size!==size)throw Error('document changed during import');
+    if((await fs.stat(file.fd)).size!==size)throw Error('document changed during import');
     if(rolePng&&bytes[0]===137){
       const encoded=characterPngPayload(bytes);
       return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(new util.Base64Helper().decodeSync(encoded));
     }
     return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(bytes);
-  }finally{fs.closeSync(file);}
+  }finally{await fs.close(file);}
 }
 
 export async function saveData(context:common.UIAbilityContext,name:string,text:string):Promise<boolean>{

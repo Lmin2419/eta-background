@@ -16,7 +16,7 @@ export struct ContextCompactionNotice{
   @Prop @Watch('phaseChanged') phase:string='';
   @Prop problem:string='';
   @Prop reason:string='';
-  @Prop size:number=0;
+  @Prop summaryLength:number=0;
   @Prop limit:number=0;
   controller:FoundationController|undefined=undefined;
   @State private visible:boolean=false;
@@ -140,7 +140,7 @@ export struct ContextCompactionNotice{
       .backgroundColor($r('app.color.miuix_surface')).border({width:S.Dp0_5,color:$r('app.color.miuix_outline')})
   }
   private detailReason():Resource{
-    if(this.reason==='CONTEXT_SUMMARY_TOO_LONG')return $r('app.string.summarizer_err_too_long',this.size,this.limit);
+    if(this.reason==='CONTEXT_SUMMARY_TOO_LONG')return $r('app.string.summarizer_err_too_long',this.summaryLength,this.limit);
     if(this.reason==='CONTEXT_SUMMARY_EMPTY')return $r('app.string.summarizer_err_empty');
     if(this.reason==='CONTEXT_SUMMARY_CONTENT_FILTER')return $r('app.string.summarizer_err_content_filter');
     return $r('app.string.summarizer_err_truncated');

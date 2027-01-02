@@ -8,16 +8,16 @@ import { ProfileStorage, SecretStorage } from '../core/profiles';
 export class FileProfileStorage implements ProfileStorage {
   private path: string;
   constructor(filesDir: string) { this.path = filesDir + '/model-profiles.json'; }
-  async read(): Promise<string> { return fs.accessSync(this.path) ? fs.readTextSync(this.path) : ''; }
+  async read(): Promise<string> { return await fs.access(this.path) ? await fs.readText(this.path) : ''; }
   async write(value: string): Promise<void> {
     const temp = this.path + '.tmp';
-    const file = fs.openSync(temp, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+    const file = await fs.open(temp, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
     try {
       const bytes = utf8Bytes(value);
-      if (fs.writeSync(file.fd,bytes.buffer) !== bytes.byteLength) throw new Error('模型配置写入不完整，原配置未改动');
-      fs.fsyncSync(file.fd);
-    } finally { fs.closeSync(file); }
-    fs.renameSync(temp,this.path);
+      if (await fs.write(file.fd,bytes.buffer) !== bytes.byteLength) throw new Error('模型配置写入不完整，原配置未改动');
+      await fs.fsync(file.fd);
+    } finally { await fs.close(file); }
+    await fs.rename(temp,this.path);
   }
 }
 export class AssetSecretStorage implements SecretStorage {

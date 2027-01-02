@@ -212,7 +212,7 @@ test('failed schema setup closes its handle and a second open starts with a fres
 test('old provider metadata above two megabytes is validated before a complete one-time migration',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'legacy-models-')),path=join(dir,'assistant.db');
   let sql=new DatabaseSync(path),raw='{"profiles":false}',reads=0,queries=0,cursorsClosed=0;
-  const fileIo={accessSync:()=>true,statSync:()=>({size:Buffer.byteLength(raw)}),readTextSync:()=>{reads++;return raw;}};
+  const fileIo={access:async()=>true,statSync:()=>({size:Buffer.byteLength(raw)}),readText:async()=>{reads++;return raw;}};
   const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
     async executeSql(statement:string,args:string[]=[]){sql.prepare(statement).run(...args);},
     async createTransaction(){sql.exec('BEGIN');return {async execute(statement:string,args:(string|number)[]=[]){sql.prepare(statement).run(...args);},async commit(){sql.exec('COMMIT');},async rollback(){sql.exec('ROLLBACK');}};},
@@ -404,8 +404,8 @@ test('legacy provider files are absent only when access reports absent, and fail
     let writes=0,reads=0;
     const db={async read(){return '';},async write(){writes++;}};
     const fileIo={
-      accessSync(){if(phase==='access')throw Error('private metadata');return phase!=='missing';},
-      readTextSync(){reads++;if(phase==='read')throw Error('private metadata');return '';}
+      async access(){if(phase==='access')throw Error('private metadata');return phase!=='missing';},
+      async readText(){reads++;if(phase==='read')throw Error('private metadata');return '';}
     };
     const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{},'@kit.CoreFileKit':{fileIo}});
     const read=new api.DatabaseProfileStorage(db,context.filesDir).read();

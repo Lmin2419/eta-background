@@ -43,7 +43,18 @@ function fixture(t:TestContext){
       if(!data.length)throw Error('empty native copy');fs.writeFileSync(to,data);},
     async copyFile(from:number,to:number){fileIo.copyFileSync(from,to);},
     fsyncSync:fs.fsyncSync,renameSync:fs.renameSync,unlinkSync:fs.unlinkSync,
-    async stat(fd:number){const s=fs.fstatSync(fd);stats++;return {size:s.size,isFile:()=>s.isFile(),ino:s.ino,
+    async access(p:string){return fileIo.accessSync(p);},
+    async listFile(p:string){return fileIo.listFileSync(p);},
+    async mkdir(p:string){return fileIo.mkdirSync(p);},
+    async readText(p:string){return fileIo.readTextSync(p);},
+    async write(fd:number,bytes:ArrayBuffer){return fileIo.writeSync(fd,bytes);},
+    async fsync(fd:number){fileIo.fsyncSync(fd);},
+    async rename(from:string,to:string){fileIo.renameSync(from,to);},
+    async unlink(p:string){fileIo.unlinkSync(p);},
+    async moveFile(from:string,to:string,mode:number){
+      assert.equal(mode,1);fs.linkSync(from,to);fs.unlinkSync(from);
+    },
+    async stat(fd:number|string){if(typeof fd==='string')return fs.statSync(fd);const s=fs.fstatSync(fd);stats++;return {size:s.size,isFile:()=>s.isFile(),ino:s.ino,
       mtime:s.mtimeMs+Number(faults.change&&stats>1)};},
     async read(fd:number,buffer:ArrayBuffer,{offset}:{offset:number}){
       const n=fs.readSync(fd,Buffer.from(buffer),0,buffer.byteLength,offset);
