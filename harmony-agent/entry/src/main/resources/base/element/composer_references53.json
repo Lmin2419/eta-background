@@ -1,0 +1,56 @@
+{
+  "string": [
+    {
+      "name": "copy_conversation_id",
+      "value": "复制对话 ID"
+    },
+    {
+      "name": "composer_reference_header",
+      "value": "引用"
+    },
+    {
+      "name": "composer_reference_file",
+      "value": "文件"
+    },
+    {
+      "name": "composer_reference_chat",
+      "value": "对话"
+    },
+    {
+      "name": "composer_reference_memory",
+      "value": "记忆"
+    },
+    {
+      "name": "composer_reference_mcp",
+      "value": "MCP"
+    },
+    {
+      "name": "composer_reference_more",
+      "value": "更多"
+    },
+    {
+      "name": "composer_reference_limit",
+      "value": "最多引用 16 项，其中对话最多 3 个。"
+    },
+    {
+      "name": "composer_reference_missing",
+      "value": "引用的内容已不可用，请移除后再发。"
+    },
+    {
+      "name": "composer_reference_remove",
+      "value": "移除 %1$s"
+    },
+    {
+      "name": "composer_reference_deleted",
+      "value": "已删除"
+    },
+    {
+      "name": "composer_reference_announce",
+      "value": "引用，%1$s，%2$s"
+    },
+    {
+      "name": "composer_reference_deferred",
+      "value": "含引用的消息将在当前回答结束后优先发送。"
+    }
+  ]
+}

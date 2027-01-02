@@ -1,0 +1,56 @@
+{
+  "string": [
+    {
+      "name": "copy_conversation_id",
+      "value": "複製對話 ID"
+    },
+    {
+      "name": "composer_reference_header",
+      "value": "引用"
+    },
+    {
+      "name": "composer_reference_file",
+      "value": "檔案"
+    },
+    {
+      "name": "composer_reference_chat",
+      "value": "對話"
+    },
+    {
+      "name": "composer_reference_memory",
+      "value": "記憶"
+    },
+    {
+      "name": "composer_reference_mcp",
+      "value": "MCP"
+    },
+    {
+      "name": "composer_reference_more",
+      "value": "更多"
+    },
+    {
+      "name": "composer_reference_limit",
+      "value": "最多引用 16 項，其中對話最多 3 個。"
+    },
+    {
+      "name": "composer_reference_missing",
+      "value": "引用的內容已無法使用，請移除後再傳送。"
+    },
+    {
+      "name": "composer_reference_remove",
+      "value": "移除 %1$s"
+    },
+    {
+      "name": "composer_reference_deleted",
+      "value": "已刪除"
+    },
+    {
+      "name": "composer_reference_announce",
+      "value": "引用，%1$s，%2$s"
+    },
+    {
+      "name": "composer_reference_deferred",
+      "value": "含引用的訊息將在目前回答結束後優先傳送。"
+    }
+  ]
+}
