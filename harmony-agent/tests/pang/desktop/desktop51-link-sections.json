@@ -1,4 +1,4 @@
-{"name":"desktop51-link-sections","page":"pages/PangDesktopLinkSettingsReferencePreview","screen":{"width":822,"height":1792,"density":320,"color":"light","locale":"en_US"},"steps":[
+{"name":"desktop51-link-sections","page":"pages/PangDesktopLinkSettingsReferencePreview","trialLocale":"en","screen":{"width":822,"height":1792,"density":320,"color":"light","locale":"en_US"},"steps":[
   {"waitFor":{"id":"desktop-link-enabled","enabled":true},"timeout":20},
   {"expect":{"text":"电脑"}},
   {"expect":{"text":"Computer sync","within":{"id":"desktop-link-enabled"}}},

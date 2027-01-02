@@ -687,6 +687,11 @@ class Native(unittest.TestCase):
     def test_overlay_fits_the_current_source(self):
         with tempfile.TemporaryDirectory() as folder:
             import shutil; app = Path(folder); shutil.copytree(plan.PROJECT / 'entry/src', app / 'entry/src'); overlay.main(app, HERE / 'overlay'); self.assertIn('示例模型服务', (app / 'entry/src/main/ets/platform/ChatProduct.ets').read_text())
+            scaled = 'entry/src/main/ets/platform/EtaAppearance.ets'
+            rendered = (app / scaled).read_text()
+            self.assertIn("NativeBridge.content()==='pages/PangDesktopWorkspacePreview'?baseline:compactDensity49(baseline,size.width)", rendered)
+            self.assertNotIn('PangDesktopWorkspaceAdjustedPreview', rendered)
+            self.assertNotIn('NativeBridge', (plan.PROJECT / scaled).read_text())
             role = (app / 'entry/src/main/ets/platform/PangLocalRoles.ets').read_text()
             self.assertIn('NativeBridge.rejectCommandRole?new CommandRoleStorage', role)
             self.assertLess(role.index('NativeBridge.rejectCommandRole=false;'), role.index("throw Error('First command role read unavailable')"))
