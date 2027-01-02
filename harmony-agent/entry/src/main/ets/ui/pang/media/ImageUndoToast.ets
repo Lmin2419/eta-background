@@ -33,13 +33,13 @@ export struct ImageUndoToast {
   aboutToDisappear():void{this.unsubscribe?.();this.unsubscribe=undefined;}
   build(){
     Column({space:6}){
-      ForEach(this.pending,(id:string)=>{
+      ForEach(this.pending,(id:string,index:number)=>{
         Row({space:12}){
           Text($r('app.string.imagegen_gallery_deleted')).layoutWeight(1).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
-          EtaTextButton({text:$r('app.string.eta_undo'),controlId:'gallery-undo-'+id,
+          EtaTextButton({text:$r('app.string.eta_undo'),controlId:'gallery-undo-'+String(index),
             onAction:()=>{this.studio?.undoRemoval(id);}})
         }.width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface_raised')).padding({left:16,right:8,top:4,bottom:4})
-      },(id:string)=>id)
+      },(id:string,index:number)=>String(index)+':'+id)
     }.width('100%').constraintSize({maxWidth:420}).padding(16).visibility(this.pending.length?Visibility.Visible:Visibility.None)
   }
 }
