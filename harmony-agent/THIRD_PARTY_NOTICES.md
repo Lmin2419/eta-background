@@ -4,7 +4,7 @@
 
 ## 40 号起：PANG 固定资源来源（正在移植）
 
-按 40 号工单，PANG 对照基准固定为本仓库 [bc97071646536047e93e2c1f2ca8a19f68e89816](https://github.com/Lmin2419/eta-background/tree/bc97071646536047e93e2c1f2ca8a19f68e89816)。本目录 LICENSE 是该提交仓库根 GPL-3.0 全文的字节相同副本；新移植资源按 GPL-3.0 并保留第三方单独许可。历史 PolyForm 文件及既有第三方归属不删除。
+53 号工单采用本仓库的 [263f2bc56ece32beb98600f8da55a3b8d1eba6a1](https://github.com/Lmin2419/eta-background/tree/263f2bc56ece32beb98600f8da55a3b8d1eba6a1) 作为 PANG 对照基准。40 号工单的原始基准为 [bc9707164](https://github.com/Lmin2419/eta-background/tree/bc97071646536047e93e2c1f2ca8a19f68e89816)。本目录 LICENSE 与两次提交仓库根目录的 GPL-3.0 全文字节一致。新移植资源按 GPL-3.0 并保留第三方单独许可。历史 PolyForm 文件及既有第三方归属继续保留。
 
 **Required Notice: Copyright © 2026 蛮吉 (Mangi-11).**
 
