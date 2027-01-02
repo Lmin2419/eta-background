@@ -1,6 +1,7 @@
 {
   "name": "data49-image-omission",
   "page": "pages/FoundationPreview",
+  "trialPicker": "photo",
   "steps": [
     {
       "waitFor": {

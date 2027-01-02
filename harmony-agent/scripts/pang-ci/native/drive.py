@@ -131,6 +131,17 @@ def seed_options(scene, fresh=True):
             raise Stop('复制、相册和分享替身只用于正式首页的独立验收包')
         return ' --ps pangSeed trialOutput' + mode.capitalize() if fresh else ' --ps pangSeed no'
 
+    if 'trialPicker' in scene:
+        choices = {'chat49-paths':'folder', 'chat49-photos':'photo', 'data49-image-omission':'photo',
+                   'tools49-skill-share':'skill'}
+        mode = scene.get('trialPicker')
+        if (not mode or mode != choices.get(scene.get('name')) or
+                set(scene) - {'name', 'page', 'steps', 'screen', 'trialPicker'} or
+                scene.get('page') != 'pages/FoundationPreview' or device_page(scene) != 'pages/Index'):
+            raise Stop('文件样本仅供正式首页的四条选择场景使用')
+        if fresh: return ' --ps pangSeed pick' + mode.capitalize()
+        return ' --ps pangSeed no' + (' --ps pangPickerRead skill' if mode == 'skill' else '')
+
     if 'trialBackup' in scene:
         mode = scene.get('trialBackup')
         if (mode not in ('protected', 'plain') or set(scene) != {'name', 'page', 'devicePage', 'trialBackup', 'steps'} or

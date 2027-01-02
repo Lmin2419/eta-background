@@ -26,6 +26,35 @@ def table_samples(main_dir):
             lines.append(f"export const {symbol} = '{value}';")
         (main_dir / 'ets/platform/TableSamples.ts').write_text('\n'.join(lines) + '\n')
 
+def attachment_inputs(main_dir, overlay):
+    # 如同在系统中选取一个文件。只改副本，不预先写会话，也不替换文档或技能解析器。
+    import re
+    platform = main_dir / 'ets/platform'
+    shutil.copy(overlay / 'TrialAttachmentPicker.ets', platform)
+    fixture = (main_dir / 'ets/pages/FoundationPreview.ets').read_text()
+    link, = re.findall(r"pickSkill:async\(\)=>reviewSkillLink\('etax://skill/v1#([\w-]+)'", fixture)
+    data = base64.urlsafe_b64decode(link + '=' * (-len(link) % 4))
+    (platform / 'TrialSkillZip.ts').write_text("export const trialSkillZip = '" + base64.b64encode(data).decode('ascii') + "';\n")
+
+    store = platform / 'pang/media/ChatAttachmentStore.ets'
+    original = 'await new picker.DocumentViewPicker(this.context).select(options)'
+    folder = 'const picked=this.checkedSelection(' + original + ');'
+    source = once(store.read_text(), folder,
+                  'const picked=this.checkedSelection(NativeBridge.trialPicker?NativeBridge.trialPicker.folder(options):' + original + ');')
+    photos = '(await new photoAccessHelper.PhotoViewPicker().select(options)).photoUris'
+    source = once(source, photos, 'NativeBridge.trialPicker?NativeBridge.trialPicker.photos(options):' + photos)
+    for method, arg in [('lstat','target'), ('lstat','child'), ('listFile','uri'), ('open','uri')]:
+        old = 'fs.' + method + '(' + arg
+        source = once(source, old, 'fs.' + method + '(NativeBridge.trialPicker?NativeBridge.trialPicker.resolve(' + arg + '):' + arg)
+    store.write_text("import { NativeBridge } from '../../NativeBridge';\n" + source)
+
+    skill = platform / 'ImportSkill.ets'
+    select = 'await new picker.DocumentViewPicker(context).select(options)'
+    source = once(skill.read_text(), select, 'NativeBridge.trialPicker?NativeBridge.trialPicker.skill(options):' + select)
+    source = once(source, 'fs.open(selected[0],',
+                  'fs.open(NativeBridge.trialPicker?NativeBridge.trialPicker.resolve(selected[0]):selected[0],')
+    skill.write_text("import { NativeBridge } from './NativeBridge';\n" + source)
+
 def media_outputs(main_dir, overlay):
     # Special test launches only. Ordinary launches and production keep the
     # native system clipboard, album permissions and share interface.
@@ -52,6 +81,7 @@ def main(app, overlay):
     shutil.copy(overlay / 'SampleImages.ts', main_dir / 'ets/platform/SampleImages.ts')
     table_samples(main_dir)
     media_outputs(main_dir, overlay)
+    attachment_inputs(main_dir, overlay)
     studio = main_dir / 'ets/platform/pang/media/ImageStudioPort.ets'
     method = '  async request(wire:ImageWire):Promise<string>{\n'
     sample = '    const trial = NativeBridge.trialImages;\n    if (trial) return trial.reply(wire.url, wire.headers, wire.body);\n'

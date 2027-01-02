@@ -248,6 +248,24 @@ class Native(unittest.TestCase):
                          {'sampleDocument':True}, {'rejectFirstDelete':True}, {'syntheticProfileKeys':True}):
             with self.assertRaises(drive.Stop): drive.seed_options({**scene,**override})
 
+    def test_trial_picker_reads_only_current_home_sample_and_never_reseeds(self):
+        choices = {'chat49-paths':'folder', 'chat49-photos':'photo', 'data49-image-omission':'photo',
+                   'tools49-skill-share':'skill'}
+        for name, mode in choices.items():
+            path = next((plan.PROJECT / 'tests/pang').rglob(name + '.json'))
+            scene = json.loads(path.read_text())
+            self.assertEqual(drive.device_page(scene), 'pages/Index')
+            self.assertEqual(drive.seed_options(scene), ' --ps pangSeed pick' + mode.capitalize())
+            self.assertEqual(drive.seed_options(scene, False), ' --ps pangSeed no' +
+                             (' --ps pangPickerRead skill' if mode == 'skill' else ''))
+            self.assertEqual(sum('restart' in s for s in scene['steps']), 1)
+            for change in [{'name':'other'}, {'page':'pages/Other'}, {'trialPicker':'unknown'},
+                           {'trialPicker':'skill' if mode != 'skill' else 'folder'}, {'seed':False},
+                           {'old':True}, {'trialOutput':'speech'}, {'trialImages':True}, {'trialSpeech':True},
+                           {'sampleDocument':True}, {'trialBackup':'plain'}, {'settingsModels':True}]:
+                for fresh in (False, True):
+                    with self.assertRaises(drive.Stop): drive.seed_options({**scene, **change}, fresh)
+
     def test_regeneration_first_launch_uses_same_nine_models_from_real_home(self):
         root = HERE.parents[2]
         scene = json.loads((root / 'tests/pang/chat/chat51-regenerate-search.json').read_text())
@@ -705,6 +723,19 @@ class Native(unittest.TestCase):
             self.assertFalse(set(pages).difference(official) & {'pages/PangMemoryLongImageSelectionFixture'})
             self.assertTrue((app / 'entry/src/main/ets/platform/SampleImages.ts').is_file())
             self.assertTrue((app / 'entry/src/main/ets/platform/TableSamples.ts').is_file())
+            platform = app / 'entry/src/main/ets/platform'
+            import base64, io, zipfile
+            zipped = (platform / 'TrialSkillZip.ts').read_text().split("'")[1]
+            with zipfile.ZipFile(io.BytesIO(base64.b64decode(zipped, validate=True))) as skill:
+                self.assertEqual(skill.read('timer/assets/example.txt'), b'offline sample')
+                self.assertIn('description: 提醒我处理日常事项。', skill.read('timer/SKILL.md').decode())
+            self.assertFalse((plan.PROJECT / 'entry/src/main/ets/platform/TrialSkillZip.ts').exists())
+            trial = (platform / 'pang/media/ChatAttachmentStore.ets').read_text()
+            self.assertIn('NativeBridge.trialPicker.folder(options)', trial)
+            self.assertIn('NativeBridge.trialPicker.photos(options)', trial)
+            self.assertIn('pickedAttachmentPath(picked[0],request)', trial)
+            self.assertIn('await copySelection(uri,path);', trial)
+            self.assertIn('return readSkill(bytes,new SkillCodec(),true);', (platform / 'ImportSkill.ets').read_text())
             self.assertIn('trialTableXlsx', (app / 'entry/src/main/ets/platform/NativeBridge.ets').read_text())
             selected_storage = (app / 'entry/src/main/ets/platform/RuntimeStorage.ets').read_text()
             self.assertIn("this.key==='pang_image_studio'&&NativeBridge.trialImages&&!this.galleryReadAttempted", selected_storage)

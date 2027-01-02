@@ -10,6 +10,7 @@ import { relationalStore } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 
 import { WorkspaceStore } from './WorkspaceStore';
+import { TrialAttachmentPicker } from './TrialAttachmentPicker';
 import { CatalogCache } from '../core/eta/communityCatalog';
 import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
@@ -44,7 +45,9 @@ export class NativeBridge {
   static seed: boolean = true;
   private static sampleDocument: boolean = false;
 
+  static trialPicker?: TrialAttachmentPicker;
   static async prepareDocument(): Promise<void> {
+    if (NativeBridge.trialPicker && NativeBridge.seed) await NativeBridge.trialPicker.prepare();
     if (!NativeBridge.sampleDocument || !NativeBridge.seed || NativeBridge.page !== 'pages/Index') return;
     const files = new WorkspaceStore(NativeBridge.filesDir);
     if ((await files.list()).length !== 0) throw new Error('Expected an empty acceptance workspace');
@@ -98,6 +101,17 @@ export class NativeBridge {
     NativeBridge.shots = want.parameters?.pangShots === 'yes';
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
     NativeBridge.sampleDocument = want.parameters?.pangSeed === 'sampleDocument';
+    NativeBridge.trialPicker = undefined;
+    if (!NativeBridge.old && NativeBridge.page === 'pages/Index' && want.parameters?.pangBackupRead === undefined) {
+      const key = want.parameters?.pangSeed;
+      const read = want.parameters?.pangPickerRead;
+      if (read === undefined && typeof key === 'string' && (key === 'pickFolder' || key === 'pickPhoto' || key === 'pickSkill')) {
+        NativeBridge.trialPicker = new TrialAttachmentPicker(context.filesDir, key.slice(4).toLowerCase());
+      } else if (key === 'no' && read === 'skill') {
+        // 重开后第 73 步再次导入同一个压缩包，不能补写文件或技能状态。
+        NativeBridge.trialPicker = new TrialAttachmentPicker(context.filesDir, 'skill');
+      }
+    }
     NativeBridge.trialArtifact = want.parameters?.pangSeed === 'trialArtifact' && !NativeBridge.old && NativeBridge.page === 'pages/Index';
     NativeBridge.refusedExport = false;
     NativeBridge.trialBackup = undefined;
