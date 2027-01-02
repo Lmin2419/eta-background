@@ -56,6 +56,22 @@ def flatten(tree, screen):
         node['drawn'] = overlap(node['rect'], [0, 0, *screen]); node.setdefault('seen', node['drawn']); node.setdefault('box', (0, 0, *screen))
     return found
 
+def inspected_nodes(tree, screen):
+    if not isinstance(tree, dict) or 'attachedSearch' not in tree: return flatten(tree, screen)
+    nodes = flatten(tree['windowTree'], screen)
+    field = 'chat-regenerate-search'
+    ids = (field, field + '-cancel')
+    if any(n['id'] in ids for n in nodes) or len(tree['attachedSearch']) != 2: return nodes
+    extra = []
+    for raw, target, kind in zip(tree['attachedSearch'], ids, ('TextInput', 'Button')):
+        found = [n for n in flatten(raw, screen) if n['id'] == target]
+        if len(found) != 1: return nodes
+        n = found[0]
+        if n['type'] != kind or not n['enabled'] or not visible(n) or n['attrs'].get('visibility') in HIDDEN: return nodes
+        if target == field and n['attrs'].get('focused') not in (True, 'true'): return nodes
+        extra.append(n)
+    return nodes + extra
+
 def own_popups(layout, screen):
     windows = []
     def roots(node):
@@ -343,7 +359,7 @@ class Phone:
         try: self.tree = json.loads(body)
         except ValueError: raise Stop('PANG 没有回应（界面卡住或还没画出来）：' + out[-300:]) from None
         # 键盘盖住的那一截算看不见。
-        self.nodes = flatten(self.tree, (self.width, self.height - self.keyboard))
+        self.nodes = inspected_nodes(self.tree, (self.width, self.height - self.keyboard))
         if split[1] == 'away' and not first:
             popup = self.popup(); self.tree = [self.tree, popup]; self.nodes = popup + self.nodes
         if first and not any((n['id'] or n['text']) and visible(n) for n in self.nodes): raise Stop('还没画出界面')

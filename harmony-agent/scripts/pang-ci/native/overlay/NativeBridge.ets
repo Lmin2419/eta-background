@@ -308,6 +308,26 @@ export class NativeBridge {
   }
   static content(): string { return NativeBridge.page; }
 
+  // The caret handle can become the Inspector's only overlay. If that
+  // happens, ask the same window for the two mounted controls in this frame.
+  // Never replay an old tree or infer focus from the fact a keyboard exists.
+  private static inspectWindow(ui: UIContext, keyboard: number): string {
+    const tree = ui.getFilteredInspectorTree();
+    if (!NativeBridge.regenerateModels || !NativeBridge.front || keyboard <= 0 ||
+        tree.includes('"chat-regenerate-search"')) return tree;
+    const parts: string[] = [];
+    try {
+      for (const id of ['chat-regenerate-search', 'chat-regenerate-search-cancel']) {
+        const node = ui.getAttachedFrameNodeById(id);
+        if (!node || !node.isAttached() || !node.isVisible() || node.getOpacity() <= 0 || node.getId() !== id) return tree;
+        const raw = JSON.stringify(node.getInspectorInfo());
+        if (!raw || !raw.includes('"$rect"') || !raw.includes('"' + id + '"')) return tree;
+        parts.push(raw);
+      }
+    } catch (_) { return tree; }
+    return '{"windowTree":' + tree + ',"attachedSearch":[' + parts.join(',') + ']}';
+  }
+
   static start(stage: window.WindowStage, context: common.UIAbilityContext): void {
     const main = stage.getMainWindowSync(), ui: UIContext = main.getUIContext(), dir = context.filesDir;
     NativeBridge.front = true;
@@ -329,7 +349,8 @@ export class NativeBridge {
         if (!id || id === NativeBridge.last) return;
         NativeBridge.last = id;
         const part = dir + '/pang-native-part', file = fileIo.openSync(part, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
-        fileIo.writeSync(file.fd, (NativeBridge.front ? 'front ' : 'away ') + main.getWindowAvoidArea(window.AvoidAreaType.TYPE_KEYBOARD).bottomRect.height + '\n' + ui.getFilteredInspectorTree());
+        const keyboard = main.getWindowAvoidArea(window.AvoidAreaType.TYPE_KEYBOARD).bottomRect.height;
+        fileIo.writeSync(file.fd, (NativeBridge.front ? 'front ' : 'away ') + keyboard + '\n' + NativeBridge.inspectWindow(ui, keyboard));
         fileIo.closeSync(file);
         fileIo.renameSync(part, dir + '/pang-native-tree-' + id);
       } catch (_) {}

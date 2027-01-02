@@ -304,6 +304,32 @@ class Native(unittest.TestCase):
         self.assertIn({'expectChatRequests': 1, 'only': 'device'}, scene['steps'][:restart])
         self.assertIn({'expectChatRequests': 2, 'only': 'device'}, scene['steps'][restart+1:])
 
+    def test_read_live_search_controls_only_when_selection_handles_hide_the_sheet(self):
+        screen = (416, 848)
+        page = node('Column','[0,0],[416,1096]', [node('Text','[30,35],[165,76]',id='pang-chat-subtitle',content='示例模型')])
+        field = node('TextInput','66.000000,588.000000,260.000000,44.000000', id='chat-regenerate-search', text='', focused=True)
+        cancel = node('Button','[345,588],[392,632]', id='chat-regenerate-search-cancel', label='取消')
+        def inspect(first, second=cancel, base=page):
+            return drive.inspected_nodes({'windowTree':base, 'attachedSearch':[first,second]}, screen)
+        # Same call as Phone.look. Reading the next frame must never carry these controls forward.
+        actual=inspect(field)
+        self.assertEqual([v['id'] for v in actual if v['id']],['pang-chat-subtitle','chat-regenerate-search','chat-regenerate-search-cancel'])
+        self.assertEqual(drive.focused_input_top(actual[-2],'chat-regenerate-search'),588)
+        self.assertEqual(actual[-1]['text'],'取消')
+        self.assertEqual(drive.inspected_nodes(page,screen),drive.flatten(page,screen))
+        missing = drive.flatten(page,screen)
+        for stale in [node('TextInput','[66,588],[326,632]', id='chat-regenerate-search', focused=False),
+                      node('TextInput','[66,588],[326,632]', id='another-field', focused=True),
+                      node('TextInput','[66,1110],[326,1154]', id='chat-regenerate-search', focused=True),
+                      node('TextInput','[66,588],[326,632]', id='chat-regenerate-search', focused=True, opacity=0)]:
+            self.assertEqual(inspect(stale),missing)
+        self.assertEqual(inspect(field,page),missing)
+        # Never repair a control already present, even if it is disabled or offscreen.
+        offscreen = node('TextInput','[66,1110],[326,1154]', id='chat-regenerate-search', focused=True)
+        self.assertEqual(inspect(field,base=offscreen),drive.flatten(offscreen,screen))
+        self.assertEqual(inspect(field, node('Button','[345,850],[392,894]',id='chat-regenerate-search-cancel')),missing)
+        self.assertEqual(inspect(field, node('Button','[345,588],[392,632]',id='chat-regenerate-search-cancel', enabled=False)),missing)
+
     def test_regeneration_keyboard_targets_only_the_focused_visible_field_without_a_second_tap(self):
         from types import SimpleNamespace
         scene = json.loads((plan.PROJECT / 'tests/pang/chat/chat51-regenerate-search.json').read_text())
