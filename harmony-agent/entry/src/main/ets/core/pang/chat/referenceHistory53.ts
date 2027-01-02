@@ -8,11 +8,11 @@ import { maskReferenceText } from './queuePreview';
 
 export interface HistoryRepository {
   get(id:string):Conversation|undefined;
-  readHistory?(id:string):Promise<Conversation|undefined>;
+  readHistory(id:string):Promise<Conversation|undefined>;
 }
 export interface HistoryRecord53 {role:string; content:string; toolName?:string}
 export async function readReferenceHistory(repo:HistoryRepository,id:string):Promise<Conversation|undefined>{
-  return repo.readHistory?repo.readHistory(id):repo.get(id);
+  return repo.readHistory(id);
 }
 export function historyRecords53(conversation:Conversation):HistoryRecord53[]{
   const history:HistoryRecord53[]=[];

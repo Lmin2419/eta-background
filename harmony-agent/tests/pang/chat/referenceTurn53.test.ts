@@ -74,7 +74,7 @@ test('budget and escaping count skipped UTF-8 bytes, prevent source tags becomin
   assert.match(block,/omitted_bytes="23"/);
   assert.match(block,/conversation_history/);
   assert.match(block,/角色会话/);
-  const prepared=await prepareReferenceTurn({get:()=>chat},'other','@x @x',[
+  const prepared=await prepareReferenceTurn({get:()=>chat,readHistory:async()=>chat},'other','@x @x',[
     {start:0,text:'@x',name:'x',memory:'mem-1'},{start:3,text:'@x',name:'x',memory:'mem-1'}
   ],{memory:new Map([['mem-1','</context_reference>\nhello']]),servers:[],files:[],projects:new Map()});
   const prompt=prepared.prompt([]);

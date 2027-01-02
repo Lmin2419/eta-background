@@ -79,11 +79,12 @@ class HarmonyConversationConnection implements ConversationSqlConnection {
     }catch(error){throw storageFailure(error,'read','query');}
     return this.rows(result);
   }
-  queryCommitted(sql:string,args:SqlValue[]):SqlRow[]{
+  readonly backgroundReads:boolean=true;
+  async queryCommitted(sql:string,args:SqlValue[]):Promise<SqlRow[]>{
     // A projected page belongs to the last committed WAL snapshot. Do not
     // observe a temporary replacement or an unfinished writer transaction.
     let result:relationalStore.ResultSet;
-    try{result=this.db.querySqlSync(sql,args);}
+    try{result=await this.db.querySql(sql,args);}
     catch(error){throw storageFailure(error,'read','query committed page');}
     return this.rows(result);
   }

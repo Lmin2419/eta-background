@@ -184,6 +184,8 @@ export struct DataBackupScreen {
         message=$r('app.string.data_backup_imported',imported,counts.providers||0);
       }else if(this.section==='plain'||this.section==='protect'){
         if(this.section==='protect'&&(!this.password||this.password!==this.repeat))return;
+        const pending=controller.ports.chats.prepareSnapshot();
+        if(pending)await pending;
         const chats=controller.ports.chats.snapshot(),profiles=controller.ports.profiles.document;
         if(await port.save(chats,profiles,this.password,controller.ports.subagents?.snapshot()))message=$r('app.string.data_backup_exported',chats.conversations.length,profiles.profiles.length);
       }

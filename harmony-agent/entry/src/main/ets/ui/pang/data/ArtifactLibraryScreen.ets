@@ -179,6 +179,9 @@ export struct ArtifactLibraryScreen {
   private async scan(epoch:number,manual:boolean=false):Promise<void>{
     const current=():boolean=>this.scanEpoch===epoch;
     try{
+      const pending=this.controller?.ports.chats.prepareSnapshot();
+      if(pending)await pending;
+      if(!current())return;
       const document=this.readSnapshot();
       this.available=document!==null;
       const next:CatalogResult|null=document?await scanLibraryCatalog(document,current,this.toolImages):null;

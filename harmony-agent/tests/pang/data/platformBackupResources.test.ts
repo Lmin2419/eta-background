@@ -511,7 +511,7 @@ test('conversation adapters release both pooled and transaction cursors and reta
   const tx={async querySql(){return cursor();},async execute(){if(phase==='write')fail();},
     async commit(){if(phase==='commit')fail();},async rollback(){rollbacks++;if(phase==='rollback')fail();}};
   const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
-    async executeSql(){},async querySql(){return cursor();},querySqlSync:cursor,
+    async executeSql(){},async querySql(){return cursor();},querySqlSync(){assert.fail('committed reads cannot block the UI thread');},
     async createTransaction(){if(phase==='begin')fail();return tx;}
   };}};
   let current:Connection|undefined;
@@ -528,7 +528,10 @@ test('conversation adapters release both pooled and transaction cursors and reta
   const readFault=(e:unknown)=>backupFailure(e)===(phase==='close'?'cleanup':'read');
   for(phase of ['query','advance','value','close']){
     await assert.rejects(connection.query('select'),readFault);
-    assert.throws(()=>connection.queryCommitted!('select',[]),readFault);
+    assert.equal(connection.backgroundReads,true);
+    const committed=connection.queryCommitted!('select',[]);
+    assert.ok(committed instanceof Promise);
+    await assert.rejects(committed,readFault);
     await connection.begin();
     await assert.rejects(connection.query('select'),readFault);
     await connection.rollback();

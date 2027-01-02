@@ -652,3 +652,66 @@ for(const point of ['during-write','before-commit','after-commit']){
     }
   });
 }
+
+class BackgroundSql extends RuntimeSql {
+  readonly backgroundReads=true;
+  reads=0;
+  corrupt=false;
+  delay?:Promise<void>;
+  async queryCommitted(sql:string,args:SqlValue[]):Promise<SqlRow[]>{
+    this.reads++;
+    if(this.delay)await this.delay;
+    const rows=await this.query(sql,args);
+    if(sql.includes('FROM agent_text_chunks')&&this.corrupt)return rows.slice(1);
+    return rows;
+  }
+}
+
+test('native history waits for complete chunks, preserves the visible tail on failure and ignores late pages',async t=>{
+  const sql=new BackgroundSql();t.after(()=>sql.close());
+  const chats=[chat(0,385),chat(1)];
+  chats[0].turns[130].reply='分页'.repeat(30000);
+  chats[1].turns[0].request='另一个对话';
+  chats[0].turns[384].retryRounds=[1,2];
+  await fixture(sql,{version:1,selectedId:'c0',conversations:chats}).repo.load();
+  const {repo}=fixture(sql);
+  await repo.load();
+  const scratch={read:async()=>'',write:async()=>{}};
+  const profiles=new ProfileRepository(scratch,{get:async()=>'',put:async()=>{},remove:async()=>{}},()=> 'p');
+  const controller=new FoundationController({chats:repo,profiles,drafts:new DraftRepository(scratch),
+    load:async()=>{},uuid:()=> 'history',transport:()=>{throw Error('unexpected network access');}});
+  await controller.initialize();
+  const first=controller.snapshot().chat;
+  assert.equal(first.rows[0].id,'t257');
+  assert.equal(first.earlierTurns,257);
+  assert.equal(sql.reads,0);
+  let release=()=>{};
+  sql.delay=new Promise<void>(resolve=>{release=resolve;});
+  const loading=controller.pageHistory('c0',true);
+  await controller.pageHistory('c0',true);
+  assert.equal(sql.reads,1);
+  assert.equal(controller.snapshot().chat.historyLoadState,'Loading');
+  assert.deepEqual(controller.snapshot().chat.rows,first.rows);
+  sql.corrupt=true;release();await loading;
+  assert.equal(controller.snapshot().chat.historyLoadState,'Failed');
+  assert.deepEqual(controller.snapshot().chat.rows,first.rows);
+  sql.corrupt=false;
+  await controller.pageHistory('c0',true);
+  const second=controller.snapshot().chat;
+  assert.equal(second.historyLoadState,'Idle');
+  assert.equal(second.rows[0].id,'t129');
+  assert.equal(second.rows[1].reply,chats[0].turns[130].reply);
+  assert.deepEqual(second.rows.slice(128),first.rows);
+  sql.delay=new Promise<void>(resolve=>{release=resolve;});
+  const late=controller.pageHistory('c0',true);
+  sql.delay=undefined;
+  await repo.select('c1');
+  assert.equal(controller.snapshot().chat.rows[0].request,'另一个对话');
+  release();await late;
+  assert.equal(controller.snapshot().chat.rows.length,1);
+  assert.equal(controller.snapshot().chat.historyLoadState,'Idle');
+  const full=await repo.readHistory('c0');
+  assert.equal(full?.turns.length,385);
+  assert.equal(full?.turns[0].reply,chats[0].turns[0].reply);
+  assert.equal((await repo.readHistory('c0',1))?.turns[0].id,'t384');
+});

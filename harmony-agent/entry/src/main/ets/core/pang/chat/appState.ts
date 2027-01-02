@@ -10,7 +10,7 @@ import { summaryDetails } from './contextCompaction';
 
 export type FeedbackKey='conversation_model_unavailable'|'eta_model_queued_next_turn'|
   'composer_reference_deferred'|'chat_queue_steer_images_deferred'|'ui_misc_compaction_stopped'|'ui_misc_compaction_interrupted'|
-  'conversation_load_turn_start'|'state_ui_the_earlier_context_has_been_compressed_and_will_cf6c86';
+  'conversation_load_failed'|'conversation_load_turn_start'|'state_ui_the_earlier_context_has_been_compressed_and_will_cf6c86';
 
 /** A toast is confined to the current shell, never a stored message or a model prompt. */
 export class ChatFeedback {
