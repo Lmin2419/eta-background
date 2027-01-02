@@ -12,6 +12,7 @@ export struct EtaSheetFrame {
   @Prop expanded:boolean=false;
   @Prop viewport:number=0;
   @Prop allowDismiss:boolean=true;
+  @Prop scrollInsideBody:boolean=false;
   onExpanded:(value:boolean)=>void=(_value:boolean):void=>{};
   onDismiss:()=>void=():void=>{};
   @BuilderParam body:()=>void;
@@ -44,17 +45,22 @@ export struct EtaSheetFrame {
     }.width('100%').constraintSize({minHeight:44}).flexShrink(0)
       .onAreaChange((_old:Area,value:Area)=>{this.headerHeight=Number(value.height);})
   }
+  private bodyLimit():number|undefined {
+    // Measure against the host, never against the FIT_CONTENT sheet itself.
+    return this.viewport>0?Math.max(1,this.viewport-10-(this.expanded?0:8)-16-24-16-this.headerHeight):undefined;
+  }
   build(){
     Column(){
       Column(){
         this.header()
-        Scroll(){
-          this.body()
-        }.width('100%').align(Alignment.Top).flexShrink(1)
-          // The sheet's own height depends on this Scroll. Measure against the
-          // host viewport, otherwise a FIT_CONTENT sheet shrinks on each layout.
-          .constraintSize({maxHeight:this.viewport>0?Math.max(1,this.viewport-10-(this.expanded?0:8)-16-24-16-this.headerHeight):undefined})
-          .margin({top:16}).id('eta-sheet-body')
+        if(this.scrollInsideBody){
+          // Keep fixed controls outside their list's scroll and IME offset.
+          Column(){this.body()}.width('100%').alignItems(HorizontalAlign.Start).flexShrink(1)
+            .constraintSize({maxHeight:this.bodyLimit()}).margin({top:16})
+        }else{
+          Scroll(){this.body()}.width('100%').align(Alignment.Top).flexShrink(1)
+            .constraintSize({maxHeight:this.bodyLimit()}).margin({top:16}).id('eta-sheet-body')
+        }
       }.width('100%').height(this.expanded?'100%':undefined).constraintSize({maxWidth:600,maxHeight:'100%'})
         .padding({left:16,right:16,bottom:16}).backgroundColor($r('app.color.pang_surface_raised'))
         .borderRadius({topLeft:R.Xl,topRight:R.Xl,bottomLeft:this.expanded?0:R.Xl,bottomRight:this.expanded?0:R.Xl})

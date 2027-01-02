@@ -242,6 +242,24 @@
       "settle": 2
     },
     {
+      "waitFor": {
+        "id": "chat-regenerate-search-cancel"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "chat-regenerate-search",
+        "text": ""
+      }
+    },
+    {
+      "expectChatRequests": 1,
+      "only": "device"
+    },
+    {
+      "screenshot": "regenerate-cleared"
+    },
+    {
       "type": "extra"
     },
     {

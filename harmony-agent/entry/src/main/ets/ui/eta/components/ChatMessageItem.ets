@@ -351,13 +351,15 @@ export struct ChatMessageItem {
     this.regenGroups=filterModelGroups(this.regenModels,value);
   }
   @Builder private largeModelList(){
-    EtaSheetFrame({title:$r('app.string.regenerate_with_model'),closeId:'chat-regenerate-close',
+    EtaSheetFrame({title:$r('app.string.regenerate_with_model'),closeId:'chat-regenerate-close',scrollInsideBody:true,
       viewport:this.sheetViewport,expanded:this.modelExpanded,onExpanded:(value:boolean)=>{this.modelExpanded=value;},
       onDismiss:()=>{this.modelSheet=false;}}){
       Column({space:S.Dp8}){
         EtaSearchField({value:this.modelQuery,label:$r('app.string.ui_search_model_df5586'),
           controlId:'chat-regenerate-search',onValueChange:(value:string)=>this.searchReplyModels(value)})
-        this.regenerationList(false)
+        // Only the results scroll. Replacing an empty list must not translate
+        // the focused input across the hit targets beneath it.
+        Scroll(){this.regenerationList(false)}.width('100%').align(Alignment.Top).flexShrink(1).id('eta-sheet-body')
       }.width('100%')
         // Keep the search field still when a result set shrinks. Never add
         // scrollable whitespace for rows beyond the original visible area.
@@ -679,6 +681,7 @@ export struct ChatMessageItem {
       .accessibilityGroup(this.selection.active).accessibilitySelected(this.selection.selected)
       .bindMenu(this.modelMenu,this.smallModelList,{onDisappear:()=>{this.modelMenu=false;this.finishReplyModel(false);}})
       .bindSheet(this.modelSheet,this.largeModelList,{height:this.modelExpanded?SheetSize.LARGE:SheetSize.FIT_CONTENT,
+        keyboardAvoidMode:SheetKeyboardAvoidMode.RESIZE_ONLY,
         showClose:false,dragBar:false,preferType:SheetType.BOTTOM,backgroundColor:$r('app.color.eta_transparent'),
         onDisappear:()=>{this.modelSheet=false;this.finishReplyModel(true);},
         onWillDismiss:(dismiss:DismissSheetAction)=>{this.modelSheet=false;dismiss.dismiss();}})
