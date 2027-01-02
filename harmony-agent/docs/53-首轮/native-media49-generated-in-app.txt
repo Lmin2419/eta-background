@@ -1,0 +1,264 @@
+https://github.com/Lmin2419/eta-background/actions/runs/53296047719/job/165053198892
+{
+ "name": "media49-generated-in-app",
+ "page": "pages/PangGeneratedPreview",
+ "kind": "部件",
+ "ok": false,
+ "why": "第 29 步 {\"waitFor\": {\"type\": \"Image\", \"a11y\": \"generated.png\"}, \"timeout\": 15}：没等到：{\"type\": \"Image\", \"a11y\": \"generated.png\"}",
+ "done": 28,
+ "steps": 62,
+ "offscreen": 0,
+ "covered": 0,
+ "seconds": 43.3,
+ "detail": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 2,
+   "action": "{\"waitFor\": {\"id\": \"generated-batch\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 3,
+   "action": "{\"waitFor\": {\"id\": \"generated-tile-0\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"generated-tile-1\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 5,
+   "action": "{\"waitFor\": {\"id\": \"generated-save\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 6,
+   "action": "{\"waitFor\": {\"id\": \"generated-share\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 7,
+   "action": "{\"waitFor\": {\"id\": \"generated-edit\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 8,
+   "action": "{\"screenshot\": \"ImageBatch\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 9,
+   "action": "{\"tap\": {\"id\": \"generated-prompt-toggle\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 10,
+   "action": "{\"waitFor\": {\"id\": \"generated-prompt\", \"text\": \"黑白色卡\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 11,
+   "action": "{\"screenshot\": \"ImagePrompt\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 12,
+   "action": "{\"tap\": {\"id\": \"generated-prompt-toggle\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 13,
+   "action": "{\"expectMissing\": {\"id\": \"generated-prompt\"}}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 14,
+   "action": "{\"tap\": {\"id\": \"generated-more-1\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 15,
+   "action": "{\"waitFor\": {\"id\": \"generated-save-one\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 16,
+   "action": "{\"waitFor\": {\"id\": \"generated-share-one\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 17,
+   "action": "{\"waitFor\": {\"id\": \"generated-delete-one\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 18,
+   "action": "{\"screenshot\": \"ImageActions\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 19,
+   "action": "{\"back\": true, \"settle\": 1.5}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 20,
+   "action": "{\"expectMissing\": {\"id\": \"generated-delete-one\"}}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 21,
+   "action": "{\"tap\": {\"id\": \"generated-tile-1\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 22,
+   "action": "{\"waitFor\": {\"id\": \"chat-image-viewer\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 23,
+   "action": "{\"waitFor\": {\"id\": \"chat-image-position\", \"text\": \"2 / 2\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 24,
+   "action": "{\"waitFor\": {\"id\": \"chat-image-save\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 25,
+   "action": "{\"waitFor\": {\"id\": \"chat-image-continue\"}, \"timeout\": 22}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 26,
+   "action": "{\"screenshot\": \"ImagePreview\"}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 27,
+   "action": "{\"tap\": {\"id\": \"chat-image-continue\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 28,
+   "action": "{\"expectMissing\": {\"id\": \"chat-image-viewer\"}}",
+   "ok": true,
+   "error": "",
+   "note": ""
+  },
+  {
+   "step": 29,
+   "action": "{\"waitFor\": {\"type\": \"Image\", \"a11y\": \"generated.png\"}, \"timeout\": 15}",
+   "ok": false,
+   "error": "没等到：{\"type\": \"Image\", \"a11y\": \"generated.png\"}",
+   "note": ""
+  }
+ ]
+}
+Button | id=eta-history-open |  | a11y=会话历史 |  |  | 12,45 48x48
+Column | id=pang-chat-title-model |  | a11y=请画两张色卡 |  |  | 56,39 304x56
+Text | id=pang-chat-title | '请画两张色卡' |  |  |  | 60,51 296x22
+Row | id=eta-model-switch |  | a11y=切换模型，当前为 示例模型 |  |  | 60,73 296x16
+Text | id=pang-chat-subtitle | '示例模型' |  |  |  | 184,73 49x16
+Button | id=eta-conversation-more |  | a11y=更多选项 |  |  | 356,45 48x48
+Column | id=pang-home-layout |  |  |  |  | 0,95 416x813
+List | id=eta-chat-message-list |  |  |  |  | 0,95 416x668
+Text |  | '请画两张色卡' |  |  |  | 278,150 102x26
+Column | id=generated-batch |  |  |  |  | 20,194 324x211
+Image | id=generated-tile-0 |  | a11y=AI 生成的图片 |  |  | 21,195 157x157
+Button | id=generated-more-0 |  | a11y=更多选项 |  |  | 138,203 32x32
+Image | id=generated-tile-1 |  | a11y=AI 生成的图片 |  |  | 186,195 157x157
+Button | id=generated-more-1 |  | a11y=更多选项 |  |  | 303,203 32x32
+Row | id=generated-save |  |  |  |  | 20,361 87x44
+Text |  | '全部保存' |  |  |  | 48,376 49x14
+Row | id=generated-share |  |  |  |  | 113,361 63x44
+Text |  | '分享' |  |  |  | 141,376 25x14
+Row | id=generated-edit |  |  |  |  | 182,361 63x44
+Text |  | '改图' |  |  |  | 210,376 25x14
+Row | id=generated-prompt-toggle |  |  |  |  | 251,361 51x44
+Text |  | '提示词' |  |  |  | 251,377 33x13
+Text |  | '这是预览数据。' |  |  |  | 20,422 119x26
+Span |  | '这是预览数据。' |  |  |  | 20,422 119x26
+Text |  | '回复会逐段显示，也可以点击停止。' |  |  |  | 20,460 272x26
+Span |  | '回复会逐段显示，也可以点击停止。' |  |  |  | 20,460 272x26
+Text |  | '可以继续切换会话、编辑模型或查看侧栏。' |  |  |  | 20,498 323x26
+Span |  | '可以继续切换会话、编辑模型或查看侧栏。' |  |  |  | 20,498 323x26
+Text |  | '1.' |  |  |  | 20,538 19x26
+Text |  | '列表第一项' |  |  |  | 47,538 85x26
+Span |  | '列表第一项' |  |  |  | 47,538 85x26
+Text |  | '2.' |  |  |  | 20,569 19x26
+Text |  | '列表第二项' |  |  |  | 47,569 85x26
+Span |  | '列表第二项' |  |  |  | 47,569 85x26
+Text | id=pang-message-timing | '2s' |  |  |  | 20,603 376x13
+Flex | id=chat-latest-actions |  |  |  |  | 9,620 376x40
+Button |  |  | a11y=复制 |  |  | 9,620 40x40
+Button |  |  | a11y=重新生成 |  |  | 49,620 40x40
+Button | id=pang-answer-actions |  | a11y=消息操作 |  |  | 89,620 40x40
+Button |  |  | a11y=删除 |  |  | 129,620 40x40
+Column | id=pang-home-composer-shell |  |  |  |  | 0,763 416x145
+Button |  |  | a11y=generated.png |  |  | 23,773 64x64
+Button |  |  | a11y=移除 |  |  | 87,773 48x48
+TextArea | id=eta-composer |  |  | placeholder=给 PANG 发消息… |  | 17,843 334x48
+Button | id=pang-attachment-preview-add |  | a11y=添加附件 |  |  | 17,843 48x48
+Button | id=eta-send |  | a11y=发送 |  |  | 351,843 48x48

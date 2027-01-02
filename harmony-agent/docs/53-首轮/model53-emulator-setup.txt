@@ -1,0 +1,14 @@
+https://github.com/Lmin2419/eta-background/actions/runs/53291210407/job/165040736902
+2027-01-02T11:53:27.3397951Z Hit:2 [ubuntu repository] noble InRelease
+2027-01-02T11:53:27.3969988Z Get:3 [ubuntu repository] noble-updates InRelease [126 kB]
+2027-01-02T11:53:27.5965446Z Get:4 [ubuntu repository] noble-backports InRelease [126 kB]
+2027-01-02T11:53:27.6045423Z Ign:10 [ubuntu repository] noble-updates/main amd64 Packages
+2027-01-02T11:53:27.6047917Z Ign:11 [ubuntu repository] noble-updates/main Translation-en
+2027-01-02T11:53:27.6049064Z Ign:12 [ubuntu repository] noble-updates/universe amd64 Packages
+2027-01-02T11:53:27.6051151Z Ign:13 [ubuntu repository] noble-updates/universe Translation-en
+2027-01-02T11:53:27.6052009Z Ign:14 [ubuntu repository] noble-updates/restricted amd64 Packages
+2027-01-02T11:53:27.6053314Z Ign:15 [ubuntu repository] noble-updates/restricted Translation-en
+2027-01-02T11:53:27.6054192Z Ign:16 [ubuntu repository] noble-updates/multiverse amd64 Packages
+2027-01-02T11:53:27.6055173Z Ign:17 [ubuntu repository] noble-updates/multiverse Translation-en
+2027-01-02T11:53:27.6906090Z Get:5 [ubuntu repository] noble-security InRelease [126 kB]
+2027-01-02T12:58:16.0135550Z ##[error]The operation was canceled.
