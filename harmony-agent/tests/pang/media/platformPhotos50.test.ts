@@ -26,7 +26,7 @@ function gallery(){
       async stat(path:string){return {size:state.emptyAfterStart?0:path===dst&&state.short?1:state.openedSize??state.size};}
     },fileUri:{FileUri:class {constructor(readonly uri:string){} get path(){return this.uri.slice(7);}},
       getUriFromPath:(path:string)=>'file://'+path}},
-    '@kit.ArkTS':{util:{generateRandomUUID:()=> 'ticket',Base64Helper:class {decodeSync(){return new Uint8Array();}}}},
+    '@kit.ArkTS':{util:{generateRandomUUID:()=> 'ticket',Base64Helper:class {async decode(){return new Uint8Array();}}}},
     '@kit.ImageKit':{image:{createImageSource:()=>({getImageInfo:async()=>({mimeType:'image/png',size:{width:state.width,height:8}}),
       release:()=>{calls.push('release image');
         if(state.imageRelease==='sync')throw Error('closed');

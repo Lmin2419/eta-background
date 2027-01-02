@@ -19,7 +19,7 @@ export interface BrowserCleanup {
   clearCookies():Promise<void>;
   clearStorage():void;
   clearCache():void;
-  clearSites():void;
+  clearSites():void|Promise<void>;
 }
 export async function clearBrowserData(port:BrowserCleanup):Promise<boolean>{
   // Invalidate every outstanding action before touching persistent data.
@@ -29,7 +29,7 @@ export async function clearBrowserData(port:BrowserCleanup):Promise<boolean>{
   try{await port.clearCookies();}catch{ok=false;}
   try{port.clearStorage();}catch{ok=false;}
   try{port.clearCache();}catch{ok=false;}
-  try{port.clearSites();}catch{ok=false;}
+  try{await port.clearSites();}catch{ok=false;}
   return ok;
 }
 

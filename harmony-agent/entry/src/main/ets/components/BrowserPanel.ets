@@ -10,12 +10,21 @@ import { EtaHaptic } from '../core/eta/hapticFeedback';
 import { BrowserDockTimeline,DockMode,dockDrag,dockRelease } from '../core/eta/browser/chatBrowserDock';
 import { BrowserHost } from '../platform/BrowserHost';
 import { browserAddress,browserNavigationAllowed,isExternalAppScheme } from '../core/pang/tools/chatBrowser';
-import { BrowserSites } from '../core/pang/tools/browserSites';
+import { AsyncBrowserSites,SitePreferences } from '../core/pang/tools/browserSites';
 import { EtaListDataSource } from '../ui/eta/components/EtaListDataSource';
 import { TypedText } from '../core/eta/typedText';
 
 import { EtaDialogContent,MiuixDialogActions } from '../ui/eta/components/EtaDialogs';
 import { MiuixFontSizes as F } from '../core/eta/tokens';
+
+class BrowserPreferences implements SitePreferences {
+  constructor(private context:common.UIAbilityContext){}
+  private open():Promise<preferences.Preferences>{return preferences.getPreferences(this.context,{name:'pang_browser'});}
+  async read(key:string):Promise<string>{return String(await (await this.open()).get(key,''));}
+  async write(key:string,value:string):Promise<void>{const store=await this.open();await store.put(key,value);await store.flush();}
+  async remove(key:string):Promise<void>{const store=await this.open();await store.delete(key);await store.flush();}
+  async clear():Promise<void>{const store=await this.open();await store.clear();await store.flush();}
+}
 
 @CustomDialog
 struct BrowserConfirmationDialog {
@@ -233,6 +242,7 @@ export struct BrowserPanel {
   private async resetBrowsing():Promise<void>{
     if(this.clearing||!this.mounted||BrowserHost.current!==this.host)return;
     const ui=this.getUIContext(),context=ui.getHostContext() as common.UIAbilityContext;
+    const sites=this.sites||new AsyncBrowserSites(this.chatId,new BrowserPreferences(context));
     this.clearing=true;this.cancelPageDialog();this.setManual(true);
     const ok=await clearBrowserData({
       closePages:():void=>{
@@ -242,17 +252,14 @@ export struct BrowserPanel {
       clearCookies:async():Promise<void>=>{await webview.WebCookieManager.clearAllCookies();},
       clearStorage:():void=>{webview.WebStorage.deleteAllData();},
       clearCache:():void=>{webview.WebviewController.removeAllCache(true);},
-      clearSites:():void=>{
-        const store=preferences.getPreferencesSync(context,{name:'pang_browser'});
-        store.clearSync();store.flushSync();
-      }
+      clearSites:():Promise<void>=>sites.clearAll()
     });
     if(!ok)ui.getPromptAction().showToast({message:$r('app.string.browser_user_action_failed')});
   }
   onClose:()=>void=()=>{};
   @State private siteCount:number=0;
   private tabs:EtaListDataSource<string>=new EtaListDataSource<string>();
-  private sites:BrowserSites|undefined;
+  private sites:AsyncBrowserSites|undefined;
   @State private url:string='';
   @State private failed:boolean=false;
   @State private external:boolean=false;
@@ -332,6 +339,12 @@ export struct BrowserPanel {
     this.tabs.replace(sites);
     this.siteCount=sites.length;
   }
+  private async updateSites(sites:AsyncBrowserSites,action:Promise<string[]>):Promise<void>{
+    try{
+      const rows=await action;
+      if(this.mounted&&this.sites===sites&&!this.clearing){this.displaySites(rows);this.shortcutsUnavailable=false;}
+    }catch(_){if(this.mounted&&this.sites===sites&&!this.clearing)this.shortcutsUnavailable=true;}
+  }
   private confirmClear():void{
     const sites=this.sites;
     if(!sites)return;
@@ -341,7 +354,7 @@ export struct BrowserPanel {
       primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
       secondaryButton:{value:$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{
         if(this.sites!==sites||!this.host.frameReady())return;
-        try{sites.clear();this.displaySites([]);this.shortcutsUnavailable=false;}catch(_){this.shortcutsUnavailable=true;}
+        void this.updateSites(sites,sites.clear().then(():string[]=>[]));
       }}
     });
   }
@@ -354,13 +367,10 @@ export struct BrowserPanel {
     };
     this.syncDock();
     try{
-      const store=preferences.getPreferencesSync(this.getUIContext().getHostContext() as common.UIAbilityContext,{name:'pang_browser'});
-      this.sites=new BrowserSites(this.chatId,{
-        read:(key:string):string=>String(store.getSync(key,'')),
-        write:(key:string,value:string):void=>{store.putSync(key,value);store.flushSync();},
-        remove:(key:string):void=>{store.deleteSync(key);store.flushSync();}
-      });
-      this.displaySites(this.sites.all());
+      const store=new BrowserPreferences(this.getUIContext().getHostContext() as common.UIAbilityContext);
+      const sites=new AsyncBrowserSites(this.chatId,store);
+      this.sites=sites;
+      void this.updateSites(sites,sites.all());
     }catch(_){this.displaySites([]);this.shortcutsUnavailable=true;}
   }
   aboutToDisappear():void{
@@ -421,8 +431,7 @@ export struct BrowserPanel {
       this.committed=browserAddress(url);
       if(!this.focused)this.url=this.committed;
       if(this.sites){
-        try{this.displaySites(this.sites.visit(this.committed));this.shortcutsUnavailable=false;}
-        catch(_){this.shortcutsUnavailable=true;}
+        void this.updateSites(this.sites,this.sites.visit(this.committed));
       }
     }catch(_){this.failed=true;}
   }

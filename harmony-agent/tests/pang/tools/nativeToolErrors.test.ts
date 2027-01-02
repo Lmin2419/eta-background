@@ -114,7 +114,7 @@ test('visible ArkWeb capture starts at 1280x800 then follows the active canvas w
   const {BrowserHost}=adapter<{BrowserHost:new()=>Host&{setViewport(w:number,h:number):void}}>('BrowserHost',{
     '@kit.ArkWeb':{webview:{WebviewController:Controller}},
     '@kit.ArkTS':{util:{generateRandomUUID:()=> 'preview',
-      Base64Helper:class{encodeToStringSync(){return 'fixture';}}}},
+      Base64Helper:class{async encodeToString(){return 'fixture';}}}},
     '@kit.ImageKit':{image:{PixelMapFormat:{},createImagePacker:()=>({
       packToData:async(_pixel:object,options:{format:string})=>{
         formats.push(options.format);
@@ -168,7 +168,7 @@ test('ArkWeb keeps the original viewport and pixel map while a folded layout rep
   const {BrowserHost}=adapter<{BrowserHost:new()=>Host&{setViewport(w:number,h:number):void}}>('BrowserHost',{
     '@kit.ArkWeb':{webview:{WebviewController:Controller}},
     '@kit.ArkTS':{util:{generateRandomUUID:()=> 'preview',
-      Base64Helper:class{encodeToStringSync(value:Uint8Array){return Buffer.from(value).toString('base64');}}}},
+      Base64Helper:class{async encodeToString(value:Uint8Array){return Buffer.from(value).toString('base64');}}}},
     '@kit.ImageKit':{image:{PixelMapFormat:{},createImagePacker:()=>({
       packToData:async(source:object,settings:{format:string})=>{
         assert.equal(source,pixel);
@@ -246,7 +246,7 @@ test('modelScreenshotRetainsViewportPixelsWhilePreviewStaysIndependent',async()=
   const {BrowserHost}=adapter<{BrowserHost:new()=>Host&{tools:BrowserTools;setViewport(w:number,h:number):void}}>('BrowserHost',{
     '@kit.ArkWeb':{webview:{WebviewController:Controller}},
     '@kit.ArkTS':{util:{generateRandomUUID:()=> 'preview',
-      Base64Helper:class{encodeToStringSync(value:Uint8Array){return Buffer.from(value).toString('base64');}}}},
+      Base64Helper:class{async encodeToString(value:Uint8Array){return Buffer.from(value).toString('base64');}}}},
     '@kit.ImageKit':{image:{PixelMapFormat:{RGBA_8888:9},createImagePacker:()=>({
       packToData:async(pixel:ReturnType<typeof draw>,settings:{format:string})=>{
         assert.equal(settings.format,'image/png');
@@ -331,7 +331,7 @@ test('ArkWeb never forwards an empty image or empty encoded result, and always r
   const {BrowserHost}=adapter<{BrowserHost:new()=>Host}>('BrowserHost',{
     '@kit.ArkWeb':{webview:{WebviewController:Controller}},
     '@kit.ArkTS':{util:{generateRandomUUID:()=> 'preview',Base64Helper:class {
-      encodeToStringSync(){calls.push('encode');return '';}
+      async encodeToString(){calls.push('encode');return '';}
     }}},
     '@kit.ImageKit':{image:{PixelMapFormat:{},createImagePacker:()=>({
       packToData:async()=>new ArrayBuffer(emptyPng?0:2),
