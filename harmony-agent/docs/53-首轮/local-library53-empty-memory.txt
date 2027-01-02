@@ -1,0 +1,154 @@
+SDK Previewer / editor53d / proof53e/library53-empty-memory/result.json
+{
+ "scenario": "library53-empty-memory",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-history-open\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"eta-history-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"waitFor\": {\"id\": \"eta-settings-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"tap\": {\"id\": \"eta-settings-open\"}}",
+   "ok": false,
+   "error": "inspector did not answer"
+  }
+ ]
+}
+== tests/pang/library/library53-empty-memory.json
+FAIL 04 {"tap": {"id": "eta-settings-open"}}  -> inspector did not answer
+previewer.log / 最慢一对完整 Inspector 日志
+01-02 10:501:-3102 10:50:31.115 64316 64321 I C03900/Ace: [ace_ability.cpp(576)-(0:0:scope)] Inspector start
+01-02 10:50:32.863 64316 64321 I C03900/Ace: [ace_ability.cpp(585)-(0:0:scope)] Inspector end
+
+SDK Previewer / editor53d / proof53f/library53-empty-memory/result.json
+{
+ "scenario": "library53-empty-memory",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-history-open\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"eta-history-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"waitFor\": {\"id\": \"eta-settings-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"tap\": {\"id\": \"eta-settings-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-category-Conversation\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"tap\": {\"id\": \"pang-settings-category-Conversation\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-row-memory\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-memory\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"waitFor\": {\"text\": \"还没有记忆\"}}",
+   "ok": false,
+   "error": "not found: {\"text\": \"还没有记忆\"}"
+  }
+ ]
+}
+== tests/pang/library/library53-empty-memory.json
+FAIL 09 {"waitFor": {"text": "还没有记忆"}}  -> not found: {"text": "还没有记忆"}
+failed-step-09-elements.txt
+Button | id=pang-memory-mode-preview | '预览' |  |  |  | 36,240 322x96
+Button | id=pang-memory-mode-edit | '编辑' |  |  |  | 362,240 322x96
+Text |  | '0 B / 1 MiB' |  |  |  | 116,830 109x26
+TextArea | id=pang-memory-draft |  |  | placeholder=# 核心记忆 - 用户名字： - 长期偏好： |  | 32,881 656x695
+
+SDK Previewer / editor53d / proof53g/library53-empty-memory/result.json
+{
+ "scenario": "library53-empty-memory",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-history-open\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"eta-history-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"waitFor\": {\"id\": \"eta-settings-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"tap\": {\"id\": \"eta-settings-open\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-category-Conversation\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"tap\": {\"id\": \"pang-settings-category-Conversation\"}}",
+   "ok": false,
+   "error": "inspector did not answer"
+  }
+ ]
+}
+== tests/pang/library/library53-empty-memory.json
+FAIL 06 {"tap": {"id": "pang-settings-category-Conversation"}}  -> inspector did not answer
+previewer.log / 最慢一对完整 Inspector 日志
+01-02 10:57:58.145 69219 69222 I C03900/Ace: [ace_ability.cpp(576)-(0:0:scope)] Inspector start
+01-02 10:57:59.789 69219 69222 I C03900/Ace: [ace_ability.cpp(585)-(0:0:scope)] Inspector end

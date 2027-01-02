@@ -1,0 +1,111 @@
+SDK Previewer / editor53b / proof53b/42-ref-360-light-2/result.json
+{
+ "scenario": "42-ref-360-light-2",
+ "ok": true,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"gallery-references\", \"enabled\": true}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"gallery-references\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"waitFor\": {\"id\": \"chat-reference-panel\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"chat-reference-file\", \"a11y\": \"引用，文件，春季露营清单.xlsx\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"expect\": {\"text\": \"周末计划与出发时间\", \"within\": {\"id\": \"chat-reference-conversation\"}}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"expect\": {\"text\": \"习惯坐靠窗的位置\", \"within\": {\"id\": \"chat-reference-memory\"}}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"screenshot\": \"42-ref-360-light-2\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"expect\": {\"id\": \"chat-reference-scroll-hint\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"tap\": {\"id\": \"chat-reference-file\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"waitFor\": {\"id\": \"reference-picked\", \"text\": \"春季露营清单.xlsx\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"swipe\": {\"on\": {\"id\": \"chat-reference-scroll-hint\"}, \"direction\": \"up\", \"distance\": 0.74}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"expectMissing\": {\"id\": \"chat-reference-scroll-hint\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"waitFor\": {\"id\": \"chat-reference-mcp\", \"a11y\": \"引用，MCP，天气预报\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"screenshot\": \"42-ref-360-light-2-end\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"tap\": {\"id\": \"chat-reference-mcp\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"waitFor\": {\"id\": \"reference-picked\", \"text\": \"天气预报\"}}",
+   "ok": true,
+   "error": null
+  }
+ ]
+}
+check-reference53.py / 首次测量
+Traceback (most recent call last):
+  File "/workspace/long48/harmony-agent/scripts/ui-preview/check-reference53.py", line 78, in <module>
+    result=bounds(json.loads((root/name/(name+'-tree.json')).read_text()),int(width))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/long48/harmony-agent/scripts/ui-preview/check-reference53.py", line 61, in bounds
+    raise AssertionError('row inset, width or hit height: '+str(nodes))
+AssertionError: row inset, width or hit height: {'chat-reference-panel': [16.0, 272.0, 328.0, 250.0], 'chat-reference-close': [270.5, 273.0, 68.5, 48.0], 'chat-reference-scroll-hint': [17.0, 321.0, 326.0, 200.0], 'chat-reference-file': [23.0, 321.0, 314.0, 48.0], 'chat-reference-conversation': [23.0, 369.0, 314.0, 76.0], 'chat-reference-memory': [23.0, 445.0, 314.0, 48.0], 'chat-reference-mcp': [23.0, 493.0, 314.0, 48.0]}

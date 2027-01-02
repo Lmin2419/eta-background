@@ -1,0 +1,10 @@
+tests/pang/chat/referenceTurn53.test.ts
+✖ a new attachment during the model write cancels a referenced send without clearing the pending draft (13.195421ms)
+✖ failing tests:
+✖ a new attachment during the model write cancels a referenced send without clearing the pending draft (13.195421ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  2 !== 1
+      at TestContext.<anonymous> (/workspace/long48/harmony-agent/tests/pang/chat/referenceTurn53.test.ts:155:10)
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',

@@ -1,0 +1,379 @@
+SDK Previewer / editor53d / proof53d/model49-catalog-empty/result.json
+{
+ "scenario": "model49-catalog-empty",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"a11y\": \"会话历史\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1.7}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"waitFor\": {\"a11y\": \"设置\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}, \"settle\": 1.7}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-category-Models\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"tap\": {\"id\": \"pang-settings-category-Models\"}, \"settle\": 1.7}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-row-provider\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-provider\"}, \"settle\": 1.7}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"waitFor\": {\"id\": \"provider-catalog\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"tap\": {\"id\": \"provider-catalog\"}, \"settle\": 1.8}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"waitFor\": {\"text\": \"可导入提供商（173）\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"waitFor\": {\"text\": \"在线目录更新失败，仍可使用当前目录\"}, \"timeout\": 20, \"only\": \"preview\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"waitFor\": {\"text\": \"内置目录快照\"}, \"timeout\": 20, \"only\": \"preview\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"waitFor\": {\"text\": \"302.AI\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"screenshot\": \"catalog-local-fallback\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 17,
+   "action": "{\"waitFor\": {\"text\": \"302.AI\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 18,
+   "action": "{\"waitFor\": {\"text\": \"读取目录不会上传 PANG 的 API Key\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 19,
+   "action": "{\"tap\": {\"id\": \"catalog-provider-query\"}, \"settle\": 1.4, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 20,
+   "action": "{\"waitFor\": {\"id\": \"catalog-provider-query-cancel\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 21,
+   "action": "{\"type\": \"302\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 22,
+   "action": "{\"waitFor\": {\"id\": \"catalog-provider-query\", \"text\": \"302\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 23,
+   "action": "{\"waitFor\": {\"id\": \"catalog-provider-query-clear\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 24,
+   "action": "{\"tap\": {\"id\": \"catalog-provider-query-clear\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 25,
+   "action": "{\"waitFor\": {\"id\": \"catalog-provider-query\", \"text\": \"\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 26,
+   "action": "{\"waitFor\": {\"id\": \"catalog-provider-query-cancel\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 27,
+   "action": "{\"type\": \"302\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 28,
+   "action": "{\"waitFor\": {\"id\": \"catalog-provider-query\", \"text\": \"302\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 29,
+   "action": "{\"tap\": {\"id\": \"catalog-provider-query-cancel\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 30,
+   "action": "{\"waitFor\": {\"id\": \"catalog-provider-query\", \"text\": \"\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 31,
+   "action": "{\"expectMissing\": {\"id\": \"catalog-provider-query-cancel\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 32,
+   "action": "{\"expectMissing\": {\"id\": \"catalog-provider-query-clear\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 33,
+   "action": "{\"waitFor\": {\"id\": \"catalog-provider-query\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 34,
+   "action": "{\"tap\": {\"id\": \"catalog-provider-query\"}, \"settle\": 1.4, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 35,
+   "action": "{\"type\": \"zznone49\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 37,
+   "action": "{\"waitFor\": {\"text\": \"可导入提供商（0）\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 38,
+   "action": "{\"waitFor\": {\"text\": \"没有找到匹配的提供商\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 39,
+   "action": "{\"waitFor\": {\"text\": \"试试其他名称或地址\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 40,
+   "action": "{\"waitFor\": {\"id\": \"catalog-clear-search\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 41,
+   "action": "{\"expectMissing\": {\"text\": \"302.AI\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 42,
+   "action": "{\"screenshot\": \"catalog-empty-provider\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 43,
+   "action": "{\"tap\": {\"id\": \"catalog-clear-search\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 44,
+   "action": "{\"waitFor\": {\"text\": \"可导入提供商（173）\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 45,
+   "action": "{\"waitFor\": {\"text\": \"302.AI\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 46,
+   "action": "{\"tap\": {\"text\": \"302.AI\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 47,
+   "action": "{\"waitFor\": {\"id\": \"catalog-model-query\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 48,
+   "action": "{\"waitFor\": {\"text\": \"DeepSeek V4.1 Flash\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 49,
+   "action": "{\"waitFor\": {\"id\": \"catalog-select-visible\", \"enabled\": true}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 50,
+   "action": "{\"waitFor\": {\"id\": \"catalog-clear-selection\", \"enabled\": false}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 51,
+   "action": "{\"tap\": {\"id\": \"catalog-select-visible\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 52,
+   "action": "{\"waitFor\": {\"text\": \"已选 113 / 113 个模型\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 53,
+   "action": "{\"waitFor\": {\"id\": \"catalog-import\", \"enabled\": true}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 54,
+   "action": "{\"waitFor\": {\"id\": \"catalog-clear-selection\", \"enabled\": true}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 55,
+   "action": "{\"screenshot\": \"catalog-all-selected\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 56,
+   "action": "{\"tap\": {\"id\": \"catalog-clear-selection\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 57,
+   "action": "{\"waitFor\": {\"text\": \"已选 0 / 113 个模型\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 58,
+   "action": "{\"waitFor\": {\"id\": \"catalog-import\", \"enabled\": false}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 59,
+   "action": "{\"tap\": {\"text\": \"DeepSeek V4.1 Flash\"}, \"settle\": 1.4}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 60,
+   "action": "{\"waitFor\": {\"text\": \"已选 1 / 113 个模型\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 61,
+   "action": "{\"tap\": {\"id\": \"catalog-model-query\"}, \"settle\": 1.4, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 62,
+   "action": "{\"waitFor\": {\"id\": \"catalog-model-query-cancel\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 63,
+   "action": "{\"type\": \"DeepSeek\"}",
+   "ok": false,
+   "error": "KeyPress did not answer"
+  }
+ ]
+}
+== tests/pang/model/model49-catalog-empty.json
+FAIL 63 {"type": "DeepSeek"}  -> KeyPress did not answer
+failed-step-63-elements.txt
+TextInput | id=catalog-model-query | 'Dee' | a11y=搜索模型名称或 ID | placeholder=搜索模型名称或 ID |  | 132,684 872x88
+Button | id=catalog-model-query-clear |  | a11y=清除搜索 |  |  | 1020,684 96x88
+Button | id=catalog-model-query-cancel | '取消' |  |  |  | 1124,684 92x88

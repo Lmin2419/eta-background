@@ -1,0 +1,2 @@
+editor53c-build49.log
+PRINTERROR {"code":"10905210","description":"ArkTS Compiler Error","cause":"In an '@Entry' decorated component, the 'build' method can have only one root node, which must be a container component.","position":"File: /dev/shm/editor53c/target-project/entry/src/main/ets/ui/eta/components/EtaButtonPair.ets:44:11","solutions":[]}

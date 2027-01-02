@@ -1,0 +1,534 @@
+SDK Previewer / editor53d / proof53d/library48-character-notes-in-app/result.json
+{
+ "scenario": "library48-character-notes-in-app",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"character-card-fixture-character-1\"}, \"timeout\": 20, \"only\": \"preview\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"a11y\": \"返回\"}, \"only\": \"preview\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"waitFor\": {\"id\": \"character-fixture-open-app\"}, \"timeout\": 10, \"only\": \"preview\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"tap\": {\"id\": \"character-fixture-open-app\"}, \"only\": \"preview\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"waitFor\": {\"a11y\": \"设置\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-category-Tools\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"tap\": {\"id\": \"pang-settings-category-Tools\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-row-eta_characters\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"expectMissing\": {\"text\": \"角色资料库\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-eta_characters\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 23,
+   "action": "{\"waitFor\": {\"id\": \"character-create-empty\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 24,
+   "action": "{\"expect\": {\"text\": \"还没有角色\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 25,
+   "action": "{\"screenshot\": \"real-app-character-library\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 26,
+   "action": "{\"tap\": {\"id\": \"character-create-empty\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 27,
+   "action": "{\"waitFor\": {\"id\": \"character-name\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 28,
+   "action": "{\"expect\": {\"id\": \"character-save\", \"enabled\": false}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 29,
+   "action": "{\"tap\": {\"id\": \"character-name\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 30,
+   "action": "{\"type\": \"cancelled fixture\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 31,
+   "action": "{\"back\": true}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 32,
+   "action": "{\"waitFor\": {\"id\": \"character-create-empty\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 33,
+   "action": "{\"expectMissing\": {\"text\": \"cancelled fixture\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 34,
+   "action": "{\"tap\": {\"id\": \"character-create-empty\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 35,
+   "action": "{\"waitFor\": {\"id\": \"character-name\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 36,
+   "action": "{\"tap\": {\"id\": \"character-name\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 37,
+   "action": "{\"type\": \"local botanist\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 38,
+   "action": "{\"waitFor\": {\"id\": \"character-save\", \"enabled\": true}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 39,
+   "action": "{\"tap\": {\"id\": \"character-save\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 40,
+   "action": "{\"waitFor\": {\"text\": \"角色资料已保存\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 41,
+   "action": "{\"expect\": {\"text\": \"local botanist\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 42,
+   "action": "{\"back\": true}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 43,
+   "action": "{\"waitFor\": {\"a11y\": \"local botanist\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 44,
+   "action": "{\"tap\": {\"a11y\": \"local botanist\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 45,
+   "action": "{\"waitFor\": {\"text\": \"编辑我的人设\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 46,
+   "action": "{\"tap\": {\"text\": \"编辑我的人设\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 47,
+   "action": "{\"waitFor\": {\"id\": \"character-persona-name\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 48,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-content\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 49,
+   "action": "{\"tap\": {\"id\": \"character-notes-content\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 50,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-editor\", \"enabled\": true}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 51,
+   "action": "{\"tap\": {\"id\": \"character-notes-editor\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 52,
+   "action": "{\"type\": \"discard\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 54,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-editor\", \"contains\": \"discard\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 55,
+   "action": "{\"back\": true, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 56,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-content\", \"contains\": \"discard\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 57,
+   "action": "{\"back\": true}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 58,
+   "action": "{\"waitFor\": {\"text\": \"编辑我的人设\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 59,
+   "action": "{\"tap\": {\"text\": \"编辑我的人设\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 60,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-content\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 61,
+   "action": "{\"expectMissing\": {\"text\": \"discard\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 62,
+   "action": "{\"tap\": {\"id\": \"character-notes-content\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 63,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-editor\", \"enabled\": true}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 64,
+   "action": "{\"tap\": {\"id\": \"character-notes-editor\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 65,
+   "action": "{\"type\": \"guide\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 67,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-editor\", \"contains\": \"guide\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 68,
+   "action": "{\"back\": true, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 69,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-content\", \"contains\": \"guide\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 70,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-save\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 71,
+   "action": "{\"tap\": {\"id\": \"character-notes-save\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 72,
+   "action": "{\"waitFor\": {\"text\": \"剧情记忆\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 73,
+   "action": "{\"tap\": {\"text\": \"剧情记忆\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 74,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-content\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 75,
+   "action": "{\"tap\": {\"id\": \"character-notes-content\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 76,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-editor\", \"enabled\": true}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 77,
+   "action": "{\"tap\": {\"id\": \"character-notes-editor\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 78,
+   "action": "{\"type\": \"sample\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 80,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-editor\", \"contains\": \"sample\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 81,
+   "action": "{\"back\": true, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 82,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-content\", \"contains\": \"sample\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 83,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-save\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 84,
+   "action": "{\"tap\": {\"id\": \"character-notes-save\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 85,
+   "action": "{\"waitFor\": {\"text\": \"剧情记忆已保存\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 86,
+   "action": "{\"screenshot\": \"character-notes-saved\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 87,
+   "action": "{\"tap\": {\"id\": \"character-notes-content\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 88,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-editor\", \"enabled\": true}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 89,
+   "action": "{\"tap\": {\"id\": \"character-notes-editor\"}, \"expectChange\": false}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 90,
+   "action": "{\"type\": \"pending\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 92,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-editor\", \"contains\": \"pending\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 93,
+   "action": "{\"back\": true, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 94,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-content\", \"contains\": \"pending\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 95,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-reload\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 96,
+   "action": "{\"tap\": {\"id\": \"character-notes-reload\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 97,
+   "action": "{\"waitFor\": {\"id\": \"character-notes-content\", \"text\": \"sample\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 98,
+   "action": "{\"back\": true}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 99,
+   "action": "{\"waitFor\": {\"text\": \"剧情记忆\"}, \"timeout\": 15}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 100,
+   "action": "{\"back\": true}",
+   "ok": false,
+   "error": "inspector did not answer"
+  }
+ ]
+}
+== tests/pang/library/library48-character-notes-in-app.json
+FAIL 100 {"back": true}  -> inspector did not answer
+previewer.log / 最慢一对完整 Inspector 日志
+01-02 10:55:17.758 66924 66932 I C03900/Ace: [ace_ability.cpp(576)-(0:0:scope)] Inspector start
+01-02 10:55:19.509 66924 66932 I C03900/Ace: [ace_ability.cpp(585)-(0:0:scope)] Inspector end

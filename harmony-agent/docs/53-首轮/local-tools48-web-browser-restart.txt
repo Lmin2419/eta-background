@@ -1,0 +1,126 @@
+SDK Previewer / editor53d / proof53d/tools48-web-browser-restart/result.json
+{
+ "scenario": "tools48-web-browser-restart",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"id\": \"pang-chat-browser\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"waitFor\": {\"id\": \"browser-address\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"expect\": {\"id\": \"eta-composer\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"id\": \"browser-open\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"waitFor\": {\"id\": \"browser-error\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"screenshot\": \"BrowserInvalidAddress\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"tap\": {\"id\": \"browser-close\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"waitFor\": {\"id\": \"pang-chat-browser\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"expectMissing\": {\"id\": \"browser-address\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"tap\": {\"id\": \"pang-chat-browser\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"waitFor\": {\"id\": \"browser-address\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"expect\": {\"id\": \"eta-composer\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"expectMissing\": {\"id\": \"browser-error\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"tap\": {\"id\": \"browser-close\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"waitFor\": {\"id\": \"pang-chat-browser\"}, \"timeout\": 10}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 17,
+   "action": "{\"expectMissing\": {\"id\": \"browser-address\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 18,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 19,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}, \"settle\": 1}",
+   "ok": false,
+   "error": "inspector did not answer"
+  }
+ ]
+}
+== tests/pang/tools/tools48-web-browser-restart.json
+FAIL 19 {"tap": {"a11y": "设置"}, "settle": 1}  -> inspector did not answer
+previewer.log / 最慢一对完整 Inspector 日志
+01-02 11:04:25.445 72563 72565 I C03900/Ace: [ace_ability.cpp(576)-(0:0:scope)] Inspector start
+01-02 11:04:28.358 72563 72565 I C03900/Ace: [ace_ability.cpp(585)-(0:0:scope)] Inspector end

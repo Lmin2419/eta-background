@@ -1,0 +1,249 @@
+SDK Previewer / editor53d / proof53d/tools53-row-detail/result.json
+{
+ "scenario": "tools53-row-detail",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-category-Tools\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"id\": \"pang-settings-category-Tools\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-settings_tools_list\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 7,
+   "action": "{\"waitFor\": {\"id\": \"tool-switch-web_search\", \"type\": \"Toggle\", \"a11y\": \"搜索网页\", \"attrs\": {\"isOn\": \"true\"}}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 8,
+   "action": "{\"tap\": {\"id\": \"tool-web_search\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 9,
+   "action": "{\"waitFor\": {\"id\": \"web-backend-search-value\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 10,
+   "action": "{\"screenshot\": \"web-tool-details\"}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 11,
+   "action": "{\"back\": true}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 12,
+   "action": "{\"waitFor\": {\"id\": \"tool-switch-web_search\", \"a11y\": \"搜索网页\", \"attrs\": {\"isOn\": \"true\"}}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 13,
+   "action": "{\"tap\": {\"id\": \"tool-switch-web_search\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 14,
+   "action": "{\"waitFor\": {\"id\": \"tool-settings-result\", \"text\": \"已保存\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 15,
+   "action": "{\"expect\": {\"id\": \"tool-switch-web_search\", \"attrs\": {\"isOn\": \"false\"}}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 16,
+   "action": "{\"back\": true}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 17,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-row-settings_tools_list\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 18,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-settings_tools_list\"}}",
+   "ok": false,
+   "error": "inspector did not answer"
+  }
+ ]
+}
+== tests/pang/tools/tools53-row-detail.json
+FAIL 18 {"tap": {"id": "pang-settings-row-settings_tools_list"}}  -> inspector did not answer
+previewer.log / 最慢一对完整 Inspector 日志
+01-02 10:46:00.445 60861 60863 I C03900/Ace: [ace_ability.cpp(576)-(0:0:scope)] Inspector start
+01-02 10:46:03.251 60861 60863 I C03900/Ace: [ace_ability.cpp(585)-(0:0:scope)] Inspector end
+
+SDK Previewer / editor53d / proof53e/tools53-row-detail/result.json
+{
+ "scenario": "tools53-row-detail",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}, \"settle\": 1}",
+   "ok": false,
+   "error": "inspector did not answer"
+  }
+ ]
+}
+== tests/pang/tools/tools53-row-detail.json
+FAIL 03 {"tap": {"a11y": "设置"}, "settle": 1}  -> inspector did not answer
+previewer.log / 最慢一对完整 Inspector 日志
+01-02 10:49:58.892 63912 63914 I C03900/Ace: [ace_ability.cpp(576)-(0:0:scope)] Inspector start
+01-02 10:50:01.682 63912 63914 I C03900/Ace: [ace_ability.cpp(585)-(0:0:scope)] Inspector end
+
+SDK Previewer / editor53d / proof53f/tools53-row-detail/result.json
+{
+ "scenario": "tools53-row-detail",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-category-Tools\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"id\": \"pang-settings-category-Tools\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-settings_tools_list\"}, \"settle\": 1}",
+   "ok": false,
+   "error": "inspector did not answer"
+  }
+ ]
+}
+== tests/pang/tools/tools53-row-detail.json
+FAIL 06 {"tap": {"id": "pang-settings-row-settings_tools_list"}, "settle": 1}  -> inspector did not answer
+previewer.log / 最慢一对完整 Inspector 日志
+01-02 10:53:59.681 66466 66468 I C03900/Ace: [ace_ability.cpp(576)-(0:0:scope)] Inspector start
+01-02 10:54:02.999 66466 66468 I C03900/Ace: [ace_ability.cpp(585)-(0:0:scope)] Inspector end
+
+SDK Previewer / editor53d / proof53g/tools53-row-detail/result.json
+{
+ "scenario": "tools53-row-detail",
+ "ok": false,
+ "steps": [
+  {
+   "step": 1,
+   "action": "{\"waitFor\": {\"id\": \"eta-composer\"}, \"timeout\": 20}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 2,
+   "action": "{\"tap\": {\"a11y\": \"会话历史\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 3,
+   "action": "{\"tap\": {\"a11y\": \"设置\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 4,
+   "action": "{\"waitFor\": {\"id\": \"pang-settings-category-Tools\"}}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 5,
+   "action": "{\"tap\": {\"id\": \"pang-settings-category-Tools\"}, \"settle\": 1}",
+   "ok": true,
+   "error": null
+  },
+  {
+   "step": 6,
+   "action": "{\"tap\": {\"id\": \"pang-settings-row-settings_tools_list\"}, \"settle\": 1}",
+   "ok": false,
+   "error": "inspector did not answer"
+  }
+ ]
+}
+== tests/pang/tools/tools53-row-detail.json
+FAIL 06 {"tap": {"id": "pang-settings-row-settings_tools_list"}, "settle": 1}  -> inspector did not answer
+previewer.log / 最慢一对完整 Inspector 日志
+01-02 10:58:30.013 69494 69513 I C03900/Ace: [ace_ability.cpp(576)-(0:0:scope)] Inspector start
+01-02 10:58:33.01-02 10:58:33.240 69494 69513 I C03900/Ace: [ace_ability.cpp(585)-(0:0:scope)] Inspector end
