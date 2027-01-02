@@ -49,11 +49,16 @@ export struct ChatImagePixels {
       if(active())this.fallback=true;
     }
   }
+  private accessible(value:ResourceStr):string{
+    if(typeof value==='string')return value;
+    try{return this.getUIContext().getHostContext()?.resourceManager.getStringSync(value.id)||'';}
+    catch(_){return '';}
+  }
   build(){
     Stack(){
       if(this.pixels||this.fallback){
         Image(this.pixels??this.source).width('100%').height('100%').objectFit(this.fit).id(this.controlId)
-          .accessibilityText(this.label).accessibilityDescription(this.description)
+          .accessibilityText(this.accessible(this.label)).accessibilityDescription(this.accessible(this.description))
           .onComplete(event=>{if(event&&event.height>0)this.onAspect?.(event.width/event.height);})
           .onError(()=>{this.onFailed?.();})
       }

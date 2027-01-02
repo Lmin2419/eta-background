@@ -18,7 +18,8 @@ import { EtaDialogContent,MiuixDialogActions } from '../ui/eta/components/EtaDia
 import { MiuixFontSizes as F } from '../core/eta/tokens';
 
 class BrowserPreferences implements SitePreferences {
-  constructor(private context:common.UIAbilityContext){}
+  private context:common.UIAbilityContext;
+  constructor(context:common.UIAbilityContext){this.context=context;}
   private open():Promise<preferences.Preferences>{return preferences.getPreferences(this.context,{name:'pang_browser'});}
   async read(key:string):Promise<string>{return String(await (await this.open()).get(key,''));}
   async write(key:string,value:string):Promise<void>{const store=await this.open();await store.put(key,value);await store.flush();}
