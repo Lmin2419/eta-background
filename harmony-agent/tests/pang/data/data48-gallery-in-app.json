@@ -14,6 +14,7 @@
   {"tap":{"text":"artifact-fixture-40","within":{"id":"pang-sidebar-list"}},"settle":1.6},
   {"waitFor":{"id":"eta-chat-message-list"},"timeout":20},
   {"swipe":{"on":{"id":"eta-chat-message-list"},"direction":"down","distance":0.60,"duration":0.5},"settle":1.6},
+  {"scrollTo":{"text":"artifact-fixture-40","within":{"id":"eta-chat-message-list"}},"only":"device"},
   {"waitFor":{"text":"artifact-fixture-40","within":{"id":"eta-chat-message-list"}},"timeout":20},
   {"screenshot":"reopened-original-question"},
   {"swipe":{"on":{"id":"eta-chat-message-list"},"direction":"up","distance":0.60,"duration":0.5},"settle":1.6},

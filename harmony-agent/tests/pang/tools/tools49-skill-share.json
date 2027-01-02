@@ -1,6 +1,7 @@
 {
   "name": "tools49-skill-share",
   "page": "pages/FoundationPreview",
+  "trialPicker": "skill",
   "steps": [
     {
       "waitFor": {

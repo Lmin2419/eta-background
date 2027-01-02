@@ -7,6 +7,7 @@
     "density": 320,
     "color": "light"
   },
+  "trialPicker": "folder",
   "steps": [
     {
       "waitFor": {
