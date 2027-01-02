@@ -1,5 +1,5 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatBody.kt,
-// ChatHistoryPaging.kt @ 3b1794d.
+// ChatHistoryPaging.kt @ 263f2bc56.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { Revisions,completedWindow,revisionGroups } from '../../../core/pang/data/artifactHistory49';
 import { ChatScrollEdges } from './ChatScrollEdges';
@@ -10,7 +10,7 @@ import { mayNeedReplyPages, ReplyPages } from '../../../core/eta/markdown/replyP
 import { AgentTimelineEntry, expandReplyPages, toTimelineEntries } from '../../../core/eta/agentChatTimelineEntries';
 import { AgentChatMessageUi } from '../../../core/eta/model/conversation';
 import { LengthMetrics } from '@kit.ArkUI';
-import { ChatHistoryPagingController, VisibleHistoryItem, PagingConfiguration, HistoryViewport, ChatHistoryBoundaryKey, ChatBottomSentinelKey } from '../../../core/eta/chatHistoryPaging';
+import { historyPrepend, ChatHistoryPagingController, VisibleHistoryItem, PagingConfiguration, HistoryViewport, ChatHistoryBoundaryKey, ChatBottomSentinelKey } from '../../../core/eta/chatHistoryPaging';
 import { resolveBottomFollowDecision, resolveBottomUnread, resolveKeepBottomAnchored, smoothBottomFollowStep } from '../../../core/eta/agentChatScrollPolicy';
 import { MarkdownRenderStore } from '../../../core/eta/markdown/markdownRendering';
 import { EtaMessageDefaults as C, EtaComponentSizes as S } from '../../../core/eta/tokens';
@@ -63,6 +63,7 @@ class ChatDataSource implements IDataSource {
     }
     const old=new Map<string,TimelineItem>();for(const item of this.items)old.set(item.data.key,item);
     const keysChanged=this.items.length!==entries.length||entries.some((entry,index)=>this.items[index]?.data.key!==entry.key);
+    const prepended=entries.length>this.items.length?historyPrepend(this.items.map(item=>item.data.key),entries.map(row=>row.key)):0;
     // A long reply can share one message across hundreds of rows. Comparing
     // the entire message again for each page makes stream updates quadratic.
     const changed=new Map<string,boolean>();
@@ -95,7 +96,14 @@ class ChatDataSource implements IDataSource {
       if(item.startsTurn!==starts)item.startsTurn=starts;
       if(answer)seenAnswer=true;
     }
-    if(keysChanged)this.listeners.forEach(listener=>listener.onDataReloaded());
+    if(keysChanged){
+      // Use one ArkUI update family for this entire LazyForEach. ADD keeps
+      // mounted rows and native scroll position while a drag is in progress.
+      const changes:DataOperation[]=[];
+      if(prepended)changes.push({type:DataOperationType.ADD,index:0,count:prepended});
+      else changes.push({type:DataOperationType.RELOAD});
+      this.listeners.forEach(listener=>listener.onDatasetChange(changes));
+    }
   }
   registerDataChangeListener(listener:DataChangeListener):void{if(!this.listeners.includes(listener))this.listeners.push(listener);}
   unregisterDataChangeListener(listener:DataChangeListener):void{this.listeners=this.listeners.filter(l=>l!==listener);}
@@ -296,7 +304,13 @@ export struct AgentChatBody {
       },
       bottomAnchorChanged:(value:boolean)=>{this.anchored=value;},
       viewportChanged:(latest:boolean)=>{if(latest&&!this.chat.find&&!this.chat.messageSelection.active&&this.limit>C.PageSize*3){this.limit=C.PageSize;this.controller?.pageHistory(this.identity,false);this.refresh();}},
-      requestScrollToItem:(index:number,offset:number)=>{const id=this.identity;new EtaFrameLoop(this.getUIContext(),()=>{if(this.mounted&&this.identity===id)try{this.scroller.scrollToIndex(index,false,ScrollAlign.START,{extraOffset:LengthMetrics.vp(offset)});}catch(_){}return false;}).start();}
+      requestScrollToItem:(index:number,offset:number)=>{
+        // Set the anchor before layout. A delayed frame could replace a
+        // newer drag position or show the first row for one frame.
+        if(!this.mounted||this.dragging||this.anchored)return;
+        try{this.scroller.scrollToIndex(index,false,ScrollAlign.START,{extraOffset:LengthMetrics.vp(offset)});}
+        catch(_){/* Native maintainVisibleContentPosition keeps the existing visible cells. */}
+      }
     });
     else this.paging.configure(this.configuration(),this.viewport());
     if(switched&&!this.anchored){const id=this.identity,scroll=this.chat.scroll;new EtaFrameLoop(this.getUIContext(),()=>{if(this.mounted&&this.identity===id)try{this.scroller.scrollTo({xOffset:S.Dp0,yOffset:scroll});}catch(_){}return false;}).start();}
@@ -385,7 +399,8 @@ export struct AgentChatBody {
         }
       }
     }.width('100%').height('100%').contentStartOffset(39).padding({bottom:S.Dp16}).scrollBar(BarState.Off).maintainVisibleContentPosition(true).id('eta-chat-message-list')
-      .onAreaChange((_old,area)=>{this.viewportHeight=Number(area.height);this.contentResized();})
+      .onAreaChange((_old,area)=>{const height=Number(area.height);
+        if(Number.isFinite(height)&&height!==this.viewportHeight){this.viewportHeight=height;this.contentResized();}})
       .onScrollIndex((start:number,end:number)=>{this.firstIndex=start;this.lastIndex=end;this.paging?.maybeLoad(this.viewport());})
       .onWillScroll((offset:number,state:ScrollState,source:ScrollSource)=>{
         const user=source===ScrollSource.DRAG||source===ScrollSource.FLING;

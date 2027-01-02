@@ -62,3 +62,11 @@ export class ChatHistoryPagingController {
     }
   }
 }
+
+/** Only prepend when every existing row keeps its position relative to
+ * the others. A fold change or a replacement may share the last key. */
+export function historyPrepend(previous:string[],next:string[]):number{
+  const extra=next.length-previous.length;
+  if(!previous.length||extra<=0)return 0;
+  return previous.every((key,index)=>next[index+extra]===key)?extra:0;
+}
