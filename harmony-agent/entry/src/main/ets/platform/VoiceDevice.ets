@@ -17,7 +17,7 @@ export class HarmonyVoiceDevice implements VoiceDevice {
   private usingCloud:boolean=false;
   private cloudReading:boolean=false;
   constructor(context:common.UIAbilityContext,cloud:CloudVoiceDevice){
-    this.context=context;this.cloud=cloud;this.cloudAvailable=cloud.available;
+    this.context=context;this.service.labels=context;this.cloud=cloud;this.cloudAvailable=cloud.available;
   }
   foreground(active:boolean):void {this.cloud.foreground(active);if(active)SpeechService.foreground();else SpeechService.background();}
   start(result:(text:string)=>void,status:VoiceStatus,engine:SpeechEngine='system',preview?:CloudAccount,automaticEndpoint?:boolean):Promise<void>{

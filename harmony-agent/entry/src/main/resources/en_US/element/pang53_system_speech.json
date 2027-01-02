@@ -1,0 +1,88 @@
+{
+  "string": [
+    {
+      "name": "voice_interruption_code",
+      "value": "I included a code sample."
+    },
+    {
+      "name": "voice_interruption_table",
+      "value": "I included a table."
+    },
+    {
+      "name": "voice_interruption_link",
+      "value": "I included a link."
+    },
+    {
+      "name": "voice_interruption_interrupt",
+      "value": "Tap to interrupt"
+    },
+    {
+      "name": "voice_interruption_interrupt_info",
+      "value": "Tap to interrupt when echo cancellation is unavailable or the speaker is too loud."
+    },
+    {
+      "name": "voice_interruption_continuous",
+      "value": "Continuous conversation"
+    },
+    {
+      "name": "voice_interruption_continuous_hint",
+      "value": "Listen again after reading aloud while the panel is visible. Close after 8 seconds of silence."
+    },
+    {
+      "name": "voice_interruption_microphone_busy",
+      "value": "The microphone is in use. End the call or stop the other recording, then tap the microphone again."
+    },
+    {
+      "name": "pang53_system_speech_listen",
+      "value": "Listening…"
+    },
+    {
+      "name": "pang53_system_speech_complete",
+      "value": "Transcription complete. Review it before sending."
+    },
+    {
+      "name": "pang53_system_speech_offline",
+      "value": "Speech recognition is unavailable. Check your system speech resources."
+    },
+    {
+      "name": "pang53_system_speech_foreground",
+      "value": "Keep the assistant open to use speech."
+    },
+    {
+      "name": "pang53_system_speech_write",
+      "value": "Voice input failed. Try again."
+    },
+    {
+      "name": "pang53_system_speech_recording",
+      "value": "Transcribing the selected audio…"
+    },
+    {
+      "name": "pang53_system_speech_timeout",
+      "value": "Speech recognition did not respond. Try again."
+    },
+    {
+      "name": "pang53_system_speech_cleanup",
+      "value": "The speech service did not close. Reopen the app."
+    },
+    {
+      "name": "pang53_system_speech_empty",
+      "value": "There is no text to read aloud."
+    },
+    {
+      "name": "pang53_system_speech_speaking",
+      "value": "Reading aloud"
+    },
+    {
+      "name": "pang53_system_speech_spoken",
+      "value": "Finished reading aloud"
+    },
+    {
+      "name": "pang53_system_speech_failed",
+      "value": "Read aloud is unavailable. Check your system speech settings."
+    },
+    {
+      "name": "pang53_system_speech_unavailable",
+      "value": "This emulator does not support system speech. Use text input."
+    }
+  ]
+}

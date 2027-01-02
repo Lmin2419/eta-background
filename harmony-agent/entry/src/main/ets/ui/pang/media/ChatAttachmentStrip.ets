@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt,
 // AgentChatFileAttachments.kt and agent/document/DocumentPreview.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ChatImagePixels } from './ChatImagePixels';
 import { settingText } from '../shell/SettingText';
 import { ChatImageViewer } from './ChatImageViewer';
 import { DocumentIssue } from '../../../core/pang/media/documentIssue';
@@ -288,9 +289,10 @@ export struct ChatAttachmentStrip {
           Stack({alignContent:isChatImage(key)?Alignment.TopEnd:Alignment.End}){
             if(isChatImage(key)){
               // Reserve a separate tap target. A 48vp overlay would remove a 64vp image on a centre tap.
-              Image(this.controller?.attachmentThumbnail(key)||'').width(S.Dp64).height(S.Dp64).borderRadius(S.Dp12).objectFit(ImageFit.Cover)
+              ChatImagePixels({source:this.controller?.attachmentThumbnail(key)||'',label:attachmentLabel(key),
+                description:$r('app.string.chat_view_image')}).width(S.Dp64).height(S.Dp64).borderRadius(S.Dp12).clip(true)
                 .margin({right:this.draft?S.Dp48:S.Dp0})
-                .accessibilityText(attachmentLabel(key)).accessibilityDescription($r('app.string.chat_view_image')).onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
+                .onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
             }else{
               AttachmentReceipt({controller:this.controller,fileKey:key,draft:this.draft})
                 .accessibilityGroup(true).accessibilityText(attachmentLabel(key))

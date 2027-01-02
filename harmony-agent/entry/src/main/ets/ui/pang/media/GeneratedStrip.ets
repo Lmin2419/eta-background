@@ -2,6 +2,7 @@ import { VisibleMotion,VisibleSeconds } from '../../../platform/WindowMotion';
 import { breath } from '../../../core/eta/windowMotion';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/GeneratedImageMessageCard.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ChatImagePixels } from './ChatImagePixels';
 import { common } from '@kit.AbilityKit';
 import { LengthMetrics } from '@kit.ArkUI';
 import { FoundationController } from '../../../core/foundation/controller';
@@ -84,8 +85,9 @@ struct GeneratedTile {
         Text($r('app.string.imagegen_card_image_missing')).id('generated-missing-'+String(this.index)).textAlign(TextAlign.Center).fontSize(T.Caption)
           .fontColor($r('app.color.pang_text_secondary')).width('100%').height('100%')
       }else{
-        Image(this.item.uri).width('100%').height('100%').objectFit(ImageFit.Cover).id('generated-tile-'+String(this.index))
-          .accessibilityText($r('app.string.imagegen_generated_image_desc')).onError(()=>{this.missing=true;})
+        ChatImagePixels({source:this.item.uri,limit:1600,controlId:'generated-tile-'+String(this.index),
+          label:$r('app.string.imagegen_generated_image_desc'),onFailed:()=>{this.missing=true;}})
+          .width('100%').height('100%')
           .onClick(()=>this.onShow())
           .gesture(LongPressGesture().onAction(()=>{this.menu=true;}))
       }

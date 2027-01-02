@@ -1,4 +1,5 @@
 import { motionForeground } from '../platform/WindowMotion';
+import { chatImagePixels } from '../platform/pang/media/ChatImagePixels';
 import { RuntimeHealth } from '../platform/RuntimeHealth';
 import { receiveMcpAuthorization } from '../platform/McpAuthorization';
 import { StartupGuard } from '../platform/StartupGuard';
@@ -63,6 +64,7 @@ export default class EntryAbility extends UIAbility {
     return AbilityConstant.OnSaveResult.ALL_AGREE;
   }
   onDestroy(): void {
+    chatImagePixels.clear();
     StartupGuard.end();
     this.startup.destroy();
   }
@@ -70,6 +72,7 @@ export default class EntryAbility extends UIAbility {
   onForeground(): void { motionForeground(true); if(StartupGuard.blocked)return; FoundationHost.get(this.context).controller.foreground(true); TrialPlatform.foreground(true); }
   onBackground(): void {
     motionForeground(false);
+    chatImagePixels.clear();
     if(StartupGuard.blocked)return;
     const controller = FoundationHost.get(this.context).controller;
     controller.foreground(false); TrialPlatform.foreground(false); void controller.flush();

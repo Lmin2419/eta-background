@@ -1,0 +1,88 @@
+{
+  "string": [
+    {
+      "name": "voice_interruption_code",
+      "value": "写好了一段代码。"
+    },
+    {
+      "name": "voice_interruption_table",
+      "value": "给你列了张表。"
+    },
+    {
+      "name": "voice_interruption_link",
+      "value": "附上了链接。"
+    },
+    {
+      "name": "voice_interruption_interrupt",
+      "value": "点一下打断"
+    },
+    {
+      "name": "voice_interruption_interrupt_info",
+      "value": "不支持回声消除或外放太响时，请点一下打断。"
+    },
+    {
+      "name": "voice_interruption_continuous",
+      "value": "连续对话"
+    },
+    {
+      "name": "voice_interruption_continuous_hint",
+      "value": "面板显示时，念完继续听。安静 8 秒后收起。"
+    },
+    {
+      "name": "voice_interruption_microphone_busy",
+      "value": "麦克风正在被占用。结束通话或停止其他录音后，再点麦克风。"
+    },
+    {
+      "name": "pang53_system_speech_listen",
+      "value": "正在听…"
+    },
+    {
+      "name": "pang53_system_speech_complete",
+      "value": "转写完成，请检查后发送"
+    },
+    {
+      "name": "pang53_system_speech_offline",
+      "value": "语音识别不可用，请检查系统语音资源。"
+    },
+    {
+      "name": "pang53_system_speech_foreground",
+      "value": "请在助手前台使用语音。"
+    },
+    {
+      "name": "pang53_system_speech_write",
+      "value": "语音输入失败，请重试。"
+    },
+    {
+      "name": "pang53_system_speech_recording",
+      "value": "正在转写所选音频…"
+    },
+    {
+      "name": "pang53_system_speech_timeout",
+      "value": "语音识别服务无响应，请重试。"
+    },
+    {
+      "name": "pang53_system_speech_cleanup",
+      "value": "播报服务释放失败，请重新打开应用。"
+    },
+    {
+      "name": "pang53_system_speech_empty",
+      "value": "没有可播报的文字。"
+    },
+    {
+      "name": "pang53_system_speech_speaking",
+      "value": "正在播报"
+    },
+    {
+      "name": "pang53_system_speech_spoken",
+      "value": "播报完成"
+    },
+    {
+      "name": "pang53_system_speech_failed",
+      "value": "播报不可用，请检查系统语音设置。"
+    },
+    {
+      "name": "pang53_system_speech_unavailable",
+      "value": "当前模拟器不支持系统语音服务，请使用文字输入。"
+    }
+  ]
+}

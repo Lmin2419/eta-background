@@ -70,5 +70,12 @@
   {"waitFor":{"id":"chat-image-save"},"timeout":15},
   {"expectMissing":{"id":"chat-image-error"}},
   {"tap":{"id":"pang-attachment-close"},"settle":1.3},
+  {"expectMissing":{"id":"chat-image-viewer"}},
+  {"waitFor":{"a11y":"first.png"},"timeout":15},
+  {"tap":{"a11y":"first.png"},"settle":1.4},
+  {"waitFor":{"id":"pang-attachment-image","a11y":"first.png"},"timeout":15},
+  {"waitFor":{"id":"chat-image-position","text":"1 / 3"},"timeout":15},
+  {"expectMissing":{"id":"chat-image-error"}},
+  {"tap":{"id":"pang-attachment-close"},"settle":1.3},
   {"expectMissing":{"id":"chat-image-viewer"}}
 ]}

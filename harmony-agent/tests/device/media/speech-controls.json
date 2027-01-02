@@ -62,6 +62,7 @@
   {"waitFor":{"id":"pang-voice-feedback","text":"local task fixture"},"timeout":20},
   {"tap":{"id":"pang-dictate"}},
   {"waitFor":{"id":"pang-end-voice-chat"},"timeout":20},
+  {"waitFor":{"text":"点一下打断"},"timeout":15},
   {"tap":{"id":"pang-end-voice-chat"}},
   {"waitFor":{"id":"pang-start-voice-chat"},"timeout":20},
   {"expectMissing":{"id":"pang-end-voice-chat"}},
