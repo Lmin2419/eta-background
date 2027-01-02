@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "pang53_scheduled_skip_quiet_hours",
+      "value": "目前處於勿擾時段，已略過本次執行"
+    },
+    {
+      "name": "pang53_scheduled_skip_misfire_policy",
+      "value": "已錯過預定觸發時間，按策略略過"
+    },
+    {
+      "name": "pang53_scheduled_skip_misfire_window_expired",
+      "value": "錯過觸發時間超過補跑視窗，已略過"
+    },
+    {
+      "name": "pang53_scheduled_skip_overlap_running",
+      "value": "上一次執行尚未結束，已略過本次重疊觸發"
+    },
+    {
+      "name": "pang53_scheduled_skip_unplugged",
+      "value": "本次到點時未在充電，已略過。"
+    },
+    {
+      "name": "pang53_scheduled_original_time",
+      "value": "原定%1$s"
+    }
+  ]
+}

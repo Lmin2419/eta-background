@@ -34,6 +34,7 @@ export type ScheduleNotice =
   | 'cycle'
   | 'length'
   | 'run_interrupted'
+  | 'skip_quiet' | 'skip_policy' | 'skip_window' | 'skip_overlap'
   | 'run_skipped'
   | 'run_timeout'
   | 'run_stopped'
@@ -87,7 +88,16 @@ export function historyNotice(record:TaskRecord):ScheduleNotice|null{
   if((record.status==='failed'||record.status==='stopped')&&record.summary==='上次运行被中断，未重复执行')return 'run_interrupted';
   switch(record.status){
     case 'failed':return record.summary==='运行超时'?'run_timeout':'run_error';
-    case 'skipped':return record.summary==='CHARGE_UNKNOWN'?'charge_unknown':record.summary==='未在充电，已跳过本次运行'?'charging':'run_skipped';
+    case 'skipped':
+      switch(record.summary){
+        case 'CHARGE_UNKNOWN':return 'charge_unknown';
+        case '未在充电，已跳过本次运行':return 'charging';
+        case 'SKIP_QUIET':return 'skip_quiet';
+        case 'SKIP_POLICY':return 'skip_policy';
+        case 'SKIP_WINDOW':return 'skip_window';
+        case 'SKIP_OVERLAP':return 'skip_overlap';
+        default:return 'run_skipped';
+      }
     case 'stopped':return 'run_stopped';
     default:return null;
   }

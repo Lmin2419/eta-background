@@ -12,7 +12,7 @@ import { editedSchedule, previewSchedule, ScheduleFields, SchedulePreview } from
 import { scheduleDayShortName, toggleScheduleDay } from '../../../core/pang/tasks/scheduleWeekdays';
 import { FoundationController } from '../../../core/foundation/controller';
 import { openScheduledArchive } from '../../../core/pang/tasks/scheduledArchive';
-import { ScheduleSnapshot, emptyTasks, newTask, ScheduledTask, TaskDraft, TaskRecord } from '../../../core/pang/tasks/scheduledTasks';
+import { activeTask,taskProgress,ScheduleSnapshot, emptyTasks, newTask, ScheduledTask, TaskDraft, TaskRecord } from '../../../core/pang/tasks/scheduledTasks';
 import { Schedule, Trigger, dateLabel, timeLabel } from '../../../core/pang/tasks/schedule';
 import { EtaControlDefaults as C } from '../../../core/eta/tokens';
 import { PangShapes as R, PangSpacing as G, PangTypography as T } from '../../../core/eta/pangTokens';
@@ -161,7 +161,7 @@ export struct ScheduledPages{
     return '';
   }
   private next(task:ScheduledTask):ResourceStr{
-    if(this.data.active===task.id)return $r('app.string.pang_task_running_here');
+    if(activeTask(this.data,task.id))return $r('app.string.pang_task_running_here');
     if(task.autoPaused)return $r('app.string.port_task_failed_paused');
     if(!task.enabled)return $r('app.string.port_task_paused');
     if(task.schedule.kind==='wifi')return this.waitingForWifi(task.schedule.cooldown??30);
@@ -308,7 +308,7 @@ export struct ScheduledPages{
     this.note($r('app.string.port_task_help'))
   }
   @Builder private taskMeta(task:ScheduledTask){
-    if(this.data.active===task.id||task.autoPaused){
+    if(activeTask(this.data,task.id)||task.autoPaused){
       Text(this.next(task)).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary'))
     }else if(task.history.length&&task.history[0].status!=='completed'){
       Text(){
@@ -352,7 +352,7 @@ export struct ScheduledPages{
       Toggle({type:ToggleType.Switch,isOn:task.enabled}).accessibilityText(task.name)
         .selectedColor($r('app.color.eta_settings_primary')).switchPointColor($r('app.color.miuix_on_primary'))
         .width(C.SwitchWidth).height(C.SwitchHeight).borderRadius(C.SwitchHeight/2).backgroundColor($r('app.color.miuix_secondary_variant'))
-        .responseRegion({x:(C.SwitchWidth-G.MinTouchTarget)/2,y:(C.SwitchHeight-G.MinTouchTarget)/2,width:G.MinTouchTarget,height:G.MinTouchTarget}).enabled(!this.busy&&this.data.active!==task.id)
+        .responseRegion({x:(C.SwitchWidth-G.MinTouchTarget)/2,y:(C.SwitchHeight-G.MinTouchTarget)/2,width:G.MinTouchTarget,height:G.MinTouchTarget}).enabled(!this.busy&&!activeTask(this.data,task.id))
         .onChange((v:boolean)=>{void this.toggle(task,v);})
     }.width('100%').padding({left:G.Lg,right:G.Lg,top:9,bottom:9})
   }
@@ -437,7 +437,7 @@ export struct ScheduledPages{
     ForEach(this.data.tasks,(t:ScheduledTask,index:number)=>{
       if(index>0){EtaPreferenceDivider({hasLeading:false})}
       this.row(t)
-    },(t:ScheduledTask,index:number)=>renderKey(t.id+'-'+index+'-'+this.data.active+'-'+this.toggleRevision,t))
+    },(t:ScheduledTask,index:number)=>renderKey(t.id+'-'+index+'-'+activeTask(this.data,t.id)+'-'+this.toggleRevision,t))
   }
   @Builder private plans(){
     if(this.firstVisit){
@@ -519,12 +519,12 @@ export struct ScheduledPages{
     const service=this.controller?.ports.scheduled;
     if(!service||!this.current()){this.toast($r('app.string.scheduled_toast_task_not_found'));return;}
     if(running){
-      if(service.snapshot().active===task.id){
-        service.stop();this.toast($r('app.string.scheduled_toast_stopping'));
+      if(activeTask(service.snapshot(),task.id)){
+        service.stop(task.id);this.toast($r('app.string.scheduled_toast_stopping'));
       }
       return;
     }
-    if(service.snapshot().active){this.toast($r('app.string.scheduled_toast_already_running'));return;}
+    if(activeTask(service.snapshot(),task.id)){this.toast($r('app.string.scheduled_toast_already_running'));return;}
     try{
       let launched=false;
       await service.run(task.id,'manual','',1,'',()=>{
@@ -542,7 +542,7 @@ export struct ScheduledPages{
     return $r('app.string.scheduled_model_unavailable_fallback');
   }
   private async openResult(run:TaskRecord):Promise<void>{
-    if(run.status==='running'&&this.data.active===this.argument){
+    if(run.status==='running'&&activeTask(this.data,this.argument)){
       this.liveAt=run.at;this.showingLive=true;return;
     }
     this.showingLive=false;
@@ -559,8 +559,8 @@ export struct ScheduledPages{
           ForEach(t.history.filter((r:TaskRecord)=>r.at===this.liveAt),(r:TaskRecord)=>{
             Text(runState(r)).width('100%').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
             if(r.status==='running'){
-              if(this.data.progress){
-                Text(this.data.progress).width('100%').fontSize(T.Body).copyOption(CopyOptions.InApp)
+              if(taskProgress(this.data,this.argument)){
+                Text(taskProgress(this.data,this.argument)).width('100%').fontSize(T.Body).copyOption(CopyOptions.InApp)
                   .fontColor($r('app.color.pang_text_primary')).id('scheduled-current-output')
               }else{LoadingProgress().width(32).height(32)}
               Button($r('app.string.scheduled_action_stop')).id('scheduled-live-stop')
@@ -580,7 +580,7 @@ export struct ScheduledPages{
   @Builder private timeline(t:ScheduledTask){
     ForEach(t.history,(r:TaskRecord,i:number)=>{
       if(i>0){EtaPreferenceDivider({hasLeading:false})}
-      ScheduleTimeline({run:r,runIndex:i,live:r.status==='running'&&this.data.active===t.id,
+      ScheduleTimeline({run:r,runIndex:i,live:r.status==='running'&&activeTask(this.data,t.id),
         onOpen:(run:TaskRecord)=>{void this.openResult(run);}})
     },(r:TaskRecord,i:number)=>renderKey(String(i),r))
   }
@@ -588,7 +588,7 @@ export struct ScheduledPages{
     Column(){this.note(t.memo?.slice(0,1200)||'')}.padding(G.Lg).width('100%').id('scheduled-memo')
     EtaPreferenceDivider({hasLeading:false})
     EtaArrowPreference({controlId:'scheduled-clear-memo',title:$r('app.string.scheduled_action_clear_memo'),
-      isEnabled:this.data.active!==t.id&&!this.busy,onAction:()=>this.confirmMemo()})
+      isEnabled:!activeTask(this.data,t.id)&&!this.busy,onAction:()=>this.confirmMemo()})
   }
   @Builder private information(icon:Resource,title:ResourceStr,value:ResourceStr){
     Row({space:G.Lg}){
@@ -606,7 +606,7 @@ export struct ScheduledPages{
   }
   @Builder private detailControls(t:ScheduledTask){
     EtaSwitchPreference({controlId:'scheduled-enabled',title:this.scheduleTitle(t),summary:this.next(t),
-      checked:t.enabled,isEnabled:!this.busy&&this.data.active!==t.id,hasLeading:true,
+      checked:t.enabled,isEnabled:!this.busy&&!activeTask(this.data,t.id),hasLeading:true,
       startAction:()=>{this.actionIcon($r('app.media.pang_symbol_schedule'))},
       onCheckedChange:(enabled:boolean)=>{void this.toggle(t,enabled);}})
     if(t.then){
@@ -621,11 +621,11 @@ export struct ScheduledPages{
         $r('app.string.port_task_failed_paused'))
     }
     EtaPreferenceDivider()
-    EtaArrowPreference({controlId:'scheduled-run',isEnabled:!this.busy&&(!this.data.active||this.data.active===t.id),
-      title:this.data.active===t.id?$r('app.string.scheduled_action_stop'):$r('app.string.scheduled_action_run_now'),
-      summary:this.data.active===t.id?$r('app.string.scheduled_action_stop_summary'):$r('app.string.pang_schedule_run_summary'),
-      hasLeading:true,startAction:()=>{this.actionIcon(this.data.active===t.id?$r('app.media.ic_rounded_stop'):$r('app.media.ic_rounded_play_arrow'))},
-      onAction:()=>{void this.runOrStop(t,this.data.active===t.id);}})
+    EtaArrowPreference({controlId:'scheduled-run',isEnabled:!this.busy,
+      title:activeTask(this.data,t.id)?$r('app.string.scheduled_action_stop'):$r('app.string.scheduled_action_run_now'),
+      summary:activeTask(this.data,t.id)?$r('app.string.scheduled_action_stop_summary'):$r('app.string.pang_schedule_run_summary'),
+      hasLeading:true,startAction:()=>{this.actionIcon(activeTask(this.data,t.id)?$r('app.media.ic_rounded_stop'):$r('app.media.ic_rounded_play_arrow'))},
+      onAction:()=>{void this.runOrStop(t,activeTask(this.data,t.id));}})
   }
   @Builder private badgeSummary(t:ScheduledTask,tools:boolean){
     Row({space:G.Lg}){
@@ -1061,7 +1061,7 @@ export struct ScheduledPages{
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_edit')).width(G.Xxl).height(G.Xxl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
-        .accessibilityText($r('app.string.action_edit')).id('scheduled-edit').enabled(!!this.current()&&this.data.active!==this.argument).onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor',this.argument))
+        .accessibilityText($r('app.string.action_edit')).id('scheduled-edit').enabled(!!this.current()&&!activeTask(this.data,this.argument)).onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor',this.argument))
     }else{
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_check')).width(G.Xxl).height(G.Xxl)
@@ -1078,7 +1078,7 @@ export struct ScheduledPages{
           else if(this.current()){
             ForEach(this.data.tasks.filter((t:ScheduledTask)=>t.id===this.argument),(t:ScheduledTask)=>{
               this.detail(t)
-            },(t:ScheduledTask)=>renderKey(t.id+'-'+this.data.active+'-'+this.toggleRevision,t))
+            },(t:ScheduledTask)=>renderKey(t.id+'-'+activeTask(this.data,t.id)+'-'+this.toggleRevision,t))
           }
           else{this.note($r('app.string.scheduled_detail_missing'))}
       }.width('100%')
