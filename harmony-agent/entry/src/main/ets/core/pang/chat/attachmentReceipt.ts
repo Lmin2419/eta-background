@@ -4,7 +4,7 @@ import { AttachmentPage, AttachmentUnavailableError } from '../media/chatAttachm
 
 export interface ReceiptReader {
   attachmentBytes(key:string):Promise<number>;
-  previewAttachment(key:string):Promise<AttachmentPage>;
+  previewAttachment(key:string,offset?:number,query?:undefined,active?:()=>boolean):Promise<AttachmentPage>;
 }
 export interface DocumentReceipt {
   status:'reading'|'ready'|'opaque'|'unavailable'|'invalid';
@@ -32,7 +32,7 @@ export class DocumentReceipts {
         bytes=await reader.attachmentBytes(key);
         if(!active())return;
         if(bytes>0)show({status:'reading',bytes});
-        const page=await reader.previewAttachment(key);
+        const page=await reader.previewAttachment(key,0,undefined,active);
         if(active())show(receiptFor(page));
       }catch(error){
         if(active())show({status:error instanceof AttachmentUnavailableError||bytes<0?'unavailable':'invalid'});

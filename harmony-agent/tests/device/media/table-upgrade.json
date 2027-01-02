@@ -62,5 +62,14 @@
   {"expect":{"id":"attachment-table-cell-A2","contains":"B2=not a separate cell"}},
   {"screenshot":"TableCsvReopened"},
   {"tap":{"id":"pang-attachment-close"},"settle":1.4},
+  {"expectMissing":{"id":"attachment-table-grid"}},
+  {"tap":{"text":"quoted.csv"},"settle":0.4},
+  {"waitFor":{"id":"pang-attachment-close"},"timeout":15},
+  {"tap":{"id":"pang-attachment-close"},"settle":1.4},
+  {"expectMissing":{"id":"attachment-table-grid"}},
+  {"expectMissing":{"text":"文件不可用，请重新选择"}},
+  {"tap":{"text":"quoted.csv"},"settle":1.4},
+  {"waitFor":{"id":"attachment-table-cell-B2","text":"7"},"timeout":15},
+  {"tap":{"id":"pang-attachment-close"},"settle":1.4},
   {"expectMissing":{"id":"attachment-table-grid"}}
 ]}

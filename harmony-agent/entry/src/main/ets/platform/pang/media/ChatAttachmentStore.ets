@@ -108,22 +108,29 @@ export class DocumentCodec implements OfficeCodec {
     }catch(_){throw Error('文档解压失败');}
   }
 }
-async function documentBytes(path:string,size:number):Promise<Uint8Array>{
+function checkDocumentActive(active?:()=>boolean):void{
+  if(active&&!active())throw Error('CANCELLED');
+}
+async function documentBytes(path:string,size:number,active?:()=>boolean):Promise<Uint8Array>{
+  checkDocumentActive(active);
   if(size<=0||size>MAX_DOCUMENT_BYTES)throw Error('文档大小无效');
   try{
     const file=await fs.open(path,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
     try{
+      checkDocumentActive(active);
       const result=new Uint8Array(size),chunk=new ArrayBuffer(Math.min(size,256*1024));
       let offset=0;
       while(offset<size){
         const count=await fs.read(file.fd,chunk);
-        if(!count||offset+count>size)throw Error('文档读取失败');
+        checkDocumentActive(active);
+        if(!Number.isSafeInteger(count)||count<=0||count>chunk.byteLength||offset+count>size)throw Error('文档读取失败');
         result.set(new Uint8Array(chunk,0,count),offset);offset+=count;
       }
       if(await fs.read(file.fd,chunk)!==0)throw Error('附件已变化，请重新选择');
+      checkDocumentActive(active);
       return result;
     }finally{await fs.close(file);}
-  }catch(_){throw new AttachmentUnavailableError('附件不可用，请重新选择');}
+  }catch(_){checkDocumentActive(active);throw new AttachmentUnavailableError('附件不可用，请重新选择');}
 }
 
 export class ChatAttachmentStore implements AttachmentShelf {
@@ -331,28 +338,31 @@ export class ChatAttachmentStore implements AttachmentShelf {
       throw Error('附件读取失败，请检查文件格式及大小（最多 50 MB）');
     }
   }
-  async read(owner:string,key:string,offset:number,budget:number,imageLimit:number,query:DocumentQuery={}):Promise<AttachmentPage>{
+  async read(owner:string,key:string,offset:number,budget:number,imageLimit:number,query:DocumentQuery={},active?:()=>boolean):Promise<AttachmentPage>{
+    checkDocumentActive(active);
     const path=this.path(owner,key);
     let bytes=0;
     try{
       const stat=await fs.stat(path);
       if(!stat.isFile())throw Error('附件不可用');
       bytes=stat.size;
-    }catch(_){throw new AttachmentUnavailableError('附件不可用，请重新选择');}
+    }catch(_){checkDocumentActive(active);throw new AttachmentUnavailableError('附件不可用，请重新选择');}
+    checkDocumentActive(active);
     try{
       if(!Number.isSafeInteger(bytes)||bytes<=0)throw new DocumentIssue('invalid');
       if(bytes>MAX_DOCUMENT_BYTES)throw new DocumentIssue('large');
       if(isChatImage(key))return {text:'',image:imageLimit>0?await encodePhoto(path,imageLimit):this.thumbnail(owner,key)};
       const ext=attachmentExt(key),codec=new DocumentCodec();
       if(ext==='pdf')return await pdfAttachment(path,bytes,query,offset,budget,imageLimit);
-      if(['docx','pptx','xlsx'].includes(ext))return await readOffice(await documentBytes(path,bytes),ext,query,offset,budget,codec);
+      if(['docx','pptx','xlsx'].includes(ext))return await readOffice(await documentBytes(path,bytes,active),ext,query,offset,budget,codec);
       if(isTextDocument(key)||isFolderReference(key)){
-        const text=codec.decode(await documentBytes(path,bytes));
+        const text=codec.decode(await documentBytes(path,bytes,active));
         if(ext==='csv'||ext==='tsv')return readDelimited(text,ext,query,offset,budget);
         return readTextLines(text,query,offset,budget);
       }
       return {text:'',bytes:bytes,opaque:true};
     }catch(error){
+      checkDocumentActive(active);
       if(error instanceof AttachmentUnavailableError)throw new AttachmentUnavailableError('附件不可用，请重新选择');
       if(error instanceof DocumentIssue)throw new DocumentIssue(error.reason);
       throw Error('附件不可用，请重新选择');

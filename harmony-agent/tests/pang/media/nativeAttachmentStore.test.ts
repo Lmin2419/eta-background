@@ -366,3 +366,30 @@ test('history file reference checks open permission without following links or r
   await assert.rejects(shelf.readable('here',key));
   assert.equal(opened,2);assert.equal(closed,2);
 });
+
+test('cancelled document intake closes a pending chunk without decoding or reporting a stale error',async()=>{
+  for(const phase of ['before','during','failure']){
+    let reads=0,closed=0,opens=0,active=phase!=='before';
+    const {shelf}=adapter({'@kit.CoreFileKit':{fileIo:{stat,OpenMode:{},
+      open:async()=>{opens++;return {fd:1};},
+      read:async()=>{
+        reads++;active=false;
+        if(phase==='failure')throw Error('file://private-fixture');
+        return 1;
+      },
+      close:async()=>{closed++;}
+    }}});
+    await assert.rejects(shelf.read('a',keys.attachmentKey(uuid,'fixture.txt'),0,80,0,{},()=>active),{message:'CANCELLED'});
+    assert.equal(opens,phase==='before'?0:1);assert.equal(reads,opens);assert.equal(closed,opens);
+  }
+});
+test('a malformed native chunk length never advances the document cursor or leaks a descriptor',async()=>{
+  for(const length of [0,1.5,-1,4,NaN]){
+    let reads=0,closed=0;
+    const {shelf}=adapter({'@kit.CoreFileKit':{fileIo:{stat,OpenMode:{},
+      open:async()=>({fd:1}),read:async()=>++reads===1?length:0,close:async()=>{closed++;}
+    }}});
+    await assert.rejects(shelf.read('a',keys.attachmentKey(uuid,'fixture.txt'),0,80,0),attachments.AttachmentUnavailableError);
+    assert.equal(reads,1);assert.equal(closed,1);
+  }
+});

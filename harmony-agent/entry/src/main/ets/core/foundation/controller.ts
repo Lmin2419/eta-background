@@ -1120,12 +1120,12 @@ export class FoundationController {
     const bytes=await shelf.bytes(id,key).catch(()=>-1);
     return this.ports.chats.selectedId===id&&this.attachmentSet(id).has(key)?bytes:-1;
   }
-  async previewAttachment(key:string,offset=0,query?:DocumentQuery):Promise<AttachmentPage>{
+  async previewAttachment(key:string,offset=0,query?:DocumentQuery,active?:()=>boolean):Promise<AttachmentPage>{
     const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
     if(!shelf||!validAttachment(key)||!this.attachmentSet(id).has(key))throw Error('附件不可用');
     // DocumentPreview.kt @ bc970716 uses 16,000 for the user's document
     // viewer. DocumentTools.kt maintains a separate read_file budget.
-    const page=await shelf.read(id,key,offset,16000,attachmentExt(key)==='pdf'?-1:0,query);
+    const page=await shelf.read(id,key,offset,16000,attachmentExt(key)==='pdf'?-1:0,query,active);
     if(this.ports.chats.selectedId!==id||!this.attachmentSet(id).has(key))throw Error('附件已变更');
     return page;
   }
